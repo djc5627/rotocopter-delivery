@@ -1,0 +1,54 @@
+# World and Story
+
+Same world as the developer's earlier endless runner, where elves ran in endless swarms and some flew in on copters.
+
+## The hero
+
+- **An elf** with a green hat, big blue eyes and a white mustache and beard. (Name to be decided.)
+- In elf culture, **every elf is assigned the job that best suits them.** He was assigned to deliveries.
+- **His real dream is to be a pilot.** He's saving up to build his own rotocopter, part by part.
+- Chasing the dream means quietly going against what elf society decided for him.
+
+## The Hollow Post
+
+- The courier company he works for. A cheerful surface: friendly counters, upbeat slogans.
+- **Nobody knows where the packages come from.**
+- Run by **the Postmaster**, a giant, sleepy toad who turns out to serve the Old Clock. He's the boss of the first ending.
+- As the story progresses, odd packages start appearing: ones that tick, whisper, or are addressed to *you*.
+
+## The Old Clock
+
+- An ancient machine grown into the roots of the oldest tree, part clockwork and part living wood.
+- **Long ago it kept the forest alive and in balance.** Job assignments were its way of giving every elf a place.
+- **The oracle** that assigns elf jobs is secretly a robot, part of the Old Clock.
+- **It has become corrupted:** rigid, then strict. Elves who don't fit are "reassigned," which means they disappear.
+- It is also behind the Hollow Post. That's the link between the two mysteries.
+- It's not evil, it's sick. **The goal is to cure it, not destroy it.**
+
+## The Drifters
+
+- Elves who broke from their assignments to do what they love (painting instead of digging, cooking instead of guarding).
+- They live on the edges of things and run the **underground shop** in the roots.
+- The player finds them hiding on routes and can rescue them.
+- **Eerie beat:** sometimes a package addressed to a Drifter shows up on your route. Soon after, the newspaper says they were "reassigned."
+- They help build the copter. The elf's dream makes him a rule-breaker like them.
+
+## Customers
+
+- **Mushroom folk:** the everyday customers. Pale blue bodies, polka-dot caps, long yellow bird legs and unsettling grins. Friendly, but their orders are strange and they stare too long.
+- **Forest oddballs:** a witch ordering ingredients, a hermit in a stump who only accepts packages through a hole, a mole family receiving deliveries underground.
+- **The doorless house:** a home with no doors or windows whose orders get stranger every run. A long-term mystery thread built up through the newspaper.
+
+## Story arc through progression
+
+```mermaid
+flowchart LR
+    Early["Early: goofy deliveries, local gossip"] --> Mid["Mid: odd packages, doorless house, Drifters vanish"]
+    Mid --> Late["Late: copter flight reveals where packages come from"]
+    Late --> First[First ending: Postmaster]
+    Late --> True[True ending: cure the Old Clock's heart]
+```
+
+- **The corruption is visible on routes:** grey bark, ticking roots and odd packages appear more often as the story moves forward. Corrupted chunks bring eerier hazards.
+- **The finale is a delivery, not a fight:** the cure is the last package, delivered under pressure with the same skills used all game.
+- **How it connects:** assigned to delivery → dreams of flying → rule-breaker like the Drifters → Drifters help build the copter → the copter reaches the Old Clock → the final delivery saves the forest.

@@ -6,7 +6,7 @@
 
 A 3D roguelike delivery game inspired by *Paperboy 64*. You play an elf, assigned to be a courier against his wishes, who rides a rickety wheel cart through a goofy, slightly eerie forest delivering packages for **The Hollow Post**. Every run he saves toward his real dream: building a rotocopter and becoming a pilot. Underneath the cheery surface, a corrupted ancient machine called **the Old Clock** controls elf society, and only flight can reach it.
 
-- **Engine:** Godot 4 (3D)
+- **Engine:** Godot 4.7 (3D)
 - **Scope:** solo hobby project
 - **Run length:** ~20 minutes (7 routes of ~2.5 min + quick shop stops)
 - **Tone:** goofy with an eerie edge

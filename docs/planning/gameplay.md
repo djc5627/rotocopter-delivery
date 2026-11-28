@@ -32,7 +32,7 @@ Not fully on rails, not free roam.
 - **Turning around** is possible but slow and costly. Faster U-turns are an upgrade.
 - **Time pressure is what keeps it from being trivial**, not limited controls.
 
-**Implementation note:** each chunk has a `Path3D` down its center. The bike tracks its progress along the path (forward speed) and its sideways offset from it (steering), limited to the path's width. Loosening or tightening those limits tunes the feel without rebuilding anything.
+**Implementation note:** each chunk has a `Path3D` down its center. The cart tracks its progress along the path (forward speed) and its sideways offset from it (steering), limited to the path's width. Loosening or tightening those limits tunes the feel without rebuilding anything.
 
 ### Vehicle progression
 

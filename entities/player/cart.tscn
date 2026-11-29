@@ -1,0 +1,97 @@
+[gd_scene format=3 uid="uid://dfcwnx2ye2lfs"]
+
+[ext_resource type="Script" uid="uid://c26x7dg5tsgsx" path="res://entities/player/cart_controller.gd" id="1_cart"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.72, 0.5, 0.32, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_chassis"]
+material = SubResource("Mat_wood")
+size = Vector3(1, 0.35, 1.7)
+
+[sub_resource type="StandardMaterial3D" id="Mat_dark_wood"]
+albedo_color = Color(0.45, 0.3, 0.22, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_seat_back"]
+material = SubResource("Mat_dark_wood")
+size = Vector3(1, 0.5, 0.12)
+
+[sub_resource type="StandardMaterial3D" id="Mat_elf"]
+albedo_color = Color(0.4, 0.66, 0.5, 1)
+
+[sub_resource type="CapsuleMesh" id="Mesh_elf"]
+material = SubResource("Mat_elf")
+radius = 0.22
+height = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_parcel"]
+albedo_color = Color(0.93, 0.8, 0.55, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_parcel"]
+material = SubResource("Mat_parcel")
+size = Vector3(0.4, 0.3, 0.4)
+
+[sub_resource type="CylinderMesh" id="Mesh_wheel"]
+material = SubResource("Mat_dark_wood")
+top_radius = 0.3
+bottom_radius = 0.3
+height = 0.12
+radial_segments = 12
+
+[sub_resource type="BoxShape3D" id="Shape_hitbox"]
+size = Vector3(0.9, 1.1, 1.5)
+
+[node name="Cart" type="Node3D" unique_id=1436527021]
+script = ExtResource("1_cart")
+
+[node name="Body" type="Node3D" parent="." unique_id=68294533]
+
+[node name="Chassis" type="MeshInstance3D" parent="Body" unique_id=492846120]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("Mesh_chassis")
+
+[node name="SeatBack" type="MeshInstance3D" parent="Body" unique_id=1383326320]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.87, 0.79)
+mesh = SubResource("Mesh_seat_back")
+
+[node name="Elf" type="MeshInstance3D" parent="Body" unique_id=1379388840]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.02, 0.4)
+mesh = SubResource("Mesh_elf")
+
+[node name="Parcel" type="MeshInstance3D" parent="Body" unique_id=905000914]
+transform = Transform3D(0.97, 0, 0.26, 0, 1, 0, -0.26, 0, 0.97, 0.1, 0.77, -0.45)
+mesh = SubResource("Mesh_parcel")
+
+[node name="WheelFL" type="Node3D" parent="Body" unique_id=1397043967]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.56, 0.3, -0.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="Body/WheelFL" unique_id=201927426]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_wheel")
+
+[node name="WheelFR" type="Node3D" parent="Body" unique_id=1988688239]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.56, 0.3, -0.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="Body/WheelFR" unique_id=559820373]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_wheel")
+
+[node name="WheelBL" type="Node3D" parent="Body" unique_id=977628650]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.56, 0.3, 0.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="Body/WheelBL" unique_id=1734502615]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_wheel")
+
+[node name="WheelBR" type="Node3D" parent="Body" unique_id=1693194231]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.56, 0.3, 0.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="Body/WheelBR" unique_id=1565285893]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_wheel")
+
+[node name="Hitbox" type="Area3D" parent="." unique_id=1175482747]
+
+[node name="Shape" type="CollisionShape3D" parent="Hitbox" unique_id=1130376050]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("Shape_hitbox")

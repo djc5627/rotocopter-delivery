@@ -1,0 +1,159 @@
+class_name CartController
+extends Node3D
+## Hybrid corridor movement: the cart rides a Chunk's path.
+##
+## It tracks `progress` (metres along the path) and `lateral_offset`
+## (metres right of the path's center, clamped inside the road). Each frame it
+## places itself with Chunk.frame_at(), so it always sits on the visible road.
+## Not a physics body; collisions come from the Hitbox Area3D.
+
+## Emitted when the cart passes the end of its chunk's path.
+signal reached_end
+
+## The chunk whose path the cart follows.
+@export var chunk: Chunk
+## For testing: jump back to the start of the path at the end.
+@export var loop_at_end := true
+
+@export_group("Speed")
+## Slowest the cart goes while braking. Above zero: the cart never stops.
+@export_range(0.0, 30.0, 0.1) var min_speed := 4.0
+## Speed the cart settles back to with no input.
+@export_range(0.0, 30.0, 0.1) var cruise_speed := 9.0
+@export_range(0.0, 40.0, 0.1) var max_speed := 15.0
+## m/s² gained while accelerating.
+@export_range(0.0, 50.0, 0.1) var acceleration := 6.0
+## m/s² lost while braking.
+@export_range(0.0, 50.0, 0.1) var braking := 10.0
+## m/s² to drift back to cruise speed with no input.
+@export_range(0.0, 50.0, 0.1) var settle_rate := 3.0
+
+@export_group("Steering")
+## Top sideways speed, in m/s.
+@export_range(0.0, 30.0, 0.1) var steer_speed := 7.0
+## How fast sideways speed builds while steering (m/s²).
+@export_range(0.0, 200.0, 0.5) var steer_acceleration := 35.0
+## How fast sideways speed dies off with no steering (m/s²).
+@export_range(0.0, 200.0, 0.5) var steer_damping := 25.0
+## Space kept between the cart's center and the road edge.
+@export_range(0.0, 5.0, 0.05) var edge_margin := 0.7
+
+@export_group("Look")
+## How far the body turns toward its sideways motion (0 = never, 1 = fully).
+@export_range(0.0, 1.0, 0.01) var yaw_amount := 0.6
+## Body roll at full sideways speed, in degrees.
+@export_range(0.0, 45.0, 0.5) var max_lean_degrees := 12.0
+## How quickly yaw and lean catch up (higher is snappier).
+@export_range(0.1, 40.0, 0.1) var tilt_response := 10.0
+## Creaky side-to-side rock, in degrees, at max speed.
+@export_range(0.0, 10.0, 0.1) var wobble_degrees := 2.0
+## Rocks per second at max speed.
+@export_range(0.0, 10.0, 0.1) var wobble_frequency := 3.0
+## Up-and-down bounce at max speed, in metres.
+@export_range(0.0, 0.5, 0.005) var bounce_height := 0.04
+@export_range(0.05, 2.0, 0.01) var wheel_radius := 0.3
+
+## Metres travelled along the chunk's path.
+var progress := 0.0
+## Metres right of the path's center (negative is left).
+var lateral_offset := 0.0
+## Current forward speed, in m/s.
+var speed := 0.0
+## Current sideways speed, in m/s.
+var lateral_velocity := 0.0
+
+var _yaw := 0.0
+var _lean := 0.0
+var _wobble_phase := 0.0
+
+@onready var _body: Node3D = $Body
+@onready var _wheels: Array[Node3D] = [$Body/WheelFL, $Body/WheelFR, $Body/WheelBL, $Body/WheelBR]
+
+
+func _ready() -> void:
+	speed = cruise_speed
+	_place()
+
+
+func _process(delta: float) -> void:
+	if chunk == null:
+		return
+	_update_speed(delta)
+	_update_steering(delta)
+	_advance(delta)
+	_place()
+	_animate_body(delta)
+
+
+func max_offset() -> float:
+	return maxf(0.0, chunk.half_width() - edge_margin)
+
+
+func _update_speed(delta: float) -> void:
+	var throttle := Input.get_axis("brake", "accelerate")
+	if throttle > 0.0:
+		speed = move_toward(speed, max_speed, acceleration * throttle * delta)
+	elif throttle < 0.0:
+		speed = move_toward(speed, min_speed, braking * -throttle * delta)
+	else:
+		speed = move_toward(speed, cruise_speed, settle_rate * delta)
+	speed = clampf(speed, min_speed, max_speed)
+
+
+func _update_steering(delta: float) -> void:
+	var steer := Input.get_axis("steer_left", "steer_right")
+	var target := steer * steer_speed
+	var rate := steer_damping
+	if not is_zero_approx(steer):
+		rate = steer_acceleration
+		# Reversing direction uses the stronger rate, so counter-steering feels snappy.
+		if not is_zero_approx(lateral_velocity) and signf(steer) != signf(lateral_velocity):
+			rate = maxf(steer_acceleration, steer_damping)
+	lateral_velocity = move_toward(lateral_velocity, target, rate * delta)
+
+	var limit := max_offset()
+	lateral_offset += lateral_velocity * delta
+	if absf(lateral_offset) >= limit:
+		lateral_offset = clampf(lateral_offset, -limit, limit)
+		# Hitting the edge kills sideways speed into it, so there's no sticky push-back.
+		if signf(lateral_velocity) == signf(lateral_offset):
+			lateral_velocity = 0.0
+
+
+func _advance(delta: float) -> void:
+	progress += speed * delta
+	var length := chunk.get_length()
+	if progress >= length:
+		reached_end.emit()
+		progress = fmod(progress, length) if loop_at_end and length > 0.0 else length
+
+
+## Snap onto the road at the current progress and offset.
+func _place() -> void:
+	if chunk == null:
+		return
+	var frame := chunk.frame_at(progress)
+	frame.origin += frame.basis.x * lateral_offset
+	global_transform = chunk.global_transform * frame
+
+
+func _animate_body(delta: float) -> void:
+	var speed_ratio := speed / maxf(max_speed, 0.001)
+	var steer_ratio := lateral_velocity / maxf(steer_speed, 0.001)
+	var blend := 1.0 - exp(-tilt_response * delta)
+
+	# Turn the nose toward the direction of travel; lean into the turn.
+	var travel_yaw := -atan2(lateral_velocity, maxf(speed, 0.001))
+	_yaw = lerpf(_yaw, travel_yaw * yaw_amount, blend)
+	_lean = lerpf(_lean, -steer_ratio * deg_to_rad(max_lean_degrees), blend)
+
+	_wobble_phase = fmod(_wobble_phase + TAU * wobble_frequency * speed_ratio * delta, TAU)
+	var wobble := sin(_wobble_phase) * deg_to_rad(wobble_degrees) * speed_ratio
+	var bounce := absf(sin(_wobble_phase)) * bounce_height * speed_ratio
+
+	_body.rotation = Vector3(0.0, _yaw, _lean + wobble)
+	_body.position.y = bounce
+
+	var spin := speed * delta / wheel_radius
+	for wheel in _wheels:
+		wheel.rotate_object_local(Vector3.RIGHT, -spin)

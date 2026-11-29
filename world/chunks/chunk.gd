@@ -76,6 +76,7 @@ extends Node3D
 const TRUNK_HEIGHT := 1.6
 const CANOPY_HEIGHT := 3.0
 const VERGE_DROP := 0.02  # keeps the verge just under the road, no z-fighting
+const WORLD_LAYER := 1  # physics layer 1, named "world" in Project Settings
 
 var _path: Path3D
 var _generated: Node3D
@@ -145,8 +146,11 @@ func _rebuild() -> void:
 	# Internal and ownerless: hidden from the scene dock, never saved.
 	add_child(_generated, false, Node.INTERNAL_MODE_FRONT)
 
-	_generated.add_child(_make_ribbon("Verge", half_width() + verge_width, -VERGE_DROP, verge_color))
-	_generated.add_child(_make_ribbon("Road", half_width(), 0.0, road_color))
+	var verge := _make_ribbon("Verge", half_width() + verge_width, -VERGE_DROP, verge_color)
+	var road := _make_ribbon("Road", half_width(), 0.0, road_color)
+	_generated.add_child(verge)
+	_generated.add_child(road)
+	_add_ground_collision([road, verge])
 	_add_trees()
 	_place_sockets()
 
@@ -173,6 +177,21 @@ func _make_ribbon(node_name: String, half_extent: float, drop: float, color: Col
 	mi.mesh = st.commit()
 	mi.material_override = _flat_material(color)
 	return mi
+
+
+## One static body with a trimesh shape per ribbon, on the "world" physics
+## layer, so thrown packages land on the road and verges (hills included).
+func _add_ground_collision(ribbons: Array[MeshInstance3D]) -> void:
+	var body := StaticBody3D.new()
+	body.name = "GroundCollision"
+	body.collision_layer = WORLD_LAYER
+	body.collision_mask = 0
+	for ribbon: MeshInstance3D in ribbons:
+		var shape := CollisionShape3D.new()
+		shape.name = ribbon.name
+		shape.shape = ribbon.mesh.create_trimesh_shape()
+		body.add_child(shape)
+	_generated.add_child(body)
 
 
 func _add_trees() -> void:

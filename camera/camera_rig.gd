@@ -1,0 +1,96 @@
+class_name CameraRig
+extends Node3D
+## Chase camera for the cart.
+##
+## Sits behind and above the cart along the road (not the cart's body yaw, so
+## swerving doesn't swing the view), looks ahead down the road, follows
+## smoothly, and pulls back with a wider FOV as speed rises.
+
+## The cart to follow. Its chunk supplies the road.
+@export var target: CartController
+
+@export_group("Framing")
+## Distance behind the cart, measured along the road.
+@export_range(0.0, 30.0, 0.1) var follow_distance := 7.0
+## Height above the road.
+@export_range(0.0, 30.0, 0.1) var height := 4.5
+## How far ahead of the cart the camera looks, along the road.
+@export_range(0.0, 50.0, 0.1) var look_ahead := 10.0
+## Height of the look-at point above the road.
+@export_range(-5.0, 10.0, 0.1) var look_height := 0.5
+## How much the camera slides sideways with the cart (0 = stays centered, 1 = fully).
+@export_range(0.0, 1.0, 0.01) var lateral_follow := 0.5
+
+@export_group("Speed")
+## FOV at the cart's minimum speed.
+@export_range(30.0, 120.0, 0.5) var base_fov := 65.0
+## FOV at the cart's maximum speed.
+@export_range(30.0, 120.0, 0.5) var fast_fov := 78.0
+## Extra distance behind the cart at maximum speed.
+@export_range(0.0, 20.0, 0.1) var fast_extra_distance := 2.0
+
+@export_group("Smoothing")
+## How quickly the camera catches up to where it wants to be (higher is tighter).
+@export_range(0.1, 40.0, 0.1) var follow_sharpness := 6.0
+## How quickly the look-at point catches up.
+@export_range(0.1, 40.0, 0.1) var look_sharpness := 8.0
+## How quickly the FOV and pull-back react to speed.
+@export_range(0.1, 40.0, 0.1) var speed_sharpness := 3.0
+## Jumps larger than this (e.g. the cart looping back) snap instead of sweeping.
+@export_range(1.0, 200.0, 1.0) var snap_distance := 25.0
+
+var _look_point := Vector3.ZERO
+var _speed_ratio := 0.0
+var _has_snapped := false
+
+@onready var camera: Camera3D = $Camera3D
+
+
+func _ready() -> void:
+	# Run after the cart has moved this frame.
+	process_priority = 10
+
+
+func _process(delta: float) -> void:
+	if target == null or target.chunk == null:
+		return
+
+	var raw_ratio := inverse_lerp(target.min_speed, target.max_speed, target.speed)
+	_speed_ratio = lerpf(_speed_ratio, clampf(raw_ratio, 0.0, 1.0), _blend(speed_sharpness, delta))
+
+	var lateral := target.lateral_offset * lateral_follow
+	var distance := follow_distance + fast_extra_distance * _speed_ratio
+	var want_position := _road_point(target.progress - distance, lateral, height)
+	var want_look := _road_point(target.progress + look_ahead, lateral, look_height)
+
+	if not _has_snapped or global_position.distance_to(want_position) > snap_distance:
+		global_position = want_position
+		_look_point = want_look
+		_has_snapped = true
+	else:
+		global_position = global_position.lerp(want_position, _blend(follow_sharpness, delta))
+		_look_point = _look_point.lerp(want_look, _blend(look_sharpness, delta))
+
+	if not global_position.is_equal_approx(_look_point):
+		look_at(_look_point, Vector3.UP)
+	camera.fov = lerpf(base_fov, fast_fov, _speed_ratio)
+
+
+## World-space point on the road at `distance`, shifted right by `lateral` and
+## up by `up`. Distances past either end continue straight off that end.
+func _road_point(distance: float, lateral: float, up: float) -> Vector3:
+	var chunk := target.chunk
+	var length := chunk.get_length()
+	var d := clampf(distance, 0.0, length)
+	var frame := chunk.frame_at(d)
+	var overshoot := distance - d
+	var local := frame.origin \
+			+ frame.basis.x * lateral \
+			- frame.basis.z * overshoot \
+			+ Vector3.UP * up
+	return chunk.global_transform * local
+
+
+## Frame-rate independent smoothing factor.
+func _blend(sharpness: float, delta: float) -> float:
+	return 1.0 - exp(-sharpness * delta)

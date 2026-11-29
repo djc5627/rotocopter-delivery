@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://bwichptt4gpu4"]
+
+[ext_resource type="Script" uid="uid://csw0phs1t0nsw" path="res://camera/camera_rig.gd" id="1_rig"]
+
+[node name="CameraRig" type="Node3D" unique_id=1289672943]
+script = ExtResource("1_rig")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=2106291845]
+current = true
+fov = 65.0

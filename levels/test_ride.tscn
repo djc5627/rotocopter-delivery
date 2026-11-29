@@ -50,12 +50,12 @@ shadow_enabled = true
 
 [node name="TestChunk" parent="." unique_id=1250553169 instance=ExtResource("1_chunk")]
 
-[node name="Cart" parent="." node_paths=PackedStringArray("chunk") unique_id=1061231485 instance=ExtResource("2_cart")]
+[node name="Cart" parent="." unique_id=1061231485 node_paths=PackedStringArray("chunk") instance=ExtResource("2_cart")]
 chunk = NodePath("../TestChunk")
 
-[node name="CameraRig" parent="." node_paths=PackedStringArray("target") unique_id=395066417 instance=ExtResource("3_rig")]
+[node name="CameraRig" parent="." unique_id=395066417 node_paths=PackedStringArray("target") instance=ExtResource("3_rig")]
 transform = Transform3D(1, 0, 0, 0, 0.9734, 0.229, 0, -0.229, 0.9734, 0, 4.5, 7)
 target = NodePath("../Cart")
 
-[node name="DebugOverlay" parent="." node_paths=PackedStringArray("cart") unique_id=1435468504 instance=ExtResource("4_debug")]
+[node name="DebugOverlay" parent="." unique_id=1435468504 node_paths=PackedStringArray("cart") instance=ExtResource("4_debug")]
 cart = NodePath("../Cart")

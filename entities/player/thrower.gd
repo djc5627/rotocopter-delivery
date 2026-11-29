@@ -66,9 +66,12 @@ func launch_state() -> Dictionary:
 func _process(delta: float) -> void:
 	_cooldown_left = maxf(0.0, _cooldown_left - delta)
 	if is_charging():
-		charge = minf(1.0, charge + delta / maxf(charge_time, 0.001))
+		# Check release before adding charge, so the throw uses exactly the
+		# charge the landing marker showed last frame.
 		if not Input.is_action_pressed(_action(charging_side)):
 			_throw()
+		else:
+			charge = minf(1.0, charge + delta / maxf(charge_time, 0.001))
 	elif _cooldown_left <= 0.0:
 		if Input.is_action_pressed("throw_left"):
 			_start_charge(-1)

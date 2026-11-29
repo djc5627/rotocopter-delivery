@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/player/landing_marker.gd" id="1_marker"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_marker"]
+transparency = 1
+render_priority = 10
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(1, 0.84, 0.3, 1)
+
+[sub_resource type="TorusMesh" id="Mesh_ring"]
+material = SubResource("Mat_marker")
+inner_radius = 0.36
+outer_radius = 0.5
+rings = 32
+ring_segments = 6
+
+[sub_resource type="CylinderMesh" id="Mesh_dot"]
+material = SubResource("Mat_marker")
+top_radius = 0.08
+bottom_radius = 0.08
+height = 0.01
+radial_segments = 12
+rings = 1
+
+[node name="LandingMarker" type="Node3D"]
+script = ExtResource("1_marker")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Mesh_ring")
+
+[node name="Dot" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Mesh_dot")

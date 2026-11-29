@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://j03qmj0dn07r"]
 
 [ext_resource type="Script" uid="uid://dbt8cu4u1gua6" path="res://world/chunks/chunk.gd" id="1_chunk"]
+[ext_resource type="PackedScene" path="res://entities/homes/home.tscn" id="2_home"]
 
 [sub_resource type="Curve3D" id="Curve3D_test"]
 _data = {
@@ -20,3 +21,37 @@ curve = SubResource("Curve3D_test")
 
 [node name="Exit" type="Marker3D" parent="." unique_id=1637024178]
 transform = Transform3D(0.99999994, -1.0509549e-06, 0.00042302793, 0, 0.9999969, 0.0024843551, -0.00042302927, -0.002484355, 0.9999968, 14.999998, 0, -100)
+
+[node name="Homes" type="Node3D" parent="."]
+
+[node name="Home1" parent="Homes" instance=ExtResource("2_home")]
+road_distance = 18.0
+side = 1
+setback = 1.0
+
+[node name="Home2" parent="Homes" instance=ExtResource("2_home")]
+road_distance = 32.0
+side = -1
+setback = 2.5
+
+[node name="Home3" parent="Homes" instance=ExtResource("2_home")]
+road_distance = 46.0
+side = 1
+setback = 0.5
+is_customer = false
+
+[node name="Home4" parent="Homes" instance=ExtResource("2_home")]
+road_distance = 60.0
+side = -1
+setback = 1.0
+
+[node name="Home5" parent="Homes" instance=ExtResource("2_home")]
+road_distance = 74.0
+side = 1
+setback = 2.0
+
+[node name="Home6" parent="Homes" instance=ExtResource("2_home")]
+road_distance = 92.0
+side = -1
+setback = 1.5
+is_customer = false

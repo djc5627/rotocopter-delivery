@@ -77,6 +77,7 @@ const TRUNK_HEIGHT := 1.6
 const CANOPY_HEIGHT := 3.0
 const VERGE_DROP := 0.02  # keeps the verge just under the road, no z-fighting
 const WORLD_LAYER := 1  # physics layer 1, named "world" in Project Settings
+const LOT_TREE_MARGIN := 1.5  # trees kept this far off a home's lot
 
 var _path: Path3D
 var _generated: Node3D
@@ -87,6 +88,11 @@ func _ready() -> void:
 	_path = get_node_or_null("Path3D") as Path3D
 	if _path:
 		_path.curve_changed.connect(_queue_rebuild)
+	var homes := get_node_or_null("Homes")
+	if homes:
+		# Adding, removing or moving a home re-places homes and re-clears trees.
+		homes.child_entered_tree.connect(_queue_rebuild.unbind(1))
+		homes.child_exiting_tree.connect(_queue_rebuild.unbind(1))
 	_queue_rebuild()
 
 
@@ -151,6 +157,7 @@ func _rebuild() -> void:
 	_generated.add_child(verge)
 	_generated.add_child(road)
 	_add_ground_collision([road, verge])
+	_place_homes()
 	_add_trees()
 	_place_sockets()
 
@@ -194,9 +201,38 @@ func _add_ground_collision(ribbons: Array[MeshInstance3D]) -> void:
 	_generated.add_child(body)
 
 
+## Every Home under the "Homes" node.
+func _homes() -> Array[Home]:
+	var result: Array[Home] = []
+	var homes := get_node_or_null("Homes")
+	if homes:
+		for child: Node in homes.get_children():
+			if child is Home:
+				result.append(child)
+	return result
+
+
+## Stands each home beside the road at its road_distance and side, with the
+## front of its lot setback metres from the road edge, facing the road.
+func _place_homes() -> void:
+	for home: Home in _homes():
+		if not home.placement_changed.is_connected(_queue_rebuild):
+			home.placement_changed.connect(_queue_rebuild)
+		var frame := frame_at(home.road_distance)
+		var away := frame.basis.x * float(home.side)
+		away = Vector3(away.x, 0.0, away.z).normalized()
+		var front := frame.origin + away * (half_width() + home.setback)
+		var toward_road := -away
+		var along := Vector3.UP.cross(toward_road)
+		var placed := Transform3D(Basis(along, Vector3.UP, toward_road), front)
+		# Homes may sit under a moved "Homes" node, so convert from chunk space.
+		home.global_transform = global_transform * placed
+
+
 func _add_trees() -> void:
 	if tree_rows <= 0:
 		return
+	var homes := _homes()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = tree_seed
 	var length := get_length()
@@ -211,7 +247,10 @@ func _add_trees() -> void:
 				var base := frame.origin + frame.basis.x * side * lateral
 				var tree_scale := rng.randf_range(0.8, 1.3)
 				var tree_basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * tree_scale)
-				transforms.append(Transform3D(tree_basis, base))
+				# Random numbers are drawn either way, so clearing one lot
+				# doesn't reshuffle the trees elsewhere.
+				if not _on_any_lot(homes, to_global(base)):
+					transforms.append(Transform3D(tree_basis, base))
 		d += tree_spacing
 
 	var trunk := CylinderMesh.new()
@@ -227,6 +266,13 @@ func _add_trees() -> void:
 
 	_generated.add_child(_make_multimesh("Trunks", trunk, trunk_color, transforms, TRUNK_HEIGHT * 0.5))
 	_generated.add_child(_make_multimesh("Canopies", canopy, canopy_color, transforms, TRUNK_HEIGHT + CANOPY_HEIGHT * 0.5))
+
+
+func _on_any_lot(homes: Array[Home], global_point: Vector3) -> bool:
+	for home: Home in homes:
+		if home.lot_contains(global_point, LOT_TREE_MARGIN):
+			return true
+	return false
 
 
 ## One MultiMesh for every tree part, lifted by `lift` (before scaling).

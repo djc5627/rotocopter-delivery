@@ -1,0 +1,206 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/homes/home.gd" id="1_home"]
+[ext_resource type="Script" path="res://entities/homes/delivery_zone.gd" id="2_zone"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_lawn"]
+albedo_color = Color(0.47, 0.7, 0.42, 1)
+roughness = 1.0
+
+[sub_resource type="PlaneMesh" id="Mesh_lawn"]
+material = SubResource("Mat_lawn")
+size = Vector2(8, 11)
+
+[sub_resource type="BoxShape3D" id="Shape_lawn_zone"]
+size = Vector3(8, 2.5, 11)
+
+[sub_resource type="StandardMaterial3D" id="Mat_walls"]
+albedo_color = Color(0.93, 0.86, 0.72, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="Mesh_walls"]
+material = SubResource("Mat_walls")
+size = Vector3(5, 3, 4)
+
+[sub_resource type="StandardMaterial3D" id="Mat_roof"]
+albedo_color = Color(0.72, 0.36, 0.32, 1)
+roughness = 1.0
+
+[sub_resource type="PrismMesh" id="Mesh_roof"]
+material = SubResource("Mat_roof")
+size = Vector3(5.6, 1.6, 4.4)
+
+[sub_resource type="StandardMaterial3D" id="Mat_door"]
+albedo_color = Color(0.45, 0.3, 0.22, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="Mesh_door"]
+material = SubResource("Mat_door")
+size = Vector3(0.9, 1.8, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="Mat_window"]
+albedo_color = Color(0.55, 0.75, 0.85, 1)
+roughness = 0.4
+
+[sub_resource type="BoxMesh" id="Mesh_window"]
+material = SubResource("Mat_window")
+size = Vector3(0.8, 0.8, 0.06)
+
+[sub_resource type="BoxShape3D" id="Shape_walls"]
+size = Vector3(5, 3, 4)
+
+[sub_resource type="BoxShape3D" id="Shape_roof"]
+size = Vector3(5.6, 0.8, 4.4)
+
+[sub_resource type="StandardMaterial3D" id="Mat_porch"]
+albedo_color = Color(0.6, 0.45, 0.33, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="Mesh_porch"]
+material = SubResource("Mat_porch")
+size = Vector3(3.4, 0.25, 1.8)
+
+[sub_resource type="BoxShape3D" id="Shape_porch"]
+size = Vector3(3.4, 0.25, 1.8)
+
+[sub_resource type="BoxShape3D" id="Shape_porch_zone"]
+size = Vector3(3.6, 2, 2.2)
+
+[sub_resource type="StandardMaterial3D" id="Mat_post"]
+albedo_color = Color(0.45, 0.33, 0.25, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="Mesh_post"]
+material = SubResource("Mat_post")
+top_radius = 0.05
+bottom_radius = 0.05
+height = 1.05
+radial_segments = 8
+
+[sub_resource type="CylinderShape3D" id="Shape_post"]
+height = 1.05
+radius = 0.05
+
+[sub_resource type="StandardMaterial3D" id="Mat_mailbox"]
+albedo_color = Color(0.4, 0.5, 0.62, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="Mesh_mailbox"]
+material = SubResource("Mat_mailbox")
+size = Vector3(0.45, 0.4, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="Mat_flag"]
+albedo_color = Color(0.85, 0.2, 0.2, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="Mesh_flag_pole"]
+material = SubResource("Mat_flag")
+size = Vector3(0.04, 0.35, 0.04)
+
+[sub_resource type="BoxMesh" id="Mesh_flag"]
+material = SubResource("Mat_flag")
+size = Vector3(0.04, 0.15, 0.2)
+
+[sub_resource type="BoxShape3D" id="Shape_mailbox_zone"]
+size = Vector3(1, 0.9, 1.2)
+
+[node name="Home" type="Node3D"]
+script = ExtResource("1_home")
+
+[node name="Lawn" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.005, -5.5)
+mesh = SubResource("Mesh_lawn")
+
+[node name="LawnZone" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, -5.5)
+script = ExtResource("2_zone")
+kind = 2
+
+[node name="Shape" type="CollisionShape3D" parent="LawnZone"]
+shape = SubResource("Shape_lawn_zone")
+
+[node name="House" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -8.5)
+collision_mask = 0
+
+[node name="Walls" type="MeshInstance3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+mesh = SubResource("Mesh_walls")
+
+[node name="Roof" type="MeshInstance3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.8, 0)
+mesh = SubResource("Mesh_roof")
+
+[node name="Door" type="MeshInstance3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 2.03)
+mesh = SubResource("Mesh_door")
+
+[node name="WindowL" type="MeshInstance3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 1.8, 2.03)
+mesh = SubResource("Mesh_window")
+
+[node name="WindowR" type="MeshInstance3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 1.8, 2.03)
+mesh = SubResource("Mesh_window")
+
+[node name="WallsShape" type="CollisionShape3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("Shape_walls")
+
+[node name="RoofShape" type="CollisionShape3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+shape = SubResource("Shape_roof")
+
+[node name="Porch" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5.6)
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Porch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.125, 0)
+mesh = SubResource("Mesh_porch")
+
+[node name="Shape" type="CollisionShape3D" parent="Porch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.125, 0)
+shape = SubResource("Shape_porch")
+
+[node name="PorchZone" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -5.6)
+script = ExtResource("2_zone")
+kind = 1
+
+[node name="Shape" type="CollisionShape3D" parent="PorchZone"]
+shape = SubResource("Shape_porch_zone")
+
+[node name="Mailbox" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 0, -0.7)
+collision_mask = 0
+
+[node name="Post" type="MeshInstance3D" parent="Mailbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.525, 0)
+mesh = SubResource("Mesh_post")
+
+[node name="PostShape" type="CollisionShape3D" parent="Mailbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.525, 0)
+shape = SubResource("Shape_post")
+
+[node name="Box" type="MeshInstance3D" parent="Mailbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+mesh = SubResource("Mesh_mailbox")
+
+[node name="Flag" type="Node3D" parent="Mailbox"]
+
+[node name="Pole" type="MeshInstance3D" parent="Mailbox/Flag"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 1.4, 0.1)
+mesh = SubResource("Mesh_flag_pole")
+
+[node name="Banner" type="MeshInstance3D" parent="Mailbox/Flag"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 1.5, 0)
+mesh = SubResource("Mesh_flag")
+
+[node name="MailboxZone" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 1.25, -0.7)
+script = ExtResource("2_zone")
+kind = 0
+
+[node name="Shape" type="CollisionShape3D" parent="MailboxZone"]
+shape = SubResource("Shape_mailbox_zone")

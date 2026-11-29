@@ -3,6 +3,14 @@
 [ext_resource type="PackedScene" uid="uid://j03qmj0dn07r" path="res://world/chunks/test_chunk.tscn" id="1_chunk"]
 [ext_resource type="PackedScene" uid="uid://dfcwnx2ye2lfs" path="res://entities/player/cart.tscn" id="2_cart"]
 [ext_resource type="PackedScene" uid="uid://bwichptt4gpu4" path="res://camera/camera_rig.tscn" id="3_rig"]
+[ext_resource type="PackedScene" path="res://ui/debug/debug_overlay.tscn" id="4_debug"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_ground"]
+albedo_color = Color(0.55, 0.74, 0.5, 1)
+
+[sub_resource type="PlaneMesh" id="Mesh_ground"]
+material = SubResource("Mat_ground")
+size = Vector2(400, 400)
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -26,16 +34,9 @@ fog_sky_affect = 0.4
 fog_depth_begin = 25.0
 fog_depth_end = 110.0
 
-[sub_resource type="StandardMaterial3D" id="Mat_ground"]
-albedo_color = Color(0.55, 0.74, 0.5, 1)
-
-[sub_resource type="PlaneMesh" id="Mesh_ground"]
-material = SubResource("Mat_ground")
-size = Vector2(400, 400)
-
 [node name="TestRide" type="Node3D" unique_id=2092713488]
 
-[node name="Ground" type="MeshInstance3D" parent="."]
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=1857816740]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, -50)
 mesh = SubResource("Mesh_ground")
 
@@ -49,9 +50,12 @@ shadow_enabled = true
 
 [node name="TestChunk" parent="." unique_id=1250553169 instance=ExtResource("1_chunk")]
 
-[node name="Cart" parent="." unique_id=1061231485 instance=ExtResource("2_cart")]
+[node name="Cart" parent="." node_paths=PackedStringArray("chunk") unique_id=1061231485 instance=ExtResource("2_cart")]
 chunk = NodePath("../TestChunk")
 
-[node name="CameraRig" parent="." unique_id=395066417 instance=ExtResource("3_rig")]
+[node name="CameraRig" parent="." node_paths=PackedStringArray("target") unique_id=395066417 instance=ExtResource("3_rig")]
 transform = Transform3D(1, 0, 0, 0, 0.9734, 0.229, 0, -0.229, 0.9734, 0, 4.5, 7)
 target = NodePath("../Cart")
+
+[node name="DebugOverlay" parent="." node_paths=PackedStringArray("cart") unique_id=1435468504 instance=ExtResource("4_debug")]
+cart = NodePath("../Cart")

@@ -33,5 +33,6 @@ A 3D roguelike delivery game inspired by *Paperboy 64*. You play an elf, assigne
 | [hub.md](hub.md) | Hub plans across versions |
 | [roadmap.md](roadmap.md) | The three versions, fun criteria, "later" list |
 | [decisions.md](decisions.md) | Decision log and open questions |
+| [tooling-ideas.md](tooling-ideas.md) | Shelved dev tools: live tuning, tuning panel, MIDI knob controller |
 
 Diagrams use [Mermaid](https://mermaid.js.org/) and display in VS Code (with a Mermaid preview extension), GitHub and Obsidian.

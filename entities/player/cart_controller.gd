@@ -89,6 +89,12 @@ func max_offset() -> float:
 	return maxf(0.0, chunk.half_width() - edge_margin)
 
 
+## The cart's current velocity in world space: forward along the road
+## (following hills) plus its sideways steering speed.
+func world_velocity() -> Vector3:
+	return -global_basis.z * speed + global_basis.x * lateral_velocity
+
+
 func _update_speed(delta: float) -> void:
 	var throttle := Input.get_axis("brake", "accelerate")
 	if throttle > 0.0:

@@ -12,16 +12,19 @@ static func default_gravity() -> float:
 
 
 ## Launch velocity for a throw that would land [param distance] metres out
-## along [param side] on flat ground at launch height, thrown at
-## [param angle_degrees] above horizontal. [param carried_velocity] (the
-## cart's own velocity) is added on top, so the package keeps moving forward
-## with the cart and the player has to lead the target.
+## along [param side] on flat ground [param drop_height] metres below the
+## launch point, thrown at [param angle_degrees] above horizontal.
+## [param carried_velocity] (the cart's own velocity) is added on top, so the
+## package keeps moving forward with the cart and the player has to lead the
+## target.
 static func launch_velocity(side: Vector3, distance: float, angle_degrees: float,
-		carried_velocity: Vector3, gravity: float) -> Vector3:
+		carried_velocity: Vector3, gravity: float, drop_height: float = 0.0) -> Vector3:
 	var flat_side := Vector3(side.x, 0.0, side.z).normalized()
 	var angle := deg_to_rad(clampf(angle_degrees, 1.0, 89.0))
-	# Flat-ground range R = v² · sin(2θ) / g, solved for v.
-	var throw_speed := sqrt(maxf(distance, 0.0) * gravity / sin(2.0 * angle))
+	# Range R from height h: h + R·tanθ = g·R² / (2·v²·cos²θ), solved for v.
+	var reach := maxf(distance, 0.01)
+	var rise := maxf(reach * tan(angle) + drop_height, 0.01)
+	var throw_speed := sqrt(gravity * reach * reach / (2.0 * cos(angle) * cos(angle) * rise))
 	var throw_velocity := flat_side * cos(angle) * throw_speed + Vector3.UP * sin(angle) * throw_speed
 	return throw_velocity + carried_velocity
 

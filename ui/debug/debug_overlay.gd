@@ -32,6 +32,23 @@ func _process(_delta: float) -> void:
 		"offset    %+5.2f m     (limit ±%.2f)" % [cart.lateral_offset, cart.max_offset()],
 		"steer     %+5.1f m/s" % cart.lateral_velocity,
 		"progress  %5.1f / %.1f m" % [cart.progress, cart.chunk.get_length()],
+		_throw_line(),
 		"fps       %d" % Engine.get_frames_per_second(),
 		"[F3] hide",
 	])
+
+
+func _throw_line() -> String:
+	var thrower := cart.get_node_or_null("Thrower") as Thrower
+	if thrower == null:
+		return "throw     (no thrower)"
+	if not thrower.is_charging():
+		return "throw     ready        (hold Q / E)"
+	var bar_length := 10
+	var filled := roundi(thrower.charge * bar_length)
+	return "throw     %s %s %3d%%  %4.1f m" % [
+		"L" if thrower.charging_side < 0 else "R",
+		"#".repeat(filled) + ".".repeat(bar_length - filled),
+		roundi(thrower.charge * 100.0),
+		thrower.current_distance(),
+	]

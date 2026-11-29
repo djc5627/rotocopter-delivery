@@ -1,6 +1,8 @@
 [gd_scene format=3 uid="uid://dfcwnx2ye2lfs"]
 
 [ext_resource type="Script" uid="uid://c26x7dg5tsgsx" path="res://entities/player/cart_controller.gd" id="1_cart"]
+[ext_resource type="Script" path="res://entities/player/thrower.gd" id="2_thrower"]
+[ext_resource type="PackedScene" path="res://entities/package/package.tscn" id="3_package"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_wood"]
 albedo_color = Color(0.72, 0.5, 0.32, 1)
@@ -101,3 +103,9 @@ mesh = SubResource("Mesh_wheel")
 [node name="Shape" type="CollisionShape3D" parent="Hitbox" unique_id=1130376050]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("Shape_hitbox")
+
+[node name="Thrower" type="Node3D" parent="." node_paths=PackedStringArray("cart")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+script = ExtResource("2_thrower")
+cart = NodePath("..")
+package_scene = ExtResource("3_package")

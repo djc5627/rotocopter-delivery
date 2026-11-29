@@ -1,0 +1,98 @@
+class_name Package
+extends RigidBody3D
+## A thrown package.
+##
+## In flight it follows ThrowArc exactly (frozen, moved by script), so it
+## lands where the landing marker said. When the arc hits something it
+## switches to normal physics for a short tumble, then removes itself.
+
+## Emitted once, where the package first hits something.
+signal landed(position: Vector3, collider: Object)
+
+## Physics layers the package lands on (layer 1 is "world").
+@export_flags_3d_physics var landing_mask := 1
+## Seconds the package stays around after landing.
+@export_range(0.0, 30.0, 0.1) var lifetime := 4.0
+## Seconds spent shrinking away at the end of its lifetime.
+@export_range(0.0, 2.0, 0.05) var shrink_time := 0.4
+## Share of the flight speed kept for the tumble after landing.
+@export_range(0.0, 1.0, 0.01) var bounce_keep := 0.35
+## Visual spin while flying, in turns per second.
+@export_range(0.0, 5.0, 0.1) var flight_spin := 1.2
+## Removed if it never hits anything for this long.
+@export_range(0.5, 20.0, 0.5) var max_flight_time := 6.0
+
+var _origin := Vector3.ZERO
+var _velocity := Vector3.ZERO
+var _gravity := 9.8
+var _flight_time := 0.0
+var _flying := false
+var _age_after_landing := 0.0
+var _spin_axis := Vector3.RIGHT
+
+@onready var _mesh: Node3D = $Mesh
+
+
+func _ready() -> void:
+	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	freeze = true
+
+
+## Starts the flight. Call right after adding the package to the tree.
+func launch(origin: Vector3, velocity: Vector3) -> void:
+	_origin = origin
+	_velocity = velocity
+	_gravity = ThrowArc.default_gravity()
+	_flight_time = 0.0
+	_flying = true
+	global_position = origin
+	_spin_axis = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized()
+
+
+func is_flying() -> bool:
+	return _flying
+
+
+func _physics_process(delta: float) -> void:
+	if _flying:
+		_fly(delta)
+	else:
+		_age(delta)
+
+
+func _fly(delta: float) -> void:
+	var from := global_position
+	_flight_time += delta
+	var to := ThrowArc.position_at(_origin, _velocity, _flight_time, _gravity)
+	var query := PhysicsRayQueryParameters3D.create(from, to, landing_mask, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		_land(hit.position, hit.collider)
+		return
+	global_position = to
+	_mesh.rotate(_spin_axis, TAU * flight_spin * delta)
+	if _flight_time >= max_flight_time:
+		queue_free()
+
+
+func _land(point: Vector3, collider: Object) -> void:
+	_flying = false
+	# Hand the visual spin over to the body, so the collider matches what you see.
+	var spun := _mesh.global_basis.orthonormalized()
+	_mesh.basis = Basis.IDENTITY
+	# Sit just above the hit point so the tumble doesn't start inside the ground.
+	global_transform = Transform3D(spun, point + Vector3.UP * 0.25)
+	freeze = false
+	linear_velocity = ThrowArc.velocity_at(_velocity, _flight_time, _gravity) * bounce_keep
+	linear_velocity.y = absf(linear_velocity.y) * 0.5
+	angular_velocity = _spin_axis * TAU * flight_spin
+	landed.emit(point, collider)
+
+
+func _age(delta: float) -> void:
+	_age_after_landing += delta
+	var left := lifetime - _age_after_landing
+	if left <= 0.0:
+		queue_free()
+	elif left < shrink_time:
+		_mesh.scale = Vector3.ONE * (left / shrink_time)

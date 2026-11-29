@@ -39,6 +39,44 @@ The idea is to turn physical knobs to change tuning values while driving.
 - **Endless knobs:** if the knobs are endless encoders, they send relative values ("up a bit / down a bit", often around 64 or as 1/127) instead of a position. The script would need to add these up rather than map them straight to a value.
 - **Editor sliders:** driving the editor's own Inspector from the knobs, with the game stopped, would need an EditorPlugin. That's more work, and live game tuning gives the same thing.
 
+### Editor plugin: assign any Inspector field to a knob
+
+Goal: bind any editor field to a knob without writing code, and see at a glance what each knob does.
+
+**Assigning a knob**
+
+1. **Right-click → "Assign to knob"** (preferred). Right-click a field in the Inspector and pick a knob. This needs checking: Godot's `EditorContextMenuPlugin` covers the scene tree, FileSystem and script editor, but it may not offer a slot for Inspector fields.
+2. **Learn mode** (reliable fallback). Click **Learn** in the dock, change a value in the Inspector, then turn a knob. The plugin listens to the Inspector's `property_edited` signal and uses `EditorInterface.get_inspector().get_edited_object()` to see which field changed. It then binds that node and property to the knob it hears next.
+3. **Small knob button** (alternative). An `EditorInspectorPlugin` adds a little knob button next to every number field. Clicking it opens the assign menu.
+
+**Knob dock**
+
+A panel on the side of the editor would show one row per knob:
+
+- The knob number, the node and the property, for example `Cart.cruise_speed`.
+- The current value and the knob's min/max range, which you can edit.
+- A live bar that moves as you turn the knob.
+- An unassign button.
+
+**Where things are stored**
+
+- The assignments live in a `MidiKnobMap` Resource, for example `addons/knob_tuner/knob_map.tres`. The nodes are stored as paths relative to the edited scene.
+- The plugin should be its own addon, `addons/knob_tuner/`, so it stays out of the game's code.
+
+**How values reach the game and get saved**
+
+- The editor plugin owns the MIDI device. The game doesn't open it, because only one program can use the device at a time.
+- A knob turn sets the property through `EditorUndoRedoManager`, so it can be undone and marks the scene as changed.
+- With **Debug → Synchronize Scene Changes** on, the edit should reach the running game live. Ctrl+S then saves it into the scene file.
+- That removes the need for a separate save step (and for the `CartTuning` file) just for knob tuning.
+
+**Still to check**
+
+- Whether an EditorPlugin receives `InputEventMIDI` while the game window has focus.
+- Whether property changes made through `EditorUndoRedoManager` are picked up by Synchronize Scene Changes.
+
+If either fails, the fallback is game-side MIDI with a save key, as above.
+
 **First step when picking this up**
 
 Run a tiny headless or debug script that prints `OS.get_connected_midi_inputs()` and every `InputEventMIDI` it receives. Turn each knob to learn:

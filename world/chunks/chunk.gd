@@ -157,7 +157,7 @@ func _make_ribbon(node_name: String, half_extent: float, drop: float, color: Col
 	var steps := maxi(1, ceili(length / sample_step))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in steps:
+	for i: int in steps:
 		var a := frame_at(length * i / steps)
 		var b := frame_at(length * (i + 1) / steps)
 		var a_left := a.origin - a.basis.x * half_extent + Vector3.UP * drop
@@ -185,7 +185,7 @@ func _add_trees() -> void:
 	var d := tree_spacing * 0.5
 	while d < length:
 		for side: float in [-1.0, 1.0]:
-			for row in tree_rows:
+			for row: int in tree_rows:
 				var along := clampf(d + rng.randf_range(-0.4, 0.4) * tree_spacing, 0.0, length)
 				var frame := frame_at(along)
 				var lateral := half_width() + tree_edge_margin + row * tree_row_gap + rng.randf() * tree_jitter
@@ -216,7 +216,7 @@ func _make_multimesh(node_name: String, mesh: Mesh, color: Color, transforms: Ar
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
 	mm.instance_count = transforms.size()
-	for i in transforms.size():
+	for i: int in transforms.size():
 		var t := transforms[i]
 		mm.set_instance_transform(i, t.translated_local(Vector3.UP * lift))
 	var mmi := MultiMeshInstance3D.new()

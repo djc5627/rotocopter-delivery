@@ -155,5 +155,5 @@ func _animate_body(delta: float) -> void:
 	_body.position.y = bounce
 
 	var spin := speed * delta / wheel_radius
-	for wheel in _wheels:
+	for wheel: Node3D in _wheels:
 		wheel.rotate_object_local(Vector3.RIGHT, -spin)

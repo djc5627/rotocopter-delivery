@@ -1,0 +1,57 @@
+[gd_scene format=3 uid="uid://40oragi23ll1"]
+
+[ext_resource type="PackedScene" uid="uid://j03qmj0dn07r" path="res://world/chunks/test_chunk.tscn" id="1_chunk"]
+[ext_resource type="PackedScene" uid="uid://dfcwnx2ye2lfs" path="res://entities/player/cart.tscn" id="2_cart"]
+[ext_resource type="PackedScene" uid="uid://bwichptt4gpu4" path="res://camera/camera_rig.tscn" id="3_rig"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
+sky_top_color = Color(0.56, 0.7, 0.92, 1)
+sky_horizon_color = Color(0.98, 0.86, 0.82, 1)
+ground_bottom_color = Color(0.42, 0.58, 0.45, 1)
+ground_horizon_color = Color(0.92, 0.86, 0.8, 1)
+
+[sub_resource type="Sky" id="Sky_pastel"]
+sky_material = SubResource("SkyMat_pastel")
+
+[sub_resource type="Environment" id="Env_pastel"]
+background_mode = 2
+sky = SubResource("Sky_pastel")
+ambient_light_source = 3
+tonemap_mode = 2
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.95, 0.87, 0.85, 1)
+fog_density = 1.0
+fog_sky_affect = 0.4
+fog_depth_begin = 25.0
+fog_depth_end = 110.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_ground"]
+albedo_color = Color(0.55, 0.74, 0.5, 1)
+
+[sub_resource type="PlaneMesh" id="Mesh_ground"]
+material = SubResource("Mat_ground")
+size = Vector2(400, 400)
+
+[node name="TestRide" type="Node3D" unique_id=2092713488]
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, -50)
+mesh = SubResource("Mesh_ground")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1214378341]
+environment = SubResource("Env_pastel")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1986786813]
+transform = Transform3D(0.87758255, 0.37554693, -0.2980157, 0, 0.62161, 0.7833269, 0.47942555, -0.687434, 0.54551405, 0, 0, 0)
+light_color = Color(1, 0.95, 0.88, 1)
+shadow_enabled = true
+
+[node name="TestChunk" parent="." unique_id=1250553169 instance=ExtResource("1_chunk")]
+
+[node name="Cart" parent="." unique_id=1061231485 instance=ExtResource("2_cart")]
+chunk = NodePath("../TestChunk")
+
+[node name="CameraRig" parent="." unique_id=395066417 instance=ExtResource("3_rig")]
+transform = Transform3D(1, 0, 0, 0, 0.9734, 0.229, 0, -0.229, 0.9734, 0, 4.5, 7)
+target = NodePath("../Cart")

@@ -1,0 +1,70 @@
+class_name ThrowArc
+extends RefCounted
+## Projectile math for thrown packages.
+##
+## The landing marker and the flying package both use these functions, so the
+## marker always shows exactly where the package will land.
+
+
+## Gravity from Project Settings (physics/3d/default_gravity), in m/s².
+static func default_gravity() -> float:
+	return ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
+
+
+## Launch velocity for a throw that would land [param distance] metres out
+## along [param side] on flat ground at launch height, thrown at
+## [param angle_degrees] above horizontal. [param carried_velocity] (the
+## cart's own velocity) is added on top, so the package keeps moving forward
+## with the cart and the player has to lead the target.
+static func launch_velocity(side: Vector3, distance: float, angle_degrees: float,
+		carried_velocity: Vector3, gravity: float) -> Vector3:
+	var flat_side := Vector3(side.x, 0.0, side.z).normalized()
+	var angle := deg_to_rad(clampf(angle_degrees, 1.0, 89.0))
+	# Flat-ground range R = v² · sin(2θ) / g, solved for v.
+	var throw_speed := sqrt(maxf(distance, 0.0) * gravity / sin(2.0 * angle))
+	var throw_velocity := flat_side * cos(angle) * throw_speed + Vector3.UP * sin(angle) * throw_speed
+	return throw_velocity + carried_velocity
+
+
+## Where a package launched from [param origin] with [param velocity] is after
+## [param time] seconds.
+static func position_at(origin: Vector3, velocity: Vector3, time: float, gravity: float) -> Vector3:
+	return origin + velocity * time + Vector3.DOWN * (0.5 * gravity * time * time)
+
+
+## The package's velocity after [param time] seconds.
+static func velocity_at(velocity: Vector3, time: float, gravity: float) -> Vector3:
+	return velocity + Vector3.DOWN * (gravity * time)
+
+
+## Follows the arc in short straight segments and returns the first thing it
+## hits, as a Dictionary with [code]position[/code], [code]normal[/code],
+## [code]collider[/code] and [code]time[/code] (seconds after launch). Returns
+## an empty Dictionary if nothing is hit within [param max_time].
+static func trace(space: PhysicsDirectSpaceState3D, origin: Vector3, velocity: Vector3,
+		gravity: float, collision_mask: int = 0xFFFFFFFF, exclude: Array[RID] = [],
+		max_time: float = 5.0, time_step: float = 1.0 / 30.0) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.new()
+	query.collision_mask = collision_mask
+	query.exclude = exclude
+	var time := 0.0
+	var from := origin
+	while time < max_time:
+		var next_time := minf(time + time_step, max_time)
+		var to := position_at(origin, velocity, next_time, gravity)
+		query.from = from
+		query.to = to
+		var hit := space.intersect_ray(query)
+		if not hit.is_empty():
+			# Estimate the hit time from how far along this segment it landed.
+			var segment := from.distance_to(to)
+			var fraction := 0.0 if segment <= 0.0 else from.distance_to(hit.position) / segment
+			return {
+				"position": hit.position,
+				"normal": hit.normal,
+				"collider": hit.collider,
+				"time": lerpf(time, next_time, fraction),
+			}
+		time = next_time
+		from = to
+	return {}

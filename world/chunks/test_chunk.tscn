@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://j03qmj0dn07r"]
+
+[ext_resource type="Script" uid="uid://dbt8cu4u1gua6" path="res://world/chunks/chunk.gd" id="1_chunk"]
+
+[sub_resource type="Curve3D" id="Curve3D_test"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, -8, 0, 0, 0, 0, 0, 8, 0, 0, -8, 0, 0, -30, -3, 0, 9, 3, 0, -9, 10, 0, -60, -1.5, 0, 7, 1.5, 0, -7, 14, 3, -80, 0, 0, 7, 0, 0, 0, 15, 0, -100),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[node name="TestChunk" type="Node3D" unique_id=1139669216]
+script = ExtResource("1_chunk")
+
+[node name="Path3D" type="Path3D" parent="." unique_id=4682615]
+curve = SubResource("Curve3D_test")
+
+[node name="Entry" type="Marker3D" parent="." unique_id=1215955473]
+
+[node name="Exit" type="Marker3D" parent="." unique_id=1637024178]
+transform = Transform3D(0.99999994, -1.0509549e-06, 0.00042302793, 0, 0.9999969, 0.0024843551, -0.00042302927, -0.002484355, 0.9999968, 14.999998, 0, -100)

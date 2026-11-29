@@ -1,0 +1,244 @@
+@tool
+class_name Chunk
+extends Node3D
+## A stretch of road built around a center Path3D.
+##
+## The ground ribbon and the tree rows are generated from the path when the
+## scene loads (in the editor too), so editing the curve reshapes the chunk.
+## Generated nodes have no owner and are never saved into the scene file.
+##
+## frame_at() is the one source of truth for "where is the road at this
+## distance". The cart uses it too, so it always matches the visible road.
+
+@export_group("Road")
+## Width of the drivable road, in metres. The cart is clamped inside it.
+@export_range(1.0, 30.0, 0.1) var path_width := 6.0:
+	set(value):
+		path_width = value
+		_queue_rebuild()
+## Grass strip on each side of the road, under the trees.
+@export_range(0.0, 50.0, 0.5) var verge_width := 14.0:
+	set(value):
+		verge_width = value
+		_queue_rebuild()
+## Distance between ground cross-sections. Smaller means smoother curves.
+@export_range(0.25, 10.0, 0.25) var sample_step := 1.0:
+	set(value):
+		sample_step = value
+		_queue_rebuild()
+@export var road_color := Color(0.78, 0.66, 0.5):
+	set(value):
+		road_color = value
+		_queue_rebuild()
+@export var verge_color := Color(0.55, 0.74, 0.5):
+	set(value):
+		verge_color = value
+		_queue_rebuild()
+
+@export_group("Trees")
+## Gap between the road edge and the first tree row.
+@export_range(0.0, 10.0, 0.1) var tree_edge_margin := 1.0:
+	set(value):
+		tree_edge_margin = value
+		_queue_rebuild()
+@export_range(0, 6) var tree_rows := 3:
+	set(value):
+		tree_rows = value
+		_queue_rebuild()
+@export_range(0.5, 10.0, 0.1) var tree_row_gap := 3.0:
+	set(value):
+		tree_row_gap = value
+		_queue_rebuild()
+## Distance between trees along the road.
+@export_range(0.5, 20.0, 0.1) var tree_spacing := 3.5:
+	set(value):
+		tree_spacing = value
+		_queue_rebuild()
+## Random extra distance away from the road (never towards it).
+@export_range(0.0, 5.0, 0.1) var tree_jitter := 1.5:
+	set(value):
+		tree_jitter = value
+		_queue_rebuild()
+## Fixed seed so trees don't reshuffle on every rebuild.
+@export var tree_seed := 1:
+	set(value):
+		tree_seed = value
+		_queue_rebuild()
+@export var trunk_color := Color(0.5, 0.36, 0.28):
+	set(value):
+		trunk_color = value
+		_queue_rebuild()
+@export var canopy_color := Color(0.36, 0.6, 0.45):
+	set(value):
+		canopy_color = value
+		_queue_rebuild()
+
+const TRUNK_HEIGHT := 1.6
+const CANOPY_HEIGHT := 3.0
+const VERGE_DROP := 0.02  # keeps the verge just under the road, no z-fighting
+
+var _path: Path3D
+var _generated: Node3D
+var _rebuild_queued := false
+
+
+func _ready() -> void:
+	_path = get_node_or_null("Path3D") as Path3D
+	if _path:
+		_path.curve_changed.connect(_queue_rebuild)
+	_queue_rebuild()
+
+
+## Length of the road along the path, in metres.
+func get_length() -> float:
+	if not _has_curve():
+		return 0.0
+	return _path.curve.get_baked_length()
+
+
+## Half the road width: the furthest the cart's center may sit from the path.
+func half_width() -> float:
+	return path_width * 0.5
+
+
+## Road frame at a distance along the path, in this chunk's local space.
+## -Z (basis.z negated) points forward, +X points to the road's right, and
+## +Y is world up, so the road stays level from side to side on curves and hills.
+func frame_at(distance: float) -> Transform3D:
+	if not _has_curve():
+		return Transform3D.IDENTITY
+	var curve := _path.curve
+	var length := curve.get_baked_length()
+	var d := clampf(distance, 0.0, length)
+	var ahead := curve.sample_baked(minf(d + 0.1, length), true)
+	var behind := curve.sample_baked(maxf(d - 0.1, 0.0), true)
+	var forward := (ahead - behind).normalized()
+	var right := forward.cross(Vector3.UP).normalized()
+	var up := right.cross(forward).normalized()
+	var origin := curve.sample_baked(d, true)
+	return _path.transform * Transform3D(Basis(right, up, -forward), origin)
+
+
+func _has_curve() -> bool:
+	return _path != null and _path.curve != null and _path.curve.point_count >= 2
+
+
+func _queue_rebuild() -> void:
+	if _rebuild_queued:
+		return
+	_rebuild_queued = true
+	_rebuild.call_deferred()
+
+
+func _rebuild() -> void:
+	_rebuild_queued = false
+	if not is_inside_tree():
+		return
+	if _generated:
+		_generated.queue_free()
+		_generated = null
+	if not _has_curve():
+		return
+
+	_generated = Node3D.new()
+	_generated.name = "Generated"
+	# Internal and ownerless: hidden from the scene dock, never saved.
+	add_child(_generated, false, Node.INTERNAL_MODE_FRONT)
+
+	_generated.add_child(_make_ribbon("Verge", half_width() + verge_width, -VERGE_DROP, verge_color))
+	_generated.add_child(_make_ribbon("Road", half_width(), 0.0, road_color))
+	_add_trees()
+	_place_sockets()
+
+
+## A flat strip following the path, half_extent wide on each side.
+func _make_ribbon(node_name: String, half_extent: float, drop: float, color: Color) -> MeshInstance3D:
+	var length := get_length()
+	var steps := maxi(1, ceili(length / sample_step))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in steps:
+		var a := frame_at(length * i / steps)
+		var b := frame_at(length * (i + 1) / steps)
+		var a_left := a.origin - a.basis.x * half_extent + Vector3.UP * drop
+		var a_right := a.origin + a.basis.x * half_extent + Vector3.UP * drop
+		var b_left := b.origin - b.basis.x * half_extent + Vector3.UP * drop
+		var b_right := b.origin + b.basis.x * half_extent + Vector3.UP * drop
+		# Clockwise seen from above, which is Godot's front face.
+		for v: Vector3 in [a_left, b_left, b_right, a_left, b_right, a_right]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = st.commit()
+	mi.material_override = _flat_material(color)
+	return mi
+
+
+func _add_trees() -> void:
+	if tree_rows <= 0:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tree_seed
+	var length := get_length()
+	var transforms: Array[Transform3D] = []
+	var d := tree_spacing * 0.5
+	while d < length:
+		for side: float in [-1.0, 1.0]:
+			for row in tree_rows:
+				var along := clampf(d + rng.randf_range(-0.4, 0.4) * tree_spacing, 0.0, length)
+				var frame := frame_at(along)
+				var lateral := half_width() + tree_edge_margin + row * tree_row_gap + rng.randf() * tree_jitter
+				var base := frame.origin + frame.basis.x * side * lateral
+				var tree_scale := rng.randf_range(0.8, 1.3)
+				var tree_basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * tree_scale)
+				transforms.append(Transform3D(tree_basis, base))
+		d += tree_spacing
+
+	var trunk := CylinderMesh.new()
+	trunk.top_radius = 0.15
+	trunk.bottom_radius = 0.2
+	trunk.height = TRUNK_HEIGHT
+	trunk.radial_segments = 8
+	var canopy := CylinderMesh.new()
+	canopy.top_radius = 0.0
+	canopy.bottom_radius = 1.2
+	canopy.height = CANOPY_HEIGHT
+	canopy.radial_segments = 10
+
+	_generated.add_child(_make_multimesh("Trunks", trunk, trunk_color, transforms, TRUNK_HEIGHT * 0.5))
+	_generated.add_child(_make_multimesh("Canopies", canopy, canopy_color, transforms, TRUNK_HEIGHT + CANOPY_HEIGHT * 0.5))
+
+
+## One MultiMesh for every tree part, lifted by `lift` (before scaling).
+func _make_multimesh(node_name: String, mesh: Mesh, color: Color, transforms: Array[Transform3D], lift: float) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = transforms.size()
+	for i in transforms.size():
+		var t := transforms[i]
+		mm.set_instance_transform(i, t.translated_local(Vector3.UP * lift))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	mmi.material_override = _flat_material(color)
+	return mmi
+
+
+## Entry and Exit sockets sit on the path ends, facing forward,
+## so the next chunk's Entry can be snapped onto this chunk's Exit.
+func _place_sockets() -> void:
+	var entry := get_node_or_null("Entry") as Node3D
+	var exit := get_node_or_null("Exit") as Node3D
+	if entry:
+		entry.transform = frame_at(0.0)
+	if exit:
+		exit.transform = frame_at(get_length())
+
+
+func _flat_material(color: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 1.0
+	return mat

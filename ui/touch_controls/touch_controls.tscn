@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/touch_controls/touch_controls.gd" id="1_controls"]
 [ext_resource type="Script" path="res://ui/touch_controls/touch_action_button.gd" id="2_button"]
+[ext_resource type="Script" path="res://ui/touch_controls/rotate_prompt.gd" id="3_prompt"]
 
 [node name="TouchControls" type="CanvasLayer"]
 layer = 50
@@ -38,3 +39,27 @@ offset_bottom = 150.0
 script = ExtResource("2_button")
 action = &"throw_right"
 arrow_direction = 1
+
+[node name="RotatePrompt" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_prompt")
+
+[node name="Label" type="Label" parent="RotatePrompt"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.58
+anchor_right = 1.0
+anchor_bottom = 0.8
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.9)
+theme_override_font_sizes/font_size = 96
+text = "Turn your phone sideways to play"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2

@@ -51,3 +51,26 @@ All planning lives in [docs/planning/](docs/planning/README.md):
 ## Running the project
 
 Open `project.godot` in Godot 4.7 or later.
+
+## Builds
+
+Every push to `main` builds Windows, Linux, macOS and web versions ([Actions](https://github.com/djc5627/rotocopter-delivery/actions/workflows/build.yml)). The desktop builds are attached to each run for 14 days. Pushing a `v*` tag (for example `v0.1.0`) also attaches them to a GitHub Release. The version shows faintly in the bottom-right corner of the game, for example `main · ceb8ea9`.
+
+The web version is deployed to **https://djc5627.github.io/rotocopter-delivery/**. It always shows the most recent deploy.
+
+To build or deploy a branch, run the workflow by hand (Actions → Build → Run workflow, or the command below). It asks whether to build the desktop versions and whether to deploy that branch's web version to Pages. Only `main`, `feature/*` and `bugfix/*` branches can deploy.
+
+```sh
+gh workflow run build.yml --ref feature/my-branch
+```
+
+## Playtesting on a phone
+
+1. Open https://djc5627.github.io/rotocopter-delivery/ in Safari (iPhone) or Chrome (Android).
+2. Install it: on iPhone, tap **Share → Add to Home Screen**. Opening it from the home screen runs it full screen.
+3. Play in landscape: the joystick on the left steers (up speeds up, down brakes), and the two buttons on the right throw left and right (hold to charge, let go to throw). Holding the phone upright pauses the game.
+4. Controllers work too (for example a PS4 controller paired over Bluetooth). Press a button once after the game loads. The on-screen controls hide while you use the controller and come back when you touch the screen.
+
+The installed app updates itself: when you come back to it after a deploy, it reloads into the new build. The corner stamp shows which build you're on. If it ever seems stuck, swipe it away and reopen it, or remove it and add it to the home screen again.
+
+On a computer, add `?touch` to the page address to show the on-screen controls and drive them with the mouse.

@@ -12,7 +12,7 @@ extends Node3D
 ## world: hitting a cap on the ground shouldn't knock its owner over.
 
 ## Mesh nodes (under the character's Visual) that ride on each body.
-const TORSO_PARTS: Array[String] = ["Body", "EyeL", "EyeR", "Grin", "Fist"]
+const TORSO_PARTS: Array[String] = ["Body", "EyeL", "EyeR", "Grin", "Fist", "FistL"]
 const LEG_PARTS: Array[String] = ["LegL", "LegR"]
 const CAP_PART := "Cap"
 

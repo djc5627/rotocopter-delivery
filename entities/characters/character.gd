@@ -13,6 +13,9 @@ extends CharacterBody3D
 ## package came from, shouts and shakes a fist, then goes to grab its cap and
 ## walks back to its beat.
 ##
+## A customer (is_customer) waves both fists over its head with a package
+## icon bobbing above it until it gets its package.
+##
 ## Sits on the "characters" physics layer (5) so thrown packages can hit it.
 
 ## Emitted when a package hits this character (standing or down).
@@ -55,6 +58,19 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 	set(value):
 		edge_offset = value
 		placement_changed.emit()
+
+@export_group("Customer")
+## Waiting for a package: waves for it and shows a package icon overhead.
+@export var is_customer := false:
+	set(value):
+		is_customer = value
+		_update_wanted()
+## Waves per second while waiting for a package.
+@export_range(0.0, 10.0, 0.1) var wave_rate := 2.2
+## How far the waving fists swing side to side, in metres.
+@export_range(0.0, 1.0, 0.01) var wave_swing := 0.14
+## Spin of the package icon, in turns per second.
+@export_range(0.0, 3.0, 0.05) var wanted_spin := 0.35
 
 @export_group("Walking")
 @export var routine := Routine.PACE_ALONG
@@ -118,6 +134,8 @@ var beat_end := Vector3.ZERO
 ## Direction the road runs here (the cart's way), flat, set by the chunk.
 var road_forward := Vector3.ZERO
 var state := State.WALKING
+## True once this customer has been given its package.
+var has_package := false
 
 var _heading_to_end := true
 var _pause_left := 0.0
@@ -128,10 +146,15 @@ var _hit_direction := Vector3.FORWARD
 var _ragdoll: CharacterRagdoll
 ## Seconds spent in the current state.
 var _state_time := 0.0
+var _wave_phase := randf() * TAU
 
 @onready var _visual: Node3D = $Visual
 @onready var _fist: Node3D = $Visual/Fist
 @onready var _fist_rest: Vector3 = _fist.position
+@onready var _fist_left: Node3D = $Visual/FistL
+@onready var _fist_left_rest: Vector3 = _fist_left.position
+@onready var _wanted: Node3D = $Wanted
+@onready var _wanted_rest: Vector3 = _wanted.position
 
 
 ## The character a collider belongs to: the character itself, or one of its
@@ -150,6 +173,12 @@ func _ready() -> void:
 	if beat_start == Vector3.ZERO and beat_end == Vector3.ZERO:
 		set_beat(global_transform, Vector3.ZERO)
 	_pause_left = randf() * pause_time
+	_update_wanted()
+
+
+## True for a customer still waiting for its package.
+func wants_package() -> bool:
+	return is_customer and not has_package
 
 
 ## Sets the beat from a starting transform, the direction it walks and the
@@ -203,7 +232,7 @@ func _knock_down(velocity_change: Vector3) -> void:
 	_set_state(State.DOWN)
 	_down_time = 0.0
 	velocity = Vector3.ZERO
-	_fist.visible = false
+	_rest_fists()
 	_visual.transform = Transform3D.IDENTITY
 	# Hand the body over to the ragdoll; packages hit the ragdoll from now on.
 	collision_layer = 0
@@ -223,6 +252,7 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	_state_time += delta
+	_animate_wanted(delta)
 	match state:
 		State.DOWN:
 			_update_down(delta)
@@ -290,8 +320,7 @@ func _update_angry() -> void:
 	var hop := absf(sin(_state_time * TAU * fist_shake_rate * 0.5)) * 0.06
 	_visual.transform = Transform3D(Basis.IDENTITY, Vector3.UP * hop)
 	if _state_time >= angry_time:
-		_fist.visible = false
-		_fist.position = _fist_rest
+		_rest_fists()
 		_visual.transform = Transform3D.IDENTITY
 		_set_state(State.FETCHING)
 
@@ -365,6 +394,45 @@ func _update_walking(delta: float) -> void:
 	elif routine != Routine.STAND:
 		move = _walk_step(delta)
 	_move(delta, move)
+	if wants_package():
+		_wave(delta)
+
+
+## Both fists up over the head, swinging side to side.
+func _wave(delta: float) -> void:
+	_wave_phase = fmod(_wave_phase + TAU * wave_rate * delta, TAU)
+	var swing := sin(_wave_phase) * wave_swing
+	var pump := absf(cos(_wave_phase)) * 0.08
+	_fist.visible = true
+	_fist_left.visible = true
+	# Out past the cap's brim, up above it.
+	_fist.position = Vector3(0.66 + swing, 1.95 + pump, -0.05)
+	_fist_left.position = Vector3(-0.66 + swing, 1.95 + pump, -0.05)
+
+
+## Hides both fists and puts them back at the character's sides.
+func _rest_fists() -> void:
+	_fist.visible = false
+	_fist.position = _fist_rest
+	_fist_left.visible = false
+	_fist_left.position = _fist_left_rest
+
+
+## Shows the package icon only while waiting for a package.
+func _update_wanted() -> void:
+	if not is_node_ready():
+		return
+	_wanted.visible = wants_package()
+	if not _wanted.visible:
+		_rest_fists()
+
+
+## Bobs and spins the package icon.
+func _animate_wanted(delta: float) -> void:
+	if not _wanted.visible:
+		return
+	_wanted.rotate_y(TAU * wanted_spin * delta)
+	_wanted.position = _wanted_rest + Vector3.UP * sin(_state_time * 3.0 + _wave_phase) * 0.08
 
 
 ## Walks at [param move] (horizontal velocity), with gravity, and animates.

@@ -60,6 +60,7 @@ is_customer = false
 [node name="Characters" type="Node3D" parent="."]
 
 [node name="Folk1" parent="Characters" instance=ExtResource("3_character")]
+is_customer = true
 road_distance = 16.0
 side = 1
 edge_offset = 2.5
@@ -80,6 +81,7 @@ routine = 2
 walk_range = 6.0
 
 [node name="Folk4" parent="Characters" instance=ExtResource("3_character")]
+is_customer = true
 road_distance = 58.0
 side = -1
 edge_offset = 3.0
@@ -93,6 +95,7 @@ edge_offset = 4.0
 routine = 0
 
 [node name="Folk6" parent="Characters" instance=ExtResource("3_character")]
+is_customer = true
 road_distance = 86.0
 side = -1
 edge_offset = 0.0

@@ -1,0 +1,122 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/characters/character.gd" id="1_character"]
+
+[sub_resource type="CapsuleShape3D" id="Shape_body"]
+radius = 0.5
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_legs"]
+albedo_color = Color(0.95, 0.8, 0.3, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="Mesh_leg"]
+material = SubResource("Mat_legs")
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.6
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Mat_body"]
+albedo_color = Color(0.68, 0.8, 0.95, 1)
+roughness = 1.0
+
+[sub_resource type="CapsuleMesh" id="Mesh_body"]
+material = SubResource("Mat_body")
+radius = 0.3
+height = 0.85
+radial_segments = 12
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="Mat_cap"]
+albedo_color = Color(0.85, 0.25, 0.25, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="Mesh_cap"]
+material = SubResource("Mat_cap")
+radius = 0.55
+height = 1.0
+radial_segments = 16
+rings = 6
+is_hemisphere = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_spot"]
+albedo_color = Color(0.98, 0.96, 0.9, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="Mesh_spot"]
+material = SubResource("Mat_spot")
+radius = 0.09
+height = 0.06
+radial_segments = 8
+rings = 3
+
+[sub_resource type="StandardMaterial3D" id="Mat_face"]
+albedo_color = Color(0.12, 0.1, 0.14, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="Mesh_eye"]
+material = SubResource("Mat_face")
+radius = 0.055
+height = 0.11
+radial_segments = 8
+rings = 4
+
+[sub_resource type="BoxMesh" id="Mesh_grin"]
+material = SubResource("Mat_face")
+size = Vector3(0.22, 0.03, 0.03)
+
+[node name="Character" type="CharacterBody3D"]
+collision_layer = 16
+script = ExtResource("1_character")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("Shape_body")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="LegL" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.3, 0)
+mesh = SubResource("Mesh_leg")
+
+[node name="LegR" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.3, 0)
+mesh = SubResource("Mesh_leg")
+
+[node name="Body" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+mesh = SubResource("Mesh_body")
+
+[node name="EyeL" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 1.2, -0.27)
+mesh = SubResource("Mesh_eye")
+
+[node name="EyeR" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 1.2, -0.27)
+mesh = SubResource("Mesh_eye")
+
+[node name="Grin" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.04, -0.29)
+mesh = SubResource("Mesh_grin")
+
+[node name="Cap" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.36, 0)
+mesh = SubResource("Mesh_cap")
+
+[node name="Spot1" type="MeshInstance3D" parent="Visual/Cap"]
+transform = Transform3D(1, 0, 0, 0, 0.6, -0.8, 0, 0.8, 0.6, 0, 0.32, -0.36)
+mesh = SubResource("Mesh_spot")
+
+[node name="Spot2" type="MeshInstance3D" parent="Visual/Cap"]
+transform = Transform3D(0.6, 0.8, 0, -0.8, 0.6, 0, 0, 0, 1, 0.38, 0.3, 0.05)
+mesh = SubResource("Mesh_spot")
+
+[node name="Spot3" type="MeshInstance3D" parent="Visual/Cap"]
+transform = Transform3D(0.6, -0.8, 0, 0.8, 0.6, 0, 0, 0, 1, -0.38, 0.3, 0.05)
+mesh = SubResource("Mesh_spot")
+
+[node name="Spot4" type="MeshInstance3D" parent="Visual/Cap"]
+transform = Transform3D(1, 0, 0, 0, 0.8, 0.6, 0, -0.6, 0.8, 0, 0.42, 0.25)
+mesh = SubResource("Mesh_spot")

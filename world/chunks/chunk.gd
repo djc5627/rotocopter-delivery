@@ -88,11 +88,12 @@ func _ready() -> void:
 	_path = get_node_or_null("Path3D") as Path3D
 	if _path:
 		_path.curve_changed.connect(_queue_rebuild)
-	var homes := get_node_or_null("Homes")
-	if homes:
-		# Adding, removing or moving a home re-places homes and re-clears trees.
-		homes.child_entered_tree.connect(_queue_rebuild.unbind(1))
-		homes.child_exiting_tree.connect(_queue_rebuild.unbind(1))
+	# Adding or removing a home or character re-places them (and re-clears trees).
+	for group_name: String in ["Homes", "Characters"]:
+		var group := get_node_or_null(group_name)
+		if group:
+			group.child_entered_tree.connect(_queue_rebuild.unbind(1))
+			group.child_exiting_tree.connect(_queue_rebuild.unbind(1))
 	_queue_rebuild()
 
 
@@ -158,6 +159,7 @@ func _rebuild() -> void:
 	_generated.add_child(road)
 	_add_ground_collision([road, verge])
 	_place_homes()
+	_place_characters()
 	_add_trees()
 	_place_sockets()
 
@@ -227,6 +229,30 @@ func _place_homes() -> void:
 		var placed := Transform3D(Basis(along, Vector3.UP, toward_road), front)
 		# Homes may sit under a moved "Homes" node, so convert from chunk space.
 		home.global_transform = global_transform * placed
+
+
+## Stands each Character under the "Characters" node at its road_distance and
+## side, edge_offset metres out from the road edge, and sets its beat: along
+## the road (forward) or across it (towards the far side).
+func _place_characters() -> void:
+	var group := get_node_or_null("Characters")
+	if group == null:
+		return
+	for character: Node in group.get_children():
+		if not character is Character:
+			continue
+		var c := character as Character
+		if not c.placement_changed.is_connected(_queue_rebuild):
+			c.placement_changed.connect(_queue_rebuild)
+		var frame := frame_at(c.road_distance)
+		var away := frame.basis.x * float(c.side)
+		away = Vector3(away.x, 0.0, away.z).normalized()
+		var forward := Vector3(-frame.basis.z.x, 0.0, -frame.basis.z.z).normalized()
+		var start := frame.origin + away * (half_width() + c.edge_offset)
+		# Face the road to begin with.
+		var facing := Basis.looking_at(-away, Vector3.UP)
+		var walk := forward if c.routine == Character.Routine.PACE_ALONG else -away
+		c.set_beat(global_transform * Transform3D(facing, start), global_basis * walk)
 
 
 func _add_trees() -> void:

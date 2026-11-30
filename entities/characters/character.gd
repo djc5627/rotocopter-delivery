@@ -16,7 +16,10 @@ extends CharacterBody3D
 ## A customer (is_customer) waves both fists over its head with a package
 ## icon bobbing above it until it gets its package. Hitting a waiting
 ## customer delivers it: they catch the package, hug it, and fly backwards
-## holding it (jointed to their ragdoll).
+## holding it (jointed to their ragdoll). They pop up still hugging it,
+## shout their thanks and do a happy hop instead of shaking a fist, then
+## fetch their cap and carry the package from then on. Knocked over again,
+## they cling on to it.
 ##
 ## Sits on the "characters" physics layer (5) so thrown packages can hit it.
 
@@ -38,12 +41,19 @@ enum State {
 	DOWN,        ## Ragdolled.
 	GETTING_UP,  ## Popping back upright.
 	ANGRY,       ## Shouting and shaking a fist.
+	THANKFUL,    ## Just caught its package: shouting thanks and hopping.
 	FETCHING,    ## Hurrying to its cap.
 	RETURNING,   ## Walking back to its beat.
 }
 
 ## Things a character shouts after being bonked.
 const SHOUTS: Array[String] = ["Hey!", "Oi!", "Rude!", "My cap!", "Hmph!", "Really?!"]
+## Things a customer shouts after catching its package.
+const THANKS: Array[String] = ["Thanks!", "Cheers!", "Ta!", "Lovely!", "Much obliged!"]
+const ANGRY_COLOR := Color(1.0, 0.97, 0.9)
+const THANKS_COLOR := Color(0.72, 1.0, 0.62)
+## Where a carried package sits, in the Visual's space (hugged to the chest).
+const CARRY_OFFSET := Vector3(0.0, 1.05, -0.47)
 
 const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 
@@ -79,6 +89,12 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 @export_range(0.0, 1.0, 0.05) var catch_forward := 0.35
 ## Upward speed a catch adds, in m/s.
 @export_range(0.0, 20.0, 0.1) var catch_lift := 4.0
+## Seconds spent saying thanks and hopping after catching a package.
+@export_range(0.0, 5.0, 0.05) var thanks_time := 1.1
+## Happy hops per second while saying thanks.
+@export_range(0.0, 10.0, 0.1) var thanks_hop_rate := 3.0
+## Height of those hops, in metres.
+@export_range(0.0, 1.0, 0.01) var thanks_hop_height := 0.3
 ## Spin of the package icon, in turns per second.
 @export_range(0.0, 3.0, 0.05) var wanted_spin := 0.35
 
@@ -157,6 +173,11 @@ var _ragdoll: CharacterRagdoll
 ## Seconds spent in the current state.
 var _state_time := 0.0
 var _wave_phase := randf() * TAU
+## The package being carried on foot, and where it lived before.
+var _carried: Package
+var _carried_parent: Node
+## True when the latest knock-down was catching a package.
+var _grateful := false
 
 @onready var _visual: Node3D = $Visual
 @onready var _fist: Node3D = $Visual/Fist
@@ -230,6 +251,7 @@ func catch(package: Package, point: Vector3, hit_velocity: Vector3) -> void:
 	if road_forward != Vector3.ZERO:
 		direction = _hit_direction.slerp(road_forward, catch_forward).normalized()
 	_knock_down(direction * catch_speed + Vector3.UP * catch_lift)
+	_grateful = true
 	_ragdoll.hold(package)
 	caught.emit(package, point)
 
@@ -237,7 +259,7 @@ func catch(package: Package, point: Vector3, hit_velocity: Vector3) -> void:
 ## False while popping up and shouting, so a cart still passing by doesn't
 ## knock it straight back down.
 func can_be_rammed() -> bool:
-	return state != State.GETTING_UP and state != State.ANGRY
+	return state != State.GETTING_UP and state != State.ANGRY and state != State.THANKFUL
 
 
 ## Called by the cart when it runs into this character: [param push] is the
@@ -256,6 +278,12 @@ func ram(push: Vector3) -> void:
 func _knock_down(velocity_change: Vector3) -> void:
 	_set_state(State.DOWN)
 	_down_time = 0.0
+	_grateful = false
+	# A carried package goes back into the world, to be clung to while down.
+	var carried := _carried if is_instance_valid(_carried) else null
+	if carried:
+		carried.reparent(_carried_parent if is_instance_valid(_carried_parent) else get_parent(), true)
+	_carried = null
 	velocity = Vector3.ZERO
 	_rest_fists()
 	_visual.transform = Transform3D.IDENTITY
@@ -271,6 +299,9 @@ func _knock_down(velocity_change: Vector3) -> void:
 	var hat_velocity := velocity_change * hat_fling + Vector3.UP * hat_pop
 	var hat_spin := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 12.0
 	_ragdoll.knock_down(_visual, velocity_change, spin, hat_velocity, hat_spin)
+	if carried:
+		carried.hold()
+		_ragdoll.hold(carried)
 
 
 func _physics_process(delta: float) -> void:
@@ -287,6 +318,8 @@ func _physics_process(delta: float) -> void:
 			_update_getting_up()
 		State.ANGRY:
 			_update_angry()
+		State.THANKFUL:
+			_update_thankful()
 		State.FETCHING:
 			_update_fetching(delta)
 		State.RETURNING:
@@ -312,9 +345,9 @@ func _get_up() -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var ground: Vector3 = hit.position if hit else Vector3(landed_at.x, global_position.y, landed_at.z)
 	var held := _ragdoll.let_go() as Package
-	if held:
-		held.release()
 	_ragdoll.stand_up()
+	if held:
+		_carry(held)
 	global_position = ground
 	# Face back the way the package came from.
 	rotation.y = atan2(_hit_direction.x, _hit_direction.z)
@@ -336,8 +369,12 @@ func _update_getting_up() -> void:
 	_visual.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(tilt)), Vector3.ZERO)
 	if t >= 1.0 and absf(tilt) < 1.0:
 		_visual.transform = Transform3D.IDENTITY
-		_shout(SHOUTS.pick_random())
-		_set_state(State.ANGRY)
+		if _grateful:
+			_shout(THANKS.pick_random(), THANKS_COLOR)
+			_set_state(State.THANKFUL)
+		else:
+			_shout(SHOUTS.pick_random())
+			_set_state(State.ANGRY)
 
 
 ## Shakes a fist and hops on the spot.
@@ -351,6 +388,33 @@ func _update_angry() -> void:
 		_rest_fists()
 		_visual.transform = Transform3D.IDENTITY
 		_set_state(State.FETCHING)
+
+
+## Hops for joy, hugging the package.
+func _update_thankful() -> void:
+	var hop := absf(sin(_state_time * PI * thanks_hop_rate)) * thanks_hop_height
+	var wiggle := sin(_state_time * TAU * thanks_hop_rate * 0.5) * deg_to_rad(10.0)
+	_visual.transform = Transform3D(Basis(Vector3.FORWARD, wiggle), Vector3.UP * hop)
+	if _state_time >= thanks_time:
+		_visual.transform = Transform3D.IDENTITY
+		_set_state(State.FETCHING)
+
+
+## Takes the package into its arms on foot (after getting up holding it).
+func _carry(package: Package) -> void:
+	if not is_instance_valid(package):
+		return
+	_carried = package
+	_carried_parent = package.get_parent()
+	package.carry()
+	package.reparent(_visual, false)
+	package.transform = Transform3D(Basis.IDENTITY, CARRY_OFFSET)
+	_rest_fists()
+
+
+## The package this character is carrying on foot, or null.
+func carried_package() -> Package:
+	return _carried if is_instance_valid(_carried) else null
 
 
 ## Hurries to the cap and puts it back on.
@@ -394,12 +458,12 @@ func _nearest_on_beat(point: Vector3) -> Vector3:
 
 
 ## Floats a rising line of text over the character's head.
-func _shout(text: String) -> void:
+func _shout(text: String, color: Color = ANGRY_COLOR) -> void:
 	var label := Label3D.new()
 	label.text = text
 	label.font_size = shout_font_size
 	label.outline_size = 28
-	label.modulate = Color(1.0, 0.97, 0.9)
+	label.modulate = color
 	label.outline_modulate = Color(0.15, 0.12, 0.18)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
@@ -438,8 +502,15 @@ func _wave(delta: float) -> void:
 	_fist_left.position = Vector3(-0.66 + swing, 1.95 + pump, -0.05)
 
 
-## Hides both fists and puts them back at the character's sides.
+## Hides both fists and puts them back at the character's sides, or wraps
+## them round the package it's carrying.
 func _rest_fists() -> void:
+	if carried_package():
+		_fist.visible = true
+		_fist_left.visible = true
+		_fist.position = CARRY_OFFSET + Vector3(0.25, 0.02, 0.06)
+		_fist_left.position = CARRY_OFFSET + Vector3(-0.25, 0.02, 0.06)
+		return
 	_fist.visible = false
 	_fist.position = _fist_rest
 	_fist_left.visible = false

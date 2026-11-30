@@ -78,11 +78,25 @@ func hold() -> void:
 	collision_mask = 1
 
 
+## Carried by a customer on their feet: frozen and touching nothing (the
+## customer moves it as part of their visual).
+func carry() -> void:
+	_flying = false
+	_held = true
+	freeze = true
+	collision_layer = 0
+	collision_mask = 0
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+
+
 ## Let go by whoever held it: tumbles and ages away as if it had landed.
 func release() -> void:
 	_held = false
 	_age_after_landing = 0.0
 	freeze = false
+	collision_layer = 2
+	collision_mask = 1
 
 
 func _physics_process(delta: float) -> void:

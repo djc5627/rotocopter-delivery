@@ -9,7 +9,9 @@ extends CharacterBody3D
 ## the road or across it, pausing at each end.
 ##
 ## A package hit knocks it into a ragdoll (CharacterRagdoll). Once the
-## ragdoll settles it gets back up where it landed.
+## ragdoll settles it pops back up where it landed, turns to where the
+## package came from, shouts and shakes a fist, then goes to grab its cap and
+## walks back to its beat.
 ##
 ## Sits on the "characters" physics layer (5) so thrown packages can hit it.
 
@@ -24,7 +26,17 @@ enum Routine {
 	PACE_ALONG,   ## Walks back and forth beside the road.
 	PACE_ACROSS,  ## Walks out across the road and back.
 }
-enum State { WALKING, DOWN }
+enum State {
+	WALKING,     ## Pacing its beat.
+	DOWN,        ## Ragdolled.
+	GETTING_UP,  ## Popping back upright.
+	ANGRY,       ## Shouting and shaking a fist.
+	FETCHING,    ## Hurrying to its cap.
+	RETURNING,   ## Walking back to its beat.
+}
+
+## Things a character shouts after being bonked.
+const SHOUTS: Array[String] = ["Hey!", "Oi!", "Rude!", "My cap!", "Hmph!", "Really?!"]
 
 const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 
@@ -80,6 +92,22 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 ## ... and this spin (radians per second).
 @export_range(0.0, 10.0, 0.1) var settle_spin := 1.5
 
+@export_group("Getting up")
+## Seconds to pop back upright.
+@export_range(0.05, 3.0, 0.05) var get_up_time := 0.35
+## Seconds spent shouting and shaking a fist.
+@export_range(0.0, 5.0, 0.05) var angry_time := 1.3
+## Fist shakes per second.
+@export_range(0.0, 20.0, 0.5) var fist_shake_rate := 7.0
+## How much faster than walking it hurries to its cap.
+@export_range(0.5, 5.0, 0.05) var fetch_speed_scale := 1.8
+## Caps further away than this (or not reached in fetch_timeout) just pop
+## back on its head.
+@export_range(1.0, 50.0, 0.5) var fetch_max_distance := 15.0
+@export_range(1.0, 30.0, 0.5) var fetch_timeout := 8.0
+## Size of the shout text.
+@export_range(8, 256) var shout_font_size := 56
+
 ## Where the beat starts and ends, in world space (set by the chunk).
 var beat_start := Vector3.ZERO
 var beat_end := Vector3.ZERO
@@ -92,8 +120,12 @@ var _down_time := 0.0
 ## Horizontal direction of the last hit.
 var _hit_direction := Vector3.FORWARD
 var _ragdoll: CharacterRagdoll
+## Seconds spent in the current state.
+var _state_time := 0.0
 
 @onready var _visual: Node3D = $Visual
+@onready var _fist: Node3D = $Visual/Fist
+@onready var _fist_rest: Vector3 = _fist.position
 
 
 ## The character a collider belongs to: the character itself, or one of its
@@ -138,9 +170,11 @@ func bonk(package: Package, point: Vector3, hit_velocity: Vector3, collider: Obj
 
 
 func _knock_down(velocity_change: Vector3) -> void:
-	state = State.DOWN
+	_set_state(State.DOWN)
 	_down_time = 0.0
 	velocity = Vector3.ZERO
+	_fist.visible = false
+	_visual.transform = Transform3D.IDENTITY
 	# Hand the body over to the ragdoll; packages hit the ragdoll from now on.
 	collision_layer = 0
 	if _ragdoll == null:
@@ -157,11 +191,25 @@ func _knock_down(velocity_change: Vector3) -> void:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	_state_time += delta
 	match state:
 		State.DOWN:
 			_update_down(delta)
 		State.WALKING:
 			_update_walking(delta)
+		State.GETTING_UP:
+			_update_getting_up()
+		State.ANGRY:
+			_update_angry()
+		State.FETCHING:
+			_update_fetching(delta)
+		State.RETURNING:
+			_update_returning(delta)
+
+
+func _set_state(new_state: State) -> void:
+	state = new_state
+	_state_time = 0.0
 
 
 func _update_down(delta: float) -> void:
@@ -178,14 +226,105 @@ func _get_up() -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var ground: Vector3 = hit.position if hit else Vector3(landed_at.x, global_position.y, landed_at.z)
 	_ragdoll.stand_up()
-	_ragdoll.pick_up_hat()
 	global_position = ground
 	# Face back the way the package came from.
 	rotation.y = atan2(_hit_direction.x, _hit_direction.z)
 	collision_layer = CHARACTER_LAYER
-	state = State.WALKING
-	_pause_left = pause_time
-	_visual.transform = Transform3D.IDENTITY
+	_set_state(State.GETTING_UP)
+	_update_getting_up()
+
+
+## Pops from lying down to upright, overshoots a little and wobbles.
+func _update_getting_up() -> void:
+	var t := _state_time / get_up_time
+	var tilt := 0.0
+	if t < 1.0:
+		tilt = lerpf(85.0, -12.0, 1.0 - pow(1.0 - t, 3.0))
+	else:
+		var after := _state_time - get_up_time
+		tilt = -12.0 * exp(-6.0 * after) * cos(18.0 * after)
+	# Tip around the character's own left-right axis (lying on its back).
+	_visual.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(tilt)), Vector3.ZERO)
+	if t >= 1.0 and absf(tilt) < 1.0:
+		_visual.transform = Transform3D.IDENTITY
+		_shout(SHOUTS.pick_random())
+		_set_state(State.ANGRY)
+
+
+## Shakes a fist and hops on the spot.
+func _update_angry() -> void:
+	_fist.visible = true
+	var shake := sin(_state_time * TAU * fist_shake_rate)
+	_fist.position = _fist_rest + Vector3(0.0, shake * 0.12, 0.0)
+	var hop := absf(sin(_state_time * TAU * fist_shake_rate * 0.5)) * 0.06
+	_visual.transform = Transform3D(Basis.IDENTITY, Vector3.UP * hop)
+	if _state_time >= angry_time:
+		_fist.visible = false
+		_fist.position = _fist_rest
+		_visual.transform = Transform3D.IDENTITY
+		_set_state(State.FETCHING)
+
+
+## Hurries to the cap and puts it back on.
+func _update_fetching(delta: float) -> void:
+	if not _ragdoll.has_loose_hat():
+		_set_state(State.RETURNING)
+		return
+	var hat := _ragdoll.hat.global_position
+	var to_hat := Vector3(hat.x - global_position.x, 0.0, hat.z - global_position.z)
+	var too_far := to_hat.length() > fetch_max_distance or hat.y < global_position.y - 5.0
+	if to_hat.length() < 0.6 or too_far or _state_time > fetch_timeout:
+		_ragdoll.pick_up_hat()
+		_set_state(State.RETURNING)
+		_move(delta, Vector3.ZERO)
+		return
+	var direction := to_hat.normalized()
+	_face(direction, delta)
+	_move(delta, direction * walk_speed * fetch_speed_scale)
+
+
+## Walks back to the nearest point of its beat, then carries on pacing.
+func _update_returning(delta: float) -> void:
+	var target := _nearest_on_beat(global_position)
+	var to_target := Vector3(target.x - global_position.x, 0.0, target.z - global_position.z)
+	if to_target.length() < walk_speed * delta + 0.05:
+		_pause_left = pause_time
+		_set_state(State.WALKING)
+		_move(delta, Vector3.ZERO)
+		return
+	var direction := to_target.normalized()
+	_face(direction, delta)
+	_move(delta, direction * walk_speed)
+
+
+func _nearest_on_beat(point: Vector3) -> Vector3:
+	var span := beat_end - beat_start
+	if span.length_squared() < 0.0001:
+		return beat_start
+	var t := clampf((point - beat_start).dot(span) / span.length_squared(), 0.0, 1.0)
+	return beat_start + span * t
+
+
+## Floats a rising line of text over the character's head.
+func _shout(text: String) -> void:
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = shout_font_size
+	label.outline_size = 14
+	label.modulate = Color(1.0, 0.97, 0.9)
+	label.outline_modulate = Color(0.15, 0.12, 0.18)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.pixel_size = 0.01
+	label.top_level = true
+	add_child(label)
+	label.global_position = global_position + Vector3.UP * 2.2
+	var tween := label.create_tween().set_parallel()
+	tween.tween_property(label, "global_position", label.global_position + Vector3.UP * 0.6, 1.0) \
+			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(label, "modulate:a", 0.0, 0.4).set_delay(0.6)
+	tween.tween_property(label, "outline_modulate:a", 0.0, 0.4).set_delay(0.6)
+	tween.chain().tween_callback(label.queue_free)
 
 
 func _update_walking(delta: float) -> void:
@@ -194,6 +333,11 @@ func _update_walking(delta: float) -> void:
 		_pause_left -= delta
 	elif routine != Routine.STAND:
 		move = _walk_step(delta)
+	_move(delta, move)
+
+
+## Walks at [param move] (horizontal velocity), with gravity, and animates.
+func _move(delta: float, move: Vector3) -> void:
 	velocity.x = move.x
 	velocity.z = move.z
 	if is_on_floor():

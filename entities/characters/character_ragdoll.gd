@@ -6,9 +6,10 @@ extends Node3D
 ## ragdoll looks exactly like the character), and standing up moves them back.
 ## The cap is its own body that stays wherever it lands until picked up.
 ##
-## Every body is on the "characters" layer and carries the character as
-## metadata, so packages can keep bonking a character while it's down
-## (Character.from_collider finds it).
+## The torso and legs are on the "characters" layer and carry the character
+## as metadata, so packages can keep bonking a character while it's down
+## (Character.from_collider finds it). The loose cap only collides with the
+## world: hitting a cap on the ground shouldn't knock its owner over.
 
 ## Mesh nodes (under the character's Visual) that ride on each body.
 const TORSO_PARTS: Array[String] = ["Body", "EyeL", "EyeR", "Grin", "Fist"]
@@ -86,6 +87,9 @@ func knock_down(visual: Node3D, velocity: Vector3, spin: Vector3, hat_velocity: 
 		hat_shape.radius = 0.5
 		hat_shape.height = 0.3
 		_add_shape(hat, hat_shape, Transform3D(Basis.IDENTITY, Vector3.UP * 0.18))
+		hat.collision_layer = 0
+		hat.collision_mask = 1
+		hat.remove_meta("character")
 		_carry(cap_mesh, hat)
 		hat.linear_velocity = hat_velocity
 		hat.angular_velocity = hat_spin

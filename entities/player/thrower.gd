@@ -29,6 +29,10 @@ signal thrown(package: Package)
 @export_range(0.0, 2.0, 0.05) var cooldown := 0.25
 ## How far out to the side the package starts, so it clears the cart.
 @export_range(0.0, 2.0, 0.05) var side_offset := 0.6
+## Share of the cart's sideways steering speed the package keeps. At 0,
+## steering only moves the aim as much as it moves the cart; at 1, the aim
+## swings with the steering speed.
+@export_range(0.0, 1.0, 0.05) var steer_carry := 0.0
 
 ## -1 while charging left, 1 while charging right, 0 when not charging.
 var charging_side := 0
@@ -58,8 +62,12 @@ func launch_state() -> Dictionary:
 	# Aim so that on level road it lands current_distance() from the cart's
 	# centre, allowing for the launch point's height and side offset.
 	var height := global_position.y - cart.global_position.y
+	# The package keeps the cart's forward speed (so you lead the target) but
+	# only steer_carry of its sideways steering speed.
+	var carried := -cart.global_basis.z * cart.speed \
+			+ cart.global_basis.x * cart.lateral_velocity * steer_carry
 	var velocity := ThrowArc.launch_velocity(side, current_distance() - side_offset,
-			launch_angle, cart.world_velocity(), ThrowArc.default_gravity(), height)
+			launch_angle, carried, ThrowArc.default_gravity(), height)
 	return {"origin": origin, "velocity": velocity}
 
 

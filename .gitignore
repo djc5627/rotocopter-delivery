@@ -11,6 +11,7 @@
 
 # Editor (machine-specific paths)
 .vscode/settings.json
+.idea/
 
 # Builds
 /build/

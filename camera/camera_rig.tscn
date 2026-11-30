@@ -4,6 +4,8 @@
 
 [node name="CameraRig" type="Node3D" unique_id=1289672943]
 script = ExtResource("1_rig")
+height = 7.0
+look_height = 0.0
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=2106291845]
 current = true

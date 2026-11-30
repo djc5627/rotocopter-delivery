@@ -1,0 +1,3 @@
+- Throwing still feels off. Feels like I don't have enough control over where the paper goes. Can't throw to the side. Still doesn't feel very skill-based. Right now there is no reason not to full charge.
+- Movement feels too fast, I don't want to accelerate at all.
+- It is hard to throw at houses ahead because the trees block them visually

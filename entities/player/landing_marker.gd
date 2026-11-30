@@ -2,9 +2,10 @@ class_name LandingMarker
 extends Node3D
 ## Aim display shown while the Thrower is charging: an arrow and a ring.
 ##
-## The arrow shows the throw itself: its direction from above, pointing toward
-## where it would land on level ground at the cart's road height, drawn at
-## length_scale of that distance so it reads as a pointer. It
+## The arrow shows the throw itself. It starts at the throw point, at hand
+## height, and points level toward where the throw would land on level ground
+## at the cart's road height, drawn at length_scale of that distance so it
+## reads as a pointer. It
 ## ignores houses, porches and slopes, so it only moves when the player changes
 ## the throw (charge, aim, speed). Seen from above a thrown package travels in a
 ## straight line (only gravity acts on it, and that pulls straight down), so
@@ -26,14 +27,14 @@ extends Node3D
 ## Length and width of the arrowhead.
 @export_range(0.05, 3.0, 0.05) var head_length := 0.8
 @export_range(0.05, 3.0, 0.05) var head_width := 0.7
-## Gap between the cart's side and the start of the arrow.
-@export_range(0.0, 3.0, 0.05) var start_gap := 0.35
+## Gap between the throw point and the start of the arrow.
+@export_range(0.0, 3.0, 0.05) var start_gap := 0.15
 ## Share of the throw's level-ground length the arrow covers. Below 1 it's a
 ## shorter pointer; the ring still marks the real landing spot.
 @export_range(0.1, 1.0, 0.05) var length_scale := 0.4
 ## Shortest the arrow gets, so a tap still shows a clear pointer.
 @export_range(0.1, 5.0, 0.05) var min_length := 1.2
-## How far above the ground the arrow floats, to avoid z-fighting.
+## How far above the ground the ring floats, to avoid z-fighting.
 @export_range(0.0, 0.5, 0.005) var lift := 0.05
 ## Arrow colour normally.
 @export var aim_color := Color(1.0, 0.84, 0.3, 0.9)
@@ -96,15 +97,16 @@ func _process(delta: float) -> void:
 	var origin: Vector3 = state.origin
 	var velocity: Vector3 = state.velocity
 
-	# Arrow: the throw on level ground at the cart's road height.
+	# Arrow: level at the throw point, pointing where the throw would land on
+	# level ground at the cart's road height.
 	var ground_y := thrower.cart.global_position.y
 	arrow_tip = ThrowArc.flat_landing(origin, velocity, gravity, ground_y)
 	var flat_path := Vector3(arrow_tip.x - origin.x, 0.0, arrow_tip.z - origin.z)
 	var direction := flat_path.normalized()
-	var start := Vector3(origin.x, ground_y, origin.z) + direction * start_gap
+	var start := origin + direction * start_gap
 	var full_length := maxf(0.0, flat_path.length() - start_gap)
 	var drawn := minf(full_length, maxf(min_length, full_length * length_scale))
-	_place_arrow(start + Vector3.UP * lift, start + direction * drawn + Vector3.UP * lift)
+	_place_arrow(start, start + direction * drawn)
 
 	# Ring: where it really lands.
 	var hit := ThrowArc.trace(get_world_3d().direct_space_state, origin, velocity, gravity, landing_mask)

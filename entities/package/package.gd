@@ -116,7 +116,15 @@ func _bonk(point: Vector3, collider: Object) -> void:
 	freeze = false
 	linear_velocity = -flat * bonk_rebound + Vector3.UP * bonk_pop
 	angular_velocity = _spin_axis * TAU * flight_spin * 2.0
-	landed.emit(point, character)
+	_squash()
+	landed.emit(point, collider)
+
+
+## A quick squash and stretch, like the box crumpling on impact.
+func _squash() -> void:
+	_mesh.scale = Vector3(1.5, 0.55, 1.5)
+	var tween := create_tween()
+	tween.tween_property(_mesh, "scale", Vector3.ONE, 0.2) 			.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
 ## Caught by a mailbox: shrink into it and disappear.

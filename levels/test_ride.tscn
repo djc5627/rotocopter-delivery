@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://ui/debug/debug_overlay.tscn" id="4_debug"]
 [ext_resource type="Script" uid="uid://cw35micmxgguy" path="res://systems/delivery/delivery_tracker.gd" id="5_tracker"]
 [ext_resource type="Script" uid="uid://doredcmb8n1p7" path="res://ui/delivery_feedback/delivery_feedback.gd" id="6_feedback"]
+[ext_resource type="Script" path="res://ui/hit_feedback/hit_feedback.gd" id="7_hit"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_ground"]
 albedo_color = Color(0.55, 0.74, 0.5, 1)
@@ -81,3 +82,8 @@ thrower = NodePath("../Cart/Thrower")
 [node name="DeliveryFeedback" type="Node3D" parent="." unique_id=1341210856 node_paths=PackedStringArray("tracker")]
 script = ExtResource("6_feedback")
 tracker = NodePath("../DeliveryTracker")
+
+[node name="HitFeedback" type="Node3D" parent="." node_paths=PackedStringArray("tracker", "camera_rig")]
+script = ExtResource("7_hit")
+tracker = NodePath("../DeliveryTracker")
+camera_rig = NodePath("../CameraRig")

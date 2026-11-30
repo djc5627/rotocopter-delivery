@@ -5,7 +5,7 @@ extends Node3D
 ## Sits behind and above the cart along the road (not the cart's body yaw, so
 ## swerving doesn't swing the view), looks ahead down the road, follows
 ## smoothly, and pulls back with a wider FOV as speed rises. While a throw is
-## charging, the view eases toward that side.
+## charging, the view eases toward that side. kick() gives it a short shake.
 
 ## The cart to follow. Its chunk supplies the road.
 @export var target: CartController
@@ -50,7 +50,18 @@ extends Node3D
 ## How quickly the shift eases in and back out.
 @export_range(0.1, 40.0, 0.1) var throw_shift_sharpness := 4.0
 
+@export_group("Kick")
+## Largest shake offset from a full-strength kick, in metres.
+@export_range(0.0, 2.0, 0.01) var kick_amount := 0.18
+## How quickly a kick dies away (higher is shorter).
+@export_range(0.1, 40.0, 0.1) var kick_decay := 7.0
+## Shakes per second.
+@export_range(0.0, 60.0, 0.5) var kick_frequency := 24.0
+
 var _look_point := Vector3.ZERO
+## Current shake strength, 0 to 1.
+var _kick := 0.0
+var _kick_time := 0.0
 var _speed_ratio := 0.0
 ## -1 (fully left) to 1 (fully right), eased toward the charging side.
 var _throw_shift := 0.0
@@ -92,6 +103,23 @@ func _process(delta: float) -> void:
 	if not global_position.is_equal_approx(_look_point):
 		look_at(_look_point, Vector3.UP)
 	camera.fov = lerpf(base_fov, fast_fov, _speed_ratio)
+	_update_kick(delta)
+
+
+## Shakes the view briefly. Strength 1 is a full kick; kicks add up to 1.
+func kick(strength: float = 1.0) -> void:
+	_kick = minf(1.0, _kick + strength)
+
+
+func _update_kick(delta: float) -> void:
+	_kick *= exp(-kick_decay * delta)
+	if _kick < 0.01:
+		_kick = 0.0
+	_kick_time += delta
+	var phase := _kick_time * TAU * kick_frequency
+	# Offsets slide the image without moving the camera, so smoothing is untouched.
+	camera.h_offset = sin(phase) * kick_amount * _kick
+	camera.v_offset = cos(phase * 1.3) * kick_amount * _kick * 0.7
 
 
 ## World-space point on the road at `distance`, shifted right by `lateral` and

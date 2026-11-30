@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://c26x7dg5tsgsx" path="res://entities/player/cart_controller.gd" id="1_cart"]
 [ext_resource type="Script" uid="uid://i08vmjdiswub" path="res://entities/player/thrower.gd" id="2_thrower"]
+[ext_resource type="PackedScene" path="res://entities/player/drift_dust.tscn" id="2_w8h6w"]
 [ext_resource type="PackedScene" path="res://entities/package/package.tscn" id="3_package"]
 [ext_resource type="PackedScene" path="res://entities/player/landing_marker.tscn" id="4_marker"]
 
@@ -103,6 +104,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.56, 0.3, 0.6)
 [node name="Mesh" type="MeshInstance3D" parent="Body/WheelBR" unique_id=1565285893]
 transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
 mesh = SubResource("Mesh_wheel")
+
+[node name="DriftDust" parent="Body" unique_id=1908938770 instance=ExtResource("2_w8h6w")]
 
 [node name="Hitbox" type="Area3D" parent="." unique_id=1175482747]
 collision_layer = 0

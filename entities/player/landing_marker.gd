@@ -31,6 +31,15 @@ extends Node3D
 ## Arrow colour when it's on the mailbox of a home that wants a package.
 @export var perfect_color := Color(0.4, 1.0, 0.45, 0.95)
 
+@export_group("Smoothing")
+## How quickly the drawn tip follows the true landing spot across the ground
+## (higher is tighter). The throw itself always uses the exact spot.
+@export_range(1.0, 100.0, 0.5) var tip_sharpness := 25.0
+## How quickly the drawn tip follows changes in landing height.
+@export_range(1.0, 100.0, 0.5) var height_sharpness := 10.0
+## Jumps larger than this (like snapping onto a mailbox) move the tip at once.
+@export_range(0.1, 20.0, 0.1) var snap_distance := 2.0
+
 @export_group("Landing ring")
 ## Size of the ring at the landing spot.
 @export_range(0.1, 3.0, 0.05) var ring_size := 0.9
@@ -47,6 +56,9 @@ var landing_point := Vector3.ZERO
 var on_wanted_mailbox := false
 
 var _pulse_phase := 0.0
+## Where the tip is drawn: the landing spot, smoothed.
+var _tip := Vector3.ZERO
+var _tip_shown := false
 
 @onready var _shaft: MeshInstance3D = $Shaft
 @onready var _head: MeshInstance3D = $Head
@@ -66,12 +78,14 @@ func _process(delta: float) -> void:
 	var state := thrower.launch_state() if thrower else {}
 	if state.is_empty():
 		visible = false
+		_tip_shown = false
 		_pulse_phase = 0.0
 		return
 	var hit := ThrowArc.trace(get_world_3d().direct_space_state, state.origin, state.velocity,
 			ThrowArc.default_gravity(), landing_mask)
 	if hit.is_empty():
 		visible = false
+		_tip_shown = false
 		return
 	visible = true
 	landing_point = hit.position
@@ -81,18 +95,33 @@ func _process(delta: float) -> void:
 	_material.albedo_color = perfect_color if on_wanted_mailbox else aim_color
 	_pulse_phase = fmod(_pulse_phase + TAU * pulse_rate * delta, TAU)
 
+	_update_tip(delta)
+
 	# Start beside the cart at road height, in line with the package's path.
 	var cart := thrower.cart
 	var origin: Vector3 = state.origin
-	var flat_path := Vector3(landing_point.x - origin.x, 0.0, landing_point.z - origin.z)
+	var flat_path := Vector3(_tip.x - origin.x, 0.0, _tip.z - origin.z)
 	var start := Vector3(origin.x, cart.global_position.y, origin.z) + flat_path.normalized() * start_gap
-	_place_arrow(start + Vector3.UP * lift, landing_point + Vector3.UP * lift)
+	_place_arrow(start + Vector3.UP * lift, _tip + Vector3.UP * lift)
 
-	# A mailbox zone is an invisible box, so lie flat there instead of on its side.
-	var normal: Vector3 = Vector3.UP if hit.collider is DeliveryZone else hit.normal
+	# Always flat: tilting to match walls, porch edges and the faceted hill
+	# made the ring flip around from frame to frame.
 	var size := ring_size * (1.0 + sin(_pulse_phase) * pulse_amount)
-	_ring.global_transform = Transform3D(_basis_on(normal).scaled(Vector3.ONE * size),
-			landing_point + normal * lift)
+	_ring.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size),
+			_tip + Vector3.UP * lift)
+
+
+## Eases the drawn tip toward the true landing spot; snaps on big jumps.
+func _update_tip(delta: float) -> void:
+	var gap := Vector2(landing_point.x - _tip.x, landing_point.z - _tip.z).length()
+	if not _tip_shown or gap > snap_distance:
+		_tip = landing_point
+		_tip_shown = true
+		return
+	var across := 1.0 - exp(-tip_sharpness * delta)
+	var up := 1.0 - exp(-height_sharpness * delta)
+	_tip = Vector3(lerpf(_tip.x, landing_point.x, across), lerpf(_tip.y, landing_point.y, up),
+			lerpf(_tip.z, landing_point.z, across))
 
 
 ## Lays the shaft and head flat from start to the tip at end.
@@ -123,10 +152,3 @@ func _place_arrow(start: Vector3, end: Vector3) -> void:
 				Basis(across * shaft_width, up * FLAT_THICKNESS, forward * shaft_length),
 				start + forward * shaft_length * 0.5)
 
-
-## A basis whose up axis is the surface normal.
-func _basis_on(normal: Vector3) -> Basis:
-	var up := normal.normalized()
-	var forward := Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.99 else Vector3.RIGHT
-	var right := forward.cross(up).normalized()
-	return Basis(right, up, right.cross(up))

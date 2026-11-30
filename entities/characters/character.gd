@@ -24,7 +24,7 @@ extends CharacterBody3D
 ## the rest is removed once they're high up.
 ##
 ## A package landing close to a waiting customer is claimed (claim): they
-## walk over, grumble, pick it up and carry it.
+## walk over, grumble and pick it up, and then the balloon takes them too.
 ##
 ## Sits on the "characters" physics layer (5) so thrown packages can hit it.
 
@@ -538,7 +538,7 @@ func _update_fetching(delta: float) -> void:
 	_move(delta, direction * walk_speed * fetch_speed_scale)
 
 
-## Walks over to the claimed package, picks it up grumbling, then heads back.
+## Walks over to the claimed package and picks it up grumbling.
 func _update_collecting(delta: float) -> void:
 	if not is_instance_valid(_claimed):
 		_claimed = null
@@ -551,8 +551,10 @@ func _update_collecting(delta: float) -> void:
 		_claimed = null
 		_carry(package)
 		_shout(GRUMBLES.pick_random(), GRUMBLE_COLOR)
-		_set_state(State.RETURNING)
-		_move(delta, Vector3.ZERO)
+		# Served all the same: a quick hug, then the balloon.
+		collision_layer = 0
+		velocity = Vector3.ZERO
+		_set_state(State.RECEIVING)
 		return
 	var direction := to_package.normalized()
 	_face(direction, delta)

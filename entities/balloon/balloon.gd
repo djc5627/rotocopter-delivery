@@ -4,8 +4,9 @@ extends RigidBody3D
 ##
 ## inflate() grows it out of the top of the package it's tied to, following
 ## that package while it inflates (frozen, moved by script). lift_off() then
-## makes it a real body tied to the package by a joint at the knot, rising
-## and drifting towards drift_direction (where the Old Clock is) and carrying
+## makes it a real body tied to the package by a joint at the knot. It
+## shoots up (launch_speed, with the load yanked up behind it), then
+## settles into a fast climb, drifting towards drift_direction (where the Old Clock is) and carrying
 ## whatever hangs from the package. The rope is a thin mesh stretched from
 ## the knot to the package every frame.
 
@@ -22,10 +23,18 @@ signal inflated
 @export_range(0.05, 3.0, 0.05) var inflate_time := 0.6
 
 @export_group("Lift")
-## Speed it rises at once it's carrying its load, in m/s.
-@export_range(0.0, 10.0, 0.1) var rise_speed := 2.2
+## Upward speed the balloon shoots off at, in m/s.
+@export_range(0.0, 60.0, 0.5) var launch_speed := 18.0
+## Share of launch_speed the load starts with: lower yanks it up harder.
+@export_range(0.0, 1.0, 0.05) var launch_load_share := 0.55
+## Extra climb speed right after launch, fading away (m/s) ...
+@export_range(0.0, 40.0, 0.5) var launch_boost := 12.0
+## ... over about this many seconds.
+@export_range(0.05, 5.0, 0.05) var launch_decay := 0.9
+## Speed it keeps climbing at once the launch has faded, in m/s.
+@export_range(0.0, 20.0, 0.1) var rise_speed := 6.0
 ## Sideways drift speed, in m/s.
-@export_range(0.0, 10.0, 0.1) var drift_speed := 1.2
+@export_range(0.0, 10.0, 0.1) var drift_speed := 2.0
 ## World direction the balloons drift in (towards the Old Clock).
 @export var drift_direction := Vector3(0.3, 0.0, -1.0)
 ## How quickly it gets up to those speeds (higher is stiffer).
@@ -75,6 +84,7 @@ func lift_off(load_mass: float) -> void:
 	freeze = false
 	gravity_scale = 0.0
 	lock_rotation = true
+	linear_velocity = Vector3.UP * launch_speed
 	var package := _anchor as PhysicsBody3D
 	if package == null:
 		return
@@ -113,8 +123,7 @@ func _lift(delta: float) -> void:
 	var total := mass + _load_mass
 	var drift := Vector3(drift_direction.x, 0.0, drift_direction.z).normalized() * drift_speed
 	var wobble := Vector3(sin(_lift_time * 1.3), 0.0, cos(_lift_time * 0.9)) * sway
-	# Ease into the climb so the load swings up off the ground.
-	var climb := rise_speed * minf(_lift_time * 1.5, 1.0)
+	var climb := rise_speed + launch_boost * exp(-_lift_time / launch_decay)
 	var target := drift * minf(_lift_time * 0.5, 1.0) + wobble + Vector3.UP * climb
 	var force := (target - linear_velocity) * response * total
 	force.y += total * ThrowArc.default_gravity()

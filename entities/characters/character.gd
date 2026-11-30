@@ -106,11 +106,11 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 @export_range(0.0, 1.0, 0.01) var thanks_hop_height := 0.3
 ## The balloon that pops out of a delivered package.
 @export var balloon_scene: PackedScene
-## Seconds spent on tiptoe once the balloon is full, before it lifts off.
-@export_range(0.0, 3.0, 0.05) var lift_delay := 0.35
+## Seconds spent on tiptoe once the balloon is full, before it shoots off.
+@export_range(0.0, 3.0, 0.05) var lift_delay := 0.5
 ## Seconds after lift-off before the customer, package and balloon are
 ## removed (they're high up and far off by then).
-@export_range(1.0, 30.0, 0.5) var lift_time := 9.0
+@export_range(1.0, 30.0, 0.5) var lift_time := 4.5
 ## Spin of the package icon, in turns per second.
 @export_range(0.0, 3.0, 0.05) var wanted_spin := 0.35
 
@@ -453,7 +453,9 @@ func _deploy_balloon() -> void:
 
 ## Up on tiptoe, staring up at the balloon.
 func _update_inflating() -> void:
-	var stretch := 1.0 + 0.07 * minf(_state_time * 4.0, 1.0) + sin(_state_time * 12.0) * 0.015
+	# Up on tiptoe, trembling harder as the balloon strains to go.
+	var strain := clampf((_state_time - balloon.inflate_time) / maxf(lift_delay, 0.01), 0.0, 1.0) if is_instance_valid(balloon) else 0.0
+	var stretch := 1.0 + 0.07 * minf(_state_time * 4.0, 1.0) + sin(_state_time * 40.0) * (0.015 + 0.04 * strain)
 	_visual.transform = Transform3D(Basis.from_scale(Vector3(1.0 / sqrt(stretch), stretch, 1.0 / sqrt(stretch))), Vector3.ZERO)
 	if is_instance_valid(balloon) and _state_time >= balloon.inflate_time + lift_delay:
 		_lift_off()
@@ -476,10 +478,11 @@ func _lift_off() -> void:
 	if _ragdoll == null:
 		_ragdoll = CharacterRagdoll.new(self)
 		add_child(_ragdoll)
-	# A little hop up, and the cap tumbles off to stay on the road.
-	var hat_velocity := Vector3(randf_range(-1.0, 1.0), 2.5, randf_range(-1.0, 1.0))
-	var hat_spin := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 6.0
-	_ragdoll.knock_down(_visual, Vector3.UP * 1.0, Vector3.ZERO, hat_velocity, hat_spin)
+	# Yanked up behind the balloon; the cap pops off to stay on the road.
+	var load_velocity := Vector3.UP * balloon.launch_speed * balloon.launch_load_share
+	var hat_velocity := Vector3(randf_range(-1.5, 1.5), 4.0, randf_range(-1.5, 1.5))
+	var hat_spin := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 10.0
+	_ragdoll.knock_down(_visual, load_velocity, Vector3.ZERO, hat_velocity, hat_spin)
 	_ragdoll.hold(package)
 	# Nothing to bonk on the way up (it still rests on the ground until lifted).
 	_ragdoll.set_body_collision(0, 1)

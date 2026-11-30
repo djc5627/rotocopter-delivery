@@ -5,8 +5,8 @@ extends Node3D
 ## Hold throw_left or throw_right to charge; the throw distance grows from
 ## min_distance to max_distance over charge_time. While charging, steering
 ## away from the throw side turns the throw toward straight ahead, steering
-## toward it turns it back and then pushes it farther out, and the cart
-## steers more gently. Release to throw.
+## toward it turns it back toward sideways, and the cart steers more gently.
+## Release to throw.
 ## The package keeps the cart's forward speed, so the player has to lead the
 ## target. This node's position is the launch point.
 
@@ -34,10 +34,6 @@ signal thrown(package: Package)
 @export_range(0.0, 2.0, 0.05) var side_offset := 0.6
 
 @export_group("Aim")
-## Furthest steering toward the throw side can push it out, in metres.
-@export_range(0.0, 10.0, 0.1) var aim_range := 3.0
-## How fast that push slides while steering, in metres per second.
-@export_range(0.0, 30.0, 0.1) var aim_rate := 6.0
 ## Furthest steering away from the throw side can turn it toward straight
 ## ahead, in degrees (0 = straight out to the side, 90 = straight ahead).
 @export_range(0.0, 90.0, 1.0) var max_forward_angle := 75.0
@@ -50,8 +46,6 @@ signal thrown(package: Package)
 var charging_side := 0
 ## How full the current charge is, 0 to 1.
 var charge := 0.0
-## Extra distance from steering toward the throw side, in metres.
-var aim_offset := 0.0
 ## How far the throw is turned from sideways toward straight ahead, in degrees.
 var aim_angle := 0.0
 
@@ -62,9 +56,9 @@ func is_charging() -> bool:
 	return charging_side != 0
 
 
-## Throw distance for the current charge and steering push.
+## Throw distance for the current charge.
 func current_distance() -> float:
-	return lerpf(min_distance, max_distance, charge) + aim_offset
+	return lerpf(min_distance, max_distance, charge)
 
 
 ## Flat direction the throw goes in: out to the charging side, turned
@@ -114,26 +108,16 @@ func _process(delta: float) -> void:
 		cart.steer_scale = charging_steer_scale if is_charging() else 1.0
 
 
-## One aim control: [param toward] > 0 is steering toward the throw side,
-## < 0 is steering away. Away turns the throw toward straight ahead (after
-## undoing any push); toward turns it back to sideways, then pushes it out.
+## [param toward] > 0 is steering toward the throw side, < 0 is steering
+## away. Away turns the throw toward straight ahead; toward turns it back
+## toward sideways.
 func _aim(toward: float, delta: float) -> void:
-	if toward > 0.0:
-		if aim_angle > 0.0:
-			aim_angle = maxf(0.0, aim_angle - toward * aim_turn_rate * delta)
-		else:
-			aim_offset = minf(aim_range, aim_offset + toward * aim_rate * delta)
-	elif toward < 0.0:
-		if aim_offset > 0.0:
-			aim_offset = maxf(0.0, aim_offset + toward * aim_rate * delta)
-		else:
-			aim_angle = minf(max_forward_angle, aim_angle - toward * aim_turn_rate * delta)
+	aim_angle = clampf(aim_angle - toward * aim_turn_rate * delta, 0.0, max_forward_angle)
 
 
 func _start_charge(side: int) -> void:
 	charging_side = side
 	charge = 0.0
-	aim_offset = 0.0
 	aim_angle = 0.0
 	charge_started.emit(side)
 
@@ -142,7 +126,6 @@ func _throw() -> void:
 	var state := launch_state()
 	charging_side = 0
 	charge = 0.0
-	aim_offset = 0.0
 	aim_angle = 0.0
 	_cooldown_left = cooldown
 	if state.is_empty() or package_scene == null:

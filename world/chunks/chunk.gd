@@ -252,7 +252,7 @@ func _place_characters() -> void:
 		# Face the road to begin with.
 		var facing := Basis.looking_at(-away, Vector3.UP)
 		var walk := forward if c.routine == Character.Routine.PACE_ALONG else -away
-		c.set_beat(global_transform * Transform3D(facing, start), global_basis * walk)
+		c.set_beat(global_transform * Transform3D(facing, start), global_basis * walk, global_basis * forward)
 
 
 func _add_trees() -> void:

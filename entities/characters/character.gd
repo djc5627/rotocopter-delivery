@@ -71,8 +71,12 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 @export_range(0.0, 10.0, 0.1) var bob_rate := 4.0
 
 @export_group("Ragdoll")
-## Speed a hit sends the character flying, in m/s along the throw.
+## Speed a hit sends the character flying, in m/s.
 @export_range(0.0, 30.0, 0.1) var knock_speed := 5.0
+## How much of that flight goes forward along the road (the cart's way)
+## instead of along the throw: 0 = along the throw, 1 = straight down the
+## road. Forward keeps the tumble and get-up in view as the cart rides on.
+@export_range(0.0, 1.0, 0.05) var knock_forward := 0.7
 ## Upward speed a hit adds, in m/s.
 @export_range(0.0, 20.0, 0.1) var knock_lift := 3.5
 ## How fast a hit spins the character head over heels, in radians per second.
@@ -84,19 +88,19 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 ## Share of the knock a character already down gets from another hit.
 @export_range(0.0, 2.0, 0.05) var rebonk_share := 0.7
 ## Shortest time spent down, in seconds.
-@export_range(0.0, 10.0, 0.1) var min_down_time := 1.0
+@export_range(0.0, 10.0, 0.1) var min_down_time := 0.5
 ## Longest time spent down, even if the ragdoll is still rolling.
-@export_range(0.5, 20.0, 0.1) var max_down_time := 3.5
+@export_range(0.5, 20.0, 0.1) var max_down_time := 1.6
 ## The ragdoll counts as settled below this speed (m/s) ...
-@export_range(0.0, 5.0, 0.05) var settle_speed := 0.4
+@export_range(0.0, 5.0, 0.05) var settle_speed := 0.9
 ## ... and this spin (radians per second).
-@export_range(0.0, 10.0, 0.1) var settle_spin := 1.5
+@export_range(0.0, 10.0, 0.1) var settle_spin := 3.0
 
 @export_group("Getting up")
 ## Seconds to pop back upright.
-@export_range(0.05, 3.0, 0.05) var get_up_time := 0.35
+@export_range(0.05, 3.0, 0.05) var get_up_time := 0.22
 ## Seconds spent shouting and shaking a fist.
-@export_range(0.0, 5.0, 0.05) var angry_time := 1.3
+@export_range(0.0, 5.0, 0.05) var angry_time := 1.0
 ## Fist shakes per second.
 @export_range(0.0, 20.0, 0.5) var fist_shake_rate := 7.0
 ## How much faster than walking it hurries to its cap.
@@ -106,11 +110,13 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 @export_range(1.0, 50.0, 0.5) var fetch_max_distance := 15.0
 @export_range(1.0, 30.0, 0.5) var fetch_timeout := 8.0
 ## Size of the shout text.
-@export_range(8, 256) var shout_font_size := 56
+@export_range(8, 512) var shout_font_size := 120
 
 ## Where the beat starts and ends, in world space (set by the chunk).
 var beat_start := Vector3.ZERO
 var beat_end := Vector3.ZERO
+## Direction the road runs here (the cart's way), flat, set by the chunk.
+var road_forward := Vector3.ZERO
 var state := State.WALKING
 
 var _heading_to_end := true
@@ -146,9 +152,11 @@ func _ready() -> void:
 	_pause_left = randf() * pause_time
 
 
-## Sets the beat from a starting transform and the direction it walks (world
-## space). The chunk calls this when placing the character.
-func set_beat(start: Transform3D, direction: Vector3) -> void:
+## Sets the beat from a starting transform, the direction it walks and the
+## direction the road runs (world space). The chunk calls this when placing
+## the character.
+func set_beat(start: Transform3D, direction: Vector3, forward: Vector3 = Vector3.ZERO) -> void:
+	road_forward = Vector3(forward.x, 0.0, forward.z).normalized()
 	beat_start = start.origin
 	var step := direction.normalized() * walk_range if routine != Routine.STAND else Vector3.ZERO
 	beat_end = beat_start + step
@@ -160,7 +168,10 @@ func set_beat(start: Transform3D, direction: Vector3) -> void:
 func bonk(package: Package, point: Vector3, hit_velocity: Vector3, collider: Object = null) -> void:
 	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z)
 	_hit_direction = flat.normalized() if flat.length_squared() > 0.0001 else -global_basis.z
-	var velocity_change := _hit_direction * knock_speed + Vector3.UP * knock_lift
+	var knock_direction := _hit_direction
+	if road_forward != Vector3.ZERO:
+		knock_direction = _hit_direction.slerp(road_forward, knock_forward).normalized()
+	var velocity_change := knock_direction * knock_speed + Vector3.UP * knock_lift
 	if state == State.DOWN:
 		_ragdoll.shove(collider, velocity_change * rebonk_share)
 		_down_time = 0.0
@@ -180,8 +191,9 @@ func _knock_down(velocity_change: Vector3) -> void:
 	if _ragdoll == null:
 		_ragdoll = CharacterRagdoll.new(self)
 		add_child(_ragdoll)
-	# Head over heels: spin around the axis across the hit.
-	var spin := Vector3.UP.cross(_hit_direction).normalized() * knock_spin
+	# Head over heels: spin around the axis across the flight.
+	var flight := Vector3(velocity_change.x, 0.0, velocity_change.z).normalized()
+	var spin := Vector3.UP.cross(flight).normalized() * knock_spin
 	spin += Vector3.UP * randf_range(-3.0, 3.0)
 	var hat_velocity := velocity_change * hat_fling + Vector3.UP * hat_pop
 	var hat_spin := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 12.0
@@ -310,7 +322,7 @@ func _shout(text: String) -> void:
 	var label := Label3D.new()
 	label.text = text
 	label.font_size = shout_font_size
-	label.outline_size = 14
+	label.outline_size = 28
 	label.modulate = Color(1.0, 0.97, 0.9)
 	label.outline_modulate = Color(0.15, 0.12, 0.18)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED

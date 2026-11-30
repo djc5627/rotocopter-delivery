@@ -36,6 +36,8 @@ extends Node3D
 	set(value):
 		head_width = value
 		_size_meshes()
+## Width of the soft shadow strip on the ground under the arrow (0 = none).
+@export_range(0.0, 2.0, 0.01) var shadow_width := 0.3
 ## How much the arrow glows in its own colour, so its shaded side never goes
 ## dark (0 = lit only by the scene).
 @export_range(0.0, 1.0, 0.05) var glow := 0.35
@@ -84,6 +86,7 @@ var _ring_shown := false
 @onready var _shaft: MeshInstance3D = $Shaft
 @onready var _head: MeshInstance3D = $Head
 @onready var _ring: Node3D = $Ring
+@onready var _shadow: MeshInstance3D = $Shadow
 # Shared by every part of the display, so one colour change tints them all.
 @onready var _material: StandardMaterial3D = (_shaft.mesh as PrimitiveMesh).material
 
@@ -136,7 +139,9 @@ func _process(delta: float) -> void:
 	var start := origin + direction * start_gap
 	var full_length := maxf(0.0, flat_path.length() - start_gap)
 	var drawn := minf(full_length, maxf(min_length, full_length * length_scale))
-	_place_arrow(start, start + direction * drawn)
+	var end := start + direction * drawn
+	_place_arrow(start, end)
+	_place_shadow(Vector3(start.x, ground_y, start.z), Vector3(end.x, ground_y, end.z))
 
 	# Ring: where it really lands.
 	var hit := ThrowArc.trace(get_world_3d().direct_space_state, origin, velocity, gravity, landing_mask)
@@ -173,6 +178,20 @@ func _update_ring_point(delta: float) -> void:
 	_ring_point = Vector3(lerpf(_ring_point.x, landing_point.x, across),
 			lerpf(_ring_point.y, landing_point.y, up),
 			lerpf(_ring_point.z, landing_point.z, across))
+
+
+## Lays the shadow strip flat on the ground from start to end, just above it.
+func _place_shadow(start: Vector3, end: Vector3) -> void:
+	var span := end - start
+	var length := span.length()
+	_shadow.visible = shadow_width > 0.0 and length > 0.01
+	if not _shadow.visible:
+		return
+	var forward := span / length
+	var across := Vector3.UP.cross(forward).normalized()
+	_shadow.global_transform = Transform3D(
+			Basis(across * shadow_width, Vector3.UP * 0.01, forward * length),
+			(start + end) * 0.5 + Vector3.UP * lift)
 
 
 ## Places the round shaft and cone head from start to the tip at end.

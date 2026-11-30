@@ -55,8 +55,21 @@ height = 0.01
 radial_segments = 12
 rings = 1
 
+[sub_resource type="StandardMaterial3D" id="Mat_shadow"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.1, 0.08, 0.14, 0.35)
+
+[sub_resource type="BoxMesh" id="Mesh_shadow"]
+material = SubResource("Mat_shadow")
+size = Vector3(1, 1, 1)
+
 [node name="LandingMarker" type="Node3D"]
 script = ExtResource("1_marker")
+
+[node name="Shadow" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Mesh_shadow")
 
 [node name="Shaft" type="MeshInstance3D" parent="."]
 cast_shadow = 0

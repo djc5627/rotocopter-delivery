@@ -1,12 +1,13 @@
 [gd_scene format=3 uid="uid://40oragi23ll1"]
 
 [ext_resource type="PackedScene" uid="uid://j03qmj0dn07r" path="res://world/chunks/test_chunk.tscn" id="1_chunk"]
+[ext_resource type="Script" uid="uid://lndt01snmq7m" path="res://world/environment/sun.gd" id="1_hxfs7"]
 [ext_resource type="PackedScene" uid="uid://dfcwnx2ye2lfs" path="res://entities/player/cart.tscn" id="2_cart"]
 [ext_resource type="PackedScene" uid="uid://bwichptt4gpu4" path="res://camera/camera_rig.tscn" id="3_rig"]
 [ext_resource type="PackedScene" path="res://ui/debug/debug_overlay.tscn" id="4_debug"]
 [ext_resource type="Script" uid="uid://cw35micmxgguy" path="res://systems/delivery/delivery_tracker.gd" id="5_tracker"]
 [ext_resource type="Script" uid="uid://doredcmb8n1p7" path="res://ui/delivery_feedback/delivery_feedback.gd" id="6_feedback"]
-[ext_resource type="Script" path="res://ui/hit_feedback/hit_feedback.gd" id="7_hit"]
+[ext_resource type="Script" uid="uid://ct8m65ed85e1m" path="res://ui/hit_feedback/hit_feedback.gd" id="7_hit"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_ground"]
 albedo_color = Color(0.55, 0.74, 0.5, 1)
@@ -60,6 +61,7 @@ environment = SubResource("Env_pastel")
 transform = Transform3D(0.87758255, 0.37554693, -0.2980157, 0, 0.62161, 0.7833269, 0.47942555, -0.687434, 0.54551405, 0, 0, 0)
 light_color = Color(1, 0.95, 0.88, 1)
 shadow_enabled = true
+script = ExtResource("1_hxfs7")
 
 [node name="TestChunk" parent="." unique_id=1250553169 instance=ExtResource("1_chunk")]
 
@@ -84,7 +86,7 @@ script = ExtResource("6_feedback")
 tracker = NodePath("../DeliveryTracker")
 cart = NodePath("../Cart")
 
-[node name="HitFeedback" type="Node3D" parent="." node_paths=PackedStringArray("tracker", "camera_rig", "cart")]
+[node name="HitFeedback" type="Node3D" parent="." unique_id=1190800658 node_paths=PackedStringArray("tracker", "camera_rig", "cart")]
 script = ExtResource("7_hit")
 tracker = NodePath("../DeliveryTracker")
 camera_rig = NodePath("../CameraRig")

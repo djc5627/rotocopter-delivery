@@ -1,0 +1,56 @@
+class_name DeliveryFeedback
+extends Node3D
+## Pops up rising text ("PERFECT! x3", "SLOPPY", "MISS") where each package lands.
+
+@export var tracker: DeliveryTracker
+## Seconds a popup stays on screen.
+@export_range(0.1, 5.0, 0.05) var duration := 1.1
+## Metres a popup rises over its duration.
+@export_range(0.0, 5.0, 0.1) var rise := 1.6
+## Height above the landing point where a popup starts.
+@export_range(0.0, 5.0, 0.1) var start_height := 1.2
+@export_range(8, 256) var font_size := 72
+
+const TIER_COLORS: Array[Color] = [
+	Color(1.0, 0.82, 0.25),  # PERFECT
+	Color(0.55, 0.9, 0.45),  # GOOD
+	Color(1.0, 0.6, 0.3),    # SLOPPY
+	Color(0.85, 0.85, 0.85), # MISS
+]
+
+
+func _ready() -> void:
+	top_level = true
+	if tracker:
+		tracker.delivery_made.connect(_on_delivery_made)
+
+
+func _on_delivery_made(result: Dictionary) -> void:
+	var tier: Delivery.Tier = result.tier
+	var text := Delivery.tier_name(tier) + "!"
+	if tier == Delivery.Tier.PERFECT and result.combo > 1:
+		text += "  x%d" % result.combo
+	elif result.reason != "":
+		text = "MISS\n(%s)" % result.reason
+	_spawn(text, TIER_COLORS[tier], result.position)
+
+
+func _spawn(text: String, color: Color, at: Vector3) -> void:
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = font_size
+	label.outline_size = 18
+	label.modulate = color
+	label.outline_modulate = Color(0.15, 0.12, 0.18)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.fixed_size = false
+	label.pixel_size = 0.01
+	add_child(label)
+	label.global_position = at + Vector3.UP * start_height
+	var tween := label.create_tween().set_parallel()
+	tween.tween_property(label, "global_position", label.global_position + Vector3.UP * rise, duration) \
+			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(label, "modulate:a", 0.0, duration * 0.4).set_delay(duration * 0.6)
+	tween.tween_property(label, "outline_modulate:a", 0.0, duration * 0.4).set_delay(duration * 0.6)
+	tween.chain().tween_callback(label.queue_free)

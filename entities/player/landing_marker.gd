@@ -8,7 +8,7 @@ extends Node3D
 
 @export var thrower: Thrower
 ## Physics layers to land on. Keep this the same as Package.landing_mask.
-@export_flags_3d_physics var landing_mask := 1
+@export_flags_3d_physics var landing_mask := 1 | 8
 ## How far above the hit surface the ring floats, to avoid z-fighting.
 @export_range(0.0, 0.2, 0.005) var surface_lift := 0.03
 ## Size change of the gentle pulse (0 = none).
@@ -42,8 +42,10 @@ func _process(delta: float) -> void:
 	visible = true
 	_pulse_phase = fmod(_pulse_phase + TAU * pulse_rate * delta, TAU)
 	var size := lerpf(min_size, max_size, thrower.charge) * (1.0 + sin(_pulse_phase) * pulse_amount)
-	global_transform = Transform3D(_basis_on(hit.normal).scaled(Vector3.ONE * size),
-			hit.position + hit.normal * surface_lift)
+	# A mailbox zone is an invisible box, so lie flat there instead of on its side.
+	var normal: Vector3 = Vector3.UP if hit.collider is DeliveryZone else hit.normal
+	global_transform = Transform3D(_basis_on(normal).scaled(Vector3.ONE * size),
+			hit.position + normal * surface_lift)
 
 
 ## A basis whose up axis is the surface normal.

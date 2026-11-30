@@ -4,6 +4,8 @@ extends CanvasLayer
 
 ## The cart to read from.
 @export var cart: CartController
+## Optional: shows combo, tally and the last delivery.
+@export var tracker: DeliveryTracker
 ## Whether the readout is showing when the scene starts.
 @export var show_on_start := true
 
@@ -33,9 +35,27 @@ func _process(_delta: float) -> void:
 		"steer     %+5.1f m/s" % cart.lateral_velocity,
 		"progress  %5.1f / %.1f m" % [cart.progress, cart.chunk.get_length()],
 		_throw_line(),
+		_delivery_line(),
 		"fps       %d" % Engine.get_frames_per_second(),
 		"[F3] hide",
 	])
+
+
+func _delivery_line() -> String:
+	if tracker == null:
+		return "combo     (no tracker)"
+	var last := "-"
+	if not tracker.last_result.is_empty():
+		var r := tracker.last_result
+		var home := r.home as Home
+		last = Delivery.tier_name(r.tier)
+		if home:
+			last += " " + home.name
+		if r.reason != "":
+			last += " (%s)" % r.reason
+	var t := tracker.tally
+	return "combo     x%d (best %d)  P%d G%d S%d M%d  last: %s" % [
+		tracker.combo, tracker.best_combo, t[0], t[1], t[2], t[3], last]
 
 
 func _throw_line() -> String:

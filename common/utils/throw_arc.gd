@@ -44,12 +44,12 @@ static func velocity_at(velocity: Vector3, time: float, gravity: float) -> Vecto
 ## hits, as a Dictionary with [code]position[/code], [code]normal[/code],
 ## [code]collider[/code] and [code]time[/code] (seconds after launch). Returns
 ## an empty Dictionary if nothing is hit within [param max_time].
+## Areas count as hits too, so a mailbox zone on [param collision_mask] stops
+## the trace.
 static func trace(space: PhysicsDirectSpaceState3D, origin: Vector3, velocity: Vector3,
 		gravity: float, collision_mask: int = 0xFFFFFFFF, exclude: Array[RID] = [],
 		max_time: float = 5.0, time_step: float = 1.0 / 30.0) -> Dictionary:
-	var query := PhysicsRayQueryParameters3D.new()
-	query.collision_mask = collision_mask
-	query.exclude = exclude
+	var query := ray_query(collision_mask, exclude)
 	var time := 0.0
 	var from := origin
 	while time < max_time:
@@ -71,3 +71,12 @@ static func trace(space: PhysicsDirectSpaceState3D, origin: Vector3, velocity: V
 		time = next_time
 		from = to
 	return {}
+
+
+## The ray query used for arc segments: bodies and areas on [param collision_mask].
+static func ray_query(collision_mask: int, exclude: Array[RID] = []) -> PhysicsRayQueryParameters3D:
+	var query := PhysicsRayQueryParameters3D.new()
+	query.collision_mask = collision_mask
+	query.exclude = exclude
+	query.collide_with_areas = true
+	return query

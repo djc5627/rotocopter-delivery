@@ -28,7 +28,8 @@ enum Side { LEFT = -1, RIGHT = 1 }
 	set(value):
 		setback = value
 		placement_changed.emit()
-## Customers want a delivery; others don't. Customers have their mailbox flag up.
+## Customers want a delivery; others don't. The mailbox flag is up while a
+## customer is still waiting for a package.
 @export var is_customer := true:
 	set(value):
 		is_customer = value
@@ -37,8 +38,22 @@ enum Side { LEFT = -1, RIGHT = 1 }
 ## Lot size: x is width along the road, y is depth away from the road.
 const LOT_SIZE := Vector2(8.0, 11.0)
 
+## True once this home has received its package.
+var delivered := false
+
 
 func _ready() -> void:
+	_update_flag()
+
+
+## Whether this home still wants a package.
+func wants_package() -> bool:
+	return is_customer and not delivered
+
+
+## Marks the delivery done and lowers the mailbox flag.
+func receive_package() -> void:
+	delivered = true
 	_update_flag()
 
 
@@ -51,4 +66,4 @@ func lot_contains(global_point: Vector3, margin: float = 0.0) -> bool:
 func _update_flag() -> void:
 	var flag := get_node_or_null("Mailbox/Flag") as Node3D
 	if flag:
-		flag.visible = is_customer
+		flag.visible = wants_package()

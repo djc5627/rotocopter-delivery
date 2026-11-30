@@ -9,8 +9,8 @@ extends RigidBody3D
 ## Emitted once, where the package first hits something.
 signal landed(position: Vector3, collider: Object)
 
-## Physics layers the package lands on (layer 1 is "world").
-@export_flags_3d_physics var landing_mask := 1
+## Physics layers the package lands on: "world" (1) and mailbox "targets" (4).
+@export_flags_3d_physics var landing_mask := 1 | 8
 ## Seconds the package stays around after landing.
 @export_range(0.0, 30.0, 0.1) var lifetime := 4.0
 ## Seconds spent shrinking away at the end of its lifetime.
@@ -64,10 +64,15 @@ func _fly(delta: float) -> void:
 	var from := global_position
 	_flight_time += delta
 	var to := ThrowArc.position_at(_origin, _velocity, _flight_time, _gravity)
-	var query := PhysicsRayQueryParameters3D.create(from, to, landing_mask, [get_rid()])
+	var query := ThrowArc.ray_query(landing_mask, [get_rid()])
+	query.from = from
+	query.to = to
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
-		_land(hit.position, hit.collider)
+		if hit.collider is DeliveryZone:
+			_catch(hit.position, hit.collider)
+		else:
+			_land(hit.position, hit.collider)
 		return
 	global_position = to
 	_mesh.rotate(_spin_axis, TAU * flight_spin * delta)
@@ -87,6 +92,17 @@ func _land(point: Vector3, collider: Object) -> void:
 	linear_velocity.y = absf(linear_velocity.y) * 0.5
 	angular_velocity = _spin_axis * TAU * flight_spin
 	landed.emit(point, collider)
+
+
+## Caught by a mailbox: shrink into it and disappear.
+func _catch(point: Vector3, zone: DeliveryZone) -> void:
+	_flying = false
+	global_position = point
+	landed.emit(point, zone)
+	var tween := create_tween().set_parallel()
+	tween.tween_property(self, "global_position", zone.global_position, 0.15)
+	tween.tween_property(_mesh, "scale", Vector3.ONE * 0.01, 0.15)
+	tween.chain().tween_callback(queue_free)
 
 
 func _age(delta: float) -> void:

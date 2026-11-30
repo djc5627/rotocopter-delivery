@@ -88,12 +88,15 @@ func _ready() -> void:
 	_path = get_node_or_null("Path3D") as Path3D
 	if _path:
 		_path.curve_changed.connect(_queue_rebuild)
-	# Adding or removing a home or character re-places them (and re-clears trees).
-	for group_name: String in ["Homes", "Characters"]:
-		var group := get_node_or_null(group_name)
-		if group:
-			group.child_entered_tree.connect(_queue_rebuild.unbind(1))
-			group.child_exiting_tree.connect(_queue_rebuild.unbind(1))
+	# In the editor, adding or removing a home or character re-places them
+	# (and re-clears trees). Not in game: things come and go there (balloons,
+	# dropped caps, customers leaving) and must not reset everyone's spot.
+	if Engine.is_editor_hint():
+		for group_name: String in ["Homes", "Characters"]:
+			var group := get_node_or_null(group_name)
+			if group:
+				group.child_entered_tree.connect(_queue_rebuild.unbind(1))
+				group.child_exiting_tree.connect(_queue_rebuild.unbind(1))
 	# Characters are placed now rather than in the deferred rebuild: until
 	# then they all sit at the chunk's origin, right where the cart starts,
 	# and the cart would run into every one of them on the first frame.

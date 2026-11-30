@@ -26,6 +26,10 @@ extends Node3D
 @export_range(0.0, 3.0, 0.05) var start_gap := 0.35
 ## How far above the ground the arrow floats, to avoid z-fighting.
 @export_range(0.0, 0.5, 0.005) var lift := 0.05
+## Arrow colour normally.
+@export var aim_color := Color(1.0, 0.84, 0.3, 0.9)
+## Arrow colour when it's on the mailbox of a home that wants a package.
+@export var perfect_color := Color(0.4, 1.0, 0.45, 0.95)
 
 @export_group("Landing ring")
 ## Size of the ring at the landing spot.
@@ -39,12 +43,16 @@ const FLAT_THICKNESS := 0.02
 
 ## Where the package would land if released now (valid while visible).
 var landing_point := Vector3.ZERO
+## True while the throw would land in the mailbox of a home that wants it.
+var on_wanted_mailbox := false
 
 var _pulse_phase := 0.0
 
 @onready var _shaft: MeshInstance3D = $Shaft
 @onready var _head: MeshInstance3D = $Head
 @onready var _ring: Node3D = $Ring
+# Shared by every part of the arrow, so one colour change tints them all.
+@onready var _material: StandardMaterial3D = (_shaft.mesh as PrimitiveMesh).material
 
 
 func _ready() -> void:
@@ -67,6 +75,10 @@ func _process(delta: float) -> void:
 		return
 	visible = true
 	landing_point = hit.position
+	var zone := hit.collider as DeliveryZone
+	var home: Home = zone.get_home() if zone else null
+	on_wanted_mailbox = home != null and home.wants_package()
+	_material.albedo_color = perfect_color if on_wanted_mailbox else aim_color
 	_pulse_phase = fmod(_pulse_phase + TAU * pulse_rate * delta, TAU)
 
 	# Start beside the cart at road height, in line with the package's path.

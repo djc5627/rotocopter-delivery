@@ -46,10 +46,15 @@ size = Vector3(0.9, 1.1, 1.5)
 
 [node name="Cart" type="Node3D" unique_id=1436527021]
 script = ExtResource("1_cart")
-cruise_speed = 6.0
-max_speed = 9.0
-steer_speed = 5.0
-steer_damping = 20.0
+min_speed = 2.8
+cruise_speed = 4.2
+max_speed = 6.3
+acceleration = 4.2
+braking = 7.0
+settle_rate = 2.1
+steer_speed = 3.5
+steer_acceleration = 24.5
+steer_damping = 14.0
 yaw_amount = 0.5
 max_lean_degrees = 10.0
 

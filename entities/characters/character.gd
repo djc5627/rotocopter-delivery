@@ -8,19 +8,23 @@ extends CharacterBody3D
 ## edge (negative is on the road). From there it paces back and forth along
 ## the road or across it, pausing at each end.
 ##
+## A package hit knocks it into a ragdoll (CharacterRagdoll). Once the
+## ragdoll settles it gets back up where it landed.
+##
 ## Sits on the "characters" physics layer (5) so thrown packages can hit it.
 
-## Emitted when a package hits this character.
+## Emitted when a package hits this character (standing or down).
 signal bonked(package: Package, point: Vector3, velocity: Vector3)
 ## Emitted when a placement setting changes, so the chunk can re-place it.
 signal placement_changed
 
 enum Side { LEFT = -1, RIGHT = 1 }
 enum Routine {
-	STAND,        ## Stays put, turning to look around now and then.
+	STAND,        ## Stays put.
 	PACE_ALONG,   ## Walks back and forth beside the road.
 	PACE_ACROSS,  ## Walks out across the road and back.
 }
+enum State { WALKING, DOWN }
 
 const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 
@@ -54,23 +58,52 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 ## Hops per second while walking.
 @export_range(0.0, 10.0, 0.1) var bob_rate := 4.0
 
-@export_group("Bonk reaction")
-## How far it tips over when hit, in degrees (until the ragdoll exists).
-@export_range(0.0, 90.0, 1.0) var stagger_degrees := 35.0
-## Seconds the stagger lasts.
-@export_range(0.05, 3.0, 0.05) var stagger_time := 0.6
+@export_group("Ragdoll")
+## Speed a hit sends the character flying, in m/s along the throw.
+@export_range(0.0, 30.0, 0.1) var knock_speed := 5.0
+## Upward speed a hit adds, in m/s.
+@export_range(0.0, 20.0, 0.1) var knock_lift := 3.5
+## How fast a hit spins the character head over heels, in radians per second.
+@export_range(0.0, 40.0, 0.5) var knock_spin := 9.0
+## How much faster the cap flies than the body.
+@export_range(0.0, 3.0, 0.05) var hat_fling := 1.3
+## Extra upward speed for the cap, in m/s.
+@export_range(0.0, 20.0, 0.1) var hat_pop := 2.5
+## Share of the knock a character already down gets from another hit.
+@export_range(0.0, 2.0, 0.05) var rebonk_share := 0.7
+## Shortest time spent down, in seconds.
+@export_range(0.0, 10.0, 0.1) var min_down_time := 1.0
+## Longest time spent down, even if the ragdoll is still rolling.
+@export_range(0.5, 20.0, 0.1) var max_down_time := 3.5
+## The ragdoll counts as settled below this speed (m/s) ...
+@export_range(0.0, 5.0, 0.05) var settle_speed := 0.4
+## ... and this spin (radians per second).
+@export_range(0.0, 10.0, 0.1) var settle_spin := 1.5
 
 ## Where the beat starts and ends, in world space (set by the chunk).
 var beat_start := Vector3.ZERO
 var beat_end := Vector3.ZERO
+var state := State.WALKING
 
 var _heading_to_end := true
 var _pause_left := 0.0
 var _bob_phase := 0.0
-var _stagger_left := 0.0
-var _stagger_axis := Vector3.RIGHT
+var _down_time := 0.0
+## Horizontal direction of the last hit.
+var _hit_direction := Vector3.FORWARD
+var _ragdoll: CharacterRagdoll
 
 @onready var _visual: Node3D = $Visual
+
+
+## The character a collider belongs to: the character itself, or one of its
+## ragdoll bodies. Null for anything else.
+static func from_collider(collider: Object) -> Character:
+	if collider is Character:
+		return collider
+	if collider is Node and (collider as Node).has_meta("character"):
+		return (collider as Node).get_meta("character") as Character
+	return null
 
 
 func _ready() -> void:
@@ -91,25 +124,73 @@ func set_beat(start: Transform3D, direction: Vector3) -> void:
 	_heading_to_end = true
 
 
-## Called by a package that hit this character.
-func bonk(package: Package, point: Vector3, hit_velocity: Vector3) -> void:
+## Called by a package that hit this character or one of its ragdoll bodies.
+func bonk(package: Package, point: Vector3, hit_velocity: Vector3, collider: Object = null) -> void:
 	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z)
-	if flat.length_squared() < 0.0001:
-		flat = -global_basis.z
-	# Tip away from the hit: rotate around the axis across the hit direction.
-	_stagger_axis = Vector3.UP.cross(flat.normalized())
-	_stagger_left = stagger_time
-	_pause_left = maxf(_pause_left, stagger_time)
+	_hit_direction = flat.normalized() if flat.length_squared() > 0.0001 else -global_basis.z
+	var velocity_change := _hit_direction * knock_speed + Vector3.UP * knock_lift
+	if state == State.DOWN:
+		_ragdoll.shove(collider, velocity_change * rebonk_share)
+		_down_time = 0.0
+	else:
+		_knock_down(velocity_change)
 	bonked.emit(package, point, hit_velocity)
+
+
+func _knock_down(velocity_change: Vector3) -> void:
+	state = State.DOWN
+	_down_time = 0.0
+	velocity = Vector3.ZERO
+	# Hand the body over to the ragdoll; packages hit the ragdoll from now on.
+	collision_layer = 0
+	if _ragdoll == null:
+		_ragdoll = CharacterRagdoll.new(self)
+		add_child(_ragdoll)
+	# Head over heels: spin around the axis across the hit.
+	var spin := Vector3.UP.cross(_hit_direction).normalized() * knock_spin
+	spin += Vector3.UP * randf_range(-3.0, 3.0)
+	var hat_velocity := velocity_change * hat_fling + Vector3.UP * hat_pop
+	var hat_spin := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 12.0
+	_ragdoll.knock_down(_visual, velocity_change, spin, hat_velocity, hat_spin)
 
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	match state:
+		State.DOWN:
+			_update_down(delta)
+		State.WALKING:
+			_update_walking(delta)
+
+
+func _update_down(delta: float) -> void:
+	_down_time += delta
+	var settled := _ragdoll.is_settled(settle_speed, settle_spin)
+	if (_down_time >= min_down_time and settled) or _down_time >= max_down_time:
+		_get_up()
+
+
+## Stands back up where the ragdoll's torso ended up.
+func _get_up() -> void:
+	var landed_at := _ragdoll.torso.global_position
+	var query := PhysicsRayQueryParameters3D.create(landed_at + Vector3.UP * 2.0, landed_at + Vector3.DOWN * 4.0, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var ground: Vector3 = hit.position if hit else Vector3(landed_at.x, global_position.y, landed_at.z)
+	_ragdoll.stand_up()
+	_ragdoll.pick_up_hat()
+	global_position = ground
+	# Face back the way the package came from.
+	rotation.y = atan2(_hit_direction.x, _hit_direction.z)
+	collision_layer = CHARACTER_LAYER
+	state = State.WALKING
+	_pause_left = pause_time
+	_visual.transform = Transform3D.IDENTITY
+
+
+func _update_walking(delta: float) -> void:
 	var move := Vector3.ZERO
-	if _stagger_left > 0.0:
-		_stagger_left -= delta
-	elif _pause_left > 0.0:
+	if _pause_left > 0.0:
 		_pause_left -= delta
 	elif routine != Routine.STAND:
 		move = _walk_step(delta)
@@ -150,12 +231,4 @@ func _animate(delta: float, move: Vector3) -> void:
 		_bob_phase = move_toward(_bob_phase, 0.0 if _bob_phase < PI else TAU, TAU * bob_rate * delta)
 	var hop := absf(sin(_bob_phase)) * bob_height
 	var sway := sin(_bob_phase) * deg_to_rad(6.0) if walking else 0.0
-	var tip := 0.0
-	if _stagger_left > 0.0:
-		# Quick tip over, slower wobble back up.
-		var t := 1.0 - _stagger_left / stagger_time
-		tip = deg_to_rad(stagger_degrees) * sin(PI * pow(t, 0.6)) * (1.0 - t * 0.3)
-	var local_axis := global_basis.inverse() * _stagger_axis if _stagger_left > 0.0 else Vector3.RIGHT
-	_visual.transform = Transform3D(
-			Basis(local_axis.normalized(), tip) * Basis(Vector3.FORWARD, sway),
-			Vector3.UP * hop)
+	_visual.transform = Transform3D(Basis(Vector3.FORWARD, sway), Vector3.UP * hop)

@@ -77,7 +77,7 @@ func _fly(delta: float) -> void:
 	if not hit.is_empty():
 		if hit.collider is DeliveryZone:
 			_catch(hit.position, hit.collider)
-		elif hit.collider is Character:
+		elif Character.from_collider(hit.collider):
 			_bonk(hit.position, hit.collider)
 		else:
 			_land(hit.position, hit.collider)
@@ -103,9 +103,10 @@ func _land(point: Vector3, collider: Object) -> void:
 
 
 ## Hit a character: bonk them and bounce back off.
-func _bonk(point: Vector3, character: Character) -> void:
+func _bonk(point: Vector3, collider: Object) -> void:
+	var character := Character.from_collider(collider)
 	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
-	character.bonk(self, point, hit_velocity)
+	character.bonk(self, point, hit_velocity, collider)
 	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z).normalized()
 	_flying = false
 	var spun := _mesh.global_basis.orthonormalized()

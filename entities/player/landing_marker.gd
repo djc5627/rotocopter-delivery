@@ -158,7 +158,7 @@ func _process(delta: float) -> void:
 		var zone := hit.collider as DeliveryZone
 		var home: Home = zone.get_home() if zone else null
 		on_wanted_mailbox = home != null and home.wants_package()
-		on_character = hit.collider is Character
+		on_character = Character.from_collider(hit.collider) != null
 		_update_ring_point(delta)
 		_pulse_phase = fmod(_pulse_phase + TAU * pulse_rate * delta, TAU)
 		# Always flat: tilting to match walls, porch edges and the faceted hill

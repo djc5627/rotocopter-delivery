@@ -39,9 +39,10 @@ func _on_thrown(package: Package) -> void:
 
 
 func _on_landed(point: Vector3, collider: Object, package: Package) -> void:
-	if collider is Character:
+	var character := Character.from_collider(collider)
+	if character:
 		bonks += 1
-		character_bonked.emit(collider, point)
+		character_bonked.emit(character, point)
 		return
 	var space := package.get_world_3d().direct_space_state
 	var result := Delivery.grade(space, point, collider)

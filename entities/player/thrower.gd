@@ -24,7 +24,7 @@ signal thrown(package: Package)
 ## Seconds of holding to reach full charge.
 @export_range(0.05, 5.0, 0.05) var charge_time := 0.9
 ## Throw angle above horizontal, in degrees.
-@export_range(5.0, 85.0, 1.0) var launch_angle := 35.0
+@export_range(5.0, 85.0, 1.0) var launch_angle := 20.0
 ## Seconds after a throw before the next charge can start.
 @export_range(0.0, 2.0, 0.05) var cooldown := 0.25
 ## How far out to the side the package starts, so it clears the cart.

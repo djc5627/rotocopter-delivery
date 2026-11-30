@@ -6,16 +6,16 @@ The between-days screen. Your deliveries *are* the news. In-world it can be the 
 
 | Section | Purpose | Example |
 |---|---|---|
-| **Headline** | Grades your route, in character, with a photo of your best or worst moment | "Courier Delivers Perfect Route!" / "Window Smashing Spree in the Mushroom Marsh" |
+| **Headline** | Grades your route, in character, with a photo of your best or worst moment | "Courier Delivers to Every Door (and Face)!" / "14 Mushroom Folk Bonked; Courier Calls It 'Service'" |
 | **Weather forecast** | Tomorrow's conditions | "Heavy winds Thursday" (packages drift) |
 | **Notices** | Tomorrow's route changes | Detours, a parade, "creature escapes from the stump house" |
 | **Classifieds** | Teases shop items and secrets | "Lost: rare golden package, last seen near the old mill" |
 | **Gossip column** | Lore, world-building, Drifter hints | "Strange lights in the mushroom marsh" |
-| **Tips / comics** | Gameplay hints | "Did you know thieves can be knocked out of the air?" |
+| **Tips / comics** | Gameplay hints | "Did you know bonking the lumberjack sends his logs rolling?" |
 
 ## Final edition (end of run)
 
-- Summarizes the week: customers kept, best combo, how you got fired or what you achieved.
+- Summarizes the run: customers kept, bystanders bonked, best combo, how you got fired or what you achieved.
 - Pinned to a wall in the hub, so run history becomes part of the world.
 
 ## Story role

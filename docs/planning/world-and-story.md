@@ -35,7 +35,7 @@ Same world as the developer's earlier endless runner, where elves ran in endless
 
 ## Customers
 
-- **Mushroom folk:** the everyday customers. Pale blue bodies, polka-dot caps, long yellow bird legs and unsettling grins. Friendly, but their orders are strange and they stare too long.
+- **Mushroom folk:** the everyday customers. Pale blue bodies, polka-dot caps, long yellow bird legs and unsettling grins. Friendly, but their orders are strange and they stare too long. They wait by the road waving for their package, are used to having it bounced off their heads, and fall over like bowling pins.
 - **Forest oddballs:** a witch ordering ingredients, a hermit in a stump who only accepts packages through a hole, a mole family receiving deliveries underground.
 - **The doorless house:** a home with no doors or windows whose orders get stranger every run. A long-term mystery thread built up through the newspaper.
 

@@ -5,15 +5,19 @@
 | Decision | Why |
 |---|---|
 | Godot 4, 3D, low-poly | Solo-friendly; matches the existing art and the N64 inspiration |
-| ~20-minute runs, one week per run | Short and punchy; the week gives natural structure and a Sunday finale |
+| ~20-minute runs of about 4 routes of ~5 minutes, ending on a Sunday finale | Short and punchy; 5-minute routes leave room for action clusters and breathers. Replaces 7 routes of 2.5 minutes |
 | Hybrid corridor movement | Full rails feel restrictive; free roam makes deliveries trivial and breaks pacing |
 | Time pressure is the main limiter | Keeps free steering fun while making backtracking a gamble |
-| Charge-and-release throws | Aiming an arrow and spamming isn't interesting; distance and leading make each throw a skill |
-| Delivery quality tiers + limited packages | Rewards precision and makes spam a bad strategy |
+| Ride, dodge, bonk: customers are characters you deliver to by hitting them with the package; homes are backdrop | Playtesting showed aiming at houses and mailboxes was dull; nailing characters and dodging obstacles was the best part of *Paperboy 64* |
+| Forgiving aim; the challenge is choosing | Precise aiming made throwing frustrating and complicated. "Where should the next package go?" is more fun than "how do I land it exactly there?" |
+| Keep charge-and-release aiming for now; target locking is the fallback | It's already built; test it against moving targets before replacing it |
+| Cheeky tone with ragdoll physics | Unpredictable tumbles are funnier than canned reactions, and mischief stays playful |
+| Mischief on the side (bystanders score points) | A dash of Paperboy-style naughtiness without turning it into a pure score attack |
+| Hit tiers + limited packages | Rewards clean hits, and makes every bonk a choice between delivery, defence and mischief |
 | Three pressures: time, packages, customers | Simple, readable, and gives perks clear jobs (ease one, trade one for another) |
 | Start with basic pressure rules only | Win-backs, warnings etc. wait until playtesting shows a need |
 | No health bar; short comic crashes | One mistake should cost a little; only repeated mistakes end a run |
-| Reactive hazards; fight back with packages | Static "trip on a log" hazards aren't fun; using packages as ammo ties combat to supply |
+| Reactive troublemakers; fight back with packages | Static "trip on a log" hazards aren't fun; using packages as ammo ties combat to supply. Bonks can set off chain reactions that change the road |
 | Two currencies (tips / long-term) | Keeps in-run and permanent power clearly separate |
 | Long-term upgrades mostly unlocks and sidegrades | Prevents runs from becoming trivial over time |
 | Elf courier instead of a paperboy | Funkier, weirder; reuses an existing character and world |
@@ -23,7 +27,7 @@
 | Finale is a delivery, not a fight | Uses the skills practiced all game |
 | Postmaster as the first-ending boss | Puts a face on the Hollow Post to unmask |
 | First ending + true ending (all Drifters + all parts) | Cross-run goal, like Binding of Isaac / Enter the Gungeon |
-| Generate the neighborhood once per run, change it daily | Customers persist all week; the newspaper can forecast honestly |
+| Generate the neighborhood once per run, change it each route | Customers persist all run; the newspaper can forecast honestly |
 | Hub in version 2 as bare basics | Tests the full loop early without spending time on art |
 | Docs as Markdown in `docs/planning` with Mermaid | Lives with the project, version-controlled, easy to update |
 
@@ -35,5 +39,7 @@
 - **Can the player switch between cart and copter mid-run**, or choose one per run?
 - **Newspaper format** in this world: town crier scroll, gossip sheet, or Hollow Post bulletin?
 - **Long-term currency name.**
-- **Story beats for mushroom folk:** customers only, or also mounts / hazards?
-- **Exact numbers** (route length, package supply, customer cushion): set by playtesting version 1.
+- **Which days the ~4 routes fall on.** Keep a "work week" (e.g. Thursday–Sunday), or drop the days?
+- **Mailboxes:** drop them, or keep them as a low-value fallback when a customer isn't outside?
+- **Story beats for mushroom folk:** customers and bowling pins for now; also mounts or troublemakers?
+- **Exact numbers** (package supply, customer cushion, mischief value, cart speed): set by playtesting version 1.

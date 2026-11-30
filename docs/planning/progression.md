@@ -16,19 +16,19 @@ flowchart TB
 
 ## In-run progression
 
-- **Currency:** tips, earned from deliveries (more for Perfects and combos).
+- **Currency:** tips, earned from deliveries (more for Bonks and combos), plus a little for mischief.
 - **Spent at:** the in-run shop between days. Pick 1 of 3 offered perks, and optionally buy extras with tips.
 - **Lost** when the run ends.
 
 ### Perk categories
 
 - **Movement:** Quick U-Turn, Bunny Hop (curbs, lawns, small hazards), Drift Brakes (throw while skidding), Slipstream (speed boost behind other riders), Ramp Rat (tricks refund time), Grind Rails (ride fences for tips), Wide Turns.
-- **Packages:** heavy (knock out obstacles, take 2 slots), bouncy, curving, slightly homing.
-- **Aim:** full arc preview, wider Perfect window.
-- **Supply / economy:** "every Perfect refunds a package," "bonking an enemy refunds a package."
+- **Packages:** heavy (knock characters flat and plough through a line, take 2 slots), bouncy (hit a second character), crates (splash a group), curving, slightly homing.
+- **Aim:** target locking, bigger hitboxes, longer range.
+- **Supply / economy:** "a streak of 5 Bonks refunds a package," "bonking a troublemaker refunds a package," "mischief pays double."
 - **Curses / trade-offs:** no landing marker but double tips; a risky shortcut that pays more.
 
-**Design rule:** every movement perk opens a new option *and* adds tension (Bunny Hop lets you cut across lawns, but lawns have sprinklers and creatures).
+**Design rule:** every movement perk opens a new option *and* adds tension (Bunny Hop lets you cut across lawns, but lawns have sprinklers and grumpy bystanders).
 
 ## Long-term progression
 

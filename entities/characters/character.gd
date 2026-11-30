@@ -15,11 +15,10 @@ extends CharacterBody3D
 ##
 ## A customer (is_customer) waves both fists over its head with a package
 ## icon bobbing above it until it gets its package. Hitting a waiting
-## customer delivers it: they catch the package, hug it, and fly backwards
-## holding it (jointed to their ragdoll). They pop up still hugging it,
-## shout their thanks and do a happy hop instead of shaking a fist, then
-## fetch their cap and carry the package from then on. Knocked over again,
-## they cling on to it.
+## customer delivers it: unlike anyone else they aren't knocked back. They
+## stand their ground, catch the package with a squash, hug it, turn to the
+## thrower and shout their thanks. From then on packages and the cart pass
+## through them.
 ##
 ## A package landing close to a waiting customer is claimed (claim): they
 ## walk over, grumble, pick it up and carry it.
@@ -44,7 +43,7 @@ enum State {
 	DOWN,        ## Ragdolled.
 	GETTING_UP,  ## Popping back upright.
 	ANGRY,       ## Shouting and shaking a fist.
-	THANKFUL,    ## Just caught its package: shouting thanks and hopping.
+	RECEIVING,   ## Just caught its package: hugging it and saying thanks.
 	COLLECTING,  ## Walking over to pick up a package that landed nearby.
 	FETCHING,    ## Hurrying to its cap.
 	RETURNING,   ## Walking back to its beat.
@@ -90,14 +89,10 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 @export_range(0.0, 10.0, 0.1) var wave_rate := 2.2
 ## How far the waving fists swing side to side, in metres.
 @export_range(0.0, 1.0, 0.01) var wave_swing := 0.14
-## Speed catching a package sends the customer flying, in m/s.
-@export_range(0.0, 30.0, 0.1) var catch_speed := 5.5
-## Like knock_forward, for a catch: 0 flies straight back along the throw.
-@export_range(0.0, 1.0, 0.05) var catch_forward := 0.6
-## Upward speed a catch adds, in m/s.
-@export_range(0.0, 20.0, 0.1) var catch_lift := 4.0
-## Seconds spent saying thanks and hopping after catching a package.
-@export_range(0.0, 5.0, 0.05) var thanks_time := 1.1
+## Seconds spent hugging the package and saying thanks after catching it.
+@export_range(0.0, 5.0, 0.05) var thanks_time := 0.9
+## How hard the catch squashes the customer (share of its height).
+@export_range(0.0, 0.6, 0.01) var catch_squash := 0.3
 ## Happy hops per second while saying thanks.
 @export_range(0.0, 10.0, 0.1) var thanks_hop_rate := 3.0
 ## Height of those hops, in metres.
@@ -183,8 +178,6 @@ var _wave_phase := randf() * TAU
 ## The package being carried on foot, and where it lived before.
 var _carried: Package
 var _carried_parent: Node
-## True when the latest knock-down was catching a package.
-var _grateful := false
 ## A package that landed nearby, to be picked up.
 var _claimed: Package
 
@@ -252,18 +245,21 @@ func bonk(package: Package, point: Vector3, hit_velocity: Vector3, collider: Obj
 
 
 ## Called by a package hitting this customer while it waits for one: it
-## catches the package and flies backwards hugging it.
+## catches it standing (no knock-back), hugs it and says thanks.
 func catch(package: Package, point: Vector3, hit_velocity: Vector3) -> void:
 	has_package = true
 	_update_wanted()
 	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z)
 	_hit_direction = flat.normalized() if flat.length_squared() > 0.0001 else -global_basis.z
-	var direction := _hit_direction
-	if road_forward != Vector3.ZERO:
-		direction = _hit_direction.slerp(road_forward, catch_forward).normalized()
-	_knock_down(direction * catch_speed + Vector3.UP * catch_lift)
-	_grateful = true
-	_ragdoll.hold(package)
+	# Face the thrower.
+	rotation.y = atan2(_hit_direction.x, _hit_direction.z)
+	velocity = Vector3.ZERO
+	# Served: packages and the cart pass through from now on.
+	collision_layer = 0
+	_carry(package)
+	_shout(THANKS.pick_random(), THANKS_COLOR)
+	_set_state(State.RECEIVING)
+	_update_receiving()
 	caught.emit(package, point)
 
 
@@ -281,7 +277,7 @@ func claim(package: Package) -> void:
 ## False while popping up and shouting, so a cart still passing by doesn't
 ## knock it straight back down.
 func can_be_rammed() -> bool:
-	return state != State.GETTING_UP and state != State.ANGRY and state != State.THANKFUL
+	return state != State.GETTING_UP and state != State.ANGRY and state != State.RECEIVING
 
 
 ## Called by the cart when it runs into this character: [param push] is the
@@ -300,7 +296,6 @@ func ram(push: Vector3) -> void:
 func _knock_down(velocity_change: Vector3) -> void:
 	_set_state(State.DOWN)
 	_down_time = 0.0
-	_grateful = false
 	# A carried package goes back into the world, to be clung to while down.
 	var carried := _carried if is_instance_valid(_carried) else null
 	if carried:
@@ -344,8 +339,8 @@ func _physics_process(delta: float) -> void:
 			_update_getting_up()
 		State.ANGRY:
 			_update_angry()
-		State.THANKFUL:
-			_update_thankful()
+		State.RECEIVING:
+			_update_receiving()
 		State.FETCHING:
 			_update_fetching(delta)
 		State.RETURNING:
@@ -395,12 +390,8 @@ func _update_getting_up() -> void:
 	_visual.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(tilt)), Vector3.ZERO)
 	if t >= 1.0 and absf(tilt) < 1.0:
 		_visual.transform = Transform3D.IDENTITY
-		if _grateful:
-			_shout(THANKS.pick_random(), THANKS_COLOR)
-			_set_state(State.THANKFUL)
-		else:
-			_shout(SHOUTS.pick_random())
-			_set_state(State.ANGRY)
+		_shout(SHOUTS.pick_random())
+		_set_state(State.ANGRY)
 
 
 ## Shakes a fist and hops on the spot.
@@ -416,17 +407,19 @@ func _update_angry() -> void:
 		_set_state(State.FETCHING)
 
 
-## Hops for joy, hugging the package.
-func _update_thankful() -> void:
+## Squashes from the catch, then hops for joy hugging the package.
+func _update_receiving() -> void:
+	var squash := catch_squash * exp(-9.0 * _state_time) * cos(22.0 * _state_time)
 	var hop := absf(sin(_state_time * PI * thanks_hop_rate)) * thanks_hop_height
-	var wiggle := sin(_state_time * TAU * thanks_hop_rate * 0.5) * deg_to_rad(10.0)
-	_visual.transform = Transform3D(Basis(Vector3.FORWARD, wiggle), Vector3.UP * hop)
+	hop *= clampf(_state_time * 4.0 - 0.5, 0.0, 1.0)  # after the squash settles
+	var basis := Basis.from_scale(Vector3(1.0 + squash * 0.6, 1.0 - squash, 1.0 + squash * 0.6))
+	_visual.transform = Transform3D(basis, Vector3.UP * hop)
 	if _state_time >= thanks_time:
 		_visual.transform = Transform3D.IDENTITY
-		_set_state(State.FETCHING)
+		_set_state(State.RETURNING)
 
 
-## Takes the package into its arms on foot (after getting up holding it).
+## Takes the package into its arms on foot.
 func _carry(package: Package) -> void:
 	if not is_instance_valid(package):
 		return

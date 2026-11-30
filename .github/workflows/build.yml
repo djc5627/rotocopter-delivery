@@ -1,8 +1,12 @@
 # Exports the game for Windows, Linux, macOS and the web.
 #
-# - Push to main (or "Run workflow" on main): builds are attached to the run
-#   as artifacts for 14 days, and the web build is deployed to GitHub Pages
-#   (each deploy replaces the last).
+# - Push to main: builds are attached to the run as artifacts for 14 days,
+#   and the web build is deployed to GitHub Pages (each deploy replaces the
+#   last, so Pages shows whatever was deployed most recently).
+# - "Run workflow" on any branch (Actions tab, or
+#   `gh workflow run build.yml --ref <branch>`): choose whether to build
+#   Windows/Linux/macOS artifacts and whether to deploy that branch's web
+#   build to Pages. Pages accepts main and feature/* branches.
 # - Push a v* tag (e.g. v0.1.0): the same builds are attached to a GitHub
 #   Release for that tag. Pages isn't redeployed (main already was).
 #
@@ -15,6 +19,15 @@ on:
     branches: [main]
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      desktop:
+        description: Build Windows, Linux and macOS
+        type: boolean
+        default: true
+      web_to_pages:
+        description: Deploy this branch's web build to GitHub Pages
+        type: boolean
+        default: true
 
 concurrency:
   group: build-${{ github.ref }}
@@ -23,6 +36,10 @@ concurrency:
 env:
   GODOT_VERSION: "4.7.2"
   GAME_NAME: RotocopterDelivery
+  # Pushes always build desktop; manual runs build it when asked.
+  DESKTOP: ${{ github.event_name != 'workflow_dispatch' || inputs.desktop }}
+  # Pushes to main always deploy; manual runs deploy when asked.
+  DEPLOY_PAGES: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.web_to_pages) }}
 
 jobs:
   export:
@@ -103,9 +120,11 @@ jobs:
             echo "::endgroup::"
             test -s "$out" || { echo "::error::$preset export produced no $out"; exit 1; }
           }
-          export_preset "Windows Desktop" "build/windows/${GAME_NAME}.exe"
-          export_preset "Linux" "build/linux/${GAME_NAME}.x86_64"
-          export_preset "macOS" "build/macos/${GAME_NAME}.zip"
+          if [[ "$DESKTOP" == "true" ]]; then
+            export_preset "Windows Desktop" "build/windows/${GAME_NAME}.exe"
+            export_preset "Linux" "build/linux/${GAME_NAME}.x86_64"
+            export_preset "macOS" "build/macos/${GAME_NAME}.zip"
+          fi
           export_preset "Web" "build/web/index.html"
 
       - name: Package
@@ -114,14 +133,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          chmod +x "build/linux/${GAME_NAME}.x86_64"
-          (cd build/windows && zip -q -r "../../dist/${GAME_NAME}-windows-${LABEL}.zip" .)
-          (cd build/linux && zip -q -r "../../dist/${GAME_NAME}-linux-${LABEL}.zip" .)
-          cp "build/macos/${GAME_NAME}.zip" "dist/${GAME_NAME}-macos-${LABEL}.zip"
+          if [[ "$DESKTOP" == "true" ]]; then
+            chmod +x "build/linux/${GAME_NAME}.x86_64"
+            (cd build/windows && zip -q -r "../../dist/${GAME_NAME}-windows-${LABEL}.zip" .)
+            (cd build/linux && zip -q -r "../../dist/${GAME_NAME}-linux-${LABEL}.zip" .)
+            cp "build/macos/${GAME_NAME}.zip" "dist/${GAME_NAME}-macos-${LABEL}.zip"
+          fi
           (cd build/web && zip -q -r "../../dist/${GAME_NAME}-web-${LABEL}.zip" .)
           ls -la dist
 
       - name: Upload Windows build
+        if: env.DESKTOP == 'true'
         uses: actions/upload-artifact@v7
         with:
           path: dist/${{ env.GAME_NAME }}-windows-${{ steps.version.outputs.label }}.zip
@@ -129,6 +151,7 @@ jobs:
           retention-days: 14
 
       - name: Upload Linux build
+        if: env.DESKTOP == 'true'
         uses: actions/upload-artifact@v7
         with:
           path: dist/${{ env.GAME_NAME }}-linux-${{ steps.version.outputs.label }}.zip
@@ -136,6 +159,7 @@ jobs:
           retention-days: 14
 
       - name: Upload macOS build
+        if: env.DESKTOP == 'true'
         uses: actions/upload-artifact@v7
         with:
           path: dist/${{ env.GAME_NAME }}-macos-${{ steps.version.outputs.label }}.zip
@@ -150,7 +174,7 @@ jobs:
           retention-days: 14
 
       - name: Upload web build for Pages
-        if: github.ref == 'refs/heads/main'
+        if: env.DEPLOY_PAGES == 'true'
         uses: actions/upload-pages-artifact@v5
         with:
           path: build/web
@@ -168,7 +192,8 @@ jobs:
 
   pages:
     needs: export
-    if: github.ref == 'refs/heads/main'
+    # Same rule as DEPLOY_PAGES above (env isn't available in a job's if).
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.web_to_pages)
     runs-on: ubuntu-latest
     permissions:
       pages: write

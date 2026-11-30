@@ -66,9 +66,10 @@ func _throw_line() -> String:
 		return "throw     ready        (hold Q / E)"
 	var bar_length := 10
 	var filled := roundi(thrower.charge * bar_length)
-	return "throw     %s %s %3d%%  %4.1f m" % [
+	return "throw     %s %s %3d%%  %4.1f m  aim %2d° fwd" % [
 		"L" if thrower.charging_side < 0 else "R",
 		"#".repeat(filled) + ".".repeat(bar_length - filled),
 		roundi(thrower.charge * 100.0),
 		thrower.current_distance(),
+		roundi(thrower.aim_angle),
 	]

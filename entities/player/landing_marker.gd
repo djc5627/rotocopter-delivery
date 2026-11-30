@@ -22,11 +22,14 @@ extends Node3D
 @export_flags_3d_physics var landing_mask := 1 | 8
 
 @export_group("Arrow")
-## Width of the arrow's shaft, in metres.
-@export_range(0.02, 2.0, 0.01) var shaft_width := 0.22
-## Length and width of the arrowhead.
-@export_range(0.05, 3.0, 0.05) var head_length := 0.8
-@export_range(0.05, 3.0, 0.05) var head_width := 0.7
+## Thickness of the arrow's round shaft, in metres.
+@export_range(0.02, 2.0, 0.01) var shaft_width := 0.16
+## Length and width of the cone-shaped arrowhead.
+@export_range(0.05, 3.0, 0.05) var head_length := 0.7
+@export_range(0.05, 3.0, 0.05) var head_width := 0.5
+## How much the arrow glows in its own colour, so its shaded side never goes
+## dark (0 = lit only by the scene).
+@export_range(0.0, 1.0, 0.05) var glow := 0.35
 ## Gap between the throw point and the start of the arrow.
 @export_range(0.0, 3.0, 0.05) var start_gap := 0.15
 ## Share of the throw's level-ground length the arrow covers. Below 1 it's a
@@ -55,8 +58,6 @@ extends Node3D
 @export_range(1.0, 100.0, 0.5) var height_sharpness := 10.0
 ## Jumps larger than this (like snapping onto a mailbox) move the ring at once.
 @export_range(0.1, 20.0, 0.1) var snap_distance := 2.0
-
-const FLAT_THICKNESS := 0.02
 
 ## Where the package would land if released now (valid while the ring shows).
 var landing_point := Vector3.ZERO
@@ -126,7 +127,9 @@ func _process(delta: float) -> void:
 		var size := ring_size * (1.0 + sin(_pulse_phase) * pulse_amount)
 		_ring.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size),
 				_ring_point + Vector3.UP * lift)
-	_material.albedo_color = perfect_color if on_wanted_mailbox else aim_color
+	var color := perfect_color if on_wanted_mailbox else aim_color
+	_material.albedo_color = color
+	_material.emission = color * glow
 
 
 ## Eases the drawn ring toward the true landing spot; snaps on big jumps.
@@ -143,7 +146,7 @@ func _update_ring_point(delta: float) -> void:
 			lerpf(_ring_point.z, landing_point.z, across))
 
 
-## Lays the shaft and head flat from start to the tip at end.
+## Places the round shaft and cone head from start to the tip at end.
 func _place_arrow(start: Vector3, end: Vector3) -> void:
 	var span := end - start
 	var length := span.length()
@@ -159,14 +162,14 @@ func _place_arrow(start: Vector3, end: Vector3) -> void:
 	# The head keeps its size; a very short arrow is all head.
 	var head := minf(head_length, length)
 	_head.visible = true
-	# PrismMesh: triangle in its XY plane with the point at +Y.
+	# Cone (CylinderMesh with no top) along its Y axis, point at +Y.
 	_head.global_transform = Transform3D(
-			Basis(across * head_width, forward * head, -up * FLAT_THICKNESS),
+			Basis(across * head_width, forward * head, -up * head_width),
 			end - forward * head * 0.5)
 
 	var shaft_length := length - head
 	_shaft.visible = shaft_length > 0.01
 	if _shaft.visible:
 		_shaft.global_transform = Transform3D(
-				Basis(across * shaft_width, up * FLAT_THICKNESS, forward * shaft_length),
+				Basis(across * shaft_width, forward * shaft_length, -up * shaft_width),
 				start + forward * shaft_length * 0.5)

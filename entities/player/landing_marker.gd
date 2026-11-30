@@ -23,10 +23,19 @@ extends Node3D
 
 @export_group("Arrow")
 ## Thickness of the arrow's round shaft, in metres.
-@export_range(0.02, 2.0, 0.01) var shaft_width := 0.16
+@export_range(0.02, 2.0, 0.01) var shaft_width := 0.16:
+	set(value):
+		shaft_width = value
+		_size_meshes()
 ## Length and width of the cone-shaped arrowhead.
-@export_range(0.05, 3.0, 0.05) var head_length := 0.7
-@export_range(0.05, 3.0, 0.05) var head_width := 0.5
+@export_range(0.05, 3.0, 0.05) var head_length := 0.7:
+	set(value):
+		head_length = value
+		_size_meshes()
+@export_range(0.05, 3.0, 0.05) var head_width := 0.5:
+	set(value):
+		head_width = value
+		_size_meshes()
 ## How much the arrow glows in its own colour, so its shaded side never goes
 ## dark (0 = lit only by the scene).
 @export_range(0.0, 1.0, 0.05) var glow := 0.35
@@ -84,6 +93,26 @@ func _ready() -> void:
 	top_level = true
 	global_transform = Transform3D.IDENTITY
 	visible = false
+	_size_meshes()
+
+
+## Builds the shaft and head at their real width, so only the shaft is
+## stretched (lengthwise) when placed. The outline pass grows the mesh before
+## any scaling, so this keeps the outline an even thickness.
+func _size_meshes() -> void:
+	if not is_node_ready():
+		return
+	var shaft := _shaft.mesh as CylinderMesh
+	shaft.top_radius = shaft_width * 0.5
+	shaft.bottom_radius = shaft_width * 0.5
+	shaft.height = 1.0
+	# No end caps: stretched caps would push the outline out past the ends.
+	shaft.cap_top = false
+	shaft.cap_bottom = false
+	var head := _head.mesh as CylinderMesh
+	head.top_radius = 0.0
+	head.bottom_radius = head_width * 0.5
+	head.height = head_length
 
 
 func _process(delta: float) -> void:
@@ -164,12 +193,12 @@ func _place_arrow(start: Vector3, end: Vector3) -> void:
 	_head.visible = true
 	# Cone (CylinderMesh with no top) along its Y axis, point at +Y.
 	_head.global_transform = Transform3D(
-			Basis(across * head_width, forward * head, -up * head_width),
+			Basis(across, forward * (head / head_length), -up),
 			end - forward * head * 0.5)
 
 	var shaft_length := length - head
 	_shaft.visible = shaft_length > 0.01
 	if _shaft.visible:
 		_shaft.global_transform = Transform3D(
-				Basis(across * shaft_width, forward * shaft_length, -up * shaft_width),
+				Basis(across, forward * shaft_length, -up),
 				start + forward * shaft_length * 0.5)

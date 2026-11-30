@@ -2,18 +2,23 @@ class_name DeliveryTracker
 extends Node
 ## Grades every package the Thrower throws and keeps the combo.
 ##
-## Perfects raise the combo, Goods keep it, Sloppies and Misses break it.
-## A package counts as a Miss if the home isn't a customer or already has
-## its package. Packages that hit a character are counted as bonks instead
-## of being graded (customers come later).
+## A package caught by a waiting customer (a direct hit) is a delivery and
+## raises the combo. A package that hits anyone else is a bonk (mischief).
+## Packages that land on a home are graded as before (the mailbox
+## fallback): Perfects raise the combo, Goods keep it, Sloppies and Misses
+## break it. A package counts as a Miss if the home isn't a customer or
+## already has its package.
 
 ## Emitted after each graded landing. result has:
 ## tier (Delivery.Tier), home (Home or null), position (Vector3),
 ## reason (String, why a landing on a lot became a Miss, else empty) and
 ## combo (int, after this delivery).
 signal delivery_made(result: Dictionary)
-## Emitted when a package hits a character.
+## Emitted when a package hits a character who isn't waiting for one.
 signal character_bonked(character: Character, position: Vector3)
+## Emitted when a customer gets its package: a direct hit, or close_enough
+## when it landed near them and they picked it up. combo is after this one.
+signal customer_delivered(character: Character, position: Vector3, close_enough: bool, combo: int)
 
 ## The thrower whose packages are graded.
 @export var thrower: Thrower
@@ -25,8 +30,12 @@ var best_combo := 0
 var tally: Array[int] = [0, 0, 0, 0]
 ## The most recent result, or empty before the first throw lands.
 var last_result := {}
-## How many characters have been bonked.
+## How many characters who weren't waiting for a package have been bonked.
 var bonks := 0
+## Customers who got their package from a direct hit ...
+var deliveries := 0
+## ... and from a package landing close enough.
+var close_deliveries := 0
 
 
 func _ready() -> void:
@@ -40,6 +49,9 @@ func _on_thrown(package: Package) -> void:
 
 func _on_landed(point: Vector3, collider: Object, package: Package) -> void:
 	var character := Character.from_collider(collider)
+	if character and package.is_held():
+		_deliver(character, point, false)
+		return
 	if character:
 		bonks += 1
 		character_bonked.emit(character, point)
@@ -67,3 +79,16 @@ func _on_landed(point: Vector3, collider: Object, package: Package) -> void:
 	result.combo = combo
 	last_result = result
 	delivery_made.emit(result)
+
+
+## Counts a customer's delivery and updates the combo: a direct hit raises
+## it, close enough breaks it.
+func _deliver(character: Character, point: Vector3, close_enough: bool) -> void:
+	if close_enough:
+		close_deliveries += 1
+		combo = 0
+	else:
+		deliveries += 1
+		combo += 1
+	best_combo = maxi(best_combo, combo)
+	customer_delivered.emit(character, point, close_enough, combo)

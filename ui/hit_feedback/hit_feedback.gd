@@ -38,6 +38,7 @@ func _ready() -> void:
 	top_level = true
 	if tracker:
 		tracker.character_bonked.connect(_on_character_bonked)
+		tracker.customer_delivered.connect(_on_customer_delivered)
 	if cart:
 		cart.rammed.connect(_on_cart_rammed)
 
@@ -47,6 +48,12 @@ func _on_character_bonked(_character: Character, at: Vector3) -> void:
 	if camera_rig:
 		camera_rig.kick(kick_strength)
 	_hitstop()
+
+
+## A direct-hit delivery gets the same punch as a bonk.
+func _on_customer_delivered(character: Character, at: Vector3, close_enough: bool, _combo: int) -> void:
+	if not close_enough:
+		_on_character_bonked(character, at)
 
 
 func _on_cart_rammed(_character: Character, at: Vector3) -> void:

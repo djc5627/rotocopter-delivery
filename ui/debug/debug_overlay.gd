@@ -55,8 +55,9 @@ func _delivery_line() -> String:
 			last += " (%s)" % r.reason
 	var t := tracker.tally
 	var rams := cart.rams if cart else 0
-	return "combo     x%d (best %d)  P%d G%d S%d M%d  bonks %d  rams %d  last: %s" % [
-		tracker.combo, tracker.best_combo, t[0], t[1], t[2], t[3], tracker.bonks, rams, last]
+	return "combo     x%d (best %d)  delivered %d (+%d close)  mailbox P%d G%d S%d M%d  bonks %d  rams %d  last: %s" % [
+		tracker.combo, tracker.best_combo, tracker.deliveries, tracker.close_deliveries,
+		t[0], t[1], t[2], t[3], tracker.bonks, rams, last]
 
 
 func _throw_line() -> String:

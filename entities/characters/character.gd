@@ -18,7 +18,10 @@ extends CharacterBody3D
 ## customer delivers it: unlike anyone else they aren't knocked back. They
 ## stand their ground, catch the package with a squash, hug it, turn to the
 ## thrower and shout their thanks. From then on packages and the cart pass
-## through them. Then a Hollow Post balloon (Balloon) pops out of the box.
+## through them. Then a Hollow Post balloon (Balloon) pops out of the box
+## and carries them off, legs dangling (as a ragdoll), shouting about their
+## new job, towards the Old Clock. Their cap falls off and stays behind;
+## the rest is removed once they're high up.
 ##
 ## A package landing close to a waiting customer is claimed (claim): they
 ## walk over, grumble, pick it up and carry it.
@@ -45,6 +48,7 @@ enum State {
 	ANGRY,       ## Shouting and shaking a fist.
 	RECEIVING,   ## Just caught its package: hugging it and saying thanks.
 	INFLATING,   ## A balloon is popping out of its package.
+	LIFTING,     ## Carried off by the balloon (a ragdoll), then removed.
 	COLLECTING,  ## Walking over to pick up a package that landed nearby.
 	FETCHING,    ## Hurrying to its cap.
 	RETURNING,   ## Walking back to its beat.
@@ -56,6 +60,8 @@ const SHOUTS: Array[String] = ["Hey!", "Oi!", "Rude!", "My cap!", "Hmph!", "Real
 const THANKS: Array[String] = ["Thanks!", "Cheers!", "Ta!", "Lovely!", "Much obliged!"]
 ## Things a customer grumbles picking its package up off the ground.
 const GRUMBLES: Array[String] = ["On the ground?!", "Hmph. Thanks.", "Bit rough.", "Could've handed it to me..."]
+## Things a customer shouts as its balloon carries it off.
+const REASSIGNED: Array[String] = ["I've been reassigned!", "A new job!", "Promoted!", "Off to work!"]
 const ANGRY_COLOR := Color(1.0, 0.97, 0.9)
 const GRUMBLE_COLOR := Color(0.75, 0.88, 1.0)
 const THANKS_COLOR := Color(0.72, 1.0, 0.62)
@@ -100,6 +106,11 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 @export_range(0.0, 1.0, 0.01) var thanks_hop_height := 0.3
 ## The balloon that pops out of a delivered package.
 @export var balloon_scene: PackedScene
+## Seconds spent on tiptoe once the balloon is full, before it lifts off.
+@export_range(0.0, 3.0, 0.05) var lift_delay := 0.35
+## Seconds after lift-off before the customer, package and balloon are
+## removed (they're high up and far off by then).
+@export_range(1.0, 30.0, 0.5) var lift_time := 9.0
 ## Spin of the package icon, in turns per second.
 @export_range(0.0, 3.0, 0.05) var wanted_spin := 0.35
 
@@ -348,6 +359,8 @@ func _physics_process(delta: float) -> void:
 			_update_receiving()
 		State.INFLATING:
 			_update_inflating()
+		State.LIFTING:
+			_update_lifting()
 		State.FETCHING:
 			_update_fetching(delta)
 		State.RETURNING:
@@ -442,6 +455,52 @@ func _deploy_balloon() -> void:
 func _update_inflating() -> void:
 	var stretch := 1.0 + 0.07 * minf(_state_time * 4.0, 1.0) + sin(_state_time * 12.0) * 0.015
 	_visual.transform = Transform3D(Basis.from_scale(Vector3(1.0 / sqrt(stretch), stretch, 1.0 / sqrt(stretch))), Vector3.ZERO)
+	if is_instance_valid(balloon) and _state_time >= balloon.inflate_time + lift_delay:
+		_lift_off()
+
+
+## The balloon takes off with the customer hanging from the package.
+func _lift_off() -> void:
+	var package := carried_package()
+	_visual.transform = Transform3D.IDENTITY
+	if package == null:
+		_set_state(State.RETURNING)
+		return
+	# The package becomes a free body again, tied to the balloon above and
+	# hugged by the ragdoll below.
+	package.reparent(_carried_parent if is_instance_valid(_carried_parent) else get_parent(), true)
+	_carried = null
+	package.hold()
+	package.collision_mask = 0
+	_rest_fists()
+	if _ragdoll == null:
+		_ragdoll = CharacterRagdoll.new(self)
+		add_child(_ragdoll)
+	# A little hop up, and the cap tumbles off to stay on the road.
+	var hat_velocity := Vector3(randf_range(-1.0, 1.0), 2.5, randf_range(-1.0, 1.0))
+	var hat_spin := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 6.0
+	_ragdoll.knock_down(_visual, Vector3.UP * 1.0, Vector3.ZERO, hat_velocity, hat_spin)
+	_ragdoll.hold(package)
+	# Nothing to bonk on the way up (it still rests on the ground until lifted).
+	_ragdoll.set_body_collision(0, 1)
+	balloon.lift_off(package.mass + _ragdoll.body_mass())
+	_shout(REASSIGNED.pick_random(), THANKS_COLOR)
+	_set_state(State.LIFTING)
+
+
+## Rides the balloon up and away, then cleans up (leaving the cap behind).
+func _update_lifting() -> void:
+	if _state_time < lift_time:
+		return
+	if _ragdoll and _ragdoll.hat:
+		_ragdoll.hat.reparent(get_parent(), true)
+		_ragdoll.hat = null
+	var held: RigidBody3D = _ragdoll.let_go() if _ragdoll else null
+	if is_instance_valid(held):
+		held.queue_free()
+	if is_instance_valid(balloon):
+		balloon.queue_free()
+	queue_free()
 
 
 ## Takes the package into its arms on foot.

@@ -146,6 +146,23 @@ func let_go() -> RigidBody3D:
 	return package
 
 
+## Sets the collision layer and mask of the torso and legs (not the cap).
+func set_body_collision(layer: int, mask: int) -> void:
+	for body: RigidBody3D in [torso] + _legs:
+		if body:
+			body.collision_layer = layer
+			body.collision_mask = mask
+
+
+## Mass of the torso and legs together, in kg.
+func body_mass() -> float:
+	var total := 0.0
+	for body: RigidBody3D in [torso] + _legs:
+		if body:
+			total += body.mass
+	return total
+
+
 ## Gives the body that was hit (or the torso) an extra shove.
 func shove(collider: Object, velocity_change: Vector3) -> void:
 	var body := collider as RigidBody3D

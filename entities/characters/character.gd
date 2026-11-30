@@ -194,6 +194,8 @@ var _carried: Package
 var _carried_parent: Node
 ## The balloon tied to its package, once deployed.
 var balloon: Balloon
+## True once it has shouted about its new job.
+var _announced := false
 ## A package that landed nearby, to be picked up.
 var _claimed: Package
 
@@ -457,6 +459,10 @@ func _update_inflating() -> void:
 	var strain := clampf((_state_time - balloon.inflate_time) / maxf(lift_delay, 0.01), 0.0, 1.0) if is_instance_valid(balloon) else 0.0
 	var stretch := 1.0 + 0.07 * minf(_state_time * 4.0, 1.0) + sin(_state_time * 40.0) * (0.015 + 0.04 * strain)
 	_visual.transform = Transform3D(Basis.from_scale(Vector3(1.0 / sqrt(stretch), stretch, 1.0 / sqrt(stretch))), Vector3.ZERO)
+	# Shout while still here to be read, as the balloon starts to strain.
+	if is_instance_valid(balloon) and not _announced and _state_time >= balloon.inflate_time:
+		_announced = true
+		_shout(REASSIGNED.pick_random(), THANKS_COLOR)
 	if is_instance_valid(balloon) and _state_time >= balloon.inflate_time + lift_delay:
 		_lift_off()
 
@@ -487,7 +493,6 @@ func _lift_off() -> void:
 	# Nothing to bonk on the way up (it still rests on the ground until lifted).
 	_ragdoll.set_body_collision(0, 1)
 	balloon.lift_off(package.mass + _ragdoll.body_mass())
-	_shout(REASSIGNED.pick_random(), THANKS_COLOR)
 	_set_state(State.LIFTING)
 
 

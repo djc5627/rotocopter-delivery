@@ -18,7 +18,7 @@ extends CharacterBody3D
 ## customer delivers it: unlike anyone else they aren't knocked back. They
 ## stand their ground, catch the package with a squash, hug it, turn to the
 ## thrower and shout their thanks. From then on packages and the cart pass
-## through them.
+## through them. Then a Hollow Post balloon (Balloon) pops out of the box.
 ##
 ## A package landing close to a waiting customer is claimed (claim): they
 ## walk over, grumble, pick it up and carry it.
@@ -44,6 +44,7 @@ enum State {
 	GETTING_UP,  ## Popping back upright.
 	ANGRY,       ## Shouting and shaking a fist.
 	RECEIVING,   ## Just caught its package: hugging it and saying thanks.
+	INFLATING,   ## A balloon is popping out of its package.
 	COLLECTING,  ## Walking over to pick up a package that landed nearby.
 	FETCHING,    ## Hurrying to its cap.
 	RETURNING,   ## Walking back to its beat.
@@ -97,6 +98,8 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 @export_range(0.0, 10.0, 0.1) var thanks_hop_rate := 3.0
 ## Height of those hops, in metres.
 @export_range(0.0, 1.0, 0.01) var thanks_hop_height := 0.3
+## The balloon that pops out of a delivered package.
+@export var balloon_scene: PackedScene
 ## Spin of the package icon, in turns per second.
 @export_range(0.0, 3.0, 0.05) var wanted_spin := 0.35
 
@@ -178,6 +181,8 @@ var _wave_phase := randf() * TAU
 ## The package being carried on foot, and where it lived before.
 var _carried: Package
 var _carried_parent: Node
+## The balloon tied to its package, once deployed.
+var balloon: Balloon
 ## A package that landed nearby, to be picked up.
 var _claimed: Package
 
@@ -341,6 +346,8 @@ func _physics_process(delta: float) -> void:
 			_update_angry()
 		State.RECEIVING:
 			_update_receiving()
+		State.INFLATING:
+			_update_inflating()
 		State.FETCHING:
 			_update_fetching(delta)
 		State.RETURNING:
@@ -416,7 +423,25 @@ func _update_receiving() -> void:
 	_visual.transform = Transform3D(basis, Vector3.UP * hop)
 	if _state_time >= thanks_time:
 		_visual.transform = Transform3D.IDENTITY
+		_deploy_balloon()
+
+
+## Pops a balloon out of the package it's holding.
+func _deploy_balloon() -> void:
+	var package := carried_package()
+	if balloon_scene == null or package == null:
 		_set_state(State.RETURNING)
+		return
+	balloon = balloon_scene.instantiate() as Balloon
+	get_parent().add_child(balloon)
+	balloon.inflate(package)
+	_set_state(State.INFLATING)
+
+
+## Up on tiptoe, staring up at the balloon.
+func _update_inflating() -> void:
+	var stretch := 1.0 + 0.07 * minf(_state_time * 4.0, 1.0) + sin(_state_time * 12.0) * 0.015
+	_visual.transform = Transform3D(Basis.from_scale(Vector3(1.0 / sqrt(stretch), stretch, 1.0 / sqrt(stretch))), Vector3.ZERO)
 
 
 ## Takes the package into its arms on foot.

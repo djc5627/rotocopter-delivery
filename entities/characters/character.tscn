@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://entities/characters/character.gd" id="1_character"]
+[ext_resource type="PackedScene" path="res://entities/balloon/balloon.tscn" id="2_balloon"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_body"]
 radius = 0.5
@@ -97,6 +98,7 @@ size = Vector3(0.05, 0.3, 0.34)
 [node name="Character" type="CharacterBody3D"]
 collision_layer = 16
 script = ExtResource("1_character")
+balloon_scene = ExtResource("2_balloon")
 
 [node name="Shape" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)

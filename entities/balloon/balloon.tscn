@@ -1,0 +1,73 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/balloon/balloon.gd" id="1_balloon"]
+
+[sub_resource type="SphereShape3D" id="Shape_balloon"]
+radius = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Mat_envelope"]
+albedo_color = Color(1, 0.82, 0.25, 1)
+roughness = 0.45
+
+[sub_resource type="SphereMesh" id="Mesh_envelope"]
+material = SubResource("Mat_envelope")
+radius = 0.85
+height = 2.0
+radial_segments = 20
+rings = 10
+
+[sub_resource type="StandardMaterial3D" id="Mat_band"]
+albedo_color = Color(0.98, 0.96, 0.9, 1)
+roughness = 0.6
+
+[sub_resource type="TorusMesh" id="Mesh_band"]
+material = SubResource("Mat_band")
+inner_radius = 0.8
+outer_radius = 0.9
+rings = 24
+ring_segments = 6
+
+[sub_resource type="CylinderMesh" id="Mesh_knot"]
+material = SubResource("Mat_envelope")
+top_radius = 0.03
+bottom_radius = 0.12
+height = 0.16
+radial_segments = 8
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Mat_rope"]
+albedo_color = Color(0.3, 0.24, 0.2, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="Mesh_rope"]
+material = SubResource("Mat_rope")
+top_radius = 0.018
+bottom_radius = 0.018
+height = 1.0
+radial_segments = 5
+rings = 1
+
+[node name="Balloon" type="RigidBody3D"]
+collision_layer = 0
+collision_mask = 0
+mass = 0.2
+script = ExtResource("1_balloon")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_balloon")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Envelope" type="MeshInstance3D" parent="Visual"]
+mesh = SubResource("Mesh_envelope")
+
+[node name="Band" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+mesh = SubResource("Mesh_band")
+
+[node name="Knot" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 0, -1.0, 0)
+mesh = SubResource("Mesh_knot")
+
+[node name="Rope" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_rope")

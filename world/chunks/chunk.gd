@@ -94,6 +94,11 @@ func _ready() -> void:
 		if group:
 			group.child_entered_tree.connect(_queue_rebuild.unbind(1))
 			group.child_exiting_tree.connect(_queue_rebuild.unbind(1))
+	# Characters are placed now rather than in the deferred rebuild: until
+	# then they all sit at the chunk's origin, right where the cart starts,
+	# and the cart would run into every one of them on the first frame.
+	if _has_curve():
+		_place_characters()
 	_queue_rebuild()
 
 

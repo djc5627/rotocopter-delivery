@@ -180,6 +180,25 @@ func bonk(package: Package, point: Vector3, hit_velocity: Vector3, collider: Obj
 	bonked.emit(package, point, hit_velocity)
 
 
+## False while popping up and shouting, so a cart still passing by doesn't
+## knock it straight back down.
+func can_be_rammed() -> bool:
+	return state != State.GETTING_UP and state != State.ANGRY
+
+
+## Called by the cart when it runs into this character: [param push] is the
+## velocity to send it flying with.
+func ram(push: Vector3) -> void:
+	var flat := Vector3(push.x, 0.0, push.z)
+	if flat.length_squared() > 0.0001:
+		_hit_direction = flat.normalized()
+	if state == State.DOWN:
+		_ragdoll.shove(null, push * rebonk_share)
+		_down_time = 0.0
+	else:
+		_knock_down(push)
+
+
 func _knock_down(velocity_change: Vector3) -> void:
 	_set_state(State.DOWN)
 	_down_time = 0.0

@@ -5,10 +5,14 @@ extends Node3D
 ## It tracks `progress` (metres along the path) and `lateral_offset`
 ## (metres right of the path's center, clamped inside the road). Each frame it
 ## places itself with Chunk.frame_at(), so it always sits on the visible road.
-## Not a physics body; collisions come from the Hitbox Area3D.
+## Not a physics body; collisions come from the Hitbox Area3D. Running into
+## a character knocks it flying ahead of the cart, and the cart lurches and
+## loses some speed.
 
 ## Emitted when the cart passes the end of its chunk's path.
 signal reached_end
+## Emitted when the cart runs into a standing character.
+signal rammed(character: Character, position: Vector3)
 
 ## The chunk whose path the cart follows.
 @export var chunk: Chunk
@@ -53,8 +57,25 @@ signal reached_end
 @export_range(0.0, 0.5, 0.005) var bounce_height := 0.04
 @export_range(0.05, 2.0, 0.01) var wheel_radius := 0.3
 
+@export_group("Running into characters")
+## Share of the cart's speed lost when it hits a standing character.
+@export_range(0.0, 1.0, 0.05) var ram_slowdown := 0.35
+## How fast a hit character flies forward, as a multiple of the cart's speed.
+@export_range(0.0, 5.0, 0.05) var ram_push := 1.1
+## Upward speed given to a hit character, in m/s.
+@export_range(0.0, 20.0, 0.1) var ram_lift := 3.0
+## Sideways speed pushing it off the cart's line, in m/s, so it doesn't get
+## up right in front of the cart.
+@export_range(0.0, 10.0, 0.1) var ram_sideways := 3.5
+## How hard the cart lurches, in degrees.
+@export_range(0.0, 45.0, 0.5) var bump_degrees := 10.0
+## Seconds the lurch takes to die away.
+@export_range(0.05, 3.0, 0.05) var bump_time := 0.45
+
 ## Metres travelled along the chunk's path.
 var progress := 0.0
+## Characters run into so far.
+var rams := 0
 ## Metres right of the path's center (negative is left).
 var lateral_offset := 0.0
 ## Current forward speed, in m/s.
@@ -68,6 +89,9 @@ var steer_scale := 1.0
 var _yaw := 0.0
 var _lean := 0.0
 var _wobble_phase := 0.0
+## Lurch left from a collision, 1 right after it, fading to 0.
+var _bump := 0.0
+var _bump_phase := 0.0
 
 @onready var _body: Node3D = $Body
 @onready var _wheels: Array[Node3D] = [$Body/WheelFL, $Body/WheelFR, $Body/WheelBL, $Body/WheelBR]
@@ -76,6 +100,7 @@ var _wobble_phase := 0.0
 func _ready() -> void:
 	speed = cruise_speed
 	_place()
+	$Hitbox.body_entered.connect(_on_hitbox_body_entered)
 
 
 func _process(delta: float) -> void:
@@ -160,9 +185,44 @@ func _animate_body(delta: float) -> void:
 	var wobble := sin(_wobble_phase) * deg_to_rad(wobble_degrees) * speed_ratio
 	var bounce := absf(sin(_wobble_phase)) * bounce_height * speed_ratio
 
-	_body.rotation = Vector3(0.0, _yaw, _lean + wobble)
+	_bump = move_toward(_bump, 0.0, delta / bump_time)
+	_bump_phase += delta * 28.0
+	var lurch := sin(_bump_phase) * deg_to_rad(bump_degrees) * _bump * _bump
+	_body.rotation = Vector3(-lurch * 0.6, _yaw, _lean + wobble + lurch)
 	_body.position.y = bounce
 
 	var spin := speed * delta / wheel_radius
 	for wheel: Node3D in _wheels:
 		wheel.rotate_object_local(Vector3.RIGHT, -spin)
+
+
+func _on_hitbox_body_entered(body: Node3D) -> void:
+	var character := Character.from_collider(body)
+	if character == null:
+		return
+	# Physics can report a stale overlap the first frame a body exists (from
+	# where it was before being placed), so make sure it's really here.
+	var gap := Vector2(body.global_position.x - global_position.x, body.global_position.z - global_position.z)
+	if gap.length() > 2.5:
+		return
+	var forward := -global_basis.z
+	forward = Vector3(forward.x, 0.0, forward.z).normalized()
+	# Off to whichever side of the cart it was on.
+	var right := Vector3.UP.cross(forward) * -1.0
+	var side := signf((body.global_position - global_position).dot(right))
+	if side == 0.0:
+		side = 1.0 if randf() < 0.5 else -1.0
+	var push := forward * maxf(speed, min_speed) * ram_push + right * side * ram_sideways + Vector3.UP * ram_lift
+	if not character.can_be_rammed():
+		return
+	if character.state == Character.State.DOWN:
+		# Already tumbling: just shove it along. Each body part would count
+		# again otherwise.
+		character.ram(push)
+		return
+	character.ram(push)
+	speed = maxf(min_speed, speed * (1.0 - ram_slowdown))
+	_bump = 1.0
+	_bump_phase = 0.0
+	rams += 1
+	rammed.emit(character, body.global_position + Vector3.UP * 0.8)

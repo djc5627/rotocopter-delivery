@@ -79,11 +79,13 @@ tracker = NodePath("../DeliveryTracker")
 script = ExtResource("5_tracker")
 thrower = NodePath("../Cart/Thrower")
 
-[node name="DeliveryFeedback" type="Node3D" parent="." unique_id=1341210856 node_paths=PackedStringArray("tracker")]
+[node name="DeliveryFeedback" type="Node3D" parent="." unique_id=1341210856 node_paths=PackedStringArray("tracker", "cart")]
 script = ExtResource("6_feedback")
 tracker = NodePath("../DeliveryTracker")
+cart = NodePath("../Cart")
 
-[node name="HitFeedback" type="Node3D" parent="." node_paths=PackedStringArray("tracker", "camera_rig")]
+[node name="HitFeedback" type="Node3D" parent="." node_paths=PackedStringArray("tracker", "camera_rig", "cart")]
 script = ExtResource("7_hit")
 tracker = NodePath("../DeliveryTracker")
 camera_rig = NodePath("../CameraRig")
+cart = NodePath("../Cart")

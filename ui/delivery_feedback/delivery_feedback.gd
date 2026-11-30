@@ -4,6 +4,8 @@ extends Node3D
 ## package lands.
 
 @export var tracker: DeliveryTracker
+## Optional: the cart, for a popup when it runs into a character.
+@export var cart: CartController
 ## Seconds a popup stays on screen.
 @export_range(0.1, 5.0, 0.05) var duration := 1.1
 ## Metres a popup rises over its duration.
@@ -12,6 +14,7 @@ extends Node3D
 @export_range(0.0, 5.0, 0.1) var start_height := 1.2
 @export_range(8, 256) var font_size := 72
 @export var bonk_color := Color(1.0, 0.45, 0.7)
+@export var ram_color := Color(1.0, 0.62, 0.3)
 
 const TIER_COLORS: Array[Color] = [
 	Color(1.0, 0.82, 0.25),  # PERFECT
@@ -26,6 +29,8 @@ func _ready() -> void:
 	if tracker:
 		tracker.delivery_made.connect(_on_delivery_made)
 		tracker.character_bonked.connect(_on_character_bonked)
+	if cart:
+		cart.rammed.connect(_on_cart_rammed)
 
 
 func _on_delivery_made(result: Dictionary) -> void:
@@ -40,6 +45,10 @@ func _on_delivery_made(result: Dictionary) -> void:
 
 func _on_character_bonked(_character: Character, at: Vector3) -> void:
 	_spawn("BONK!", bonk_color, at)
+
+
+func _on_cart_rammed(_character: Character, at: Vector3) -> void:
+	_spawn("OOF!", ram_color, at)
 
 
 func _spawn(text: String, color: Color, at: Vector3) -> void:

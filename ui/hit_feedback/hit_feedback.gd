@@ -1,11 +1,14 @@
 class_name HitFeedback
 extends Node3D
 ## Makes bonks feel good: a tiny freeze-frame, a camera kick and a burst of
-## cardboard bits and dust where the package hit.
+## cardboard bits and dust where the package hit. Running into a character
+## with the cart gets a bigger kick and a dust burst.
 
 @export var tracker: DeliveryTracker
 ## Optional: the camera rig to kick on every bonk.
 @export var camera_rig: CameraRig
+## Optional: the cart, for running into characters.
+@export var cart: CartController
 
 @export_group("Freeze-frame")
 ## Real seconds the game nearly stops on a hit (0 = off).
@@ -16,6 +19,8 @@ extends Node3D
 @export_group("Camera")
 ## Strength of the camera kick on a hit (0 = off, 1 = full).
 @export_range(0.0, 1.0, 0.05) var kick_strength := 0.6
+## Strength of the camera kick when the cart runs into a character.
+@export_range(0.0, 1.0, 0.05) var ram_kick_strength := 1.0
 
 @export_group("Particles")
 ## Number of cardboard bits per hit.
@@ -33,12 +38,27 @@ func _ready() -> void:
 	top_level = true
 	if tracker:
 		tracker.character_bonked.connect(_on_character_bonked)
+	if cart:
+		cart.rammed.connect(_on_cart_rammed)
 
 
 func _on_character_bonked(_character: Character, at: Vector3) -> void:
 	_burst(at)
 	if camera_rig:
 		camera_rig.kick(kick_strength)
+	_hitstop()
+
+
+func _on_cart_rammed(_character: Character, at: Vector3) -> void:
+	if puff_count > 0:
+		var puff := SphereMesh.new()
+		puff.radius = 0.16
+		puff.height = 0.32
+		puff.radial_segments = 8
+		puff.rings = 4
+		_emit(at, puff, puff_color, puff_count * 2, 0.55, Vector2(1.5, 3.5), 0.0, Vector2(0.8, 1.8))
+	if camera_rig:
+		camera_rig.kick(ram_kick_strength)
 	_hitstop()
 
 

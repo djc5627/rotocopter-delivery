@@ -6,7 +6,8 @@
 # - "Run workflow" on any branch (Actions tab, or
 #   `gh workflow run build.yml --ref <branch>`): choose whether to build
 #   Windows/Linux/macOS artifacts and whether to deploy that branch's web
-#   build to Pages. Pages accepts main and feature/* branches.
+#   build to Pages. Pages accepts main, feature/* and bugfix/* branches
+#   (rules on the github-pages environment).
 # - Push a v* tag (e.g. v0.1.0): the same builds are attached to a GitHub
 #   Release for that tag. Pages isn't redeployed (main already was).
 #

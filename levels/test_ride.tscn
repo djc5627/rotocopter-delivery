@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://cw35micmxgguy" path="res://systems/delivery/delivery_tracker.gd" id="5_tracker"]
 [ext_resource type="Script" uid="uid://doredcmb8n1p7" path="res://ui/delivery_feedback/delivery_feedback.gd" id="6_feedback"]
 [ext_resource type="Script" uid="uid://ct8m65ed85e1m" path="res://ui/hit_feedback/hit_feedback.gd" id="7_hit"]
+[ext_resource type="PackedScene" path="res://ui/touch_controls/touch_controls.tscn" id="9_8afq2"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_ground"]
 albedo_color = Color(0.55, 0.74, 0.5, 1)
@@ -91,3 +92,5 @@ script = ExtResource("7_hit")
 tracker = NodePath("../DeliveryTracker")
 camera_rig = NodePath("../CameraRig")
 cart = NodePath("../Cart")
+
+[node name="TouchControls" parent="." unique_id=328875038 instance=ExtResource("9_8afq2")]

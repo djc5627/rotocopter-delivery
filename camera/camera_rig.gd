@@ -44,9 +44,9 @@ extends Node3D
 ## Optional: while it charges, the view shifts toward the throw side.
 @export var thrower: Thrower
 ## Sideways shift of the camera toward the throw side, in metres.
-@export_range(0.0, 5.0, 0.05) var throw_camera_shift := 0.8
+@export_range(0.0, 5.0, 0.05) var throw_camera_shift := 0.4
 ## Sideways shift of the look-at point toward the throw side, in metres.
-@export_range(0.0, 10.0, 0.1) var throw_look_shift := 2.5
+@export_range(0.0, 10.0, 0.05) var throw_look_shift := 1.25
 ## How quickly the shift eases in and back out.
 @export_range(0.1, 40.0, 0.1) var throw_shift_sharpness := 4.0
 

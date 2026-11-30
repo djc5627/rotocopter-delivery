@@ -1,7 +1,8 @@
 class_name DeliveryFeedback
 extends Node3D
-## Pops up rising text ("DELIVERED! x3", "CLOSE ENOUGH", "PERFECT!", "MISS",
-## "BONK!") where each package lands.
+## Pops up rising text ("CLOSE ENOUGH", "PERFECT!", "MISS", "BONK!") where
+## each package lands. A direct delivery to a customer gets no popup: the
+## customer's own "reassigned" shout says it.
 
 @export var tracker: DeliveryTracker
 ## Optional: the cart, for a popup when it runs into a character.
@@ -15,7 +16,6 @@ extends Node3D
 @export_range(8, 256) var font_size := 72
 @export var bonk_color := Color(1.0, 0.45, 0.7)
 @export var ram_color := Color(1.0, 0.62, 0.3)
-@export var delivered_color := Color(1.0, 0.85, 0.2)
 @export var close_enough_color := Color(0.6, 0.85, 0.95)
 
 const TIER_COLORS: Array[Color] = [
@@ -50,14 +50,9 @@ func _on_character_bonked(_character: Character, at: Vector3) -> void:
 	_spawn("BONK!", bonk_color, at)
 
 
-func _on_customer_delivered(_character: Character, at: Vector3, close_enough: bool, combo: int) -> void:
+func _on_customer_delivered(_character: Character, at: Vector3, close_enough: bool, _combo: int) -> void:
 	if close_enough:
 		_spawn("CLOSE ENOUGH", close_enough_color, at)
-		return
-	var text := "DELIVERED!"
-	if combo > 1:
-		text += "  x%d" % combo
-	_spawn(text, delivered_color, at)
 
 
 func _on_cart_rammed(_character: Character, at: Vector3) -> void:

@@ -40,6 +40,18 @@ static func velocity_at(velocity: Vector3, time: float, gravity: float) -> Vecto
 	return velocity + Vector3.DOWN * (gravity * time)
 
 
+## Where the arc comes down to the flat height [param ground_y], ignoring
+## anything in the way. Returns [param origin] if it never gets that low.
+static func flat_landing(origin: Vector3, velocity: Vector3, gravity: float, ground_y: float) -> Vector3:
+	# Solve origin.y + v.y·t − g·t²/2 = ground_y for the later root.
+	var drop := origin.y - ground_y
+	var root := velocity.y * velocity.y + 2.0 * gravity * drop
+	if root < 0.0 or gravity <= 0.0:
+		return origin
+	var time := (velocity.y + sqrt(root)) / gravity
+	return Vector3(origin.x + velocity.x * time, ground_y, origin.z + velocity.z * time)
+
+
 ## Follows the arc in short straight segments and returns the first thing it
 ## hits, as a Dictionary with [code]position[/code], [code]normal[/code],
 ## [code]collider[/code] and [code]time[/code] (seconds after launch). Returns

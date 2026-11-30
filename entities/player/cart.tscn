@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dfcwnx2ye2lfs"]
 
 [ext_resource type="Script" uid="uid://c26x7dg5tsgsx" path="res://entities/player/cart_controller.gd" id="1_cart"]
-[ext_resource type="Script" path="res://entities/player/thrower.gd" id="2_thrower"]
+[ext_resource type="Script" uid="uid://i08vmjdiswub" path="res://entities/player/thrower.gd" id="2_thrower"]
 [ext_resource type="PackedScene" path="res://entities/package/package.tscn" id="3_package"]
 [ext_resource type="PackedScene" path="res://entities/player/landing_marker.tscn" id="4_marker"]
 
@@ -105,11 +105,11 @@ mesh = SubResource("Mesh_wheel")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("Shape_hitbox")
 
-[node name="Thrower" type="Node3D" parent="." node_paths=PackedStringArray("cart")]
+[node name="Thrower" type="Node3D" parent="." unique_id=387525820 node_paths=PackedStringArray("cart")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 script = ExtResource("2_thrower")
 cart = NodePath("..")
 package_scene = ExtResource("3_package")
 
-[node name="LandingMarker" parent="." node_paths=PackedStringArray("thrower") instance=ExtResource("4_marker")]
+[node name="LandingMarker" parent="." unique_id=730525005 node_paths=PackedStringArray("thrower") instance=ExtResource("4_marker")]
 thrower = NodePath("../Thrower")

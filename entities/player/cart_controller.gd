@@ -7,7 +7,8 @@ extends Node3D
 ## places itself with Chunk.frame_at(), so it always sits on the visible road.
 ## Not a physics body; collisions come from the Hitbox Area3D. Running into
 ## a character knocks it flying ahead of the cart, and the cart lurches and
-## loses some speed.
+## loses some speed. While drifting (holding a throw) it slows down, steers
+## faster and swings its body out.
 
 ## Emitted when the cart passes the end of its chunk's path.
 signal reached_end
@@ -41,6 +42,22 @@ signal rammed(character: Character, position: Vector3)
 @export_range(0.0, 200.0, 0.5) var steer_damping := 25.0
 ## Space kept between the cart's center and the road edge.
 @export_range(0.0, 5.0, 0.05) var edge_margin := 0.7
+
+@export_group("Drift")
+## Forward speed the cart eases down to while drifting (holding a throw).
+## Drifting never speeds the cart up if it's already slower.
+@export_range(0.0, 30.0, 0.1) var drift_speed := 3.0
+## m/s² lost while easing down to drift speed.
+@export_range(0.0, 50.0, 0.1) var drift_slowdown := 6.0
+## Top sideways speed while drifting, as a multiple of steer_speed.
+@export_range(0.0, 3.0, 0.05) var drift_steer_scale := 1.4
+## How fast sideways speed builds while drifting, as a multiple of
+## steer_acceleration.
+@export_range(0.0, 3.0, 0.05) var drift_steer_acceleration_scale := 1.3
+## Extra body swing toward the direction of travel while drifting.
+@export_range(0.0, 3.0, 0.05) var drift_yaw_scale := 1.3
+## Extra lean into the turn while drifting.
+@export_range(0.0, 3.0, 0.05) var drift_lean_scale := 1.5
 
 @export_group("Look")
 ## How far the body turns toward its sideways motion (0 = never, 1 = fully).
@@ -82,9 +99,9 @@ var lateral_offset := 0.0
 var speed := 0.0
 ## Current sideways speed, in m/s.
 var lateral_velocity := 0.0
-## Multiplies the top sideways speed. Others (like the Thrower while it
-## charges) lower it for gentler steering; 1 is normal.
-var steer_scale := 1.0
+## True while drifting: slower forward, faster sideways, swung-out body. The
+## Thrower sets this while a throw is charging.
+var drifting := false
 
 var _yaw := 0.0
 var _lean := 0.0
@@ -125,7 +142,10 @@ func world_velocity() -> Vector3:
 
 func _update_speed(delta: float) -> void:
 	var throttle := Input.get_axis("brake", "accelerate")
-	if throttle > 0.0:
+	if drifting and throttle >= 0.0:
+		# Ease down to drift speed; accelerating does nothing mid-drift.
+		speed = move_toward(speed, minf(speed, drift_speed), drift_slowdown * delta)
+	elif throttle > 0.0:
 		speed = move_toward(speed, max_speed, acceleration * throttle * delta)
 	elif throttle < 0.0:
 		speed = move_toward(speed, min_speed, braking * -throttle * delta)
@@ -136,10 +156,10 @@ func _update_speed(delta: float) -> void:
 
 func _update_steering(delta: float) -> void:
 	var steer := Input.get_axis("steer_left", "steer_right")
-	var target := steer * steer_speed * steer_scale
+	var target := steer * steer_speed * (drift_steer_scale if drifting else 1.0)
 	var rate := steer_damping
 	if not is_zero_approx(steer):
-		rate = steer_acceleration
+		rate = steer_acceleration * (drift_steer_acceleration_scale if drifting else 1.0)
 		# Reversing direction uses the stronger rate, so counter-steering feels snappy.
 		if not is_zero_approx(lateral_velocity) and signf(steer) != signf(lateral_velocity):
 			rate = maxf(steer_acceleration, steer_damping)
@@ -173,13 +193,17 @@ func _place() -> void:
 
 func _animate_body(delta: float) -> void:
 	var speed_ratio := speed / maxf(max_speed, 0.001)
-	var steer_ratio := lateral_velocity / maxf(steer_speed, 0.001)
+	# Clamped so drifting's faster sideways speed doesn't add lean on top of
+	# drift_lean_scale.
+	var steer_ratio := clampf(lateral_velocity / maxf(steer_speed, 0.001), -1.0, 1.0)
 	var blend := 1.0 - exp(-tilt_response * delta)
 
 	# Turn the nose toward the direction of travel; lean into the turn.
 	var travel_yaw := -atan2(lateral_velocity, maxf(speed, 0.001))
-	_yaw = lerpf(_yaw, travel_yaw * yaw_amount, blend)
-	_lean = lerpf(_lean, -steer_ratio * deg_to_rad(max_lean_degrees), blend)
+	var yaw_scale := drift_yaw_scale if drifting else 1.0
+	var lean_scale := drift_lean_scale if drifting else 1.0
+	_yaw = lerpf(_yaw, travel_yaw * yaw_amount * yaw_scale, blend)
+	_lean = lerpf(_lean, -steer_ratio * deg_to_rad(max_lean_degrees) * lean_scale, blend)
 
 	_wobble_phase = fmod(_wobble_phase + TAU * wobble_frequency * speed_ratio * delta, TAU)
 	var wobble := sin(_wobble_phase) * deg_to_rad(wobble_degrees) * speed_ratio

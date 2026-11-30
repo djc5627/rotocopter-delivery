@@ -117,6 +117,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 script = ExtResource("2_thrower")
 cart = NodePath("..")
 package_scene = ExtResource("3_package")
+max_distance = 13.0
+launch_angle = 15.0
+aim_sharpness = 4.0
 
 [node name="LandingMarker" parent="." unique_id=730525005 node_paths=PackedStringArray("thrower") instance=ExtResource("4_marker")]
 thrower = NodePath("../Thrower")
+length_scale = 0.2
+min_length = 1.0

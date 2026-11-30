@@ -3,10 +3,11 @@ extends Node3D
 ## Charge-and-release package throws to either side of the cart.
 ##
 ## Hold throw_left or throw_right to charge; the throw distance grows from
-## min_distance to max_distance over charge_time. Throws start angled a little
-## forward; while charging, the steering input sets the aim directly: away
-## from the throw side turns it toward straight ahead, toward it turns it out
-## to the side. The cart steers more gently while charging.
+## min_distance to max_distance over charge_time. The steering input sets the
+## aim directly: centred aims a little forward, away from the throw side turns
+## it toward straight ahead, toward it turns it out to the side. A throw starts
+## at whatever aim the stick is already asking for. While charging, the cart
+## drifts (see CartController.drifting).
 ## Release to throw.
 ## The package keeps the cart's forward speed, so the player has to lead the
 ## target. This node's position is the launch point.
@@ -36,17 +37,15 @@ signal thrown(package: Package)
 
 @export_group("Aim")
 ## Aim with the stick centred, in degrees from straight out to the side
-## (0 = sideways, 90 = straight ahead). Every throw starts here.
+## (0 = sideways, 90 = straight ahead).
 @export_range(0.0, 90.0, 1.0) var base_forward_angle := 30.0
 ## Aim with the stick pushed fully away from the throw side.
 @export_range(0.0, 90.0, 1.0) var max_forward_angle := 85.0
 ## Aim with the stick pushed fully toward the throw side.
 @export_range(0.0, 90.0, 1.0) var min_forward_angle := 0.0
-## How quickly the aim follows the stick (higher is snappier). Smooths out
-## stick jitter and the jump of a keyboard key.
+## How quickly the aim follows the stick once charging (higher is snappier).
+## Smooths out stick jitter and the jump of a keyboard key.
 @export_range(1.0, 60.0, 0.5) var aim_sharpness := 14.0
-## Cart steering strength while a throw is charging (1 = normal).
-@export_range(0.0, 1.0, 0.05) var charging_steer_scale := 0.5
 
 ## -1 while charging left, 1 while charging right, 0 when not charging.
 var charging_side := 0
@@ -104,32 +103,39 @@ func _process(delta: float) -> void:
 			_throw()
 		else:
 			charge = minf(1.0, charge + delta / maxf(charge_time, 0.001))
-			_aim(Input.get_axis("steer_left", "steer_right") * charging_side, delta)
+			var target := _aim_target(_steer_toward(charging_side))
+			aim_angle = lerpf(aim_angle, target, 1.0 - exp(-aim_sharpness * delta))
 	elif _cooldown_left <= 0.0:
 		if Input.is_action_pressed("throw_left"):
 			_start_charge(-1)
 		elif Input.is_action_pressed("throw_right"):
 			_start_charge(1)
 	if cart:
-		cart.steer_scale = charging_steer_scale if is_charging() else 1.0
+		cart.drifting = is_charging()
 
 
-## [param toward] > 0 is steering toward the throw side, < 0 is steering
-## away. Centred aims at base_forward_angle, fully away at max_forward_angle,
+## Steering input relative to a throw side: > 0 is toward that side, < 0 is
+## away from it.
+func _steer_toward(side: int) -> float:
+	return Input.get_axis("steer_left", "steer_right") * side
+
+
+## The aim the stick is asking for. [param toward] as from _steer_toward():
+## centred aims at base_forward_angle, fully away at max_forward_angle,
 ## fully toward at min_forward_angle.
-func _aim(toward: float, delta: float) -> void:
-	var target := base_forward_angle
+func _aim_target(toward: float) -> float:
 	if toward < 0.0:
-		target = lerpf(base_forward_angle, max_forward_angle, -toward)
-	elif toward > 0.0:
-		target = lerpf(base_forward_angle, min_forward_angle, toward)
-	aim_angle = lerpf(aim_angle, target, 1.0 - exp(-aim_sharpness * delta))
+		return lerpf(base_forward_angle, max_forward_angle, -toward)
+	if toward > 0.0:
+		return lerpf(base_forward_angle, min_forward_angle, toward)
+	return base_forward_angle
 
 
 func _start_charge(side: int) -> void:
 	charging_side = side
 	charge = 0.0
-	aim_angle = base_forward_angle
+	# Start where the stick already points, so there's no swing to wait for.
+	aim_angle = _aim_target(_steer_toward(side))
 	charge_started.emit(side)
 
 

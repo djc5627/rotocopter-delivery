@@ -46,7 +46,8 @@ Not fully on rails, not free roam.
 ### Current aiming (being tested against moving targets)
 
 - **Hold the left or right button** to charge a throw on that side. Charge sets distance.
-- **Steer while charging** to swing the throw forward or back.
+- **The stick sets the aim directly:** centred throws a little forward, pushed away from the throw side throws nearly straight ahead, pushed toward it throws straight out. A throw starts wherever the stick already points.
+- **Holding a throw drifts the cart:** it slows down and steers faster, so a throw doubles as a drift. Brake is kept for now; it may go once drifting is tested.
 - An **aim arrow** shows the throw's direction and a **ring** shows where it lands.
 - The package keeps the cart's forward speed.
 

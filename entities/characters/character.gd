@@ -16,12 +16,12 @@ extends CharacterBody3D
 ## A customer (is_customer) waves both fists over its head with a package
 ## icon bobbing above it until it gets its package. Hitting a waiting
 ## customer delivers it: unlike anyone else they aren't knocked back. They
-## stand their ground, catch the package with a squash, hug it, turn to the
-## thrower and shout their thanks. From then on packages and the cart pass
-## through them. Then a Hollow Post balloon (Balloon) pops out of the box
-## and carries them off, legs dangling (as a ragdoll), shouting about their
-## new job, towards the Old Clock. Their cap falls off and stays behind;
-## the rest is removed once they're high up.
+## stand their ground, catch the package with a squash, turn to the thrower
+## and shout about their new job as a Hollow Post balloon (Balloon) pops
+## straight out of the box. From then on packages and the cart pass through
+## them. After a short strain on tiptoe the balloon shoots them off, legs
+## dangling (as a ragdoll), towards the Old Clock. Their cap falls off and
+## stays behind; the rest is removed once they're high up.
 ##
 ## A package landing close to a waiting customer is claimed (claim): they
 ## walk over, grumble and pick it up, and then the balloon takes them too.
@@ -46,7 +46,6 @@ enum State {
 	DOWN,        ## Ragdolled.
 	GETTING_UP,  ## Popping back upright.
 	ANGRY,       ## Shouting and shaking a fist.
-	RECEIVING,   ## Just caught its package: hugging it and saying thanks.
 	INFLATING,   ## A balloon is popping out of its package.
 	LIFTING,     ## Carried off by the balloon (a ragdoll), then removed.
 	COLLECTING,  ## Walking over to pick up a package that landed nearby.
@@ -57,14 +56,13 @@ enum State {
 ## Things a character shouts after being bonked.
 const SHOUTS: Array[String] = ["Hey!", "Oi!", "Rude!", "My cap!", "Hmph!", "Really?!"]
 ## Things a customer shouts after catching its package.
-const THANKS: Array[String] = ["Thanks!", "Cheers!", "Ta!", "Lovely!", "Much obliged!"]
 ## Things a customer grumbles picking its package up off the ground.
 const GRUMBLES: Array[String] = ["On the ground?!", "Hmph. Thanks.", "Bit rough.", "Could've handed it to me..."]
 ## Things a customer shouts as its balloon carries it off.
 const REASSIGNED: Array[String] = ["I've been reassigned!", "A new job!", "Promoted!", "Off to work!"]
 const ANGRY_COLOR := Color(1.0, 0.97, 0.9)
 const GRUMBLE_COLOR := Color(0.75, 0.88, 1.0)
-const THANKS_COLOR := Color(0.72, 1.0, 0.62)
+const REASSIGNED_COLOR := Color(0.72, 1.0, 0.62)
 ## Where a carried package sits, in the Visual's space (hugged to the chest).
 const CARRY_OFFSET := Vector3(0.0, 1.05, -0.47)
 
@@ -96,14 +94,8 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 @export_range(0.0, 10.0, 0.1) var wave_rate := 2.2
 ## How far the waving fists swing side to side, in metres.
 @export_range(0.0, 1.0, 0.01) var wave_swing := 0.14
-## Seconds spent hugging the package and saying thanks after catching it.
-@export_range(0.0, 5.0, 0.05) var thanks_time := 0.9
 ## How hard the catch squashes the customer (share of its height).
 @export_range(0.0, 0.6, 0.01) var catch_squash := 0.3
-## Happy hops per second while saying thanks.
-@export_range(0.0, 10.0, 0.1) var thanks_hop_rate := 3.0
-## Height of those hops, in metres.
-@export_range(0.0, 1.0, 0.01) var thanks_hop_height := 0.3
 ## The balloon that pops out of a delivered package.
 @export var balloon_scene: PackedScene
 ## Seconds spent on tiptoe once the balloon is full, before it shoots off.
@@ -275,9 +267,10 @@ func catch(package: Package, point: Vector3, hit_velocity: Vector3) -> void:
 	# Served: packages and the cart pass through from now on.
 	collision_layer = 0
 	_carry(package)
-	_shout(THANKS.pick_random(), THANKS_COLOR)
-	_set_state(State.RECEIVING)
-	_update_receiving()
+	_announced = true
+	_shout(REASSIGNED.pick_random(), REASSIGNED_COLOR)
+	_deploy_balloon()
+	_update_inflating()
 	caught.emit(package, point)
 
 
@@ -295,7 +288,7 @@ func claim(package: Package) -> void:
 ## False while popping up and shouting, so a cart still passing by doesn't
 ## knock it straight back down.
 func can_be_rammed() -> bool:
-	return state != State.GETTING_UP and state != State.ANGRY and state != State.RECEIVING
+	return state != State.GETTING_UP and state != State.ANGRY and state != State.INFLATING
 
 
 ## Called by the cart when it runs into this character: [param push] is the
@@ -357,8 +350,6 @@ func _physics_process(delta: float) -> void:
 			_update_getting_up()
 		State.ANGRY:
 			_update_angry()
-		State.RECEIVING:
-			_update_receiving()
 		State.INFLATING:
 			_update_inflating()
 		State.LIFTING:
@@ -429,18 +420,6 @@ func _update_angry() -> void:
 		_set_state(State.FETCHING)
 
 
-## Squashes from the catch, then hops for joy hugging the package.
-func _update_receiving() -> void:
-	var squash := catch_squash * exp(-9.0 * _state_time) * cos(22.0 * _state_time)
-	var hop := absf(sin(_state_time * PI * thanks_hop_rate)) * thanks_hop_height
-	hop *= clampf(_state_time * 4.0 - 0.5, 0.0, 1.0)  # after the squash settles
-	var basis := Basis.from_scale(Vector3(1.0 + squash * 0.6, 1.0 - squash, 1.0 + squash * 0.6))
-	_visual.transform = Transform3D(basis, Vector3.UP * hop)
-	if _state_time >= thanks_time:
-		_visual.transform = Transform3D.IDENTITY
-		_deploy_balloon()
-
-
 ## Pops a balloon out of the package it's holding.
 func _deploy_balloon() -> void:
 	var package := carried_package()
@@ -453,16 +432,17 @@ func _deploy_balloon() -> void:
 	_set_state(State.INFLATING)
 
 
-## Up on tiptoe, staring up at the balloon.
+## Squashes from the catch, then up on tiptoe staring at the balloon,
+## trembling harder as it strains to go.
 func _update_inflating() -> void:
-	# Up on tiptoe, trembling harder as the balloon strains to go.
+	var squash := catch_squash * exp(-9.0 * _state_time) * cos(22.0 * _state_time)
 	var strain := clampf((_state_time - balloon.inflate_time) / maxf(lift_delay, 0.01), 0.0, 1.0) if is_instance_valid(balloon) else 0.0
-	var stretch := 1.0 + 0.07 * minf(_state_time * 4.0, 1.0) + sin(_state_time * 40.0) * (0.015 + 0.04 * strain)
+	var stretch := 1.0 - squash + 0.07 * minf(_state_time * 4.0, 1.0) + sin(_state_time * 40.0) * (0.015 + 0.04 * strain)
 	_visual.transform = Transform3D(Basis.from_scale(Vector3(1.0 / sqrt(stretch), stretch, 1.0 / sqrt(stretch))), Vector3.ZERO)
-	# Shout while still here to be read, as the balloon starts to strain.
-	if is_instance_valid(balloon) and not _announced and _state_time >= balloon.inflate_time:
+	# Shout about the new job as the balloon starts, if not already said.
+	if not _announced:
 		_announced = true
-		_shout(REASSIGNED.pick_random(), THANKS_COLOR)
+		_shout(REASSIGNED.pick_random(), REASSIGNED_COLOR)
 	if is_instance_valid(balloon) and _state_time >= balloon.inflate_time + lift_delay:
 		_lift_off()
 
@@ -559,10 +539,12 @@ func _update_collecting(delta: float) -> void:
 		_claimed = null
 		_carry(package)
 		_shout(GRUMBLES.pick_random(), GRUMBLE_COLOR)
-		# Served all the same: a quick hug, then the balloon.
+		# Served all the same: straight off on the balloon, the grumble is
+		# all they say.
 		collision_layer = 0
 		velocity = Vector3.ZERO
-		_set_state(State.RECEIVING)
+		_announced = true
+		_deploy_balloon()
 		return
 	var direction := to_package.normalized()
 	_face(direction, delta)

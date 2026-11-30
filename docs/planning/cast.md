@@ -17,9 +17,9 @@ The road is full of characters, and bonking them with packages is the heart of t
 
 A served customer leaves the road on a balloon, so a delivery reads at a glance and can't be mistaken for a bonk:
 
-1. The customer takes the hit standing, squashes, hugs the box and turns to thank you.
-2. A big Hollow Post balloon pops out of the box on a rope.
-3. It lifts them off, legs dangling, while they shout about their new job ("I've been reassigned!", "Promoted!").
+1. The customer takes the hit standing, squashes and turns to you, shouting about their new job ("I've been reassigned!", "Promoted!").
+2. A big Hollow Post balloon pops straight out of the box on a rope, and they strain on tiptoe for a moment.
+3. It shoots them up into the sky, legs dangling, about a second after the catch.
 4. Every balloon drifts the same way: towards the Old Clock. Their cap falls off and stays on the road.
 
 "Close enough" customers grumble as they pick the box up, and then the balloon takes them too. See [World and Story](world-and-story.md#delivery-balloons) for what it means.
@@ -28,7 +28,7 @@ A served customer leaves the road on a balloon, so a delivery reads at a glance 
 
 | Kind | What they do | Bonking them |
 |---|---|---|
-| **Customers** | Wait by the road or wander near their home, waving for their package (icon over their head) | **Delivers their package.** They're the only ones *not* knocked back: they catch it, say thanks, and a Hollow Post balloon pops out of the box and carries them off (see below). Tips, combo. Passing them without delivering loses the customer |
+| **Customers** | Wait by the road or wander near their home, waving for their package (icon over their head) | **Delivers their package.** They're the only ones *not* knocked back: they catch it and a Hollow Post balloon pops out of the box and carries them off (see below). Tips, combo. Passing them without delivering loses the customer |
 | **Bystanders** | Go about their routine near the road | **Mischief points.** Costs a package; a funny reaction |
 | **Troublemakers** | React to the cart: steal, block, chase, fine you | **Stops them.** Costs a package; saves time, packages or customers |
 | **Obstacles** | Logs, roots, mud, things left in the road | Dodge them; some can be bonked out of the way or used as ramps |

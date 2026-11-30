@@ -3,9 +3,10 @@ extends Node3D
 ## Charge-and-release package throws to either side of the cart.
 ##
 ## Hold throw_left or throw_right to charge; the throw distance grows from
-## min_distance to max_distance over charge_time. While charging, steering
-## away from the throw side turns the throw toward straight ahead, steering
-## toward it turns it back toward sideways, and the cart steers more gently.
+## min_distance to max_distance over charge_time. Throws start angled a little
+## forward; while charging, the steering input sets the aim directly: away
+## from the throw side turns it toward straight ahead, toward it turns it out
+## to the side. The cart steers more gently while charging.
 ## Release to throw.
 ## The package keeps the cart's forward speed, so the player has to lead the
 ## target. This node's position is the launch point.
@@ -34,11 +35,16 @@ signal thrown(package: Package)
 @export_range(0.0, 2.0, 0.05) var side_offset := 0.6
 
 @export_group("Aim")
-## Furthest steering away from the throw side can turn it toward straight
-## ahead, in degrees (0 = straight out to the side, 90 = straight ahead).
-@export_range(0.0, 90.0, 1.0) var max_forward_angle := 75.0
-## How fast the throw turns while steering, in degrees per second.
-@export_range(0.0, 720.0, 5.0) var aim_turn_rate := 120.0
+## Aim with the stick centred, in degrees from straight out to the side
+## (0 = sideways, 90 = straight ahead). Every throw starts here.
+@export_range(0.0, 90.0, 1.0) var base_forward_angle := 30.0
+## Aim with the stick pushed fully away from the throw side.
+@export_range(0.0, 90.0, 1.0) var max_forward_angle := 85.0
+## Aim with the stick pushed fully toward the throw side.
+@export_range(0.0, 90.0, 1.0) var min_forward_angle := 0.0
+## How quickly the aim follows the stick (higher is snappier). Smooths out
+## stick jitter and the jump of a keyboard key.
+@export_range(1.0, 60.0, 0.5) var aim_sharpness := 14.0
 ## Cart steering strength while a throw is charging (1 = normal).
 @export_range(0.0, 1.0, 0.05) var charging_steer_scale := 0.5
 
@@ -109,16 +115,21 @@ func _process(delta: float) -> void:
 
 
 ## [param toward] > 0 is steering toward the throw side, < 0 is steering
-## away. Away turns the throw toward straight ahead; toward turns it back
-## toward sideways.
+## away. Centred aims at base_forward_angle, fully away at max_forward_angle,
+## fully toward at min_forward_angle.
 func _aim(toward: float, delta: float) -> void:
-	aim_angle = clampf(aim_angle - toward * aim_turn_rate * delta, 0.0, max_forward_angle)
+	var target := base_forward_angle
+	if toward < 0.0:
+		target = lerpf(base_forward_angle, max_forward_angle, -toward)
+	elif toward > 0.0:
+		target = lerpf(base_forward_angle, min_forward_angle, toward)
+	aim_angle = lerpf(aim_angle, target, 1.0 - exp(-aim_sharpness * delta))
 
 
 func _start_charge(side: int) -> void:
 	charging_side = side
 	charge = 0.0
-	aim_angle = 0.0
+	aim_angle = base_forward_angle
 	charge_started.emit(side)
 
 

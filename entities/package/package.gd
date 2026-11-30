@@ -4,19 +4,25 @@ extends RigidBody3D
 ##
 ## In flight it follows ThrowArc exactly (frozen, moved by script), so it
 ## lands where the landing marker said. When the arc hits something it
-## switches to normal physics for a short tumble, then removes itself.
+## switches to normal physics for a short tumble, then removes itself. A
+## character it hits gets bonked, and the package bounces back off them.
 
 ## Emitted once, where the package first hits something.
 signal landed(position: Vector3, collider: Object)
 
-## Physics layers the package lands on: "world" (1) and mailbox "targets" (4).
-@export_flags_3d_physics var landing_mask := 1 | 8
+## Physics layers the package hits: "world" (1), mailbox "targets" (4) and
+## "characters" (5).
+@export_flags_3d_physics var landing_mask := 1 | 8 | 16
 ## Seconds the package stays around after landing.
 @export_range(0.0, 30.0, 0.1) var lifetime := 4.0
 ## Seconds spent shrinking away at the end of its lifetime.
 @export_range(0.0, 2.0, 0.05) var shrink_time := 0.4
 ## Share of the flight speed kept for the tumble after landing.
 @export_range(0.0, 1.0, 0.01) var bounce_keep := 0.35
+## Speed the package bounces back off a character it hits, in m/s.
+@export_range(0.0, 10.0, 0.1) var bonk_rebound := 2.0
+## Upward speed of that bounce, in m/s.
+@export_range(0.0, 10.0, 0.1) var bonk_pop := 3.0
 ## Visual spin while flying, in turns per second.
 @export_range(0.0, 5.0, 0.1) var flight_spin := 1.2
 ## Removed if it never hits anything for this long.
@@ -71,6 +77,8 @@ func _fly(delta: float) -> void:
 	if not hit.is_empty():
 		if hit.collider is DeliveryZone:
 			_catch(hit.position, hit.collider)
+		elif hit.collider is Character:
+			_bonk(hit.position, hit.collider)
 		else:
 			_land(hit.position, hit.collider)
 		return
@@ -92,6 +100,22 @@ func _land(point: Vector3, collider: Object) -> void:
 	linear_velocity.y = absf(linear_velocity.y) * 0.5
 	angular_velocity = _spin_axis * TAU * flight_spin
 	landed.emit(point, collider)
+
+
+## Hit a character: bonk them and bounce back off.
+func _bonk(point: Vector3, character: Character) -> void:
+	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
+	character.bonk(self, point, hit_velocity)
+	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z).normalized()
+	_flying = false
+	var spun := _mesh.global_basis.orthonormalized()
+	_mesh.basis = Basis.IDENTITY
+	# Start just outside the character so the bounce doesn't begin inside them.
+	global_transform = Transform3D(spun, point - flat * 0.3)
+	freeze = false
+	linear_velocity = -flat * bonk_rebound + Vector3.UP * bonk_pop
+	angular_velocity = _spin_axis * TAU * flight_spin * 2.0
+	landed.emit(point, character)
 
 
 ## Caught by a mailbox: shrink into it and disappear.

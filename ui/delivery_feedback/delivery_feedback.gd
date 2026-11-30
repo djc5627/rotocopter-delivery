@@ -1,6 +1,7 @@
 class_name DeliveryFeedback
 extends Node3D
-## Pops up rising text ("PERFECT! x3", "SLOPPY", "MISS") where each package lands.
+## Pops up rising text ("PERFECT! x3", "SLOPPY", "MISS", "BONK!") where each
+## package lands.
 
 @export var tracker: DeliveryTracker
 ## Seconds a popup stays on screen.
@@ -10,6 +11,7 @@ extends Node3D
 ## Height above the landing point where a popup starts.
 @export_range(0.0, 5.0, 0.1) var start_height := 1.2
 @export_range(8, 256) var font_size := 72
+@export var bonk_color := Color(1.0, 0.45, 0.7)
 
 const TIER_COLORS: Array[Color] = [
 	Color(1.0, 0.82, 0.25),  # PERFECT
@@ -23,6 +25,7 @@ func _ready() -> void:
 	top_level = true
 	if tracker:
 		tracker.delivery_made.connect(_on_delivery_made)
+		tracker.character_bonked.connect(_on_character_bonked)
 
 
 func _on_delivery_made(result: Dictionary) -> void:
@@ -33,6 +36,10 @@ func _on_delivery_made(result: Dictionary) -> void:
 	elif result.reason != "":
 		text = "MISS\n(%s)" % result.reason
 	_spawn(text, TIER_COLORS[tier], result.position)
+
+
+func _on_character_bonked(_character: Character, at: Vector3) -> void:
+	_spawn("BONK!", bonk_color, at)
 
 
 func _spawn(text: String, color: Color, at: Vector3) -> void:

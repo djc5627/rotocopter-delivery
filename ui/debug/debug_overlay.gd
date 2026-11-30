@@ -54,8 +54,8 @@ func _delivery_line() -> String:
 		if r.reason != "":
 			last += " (%s)" % r.reason
 	var t := tracker.tally
-	return "combo     x%d (best %d)  P%d G%d S%d M%d  last: %s" % [
-		tracker.combo, tracker.best_combo, t[0], t[1], t[2], t[3], last]
+	return "combo     x%d (best %d)  P%d G%d S%d M%d  bonks %d  last: %s" % [
+		tracker.combo, tracker.best_combo, t[0], t[1], t[2], t[3], tracker.bonks, last]
 
 
 func _throw_line() -> String:

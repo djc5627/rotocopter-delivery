@@ -4,13 +4,16 @@ extends Node
 ##
 ## Perfects raise the combo, Goods keep it, Sloppies and Misses break it.
 ## A package counts as a Miss if the home isn't a customer or already has
-## its package.
+## its package. Packages that hit a character are counted as bonks instead
+## of being graded (customers come later).
 
 ## Emitted after each graded landing. result has:
 ## tier (Delivery.Tier), home (Home or null), position (Vector3),
 ## reason (String, why a landing on a lot became a Miss, else empty) and
 ## combo (int, after this delivery).
 signal delivery_made(result: Dictionary)
+## Emitted when a package hits a character.
+signal character_bonked(character: Character, position: Vector3)
 
 ## The thrower whose packages are graded.
 @export var thrower: Thrower
@@ -22,6 +25,8 @@ var best_combo := 0
 var tally: Array[int] = [0, 0, 0, 0]
 ## The most recent result, or empty before the first throw lands.
 var last_result := {}
+## How many characters have been bonked.
+var bonks := 0
 
 
 func _ready() -> void:
@@ -34,6 +39,10 @@ func _on_thrown(package: Package) -> void:
 
 
 func _on_landed(point: Vector3, collider: Object, package: Package) -> void:
+	if collider is Character:
+		bonks += 1
+		character_bonked.emit(collider, point)
+		return
 	var space := package.get_world_3d().direct_space_state
 	var result := Delivery.grade(space, point, collider)
 	result.position = point

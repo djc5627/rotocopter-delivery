@@ -14,12 +14,12 @@ extends Node3D
 ##
 ## The ring shows where the package will really land: it traces the same
 ## ThrowArc the package will fly, so it stops short of the arrow's tip on a
-## porch, a wall or a mailbox. Must come after the Thrower in the tree, so it
+## porch, a wall, a mailbox or a character. Must come after the Thrower in the tree, so it
 ## reads this frame's charge.
 
 @export var thrower: Thrower
 ## Physics layers to land on. Keep this the same as Package.landing_mask.
-@export_flags_3d_physics var landing_mask := 1 | 8
+@export_flags_3d_physics var landing_mask := 1 | 8 | 16
 
 @export_group("Arrow")
 ## Thickness of the arrow's round shaft, in metres.
@@ -52,7 +52,8 @@ extends Node3D
 @export_range(0.0, 0.5, 0.005) var lift := 0.05
 ## Arrow colour normally.
 @export var aim_color := Color(1.0, 0.84, 0.3, 0.9)
-## Arrow colour when the throw will land in the mailbox of a home that wants it.
+## Colour when the throw will hit a character, or land in the mailbox of a
+## home that wants it.
 @export var perfect_color := Color(0.4, 1.0, 0.45, 0.95)
 
 @export_group("Landing ring")
@@ -77,6 +78,8 @@ var landing_point := Vector3.ZERO
 var arrow_tip := Vector3.ZERO
 ## True while the throw would land in the mailbox of a home that wants it.
 var on_wanted_mailbox := false
+## True while the throw would hit a character.
+var on_character := false
 
 var _pulse_phase := 0.0
 ## Where the ring is drawn: the landing spot, smoothed.
@@ -147,6 +150,7 @@ func _process(delta: float) -> void:
 	var hit := ThrowArc.trace(get_world_3d().direct_space_state, origin, velocity, gravity, landing_mask)
 	_ring.visible = not hit.is_empty()
 	on_wanted_mailbox = false
+	on_character = false
 	if hit.is_empty():
 		_ring_shown = false
 	else:
@@ -154,6 +158,7 @@ func _process(delta: float) -> void:
 		var zone := hit.collider as DeliveryZone
 		var home: Home = zone.get_home() if zone else null
 		on_wanted_mailbox = home != null and home.wants_package()
+		on_character = hit.collider is Character
 		_update_ring_point(delta)
 		_pulse_phase = fmod(_pulse_phase + TAU * pulse_rate * delta, TAU)
 		# Always flat: tilting to match walls, porch edges and the faceted hill
@@ -161,7 +166,7 @@ func _process(delta: float) -> void:
 		var size := ring_size * (1.0 + sin(_pulse_phase) * pulse_amount)
 		_ring.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size),
 				_ring_point + Vector3.UP * lift)
-	var color := perfect_color if on_wanted_mailbox else aim_color
+	var color := perfect_color if on_wanted_mailbox or on_character else aim_color
 	_material.albedo_color = color
 	_material.emission = color * glow
 

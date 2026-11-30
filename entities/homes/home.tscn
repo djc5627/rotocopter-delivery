@@ -102,7 +102,7 @@ material = SubResource("Mat_flag")
 size = Vector3(0.04, 0.15, 0.2)
 
 [sub_resource type="BoxShape3D" id="Shape_mailbox_zone"]
-size = Vector3(1, 0.9, 1.2)
+size = Vector3(1, 5, 1.2)
 
 [node name="Home" type="Node3D"]
 script = ExtResource("1_home")
@@ -198,7 +198,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 1.5, 0)
 mesh = SubResource("Mesh_flag")
 
 [node name="MailboxZone" type="Area3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 1.25, -0.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 1.5, -0.7)
 script = ExtResource("2_zone")
 kind = 0
 

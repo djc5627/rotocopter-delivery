@@ -3,7 +3,9 @@ extends Node
 ## Grades every package the Thrower throws and keeps the combo.
 ##
 ## A package caught by a waiting customer (a direct hit) is a delivery and
-## raises the combo. A package that hits anyone else is a bonk (mischief).
+## raises the combo. One landing within close_enough_radius of a waiting
+## customer is a "close enough" delivery: they pick it up, and the combo
+## breaks. A package that hits anyone else is a bonk (mischief).
 ## Packages that land on a home are graded as before (the mailbox
 ## fallback): Perfects raise the combo, Goods keep it, Sloppies and Misses
 ## break it. A package counts as a Miss if the home isn't a customer or
@@ -22,6 +24,9 @@ signal customer_delivered(character: Character, position: Vector3, close_enough:
 
 ## The thrower whose packages are graded.
 @export var thrower: Thrower
+## A package landing this close to a waiting customer (metres, along the
+## ground) is close enough: they go and pick it up.
+@export_range(0.0, 10.0, 0.1) var close_enough_radius := 2.0
 
 ## Current chain of Perfects (Goods keep it going).
 var combo := 0
@@ -55,6 +60,12 @@ func _on_landed(point: Vector3, collider: Object, package: Package) -> void:
 	if character:
 		bonks += 1
 		character_bonked.emit(character, point)
+		return
+	# A mailbox catch stays a mailbox delivery, whoever is standing nearby.
+	var customer := _customer_near(point) if not collider is DeliveryZone else null
+	if customer:
+		customer.claim(package)
+		_deliver(customer, point, true)
 		return
 	var space := package.get_world_3d().direct_space_state
 	var result := Delivery.grade(space, point, collider)
@@ -92,3 +103,22 @@ func _deliver(character: Character, point: Vector3, close_enough: bool) -> void:
 		combo += 1
 	best_combo = maxi(best_combo, combo)
 	customer_delivered.emit(character, point, close_enough, combo)
+
+
+## The nearest customer waiting for a package within close_enough_radius
+## of [param point], or null.
+func _customer_near(point: Vector3) -> Character:
+	var best: Character = null
+	var best_distance := close_enough_radius
+	for node: Node in get_tree().get_nodes_in_group(&"characters"):
+		var character := node as Character
+		if character == null or not character.wants_package():
+			continue
+		var gap := character.global_position - point
+		if absf(gap.y) > 2.0:
+			continue
+		var distance := Vector2(gap.x, gap.z).length()
+		if distance <= best_distance:
+			best = character
+			best_distance = distance
+	return best

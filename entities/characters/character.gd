@@ -21,6 +21,9 @@ extends CharacterBody3D
 ## fetch their cap and carry the package from then on. Knocked over again,
 ## they cling on to it.
 ##
+## A package landing close to a waiting customer is claimed (claim): they
+## walk over, grumble, pick it up and carry it.
+##
 ## Sits on the "characters" physics layer (5) so thrown packages can hit it.
 
 ## Emitted when a package hits this character (standing or down).
@@ -42,6 +45,7 @@ enum State {
 	GETTING_UP,  ## Popping back upright.
 	ANGRY,       ## Shouting and shaking a fist.
 	THANKFUL,    ## Just caught its package: shouting thanks and hopping.
+	COLLECTING,  ## Walking over to pick up a package that landed nearby.
 	FETCHING,    ## Hurrying to its cap.
 	RETURNING,   ## Walking back to its beat.
 }
@@ -50,7 +54,10 @@ enum State {
 const SHOUTS: Array[String] = ["Hey!", "Oi!", "Rude!", "My cap!", "Hmph!", "Really?!"]
 ## Things a customer shouts after catching its package.
 const THANKS: Array[String] = ["Thanks!", "Cheers!", "Ta!", "Lovely!", "Much obliged!"]
+## Things a customer grumbles picking its package up off the ground.
+const GRUMBLES: Array[String] = ["On the ground?!", "Hmph. Thanks.", "Bit rough.", "Could've handed it to me..."]
 const ANGRY_COLOR := Color(1.0, 0.97, 0.9)
+const GRUMBLE_COLOR := Color(0.75, 0.88, 1.0)
 const THANKS_COLOR := Color(0.72, 1.0, 0.62)
 ## Where a carried package sits, in the Visual's space (hugged to the chest).
 const CARRY_OFFSET := Vector3(0.0, 1.05, -0.47)
@@ -178,6 +185,8 @@ var _carried: Package
 var _carried_parent: Node
 ## True when the latest knock-down was catching a package.
 var _grateful := false
+## A package that landed nearby, to be picked up.
+var _claimed: Package
 
 @onready var _visual: Node3D = $Visual
 @onready var _fist: Node3D = $Visual/Fist
@@ -201,6 +210,8 @@ static func from_collider(collider: Object) -> Character:
 func _ready() -> void:
 	collision_layer = CHARACTER_LAYER
 	collision_mask = 1
+	if not Engine.is_editor_hint():
+		add_to_group(&"characters")
 	if beat_start == Vector3.ZERO and beat_end == Vector3.ZERO:
 		set_beat(global_transform, Vector3.ZERO)
 	_pause_left = randf() * pause_time
@@ -256,6 +267,17 @@ func catch(package: Package, point: Vector3, hit_velocity: Vector3) -> void:
 	caught.emit(package, point)
 
 
+## A package landed close enough: this waiting customer takes it as theirs
+## and walks over to pick it up.
+func claim(package: Package) -> void:
+	has_package = true
+	_update_wanted()
+	_claimed = package
+	package.hold()
+	if state == State.WALKING or state == State.RETURNING:
+		_set_state(State.COLLECTING)
+
+
 ## False while popping up and shouting, so a cart still passing by doesn't
 ## knock it straight back down.
 func can_be_rammed() -> bool:
@@ -308,6 +330,10 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	_state_time += delta
+	if state == State.COLLECTING:
+		_update_collecting(delta)
+		_animate_wanted(delta)
+		return
 	_animate_wanted(delta)
 	match state:
 		State.DOWN:
@@ -420,17 +446,38 @@ func carried_package() -> Package:
 ## Hurries to the cap and puts it back on.
 func _update_fetching(delta: float) -> void:
 	if not _ragdoll.has_loose_hat():
-		_set_state(State.RETURNING)
+		_set_state(State.COLLECTING if _claimed else State.RETURNING)
 		return
 	var hat := _ragdoll.hat.global_position
 	var to_hat := Vector3(hat.x - global_position.x, 0.0, hat.z - global_position.z)
 	var too_far := to_hat.length() > fetch_max_distance or hat.y < global_position.y - 5.0
 	if to_hat.length() < 0.6 or too_far or _state_time > fetch_timeout:
 		_ragdoll.pick_up_hat()
-		_set_state(State.RETURNING)
+		_set_state(State.COLLECTING if _claimed else State.RETURNING)
 		_move(delta, Vector3.ZERO)
 		return
 	var direction := to_hat.normalized()
+	_face(direction, delta)
+	_move(delta, direction * walk_speed * fetch_speed_scale)
+
+
+## Walks over to the claimed package, picks it up grumbling, then heads back.
+func _update_collecting(delta: float) -> void:
+	if not is_instance_valid(_claimed):
+		_claimed = null
+		_set_state(State.RETURNING)
+		return
+	var at := _claimed.global_position
+	var to_package := Vector3(at.x - global_position.x, 0.0, at.z - global_position.z)
+	if to_package.length() < 0.7 or _state_time > fetch_timeout:
+		var package := _claimed
+		_claimed = null
+		_carry(package)
+		_shout(GRUMBLES.pick_random(), GRUMBLE_COLOR)
+		_set_state(State.RETURNING)
+		_move(delta, Vector3.ZERO)
+		return
+	var direction := to_package.normalized()
 	_face(direction, delta)
 	_move(delta, direction * walk_speed * fetch_speed_scale)
 

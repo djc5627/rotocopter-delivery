@@ -127,6 +127,7 @@ jobs:
             export_preset "macOS" "build/macos/${GAME_NAME}.zip"
           fi
           export_preset "Web" "build/web/index.html"
+          bash export/web/patch_service_worker.sh build/web/index.service.worker.js
 
       - name: Package
         env:

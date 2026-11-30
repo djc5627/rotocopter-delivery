@@ -8,7 +8,7 @@
 - [x] Charge-and-release throws to both sides, with aim arrow and landing ring (target locking is the fallback if moving targets feel fiddly)
 - [x] Raised, tilted, look-ahead camera
 - [ ] A bonkable character with a cheap ragdoll and a cheeky reaction
-- [ ] Customers who wave for their package near their homes; bonking one delivers it (Bonk / Close enough / Miss tiers) with a simple combo counter
+- [ ] Customers who wave for their package near their homes; bonking one delivers it (Bonk / Close enough / Miss tiers) with a simple combo counter; mailboxes stay as a low-value fallback
 - [ ] Bystanders and mischief points; every bonk costs a package
 - [ ] Starter troublemakers and obstacles with at least one chain reaction: thief, mushroom birds, lumberjack with logs as ramps (+ optional enforcer elf)
 - [ ] Enough forest chunks for a ~5-minute route, stitched at random with the socket system, with home slots and character slots

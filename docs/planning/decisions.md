@@ -12,6 +12,7 @@
 | Forgiving aim; the challenge is choosing | Precise aiming made throwing frustrating and complicated. "Where should the next package go?" is more fun than "how do I land it exactly there?" |
 | Keep charge-and-release aiming for now; target locking is the fallback | It's already built; test it against moving targets before replacing it |
 | Cheeky tone with ragdoll physics | Unpredictable tumbles are funnier than canned reactions, and mischief stays playful |
+| Mailboxes stay as a low-value fallback | A customer who isn't outside can still get a package; reuses the mailbox targets already built |
 | Mischief on the side (bystanders score points) | A dash of Paperboy-style naughtiness without turning it into a pure score attack |
 | Hit tiers + limited packages | Rewards clean hits, and makes every bonk a choice between delivery, defence and mischief |
 | Three pressures: time, packages, customers | Simple, readable, and gives perks clear jobs (ease one, trade one for another) |
@@ -40,6 +41,5 @@
 - **Newspaper format** in this world: town crier scroll, gossip sheet, or Hollow Post bulletin?
 - **Long-term currency name.**
 - **Which days the ~4 routes fall on.** Keep a "work week" (e.g. Thursday–Sunday), or drop the days?
-- **Mailboxes:** drop them, or keep them as a low-value fallback when a customer isn't outside?
 - **Story beats for mushroom folk:** customers and bowling pins for now; also mounts or troublemakers?
 - **Exact numbers** (package supply, customer cushion, mischief value, cart speed): set by playtesting version 1.

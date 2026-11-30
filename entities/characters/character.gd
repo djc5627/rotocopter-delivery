@@ -91,9 +91,9 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 ## How far the waving fists swing side to side, in metres.
 @export_range(0.0, 1.0, 0.01) var wave_swing := 0.14
 ## Speed catching a package sends the customer flying, in m/s.
-@export_range(0.0, 30.0, 0.1) var catch_speed := 6.5
+@export_range(0.0, 30.0, 0.1) var catch_speed := 5.5
 ## Like knock_forward, for a catch: 0 flies straight back along the throw.
-@export_range(0.0, 1.0, 0.05) var catch_forward := 0.35
+@export_range(0.0, 1.0, 0.05) var catch_forward := 0.6
 ## Upward speed a catch adds, in m/s.
 @export_range(0.0, 20.0, 0.1) var catch_lift := 4.0
 ## Seconds spent saying thanks and hopping after catching a package.

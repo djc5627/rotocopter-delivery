@@ -61,6 +61,9 @@ var lateral_offset := 0.0
 var speed := 0.0
 ## Current sideways speed, in m/s.
 var lateral_velocity := 0.0
+## Multiplies the top sideways speed. Others (like the Thrower while it
+## charges) lower it for gentler steering; 1 is normal.
+var steer_scale := 1.0
 
 var _yaw := 0.0
 var _lean := 0.0
@@ -108,7 +111,7 @@ func _update_speed(delta: float) -> void:
 
 func _update_steering(delta: float) -> void:
 	var steer := Input.get_axis("steer_left", "steer_right")
-	var target := steer * steer_speed
+	var target := steer * steer_speed * steer_scale
 	var rate := steer_damping
 	if not is_zero_approx(steer):
 		rate = steer_acceleration

@@ -25,6 +25,16 @@ Same world as the developer's earlier endless runner, where elves ran in endless
 - It is also behind the Hollow Post. That's the link between the two mysteries.
 - It's not evil, it's sick. **The goal is to cure it, not destroy it.**
 
+## Delivery balloons
+
+Every delivered package carries a Hollow Post balloon that lifts the customer away. They're thrilled: they've been "reassigned" to a new job. They aren't coming back.
+
+- **Early on it's just a gag:** bright balloons, happy shouts ("Promoted!", "A new job!"). Nobody, including the player, thinks twice.
+- **The tell:** every balloon drifts the same way, towards the oldest tree where the Old Clock is. Players can notice this long before the story says it.
+- **It escalates with the corruption:** greyer balloons, ticking boxes, customers who look less sure as they rise, and the newspaper listing who was "reassigned" that week.
+- **The player is complicit.** Every delivery feeds the Old Clock's reassignments, which makes the elf's choice to break from the system land harder.
+- **Later hook (not built):** throwing a package at a rising balloon could pop it and drop the customer back down. That could be how you rescue Drifters who are being reassigned.
+
 ## The Drifters
 
 - Elves who broke from their assignments to do what they love (painting instead of digging, cooking instead of guarding).

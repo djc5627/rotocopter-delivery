@@ -63,8 +63,8 @@ If hitting moving characters with the current aiming feels fiddly, try target lo
 
 | Tier | What happened | Result |
 |---|---|---|
-| **Bonk** | Direct hit on the right customer | Big tip, combo continues |
-| **Close enough** | Landed at their feet; they pick it up, grumbling | Small tip, combo broken |
+| **Bonk** | Direct hit on the right customer: they catch it and float off on its balloon | Big tip, combo continues |
+| **Close enough** | Landed within about 2 m; they pick it up grumbling, then float off | Small tip, combo broken |
 | **Mailbox** | Into the mailbox of a customer who isn't outside (fallback) | Small tip, combo continues |
 | **Miss** | Nowhere near | Package lost; the customer is lost if you pass them |
 

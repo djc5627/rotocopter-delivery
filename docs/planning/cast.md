@@ -13,11 +13,22 @@ The road is full of characters, and bonking them with packages is the heart of t
 - **Always telegraph.** Every threat is visible early enough to react. If a crash feels unfair, it needs more warning, not the player more skill.
 - **Fair collision for the cart.** The cart's hitbox is slightly smaller than its model; pickups slightly larger.
 
+## Delivery balloons
+
+A served customer leaves the road on a balloon, so a delivery reads at a glance and can't be mistaken for a bonk:
+
+1. The customer takes the hit standing, squashes, hugs the box and turns to thank you.
+2. A big Hollow Post balloon pops out of the box on a rope.
+3. It lifts them off, legs dangling, while they shout about their new job ("I've been reassigned!", "Promoted!").
+4. Every balloon drifts the same way: towards the Old Clock. Their cap falls off and stays on the road.
+
+"Close enough" customers grumble as they pick the box up, and then the balloon takes them too. See [World and Story](world-and-story.md#delivery-balloons) for what it means.
+
 ## Kinds of characters
 
 | Kind | What they do | Bonking them |
 |---|---|---|
-| **Customers** | Wait by the road or wander near their home, waving for their package (icon over their head) | **Delivers their package.** Tips, combo. Passing them without delivering loses the customer |
+| **Customers** | Wait by the road or wander near their home, waving for their package (icon over their head) | **Delivers their package.** They're the only ones *not* knocked back: they catch it, say thanks, and a Hollow Post balloon pops out of the box and carries them off (see below). Tips, combo. Passing them without delivering loses the customer |
 | **Bystanders** | Go about their routine near the road | **Mischief points.** Costs a package; a funny reaction |
 | **Troublemakers** | React to the cart: steal, block, chase, fine you | **Stops them.** Costs a package; saves time, packages or customers |
 | **Obstacles** | Logs, roots, mud, things left in the road | Dodge them; some can be bonked out of the way or used as ramps |

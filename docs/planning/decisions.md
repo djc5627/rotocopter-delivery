@@ -31,6 +31,7 @@
 | Generate the neighborhood once per run, change it each route | Customers persist all run; the newspaper can forecast honestly |
 | Hub in version 2 as bare basics | Tests the full loop early without spending time on art |
 | Docs as Markdown in `docs/planning` with Mermaid | Lives with the project, version-controlled, easy to update |
+| Customers aren't knocked back; a balloon carries them off | A delivery reads differently from a bonk at a glance, and the balloon ties every delivery to the "reassigned" mystery |
 
 ## Open questions
 

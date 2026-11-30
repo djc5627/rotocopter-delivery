@@ -10,18 +10,28 @@ extends Node3D
 ## as metadata, so packages can keep bonking a character while it's down
 ## (Character.from_collider finds it). The loose cap only collides with the
 ## world: hitting a cap on the ground shouldn't knock its owner over.
+##
+## A customer catching a package holds it against its chest: the package is
+## jointed to the torso, with the fists moved round to hug it.
 
 ## Mesh nodes (under the character's Visual) that ride on each body.
 const TORSO_PARTS: Array[String] = ["Body", "EyeL", "EyeR", "Grin", "Fist", "FistL"]
 const LEG_PARTS: Array[String] = ["LegL", "LegR"]
 const CAP_PART := "Cap"
+## Where a held package sits, in the torso's space (in front of the chest).
+const HOLD_OFFSET := Vector3(0.0, 0.05, -0.47)
+## How far a held package can wobble on its joint, in degrees.
+const HOLD_WOBBLE := 20.0
 
 var character: Character
 var torso: RigidBody3D
 var hat: RigidBody3D
+## The package being hugged, or null.
+var held: RigidBody3D
 
 var _legs: Array[RigidBody3D] = []
 var _joints: Array[Joint3D] = []
+var _hold_joint: Joint3D
 ## Mesh node -> [original parent, original local transform].
 var _homes := {}
 
@@ -93,6 +103,47 @@ func knock_down(visual: Node3D, velocity: Vector3, spin: Vector3, hat_velocity: 
 		_carry(cap_mesh, hat)
 		hat.linear_velocity = hat_velocity
 		hat.angular_velocity = hat_spin
+
+
+## Holds [param package] against the chest, jointed to the torso so it
+## tumbles with it (with a little wobble). Call after knock_down.
+func hold(package: RigidBody3D) -> void:
+	if torso == null:
+		return
+	let_go()
+	held = package
+	var at := torso.global_transform * Transform3D(Basis.IDENTITY, HOLD_OFFSET)
+	package.global_transform = at
+	package.linear_velocity = torso.linear_velocity
+	package.angular_velocity = torso.angular_velocity
+	var joint := Generic6DOFJoint3D.new()
+	add_child(joint)
+	joint.global_transform = at
+	for axis: String in ["x", "y", "z"]:
+		joint.set("angular_limit_%s/upper_angle" % axis, deg_to_rad(HOLD_WOBBLE))
+		joint.set("angular_limit_%s/lower_angle" % axis, -deg_to_rad(HOLD_WOBBLE))
+	joint.node_a = joint.get_path_to(torso)
+	joint.node_b = joint.get_path_to(package)
+	_hold_joint = joint
+	# Arms round the box.
+	for fist_name: String in ["Fist", "FistL"]:
+		var fist := torso.get_node_or_null(fist_name) as Node3D
+		if fist:
+			fist.visible = true
+			var x := 0.25 if fist_name == "Fist" else -0.25
+			fist.transform = Transform3D(Basis.IDENTITY, HOLD_OFFSET + Vector3(x, 0.02, 0.06))
+
+
+## Stops holding the package and returns it (or null if there wasn't one).
+func let_go() -> RigidBody3D:
+	if _hold_joint:
+		_hold_joint.queue_free()
+		_hold_joint = null
+	var package := held
+	held = null
+	if package and not is_instance_valid(package):
+		return null
+	return package
 
 
 ## Gives the body that was hit (or the torso) an extra shove.

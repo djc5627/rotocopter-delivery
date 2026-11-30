@@ -14,12 +14,16 @@ extends CharacterBody3D
 ## walks back to its beat.
 ##
 ## A customer (is_customer) waves both fists over its head with a package
-## icon bobbing above it until it gets its package.
+## icon bobbing above it until it gets its package. Hitting a waiting
+## customer delivers it: they catch the package, hug it, and fly backwards
+## holding it (jointed to their ragdoll).
 ##
 ## Sits on the "characters" physics layer (5) so thrown packages can hit it.
 
 ## Emitted when a package hits this character (standing or down).
 signal bonked(package: Package, point: Vector3, velocity: Vector3)
+## Emitted when a waiting customer catches its package.
+signal caught(package: Package, point: Vector3)
 ## Emitted when a placement setting changes, so the chunk can re-place it.
 signal placement_changed
 
@@ -69,6 +73,12 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 @export_range(0.0, 10.0, 0.1) var wave_rate := 2.2
 ## How far the waving fists swing side to side, in metres.
 @export_range(0.0, 1.0, 0.01) var wave_swing := 0.14
+## Speed catching a package sends the customer flying, in m/s.
+@export_range(0.0, 30.0, 0.1) var catch_speed := 6.5
+## Like knock_forward, for a catch: 0 flies straight back along the throw.
+@export_range(0.0, 1.0, 0.05) var catch_forward := 0.35
+## Upward speed a catch adds, in m/s.
+@export_range(0.0, 20.0, 0.1) var catch_lift := 4.0
 ## Spin of the package icon, in turns per second.
 @export_range(0.0, 3.0, 0.05) var wanted_spin := 0.35
 
@@ -209,6 +219,21 @@ func bonk(package: Package, point: Vector3, hit_velocity: Vector3, collider: Obj
 	bonked.emit(package, point, hit_velocity)
 
 
+## Called by a package hitting this customer while it waits for one: it
+## catches the package and flies backwards hugging it.
+func catch(package: Package, point: Vector3, hit_velocity: Vector3) -> void:
+	has_package = true
+	_update_wanted()
+	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z)
+	_hit_direction = flat.normalized() if flat.length_squared() > 0.0001 else -global_basis.z
+	var direction := _hit_direction
+	if road_forward != Vector3.ZERO:
+		direction = _hit_direction.slerp(road_forward, catch_forward).normalized()
+	_knock_down(direction * catch_speed + Vector3.UP * catch_lift)
+	_ragdoll.hold(package)
+	caught.emit(package, point)
+
+
 ## False while popping up and shouting, so a cart still passing by doesn't
 ## knock it straight back down.
 func can_be_rammed() -> bool:
@@ -286,6 +311,9 @@ func _get_up() -> void:
 	var query := PhysicsRayQueryParameters3D.create(landed_at + Vector3.UP * 2.0, landed_at + Vector3.DOWN * 4.0, 1)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var ground: Vector3 = hit.position if hit else Vector3(landed_at.x, global_position.y, landed_at.z)
+	var held := _ragdoll.let_go() as Package
+	if held:
+		held.release()
 	_ragdoll.stand_up()
 	global_position = ground
 	# Face back the way the package came from.

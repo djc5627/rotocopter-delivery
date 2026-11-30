@@ -5,7 +5,9 @@ extends RigidBody3D
 ## In flight it follows ThrowArc exactly (frozen, moved by script), so it
 ## lands where the landing marker said. When the arc hits something it
 ## switches to normal physics for a short tumble, then removes itself. A
-## character it hits gets bonked, and the package bounces back off them.
+## character it hits gets bonked, and the package bounces back off them. A
+## customer waiting for a package catches it instead: the package is held
+## (jointed to their ragdoll) and doesn't age while they hold it.
 
 ## Emitted once, where the package first hits something.
 signal landed(position: Vector3, collider: Object)
@@ -35,6 +37,8 @@ var _flight_time := 0.0
 var _flying := false
 var _age_after_landing := 0.0
 var _spin_axis := Vector3.RIGHT
+## True while a customer is holding the package.
+var _held := false
 
 @onready var _mesh: Node3D = $Mesh
 
@@ -59,10 +63,32 @@ func is_flying() -> bool:
 	return _flying
 
 
+func is_held() -> bool:
+	return _held
+
+
+## Taken by a customer: becomes a free body (the customer joints it to
+## themselves) that only collides with the world, and stops ageing.
+func hold() -> void:
+	_flying = false
+	_held = true
+	_mesh.basis = Basis.IDENTITY
+	freeze = false
+	collision_layer = 0
+	collision_mask = 1
+
+
+## Let go by whoever held it: tumbles and ages away as if it had landed.
+func release() -> void:
+	_held = false
+	_age_after_landing = 0.0
+	freeze = false
+
+
 func _physics_process(delta: float) -> void:
 	if _flying:
 		_fly(delta)
-	else:
+	elif not _held:
 		_age(delta)
 
 
@@ -78,7 +104,11 @@ func _fly(delta: float) -> void:
 		if hit.collider is DeliveryZone:
 			_catch(hit.position, hit.collider)
 		elif Character.from_collider(hit.collider):
-			_bonk(hit.position, hit.collider)
+			var character := Character.from_collider(hit.collider)
+			if character.wants_package():
+				_get_caught(hit.position, hit.collider, character)
+			else:
+				_bonk(hit.position, hit.collider)
 		else:
 			_land(hit.position, hit.collider)
 		return
@@ -116,6 +146,15 @@ func _bonk(point: Vector3, collider: Object) -> void:
 	freeze = false
 	linear_velocity = -flat * bonk_rebound + Vector3.UP * bonk_pop
 	angular_velocity = _spin_axis * TAU * flight_spin * 2.0
+	_squash()
+	landed.emit(point, collider)
+
+
+## Hit a customer waiting for a package: they catch it and fly off holding it.
+func _get_caught(point: Vector3, collider: Object, character: Character) -> void:
+	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
+	hold()
+	character.catch(self, point, hit_velocity)
 	_squash()
 	landed.emit(point, collider)
 

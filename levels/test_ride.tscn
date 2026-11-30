@@ -4,8 +4,8 @@
 [ext_resource type="PackedScene" uid="uid://dfcwnx2ye2lfs" path="res://entities/player/cart.tscn" id="2_cart"]
 [ext_resource type="PackedScene" uid="uid://bwichptt4gpu4" path="res://camera/camera_rig.tscn" id="3_rig"]
 [ext_resource type="PackedScene" path="res://ui/debug/debug_overlay.tscn" id="4_debug"]
-[ext_resource type="Script" path="res://systems/delivery/delivery_tracker.gd" id="5_tracker"]
-[ext_resource type="Script" path="res://ui/delivery_feedback/delivery_feedback.gd" id="6_feedback"]
+[ext_resource type="Script" uid="uid://cw35micmxgguy" path="res://systems/delivery/delivery_tracker.gd" id="5_tracker"]
+[ext_resource type="Script" uid="uid://doredcmb8n1p7" path="res://ui/delivery_feedback/delivery_feedback.gd" id="6_feedback"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_ground"]
 albedo_color = Color(0.55, 0.74, 0.5, 1)
@@ -65,18 +65,19 @@ shadow_enabled = true
 [node name="Cart" parent="." unique_id=1061231485 node_paths=PackedStringArray("chunk") instance=ExtResource("2_cart")]
 chunk = NodePath("../TestChunk")
 
-[node name="CameraRig" parent="." unique_id=395066417 node_paths=PackedStringArray("target") instance=ExtResource("3_rig")]
+[node name="CameraRig" parent="." unique_id=395066417 node_paths=PackedStringArray("target", "thrower") instance=ExtResource("3_rig")]
 transform = Transform3D(1, 0, 0, 0, 0.9734, 0.229, 0, -0.229, 0.9734, 0, 4.5, 7)
 target = NodePath("../Cart")
+thrower = NodePath("../Cart/Thrower")
 
 [node name="DebugOverlay" parent="." unique_id=1435468504 node_paths=PackedStringArray("cart", "tracker") instance=ExtResource("4_debug")]
 cart = NodePath("../Cart")
 tracker = NodePath("../DeliveryTracker")
 
-[node name="DeliveryTracker" type="Node" parent="." node_paths=PackedStringArray("thrower")]
+[node name="DeliveryTracker" type="Node" parent="." unique_id=846368892 node_paths=PackedStringArray("thrower")]
 script = ExtResource("5_tracker")
 thrower = NodePath("../Cart/Thrower")
 
-[node name="DeliveryFeedback" type="Node3D" parent="." node_paths=PackedStringArray("tracker")]
+[node name="DeliveryFeedback" type="Node3D" parent="." unique_id=1341210856 node_paths=PackedStringArray("tracker")]
 script = ExtResource("6_feedback")
 tracker = NodePath("../DeliveryTracker")

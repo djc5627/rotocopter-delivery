@@ -4,7 +4,8 @@ extends Node3D
 ##
 ## Sits behind and above the cart along the road (not the cart's body yaw, so
 ## swerving doesn't swing the view), looks ahead down the road, follows
-## smoothly, and pulls back with a wider FOV as speed rises.
+## smoothly, and pulls back with a wider FOV as speed rises. While a throw is
+## charging, the view eases toward that side.
 
 ## The cart to follow. Its chunk supplies the road.
 @export var target: CartController
@@ -39,8 +40,20 @@ extends Node3D
 ## Jumps larger than this (e.g. the cart looping back) snap instead of sweeping.
 @export_range(1.0, 200.0, 1.0) var snap_distance := 25.0
 
+@export_group("Throw")
+## Optional: while it charges, the view shifts toward the throw side.
+@export var thrower: Thrower
+## Sideways shift of the camera toward the throw side, in metres.
+@export_range(0.0, 5.0, 0.05) var throw_camera_shift := 0.8
+## Sideways shift of the look-at point toward the throw side, in metres.
+@export_range(0.0, 10.0, 0.1) var throw_look_shift := 2.5
+## How quickly the shift eases in and back out.
+@export_range(0.1, 40.0, 0.1) var throw_shift_sharpness := 4.0
+
 var _look_point := Vector3.ZERO
 var _speed_ratio := 0.0
+## -1 (fully left) to 1 (fully right), eased toward the charging side.
+var _throw_shift := 0.0
 var _has_snapped := false
 
 @onready var camera: Camera3D = $Camera3D
@@ -58,10 +71,15 @@ func _process(delta: float) -> void:
 	var raw_ratio := inverse_lerp(target.min_speed, target.max_speed, target.speed)
 	_speed_ratio = lerpf(_speed_ratio, clampf(raw_ratio, 0.0, 1.0), _blend(speed_sharpness, delta))
 
+	var throw_side := float(thrower.charging_side) if thrower else 0.0
+	_throw_shift = lerpf(_throw_shift, throw_side, _blend(throw_shift_sharpness, delta))
+
 	var lateral := target.lateral_offset * lateral_follow
 	var distance := follow_distance + fast_extra_distance * _speed_ratio
-	var want_position := _road_point(target.progress - distance, lateral, height)
-	var want_look := _road_point(target.progress + look_ahead, lateral, look_height)
+	var want_position := _road_point(target.progress - distance,
+			lateral + _throw_shift * throw_camera_shift, height)
+	var want_look := _road_point(target.progress + look_ahead,
+			lateral + _throw_shift * throw_look_shift, look_height)
 
 	if not _has_snapped or global_position.distance_to(want_position) > snap_distance:
 		global_position = want_position

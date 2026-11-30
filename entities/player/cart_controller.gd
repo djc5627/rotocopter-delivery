@@ -7,8 +7,8 @@ extends Node3D
 ## places itself with Chunk.frame_at(), so it always sits on the visible road.
 ## Not a physics body; collisions come from the Hitbox Area3D. Running into
 ## a character knocks it flying ahead of the cart, and the cart lurches and
-## loses some speed. While drifting (holding a throw) it slows down, steers
-## faster and swings its body out.
+## loses some speed. While drifting (holding a throw) it slows down and slides
+## one way only, away from the throw side; the stick sets how fast.
 
 ## Emitted when the cart passes the end of its chunk's path.
 signal reached_end
@@ -49,8 +49,14 @@ signal rammed(character: Character, position: Vector3)
 @export_range(0.0, 30.0, 0.1) var drift_speed := 3.0
 ## m/s² lost while easing down to drift speed.
 @export_range(0.0, 50.0, 0.1) var drift_slowdown := 6.0
-## Top sideways speed while drifting, as a multiple of steer_speed.
+## Sideways slide speed with the stick pushed fully the drift's way, as a
+## multiple of steer_speed.
 @export_range(0.0, 3.0, 0.05) var drift_steer_scale := 1.4
+## Slide speed with the stick centred, as a share of the full slide.
+@export_range(0.0, 1.0, 0.05) var drift_centred_share := 0.4
+## Slide speed with the stick pushed fully against the drift, as a share of
+## the full slide (0 = holds its lane; it never slides back).
+@export_range(0.0, 1.0, 0.05) var drift_against_share := 0.0
 ## How fast sideways speed builds while drifting, as a multiple of
 ## steer_acceleration.
 @export_range(0.0, 3.0, 0.05) var drift_steer_acceleration_scale := 1.3
@@ -99,9 +105,11 @@ var lateral_offset := 0.0
 var speed := 0.0
 ## Current sideways speed, in m/s.
 var lateral_velocity := 0.0
-## True while drifting: slower forward, faster sideways, swung-out body. The
-## Thrower sets this while a throw is charging.
-var drifting := false
+## Which way the cart is drifting: -1 sliding left, 1 sliding right, 0 not
+## drifting. While drifting it's slower forward, slides only that way, and
+## swings its body out. The Thrower sets this while a throw is charging (away
+## from the throw side).
+var drift_side := 0
 
 var _yaw := 0.0
 var _lean := 0.0
@@ -142,7 +150,7 @@ func world_velocity() -> Vector3:
 
 func _update_speed(delta: float) -> void:
 	var throttle := Input.get_axis("brake", "accelerate")
-	if drifting and throttle >= 0.0:
+	if is_drifting() and throttle >= 0.0:
 		# Ease down to drift speed; accelerating does nothing mid-drift.
 		speed = move_toward(speed, minf(speed, drift_speed), drift_slowdown * delta)
 	elif throttle > 0.0:
@@ -154,16 +162,24 @@ func _update_speed(delta: float) -> void:
 	speed = clampf(speed, min_speed, max_speed)
 
 
+func is_drifting() -> bool:
+	return drift_side != 0
+
+
 func _update_steering(delta: float) -> void:
 	var steer := Input.get_axis("steer_left", "steer_right")
-	var target := steer * steer_speed * (drift_steer_scale if drifting else 1.0)
-	var rate := steer_damping
-	if not is_zero_approx(steer):
-		rate = steer_acceleration * (drift_steer_acceleration_scale if drifting else 1.0)
-		# Reversing direction uses the stronger rate, so counter-steering feels snappy.
-		if not is_zero_approx(lateral_velocity) and signf(steer) != signf(lateral_velocity):
-			rate = maxf(steer_acceleration, steer_damping)
-	lateral_velocity = move_toward(lateral_velocity, target, rate * delta)
+	if is_drifting():
+		lateral_velocity = move_toward(lateral_velocity, _drift_target(steer),
+				steer_acceleration * drift_steer_acceleration_scale * delta)
+	else:
+		var target := steer * steer_speed
+		var rate := steer_damping
+		if not is_zero_approx(steer):
+			rate = steer_acceleration
+			# Reversing direction uses the stronger rate, so counter-steering feels snappy.
+			if not is_zero_approx(lateral_velocity) and signf(steer) != signf(lateral_velocity):
+				rate = maxf(steer_acceleration, steer_damping)
+		lateral_velocity = move_toward(lateral_velocity, target, rate * delta)
 
 	var limit := max_offset()
 	lateral_offset += lateral_velocity * delta
@@ -172,6 +188,18 @@ func _update_steering(delta: float) -> void:
 		# Hitting the edge kills sideways speed into it, so there's no sticky push-back.
 		if signf(lateral_velocity) == signf(lateral_offset):
 			lateral_velocity = 0.0
+
+
+## Sideways velocity a drift settles to for [param steer]: always toward
+## drift_side, fastest with the stick pushed that way, slowest against it.
+func _drift_target(steer: float) -> float:
+	var along := steer * drift_side
+	var share := drift_centred_share
+	if along > 0.0:
+		share = lerpf(drift_centred_share, 1.0, along)
+	elif along < 0.0:
+		share = lerpf(drift_centred_share, drift_against_share, -along)
+	return drift_side * steer_speed * drift_steer_scale * share
 
 
 func _advance(delta: float) -> void:
@@ -200,8 +228,8 @@ func _animate_body(delta: float) -> void:
 
 	# Turn the nose toward the direction of travel; lean into the turn.
 	var travel_yaw := -atan2(lateral_velocity, maxf(speed, 0.001))
-	var yaw_scale := drift_yaw_scale if drifting else 1.0
-	var lean_scale := drift_lean_scale if drifting else 1.0
+	var yaw_scale := drift_yaw_scale if is_drifting() else 1.0
+	var lean_scale := drift_lean_scale if is_drifting() else 1.0
 	_yaw = lerpf(_yaw, travel_yaw * yaw_amount * yaw_scale, blend)
 	_lean = lerpf(_lean, -steer_ratio * deg_to_rad(max_lean_degrees) * lean_scale, blend)
 

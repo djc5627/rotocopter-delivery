@@ -7,7 +7,7 @@ extends Node3D
 ## aim directly: centred aims a little forward, away from the throw side turns
 ## it toward straight ahead, toward it turns it out to the side. A throw starts
 ## at whatever aim the stick is already asking for. While charging, the cart
-## drifts (see CartController.drifting).
+## drifts away from the throw side (see CartController.drift_side).
 ## Release to throw.
 ## The package keeps the cart's forward speed, so the player has to lead the
 ## target. This node's position is the launch point.
@@ -111,7 +111,7 @@ func _process(delta: float) -> void:
 		elif Input.is_action_pressed("throw_right"):
 			_start_charge(1)
 	if cart:
-		cart.drifting = is_charging()
+		cart.drift_side = -charging_side
 
 
 ## Steering input relative to a throw side: > 0 is toward that side, < 0 is

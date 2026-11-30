@@ -1,9 +1,10 @@
-# Exports the game for Windows, Linux and macOS.
+# Exports the game for Windows, Linux, macOS and the web.
 #
-# - Push to main (or "Run workflow"): builds are attached to the run as
-#   artifacts for 14 days.
+# - Push to main (or "Run workflow" on main): builds are attached to the run
+#   as artifacts for 14 days, and the web build is deployed to GitHub Pages
+#   (each deploy replaces the last).
 # - Push a v* tag (e.g. v0.1.0): the same builds are attached to a GitHub
-#   Release for that tag.
+#   Release for that tag. Pages isn't redeployed (main already was).
 #
 # Everything runs on one Linux runner: Godot can export every desktop
 # platform from Linux. The macOS build is ad-hoc signed only (not notarized).
@@ -105,6 +106,7 @@ jobs:
           export_preset "Windows Desktop" "build/windows/${GAME_NAME}.exe"
           export_preset "Linux" "build/linux/${GAME_NAME}.x86_64"
           export_preset "macOS" "build/macos/${GAME_NAME}.zip"
+          export_preset "Web" "build/web/index.html"
 
       - name: Package
         env:
@@ -116,6 +118,7 @@ jobs:
           (cd build/windows && zip -q -r "../../dist/${GAME_NAME}-windows-${LABEL}.zip" .)
           (cd build/linux && zip -q -r "../../dist/${GAME_NAME}-linux-${LABEL}.zip" .)
           cp "build/macos/${GAME_NAME}.zip" "dist/${GAME_NAME}-macos-${LABEL}.zip"
+          (cd build/web && zip -q -r "../../dist/${GAME_NAME}-web-${LABEL}.zip" .)
           ls -la dist
 
       - name: Upload Windows build
@@ -139,6 +142,20 @@ jobs:
           archive: false
           retention-days: 14
 
+      - name: Upload web build
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/${{ env.GAME_NAME }}-web-${{ steps.version.outputs.label }}.zip
+          archive: false
+          retention-days: 14
+
+      - name: Upload web build for Pages
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/web
+          retention-days: 1
+
       - name: Publish a GitHub Release
         if: github.ref_type == 'tag'
         env:
@@ -148,3 +165,21 @@ jobs:
             --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
     permissions:
       contents: write
+
+  pages:
+    needs: export
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5

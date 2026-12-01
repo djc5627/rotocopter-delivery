@@ -125,6 +125,8 @@ var drift := 0.0
 
 var _yaw := 0.0
 var _lean := 0.0
+## Whether the cart was drifting last frame, to catch a drift starting.
+var _was_drifting := false
 var _wobble_phase := 0.0
 ## Lurch left from a collision, 1 right after it, fading to 0.
 var _bump := 0.0
@@ -187,6 +189,9 @@ func body_yaw() -> float:
 func _update_steering(delta: float) -> void:
 	var steer := Input.get_axis("steer_left", "steer_right")
 	if is_drifting():
+		if not _was_drifting and drift == 0.0:
+			# Start from how the cart is already sliding, not from straight.
+			drift = clampf(lateral_velocity / maxf(steer_speed * drift_steer_scale, 0.001), -1.0, 1.0)
 		_build_drift(steer, delta)
 	elif drift != 0.0:
 		if is_zero_approx(steer):
@@ -207,6 +212,7 @@ func _update_steering(delta: float) -> void:
 			if not is_zero_approx(lateral_velocity) and signf(steer) != signf(lateral_velocity):
 				rate = maxf(steer_acceleration, steer_damping)
 		lateral_velocity = move_toward(lateral_velocity, target, rate * delta)
+	_was_drifting = is_drifting()
 
 	var limit := max_offset()
 	lateral_offset += lateral_velocity * delta

@@ -55,12 +55,15 @@ signal rammed(character: Character, position: Vector3)
 @export_range(0.0, 3.0, 0.05) var drift_steer_scale := 1.4
 ## Seconds a drift takes to build fully with the stick centred. Pushing the
 ## stick against the drift (toward the throw side) slows the build-up, and
-## fully against holds the drift at its current angle. Switching throw sides
-## winds it back through straight toward the other side at the same rates.
+## fully against holds the drift at its current angle.
 @export_range(0.05, 10.0, 0.05) var drift_build_time := 2.5
 ## Seconds a drift takes to build fully with the stick pushed the drift's way
 ## (away from the throw side).
 @export_range(0.05, 10.0, 0.05) var drift_build_time_pushed := 0.5
+## Seconds a full drift takes to unwind to straight after switching throw
+## sides, whatever the stick does (while it's still swung the old way the
+## throw points backward). Past straight, the usual build rates apply.
+@export_range(0.05, 10.0, 0.05) var drift_unwind_time := 0.3
 ## Seconds a full drift takes to ease back to straight after the throw is
 ## released, with the stick centred. Steering takes over at once.
 @export_range(0.05, 10.0, 0.05) var drift_recovery_time := 1.0
@@ -216,10 +219,14 @@ func _update_steering(delta: float) -> void:
 
 ## Winds the drift toward drift_side for [param steer]: centred builds it
 ## slowly, pushed the drift's way builds it fast, pushed against it holds it
-## where it is. After a side switch this unwinds through straight first.
+## where it is. After a side switch it first unwinds quickly to straight.
 func _build_drift(steer: float, delta: float) -> void:
 	var along := steer * drift_side
 	var rate := 0.0
+	if drift * drift_side < 0.0:
+		# Still swung the old way after a switch: unwind fast to straight.
+		drift = move_toward(drift, 0.0, delta / drift_unwind_time)
+		return
 	if along >= 0.0:
 		rate = 1.0 / lerpf(drift_build_time, drift_build_time_pushed, along)
 	else:

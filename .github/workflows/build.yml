@@ -1,5 +1,7 @@
-# Exports the game for Windows, Linux, macOS and the web.
+# Tests the game, and exports it for Windows, Linux, macOS and the web.
 #
+# - Every push (any branch) and pull request: runs the headless tests
+#   (tests/run_tests.sh). Nothing below runs unless they pass.
 # - Push to main: builds are attached to the run as artifacts for 14 days,
 #   and the web build is deployed to GitHub Pages (each deploy replaces the
 #   last, so Pages shows whatever was deployed most recently).
@@ -17,8 +19,9 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
     tags: ["v*"]
+  pull_request:
   workflow_dispatch:
     inputs:
       desktop:
@@ -43,40 +46,35 @@ env:
   DEPLOY_PAGES: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.web_to_pages) }}
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+
+      - name: Import the project
+        run: ~/godot/godot --headless --path . --import
+
+      - name: Run tests
+        run: GODOT="$HOME/godot/godot" tests/run_tests.sh
+
   export:
+    needs: test
+    # Branch pushes and pull requests only run the tests.
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
-      - name: Cache Godot and export templates
-        id: cache-godot
-        uses: actions/cache@v6
+      - uses: ./.github/actions/setup-godot
         with:
-          path: |
-            ~/godot
-            ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
-          key: godot-${{ env.GODOT_VERSION }}-stable
-
-      - name: Download Godot and export templates
-        if: steps.cache-godot.outputs.cache-hit != 'true'
-        run: |
-          set -euo pipefail
-          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
-          editor="Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          templates="Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          cd "$RUNNER_TEMP"
-          curl -fsSLO "$base/$editor"
-          curl -fsSLO "$base/$templates"
-          curl -fsSLO "$base/SHA512-SUMS.txt"
-          grep -E " ($editor|$templates)\$" SHA512-SUMS.txt | sha512sum -c -
-          mkdir -p ~/godot
-          unzip -q "$editor" -d ~/godot
-          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
-          dest=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
-          mkdir -p "$dest"
-          unzip -q "$templates" -d tpl
-          mv tpl/templates/* "$dest"/
+          version: ${{ env.GODOT_VERSION }}
+          templates: "true"
 
       - name: Work out the version
         id: version

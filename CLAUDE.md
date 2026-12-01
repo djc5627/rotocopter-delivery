@@ -23,6 +23,7 @@ res://
 ├── ui/                # hud/, results/, ...
 ├── data/              # .tres data resources (perks, recipes, tuning)
 ├── levels/            # playable top-level scenes
+├── tests/             # headless *_test.gd per feature (player/, characters/, ...); not exported
 └── docs/              # .gdignore'd planning docs
 ```
 
@@ -39,3 +40,9 @@ res://
 - Put a `.gdignore` in folders Godot shouldn't import (docs, raw `.blend`/`.psd` source).
 - Tunable feel values are `@export` vars so they can be adjusted in the inspector.
 - Remove a folder's `.gitkeep` once it holds real files.
+
+## Tests
+
+- Run `tests/run_tests.sh` (set `GODOT` to the console binary; on Windows use Git Bash). CI runs it on every push and blocks the `main` build and web deploy on failure.
+- New behaviour gets a test: a `*_test.gd` in `tests/<feature>/` extending `GameTest` (`tests/test_base.gd`). Tests run at a fixed 60 fps with a fixed seed: wait with `wait_seconds()` / `wait_frames()`, never wall-clock time.
+- When a test fails after a deliberate tuning or design change, update the test to the new intent (read tuned values from the node rather than hard-coding them); if it looks like a real bug, report it instead of loosening the check.

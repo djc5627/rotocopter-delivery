@@ -1,0 +1,85 @@
+class_name GameTest
+extends SceneTree
+## Base for headless game tests (this file is not a test itself). Run them with tests/run_tests.sh, which
+## starts each *_test.gd in its own Godot process with --fixed-fps 60, so
+## every frame is exactly 1/60 s: tests are deterministic and run faster
+## than real time. Wait by frames or simulated seconds, never by wall clock.
+##
+## Write a test by extending this and overriding run() (it may await):
+## [codeblock]
+## extends GameTest
+##
+## func run() -> void:
+##     var level := load_level()
+##     await wait_seconds(0.5)
+##     check("something is true", true)
+## [/codeblock]
+## A test driven from _process / _physics_process instead overrides run() to
+## set up and then [code]await completed[/code], and calls complete() when
+## done.
+##
+## The random seed is fixed before run(), so characters behave the same every
+## run. The process exits with code 1 if any check failed, and prints
+## "FAILURES: n" last, which the runner also looks for.
+
+## Emitted by complete(), for tests driven by their own frame callbacks.
+signal completed
+
+## Same seed every run, so random character behaviour is repeatable.
+const TEST_SEED := 1234
+const FPS := 60
+const DEFAULT_LEVEL := "res://levels/test_ride.tscn"
+
+var failures := 0
+
+
+func _initialize() -> void:
+	seed(TEST_SEED)
+	# Not deferred: run()'s setup (up to its first await) happens before any
+	# frame callbacks, so frame-driven tests never see it half set up.
+	_begin()
+
+
+func _begin() -> void:
+	await run()
+	finish()
+
+
+## The test body. Override it.
+func run() -> void:
+	pass
+
+
+## Instances [param path] (the test ride by default) under the root.
+func load_level(path: String = DEFAULT_LEVEL) -> Node:
+	var level: Node = (load(path) as PackedScene).instantiate()
+	root.add_child(level)
+	return level
+
+
+## Records a check: prints PASS or FAIL with [param label] and [param detail].
+func check(label: String, ok: bool, detail: String = "") -> void:
+	print(("PASS " if ok else "FAIL ") + label + ("  (%s)" % detail if detail != "" else ""))
+	if not ok:
+		failures += 1
+
+
+func wait_frames(count: int) -> void:
+	for i in count:
+		await process_frame
+
+
+## Waits [param seconds] of simulated time (frames at FPS).
+func wait_seconds(seconds: float) -> void:
+	await wait_frames(ceili(seconds * FPS))
+
+
+## Ends a frame-driven test (see completed).
+func complete() -> void:
+	completed.emit()
+
+
+## Prints the result and quits, with exit code 1 on any failed check.
+func finish() -> void:
+	print("FAILURES: %d" % failures)
+	quit(1 if failures > 0 else 0)

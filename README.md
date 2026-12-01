@@ -52,6 +52,21 @@ All planning lives in [docs/planning/](docs/planning/README.md):
 
 Open `project.godot` in Godot 4.7 or later.
 
+## Tests
+
+Headless gameplay tests live in `tests/`, grouped by feature (`tests/player/`, `tests/characters/`, ...). Each `*_test.gd` loads the test ride, drives it with simulated input and checks what happens. Run them all, or only those whose path matches a word:
+
+```sh
+GODOT=/path/to/godot tests/run_tests.sh
+GODOT=/path/to/godot tests/run_tests.sh drift
+```
+
+Each test runs in its own Godot process with a fixed 60 fps frame step and a fixed random seed, so results are the same every run and take about half a minute in total. On Windows, run it from Git Bash. On a fresh checkout, run `godot --headless --import` once first.
+
+To add one, extend `GameTest` (`tests/test_base.gd`) and override `run()`; see the notes at the top of that file. Wait with `wait_seconds()` / `wait_frames()`, never the wall clock.
+
+Every push and pull request runs the tests on GitHub. On `main`, the builds and the web deploy below only happen if they pass.
+
 ## Builds
 
 Every push to `main` builds Windows, Linux, macOS and web versions ([Actions](https://github.com/djc5627/rotocopter-delivery/actions/workflows/build.yml)). The desktop builds are attached to each run for 14 days. Pushing a `v*` tag (for example `v0.1.0`) also attaches them to a GitHub Release. The version shows faintly in the bottom-right corner of the game, for example `main · ceb8ea9`.

@@ -47,7 +47,7 @@ Not fully on rails, not free roam.
 
 - **Hold the left or right button** to charge a throw on that side. Charge sets distance.
 - **Being tested: the drift is the aim.** The throw fires straight out of the cart body's side, so it swings forward as the drift winds up (aim gain and a fixed mount angle tune it). The earlier mode, where the stick sets the aim directly, is kept behind a toggle for comparison.
-- **Holding a throw drifts the cart:** it slows down and winds up a slide away from the throw side only. The stick sets how fast the drift builds: centred builds slowly, pushed away builds fast, pushed toward the throw holds the drift at its current angle. Releasing the throw ends it. At the road edge it keeps its angle and scrapes along. A throw doubles as a drift. Brake is kept for now; it may go once drifting is tested.
+- **Holding a throw drifts the cart:** it slows down and winds up a slide away from the throw side only. The stick sets how fast the drift builds: centred builds slowly, pushed away builds fast, pushed toward the throw holds the drift at its current angle. Releasing the throw ends it. At the road edge it keeps its angle and scrapes along. Pressing the other throw button mid-charge switches sides (keeping the charge) and winds the drift back the other way, so a throw never has to be committed to. After release the cart eases back to straight. A throw doubles as a drift. Brake is kept for now; it may go once drifting is tested.
 - An **aim arrow** shows the throw's direction and a **ring** shows where it lands.
 - The package keeps the cart's forward speed.
 

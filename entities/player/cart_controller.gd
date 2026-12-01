@@ -8,8 +8,9 @@ extends Node3D
 ## Not a physics body; collisions come from the Hitbox Area3D. Running into
 ## a character knocks it flying ahead of the cart, and the cart lurches and
 ## loses some speed. While drifting (holding a throw) it slows down and winds
-## up a slide one way only, away from the throw side; the stick sets how fast
-## the drift builds. At the road edge it keeps its drift angle and scrapes.
+## up a slide away from the throw side; the stick sets how fast the drift
+## builds, and switching throw sides winds it back the other way. At the road
+## edge it keeps its drift angle and scrapes. After the drift it eases straight.
 
 ## Emitted when the cart passes the end of its chunk's path.
 signal reached_end
@@ -54,12 +55,15 @@ signal rammed(character: Character, position: Vector3)
 @export_range(0.0, 3.0, 0.05) var drift_steer_scale := 1.4
 ## Seconds a drift takes to build fully with the stick centred. Pushing the
 ## stick against the drift (toward the throw side) slows the build-up, and
-## fully against holds the drift at its current angle; it never unwinds.
-## Releasing the throw ends the drift.
+## fully against holds the drift at its current angle. Switching throw sides
+## winds it back through straight toward the other side at the same rates.
 @export_range(0.05, 10.0, 0.05) var drift_build_time := 2.5
 ## Seconds a drift takes to build fully with the stick pushed the drift's way
 ## (away from the throw side).
 @export_range(0.05, 10.0, 0.05) var drift_build_time_pushed := 0.5
+## Seconds a full drift takes to ease back to straight after the throw is
+## released, with the stick centred. Steering takes over at once.
+@export_range(0.05, 10.0, 0.05) var drift_recovery_time := 1.0
 ## Extra body swing toward the direction of travel while drifting.
 @export_range(0.0, 3.0, 0.05) var drift_yaw_scale := 1.3
 ## Extra lean into the turn while drifting.
@@ -105,14 +109,16 @@ var lateral_offset := 0.0
 var speed := 0.0
 ## Current sideways speed, in m/s.
 var lateral_velocity := 0.0
-## Which way the cart is drifting: -1 sliding left, 1 sliding right, 0 not
-## drifting. While drifting it's slower forward, slides only that way, and
-## swings its body out. The Thrower sets this while a throw is charging (away
-## from the throw side).
+## Which way the cart is drifting: -1 toward the left, 1 toward the right, 0
+## not drifting. While drifting it's slower forward and the drift winds toward
+## this side (never back the other way). The Thrower sets this while a throw
+## is charging (away from the throw side).
 var drift_side := 0
-## How built up the current drift is, 0 (straight) to 1 (full slide). Keeps
-## its value at the road edge, so the cart stays angled while it scrapes.
-var drift_amount := 0.0
+## The drift as built so far: -1 full slide left, 1 full slide right, 0
+## straight. Moves toward drift_side while drifting, and eases back to 0 after
+## the drift ends (unless the player steers). Keeps its value at the road
+## edge, so the cart stays angled while it scrapes.
+var drift := 0.0
 
 var _yaw := 0.0
 var _lean := 0.0
@@ -179,11 +185,17 @@ func _update_steering(delta: float) -> void:
 	var steer := Input.get_axis("steer_left", "steer_right")
 	if is_drifting():
 		_build_drift(steer, delta)
-		# Follows the drift closely; the drift's own build-up sets the pace.
+	elif drift != 0.0:
+		if is_zero_approx(steer):
+			# Drift just ended: ease out of it rather than snapping straight.
+			drift = move_toward(drift, 0.0, delta / drift_recovery_time)
+		else:
+			drift = 0.0
+	if is_drifting() or drift != 0.0:
+		# Follows the drift closely; the drift's own pace sets the feel.
 		lateral_velocity = move_toward(lateral_velocity, _drift_slide(),
 				maxf(steer_acceleration, steer_damping) * delta)
 	else:
-		drift_amount = 0.0
 		var target := steer * steer_speed
 		var rate := steer_damping
 		if not is_zero_approx(steer):
@@ -202,8 +214,9 @@ func _update_steering(delta: float) -> void:
 			lateral_velocity = 0.0
 
 
-## Winds the drift up for [param steer]: centred builds it slowly, pushed the
-## drift's way builds it fast, pushed against it holds it where it is.
+## Winds the drift toward drift_side for [param steer]: centred builds it
+## slowly, pushed the drift's way builds it fast, pushed against it holds it
+## where it is. After a side switch this unwinds through straight first.
 func _build_drift(steer: float, delta: float) -> void:
 	var along := steer * drift_side
 	var rate := 0.0
@@ -211,12 +224,12 @@ func _build_drift(steer: float, delta: float) -> void:
 		rate = 1.0 / lerpf(drift_build_time, drift_build_time_pushed, along)
 	else:
 		rate = (1.0 + along) / drift_build_time
-	drift_amount = move_toward(drift_amount, 1.0, rate * delta)
+	drift = move_toward(drift, float(drift_side), rate * delta)
 
 
-## Sideways velocity of the drift as built so far, toward drift_side.
+## Sideways velocity of the drift as built so far.
 func _drift_slide() -> float:
-	return drift_side * steer_speed * drift_steer_scale * drift_amount
+	return drift * steer_speed * drift_steer_scale
 
 
 func _advance(delta: float) -> void:
@@ -238,9 +251,11 @@ func _place() -> void:
 
 func _animate_body(delta: float) -> void:
 	var speed_ratio := speed / maxf(max_speed, 0.001)
-	# While drifting, look by the drift as built rather than the real slide,
-	# so the cart stays angled while it scrapes along the road edge.
-	var slide := _drift_slide() if is_drifting() else lateral_velocity
+	# While drifting (or easing out of one), look by the drift as built rather
+	# than the real slide, so the cart stays angled while it scrapes along the
+	# road edge and eases straight afterwards.
+	var drift_look := is_drifting() or drift != 0.0
+	var slide := _drift_slide() if drift_look else lateral_velocity
 	# Clamped so drifting's faster sideways speed doesn't add lean on top of
 	# drift_lean_scale.
 	var steer_ratio := clampf(slide / maxf(steer_speed, 0.001), -1.0, 1.0)
@@ -248,8 +263,8 @@ func _animate_body(delta: float) -> void:
 
 	# Turn the nose toward the direction of travel; lean into the turn.
 	var travel_yaw := -atan2(slide, maxf(speed, 0.001))
-	var yaw_scale := drift_yaw_scale if is_drifting() else 1.0
-	var lean_scale := drift_lean_scale if is_drifting() else 1.0
+	var yaw_scale := drift_yaw_scale if drift_look else 1.0
+	var lean_scale := drift_lean_scale if drift_look else 1.0
 	_yaw = lerpf(_yaw, travel_yaw * yaw_amount * yaw_scale, blend)
 	_lean = lerpf(_lean, -steer_ratio * deg_to_rad(max_lean_degrees) * lean_scale, blend)
 

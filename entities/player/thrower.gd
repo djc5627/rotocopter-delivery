@@ -4,8 +4,10 @@ extends Node3D
 ##
 ## Hold throw_left or throw_right to charge; the throw distance grows from
 ## min_distance to max_distance over charge_time. While charging, the cart
-## drifts away from the throw side (see CartController.drift_side).
-## Release to throw.
+## drifts away from the throw side (see CartController.drift_side). Pressing
+## the other throw button mid-charge switches sides, keeping the charge, and
+## the drift winds back the other way. Release the current side's button to
+## throw.
 ##
 ## Two aim modes (aim_mode), for comparing:
 ## - CART_ANGLE: the throw fires straight out of the cart body's side, so it
@@ -16,7 +18,8 @@ extends Node3D
 ## The package keeps the cart's forward speed, so the player has to lead the
 ## target. This node's position is the launch point.
 
-## Emitted when a charge starts. side is -1 for left, 1 for right.
+## Emitted when a charge starts, or switches to the other side mid-charge.
+## side is -1 for left, 1 for right.
 signal charge_started(side: int)
 ## Emitted when a package is thrown.
 signal thrown(package: Package)
@@ -116,8 +119,13 @@ func launch_state() -> Dictionary:
 func _process(delta: float) -> void:
 	_cooldown_left = maxf(0.0, _cooldown_left - delta)
 	if is_charging():
+		# Pressing the other throw button switches sides, keeping the charge,
+		# so a throw (and its drift) never has to be committed to.
+		if Input.is_action_just_pressed(_action(-charging_side)):
+			_switch_side()
 		# Check release before charging or nudging, so the throw uses exactly
-		# what the landing marker showed last frame.
+		# what the landing marker showed last frame. Only the button for the
+		# current side counts.
 		if not Input.is_action_pressed(_action(charging_side)):
 			_throw()
 		else:
@@ -173,6 +181,17 @@ func _start_charge(side: int) -> void:
 	else:
 		aim_angle = _aim_target(_steer_toward(side))
 	charge_started.emit(side)
+
+
+## Carries the charge over to the other side. The cart's drift winds back
+## toward the new side through straight (see CartController.drift).
+func _switch_side() -> void:
+	charging_side = -charging_side
+	if aim_mode == AimMode.CART_ANGLE:
+		aim_angle = _cart_aim()
+	else:
+		aim_angle = _aim_target(_steer_toward(charging_side))
+	charge_started.emit(charging_side)
 
 
 func _throw() -> void:

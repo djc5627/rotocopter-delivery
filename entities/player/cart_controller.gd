@@ -53,16 +53,21 @@ signal rammed(character: Character, position: Vector3)
 @export_range(0.0, 50.0, 0.1) var drift_slowdown := 6.0
 ## Sideways slide speed of a fully built drift, as a multiple of steer_speed.
 @export_range(0.0, 3.0, 0.05) var drift_steer_scale := 1.4
-## Seconds a drift takes to build fully with the stick centred. Pushing the
-## stick against the drift (toward the throw side) slows the build-up, and
-## fully against holds the drift at its current angle.
+## Seconds a drift takes to build fully with the stick centred.
 @export_range(0.05, 10.0, 0.05) var drift_build_time := 2.5
 ## Seconds a drift takes to build fully with the stick pushed the drift's way
 ## (away from the throw side).
 @export_range(0.05, 10.0, 0.05) var drift_build_time_pushed := 0.5
+## Seconds a full drift takes to unwind with the stick pushed fully against
+## it (toward the throw side): fighting the drift turns it back slowly. Half a
+## push fights at half the speed.
+@export_range(0.05, 10.0, 0.05) var drift_counter_time := 2.0
+## How far fighting the drift can take it past straight, toward the throw
+## side, as a share of a full slide (0 = only back to straight).
+@export_range(0.0, 1.0, 0.05) var drift_counter_limit := 0.3
 ## Seconds a full drift takes to unwind to straight after switching throw
-## sides, whatever the stick does (while it's still swung the old way the
-## throw points backward). Past straight, the usual build rates apply.
+## sides (or starting a drift while steering the other way), whatever the
+## stick does. Past straight, the usual rates apply.
 @export_range(0.05, 10.0, 0.05) var drift_unwind_time := 0.3
 ## Seconds a full drift takes to ease back to straight after the throw is
 ## released, with the stick centred. Steering takes over at once.
@@ -125,8 +130,11 @@ var drift := 0.0
 
 var _yaw := 0.0
 var _lean := 0.0
-## Whether the cart was drifting last frame, to catch a drift starting.
-var _was_drifting := false
+## drift_side last frame, to catch a drift starting or switching sides.
+var _last_drift_side := 0
+## True while a drift that's swung the wrong way (after a side switch, or
+## started against the steering) is unwinding fast to straight.
+var _unwinding := false
 var _wobble_phase := 0.0
 ## Lurch left from a collision, 1 right after it, fading to 0.
 var _bump := 0.0
@@ -189,9 +197,12 @@ func body_yaw() -> float:
 func _update_steering(delta: float) -> void:
 	var steer := Input.get_axis("steer_left", "steer_right")
 	if is_drifting():
-		if not _was_drifting and drift == 0.0:
-			# Start from how the cart is already sliding, not from straight.
-			drift = clampf(lateral_velocity / maxf(steer_speed * drift_steer_scale, 0.001), -1.0, 1.0)
+		if drift_side != _last_drift_side:
+			if _last_drift_side == 0 and drift == 0.0:
+				# Start from how the cart is already sliding, not from straight.
+				drift = clampf(lateral_velocity / maxf(steer_speed * drift_steer_scale, 0.001), -1.0, 1.0)
+			# Swung the wrong way for the new drift: unwind that part fast.
+			_unwinding = drift * drift_side < 0.0
 		_build_drift(steer, delta)
 	elif drift != 0.0:
 		if is_zero_approx(steer):
@@ -212,7 +223,9 @@ func _update_steering(delta: float) -> void:
 			if not is_zero_approx(lateral_velocity) and signf(steer) != signf(lateral_velocity):
 				rate = maxf(steer_acceleration, steer_damping)
 		lateral_velocity = move_toward(lateral_velocity, target, rate * delta)
-	_was_drifting = is_drifting()
+	_last_drift_side = drift_side
+	if not is_drifting():
+		_unwinding = false
 
 	var limit := max_offset()
 	lateral_offset += lateral_velocity * delta
@@ -223,21 +236,23 @@ func _update_steering(delta: float) -> void:
 			lateral_velocity = 0.0
 
 
-## Winds the drift toward drift_side for [param steer]: centred builds it
-## slowly, pushed the drift's way builds it fast, pushed against it holds it
-## where it is. After a side switch it first unwinds quickly to straight.
+## Moves the drift for [param steer]: centred builds it toward drift_side
+## slowly, pushed the drift's way builds it fast, pushed against it fights it
+## back slowly, up to drift_counter_limit past straight. After a side switch
+## a wrong-way drift first unwinds fast to straight.
 func _build_drift(steer: float, delta: float) -> void:
-	var along := steer * drift_side
-	var rate := 0.0
-	if drift * drift_side < 0.0:
-		# Still swung the old way after a switch: unwind fast to straight.
+	if _unwinding:
 		drift = move_toward(drift, 0.0, delta / drift_unwind_time)
+		if drift * drift_side >= 0.0:
+			_unwinding = false
 		return
+	var along := steer * drift_side
 	if along >= 0.0:
-		rate = 1.0 / lerpf(drift_build_time, drift_build_time_pushed, along)
+		var build_time := lerpf(drift_build_time, drift_build_time_pushed, along)
+		drift = move_toward(drift, float(drift_side), delta / build_time)
 	else:
-		rate = (1.0 + along) / drift_build_time
-	drift = move_toward(drift, float(drift_side), rate * delta)
+		var counter := -drift_side * drift_counter_limit
+		drift = move_toward(drift, counter, -along * delta / drift_counter_time)
 
 
 ## Sideways velocity of the drift as built so far.

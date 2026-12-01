@@ -91,6 +91,7 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 	set(value):
 		is_customer = value
 		_update_wanted()
+		_update_cap()
 ## Waves per second while waiting for a package.
 @export_range(0.0, 10.0, 0.1) var wave_rate := 2.2
 ## How far the waving fists swing side to side, in metres.
@@ -106,6 +107,26 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 @export_range(1.0, 30.0, 0.5) var lift_time := 4.5
 ## Spin of the package icon, in turns per second.
 @export_range(0.0, 3.0, 0.05) var wanted_spin := 0.35
+
+@export_group("Cap")
+## Cap colour for customers: the classic red, so they stand out.
+@export var customer_cap_color := Color(0.85, 0.25, 0.25):
+	set(value):
+		customer_cap_color = value
+		_update_cap()
+## Cap colours for everyone else. Each bystander gets one, picked from its
+## node name, so it stays the same every run and in the editor.
+@export var bystander_cap_colors: Array[Color] = [
+	Color(0.55, 0.4, 0.8),   # violet
+	Color(0.3, 0.55, 0.85),  # blue
+	Color(0.95, 0.6, 0.2),   # orange
+	Color(0.3, 0.7, 0.6),    # teal
+	Color(0.95, 0.8, 0.3),   # yellow
+	Color(0.9, 0.5, 0.7),    # pink
+]:
+	set(value):
+		bystander_cap_colors = value
+		_update_cap()
 
 @export_group("Walking")
 @export var routine := Routine.PACE_ALONG
@@ -207,6 +228,7 @@ var _bonk_zone: Area3D
 @onready var _fist_rest: Vector3 = _fist.position
 @onready var _fist_left: Node3D = $Visual/FistL
 @onready var _fist_left_rest: Vector3 = _fist_left.position
+@onready var _cap: MeshInstance3D = $Visual/Cap
 @onready var _wanted: Node3D = $Wanted
 @onready var _wanted_rest: Vector3 = _wanted.position
 
@@ -231,6 +253,7 @@ func _ready() -> void:
 		set_beat(global_transform, Vector3.ZERO)
 	_pause_left = randf() * pause_time
 	_update_wanted()
+	_update_cap()
 
 
 ## Adds the tall invisible zone thrown packages hit, on the same layer as
@@ -671,6 +694,28 @@ func _rest_fists() -> void:
 
 
 ## Shows the package icon only while waiting for a package.
+## The colour this character's cap should be.
+func cap_color() -> Color:
+	if is_customer or bystander_cap_colors.is_empty():
+		return customer_cap_color
+	return bystander_cap_colors[absi(hash(String(name))) % bystander_cap_colors.size()]
+
+
+## Paints the cap (its own copy of the material, which the ragdoll's hat
+## keeps when it flies off). Only in game: in the editor the copy would be
+## saved into whatever scene the character is placed in.
+func _update_cap() -> void:
+	if Engine.is_editor_hint() or not is_node_ready() or _cap == null:
+		return
+	var material := _cap.get_active_material(0) as StandardMaterial3D
+	if material == null:
+		return
+	if _cap.material_override == null:
+		material = material.duplicate()
+		_cap.material_override = material
+	material.albedo_color = cap_color()
+
+
 func _update_wanted() -> void:
 	if not is_node_ready():
 		return

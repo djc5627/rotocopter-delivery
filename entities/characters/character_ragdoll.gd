@@ -61,9 +61,11 @@ func knock_down(visual: Node3D, velocity: Vector3, spin: Vector3, hat_velocity: 
 
 	var body_mesh := visual.get_node("Body") as Node3D
 	torso = _make_body("Torso", body_mesh.global_transform, 1.0, material)
+	# Match the body mesh (characters come in different builds).
 	var torso_shape := CapsuleShape3D.new()
-	torso_shape.radius = 0.3
-	torso_shape.height = 0.85
+	var capsule := (body_mesh as MeshInstance3D).mesh as CapsuleMesh if body_mesh is MeshInstance3D else null
+	torso_shape.radius = capsule.radius if capsule else 0.3
+	torso_shape.height = capsule.height if capsule else 0.85
 	_add_shape(torso, torso_shape, Transform3D.IDENTITY)
 	for part: String in TORSO_PARTS:
 		_carry(visual.get_node_or_null(part), torso)

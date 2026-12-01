@@ -42,6 +42,29 @@ enum Routine {
 	PACE_ALONG,   ## Walks back and forth beside the road.
 	PACE_ACROSS,  ## Walks out across the road and back.
 }
+## Hat shapes. Customers wear the mushroom cap so they read at a glance.
+enum HatStyle {
+	AUTO,      ## Mushroom for customers; one of the others for bystanders.
+	MUSHROOM,  ## The round spotted cap.
+	GNOME,     ## Tall and pointy, tipped back.
+	BERET,     ## Flat and wide, worn at an angle.
+	TOP_HAT,   ## Brim and a tall crown.
+	ACORN,     ## A squat dome with a stem.
+}
+## Body shapes.
+enum Build {
+	AUTO,    ## Normal for customers; any of them for bystanders.
+	NORMAL,
+	TALL,    ## Taller and thinner.
+	ROUND,   ## Shorter and rounder.
+}
+## Body capsule [radius, height] for each Build.
+const BUILD_SIZES := {
+	Build.NORMAL: [0.3, 0.85],
+	Build.TALL: [0.25, 1.15],
+	Build.ROUND: [0.37, 0.8],
+}
+
 enum State {
 	WALKING,     ## Pacing its beat.
 	DOWN,        ## Ragdolled.
@@ -91,6 +114,7 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 	set(value):
 		is_customer = value
 		_update_wanted()
+		_update_hat()
 		_update_cap()
 ## Waves per second while waiting for a package.
 @export_range(0.0, 10.0, 0.1) var wave_rate := 2.2
@@ -108,7 +132,13 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 ## Spin of the package icon, in turns per second.
 @export_range(0.0, 3.0, 0.05) var wanted_spin := 0.35
 
-@export_group("Cap")
+@export_group("Look")
+## Hat shape. AUTO gives customers the mushroom cap and each bystander one of
+## the others, picked by node name (the same every run). Shown in game only.
+@export var hat_style := HatStyle.AUTO
+## Body shape. AUTO keeps customers normal and picks one for each bystander by
+## node name. Shown in game only.
+@export var build := Build.AUTO
 ## Cap colour for customers: the classic red, so they stand out.
 @export var customer_cap_color := Color(0.85, 0.25, 0.25):
 	set(value):
@@ -229,6 +259,8 @@ var _bonk_zone: Area3D
 @onready var _fist_left: Node3D = $Visual/FistL
 @onready var _fist_left_rest: Vector3 = _fist_left.position
 @onready var _cap: MeshInstance3D = $Visual/Cap
+## The cap's own mushroom mesh, kept for switching back to it.
+var _mushroom_mesh: Mesh
 @onready var _wanted: Node3D = $Wanted
 @onready var _wanted_rest: Vector3 = _wanted.position
 
@@ -253,6 +285,8 @@ func _ready() -> void:
 		set_beat(global_transform, Vector3.ZERO)
 	_pause_left = randf() * pause_time
 	_update_wanted()
+	_apply_build()
+	_update_hat()
 	_update_cap()
 
 
@@ -701,19 +735,90 @@ func cap_color() -> Color:
 	return bystander_cap_colors[absi(hash(String(name))) % bystander_cap_colors.size()]
 
 
+## The hat shape this character wears (AUTO resolved).
+func resolved_hat() -> HatStyle:
+	if hat_style != HatStyle.AUTO:
+		return hat_style
+	if is_customer:
+		return HatStyle.MUSHROOM
+	var choices := [HatStyle.GNOME, HatStyle.BERET, HatStyle.TOP_HAT, HatStyle.ACORN]
+	return choices[absi(hash(String(name) + ":hat")) % choices.size()]
+
+
+## The body shape this character has (AUTO resolved).
+func resolved_build() -> Build:
+	if build != Build.AUTO:
+		return build
+	if is_customer:
+		return Build.NORMAL
+	var choices := [Build.NORMAL, Build.TALL, Build.ROUND]
+	return choices[absi(hash(String(name) + ":build")) % choices.size()]
+
+
 ## Paints the cap (its own copy of the material, which the ragdoll's hat
 ## keeps when it flies off). Only in game: in the editor the copy would be
 ## saved into whatever scene the character is placed in.
 func _update_cap() -> void:
 	if Engine.is_editor_hint() or not is_node_ready() or _cap == null:
 		return
-	var material := _cap.get_active_material(0) as StandardMaterial3D
+	var material := _cap.material_override as StandardMaterial3D
 	if material == null:
-		return
-	if _cap.material_override == null:
-		material = material.duplicate()
+		# From the scene's own mushroom cap (other hats have no material).
+		var source := _mushroom_mesh if _mushroom_mesh else _cap.mesh
+		material = source.surface_get_material(0).duplicate() as StandardMaterial3D
 		_cap.material_override = material
 	material.albedo_color = cap_color()
+
+
+## Swaps the cap's mesh for the hat shape (the node stays, so the ragdoll
+## knocks any hat off the same way). Game only, like the colour.
+func _update_hat() -> void:
+	if Engine.is_editor_hint() or not is_node_ready() or _cap == null:
+		return
+	if _mushroom_mesh == null:
+		_mushroom_mesh = _cap.mesh
+	var style := resolved_hat()
+	_cap.mesh = _mushroom_mesh if style == HatStyle.MUSHROOM else CharacterLook.hat_mesh(style)
+	for spot: Node in _cap.get_children():
+		if spot.name.begins_with("Spot"):
+			spot.visible = style == HatStyle.MUSHROOM
+
+
+## Resizes the body for its Build, keeping the feet where they are, and moves
+## the face, fists, cap and package icon to match. Once, at the start, and in
+## game only.
+func _apply_build() -> void:
+	if Engine.is_editor_hint():
+		return
+	var size: Array = BUILD_SIZES[resolved_build()]
+	var radius: float = size[0]
+	var height: float = size[1]
+	var body := _visual.get_node("Body") as MeshInstance3D
+	var capsule := body.mesh as CapsuleMesh
+	if capsule == null or (is_equal_approx(capsule.radius, radius) and is_equal_approx(capsule.height, height)):
+		return
+	var bottom := body.position.y - capsule.height * 0.5
+	var top_shift := height - capsule.height
+	var widen := radius - capsule.radius
+	capsule = capsule.duplicate() as CapsuleMesh
+	capsule.radius = radius
+	capsule.height = height
+	body.mesh = capsule
+	body.position.y = bottom + height * 0.5
+	for part: String in ["EyeL", "EyeR", "Grin", "Cap", "Fist", "FistL"]:
+		var node := _visual.get_node_or_null(part) as Node3D
+		if node == null:
+			continue
+		node.position.y += top_shift
+		if part != "Cap":
+			# Face on the surface, fists just outside it.
+			node.position.z -= widen if part != "Fist" and part != "FistL" else 0.0
+			if part == "Fist" or part == "FistL":
+				node.position.x += widen * signf(node.position.x)
+	_fist_rest = _fist.position
+	_fist_left_rest = _fist_left.position
+	_wanted.position.y += top_shift
+	_wanted_rest = _wanted.position
 
 
 func _update_wanted() -> void:

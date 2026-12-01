@@ -2,7 +2,9 @@ class_name DeliveryFeedback
 extends Node3D
 ## Pops up rising text ("CLOSE ENOUGH", "PERFECT!", "MISS", "BONK!") where
 ## each package lands. A direct delivery to a customer gets no popup: the
-## customer's own "reassigned" shout says it.
+## customer's own "reassigned" shout says it. Also "EMPTY!" beside the cart
+## when a throw is let go with no packages left, and "+1" where one is picked
+## back up.
 
 @export var tracker: DeliveryTracker
 ## Optional: the cart, for a popup when it runs into a character.
@@ -17,6 +19,10 @@ extends Node3D
 @export var bonk_color := Color(1.0, 0.45, 0.7)
 @export var ram_color := Color(1.0, 0.62, 0.3)
 @export var close_enough_color := Color(0.6, 0.85, 0.95)
+@export var empty_color := Color(0.95, 0.35, 0.3)
+@export var pickup_color := Color(0.98, 0.9, 0.6)
+## How far out to the throw side of the cart the "EMPTY!" popup appears.
+@export_range(0.0, 5.0, 0.1) var empty_side_offset := 1.2
 
 const TIER_COLORS: Array[Color] = [
 	Color(1.0, 0.82, 0.25),  # PERFECT
@@ -32,6 +38,9 @@ func _ready() -> void:
 		tracker.delivery_made.connect(_on_delivery_made)
 		tracker.character_bonked.connect(_on_character_bonked)
 		tracker.customer_delivered.connect(_on_customer_delivered)
+		if tracker.thrower:
+			tracker.thrower.empty_throw.connect(_on_empty_throw)
+			tracker.thrower.picked_up.connect(_on_picked_up)
 	if cart:
 		cart.rammed.connect(_on_cart_rammed)
 
@@ -57,6 +66,18 @@ func _on_customer_delivered(_character: Character, at: Vector3, close_enough: bo
 
 func _on_cart_rammed(_character: Character, at: Vector3) -> void:
 	_spawn("OOF!", ram_color, at)
+
+
+func _on_empty_throw(side: int) -> void:
+	var thrower := tracker.thrower
+	var at := thrower.global_position
+	if thrower.cart:
+		at = thrower.cart.global_position + thrower.cart.global_basis.x * side * empty_side_offset
+	_spawn("EMPTY!", empty_color, at)
+
+
+func _on_picked_up(package: Package) -> void:
+	_spawn("+1", pickup_color, package.global_position)
 
 
 func _spawn(text: String, color: Color, at: Vector3) -> void:

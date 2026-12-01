@@ -8,6 +8,9 @@ extends RigidBody3D
 ## character it hits gets bonked, and the package bounces back off them. A
 ## customer waiting for a package catches it instead: the package is held
 ## (jointed to their ragdoll) and doesn't age while they hold it.
+##
+## A package that lands loose can be picked back up by the cart (see
+## Thrower); one a customer or mailbox has taken is spent and never can.
 
 ## Emitted once, where the package first hits something.
 signal landed(position: Vector3, collider: Object)
@@ -29,6 +32,8 @@ signal landed(position: Vector3, collider: Object)
 @export_range(0.0, 5.0, 0.1) var flight_spin := 1.2
 ## Removed if it never hits anything for this long.
 @export_range(0.5, 20.0, 0.5) var max_flight_time := 6.0
+## Seconds the package takes to fly back into the cart when picked up.
+@export_range(0.05, 1.0, 0.05) var pickup_time := 0.2
 
 var _origin := Vector3.ZERO
 var _velocity := Vector3.ZERO
@@ -39,6 +44,8 @@ var _age_after_landing := 0.0
 var _spin_axis := Vector3.RIGHT
 ## True while a customer is holding the package.
 var _held := false
+## True once a customer, a mailbox or the cart has taken it.
+var _spent := false
 
 @onready var _mesh: Node3D = $Mesh
 
@@ -67,11 +74,44 @@ func is_held() -> bool:
 	return _held
 
 
+## True once a customer, a mailbox or the cart has taken the package: it can
+## no longer be picked up.
+func is_spent() -> bool:
+	return _spent
+
+
+## Seconds since the package landed loose, or -1 while it's flying or held.
+func loose_time() -> float:
+	if _flying or _held or _spent:
+		return -1.0
+	return _age_after_landing
+
+
+## Taken back by the cart: flies into it, shrinking, and disappears.
+func pick_up(cart: Node3D) -> void:
+	_spent = true
+	_flying = false
+	# Held by the cart now: stops ageing away mid-flight.
+	_held = true
+	freeze = true
+	collision_layer = 0
+	collision_mask = 0
+	var start := global_position
+	var tween := create_tween().set_parallel()
+	tween.tween_method(func(t: float) -> void:
+		if is_instance_valid(cart):
+			global_position = start.lerp(cart.global_position + Vector3.UP * 0.8, t),
+		0.0, 1.0, pickup_time).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tween.tween_property(_mesh, "scale", Vector3.ONE * 0.3, pickup_time)
+	tween.chain().tween_callback(queue_free)
+
+
 ## Taken by a customer: becomes a free body (the customer joints it to
 ## themselves) that only collides with the world, and stops ageing.
 func hold() -> void:
 	_flying = false
 	_held = true
+	_spent = true
 	_mesh.basis = Basis.IDENTITY
 	freeze = false
 	collision_layer = 0
@@ -83,6 +123,7 @@ func hold() -> void:
 func carry() -> void:
 	_flying = false
 	_held = true
+	_spent = true
 	freeze = true
 	collision_layer = 0
 	collision_mask = 0
@@ -183,6 +224,7 @@ func _squash() -> void:
 ## Caught by a mailbox: shrink into it and disappear.
 func _catch(point: Vector3, zone: DeliveryZone) -> void:
 	_flying = false
+	_spent = true
 	global_position = point
 	landed.emit(point, zone)
 	var tween := create_tween().set_parallel()

@@ -17,12 +17,25 @@ extends Node3D
 ##   the side. A throw starts at whatever aim the stick is already asking for.
 ## The package keeps the cart's forward speed, so the player has to lead the
 ## target. This node's position is the launch point.
+##
+## Packages are limited (packages, starting at starting_packages): each throw
+## uses one. With none left you can still hold a throw to drift, but letting
+## go throws nothing (empty_throw). A package that lands loose (not caught,
+## not delivered) can be picked back up by riding over it.
 
 ## Emitted when a charge starts, or switches to the other side mid-charge.
 ## side is -1 for left, 1 for right.
 signal charge_started(side: int)
 ## Emitted when a package is thrown.
 signal thrown(package: Package)
+## Emitted when a throw is released with no packages left. side as above.
+signal empty_throw(side: int)
+## Emitted when the package count changes (a throw, a pickup, a refill).
+## change is how much it changed by.
+signal packages_changed(count: int, change: int)
+## Emitted when the cart rides over a loose package and takes it back, just
+## before the package is removed.
+signal picked_up(package: Package)
 
 ## The cart this thrower rides on (for its velocity and sideways direction).
 @export var cart: CartController
@@ -41,6 +54,16 @@ signal thrown(package: Package)
 @export_range(0.0, 2.0, 0.05) var cooldown := 0.25
 ## How far out to the side the package starts, so it clears the cart.
 @export_range(0.0, 2.0, 0.05) var side_offset := 0.6
+
+@export_group("Supply")
+## Packages at the start of a route.
+@export_range(0, 99) var starting_packages := 8
+## How close (metres, along the ground) the cart has to pass a loose
+## package to pick it back up.
+@export_range(0.0, 5.0, 0.05) var pickup_radius := 1.3
+## Seconds a package has to have been on the ground before it can be picked
+## up, so one that bounces straight back at the cart isn't grabbed mid-bounce.
+@export_range(0.0, 3.0, 0.05) var pickup_delay := 0.25
 
 ## How the throw is aimed. CART_ANGLE: straight out of the cart body's side,
 ## turning with the drift. STICK: the steering input sets the aim.
@@ -77,11 +100,33 @@ var charge := 0.0
 ## How far the throw is turned from sideways toward straight ahead, in degrees.
 var aim_angle := 0.0
 
+## Packages left to throw.
+var packages := 0
+
 var _cooldown_left := 0.0
+## Thrown packages that might still be picked back up. Untyped, since they
+## free themselves and a typed array can't hold a freed one.
+var _loose: Array = []
+
+
+func _ready() -> void:
+	packages = starting_packages
 
 
 func is_charging() -> bool:
 	return charging_side != 0
+
+
+func has_packages() -> bool:
+	return packages > 0
+
+
+## Adds (or, with a negative count, removes) packages.
+func add_packages(count: int) -> void:
+	var before := packages
+	packages = maxi(0, packages + count)
+	if packages != before:
+		packages_changed.emit(packages, packages - before)
 
 
 ## Throw distance for the current charge.
@@ -145,6 +190,31 @@ func _process(delta: float) -> void:
 		cart.drift_side = -charging_side
 
 
+func _physics_process(_delta: float) -> void:
+	_pick_up_loose()
+
+
+## Takes back any loose package the cart is passing over.
+func _pick_up_loose() -> void:
+	if cart == null or _loose.is_empty():
+		return
+	var at := cart.global_position
+	for item: Variant in _loose.duplicate():
+		if not is_instance_valid(item) or (item as Package).is_spent():
+			_loose.erase(item)
+			continue
+		var package := item as Package
+		if package.loose_time() < pickup_delay:
+			continue
+		var offset := package.global_position - at
+		if absf(offset.y) > 2.0 or Vector2(offset.x, offset.z).length() > pickup_radius:
+			continue
+		_loose.erase(package)
+		picked_up.emit(package)
+		package.pick_up(cart)
+		add_packages(1)
+
+
 ## The aim the cart body's swing gives, in degrees forward of straight out to
 ## the charging side. A body turned away from the throw side (as in a drift)
 ## swings that side toward the front.
@@ -198,17 +268,23 @@ func _switch_side() -> void:
 
 func _throw() -> void:
 	var state := launch_state()
+	var side := charging_side
 	charging_side = 0
 	charge = 0.0
 	aim_angle = 0.0
 	_cooldown_left = cooldown
 	if state.is_empty() or package_scene == null:
 		return
+	if not has_packages():
+		empty_throw.emit(side)
+		return
+	add_packages(-1)
 	var package: Package = package_scene.instantiate()
 	# Packages live in the level, not on the cart, so they don't ride along.
 	var level := get_tree().current_scene
 	(level if level else get_tree().root).add_child(package)
 	package.launch(state.origin, state.velocity)
+	_loose.append(package)
 	thrown.emit(package)
 
 

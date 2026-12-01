@@ -137,7 +137,8 @@ func _size_meshes() -> void:
 
 
 func _process(delta: float) -> void:
-	var state := thrower.launch_state() if thrower else {}
+	# Nothing to throw: no arrow (the cart still drifts).
+	var state := thrower.launch_state() if thrower and thrower.has_packages() else {}
 	if state.is_empty():
 		visible = false
 		_ring_shown = false

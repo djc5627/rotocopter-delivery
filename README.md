@@ -73,11 +73,13 @@ Every push to `main` builds Windows, Linux, macOS and web versions ([Actions](ht
 
 The web version is deployed to **https://djc5627.github.io/rotocopter-delivery/**. It always shows the most recent deploy.
 
-To build or deploy a branch, run the workflow by hand (Actions → Build → Run workflow, or the command below). It asks whether to build the desktop versions and whether to deploy that branch's web version to Pages. Only `main`, `feature/*` and `bugfix/*` branches can deploy.
+To build or deploy a branch, run the workflow by hand (Actions → Build → Run workflow, or the command below). It asks which desktop versions to build (Windows, Linux, macOS) and whether to deploy that branch's web version to Pages. Only `main`, `feature/*` and `bugfix/*` branches can deploy.
 
 ```sh
-gh workflow run build.yml --ref feature/my-branch
+gh workflow run build.yml --ref feature/my-branch -f windows=true -f linux=false -f macos=false -f web_to_pages=true
 ```
+
+In Claude Code, `/build web`, `/build windows mac` or `/build all` does this for the current branch and reports when it's done (`.claude/skills/build/`).
 
 ## Playtesting on a phone
 

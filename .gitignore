@@ -6,7 +6,6 @@
 *.tmp
 
 # Claude Code
-.claude/skills/
 .claude/settings.local.json
 
 # Editor (machine-specific paths)

@@ -1,13 +1,20 @@
 ---
 name: build
-description: Run the GitHub Build workflow on the current branch for the platforms the user names (web/WebGL, Windows, Linux, Mac, all, or a mix), deploying the web build to GitHub Pages, then report when it's done. Checks for uncommitted or unpushed work first and asks before pushing.
-argument-hint: "[web] [windows] [linux] [mac] | all"
+description: Run the GitHub Build workflow on a branch (the current one unless another is named) for the platforms the user names (web/WebGL, Windows, Linux, Mac, all, or a mix), deploying the web build to GitHub Pages, then report when it's done. Checks for uncommitted or unpushed work first and asks before pushing.
+argument-hint: "[web] [windows] [linux] [mac] | all  [branch]"
 ---
 
-# Build the current branch on GitHub
+# Build a branch on GitHub
 
-The user wants builds of the **current branch** made by the GitHub Build
-workflow (`.github/workflows/build.yml`), and to be told when they're done.
+The user wants builds of a branch made by the GitHub Build workflow
+(`.github/workflows/build.yml`), and to be told when they're done.
+
+**Which branch:** the current working branch (`git branch --show-current`),
+unless the user names another one, e.g. `/build web feature/fog` or
+`/build all main`. Any word that isn't a platform is the branch. Check that
+it exists on GitHub (`git ls-remote --heads origin <branch>`); if it
+doesn't, say so and ask. Never switch the local checkout to build another
+branch: the workflow runs on GitHub's copy.
 
 ## 0. Which platforms
 
@@ -35,8 +42,12 @@ Map the answer to the workflow inputs:
 
 ## 1. Check for pending work (ask, don't push on your own)
 
-Run `git status --short` and `git log --oneline @{u}..HEAD` (if the branch
-has no upstream, every commit on it is unpushed).
+For the current branch, run `git status --short` and
+`git log --oneline @{u}..HEAD` (if the branch has no upstream, every commit
+on it is unpushed). For another branch, uncommitted changes in this checkout
+don't matter. Run `git fetch origin <branch>`, then, if it also exists
+locally, run `git log --oneline origin/<branch>..<branch>` for local commits
+that aren't pushed.
 
 The workflow builds what's on GitHub, not the local checkout. So if there are
 **uncommitted changes** or **unpushed commits**, stop and tell the user:

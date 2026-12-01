@@ -26,7 +26,8 @@ extends CharacterBody3D
 ## A package landing close to a waiting customer is claimed (claim): they
 ## walk over, grumble and pick it up, and then the balloon takes them too.
 ##
-## Sits on the "characters" physics layer (5) so thrown packages can hit it.
+## Sits on the "characters" physics layer (5) so thrown packages can hit it,
+## along with a taller invisible bonk zone so lobs can't fly over its head.
 
 ## Emitted when a package hits this character (standing or down).
 signal bonked(package: Package, point: Vector3, velocity: Vector3)
@@ -162,6 +163,13 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 ## Size of the shout text.
 @export_range(8, 512) var shout_font_size := 120
 
+@export_group("Bonk zone")
+## Height of the invisible zone thrown packages hit, from the feet up. Taller
+## than the body so a lob can't sail over someone's head.
+@export_range(0.5, 10.0, 0.1) var bonk_zone_height := 3.5
+## Radius of that zone. A little wider than the body makes hits forgiving.
+@export_range(0.1, 3.0, 0.05) var bonk_zone_radius := 0.6
+
 ## Where the beat starts and ends, in world space (set by the chunk).
 var beat_start := Vector3.ZERO
 var beat_end := Vector3.ZERO
@@ -190,6 +198,9 @@ var balloon: Balloon
 var _announced := false
 ## A package that landed nearby, to be picked up.
 var _claimed: Package
+## The tall zone packages hit (see bonk_zone_height). Follows the body's
+## collision layer, so it's off whenever the body is (down, served...).
+var _bonk_zone: Area3D
 
 @onready var _visual: Node3D = $Visual
 @onready var _fist: Node3D = $Visual/Fist
@@ -215,10 +226,31 @@ func _ready() -> void:
 	collision_mask = 1
 	if not Engine.is_editor_hint():
 		add_to_group(&"characters")
+		_make_bonk_zone()
 	if beat_start == Vector3.ZERO and beat_end == Vector3.ZERO:
 		set_beat(global_transform, Vector3.ZERO)
 	_pause_left = randf() * pause_time
 	_update_wanted()
+
+
+## Adds the tall invisible zone thrown packages hit, on the same layer as
+## the body. Packages and the aim marker trace areas too, so a lob passing
+## over the head still counts; Character.from_collider maps it back here.
+func _make_bonk_zone() -> void:
+	_bonk_zone = Area3D.new()
+	_bonk_zone.name = "BonkZone"
+	_bonk_zone.collision_layer = collision_layer
+	_bonk_zone.collision_mask = 0
+	_bonk_zone.monitoring = false
+	_bonk_zone.set_meta("character", self)
+	var shape := CollisionShape3D.new()
+	var cylinder := CylinderShape3D.new()
+	cylinder.height = bonk_zone_height
+	cylinder.radius = bonk_zone_radius
+	shape.shape = cylinder
+	shape.position = Vector3.UP * bonk_zone_height * 0.5
+	_bonk_zone.add_child(shape)
+	add_child(_bonk_zone)
 
 
 ## True for a customer still waiting for its package.
@@ -335,6 +367,8 @@ func _knock_down(velocity_change: Vector3) -> void:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	if _bonk_zone:
+		_bonk_zone.collision_layer = collision_layer
 	_state_time += delta
 	if state == State.COLLECTING:
 		_update_collecting(delta)

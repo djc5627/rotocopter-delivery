@@ -56,8 +56,8 @@ settle_rate = 2.1
 steer_speed = 3.5
 steer_acceleration = 24.5
 steer_damping = 14.0
-drift_yaw_scale = 2.0
-yaw_amount = 0.5
+drift_recovery_time = 0.3
+drift_yaw_scale = 1.6
 max_lean_degrees = 10.0
 
 [node name="Body" type="Node3D" parent="." unique_id=68294533]

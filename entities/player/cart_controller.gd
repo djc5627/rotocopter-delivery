@@ -52,14 +52,14 @@ signal rammed(character: Character, position: Vector3)
 @export_range(0.0, 50.0, 0.1) var drift_slowdown := 6.0
 ## Sideways slide speed of a fully built drift, as a multiple of steer_speed.
 @export_range(0.0, 3.0, 0.05) var drift_steer_scale := 1.4
-## Seconds a drift takes to build fully with the stick centred.
+## Seconds a drift takes to build fully with the stick centred. Pushing the
+## stick against the drift (toward the throw side) slows the build-up, and
+## fully against holds the drift at its current angle; it never unwinds.
+## Releasing the throw ends the drift.
 @export_range(0.05, 10.0, 0.05) var drift_build_time := 2.5
 ## Seconds a drift takes to build fully with the stick pushed the drift's way
 ## (away from the throw side).
 @export_range(0.05, 10.0, 0.05) var drift_build_time_pushed := 0.5
-## Seconds a fully built drift takes to straighten out with the stick pushed
-## against it (toward the throw side). It never slides back the other way.
-@export_range(0.05, 10.0, 0.05) var drift_straighten_time := 0.6
 ## Extra body swing toward the direction of travel while drifting.
 @export_range(0.0, 3.0, 0.05) var drift_yaw_scale := 1.3
 ## Extra lean into the turn while drifting.
@@ -196,15 +196,16 @@ func _update_steering(delta: float) -> void:
 			lateral_velocity = 0.0
 
 
-## Winds the drift up or down for [param steer]: centred builds it slowly,
-## pushed the drift's way builds it fast, pushed against it straightens out.
+## Winds the drift up for [param steer]: centred builds it slowly, pushed the
+## drift's way builds it fast, pushed against it holds it where it is.
 func _build_drift(steer: float, delta: float) -> void:
 	var along := steer * drift_side
+	var rate := 0.0
 	if along >= 0.0:
-		var build_time := lerpf(drift_build_time, drift_build_time_pushed, along)
-		drift_amount = move_toward(drift_amount, 1.0, delta / build_time)
+		rate = 1.0 / lerpf(drift_build_time, drift_build_time_pushed, along)
 	else:
-		drift_amount = move_toward(drift_amount, 0.0, -along * delta / drift_straighten_time)
+		rate = (1.0 + along) / drift_build_time
+	drift_amount = move_toward(drift_amount, 1.0, rate * delta)
 
 
 ## Sideways velocity of the drift as built so far, toward drift_side.

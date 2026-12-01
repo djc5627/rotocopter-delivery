@@ -54,8 +54,9 @@ enum AimMode { CART_ANGLE, STICK }
 ## the throw twice as far forward as the body swings).
 @export_range(0.0, 4.0, 0.05) var aim_gain := 1.0
 ## Fixed forward angle of the fire point, in degrees from straight out to the
-## side, added before any swing.
-@export_range(-45.0, 90.0, 1.0) var mount_angle := 0.0
+## side, added before any swing. The aim never goes behind straight out to
+## the side (as when the body is still swung the old way after a switch).
+@export_range(0.0, 90.0, 1.0) var mount_angle := 0.0
 
 @export_subgroup("Stick aim")
 ## Aim with the stick centred, in degrees from straight out to the side
@@ -151,7 +152,8 @@ func _cart_aim() -> float:
 	if cart == null:
 		return mount_angle
 	var swing := rad_to_deg(cart.body_yaw()) * charging_side
-	return clampf(mount_angle + swing * aim_gain, -90.0, 90.0)
+	# Never behind straight out to the side.
+	return clampf(mount_angle + swing * aim_gain, 0.0, 90.0)
 
 
 ## Steering input relative to a throw side: > 0 is toward that side, < 0 is

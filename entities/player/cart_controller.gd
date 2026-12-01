@@ -169,6 +169,12 @@ func is_drifting() -> bool:
 	return drift_side != 0
 
 
+## How far the body is turned from the road's direction, in radians
+## (positive is turned left). This is the swing you see, smoothed.
+func body_yaw() -> float:
+	return _yaw
+
+
 func _update_steering(delta: float) -> void:
 	var steer := Input.get_axis("steer_left", "steer_right")
 	if is_drifting():

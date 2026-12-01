@@ -3,12 +3,16 @@ extends Node3D
 ## Charge-and-release package throws to either side of the cart.
 ##
 ## Hold throw_left or throw_right to charge; the throw distance grows from
-## min_distance to max_distance over charge_time. The steering input sets the
-## aim directly: centred aims a little forward, away from the throw side turns
-## it toward straight ahead, toward it turns it out to the side. A throw starts
-## at whatever aim the stick is already asking for. While charging, the cart
+## min_distance to max_distance over charge_time. While charging, the cart
 ## drifts away from the throw side (see CartController.drift_side).
 ## Release to throw.
+##
+## Two aim modes (aim_mode), for comparing:
+## - CART_ANGLE: the throw fires straight out of the cart body's side, so it
+##   turns only as the body swings in the drift; the drift is the aim.
+## - STICK: the steering input sets the aim directly: centred aims a little
+##   forward, away from the throw side toward straight ahead, toward it out to
+##   the side. A throw starts at whatever aim the stick is already asking for.
 ## The package keeps the cart's forward speed, so the player has to lead the
 ## target. This node's position is the launch point.
 
@@ -35,7 +39,22 @@ signal thrown(package: Package)
 ## How far out to the side the package starts, so it clears the cart.
 @export_range(0.0, 2.0, 0.05) var side_offset := 0.6
 
+## How the throw is aimed. CART_ANGLE: straight out of the cart body's side,
+## turning with the drift. STICK: the steering input sets the aim.
+enum AimMode { CART_ANGLE, STICK }
+
 @export_group("Aim")
+@export var aim_mode := AimMode.CART_ANGLE
+
+@export_subgroup("Cart angle aim")
+## Throw turn per degree of body swing (1 = exactly with the body; 2 turns
+## the throw twice as far forward as the body swings).
+@export_range(0.0, 4.0, 0.05) var aim_gain := 1.0
+## Fixed forward angle of the fire point, in degrees from straight out to the
+## side, added before any swing.
+@export_range(-45.0, 90.0, 1.0) var mount_angle := 0.0
+
+@export_subgroup("Stick aim")
 ## Aim with the stick centred, in degrees from straight out to the side
 ## (0 = sideways, 90 = straight ahead).
 @export_range(0.0, 90.0, 1.0) var base_forward_angle := 30.0
@@ -81,8 +100,8 @@ func throw_direction() -> Vector3:
 func launch_state() -> Dictionary:
 	if not is_charging() or cart == null:
 		return {}
-	var side := cart.global_basis.x * charging_side
-	var origin := global_position + side * side_offset
+	# The package starts out along the throw, so it clears the cart.
+	var origin := global_position + throw_direction() * side_offset
 	# Aim so that on level road it lands current_distance() from the cart's
 	# centre, allowing for the launch point's height and side offset.
 	var height := global_position.y - cart.global_position.y
@@ -103,8 +122,11 @@ func _process(delta: float) -> void:
 			_throw()
 		else:
 			charge = minf(1.0, charge + delta / maxf(charge_time, 0.001))
-			var target := _aim_target(_steer_toward(charging_side))
-			aim_angle = lerpf(aim_angle, target, 1.0 - exp(-aim_sharpness * delta))
+			if aim_mode == AimMode.CART_ANGLE:
+				aim_angle = _cart_aim()
+			else:
+				var target := _aim_target(_steer_toward(charging_side))
+				aim_angle = lerpf(aim_angle, target, 1.0 - exp(-aim_sharpness * delta))
 	elif _cooldown_left <= 0.0:
 		if Input.is_action_pressed("throw_left"):
 			_start_charge(-1)
@@ -112,6 +134,16 @@ func _process(delta: float) -> void:
 			_start_charge(1)
 	if cart:
 		cart.drift_side = -charging_side
+
+
+## The aim the cart body's swing gives, in degrees forward of straight out to
+## the charging side. A body turned away from the throw side (as in a drift)
+## swings that side toward the front.
+func _cart_aim() -> float:
+	if cart == null:
+		return mount_angle
+	var swing := rad_to_deg(cart.body_yaw()) * charging_side
+	return clampf(mount_angle + swing * aim_gain, -90.0, 90.0)
 
 
 ## Steering input relative to a throw side: > 0 is toward that side, < 0 is
@@ -134,8 +166,12 @@ func _aim_target(toward: float) -> float:
 func _start_charge(side: int) -> void:
 	charging_side = side
 	charge = 0.0
-	# Start where the stick already points, so there's no swing to wait for.
-	aim_angle = _aim_target(_steer_toward(side))
+	# Stick aim starts where the stick already points, so there's no swing
+	# to wait for.
+	if aim_mode == AimMode.CART_ANGLE:
+		aim_angle = _cart_aim()
+	else:
+		aim_angle = _aim_target(_steer_toward(side))
 	charge_started.emit(side)
 
 

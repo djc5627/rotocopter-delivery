@@ -39,6 +39,8 @@ func run() -> void:
 	root.add_child(level)
 	cart = level.get_node("Cart")
 	thrower = cart.get_node("Thrower")
+	# The plan rides the route twice (the cart loops), so no finish line.
+	level.get_node("RouteRun").process_mode = Node.PROCESS_MODE_DISABLED
 	# This tests mailbox grading, not throwing: the plan below assumes the
 	# cart rides straight at cruise speed and throws go straight out to the
 	# side, so turn off the drift (slowdown, slide, swing) and aim sideways.

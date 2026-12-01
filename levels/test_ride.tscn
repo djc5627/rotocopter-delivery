@@ -10,6 +10,8 @@
 [ext_resource type="Script" uid="uid://ct8m65ed85e1m" path="res://ui/hit_feedback/hit_feedback.gd" id="7_hit"]
 [ext_resource type="PackedScene" path="res://ui/touch_controls/touch_controls.tscn" id="9_8afq2"]
 [ext_resource type="PackedScene" path="res://ui/hud/hud.tscn" id="10_y8vqh"]
+[ext_resource type="Script" uid="uid://bnj7uamo2dvmm" path="res://systems/route/route_run.gd" id="11_8c3sm"]
+[ext_resource type="PackedScene" path="res://ui/results/results_screen.tscn" id="12_mxnax"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_ground"]
 albedo_color = Color(0.55, 0.74, 0.5, 1)
@@ -99,3 +101,13 @@ cart = NodePath("../Cart")
 [node name="Hud" parent="." unique_id=1550884049 node_paths=PackedStringArray("thrower", "tracker") instance=ExtResource("10_y8vqh")]
 thrower = NodePath("../Cart/Thrower")
 tracker = NodePath("../DeliveryTracker")
+
+[node name="RouteRun" type="Node" parent="." unique_id=503639835 node_paths=PackedStringArray("cart", "tracker")]
+script = ExtResource("11_8c3sm")
+cart = NodePath("../Cart")
+tracker = NodePath("../DeliveryTracker")
+
+[node name="ResultsScreen" parent="." unique_id=1559536146 node_paths=PackedStringArray("route", "tracker", "thrower") instance=ExtResource("12_mxnax")]
+route = NodePath("../RouteRun")
+tracker = NodePath("../DeliveryTracker")
+thrower = NodePath("../Cart/Thrower")

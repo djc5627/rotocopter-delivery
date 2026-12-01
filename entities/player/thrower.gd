@@ -105,6 +105,9 @@ var aim_angle := 0.0
 
 ## Packages left to throw.
 var packages := 0
+## False stops all throwing (and drops any charge without throwing), as at
+## the end of a route.
+var enabled := true
 
 var _cooldown_left := 0.0
 ## Thrown packages that might still be picked back up. Untyped, since they
@@ -174,6 +177,12 @@ func launch_state() -> Dictionary:
 
 func _process(delta: float) -> void:
 	_cooldown_left = maxf(0.0, _cooldown_left - delta)
+	if not enabled:
+		charging_side = 0
+		charge = 0.0
+		if cart:
+			cart.drift_side = 0
+		return
 	if is_charging():
 		# Pressing the other throw button switches sides, keeping the charge,
 		# so a throw (and its drift) never has to be committed to.

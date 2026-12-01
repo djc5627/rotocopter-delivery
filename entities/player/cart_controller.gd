@@ -34,6 +34,8 @@ signal rammed(character: Character, position: Vector3)
 @export_range(0.0, 50.0, 0.1) var braking := 10.0
 ## m/s² to drift back to cruise speed with no input.
 @export_range(0.0, 50.0, 0.1) var settle_rate := 3.0
+## m/s² lost rolling to a stop at the end of a route (see halt()).
+@export_range(0.0, 50.0, 0.1) var halt_braking := 4.0
 
 @export_group("Steering")
 ## Top sideways speed, in m/s.
@@ -139,6 +141,8 @@ var _wobble_phase := 0.0
 ## Lurch left from a collision, 1 right after it, fading to 0.
 var _bump := 0.0
 var _bump_phase := 0.0
+## True once halt() is called: rolling to a stop, ignoring input.
+var _halted := false
 
 @onready var _body: Node3D = $Body
 @onready var _wheels: Array[Node3D] = [$Body/WheelFL, $Body/WheelFR, $Body/WheelBL, $Body/WheelBR]
@@ -160,6 +164,16 @@ func _process(delta: float) -> void:
 	_animate_body(delta)
 
 
+## Rolls the cart to a stop (at halt_braking) and ignores steering and
+## speed input from then on. For the end of a route.
+func halt() -> void:
+	_halted = true
+
+
+func is_halted() -> bool:
+	return _halted
+
+
 func max_offset() -> float:
 	return maxf(0.0, chunk.half_width() - edge_margin)
 
@@ -171,6 +185,9 @@ func world_velocity() -> Vector3:
 
 
 func _update_speed(delta: float) -> void:
+	if _halted:
+		speed = move_toward(speed, 0.0, halt_braking * delta)
+		return
 	var throttle := Input.get_axis("brake", "accelerate")
 	if is_drifting() and throttle >= 0.0:
 		# Ease down to drift speed; accelerating does nothing mid-drift.
@@ -195,7 +212,7 @@ func body_yaw() -> float:
 
 
 func _update_steering(delta: float) -> void:
-	var steer := Input.get_axis("steer_left", "steer_right")
+	var steer := 0.0 if _halted else Input.get_axis("steer_left", "steer_right")
 	if is_drifting():
 		if drift_side != _last_drift_side:
 			if _last_drift_side == 0 and drift == 0.0:

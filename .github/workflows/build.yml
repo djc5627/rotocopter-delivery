@@ -11,8 +11,14 @@
 #   that branch's web build to Pages. The web build is always made (it's
 #   quick) and attached to the run. Pages accepts main, feature/* and bugfix/* branches
 #   (rules on the github-pages environment).
-# - Push a v* tag (e.g. v0.1.0): the same builds are attached to a GitHub
-#   Release for that tag. Pages isn't redeployed (main already was).
+# - Releases (see "Releases" in CLAUDE.md): tag the commit with an annotated
+#   v* tag whose message is the release notes, and push it together with
+#   main (`git push --atomic origin main v0.1.0`). That one main build
+#   stamps the version into the game, deploys Pages as usual and publishes a
+#   GitHub Release for the tag with its zips, so nothing is built twice.
+#   Pushing a tag on its own doesn't start a build. To release a commit
+#   that's already on main, run the workflow by hand on the tag
+#   (`gh workflow run build.yml --ref v0.1.0 -f web_to_pages=false`).
 #
 # Everything runs on one Linux runner: Godot can export every desktop
 # platform from Linux. The macOS build is ad-hoc signed only (not notarized).
@@ -21,7 +27,6 @@ name: Build
 on:
   push:
     branches: ["**"]
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -81,6 +86,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Full history and tags, to find a release tag on this commit and
+          # read its notes.
+          fetch-depth: 0
 
       - uses: ./.github/actions/setup-godot
         with:
@@ -92,16 +101,24 @@ jobs:
         run: |
           set -euo pipefail
           short="${GITHUB_SHA::7}"
-          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
-            label="$GITHUB_REF_NAME"
-            stamp="$GITHUB_REF_NAME · $short"
+          # A release: run on a v* tag, or a push to main whose commit has one.
+          release=""
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" == v* ]]; then
+            release="$GITHUB_REF_NAME"
+          elif [[ "$GITHUB_EVENT_NAME" == "push" && "$GITHUB_REF" == "refs/heads/main" ]]; then
+            release="$(git tag --points-at HEAD --list 'v*' | sort -V | tail -n 1)"
+          fi
+          if [[ -n "$release" ]]; then
+            label="$release"
+            stamp="$release · $short"
           else
             label="$short"
             stamp="$GITHUB_REF_NAME · $short"
           fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
           echo "label=$label" >> "$GITHUB_OUTPUT"
           echo "stamp=$stamp" >> "$GITHUB_OUTPUT"
-          echo "Version stamp: $stamp"
+          echo "Version stamp: $stamp${release:+ (release $release)}"
 
       - name: Stamp the version into the project
         env:
@@ -200,12 +217,25 @@ jobs:
           retention-days: 1
 
       - name: Publish a GitHub Release
-        if: github.ref_type == 'tag'
+        if: steps.version.outputs.release != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.release }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.zip \
-            --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+          set -euo pipefail
+          # The notes are the annotated tag's message; a lightweight tag (no
+          # message) falls back to GitHub's generated notes.
+          if [[ "$(git cat-file -t "$TAG")" == "tag" ]]; then
+            git tag -l --format='%(contents)' "$TAG" > release-notes.md
+          else
+            : > release-notes.md
+          fi
+          if [[ -s release-notes.md ]]; then
+            notes=(--notes-file release-notes.md)
+          else
+            notes=(--generate-notes)
+          fi
+          gh release create "$TAG" dist/*.zip --title "$TAG" "${notes[@]}" --verify-tag
     permissions:
       contents: write
 

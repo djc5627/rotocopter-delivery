@@ -46,3 +46,12 @@ res://
 - Run `tests/run_tests.sh` (set `GODOT` to the console binary; on Windows use Git Bash). CI runs it on every push and blocks the `main` build and web deploy on failure.
 - New behaviour gets a test: a `*_test.gd` in `tests/<feature>/` extending `GameTest` (`tests/test_base.gd`). Tests run at a fixed 60 fps with a fixed seed: wait with `wait_seconds()` / `wait_frames()`, never wall-clock time.
 - When a test fails after a deliberate tuning or design change, update the test to the new intent (read tuned values from the node rather than hard-coding them); if it looks like a real bug, report it instead of loosening the check.
+
+## Releases
+
+- Versions are `v0.MINOR.PATCH` (semantic versioning). The major version stays 0 until the user says otherwise.
+- Merging a `feature/*` branch into `main` bumps the minor version (`0.1.0` → `0.2.0`). Merging a `bugfix/*` branch bumps the patch (`0.1.0` → `0.1.1`), unless a feature has merged since the last release: then it's a minor bump.
+- **After every merge into `main`, before pushing, ask the user whether to release.** Suggest the version, and suggest no release if nothing gameplay-related changed (only `.github/`, `.claude/`, `docs/`, `tests/`, README, CLAUDE.md). Never tag or publish without a yes.
+- Release notes are short and player-facing (what's new or different when you play). Draft them and get the user's approval before tagging.
+- A release is an annotated `v*` tag on `main` whose message is the notes, pushed with `main` in one go (`git push --atomic origin main v0.2.0`). The main build then stamps the version into the game and publishes the GitHub Release with its zips, so nothing is built twice. `/release` (`.claude/skills/release/`) does all of this.
+- Never reuse a published version. If a release build fails before publishing, the tag can be deleted and made again.

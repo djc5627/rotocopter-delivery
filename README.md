@@ -69,7 +69,20 @@ Every push and pull request runs the tests on GitHub. On `main`, the builds and 
 
 ## Builds
 
-Every push to `main` builds Windows, Linux, macOS and web versions ([Actions](https://github.com/djc5627/rotocopter-delivery/actions/workflows/build.yml)). The desktop builds are attached to each run for 14 days. Pushing a `v*` tag (for example `v0.1.0`) also attaches them to a GitHub Release. The version shows faintly in the bottom-right corner of the game, for example `main · ceb8ea9`.
+Every push to `main` builds Windows, Linux, macOS and web versions ([Actions](https://github.com/djc5627/rotocopter-delivery/actions/workflows/build.yml)). The desktop builds are attached to each run for 14 days. The version shows faintly in the bottom-right corner of the game, for example `main · ceb8ea9`.
+
+## Releases
+
+Releases are on the [Releases page](https://github.com/djc5627/rotocopter-delivery/releases), with the Windows, Linux, macOS and web builds attached for good. Versions are `0.MINOR.PATCH`: each released feature bumps the minor version, each released fix the patch.
+
+A release is an annotated `v*` tag on `main` whose message is the release notes, pushed together with `main`:
+
+```sh
+git tag -a v0.2.0 -F notes.md main
+git push --atomic origin main v0.2.0
+```
+
+That main build stamps the version into the game (`v0.2.0 · <sha>`) and publishes the release with its zips. Pushing a tag on its own doesn't build anything. To release a commit that's already on `main`, push the tag and run the workflow on it with `-f web_to_pages=false`. In Claude Code, `/release` walks through it.
 
 The web version is deployed to **https://djc5627.github.io/rotocopter-delivery/**. It always shows the most recent deploy.
 

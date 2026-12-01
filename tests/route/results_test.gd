@@ -1,8 +1,9 @@
 extends GameTest
-## End of a route: crossing the finish line ends it (once), the cart rolls
-## to a stop before the road runs out, throwing stops, and the results
-## screen shows the route's stats. Ride again only counts once the screen
-## has armed.
+## A shift: the clock counts down from the shift length, the road loops
+## (fading out before the wrap and back in after, with a "Lap N" banner and
+## bundles back on the road), the clock warns near the end, and the bell
+## ends the shift once: the cart rolls to a stop, throwing stops and the
+## results screen shows. Ride again only counts once the screen has armed.
 
 var level: Node
 var route: RouteRun
@@ -10,9 +11,13 @@ var cart: CartController
 var thrower: Thrower
 var tracker: DeliveryTracker
 var results: ResultsScreen
+var hud: Hud
+var banner: RouteBanner
 var finishes := 0
 var restarts := 0
 var thrown := 0
+var events: Array[String] = []
+var fade_at_wrap := -1.0
 
 
 func run() -> void:
@@ -23,36 +28,67 @@ func run() -> void:
 	thrower = cart.get_node("Thrower")
 	tracker = level.get_node("DeliveryTracker")
 	results = level.get_node("ResultsScreen")
-	route.finished.connect(func(_r: RouteRun.EndReason) -> void: finishes += 1)
+	hud = level.get_node("Hud")
+	banner = level.get_node("RouteBanner")
+	route.finished.connect(func() -> void: finishes += 1)
 	route.restart_requested.connect(func() -> void: restarts += 1)
+	route.lap_ending.connect(func() -> void: events.append("ending"))
+	route.lap_started.connect(func(lap: int) -> void:
+		events.append("lap %d" % lap)
+		fade_at_wrap = banner.fade_amount())
 	thrower.thrown.connect(func(_p: Package) -> void: thrown += 1)
 
-	check("route running at the start", not route.is_over() and not results.is_showing())
+	check("shift running at the start", not route.is_over() and not results.is_showing() and route.lap == 1)
+	var full := ceili(route.shift_length)
+	check("clock shows the shift length", hud.clock_text() == "%d:%02d" % [full / 60, full % 60], hud.clock_text())
+	check("clock isn't warning yet", not hud.clock_warning())
 
-	# Skip to just before the finish line.
-	cart.progress = route.finish_distance() - 3.0
-	await _wait_for(route.is_over, 3.0)
-	check("crossing the finish line ends the route", route.is_over() and route.reason == RouteRun.EndReason.COMPLETED)
+	# Collect a bundle, then ride to the end of the road.
+	var bundle: PackageBundle = level.get_node("TestChunk/Pickups").get_child(0)
+	bundle._on_area_entered(cart.get_node("Hitbox"))
+	check("bundle taken", bundle.is_taken())
+	cart.progress = cart.chunk.get_length() - 4.0
+	await _wait_for(func() -> bool: return route.lap == 2, 3.0)
+	check("the road loops into lap 2", route.lap == 2 and not route.is_over(), "lap %d" % route.lap)
+	check("fades out before the wrap", events == ["ending", "lap 2"], "%s" % [events])
+	check("screen is dark at the wrap", fade_at_wrap > 0.8, "%.2f" % fade_at_wrap)
+	check("cart is back near the start", cart.progress < 5.0, "%.1f m" % cart.progress)
+	check("bundles come back each lap", not bundle.is_taken())
+	await wait_frames(2)
+	check("lap banner shows", banner.banner_text() == "Lap 2", banner.banner_text())
+	await wait_seconds(route.fade_time + 0.2)
+	check("fades back in", banner.fade_amount() < 0.05, "%.2f" % banner.fade_amount())
+
+	# The last seconds.
+	route.time_left = route.warning_time - 0.5
+	await wait_frames(2)
+	check("clock warns near the end", hud.clock_warning() and route.is_warning())
+
+	# The bell.
+	route.time_left = 0.5
+	await _wait_for(route.is_over, 2.0)
+	check("the bell ends the shift", route.is_over())
 	check("cart is halted and throwing stops", cart.is_halted() and not thrower.enabled)
+	await wait_frames(2)
+	check("DING!", banner.banner_text() == "DING!", banner.banner_text())
+	check("clock shows 0:00", hud.clock_text() == "0:00", hud.clock_text())
 
 	# No throws once it's over.
 	Input.action_press("throw_left")
 	await wait_seconds(0.4)
 	Input.action_release("throw_left")
 	await wait_frames(2)
-	check("no throws after the finish", thrown == 0 and not thrower.is_charging(), "%d thrown" % thrown)
+	check("no throws after the bell", thrown == 0 and not thrower.is_charging(), "%d thrown" % thrown)
 
 	await wait_seconds(results.show_delay + 1.0)
 	check("cart rolled to a stop", is_zero_approx(cart.speed), "%.2f m/s" % cart.speed)
-	check("stopped before the road ran out", cart.progress < cart.chunk.get_length(),
-			"%.1f of %.1f m" % [cart.progress, cart.chunk.get_length()])
 	check("finished only once", finishes == 1, "%d" % finishes)
 
 	check("results screen shows", results.is_showing())
-	check("title says the route's done", results.title_text() == "Route done!", results.title_text())
+	check("title says the shift's over", results.title_text() == "Shift over!", results.title_text())
 	check("shows mischief", results.stat_text("Mischief") == str(tracker.mischief), results.stat_text("Mischief"))
 	check("shows packages left", results.stat_text("Packages left") == str(thrower.packages), results.stat_text("Packages left"))
-	check("shows the time", results.stat_text("Time").begins_with("0:"), results.stat_text("Time"))
+	check("shows laps", results.stat_text("Laps") == "2", results.stat_text("Laps"))
 
 	# Ride again: a throw button does it, once.
 	Input.action_press("throw_right")

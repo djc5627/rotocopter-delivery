@@ -35,12 +35,17 @@ func run() -> void:
 	check("riding through a bundle collects it", gained == [bundle_size], "%s" % [gained])
 	check("its packages go in the supply", thrower.packages == bundle_size, "%d" % thrower.packages)
 	await wait_seconds(0.5)
-	check("collected bundle is removed", not is_instance_valid(near))
+	check("collected bundle is hidden", near.is_taken() and not near.get_node("Visual").visible)
 
 	_ride_to(beside.road_distance - 6.0, -beside.lateral)
 	await wait_seconds(3.0)
-	check("a bundle on the other side of the road stays", is_instance_valid(beside) and not beside.is_taken())
+	check("a bundle on the other side of the road stays", not beside.is_taken())
 	check("and adds nothing", thrower.packages == bundle_size, "%d" % thrower.packages)
+
+	# A new lap puts it back (the cart is well past it now).
+	near.respawn()
+	await wait_frames(2)
+	check("respawn puts it back", not near.is_taken() and near.get_node("Visual").visible and near.monitoring)
 
 	# Ram a folk standing in the road.
 	var folk: Character = level.get_node("TestChunk/Characters/Folk2")

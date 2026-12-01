@@ -1,18 +1,18 @@
 class_name ResultsScreen
 extends CanvasLayer
-## Shown when a route ends: a title, how the route went, and a big
+## Shown when the shift ends (the bell rings): a title, how the route went, and a big
 ## "Ride again" button.
 ##
 ## Ride again with the button (touch or mouse), ui_accept, or either throw
 ## button (so a controller or the on-screen throw buttons work). Input is
 ## ignored for arm_delay after it appears, so a throw still held at the
-## finish doesn't skip past it.
+## bell doesn't skip past it.
 
 @export var route: RouteRun
 @export var tracker: DeliveryTracker
 @export var thrower: Thrower
-## Seconds after the route ends before the screen appears (the cart rolls
-## to a stop first).
+## Seconds after the bell before the screen appears (the cart rolls to a
+## stop first).
 @export_range(0.0, 5.0, 0.05) var show_delay := 1.0
 ## Seconds after appearing before input counts.
 @export_range(0.0, 3.0, 0.05) var arm_delay := 0.6
@@ -54,13 +54,13 @@ func title_text() -> String:
 	return _title.text
 
 
-func _on_route_finished(_reason: RouteRun.EndReason) -> void:
+func _on_route_finished() -> void:
 	await get_tree().create_timer(show_delay, false).timeout
 	_show()
 
 
 func _show() -> void:
-	_title.text = _title_for(route.reason if route else RouteRun.EndReason.COMPLETED)
+	_title.text = "Shift over!"
 	for child in _stats.get_children():
 		child.queue_free()
 	for row: Array in _rows():
@@ -74,14 +74,6 @@ func _show() -> void:
 	tween.tween_property(_panel, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_panel, "modulate:a", 1.0, 0.2)
 	_ride_again.grab_focus()
-
-
-func _title_for(reason: RouteRun.EndReason) -> String:
-	match reason:
-		RouteRun.EndReason.LATE:
-			return "Late!"
-		_:
-			return "Route done!"
 
 
 ## [label, value] pairs, in order.
@@ -100,8 +92,7 @@ func _rows() -> Array:
 	if thrower:
 		rows.append(["Packages left", str(thrower.packages)])
 	if route:
-		var seconds := floori(route.elapsed)
-		rows.append(["Time", "%d:%02d" % [seconds / 60, seconds % 60]])
+		rows.append(["Laps", str(route.lap)])
 	return rows
 
 

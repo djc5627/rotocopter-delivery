@@ -5,7 +5,8 @@ extends Area3D
 ## [member count] packages to the cart's supply.
 ##
 ## Placed by the Chunk like characters: road_distance metres along the path,
-## lateral metres to the right of its centre (negative is left). Put them
+## lateral metres to the right of its centre (negative is left). Once
+## collected it's hidden until respawn() (each new lap). Put them
 ## where they're worth going for: out at the road's edge, or just past a
 ## bystander you'd have to dodge or ram.
 
@@ -42,6 +43,7 @@ signal collected(count: int)
 
 var _phase := 0.0
 var _taken := false
+var _tween: Tween
 
 @onready var _visual: Node3D = $Visual
 
@@ -73,9 +75,21 @@ func _on_area_entered(area: Area3D) -> void:
 	set_deferred(&"monitoring", false)
 	thrower.collect(count, _visual.global_position)
 	collected.emit(count)
-	var tween := create_tween()
-	tween.tween_property(_visual, "scale", Vector3.ONE * 1.4, collect_time * 0.35) \
+	_tween = create_tween()
+	_tween.tween_property(_visual, "scale", Vector3.ONE * 1.4, collect_time * 0.35) \
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(_visual, "scale", Vector3.ONE * 0.01, collect_time * 0.65) \
+	_tween.tween_property(_visual, "scale", Vector3.ONE * 0.01, collect_time * 0.65) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_callback(queue_free)
+	_tween.tween_callback(_visual.hide)
+
+
+## Puts a collected bundle back on the road, ready to collect again.
+func respawn() -> void:
+	if not _taken:
+		return
+	if _tween:
+		_tween.kill()
+	_taken = false
+	_visual.scale = Vector3.ONE
+	_visual.show()
+	set_deferred(&"monitoring", true)

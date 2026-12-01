@@ -38,6 +38,10 @@ extends Node3D
 		_size_meshes()
 ## Width of the soft shadow strip on the ground under the arrow (0 = none).
 @export_range(0.0, 2.0, 0.01) var shadow_width := 0.3
+## Ground samples along the shadow strip; more follows bumps more closely.
+@export_range(2, 32) var shadow_segments := 10
+## Physics layers the shadow lies on.
+@export_flags_3d_physics var shadow_mask := 1
 ## How much the arrow glows in its own colour, so its shaded side never goes
 ## dark (0 = lit only by the scene).
 @export_range(0.0, 1.0, 0.05) var glow := 0.35
@@ -85,6 +89,8 @@ var _pulse_phase := 0.0
 ## Where the ring is drawn: the landing spot, smoothed.
 var _ring_point := Vector3.ZERO
 var _ring_shown := false
+## The shadow strip's mesh, rebuilt each frame to follow the ground.
+var _shadow_mesh: ImmediateMesh
 
 @onready var _shaft: MeshInstance3D = $Shaft
 @onready var _head: MeshInstance3D = $Head
@@ -100,6 +106,15 @@ func _ready() -> void:
 	global_transform = Transform3D.IDENTITY
 	visible = false
 	_size_meshes()
+	# The shadow is rebuilt each frame as a strip draped over the ground, in
+	# world space; keep the scene's shadow material for it.
+	var shadow_material := (_shadow.mesh as PrimitiveMesh).material.duplicate() as BaseMaterial3D
+	shadow_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_shadow_mesh = ImmediateMesh.new()
+	_shadow.mesh = _shadow_mesh
+	_shadow.material_override = shadow_material
+	_shadow.top_level = true
+	_shadow.global_transform = Transform3D.IDENTITY
 
 
 ## Builds the shaft and head at their real width, so only the shaft is
@@ -144,7 +159,7 @@ func _process(delta: float) -> void:
 	var drawn := minf(full_length, maxf(min_length, full_length * length_scale))
 	var end := start + direction * drawn
 	_place_arrow(start, end)
-	_place_shadow(Vector3(start.x, ground_y, start.z), Vector3(end.x, ground_y, end.z))
+	_place_shadow(start, end, ground_y)
 
 	# Ring: where it really lands.
 	var hit := ThrowArc.trace(get_world_3d().direct_space_state, origin, velocity, gravity, landing_mask)
@@ -185,18 +200,44 @@ func _update_ring_point(delta: float) -> void:
 			lerpf(_ring_point.z, landing_point.z, across))
 
 
-## Lays the shadow strip flat on the ground from start to end, just above it.
-func _place_shadow(start: Vector3, end: Vector3) -> void:
-	var span := end - start
-	var length := span.length()
+## Drapes the shadow strip over the ground under the arrow, from below
+## [param start] to below [param end]: samples the ground height along it, so
+## it follows slopes, bumps and porches instead of sinking under rising
+## ground. Where no ground is found it lies at [param fallback_y].
+func _place_shadow(start: Vector3, end: Vector3, fallback_y: float) -> void:
+	var flat := Vector3(end.x - start.x, 0.0, end.z - start.z)
+	var length := flat.length()
+	_shadow_mesh.clear_surfaces()
 	_shadow.visible = shadow_width > 0.0 and length > 0.01
 	if not _shadow.visible:
 		return
-	var forward := span / length
-	var across := Vector3.UP.cross(forward).normalized()
-	_shadow.global_transform = Transform3D(
-			Basis(across * shadow_width, Vector3.UP * 0.01, forward * length),
-			(start + end) * 0.5 + Vector3.UP * lift)
+	var across := Vector3.UP.cross(flat / length).normalized() * (shadow_width * 0.5)
+	var space := get_world_3d().direct_space_state
+	var query := PhysicsRayQueryParameters3D.new()
+	query.collision_mask = shadow_mask
+	var top := maxf(start.y, end.y) + 2.0
+	# Both edges, sampled separately so a sideways tilt doesn't bury one.
+	var left: Array[Vector3] = []
+	var right: Array[Vector3] = []
+	for i in shadow_segments + 1:
+		var at := start.lerp(end, float(i) / shadow_segments)
+		for edge in [-1.0, 1.0]:
+			var point: Vector3 = at + across * edge
+			query.from = Vector3(point.x, top, point.z)
+			query.to = Vector3(point.x, top - 40.0, point.z)
+			var hit := space.intersect_ray(query)
+			var y: float = hit.position.y if not hit.is_empty() else fallback_y
+			(left if edge < 0.0 else right).append(Vector3(point.x, y + lift, point.z))
+	_shadow_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in shadow_segments:
+		_shadow_mesh.surface_set_normal(Vector3.UP)
+		_shadow_mesh.surface_add_vertex(left[i])
+		_shadow_mesh.surface_add_vertex(left[i + 1])
+		_shadow_mesh.surface_add_vertex(right[i + 1])
+		_shadow_mesh.surface_add_vertex(left[i])
+		_shadow_mesh.surface_add_vertex(right[i + 1])
+		_shadow_mesh.surface_add_vertex(right[i])
+	_shadow_mesh.surface_end()
 
 
 ## Places the round shaft and cone head from start to the tip at end.

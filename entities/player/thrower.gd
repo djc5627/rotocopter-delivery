@@ -36,6 +36,9 @@ signal packages_changed(count: int, change: int)
 ## Emitted when the cart rides over a loose package and takes it back, just
 ## before the package is removed.
 signal picked_up(package: Package)
+## Emitted when packages are collected (a loose one picked up, a bundle), at
+## where they were collected.
+signal packages_gained(count: int, at: Vector3)
 
 ## The cart this thrower rides on (for its velocity and sideways direction).
 @export var cart: CartController
@@ -129,6 +132,13 @@ func add_packages(count: int) -> void:
 		packages_changed.emit(packages, packages - before)
 
 
+## Collects [param count] packages found at [param at] (a pickup or a
+## bundle).
+func collect(count: int, at: Vector3) -> void:
+	add_packages(count)
+	packages_gained.emit(count, at)
+
+
 ## Throw distance for the current charge.
 func current_distance() -> float:
 	return lerpf(min_distance, max_distance, charge)
@@ -211,8 +221,8 @@ func _pick_up_loose() -> void:
 			continue
 		_loose.erase(package)
 		picked_up.emit(package)
+		collect(1, package.global_position)
 		package.pick_up(cart)
-		add_packages(1)
 
 
 ## The aim the cart body's swing gives, in degrees forward of straight out to

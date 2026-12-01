@@ -4,7 +4,7 @@ extends Node3D
 ## each package lands. A direct delivery to a customer gets no popup: the
 ## customer's own "reassigned" shout says it. Also "EMPTY!" beside the cart
 ## when a throw is let go with no packages left, "+1" where one is picked
-## back up, and the mischief points ("+10") under a "BONK!" that knocks
+## back up (or "+3" for a bundle), and the mischief points ("+10") under a "BONK!" that knocks
 ## someone down.
 
 @export var tracker: DeliveryTracker
@@ -47,7 +47,7 @@ func _ready() -> void:
 		tracker.mischief_scored.connect(_on_mischief_scored)
 		if tracker.thrower:
 			tracker.thrower.empty_throw.connect(_on_empty_throw)
-			tracker.thrower.picked_up.connect(_on_picked_up)
+			tracker.thrower.packages_gained.connect(_on_packages_gained)
 	if cart:
 		cart.rammed.connect(_on_cart_rammed)
 
@@ -87,8 +87,8 @@ func _on_empty_throw(side: int) -> void:
 	_spawn("EMPTY!", empty_color, at)
 
 
-func _on_picked_up(package: Package) -> void:
-	_spawn("+1", pickup_color, package.global_position)
+func _on_packages_gained(count: int, at: Vector3) -> void:
+	_spawn("+%d" % count, pickup_color, at)
 
 
 func _spawn(text: String, color: Color, at: Vector3, size_scale: float = 1.0) -> void:

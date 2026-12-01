@@ -7,6 +7,7 @@ extends Node
 ## customer is a "close enough" delivery: they pick it up, and the combo
 ## breaks. A package that hits anyone else is a bonk: knocking them down
 ## scores mischief (mischief_per_bonk), hitting someone already down doesn't.
+## Knocking someone over with the cart scores mischief_per_ram.
 ## Packages that land on a home are graded as before (the mailbox
 ## fallback): Perfects raise the combo, Goods keep it, Sloppies and Misses
 ## break it. A package counts as a Miss if the home isn't a customer or
@@ -33,6 +34,9 @@ signal customer_delivered(character: Character, position: Vector3, close_enough:
 @export_range(0.0, 10.0, 0.1) var close_enough_radius := 2.0
 ## Mischief for knocking down someone who wasn't waiting for a package.
 @export_range(0, 1000) var mischief_per_bonk := 10
+## Mischief for knocking someone over with the cart. Less than a bonk: it's
+## easier, and costs the cart speed instead of a package.
+@export_range(0, 1000) var mischief_per_ram := 5
 
 ## Current chain of Perfects (Goods keep it going).
 var combo := 0
@@ -54,6 +58,12 @@ var mischief := 0
 func _ready() -> void:
 	if thrower:
 		thrower.thrown.connect(_on_thrown)
+		if thrower.cart:
+			thrower.cart.rammed.connect(_on_rammed)
+
+
+func _on_rammed(_character: Character, at: Vector3) -> void:
+	add_mischief(mischief_per_ram, at)
 
 
 func _on_thrown(package: Package) -> void:

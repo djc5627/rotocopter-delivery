@@ -85,6 +85,7 @@ throw_right={
 3d_physics/layer_3="delivery"
 3d_physics/layer_4="targets"
 3d_physics/layer_5="characters"
+3d_physics/layer_6="cart"
 
 [physics]
 

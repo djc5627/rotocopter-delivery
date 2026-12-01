@@ -92,7 +92,7 @@ func _ready() -> void:
 	# (and re-clears trees). Not in game: things come and go there (balloons,
 	# dropped caps, customers leaving) and must not reset everyone's spot.
 	if Engine.is_editor_hint():
-		for group_name: String in ["Homes", "Characters"]:
+		for group_name: String in ["Homes", "Characters", "Pickups"]:
 			var group := get_node_or_null(group_name)
 			if group:
 				group.child_entered_tree.connect(_queue_rebuild.unbind(1))
@@ -102,6 +102,7 @@ func _ready() -> void:
 	# and the cart would run into every one of them on the first frame.
 	if _has_curve():
 		_place_characters()
+		_place_pickups()
 	_queue_rebuild()
 
 
@@ -168,8 +169,26 @@ func _rebuild() -> void:
 	_add_ground_collision([road, verge])
 	_place_homes()
 	_place_characters()
+	_place_pickups()
 	_add_trees()
 	_place_sockets()
+
+
+## Sets each PackageBundle under the "Pickups" node on the road at its
+## road_distance, lateral metres right of the path's centre.
+func _place_pickups() -> void:
+	var group := get_node_or_null("Pickups")
+	if group == null:
+		return
+	for child: Node in group.get_children():
+		var bundle := child as PackageBundle
+		if bundle == null:
+			continue
+		if not bundle.placement_changed.is_connected(_queue_rebuild):
+			bundle.placement_changed.connect(_queue_rebuild)
+		var frame := frame_at(bundle.road_distance)
+		frame.origin += frame.basis.x * bundle.lateral
+		bundle.global_transform = global_transform * frame
 
 
 ## A flat strip following the path, half_extent wide on each side.

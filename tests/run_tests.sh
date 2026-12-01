@@ -21,9 +21,10 @@ while IFS= read -r test; do
 	[[ -n "$FILTER" && "$test" != *"$FILTER"* ]] && continue
 	output=$(timeout "$TIMEOUT" "$GODOT" --headless --fixed-fps 60 --path . -s "res://$test" 2>&1)
 	code=$?
-	# Needs a clean exit and the final "FAILURES: 0" line, so a crash or a
-	# script error that never reaches the end counts as a failure.
-	if [[ $code -eq 0 ]] && grep -q "^FAILURES: 0" <<< "$output"; then
+	# Needs a clean exit, the final "FAILURES: 0" line and no script errors:
+	# a script error inside run() abandons the rest of the test but can still
+	# reach the end, so it would otherwise pass.
+	if [[ $code -eq 0 ]] && grep -q "^FAILURES: 0" <<< "$output" && ! grep -q "SCRIPT ERROR" <<< "$output"; then
 		passed=$((passed + 1))
 		echo "ok    $test"
 	else

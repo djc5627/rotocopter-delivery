@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/bundle/package_bundle.gd" id="1_bundle"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_paper"]
+albedo_color = Color(0.85, 0.68, 0.45, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_string"]
+albedo_color = Color(0.72, 0.25, 0.25, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="Mesh_box"]
+material = SubResource("Mat_paper")
+size = Vector3(0.4, 0.28, 0.32)
+
+[sub_resource type="BoxMesh" id="Mesh_string"]
+material = SubResource("Mat_string")
+size = Vector3(0.42, 0.3, 0.05)
+
+[sub_resource type="CylinderShape3D" id="Shape_grab"]
+height = 2.0
+radius = 0.7
+
+[node name="PackageBundle" type="Area3D"]
+collision_layer = 0
+collision_mask = 32
+monitorable = false
+script = ExtResource("1_bundle")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("Shape_grab")
+
+[node name="Visual" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="Bottom" type="MeshInstance3D" parent="Visual"]
+mesh = SubResource("Mesh_box")
+
+[node name="String" type="MeshInstance3D" parent="Visual/Bottom"]
+mesh = SubResource("Mesh_string")
+
+[node name="Middle" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(0.92, 0, 0.39, 0, 1, 0, -0.39, 0, 0.92, 0.03, 0.28, -0.02)
+mesh = SubResource("Mesh_box")
+
+[node name="String" type="MeshInstance3D" parent="Visual/Middle"]
+mesh = SubResource("Mesh_string")
+
+[node name="Top" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(0.8, 0, -0.6, 0, 1, 0, 0.6, 0, 0.8, -0.04, 0.56, 0.03)
+mesh = SubResource("Mesh_box")
+
+[node name="String" type="MeshInstance3D" parent="Visual/Top"]
+mesh = SubResource("Mesh_string")

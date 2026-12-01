@@ -70,7 +70,8 @@ If hitting moving characters with the current aiming feels fiddly, try target lo
 | **Miss** | Nowhere near | Package lost; the customer is lost if you pass them |
 
 - **Combo:** a streak of Bonks raises tips, with a rising sound on each step.
-- **Mischief:** bonking a bystander scores mischief points (and a laugh), but costs a package.
+- **Mischief:** bonking a bystander scores mischief points (and a laugh), but costs a package. Knocking them over with the cart scores half as much and costs speed instead. Hitting someone who's already down scores nothing.
+- **Bystanders look different from customers:** customers wear the red spotted mushroom cap; bystanders wear other hats (gnome, beret, top hat, acorn) in other colours, on normal, tall or round bodies.
 - **Troublemakers:** bonking them stops them, also at the cost of a package. See [cast.md](cast.md).
 
 **Implementation note:** throws use simple projectile math (starting velocity from charge plus cart speed). The package flies along the same math the aim display uses, so the display is always accurate.
@@ -91,6 +92,8 @@ Every route is shaped by three pressures. Perks ease one; curses trade one for a
 |---|---|
 | **Time** | A morning bell ends the route; customers not reached are lost |
 | **Packages** | Limited supply (more than the number of customers, so there's room for some mischief) plus a few bundles on the route |
+
+**Packages, as built:** the cart starts with 8 (shown at the top of the screen). Each throw uses one. With none left you can still hold a throw to drift, but letting go throws nothing. A package that lands loose can be picked back up by riding over it before it vanishes; one a customer or mailbox took can't. Bundles of 3 sit on the road, placed so getting them means a detour or a dodge.
 | **Customers** | A customer you pass without delivering is lost; dropping below a minimum gets you fired (run over) |
 
 Later additions, only if playtesting calls for them: warnings before a customer gives up, win-backs from Bonk streaks, Sunday second chances, a minimum customer count that rises through the run.

@@ -29,7 +29,7 @@ A 3D roguelike delivery game inspired by *Paperboy 64*. You play an elf who was 
 
 ## Status
 
-In development. The first milestone (**Version 1: "One good route"**) is a single playable route to find out whether riding, dodging and bonking characters is fun. Cart movement and throwing are in. See the [roadmap](docs/planning/roadmap.md).
+In development. The first milestone (**Version 1: "One good route"**) is a single playable route to find out whether riding, dodging and bonking characters is fun. Cart movement, drifting and throwing, customers, bystanders and mischief, and a limited package supply (with pickups and bundles) are in. See the [roadmap](docs/planning/roadmap.md).
 
 ## Design docs
 

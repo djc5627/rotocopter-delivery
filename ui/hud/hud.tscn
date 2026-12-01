@@ -15,22 +15,35 @@ offset_bottom = 84.0
 grow_horizontal = 2
 mouse_filter = 2
 
-[node name="Packages" type="HBoxContainer" parent="Top"]
+[node name="Row" type="HBoxContainer" parent="Top"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 56
+
+[node name="Packages" type="HBoxContainer" parent="Top/Row"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="Icon" type="Control" parent="Top/Packages"]
+[node name="Icon" type="Control" parent="Top/Row/Packages"]
 custom_minimum_size = Vector2(54, 44)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 script = ExtResource("2_icon")
 
-[node name="Count" type="Label" parent="Top/Packages"]
+[node name="Count" type="Label" parent="Top/Row/Packages"]
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0.15, 0.12, 0.18, 1)
 theme_override_constants/outline_size = 12
 theme_override_font_sizes/font_size = 44
 text = "x8"
+vertical_alignment = 1
+
+[node name="Mischief" type="Label" parent="Top/Row"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.15, 0.12, 0.18, 1)
+theme_override_constants/outline_size = 12
+theme_override_font_sizes/font_size = 36
+text = "MISCHIEF 0"
 vertical_alignment = 1

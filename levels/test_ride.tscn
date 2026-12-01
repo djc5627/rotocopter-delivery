@@ -96,5 +96,6 @@ cart = NodePath("../Cart")
 
 [node name="TouchControls" parent="." unique_id=328875038 instance=ExtResource("9_8afq2")]
 
-[node name="Hud" parent="." unique_id=1550884049 node_paths=PackedStringArray("thrower") instance=ExtResource("10_y8vqh")]
+[node name="Hud" parent="." unique_id=1550884049 node_paths=PackedStringArray("thrower", "tracker") instance=ExtResource("10_y8vqh")]
 thrower = NodePath("../Cart/Thrower")
+tracker = NodePath("../DeliveryTracker")

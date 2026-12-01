@@ -46,6 +46,8 @@ var _spin_axis := Vector3.RIGHT
 var _held := false
 ## True once a customer, a mailbox or the cart has taken it.
 var _spent := false
+## True if it knocked a character down (not one already down).
+var _knocked_down := false
 
 @onready var _mesh: Node3D = $Mesh
 
@@ -78,6 +80,12 @@ func is_held() -> bool:
 ## no longer be picked up.
 func is_spent() -> bool:
 	return _spent
+
+
+## True if the package knocked a standing character down (hitting one who
+## was already down doesn't count).
+func knocked_someone_down() -> bool:
+	return _knocked_down
 
 
 ## Seconds since the package landed loose, or -1 while it's flying or held.
@@ -191,7 +199,7 @@ func _land(point: Vector3, collider: Object) -> void:
 func _bonk(point: Vector3, collider: Object) -> void:
 	var character := Character.from_collider(collider)
 	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
-	character.bonk(self, point, hit_velocity, collider)
+	_knocked_down = character.bonk(self, point, hit_velocity, collider)
 	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z).normalized()
 	_flying = false
 	var spun := _mesh.global_basis.orthonormalized()

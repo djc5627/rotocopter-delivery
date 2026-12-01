@@ -1,13 +1,15 @@
 class_name Hud
 extends CanvasLayer
-## The in-game HUD: how many packages are left, at the top centre of the
-## screen (clear of the touch controls at the bottom and the notch at the
-## sides).
+## The in-game HUD, at the top centre of the screen (clear of the touch
+## controls at the bottom and the notch at the sides): how many packages are
+## left, and the mischief scored.
 ##
-## The count pops when it goes up, dips when one is thrown, and shakes red
-## when a throw is let go with nothing left.
+## The package count pops when it goes up, dips when one is thrown, and
+## wiggles red when a throw is let go with nothing left. The mischief total
+## pops when it goes up.
 
 @export var thrower: Thrower
+@export var tracker: DeliveryTracker
 
 @export_group("Look")
 @export var text_color := Color(1.0, 0.97, 0.9)
@@ -15,6 +17,9 @@ extends CanvasLayer
 @export var empty_color := Color(0.95, 0.35, 0.3)
 ## Flash colour when a package is picked up.
 @export var gain_color := Color(0.98, 0.85, 0.4)
+@export var mischief_color := Color(1.0, 0.62, 0.85)
+## Flash colour when mischief is scored.
+@export var mischief_flash := Color(1.0, 0.92, 0.98)
 
 @export_group("Juice")
 ## Scale the count pops to when it goes up.
@@ -28,27 +33,55 @@ extends CanvasLayer
 
 var _tween: Tween
 var _shake_tween: Tween
+var _mischief_tween: Tween
 
-@onready var _box: Control = $Top/Packages
-@onready var _count: Label = $Top/Packages/Count
+@onready var _box: Control = $Top/Row/Packages
+@onready var _count: Label = $Top/Row/Packages/Count
+@onready var _mischief: Label = $Top/Row/Mischief
 
 
 func _ready() -> void:
 	_box.resized.connect(_center_pivot)
+	_mischief.resized.connect(_center_pivot)
 	_center_pivot()
 	if thrower:
 		thrower.packages_changed.connect(_on_packages_changed)
 		thrower.empty_throw.connect(_on_empty_throw)
+	if tracker:
+		tracker.mischief_scored.connect(_on_mischief_scored)
 	_show_count()
+	_show_mischief()
 
 
-## The number shown, as text (for tests).
+## The package count shown, as text (for tests).
 func count_text() -> String:
 	return _count.text
 
 
+## The mischief total shown, as text (for tests).
+func mischief_text() -> String:
+	return _mischief.text
+
+
 func _center_pivot() -> void:
 	_box.pivot_offset = _box.size * 0.5
+	_mischief.pivot_offset = _mischief.size * 0.5
+
+
+func _show_mischief() -> void:
+	_mischief.text = "MISCHIEF %d" % (tracker.mischief if tracker else 0)
+	_mischief.modulate = mischief_color
+
+
+func _on_mischief_scored(_points: int, _total: int, _at: Vector3) -> void:
+	_show_mischief()
+	if _mischief_tween:
+		_mischief_tween.kill()
+	_mischief.scale = Vector2.ONE * gain_pop
+	_mischief.modulate = mischief_flash
+	_mischief_tween = create_tween().set_parallel()
+	_mischief_tween.tween_property(_mischief, "scale", Vector2.ONE, 0.35) 			.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	_mischief_tween.tween_property(_mischief, "modulate", mischief_color, 0.35)
 
 
 func _show_count() -> void:

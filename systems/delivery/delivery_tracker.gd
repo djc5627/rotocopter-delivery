@@ -5,7 +5,8 @@ extends Node
 ## A package caught by a waiting customer (a direct hit) is a delivery and
 ## raises the combo. One landing within close_enough_radius of a waiting
 ## customer is a "close enough" delivery: they pick it up, and the combo
-## breaks. A package that hits anyone else is a bonk (mischief).
+## breaks. A package that hits anyone else is a bonk: knocking them down
+## scores mischief (mischief_per_bonk), hitting someone already down doesn't.
 ## Packages that land on a home are graded as before (the mailbox
 ## fallback): Perfects raise the combo, Goods keep it, Sloppies and Misses
 ## break it. A package counts as a Miss if the home isn't a customer or
@@ -18,6 +19,9 @@ extends Node
 signal delivery_made(result: Dictionary)
 ## Emitted when a package hits a character who isn't waiting for one.
 signal character_bonked(character: Character, position: Vector3)
+## Emitted when mischief is scored. points is how many this time, total the
+## running total, position where it happened.
+signal mischief_scored(points: int, total: int, position: Vector3)
 ## Emitted when a customer gets its package: a direct hit, or close_enough
 ## when it landed near them and they picked it up. combo is after this one.
 signal customer_delivered(character: Character, position: Vector3, close_enough: bool, combo: int)
@@ -27,6 +31,8 @@ signal customer_delivered(character: Character, position: Vector3, close_enough:
 ## A package landing this close to a waiting customer (metres, along the
 ## ground) is close enough: they go and pick it up.
 @export_range(0.0, 10.0, 0.1) var close_enough_radius := 2.0
+## Mischief for knocking down someone who wasn't waiting for a package.
+@export_range(0, 1000) var mischief_per_bonk := 10
 
 ## Current chain of Perfects (Goods keep it going).
 var combo := 0
@@ -41,6 +47,8 @@ var bonks := 0
 var deliveries := 0
 ## ... and from a package landing close enough.
 var close_deliveries := 0
+## Mischief points scored so far.
+var mischief := 0
 
 
 func _ready() -> void:
@@ -59,6 +67,8 @@ func _on_landed(point: Vector3, collider: Object, package: Package) -> void:
 		return
 	if character:
 		bonks += 1
+		if package.knocked_someone_down():
+			add_mischief(mischief_per_bonk, point)
 		character_bonked.emit(character, point)
 		return
 	# A mailbox catch stays a mailbox delivery, whoever is standing nearby.
@@ -90,6 +100,14 @@ func _on_landed(point: Vector3, collider: Object, package: Package) -> void:
 	result.combo = combo
 	last_result = result
 	delivery_made.emit(result)
+
+
+## Adds [param points] of mischief, scored at [param at].
+func add_mischief(points: int, at: Vector3) -> void:
+	if points <= 0:
+		return
+	mischief += points
+	mischief_scored.emit(points, mischief, at)
 
 
 ## Counts a customer's delivery and updates the combo: a direct hit raises

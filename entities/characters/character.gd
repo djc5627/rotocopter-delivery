@@ -271,19 +271,22 @@ func set_beat(start: Transform3D, direction: Vector3, forward: Vector3 = Vector3
 
 
 ## Called by a package that hit this character or one of its ragdoll bodies.
-func bonk(package: Package, point: Vector3, hit_velocity: Vector3, collider: Object = null) -> void:
+## Returns true if it knocked them down, false if they were already down.
+func bonk(package: Package, point: Vector3, hit_velocity: Vector3, collider: Object = null) -> bool:
 	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z)
 	_hit_direction = flat.normalized() if flat.length_squared() > 0.0001 else -global_basis.z
 	var knock_direction := _hit_direction
 	if road_forward != Vector3.ZERO:
 		knock_direction = _hit_direction.slerp(road_forward, knock_forward).normalized()
 	var velocity_change := knock_direction * knock_speed + Vector3.UP * knock_lift
-	if state == State.DOWN:
+	var knocked_down := state != State.DOWN
+	if knocked_down:
+		_knock_down(velocity_change)
+	else:
 		_ragdoll.shove(collider, velocity_change * rebonk_share)
 		_down_time = 0.0
-	else:
-		_knock_down(velocity_change)
 	bonked.emit(package, point, hit_velocity)
+	return knocked_down
 
 
 ## Called by a package hitting this customer while it waits for one: it

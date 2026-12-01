@@ -56,6 +56,7 @@ settle_rate = 2.1
 steer_speed = 3.5
 steer_acceleration = 24.5
 steer_damping = 14.0
+drift_yaw_scale = 2.0
 yaw_amount = 0.5
 max_lean_degrees = 10.0
 
@@ -122,6 +123,7 @@ cart = NodePath("..")
 package_scene = ExtResource("3_package")
 max_distance = 13.0
 launch_angle = 15.0
+aim_gain = 1.5
 aim_sharpness = 4.0
 
 [node name="LandingMarker" parent="." unique_id=730525005 node_paths=PackedStringArray("thrower") instance=ExtResource("4_marker")]

@@ -5,8 +5,10 @@ extends Node
 ## left waiting on one lap are still there on the next, so a lap is another
 ## chance to reach them. Package bundles come back each lap.
 ##
-## When the shift ends, the cart rolls to a stop, throwing stops, and the
-## results screen (which listens to finished) shows how it went.
+## When the shift ends, the cart rolls to a stop, throwing stops, every
+## customer still waiting (people and mailboxes) counts as missed, and the
+## results screen (which listens to finished) shows how it went. Deliver
+## fewer than minimum_deliveries and you're fired.
 ##
 ## The cart wraps from the end of its chunk's path back to the start. The
 ## jump is hidden by a fade (see RouteBanner): lap_ending is emitted
@@ -31,11 +33,15 @@ signal restart_requested
 @export_range(0.0, 60.0, 0.5) var warning_time := 10.0
 ## Seconds the screen takes to fade out before a lap wraps (and back in).
 @export_range(0.0, 2.0, 0.05) var fade_time := 0.35
+## Deliveries needed in a shift (to people or mailboxes) to keep the job.
+@export_range(0, 100) var minimum_deliveries := 4
 
 ## Seconds until the bell (0 once it has rung).
 var time_left := 0.0
 ## The lap being ridden, from 1.
 var lap := 1
+## Customers (people and mailboxes) still waiting when the bell rang.
+var missed := 0
 
 var _over := false
 var _lap_ending := false
@@ -63,12 +69,37 @@ func finish() -> void:
 		return
 	_over = true
 	time_left = 0.0
+	missed = 0
+	for node: Node in get_tree().get_nodes_in_group(&"characters"):
+		var character := node as Character
+		if character and character.wants_package():
+			character.give_up()
+			missed += 1
+	for node: Node in get_tree().get_nodes_in_group(&"homes"):
+		var home := node as Home
+		if home and home.wants_package():
+			missed += 1
 	if cart:
 		cart.halt()
 		var thrower := cart.get_node_or_null("Thrower") as Thrower
 		if thrower:
 			thrower.enabled = false
 	finished.emit()
+
+
+## Packages delivered this shift: to people (caught or close by) and into
+## customers' mailboxes.
+func delivered() -> int:
+	if tracker == null:
+		return 0
+	var t := tracker.tally
+	var mailboxes := t[Delivery.Tier.PERFECT] + t[Delivery.Tier.GOOD] + t[Delivery.Tier.SLOPPY]
+	return tracker.deliveries + tracker.close_deliveries + mailboxes
+
+
+## True once the shift is over with too few deliveries.
+func is_fired() -> bool:
+	return _over and delivered() < minimum_deliveries
 
 
 ## Rides the route again from the start (reloads the level).

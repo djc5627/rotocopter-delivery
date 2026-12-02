@@ -1,7 +1,8 @@
 class_name ResultsScreen
 extends CanvasLayer
-## Shown when the shift ends (the bell rings): a title, how the route went, and a big
-## "Ride again" button.
+## Shown when the shift ends (the bell rings): "Shift over!", or "Fired!"
+## with fewer deliveries than the route's minimum, how the shift went, and a
+## big "Ride again" button.
 ##
 ## Ride again with the button (touch or mouse), ui_accept, or either throw
 ## button (so a controller or the on-screen throw buttons work). Input is
@@ -20,6 +21,8 @@ extends CanvasLayer
 @export_group("Look")
 @export var label_color := Color(0.45, 0.38, 0.33)
 @export var value_color := Color(0.2, 0.15, 0.12)
+@export var title_color := Color(0.9, 0.42, 0.32)
+@export var fired_color := Color(0.72, 0.13, 0.13)
 @export_range(8, 96) var stat_font_size := 28
 
 var _shown_for := -1.0
@@ -60,7 +63,9 @@ func _on_route_finished() -> void:
 
 
 func _show() -> void:
-	_title.text = "Shift over!"
+	var fired := route != null and route.is_fired()
+	_title.text = "Fired!" if fired else "Shift over!"
+	_title.add_theme_color_override("font_color", fired_color if fired else title_color)
 	for child in _stats.get_children():
 		child.queue_free()
 	for row: Array in _rows():
@@ -92,6 +97,8 @@ func _rows() -> Array:
 	if thrower:
 		rows.append(["Packages left", str(thrower.packages)])
 	if route:
+		rows.append(["Missed", str(route.missed)])
+		rows.append(["Needed", str(route.minimum_deliveries)])
 		rows.append(["Laps", str(route.lap)])
 	return rows
 

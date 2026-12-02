@@ -2,8 +2,10 @@ extends GameTest
 ## A shift: the clock counts down from the shift length, the road loops
 ## (fading out before the wrap and back in after, with a "Lap N" banner and
 ## bundles back on the road), the clock warns near the end, and the bell
-## ends the shift once: the cart rolls to a stop, throwing stops and the
-## results screen shows. Ride again only counts once the screen has armed.
+## ends the shift once: the cart rolls to a stop, throwing stops, customers
+## still waiting give up and count as missed, and the results screen shows
+## (fired: nothing was delivered). Ride again only counts once the screen has
+## armed.
 
 var level: Node
 var route: RouteRun
@@ -65,6 +67,16 @@ func run() -> void:
 	check("clock warns near the end", hud.clock_warning() and route.is_warning())
 
 	# The bell.
+	var waiting: Array = []
+	for node: Node in get_nodes_in_group(&"characters"):
+		if (node as Character).wants_package():
+			waiting.append(node)
+	var waiting_homes := 0
+	for node: Node in get_nodes_in_group(&"homes"):
+		if (node as Home).wants_package():
+			waiting_homes += 1
+	check("customers are waiting before the bell", not waiting.is_empty() and waiting_homes > 0,
+			"%d people, %d mailboxes" % [waiting.size(), waiting_homes])
 	route.time_left = 0.5
 	await _wait_for(route.is_over, 2.0)
 	check("the bell ends the shift", route.is_over())
@@ -72,6 +84,10 @@ func run() -> void:
 	await wait_frames(2)
 	check("DING!", banner.banner_text() == "DING!", banner.banner_text())
 	check("clock shows 0:00", hud.clock_text() == "0:00", hud.clock_text())
+	check("waiting customers are missed", route.missed == waiting.size() + waiting_homes,
+			"%d missed" % route.missed)
+	check("and give up waiting", waiting.all(func(c: Character) -> bool:
+			return c.gave_up and not c.wants_package()))
 
 	# No throws once it's over.
 	Input.action_press("throw_left")
@@ -85,7 +101,9 @@ func run() -> void:
 	check("finished only once", finishes == 1, "%d" % finishes)
 
 	check("results screen shows", results.is_showing())
-	check("title says the shift's over", results.title_text() == "Shift over!", results.title_text())
+	check("nothing delivered: fired", route.is_fired() and results.title_text() == "Fired!", results.title_text())
+	check("shows missed", results.stat_text("Missed") == str(route.missed), results.stat_text("Missed"))
+	check("shows the quota", results.stat_text("Needed") == str(route.minimum_deliveries), results.stat_text("Needed"))
 	check("shows mischief", results.stat_text("Mischief") == str(tracker.mischief), results.stat_text("Mischief"))
 	check("shows packages left", results.stat_text("Packages left") == str(thrower.packages), results.stat_text("Packages left"))
 	check("shows laps", results.stat_text("Laps") == "2", results.stat_text("Laps"))

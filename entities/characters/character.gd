@@ -84,6 +84,8 @@ const SHOUTS: Array[String] = ["Hey!", "Oi!", "Rude!", "My cap!", "Hmph!", "Real
 const GRUMBLES: Array[String] = ["On the ground?!", "Hmph. Thanks.", "Bit rough.", "Could've handed it to me..."]
 ## Things a customer shouts as its balloon carries it off.
 const REASSIGNED: Array[String] = ["I've been reassigned!", "A new job!", "Promoted!", "Off to work!"]
+## Things a customer shouts when the shift ends without its package.
+const MISSED: Array[String] = ["Where's my parcel?!", "Unbelievable!", "I'm complaining!", "Typical.", "Still waiting..."]
 const ANGRY_COLOR := Color(1.0, 0.97, 0.9)
 const GRUMBLE_COLOR := Color(0.75, 0.88, 1.0)
 const REASSIGNED_COLOR := Color(0.72, 1.0, 0.62)
@@ -229,6 +231,8 @@ var road_forward := Vector3.ZERO
 var state := State.WALKING
 ## True once this customer has been given its package.
 var has_package := false
+## True once this customer has stopped waiting (the shift ended first).
+var gave_up := false
 
 var _heading_to_end := true
 var _pause_left := 0.0
@@ -312,7 +316,16 @@ func _make_bonk_zone() -> void:
 
 ## True for a customer still waiting for its package.
 func wants_package() -> bool:
-	return is_customer and not has_package
+	return is_customer and not has_package and not gave_up
+
+
+## The shift ended before its package came: stops waving and complains.
+func give_up() -> void:
+	if not wants_package():
+		return
+	gave_up = true
+	_update_wanted()
+	_shout(MISSED.pick_random())
 
 
 ## Sets the beat from a starting transform, the direction it walks and the

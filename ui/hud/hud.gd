@@ -127,7 +127,8 @@ func _on_mischief_scored(_points: int, _total: int, _at: Vector3) -> void:
 	_mischief.scale = Vector2.ONE * gain_pop
 	_mischief.modulate = mischief_flash
 	_mischief_tween = create_tween().set_parallel()
-	_mischief_tween.tween_property(_mischief, "scale", Vector2.ONE, 0.35) 			.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	_mischief_tween.tween_property(_mischief, "scale", Vector2.ONE, 0.35) \
+			.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	_mischief_tween.tween_property(_mischief, "modulate", mischief_color, 0.35)
 
 

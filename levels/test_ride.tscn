@@ -114,5 +114,5 @@ route = NodePath("../RouteRun")
 tracker = NodePath("../DeliveryTracker")
 thrower = NodePath("../Cart/Thrower")
 
-[node name="RouteBanner" parent="." instance=ExtResource("13_banner") node_paths=PackedStringArray("route")]
+[node name="RouteBanner" parent="." unique_id=75684176 node_paths=PackedStringArray("route") instance=ExtResource("13_banner")]
 route = NodePath("../RouteRun")

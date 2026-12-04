@@ -45,6 +45,7 @@ res://
 ## Tests
 
 - Run `tests/run_tests.sh` (set `GODOT` to the console binary; on Windows use Git Bash). CI runs it on every push and blocks the `main` build and web deploy on failure.
+- Run the tests through the `test-runner` subagent (`.claude/agents/test-runner.md`) rather than in the main conversation: it returns the totals and a short diagnosis per failure, keeping Godot's logs out of context. This is a standing request to use it. To dig into a failure yourself, run `tests/run_tests.sh <filter>` directly; `--quiet` prints only failures and the totals.
 - New behaviour gets a test: a `*_test.gd` in `tests/<feature>/` extending `GameTest` (`tests/test_base.gd`). Tests run at a fixed 60 fps with a fixed seed: wait with `wait_seconds()` / `wait_frames()`, never wall-clock time.
 - When a test fails after a deliberate tuning or design change, update the test to the new intent (read tuned values from the node rather than hard-coding them); if it looks like a real bug, report it instead of loosening the check.
 

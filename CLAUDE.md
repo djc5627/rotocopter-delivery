@@ -42,7 +42,7 @@ res://
 - Remove a folder's `.gitkeep` once it holds real files.
 - Keep the docs current as features land: tick `docs/project/roadmap.md`, update `docs/built/mechanics.md` when a mechanic or default changes, and log design decisions in `docs/project/decisions.md`.
 - When a feature or bugfix branch's work is done, before asking to merge, run the `docs-keeper` subagent (`.claude/agents/docs-keeper.md`) on the branch. Pass it any design decisions made along the way. Review its `git diff`, fix anything wrong, and commit it as the branch's docs step. This is a standing request to use it; skip it for branches that only touch `tests/`, `.claude/` or `.github/`.
-- To continue work in a fresh session, write a handoff with `/handoff` (`.claude/skills/handoff/`). It goes in the gitignored `.claude/handoffs/` and holds only the work's state, decisions and next steps, not what this file already says.
+- When context gets long, suggest the user run `/handoff` (only they can start it). It writes the work's state, decisions and next steps to the gitignored `.claude/handoffs/` for a fresh session.
 
 ## Godot gotchas
 

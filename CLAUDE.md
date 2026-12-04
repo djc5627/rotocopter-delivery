@@ -1,6 +1,6 @@
 # Rotocopter Delivery
 
-3D roguelike delivery game in Godot 4.7 (Forward+, Jolt Physics). Design docs live in `docs/planning/` (start with `README.md` there); the current milestone is Version 1 in `docs/planning/roadmap.md`.
+3D roguelike delivery game in Godot 4.7 (Forward+, Jolt Physics). Docs live in `docs/` (start with `docs/README.md`): `design/` is what the game is meant to be, `project/` holds the roadmap, decisions, playtest notes and ideas, and `built/mechanics.md` says how the game works today. The current milestone is Version 1 in `docs/project/roadmap.md`.
 
 ## Folder structure
 
@@ -24,7 +24,7 @@ res://
 ├── data/              # .tres data resources (perks, recipes, tuning)
 ├── levels/            # playable top-level scenes
 ├── tests/             # headless *_test.gd per feature (player/, characters/, ...); not exported
-└── docs/              # .gdignore'd planning docs
+└── docs/              # .gdignore'd docs: design/, project/, built/
 ```
 
 - Create folders only when a feature needs them. Inside an entity folder, stay flat until it gets crowded, then add `models/`, `animations/`, `materials/` subfolders.
@@ -40,6 +40,7 @@ res://
 - Put a `.gdignore` in folders Godot shouldn't import (docs, raw `.blend`/`.psd` source).
 - Tunable feel values are `@export` vars so they can be adjusted in the inspector.
 - Remove a folder's `.gitkeep` once it holds real files.
+- Keep the docs current as features land: tick `docs/project/roadmap.md`, update `docs/built/mechanics.md` when a mechanic or default changes, and log design decisions in `docs/project/decisions.md`.
 
 ## Tests
 

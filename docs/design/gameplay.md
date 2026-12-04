@@ -6,7 +6,7 @@ The core is **ride, dodge, bonk.** You ride down a forest road, dodge obstacles 
 
 One run is about **20 minutes**: roughly **4 routes of ~5 minutes**, with the newspaper and the in-run shop between them. The last route is the Sunday finale with the boss (the Postmaster, in the first ending).
 
-The run keeps the "work week" framing, but which days the routes fall on is still open (see [decisions.md](decisions.md)). The diagram assumes the last stretch of the week.
+The run keeps the "work week" framing, but which days the routes fall on is still open (see [decisions.md](../project/decisions.md)). The diagram assumes the last stretch of the week.
 
 ```mermaid
 flowchart LR
@@ -94,13 +94,7 @@ Every route is shaped by three pressures. Perks ease one; curses trade one for a
 | **Packages** | Limited supply (more than the number of customers, so there's room for some mischief) plus a few bundles on the route |
 | **Customers** | Delivering fewer than a minimum by the bell gets you fired (run over) |
 
-**Time, as built:** a shift lasts 60 seconds, counted down on a clock at the top of the screen that turns red and pulses in the last 10. There's no finish line: the road loops, fading to dark just before its end and back in on the start with a "Lap 2" banner, so a customer you rode past gets another chance next lap. Served customers stay served. When the bell rings ("DING!") the cart rolls to a stop and throwing stops.
-
-**Packages, as built:** the cart starts with 8 (shown at the top of the screen). Each throw uses one. With none left you can still hold a throw to drift, but letting go throws nothing. A package that lands loose can be picked back up by riding over it before it vanishes; one a customer or mailbox took can't. Bundles of 3 sit on the road, placed so getting them means a detour or a dodge. They come back each lap.
-
-**Customers, as built:** at the bell, every customer still waiting (people and mailboxes with the flag up) counts as missed; the people stop waving and complain. Deliveries to people (caught or close enough) and into mailboxes count towards the shift's minimum, 4 on the test route. Fall short and the results say "Fired!"; otherwise "Shift over!".
-
-**Results screen, as built:** delivered (and how many direct), mailboxes, mischief, best combo, packages left, missed, the minimum needed and laps ridden, with a big "Ride again" button (or either throw button).
+How these work in the game today, with the current numbers: [built/mechanics.md](../built/mechanics.md).
 
 Later additions, only if playtesting calls for them: warnings before a customer gives up, win-backs from Bonk streaks, Sunday second chances, a minimum customer count that rises through the run.
 
@@ -116,4 +110,4 @@ Later additions, only if playtesting calls for them: warnings before a customer 
 
 - Designed gamepad-first; keyboard must also work.
 - Core inputs: steer, accelerate, brake, throw left (hold/release), throw right (hold/release). Movement perks may add hop, drift, etc.
-- Playtesting suggests the cart may not need an accelerate input at all (see the playtest notes in [roadmap.md](roadmap.md)).
+- Playtesting suggests the cart may not need an accelerate input at all (see [playtests.md](../project/playtests.md)).

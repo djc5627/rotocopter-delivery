@@ -29,24 +29,17 @@ A 3D roguelike delivery game inspired by *Paperboy 64*. You play an elf who was 
 
 ## Status
 
-In development. The first milestone (**Version 1: "One good route"**) is a single playable route to find out whether riding, dodging and bonking characters is fun. Cart movement, drifting and throwing, customers, bystanders and mischief, a limited package supply (with pickups and bundles), and a timed shift on a looping route that ends in a results screen (miss too many customers and you are fired) are in. See the [roadmap](docs/planning/roadmap.md).
+In development. The first milestone (**Version 1: "One good route"**) is a single playable route to find out whether riding, dodging and bonking characters is fun. Cart movement, drifting and throwing, customers, bystanders and mischief, a limited package supply (with pickups and bundles), and a timed shift on a looping route that ends in a results screen (miss too many customers and you are fired) are in. See the [roadmap](docs/project/roadmap.md).
 
-## Design docs
+## Docs
 
-All planning lives in [docs/planning/](docs/planning/README.md):
+The docs live in [docs/](docs/README.md):
 
-| Doc | Covers |
+| Folder | What's in it |
 |---|---|
-| [vision.md](docs/planning/vision.md) | Tone, inspirations, art direction |
-| [gameplay.md](docs/planning/gameplay.md) | Run loop, movement, throwing, camera, pressures |
-| [progression.md](docs/planning/progression.md) | Perks, unlocks, copter parts, endings |
-| [world-and-story.md](docs/planning/world-and-story.md) | Characters, the Hollow Post, the Old Clock |
-| [cast.md](docs/planning/cast.md) | Customers, troublemakers, obstacles, ragdolls |
-| [routes.md](docs/planning/routes.md) | Chunk-based procedural routes |
-| [newspaper.md](docs/planning/newspaper.md) | The between-days newspaper |
-| [hub.md](docs/planning/hub.md) | Hub plans by version |
-| [roadmap.md](docs/planning/roadmap.md) | Versions and milestones |
-| [decisions.md](docs/planning/decisions.md) | Decision log and open questions |
+| [design/](docs/README.md#design-what-the-game-is-meant-to-be) | What the game is meant to be: vision, gameplay, cast, world and story, progression, routes, newspaper, hub |
+| [project/](docs/README.md#project-living-documents-that-track-the-work) | The [roadmap](docs/project/roadmap.md), decision log, playtest notes and ideas for later |
+| [built/](docs/built/mechanics.md) | How the game works today, with the current numbers |
 
 ## Running the project
 

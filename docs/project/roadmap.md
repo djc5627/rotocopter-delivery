@@ -20,11 +20,7 @@
 
 Already built before the redesign and reused: the delivery tracker, combo counter and hit popups (built for mailboxes), and the home scenes (now backdrop and where customers come from).
 
-### Playtest notes to act on
-
-- Movement feels too fast; maybe the cart shouldn't accelerate at all (keep brake, drop accelerate, lower the cruise speed).
-- Trees hide things ahead. Keep trees back from where characters stand, and check the camera height.
-- Aiming at houses wasn't interesting; nailing characters and dodging obstacles is the fun part. This drove the redesign.
+Playtest notes to act on are in [playtests.md](playtests.md); ideas for later are in [ideas.md](ideas.md).
 
 ### What "fun" should feel like
 
@@ -81,20 +77,3 @@ Already built before the redesign and reused: the delivery tracker, combo counte
 - [ ] First copter part
 - [ ] 1–2 Drifters to test rescues
 - [ ] More chunks, characters and perks
-
-## Later list (good ideas, not now)
-
-- Full copter flight and the vertical layer
-- The Old Clock and the true ending
-- Corruption zones and corrupted chunks
-- Odd packages (story packages with twists)
-- Full Drifter roster (8–10) and all copter parts (4–5)
-- The doorless house mystery
-- More carts / vehicles as sidegrades
-- Full newspaper sections, final edition wall
-- Expanded hub town
-- Daily challenge seeds
-- Scaling difficulty mode for replay ("Overtime" modifiers)
-- Customer win-backs and damage warnings
-- Story packages, trick throws, bank shots
-- Proper character skeletons with physical-bone ragdolls

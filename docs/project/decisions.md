@@ -31,7 +31,7 @@
 | First ending + true ending (all Drifters + all parts) | Cross-run goal, like Binding of Isaac / Enter the Gungeon |
 | Generate the neighborhood once per run, change it each route | Customers persist all run; the newspaper can forecast honestly |
 | Hub in version 2 as bare basics | Tests the full loop early without spending time on art |
-| Docs as Markdown in `docs/planning` with Mermaid | Lives with the project, version-controlled, easy to update |
+| Docs as Markdown in `docs/` with Mermaid: `design/` for intent, `project/` for the living roadmap, decisions, playtests and ideas, `built/` for how the game works today | Lives with the project, version-controlled, easy to update; intent and current numbers don't get mixed up |
 | Customers aren't knocked back; a balloon carries them off | A delivery reads differently from a bonk at a glance, and the balloon ties every delivery to the "reassigned" mystery |
 
 ## Open questions

@@ -1,8 +1,40 @@
-# Tooling Ideas (shelved)
+# Ideas for Later
 
-Development-only tools that would make tuning easier. None of these is planned for a version yet; pick one up when tuning starts to feel slow.
+Good ideas that aren't planned for a version yet. When one is picked up, move it to the [roadmap](roadmap.md) or just build it.
 
-## Tuning while the game runs
+## Game ideas
+
+- Full copter flight and the vertical layer
+- The Old Clock and the true ending
+- Corruption zones and corrupted chunks
+- Odd packages (story packages with twists)
+- Full Drifter roster (8–10) and all copter parts (4–5)
+- The doorless house mystery
+- More carts / vehicles as sidegrades
+- Full newspaper sections, final edition wall
+- Expanded hub town
+- Daily challenge seeds
+- Scaling difficulty mode for replay ("Overtime" modifiers)
+- Customer win-backs and damage warnings
+- Story packages, trick throws, bank shots
+- Proper character skeletons with physical-bone ragdolls
+
+## Small follow-ups (parked)
+
+Smaller things set aside while building, to pick up any time:
+
+- **Brake / accelerate:** decide whether the cart keeps an accelerate input (see [playtests.md](playtests.md)).
+- **Combo HUD:** show the current combo on screen.
+- **Custom app icon** for the desktop and web builds.
+- **Steam Deck support:** controls, screen size and a build that runs well on it.
+- **itch.io uploads:** publish builds to itch.io as well (needs an itch.io API key).
+- **Several builds on GitHub Pages:** keep main's build at the root and put each branch's latest build under `branch/<name>/`, via a `gh-pages` branch. Needs a Pages source setting change, a root service worker that skips `branch/`, a different app name per build, and pruning of old branches.
+
+## Tooling ideas
+
+Development-only tools that would make tuning easier. Pick one up when tuning starts to feel slow.
+
+### Tuning while the game runs
 
 Today's no-code way to tune:
 
@@ -14,14 +46,14 @@ Today's no-code way to tune:
 
 Edits made in the **Remote** tab only change the running copy and are lost when the game stops.
 
-## In-game tuning panel + `CartTuning` resource
+### In-game tuning panel + `CartTuning` resource
 
 - Move the cart's feel values (speed, steering, look) into a `CartTuning` Resource saved as `data/cart_tuning.tres`. The cart reads its numbers from it.
 - An F4 debug panel would show a slider for each value, and a **Save** button would write the file with `ResourceSaver.save()`. `res://` is writable when you run from the editor.
 - This also sets up cart upgrades or alternate carts later: each one is just another tuning file.
 - Debug builds only, like the F3 overlay (`ui/debug/`).
 
-## MIDI knob controller (M-Wave FM-1)
+### MIDI knob controller (M-Wave FM-1)
 
 The idea is to turn physical knobs to change tuning values while driving.
 
@@ -39,7 +71,7 @@ The idea is to turn physical knobs to change tuning values while driving.
 - **Endless knobs:** if the knobs are endless encoders, they send relative values ("up a bit / down a bit", often around 64 or as 1/127) instead of a position. The script would need to add these up rather than map them straight to a value.
 - **Editor sliders:** driving the editor's own Inspector from the knobs, with the game stopped, would need an EditorPlugin. That's more work, and live game tuning gives the same thing.
 
-### Editor plugin: assign any Inspector field to a knob
+#### Editor plugin: assign any Inspector field to a knob
 
 Goal: bind any editor field to a knob without writing code, and see at a glance what each knob does.
 

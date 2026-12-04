@@ -46,6 +46,7 @@ Updated as the game is made.
 | [decisions.md](project/decisions.md) | Decision log and open questions |
 | [playtests.md](project/playtests.md) | What playtesting showed, to act on or already acted on |
 | [ideas.md](project/ideas.md) | Ideas for later: game ideas, parked follow-ups, dev tooling |
+| [specs/](project/specs/) | One spec per feature, written with `/spec` before building it |
 
 ### Built: how the game works today
 

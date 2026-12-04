@@ -42,6 +42,15 @@ res://
 - Remove a folder's `.gitkeep` once it holds real files.
 - Keep the docs current as features land: tick `docs/project/roadmap.md`, update `docs/built/mechanics.md` when a mechanic or default changes, and log design decisions in `docs/project/decisions.md`.
 
+## Godot gotchas
+
+- **Hand-written `.tscn` node exports:** a line like `cart = NodePath("../Cart")` only resolves if that node's header also lists it in `node_paths=PackedStringArray("cart")`. Without it the export silently loads as null, with no error. Check the export isn't null after editing.
+- **The open editor overwrites hand-edited scenes.** It keeps its own copy of every open scene and saves that copy over the file when the game runs. After editing a `.tscn` by hand while the editor is open, call godot-ai `scene_open(path, force_reload=true)` until it returns `reloaded_from_disk: true` (usually two calls), for every edited scene. If the game breaks at startup for no clear reason, check `git diff` on scenes for a silent overwrite first.
+- **New `class_name` scripts:** run godot-ai `filesystem_manage` scan (or a headless `--import`) before using the class. `node_create` can't make custom class types: create the base type, then `script_attach`.
+- **Input map:** use godot-ai `input_map_manage` `ensure_binding` (`bind_event` fails). It writes joypad events with `"device": 0`; change them to `-1` (any device) by hand. Deadzones are edited in `project.godot` by hand. Always check `git diff project.godot` afterwards.
+- **Godot binary on this machine:** `E:/Godot/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe` (the `.exe` in the middle is a folder). Use the `_console` binary for headless runs.
+- **Editing files with scripts:** a Python or sed edit passed through a bash heredoc can drop backslashes. Write the script to a file with the Write tool and run that instead.
+
 ## Tests
 
 - Run `tests/run_tests.sh` (set `GODOT` to the console binary; on Windows use Git Bash). CI runs it on every push and blocks the `main` build and web deploy on failure.

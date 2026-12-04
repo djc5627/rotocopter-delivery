@@ -14,6 +14,7 @@
 | Cheeky tone with ragdoll physics | Unpredictable tumbles are funnier than canned reactions, and mischief stays playful |
 | Mailboxes stay as a low-value fallback | A customer who isn't outside can still get a package; reuses the mailbox targets already built |
 | Mischief on the side (bystanders score points) | A dash of Paperboy-style naughtiness without turning it into a pure score attack |
+| Ramming a waiting customer with the cart scores mischief like a bystander, and they stay undelivered | Knocking anyone over is mischief; the cost is a customer still waiting, who may be missed at the bell |
 | Hit tiers + limited packages | Rewards clean hits, and makes every bonk a choice between delivery, defence and mischief |
 | Three pressures: time, packages, customers | Simple, readable, and gives perks clear jobs (ease one, trade one for another) |
 | Start with basic pressure rules only | Win-backs, warnings etc. wait until playtesting shows a need |

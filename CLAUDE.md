@@ -41,6 +41,7 @@ res://
 - Tunable feel values are `@export` vars so they can be adjusted in the inspector.
 - Remove a folder's `.gitkeep` once it holds real files.
 - Keep the docs current as features land: tick `docs/project/roadmap.md`, update `docs/built/mechanics.md` when a mechanic or default changes, and log design decisions in `docs/project/decisions.md`.
+- When a feature or bugfix branch's work is done, before asking to merge, run the `docs-keeper` subagent (`.claude/agents/docs-keeper.md`) on the branch. Pass it any design decisions made along the way. Review its `git diff`, fix anything wrong, and commit it as the branch's docs step. This is a standing request to use it; skip it for branches that only touch `tests/`, `.claude/` or `.github/`.
 
 ## Godot gotchas
 

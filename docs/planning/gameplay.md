@@ -67,7 +67,7 @@ If hitting moving characters with the current aiming feels fiddly, try target lo
 | **Bonk** | Direct hit on the right customer: they catch it and float off on its balloon | Big tip, combo continues |
 | **Close enough** | Landed within about 2 m; they pick it up grumbling, then float off | Small tip, combo broken |
 | **Mailbox** | Into the mailbox of a customer who isn't outside (fallback) | Small tip, combo continues |
-| **Miss** | Nowhere near | Package lost; the customer is lost if you pass them |
+| **Miss** | Nowhere near | Package lands loose; the customer keeps waiting |
 
 - **Combo:** a streak of Bonks raises tips, with a rising sound on each step.
 - **Mischief:** bonking a bystander scores mischief points (and a laugh), but costs a package. Knocking them over with the cart scores half as much and costs speed instead. Hitting someone who's already down scores nothing.
@@ -90,11 +90,17 @@ Every route is shaped by three pressures. Perks ease one; curses trade one for a
 
 | Pressure | Basic rule (first version) |
 |---|---|
-| **Time** | A morning bell ends the route; customers not reached are lost |
+| **Time** | The route loops until a bell ends the shift; customers still waiting then are missed |
 | **Packages** | Limited supply (more than the number of customers, so there's room for some mischief) plus a few bundles on the route |
+| **Customers** | Delivering fewer than a minimum by the bell gets you fired (run over) |
 
-**Packages, as built:** the cart starts with 8 (shown at the top of the screen). Each throw uses one. With none left you can still hold a throw to drift, but letting go throws nothing. A package that lands loose can be picked back up by riding over it before it vanishes; one a customer or mailbox took can't. Bundles of 3 sit on the road, placed so getting them means a detour or a dodge.
-| **Customers** | A customer you pass without delivering is lost; dropping below a minimum gets you fired (run over) |
+**Time, as built:** a shift lasts 60 seconds, counted down on a clock at the top of the screen that turns red and pulses in the last 10. There's no finish line: the road loops, fading to dark just before its end and back in on the start with a "Lap 2" banner, so a customer you rode past gets another chance next lap. Served customers stay served. When the bell rings ("DING!") the cart rolls to a stop and throwing stops.
+
+**Packages, as built:** the cart starts with 8 (shown at the top of the screen). Each throw uses one. With none left you can still hold a throw to drift, but letting go throws nothing. A package that lands loose can be picked back up by riding over it before it vanishes; one a customer or mailbox took can't. Bundles of 3 sit on the road, placed so getting them means a detour or a dodge. They come back each lap.
+
+**Customers, as built:** at the bell, every customer still waiting (people and mailboxes with the flag up) counts as missed; the people stop waving and complain. Deliveries to people (caught or close enough) and into mailboxes count towards the shift's minimum, 4 on the test route. Fall short and the results say "Fired!"; otherwise "Shift over!".
+
+**Results screen, as built:** delivered (and how many direct), mailboxes, mischief, best combo, packages left, missed, the minimum needed and laps ridden, with a big "Ride again" button (or either throw button).
 
 Later additions, only if playtesting calls for them: warnings before a customer gives up, win-backs from Bonk streaks, Sunday second chances, a minimum customer count that rises through the run.
 

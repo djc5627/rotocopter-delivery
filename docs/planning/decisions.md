@@ -17,6 +17,7 @@
 | Hit tiers + limited packages | Rewards clean hits, and makes every bonk a choice between delivery, defence and mischief |
 | Three pressures: time, packages, customers | Simple, readable, and gives perks clear jobs (ease one, trade one for another) |
 | Start with basic pressure rules only | Win-backs, warnings etc. wait until playtesting shows a need |
+| The route loops until the bell; customers are only missed if still waiting when it rings | A timer is the pressure, not reaching an end. Each lap is another chance at a customer you rode past, so a miss isn't final |
 | No health bar; short comic crashes | One mistake should cost a little; only repeated mistakes end a run |
 | Reactive troublemakers; fight back with packages | Static "trip on a log" hazards aren't fun; using packages as ammo ties combat to supply. Bonks can set off chain reactions that change the road |
 | Two currencies (tips / long-term) | Keeps in-run and permanent power clearly separate |

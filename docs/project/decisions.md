@@ -34,6 +34,9 @@
 | Hub in version 2 as bare basics | Tests the full loop early without spending time on art |
 | Docs as Markdown in `docs/` with Mermaid: `design/` for intent, `project/` for the living roadmap, decisions, playtests and ideas, `built/` for how the game works today | Lives with the project, version-controlled, easy to update; intent and current numbers don't get mixed up |
 | Customers aren't knocked back; a balloon carries them off | A delivery reads differently from a bonk at a glance, and the balloon ties every delivery to the "reassigned" mystery |
+| Mushroom birds' first version only wanders across the road and stops to stare at the cart; flying alongside and dive-bombing come later | Smallest version that is a moving obstacle and throw blocker; the spec puts the other bird behaviours out of scope |
+| Bonking a mushroom bird with a package scores a little mischief (5), like other knock-overs, and it's gone for the lap | Knock-overs are mischief; birds come back each lap, as bundles do |
+| Ramming a mushroom bird with the cart costs more speed than ramming a character, and scores no mischief | A bird is something to dodge, not something to farm for points |
 
 ## Open questions
 

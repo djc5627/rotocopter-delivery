@@ -7,7 +7,9 @@ extends CharacterBody3D
 ## goes back to wandering.
 ##
 ## Bonked by a package (bonk()) it tumbles out of the air and disappears
-## until respawn(). While it isn't active nothing hits it (collision layer 0).
+## until respawn(). Rammed by the cart (ram()) it squawks and flies up and
+## away, then disappears until respawn(). While it isn't active nothing hits
+## it (collision layer 0).
 ##
 ## It moves itself by setting global_position (no physics collisions). The
 ## root stays at hover height; bobbing and flapping only move the Visual.
@@ -45,7 +47,19 @@ extends CharacterBody3D
 ## How fast it spins while tumbling, in turns per second.
 @export_range(0.0, 10.0, 0.1) var tumble_spin := 2.5
 
-enum State { ACTIVE, TUMBLING, GONE }
+@export_group("Fleeing")
+## Speed it flies up and away from the cart when rammed, in m/s.
+@export_range(0.0, 30.0, 0.1) var flee_speed := 6.0
+## Seconds it flies off before disappearing.
+@export_range(0.0, 5.0, 0.05) var flee_time := 0.8
+## How fast the wings flap while fleeing, as a multiple of flap_rate.
+@export_range(1.0, 5.0, 0.1) var flee_flap_scale := 2.5
+## Size of the squawk text.
+@export_range(8, 512) var shout_font_size := 120
+
+enum State { ACTIVE, TUMBLING, FLEEING, GONE }
+
+const SQUAWK_COLOR := Color(1.0, 0.85, 0.3)
 
 ## Hover point (hover_height above the beat start), world space.
 var _start := Vector3.ZERO
@@ -61,6 +75,7 @@ var _cart: Node3D
 var _state := State.ACTIVE
 var _velocity := Vector3.ZERO
 var _tumble_left := 0.0
+var _flee_left := 0.0
 var _spin_axis := Vector3.RIGHT
 var _gravity := 9.8
 ## Collision layer from the scene ("characters", so the cart's hitbox and
@@ -134,6 +149,34 @@ func bonk(_package: Package, _point: Vector3, hit_velocity: Vector3) -> bool:
 	return true
 
 
+## True while it's flying off after the cart ran into it.
+func is_fleeing() -> bool:
+	return _state == State.FLEEING
+
+
+## Run into by the cart: squawks and flies up and away from the cart, then
+## disappears. Returns true the first time, false if it's already down or
+## flying off.
+func ram() -> bool:
+	if _state != State.ACTIVE:
+		return false
+	var away := -global_basis.z
+	var cart := _find_cart()
+	if cart:
+		var gap := global_position - cart.global_position
+		gap.y = 0.0
+		away = gap if gap.length_squared() > 0.0001 else -cart.global_basis.z
+	away.y = 0.0
+	away = away.normalized() if away.length_squared() > 0.0001 else Vector3.FORWARD
+	_velocity = (away + Vector3.UP).normalized() * flee_speed
+	_flee_left = flee_time
+	_staring = false
+	_state = State.FLEEING
+	collision_layer = 0
+	_shout("SQUAWK!")
+	return true
+
+
 ## Back at its beat start, wandering, visible and hittable.
 func respawn() -> void:
 	_state = State.ACTIVE
@@ -153,6 +196,9 @@ func _physics_process(delta: float) -> void:
 	match _state:
 		State.TUMBLING:
 			_tumble(delta)
+			return
+		State.FLEEING:
+			_flee(delta)
 			return
 		State.GONE:
 			return
@@ -212,6 +258,43 @@ func _tumble(delta: float) -> void:
 		visible = false
 
 
+## Flies off in a straight line, flapping hard, then disappears.
+func _flee(delta: float) -> void:
+	global_position += _velocity * delta
+	_face(_velocity, delta)
+	_animate(delta, flee_flap_scale)
+	_flee_left -= delta
+	if _flee_left <= 0.0:
+		_state = State.GONE
+		visible = false
+
+
+## Pops [param text] up above it. The label goes on the bird's parent so it
+## outlives the bird disappearing.
+func _shout(text: String) -> void:
+	var holder := get_parent()
+	if holder == null:
+		return
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = shout_font_size
+	label.outline_size = 28
+	label.modulate = SQUAWK_COLOR
+	label.outline_modulate = Color(0.15, 0.12, 0.18)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.pixel_size = 0.01
+	label.top_level = true
+	holder.add_child(label)
+	label.global_position = global_position + Vector3.UP * 0.8
+	var tween := label.create_tween().set_parallel()
+	tween.tween_property(label, "global_position", label.global_position + Vector3.UP * 0.6, 1.0) \
+			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(label, "modulate:a", 0.0, 0.4).set_delay(0.6)
+	tween.tween_property(label, "outline_modulate:a", 0.0, 0.4).set_delay(0.6)
+	tween.chain().tween_callback(label.queue_free)
+
+
 ## Turns (about the vertical) to face [param direction].
 func _face(direction: Vector3, delta: float) -> void:
 	if Vector2(direction.x, direction.z).length_squared() < 0.0001:
@@ -220,10 +303,11 @@ func _face(direction: Vector3, delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, target_yaw, 1.0 - exp(-turn_rate * delta))
 
 
-## Bobs the body and flaps the wings (the root itself stays put).
-func _animate(delta: float) -> void:
+## Bobs the body and flaps the wings (the root itself stays put), flapping
+## [param flap_scale] times as fast as usual.
+func _animate(delta: float, flap_scale: float = 1.0) -> void:
 	_bob_phase = fmod(_bob_phase + TAU * bob_rate * delta, TAU)
-	_flap_phase = fmod(_flap_phase + TAU * flap_rate * delta, TAU)
+	_flap_phase = fmod(_flap_phase + TAU * flap_rate * flap_scale * delta, TAU)
 	_visual.position.y = sin(_bob_phase) * bob_height
 	var flap := deg_to_rad(flap_degrees) * sin(_flap_phase)
 	_wing_left.rotation.z = -flap

@@ -7,7 +7,8 @@ extends Node3D
 ## places itself with Chunk.frame_at(), so it always sits on the visible road.
 ## Not a physics body; collisions come from the Hitbox Area3D. Running into
 ## a character knocks it flying ahead of the cart, and the cart lurches and
-## loses some speed. While drifting (holding a throw) it slows down and winds
+## loses some speed; running into a mushroom bird scares it off and slows the
+## cart harder. While drifting (holding a throw) it slows down and winds
 ## up a slide away from the throw side; the stick sets how fast the drift
 ## builds, and switching throw sides winds it back the other way. At the road
 ## edge it keeps its drift angle and scrapes. After the drift it eases straight.
@@ -16,6 +17,8 @@ extends Node3D
 signal reached_end
 ## Emitted when the cart runs into a standing character.
 signal rammed(character: Character, position: Vector3)
+## Emitted when the cart runs into a hovering mushroom bird.
+signal rammed_bird(bird: MushroomBird, position: Vector3)
 
 ## The chunk whose path the cart follows.
 @export var chunk: Chunk
@@ -108,6 +111,8 @@ signal rammed(character: Character, position: Vector3)
 @export_range(0.0, 45.0, 0.5) var bump_degrees := 10.0
 ## Seconds the lurch takes to die away.
 @export_range(0.05, 3.0, 0.05) var bump_time := 0.45
+## Share of the cart's speed lost when it hits a hovering mushroom bird.
+@export_range(0.0, 1.0, 0.05) var bird_slowdown := 0.5
 
 ## Metres travelled along the chunk's path.
 var progress := 0.0
@@ -330,13 +335,17 @@ func _animate_body(delta: float) -> void:
 
 
 func _on_hitbox_body_entered(body: Node3D) -> void:
+	var bird := MushroomBird.from_collider(body)
 	var character := Character.from_collider(body)
-	if character == null:
+	if bird == null and character == null:
 		return
 	# Physics can report a stale overlap the first frame a body exists (from
 	# where it was before being placed), so make sure it's really here.
 	var gap := Vector2(body.global_position.x - global_position.x, body.global_position.z - global_position.z)
 	if gap.length() > 2.5:
+		return
+	if bird:
+		_ram_bird(bird)
 		return
 	var forward := -global_basis.z
 	forward = Vector3(forward.x, 0.0, forward.z).normalized()
@@ -359,3 +368,16 @@ func _on_hitbox_body_entered(body: Node3D) -> void:
 	_bump_phase = 0.0
 	rams += 1
 	rammed.emit(character, body.global_position + Vector3.UP * 0.8)
+
+
+## Ran into a mushroom bird: it squawks and flies off, and the cart slows
+## hard and lurches. Scores nothing.
+func _ram_bird(bird: MushroomBird) -> void:
+	if not bird.is_active():
+		return
+	var at := bird.global_position
+	bird.ram()
+	speed = maxf(min_speed, speed * (1.0 - bird_slowdown))
+	_bump = 1.0
+	_bump_phase = 0.0
+	rammed_bird.emit(bird, at)

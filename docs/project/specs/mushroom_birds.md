@@ -181,3 +181,4 @@ black dot eyes. About 0.7 m wide overall.
 |---|---|---|---|
 | 1 | Opus | 55.4k / 16 calls / 3.7 min | None. |
 | 2 | Opus | 62.6k / 23 calls / 5.4 min | None by model. Spec fix on both: tumble_time 0.9 → 0.7 (Opus flagged the bird sinking into the road). |
+| 3 | Opus | 62.5k / 33 calls / 4.3 min | None. Test drives at max_speed so the clamp can't hide a missing slowdown. Flagged: bird_slowdown always hits min_speed at cruise; hitbox only overlaps the bird by ~0.2 m; no camera kick or OOF for bird rams. |

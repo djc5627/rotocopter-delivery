@@ -1,5 +1,5 @@
 # Spec: mushroom birds
-Status: approved. Branch: `feature/mushroom-birds`.
+Status: built. Branch: `feature/mushroom-birds`.
 
 ## Goal
 Mushroom birds hover at head height beside the road, drift back and forth
@@ -183,3 +183,4 @@ black dot eyes. About 0.7 m wide overall.
 | 2 | Opus | 62.6k / 23 calls / 5.4 min | None by model. Spec fix on both: tumble_time 0.9 → 0.7 (Opus flagged the bird sinking into the road). |
 | 3 | Opus | 62.5k / 33 calls / 4.3 min | None. Test drives at max_speed so the clamp can't hide a missing slowdown. Flagged: bird_slowdown always hits min_speed at cruise; hitbox only overlaps the bird by ~0.2 m; no camera kick or OOF for bird rams. |
 | 4 | Opus | 54.6k / 16 calls / 3.1 min | None. Made the bird `@tool` (with editor guards) unprompted, so the @tool chunk can place it in the editor. |
+| 5 | Main session (same on both) | ~25k of main-session context, including two test fixes | Spec gaps: the step-4 tests made their own Troublemakers node, which clashed once the chunk had one. The birds shifted the fixed random sequence, which showed mischief_test's 10 s wait was too short when a folk chases its cap (it now waits from the folk's own timings). |

@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://entities/homes/home.tscn" id="2_home"]
 [ext_resource type="PackedScene" path="res://entities/characters/character.tscn" id="3_character"]
 [ext_resource type="PackedScene" path="res://entities/bundle/package_bundle.tscn" id="4_b6meo"]
+[ext_resource type="PackedScene" path="res://entities/hazards/mushroom_bird/mushroom_bird.tscn" id="5_bird"]
 
 [sub_resource type="Curve3D" id="Curve3D_test"]
 _data = {
@@ -112,3 +113,15 @@ lateral = 2.0
 [node name="Bundle2" parent="Pickups" unique_id=1849566234 instance=ExtResource("4_b6meo")]
 road_distance = 70.0
 lateral = -2.0
+
+[node name="Troublemakers" type="Node3D" parent="."]
+
+[node name="Bird1" parent="Troublemakers" instance=ExtResource("5_bird")]
+road_distance = 12.0
+
+[node name="Bird2" parent="Troublemakers" instance=ExtResource("5_bird")]
+road_distance = 52.0
+side = -1
+
+[node name="Bird3" parent="Troublemakers" instance=ExtResource("5_bird")]
+road_distance = 64.0

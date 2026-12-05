@@ -23,9 +23,7 @@ func run() -> void:
 	cart.process_mode = Node.PROCESS_MODE_DISABLED
 
 	# Exports are set before placing, so setting them doesn't rebuild the chunk.
-	var group := Node3D.new()
-	group.name = "Troublemakers"
-	chunk.add_child(group)
+	var group: Node3D = chunk.get_node("Troublemakers")
 	var scene: PackedScene = load("res://entities/hazards/mushroom_bird/mushroom_bird.tscn")
 	var left: MushroomBird = scene.instantiate()
 	left.road_distance = LEFT_DISTANCE

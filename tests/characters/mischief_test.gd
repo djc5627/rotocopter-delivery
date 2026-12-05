@@ -42,7 +42,8 @@ func run() -> void:
 	check("but scores nothing while they're down", tracker.mischief == per_bonk, "%d" % tracker.mischief)
 
 	# Back on their feet: fair game again.
-	await _wait_for(_on_feet, 10.0)
+	# Down, up, angry, then fetching its cap (which can take up to fetch_timeout).
+	await _wait_for(_on_feet, folk.max_down_time + folk.get_up_time + folk.angry_time + folk.fetch_timeout + 1.0)
 	check("got back up", _on_feet(), Character.State.keys()[folk.state])
 	# Lead them: they're walking.
 	_throw_at(folk.global_position + folk.velocity * 0.4 + Vector3.UP * 1.0, Vector3(-6, 0, 0))

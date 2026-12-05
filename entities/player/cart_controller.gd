@@ -149,6 +149,7 @@ var _halted := false
 
 
 func _ready() -> void:
+	add_to_group(&"cart")
 	speed = cruise_speed
 	_place()
 	$Hitbox.body_entered.connect(_on_hitbox_body_entered)

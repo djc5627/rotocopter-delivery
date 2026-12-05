@@ -75,7 +75,7 @@ git tag -a v0.2.0 -F notes.md main
 git push --atomic origin main v0.2.0
 ```
 
-That main build stamps the version into the game (`v0.2.0 · <sha>`) and publishes the release with its zips. Pushing a tag on its own doesn't build anything. To release a commit that's already on `main`, push the tag and run the workflow on it with `-f web_to_pages=false`. In Claude Code, `/release` walks through it.
+That main build stamps the version into the game (`v0.2.0 · <sha>`) and publishes the release with its zips. Pushing a tag on its own doesn't build anything. To release a commit that's already on `main`, push the tag and run the workflow on it with `-f web_to_pages=false`. In Claude Code, `/rd-release` walks through it.
 
 The web version is deployed to **https://djc5627.github.io/rotocopter-delivery/**. It always shows the most recent deploy.
 
@@ -85,7 +85,7 @@ To build or deploy a branch, run the workflow by hand (Actions → Build → Run
 gh workflow run build.yml --ref feature/my-branch -f windows=true -f linux=false -f macos=false -f web_to_pages=true
 ```
 
-In Claude Code, `/build web`, `/build windows mac` or `/build all` does this for the current branch and reports when it's done (`.claude/skills/build/`).
+In Claude Code, `/rd-build web`, `/rd-build windows mac` or `/rd-build all` does this for the current branch and reports when it's done (`.claude/skills/rd-build/`).
 
 ## Playtesting on a phone
 

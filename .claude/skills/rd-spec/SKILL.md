@@ -1,5 +1,5 @@
 ---
-name: spec
+name: rd-spec
 description: Plan a gameplay feature with the user as a short spec (goal, rules and numbers, where it fits, steps with tests) in docs/project/specs/, then build it step by step with godot-implementer subagents. Use for a feature of about 3 or more steps, before writing any code.
 argument-hint: "<feature, e.g. mushroom birds>"
 ---

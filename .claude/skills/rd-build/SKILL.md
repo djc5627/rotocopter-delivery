@@ -1,5 +1,5 @@
 ---
-name: build
+name: rd-build
 description: Run the GitHub Build workflow on a branch (the current one unless another is named) for the platforms the user names (web/WebGL, Windows, Linux, Mac, all, or a mix), deploying the web build to GitHub Pages, then report when it's done. Checks for uncommitted or unpushed work first and asks before pushing.
 argument-hint: "[web] [windows] [linux] [mac] | all  [branch]"
 ---
@@ -10,16 +10,16 @@ The user wants builds of a branch made by the GitHub Build workflow
 (`.github/workflows/build.yml`), and to be told when they're done.
 
 **Which branch:** the current working branch (`git branch --show-current`),
-unless the user names another one, e.g. `/build web feature/fog` or
-`/build all main`. Any word that isn't a platform is the branch. Check that
+unless the user names another one, e.g. `/rd-build web feature/fog` or
+`/rd-build all main`. Any word that isn't a platform is the branch. Check that
 it exists on GitHub (`git ls-remote --heads origin <branch>`); if it
 doesn't, say so and ask. Never switch the local checkout to build another
 branch: the workflow runs on GitHub's copy.
 
 ## 0. Which platforms
 
-The user names the platforms after the command, e.g. `/build web`,
-`/build windows mac`, `/build all`. Accept these (any case, any mix):
+The user names the platforms after the command, e.g. `/rd-build web`,
+`/rd-build windows mac`, `/rd-build all`. Accept these (any case, any mix):
 
 | They say | Means |
 |---|---|

@@ -1,5 +1,5 @@
 ---
-name: release
+name: rd-release
 description: Publish a GitHub Release of main (versioned v0.MINOR.PATCH) with player-facing notes, built by the same CI run as the main push. Use after merging a branch into main when the user wants a release, or to release a commit already on main. Always asks before tagging.
 argument-hint: "[version, e.g. 0.2.0]"
 ---
@@ -29,7 +29,7 @@ In short:
   `.github/`, `.claude/`, `docs/`, `tests/`, `README.md` or `CLAUDE.md`,
   say so and suggest not releasing. The user decides.
 - Suggest the next version by the rules above. If the user gave a version
-  (`/release 0.3.0`), use that, but say so if it breaks the rules
+  (`/rd-release 0.3.0`), use that, but say so if it breaks the rules
   (for example a patch bump over a feature).
 
 ## 2. Draft the notes and ask

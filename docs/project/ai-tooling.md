@@ -9,10 +9,10 @@ Each entry ends with **Notes**: improvements and issues seen in use.
 
 ## How they fit together
 
-A feature goes: `/rd-spec` (you and the main session plan it) → `godot-implementer`
+A feature goes: `/spec` (you and the main session plan it) → `godot-implementer`
 builds each step → the main session reviews the diff, runs `test-runner`,
-commits → you playtest → `docs-keeper` updates the docs → merge → `/rd-release`
-if it's player-facing. `/rd-handoff` moves the work to a fresh session when the
+commits → you playtest → `docs-keeper` updates the docs → merge → `/release`
+if it's player-facing. `/handoff` moves the work to a fresh session when the
 context gets long.
 
 ## Subagents (`.claude/agents/`)
@@ -55,7 +55,7 @@ without asking.
 
 ## Skills (`.claude/skills/`)
 
-### /rd-spec
+### /spec
 - **Why:** the planning and design questions are where the main model and
   your input matter; a written spec lets a narrow agent build from it.
 - **Use:** for a feature of about three or more steps, before any code. Reads
@@ -66,7 +66,7 @@ without asking.
 - **Notes:** where the spec was precise, both models wrote near-identical
   code; problems came from what it left open (editor details, feel).
 
-### /rd-handoff (only you can start it)
+### /handoff (only you can start it)
 - **Why:** a long session's context is expensive and gets compacted; a short
   handoff starts a fresh one cleanly.
 - **Use:** writes `.claude/handoffs/<branch>.md` (gitignored): state from git,
@@ -75,10 +75,10 @@ without asking.
 - **Notes:** based on a generic skill from GitHub, plus checks from a first
   version. Trialled once; both versions oriented a fresh agent equally well.
 
-### /rd-build and /rd-release
+### /build and /release
 - **Why:** run the GitHub Build workflow for chosen platforms, and publish a
   versioned release with approved notes, without repeating the steps by hand.
-- **Use:** `/rd-build web`, `/rd-build all feature/x`; `/rd-release` after a merge to
+- **Use:** `/build web`, `/build all feature/x`; `/release` after a merge to
   `main` when you say yes to releasing.
 
 ## Settings and instructions

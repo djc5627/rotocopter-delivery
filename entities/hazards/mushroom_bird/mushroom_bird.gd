@@ -1,3 +1,4 @@
+@tool
 class_name MushroomBird
 extends CharacterBody3D
 ## A mushroom bird: hovers at head height beside the road and wanders back
@@ -13,6 +14,16 @@ extends CharacterBody3D
 ##
 ## It moves itself by setting global_position (no physics collisions). The
 ## root stays at hover height; bobbing and flapping only move the Visual.
+##
+## Under a chunk's "Troublemakers" node, the chunk places it at road_distance
+## and side, edge_offset metres out from the road edge, and its beat runs
+## across the road to the same distance out from the other edge.
+
+## Emitted when road_distance, side or edge_offset change, so the chunk can
+## re-place it.
+signal placement_changed
+
+enum Side { LEFT = -1, RIGHT = 1 }
 
 ## Height it hovers above its beat points, in metres.
 @export_range(0.0, 5.0, 0.05) var hover_height := 1.4
@@ -24,6 +35,23 @@ extends CharacterBody3D
 @export_range(0.0, 20.0, 0.1) var flap_rate := 6.0
 ## How far the wings swing each flap, in degrees.
 @export_range(0.0, 90.0, 1.0) var flap_degrees := 35.0
+
+@export_group("Placement")
+## Metres along the road (set by the chunk it's under).
+@export_range(0.0, 1000.0, 0.5) var road_distance := 10.0:
+	set(value):
+		road_distance = value
+		placement_changed.emit()
+## Which side of the road its beat starts on.
+@export var side := Side.RIGHT:
+	set(value):
+		side = value
+		placement_changed.emit()
+## Metres out from the road edge at each end of its beat.
+@export_range(-10.0, 20.0, 0.25) var edge_offset := 1.0:
+	set(value):
+		edge_offset = value
+		placement_changed.emit()
 
 @export_group("Wandering")
 ## Speed it drifts between its beat points, in m/s.
@@ -93,8 +121,9 @@ static func from_collider(collider: Object) -> MushroomBird:
 
 
 func _ready() -> void:
-	add_to_group(&"mushroom_birds")
-	_gravity = ThrowArc.default_gravity()
+	if not Engine.is_editor_hint():
+		add_to_group(&"mushroom_birds")
+		_gravity = ThrowArc.default_gravity()
 	_active_layer = collision_layer
 	if not _beat_set:
 		var ground := global_position
@@ -115,6 +144,16 @@ func set_beat(start: Vector3, end: Vector3) -> void:
 	_pause_left = 0.0
 	if is_inside_tree():
 		global_position = _start
+
+
+## Ground point under the start of its beat, world space.
+func beat_start() -> Vector3:
+	return _start - Vector3.UP * hover_height
+
+
+## Ground point under the end of its beat, world space.
+func beat_end() -> Vector3:
+	return _end - Vector3.UP * hover_height
 
 
 ## True while it has stopped to stare at the cart.
@@ -193,6 +232,8 @@ func respawn() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
 	match _state:
 		State.TUMBLING:
 			_tumble(delta)

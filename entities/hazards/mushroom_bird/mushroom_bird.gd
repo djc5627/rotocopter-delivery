@@ -6,6 +6,9 @@ extends CharacterBody3D
 ## it stops where it is and stares at the cart; once the cart has passed, it
 ## goes back to wandering.
 ##
+## Bonked by a package (bonk()) it tumbles out of the air and disappears
+## until respawn(). While it isn't active nothing hits it (collision layer 0).
+##
 ## It moves itself by setting global_position (no physics collisions). The
 ## root stays at hover height; bobbing and flapping only move the Visual.
 
@@ -32,6 +35,18 @@ extends CharacterBody3D
 ## Flat distance at which an oncoming cart makes it stop and stare, in metres.
 @export_range(0.0, 50.0, 0.5) var stare_range := 10.0
 
+@export_group("Tumbling")
+## Flat speed it's knocked along the package's direction when bonked, in m/s.
+@export_range(0.0, 20.0, 0.1) var tumble_speed := 4.0
+## Upward speed it's knocked with when bonked, in m/s.
+@export_range(0.0, 20.0, 0.1) var tumble_lift := 2.0
+## Seconds it tumbles before disappearing.
+@export_range(0.0, 5.0, 0.05) var tumble_time := 0.7
+## How fast it spins while tumbling, in turns per second.
+@export_range(0.0, 10.0, 0.1) var tumble_spin := 2.5
+
+enum State { ACTIVE, TUMBLING, GONE }
+
 ## Hover point (hover_height above the beat start), world space.
 var _start := Vector3.ZERO
 ## Hover point above the beat end, world space.
@@ -43,6 +58,14 @@ var _staring := false
 var _bob_phase := 0.0
 var _flap_phase := 0.0
 var _cart: Node3D
+var _state := State.ACTIVE
+var _velocity := Vector3.ZERO
+var _tumble_left := 0.0
+var _spin_axis := Vector3.RIGHT
+var _gravity := 9.8
+## Collision layer from the scene ("characters", so the cart's hitbox and
+## packages detect it), restored on respawn.
+var _active_layer := 16
 
 @onready var _visual: Node3D = $Visual
 @onready var _wing_left: Node3D = $Visual/WingLeft
@@ -56,6 +79,8 @@ static func from_collider(collider: Object) -> MushroomBird:
 
 func _ready() -> void:
 	add_to_group(&"mushroom_birds")
+	_gravity = ThrowArc.default_gravity()
+	_active_layer = collision_layer
 	if not _beat_set:
 		var ground := global_position
 		_start = ground + Vector3.UP * hover_height
@@ -82,7 +107,55 @@ func is_staring() -> bool:
 	return _staring
 
 
+## True while it's hovering, wandering or staring (hittable).
+func is_active() -> bool:
+	return _state == State.ACTIVE
+
+
+## True while it's tumbling out of the air after a bonk.
+func is_tumbling() -> bool:
+	return _state == State.TUMBLING
+
+
+## Hit by [param package] at [param point], moving at [param hit_velocity]:
+## tumbles out of the air along the package's flat direction, then
+## disappears. Returns true the first time, false if it's already down.
+func bonk(_package: Package, _point: Vector3, hit_velocity: Vector3) -> bool:
+	if _state != State.ACTIVE:
+		return false
+	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z)
+	flat = flat.normalized() if flat.length_squared() > 0.0001 else -global_basis.z
+	_velocity = flat * tumble_speed + Vector3.UP * tumble_lift
+	_spin_axis = Vector3.UP.cross(flat).normalized()
+	_tumble_left = tumble_time
+	_staring = false
+	_state = State.TUMBLING
+	collision_layer = 0
+	return true
+
+
+## Back at its beat start, wandering, visible and hittable.
+func respawn() -> void:
+	_state = State.ACTIVE
+	_staring = false
+	_heading_to_end = true
+	_pause_left = 0.0
+	_velocity = Vector3.ZERO
+	collision_layer = _active_layer
+	visible = true
+	global_position = _start
+	rotation = Vector3(0.0, rotation.y, 0.0)
+	_visual.basis = Basis.IDENTITY
+	_visual.position = Vector3.ZERO
+
+
 func _physics_process(delta: float) -> void:
+	match _state:
+		State.TUMBLING:
+			_tumble(delta)
+			return
+		State.GONE:
+			return
 	var cart := _find_cart()
 	_staring = cart != null and _sees(cart)
 	if _staring:
@@ -125,6 +198,18 @@ func _wander(delta: float) -> void:
 		return
 	global_position += to_target / distance * step
 	_face(to_target, delta)
+
+
+## Falls under gravity, spinning, then disappears.
+func _tumble(delta: float) -> void:
+	_velocity.y -= _gravity * delta
+	global_position += _velocity * delta
+	if _spin_axis.length_squared() > 0.0:
+		_visual.global_rotate(_spin_axis, TAU * tumble_spin * delta)
+	_tumble_left -= delta
+	if _tumble_left <= 0.0:
+		_state = State.GONE
+		visible = false
 
 
 ## Turns (about the vertical) to face [param direction].

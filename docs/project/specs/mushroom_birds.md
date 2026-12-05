@@ -26,7 +26,7 @@ Bird (`MushroomBird`):
   wandering.
 - **Bonked** by a package (`bonk()`): tumbles: falls with the package's flat
   direction at `@export tumble_speed = 4.0` (m/s) plus `@export tumble_lift =
-  2.0` (m/s) up, spinning, under gravity, for `@export tumble_time = 0.9`
+  2.0` (m/s) up, spinning, under gravity, for `@export tumble_time = 0.7`
   (s), then disappears. Returns true the first time, false if it's already
   tumbling or gone. While tumbling or gone it isn't hit by packages or the
   cart (collision layer 0).
@@ -180,3 +180,4 @@ black dot eyes. About 0.7 m wide overall.
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1 | Opus | 55.4k / 16 calls / 3.7 min | None. |
+| 2 | Opus | 62.6k / 23 calls / 5.4 min | None by model. Spec fix on both: tumble_time 0.9 → 0.7 (Opus flagged the bird sinking into the road). |

@@ -56,6 +56,8 @@ Rules for steps:
   (ragdolls, joints, chain reactions). Everything else is **implementer**.
 - `[after: n]` lists the steps it depends on; steps with no overlap in
   files or dependencies may run in parallel.
+- If a test adds nodes to the level that a later step adds for real (e.g.
+  a group node in the chunk), say how the test should cope once they exist.
 
 ## 4. Get approval
 

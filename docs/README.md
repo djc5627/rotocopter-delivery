@@ -46,7 +46,7 @@ Updated as the game is made.
 | [decisions.md](project/decisions.md) | Decision log and open questions |
 | [playtests.md](project/playtests.md) | What playtesting showed, to act on or already acted on |
 | [ideas.md](project/ideas.md) | Ideas for later: game ideas, parked follow-ups, dev tooling |
-| [specs/](project/specs/) | One spec per feature, written with `/spec` before building it |
+| [specs/](project/specs/) | One spec per feature, written with `/rd-spec` before building it |
 | [ai-tooling.md](project/ai-tooling.md) | The Claude Code agents, skills and settings: what each is for, how to use it, notes |
 
 ### Built: how the game works today

@@ -42,8 +42,8 @@ res://
 - Remove a folder's `.gitkeep` once it holds real files.
 - Keep the docs current as features land: tick `docs/project/roadmap.md`, update `docs/built/mechanics.md` when a mechanic or default changes, and log design decisions in `docs/project/decisions.md`.
 - When a feature or bugfix branch's work is done, before asking to merge, run the `docs-keeper` subagent (`.claude/agents/docs-keeper.md`) on the branch. Pass it any design decisions made along the way. Review its `git diff`, fix anything wrong, and commit it as the branch's docs step. This is a standing request to use it; skip it for branches that only touch `tests/`, `.claude/` or `.github/`.
-- For a feature of about 3 or more steps, plan it with `/spec` before writing code, then build each step the spec marks "implementer" with the `godot-implementer` subagent and review its diff before committing. This is a standing request to use it.
-- When context gets long, suggest the user run `/handoff` (only they can start it). It writes the work's state, decisions and next steps to the gitignored `.claude/handoffs/` for a fresh session.
+- For a feature of about 3 or more steps, plan it with `/rd-spec` before writing code, then build each step the spec marks "implementer" with the `godot-implementer` subagent and review its diff before committing. This is a standing request to use it.
+- When context gets long, suggest the user run `/rd-handoff` (only they can start it). It writes the work's state, decisions and next steps to the gitignored `.claude/handoffs/` for a fresh session.
 
 ## Godot gotchas
 
@@ -69,5 +69,5 @@ res://
 - Merging a `feature/*` branch into `main` bumps the minor version (`0.1.0` → `0.2.0`). Merging a `bugfix/*` branch bumps the patch (`0.1.0` → `0.1.1`), unless a feature has merged since the last release: then it's a minor bump.
 - **After every merge into `main`, before pushing, ask the user whether to release.** Suggest the version, and suggest no release if nothing gameplay-related changed (only `.github/`, `.claude/`, `docs/`, `tests/`, README, CLAUDE.md). Never tag or publish without a yes.
 - Release notes are short and player-facing (what's new or different when you play). Draft them and get the user's approval before tagging.
-- A release is an annotated `v*` tag on `main` whose message is the notes, pushed with `main` in one go (`git push --atomic origin main v0.2.0`). The main build then stamps the version into the game and publishes the GitHub Release with its zips, so nothing is built twice. `/release` (`.claude/skills/release/`) does all of this.
+- A release is an annotated `v*` tag on `main` whose message is the notes, pushed with `main` in one go (`git push --atomic origin main v0.2.0`). The main build then stamps the version into the game and publishes the GitHub Release with its zips, so nothing is built twice. `/rd-release` (`.claude/skills/rd-release/`) does all of this.
 - Never reuse a published version. If a release build fails before publishing, the tag can be deleted and made again.

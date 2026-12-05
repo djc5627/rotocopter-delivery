@@ -53,6 +53,8 @@ res://
 - **Input map:** use godot-ai `input_map_manage` `ensure_binding` (`bind_event` fails). It writes joypad events with `"device": 0`; change them to `-1` (any device) by hand. Deadzones are edited in `project.godot` by hand. Always check `git diff project.godot` afterwards.
 - **Godot binary on this machine:** `E:/Godot/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe` (the `.exe` in the middle is a folder). Use the `_console` binary for headless runs.
 - **Editing files with scripts:** a Python or sed edit passed through a bash heredoc can drop backslashes. Write the script to a file with the Write tool and run that instead.
+- **Nodes placed by a `@tool` script** (e.g. anything the chunk positions) must be `@tool` too, or the editor errors calling them. Guard them like `Character`: in the editor, no groups, motion or animation.
+- **Random numbers in `_ready`:** tests use a fixed seed, so a new node that calls `randf()` shifts every later random roll in the level. If an unrelated test starts failing after adding one, check whether it only passed on a lucky roll before treating it as a real failure.
 
 ## Tests
 

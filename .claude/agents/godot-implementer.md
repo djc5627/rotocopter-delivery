@@ -1,7 +1,7 @@
 ---
 name: godot-implementer
 description: Builds one step of an approved spec in docs/project/specs/ (scripts, scenes, tests), runs the tests, and reports. Use for steps the spec marks "implementer". Give it the spec path and step number. Does not commit.
-model: sonnet
+model: opus
 tools: Read, Write, Edit, Bash, Grep, Glob
 ---
 

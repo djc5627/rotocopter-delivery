@@ -69,7 +69,7 @@ enum Side { LEFT = -1, RIGHT = 1 }
 ## Flat speed it's knocked along the package's direction when bonked, in m/s.
 @export_range(0.0, 20.0, 0.1) var tumble_speed := 4.0
 ## Upward speed it's knocked with when bonked, in m/s.
-@export_range(0.0, 20.0, 0.1) var tumble_lift := 2.0
+@export_range(0.0, 20.0, 0.1) var tumble_lift := 2.5
 ## Seconds it tumbles before disappearing.
 @export_range(0.0, 5.0, 0.05) var tumble_time := 0.7
 ## How fast it spins while tumbling, in turns per second.

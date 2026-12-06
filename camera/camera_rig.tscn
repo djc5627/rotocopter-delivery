@@ -4,10 +4,10 @@
 
 [node name="CameraRig" type="Node3D" unique_id=1289672943]
 script = ExtResource("1_rig")
-follow_distance = 2.8
-height = 1.9
+follow_distance = 4.2
+height = 3.0
 look_ahead = 7.0
-look_height = 1.0
+look_height = 0.0
 lateral_follow = 1.0
 shoulder_offset = 0.7
 base_fov = 50.0

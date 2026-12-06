@@ -4,8 +4,17 @@
 
 [node name="CameraRig" type="Node3D" unique_id=1289672943]
 script = ExtResource("1_rig")
-height = 7.0
-look_height = 0.0
+follow_distance = 2.8
+height = 1.9
+look_ahead = 7.0
+look_height = 1.0
+lateral_follow = 1.0
+shoulder_offset = 0.7
+fast_extra_distance = 0.6
+follow_sharpness = 10.0
+throw_camera_shift = 1.1
+throw_look_shift = 4.0
+kick_amount = 0.1
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=2106291845]
 current = true

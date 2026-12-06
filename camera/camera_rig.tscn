@@ -10,6 +10,8 @@ look_ahead = 7.0
 look_height = 1.0
 lateral_follow = 1.0
 shoulder_offset = 0.7
+base_fov = 50.0
+fast_fov = 58.0
 fast_extra_distance = 0.6
 follow_sharpness = 10.0
 throw_camera_shift = 1.1
@@ -18,4 +20,4 @@ kick_amount = 0.1
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=2106291845]
 current = true
-fov = 65.0
+fov = 50.0

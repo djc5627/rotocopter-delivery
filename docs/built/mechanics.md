@@ -9,6 +9,14 @@ Numbers are the defaults in the inspector (the scene's values where it overrides
 - Rides along the road's centre line and steers freely within its width, at up to 3.5 m/s sideways. Cruise speed is 4.2 m/s, braking down to 2.8 and accelerating up to 6.3. With no input it eases back to cruise.
 - Holding a throw drifts the cart, and the drift is the aim: the throw fires out of the cart's side, turned by the body's swing (1.5 times as far as the body turns). While drifting the cart eases down to 3 m/s. See [gameplay.md](../design/gameplay.md#current-aiming-being-tested-against-moving-targets) for how the drift builds and switches sides.
 
+## The camera
+
+- Sits 6 m behind the cart and 4 m up, looking 5 m ahead of it at road level, so upcoming characters and birds show early. It follows the cart closely and slides fully sideways with it, staying centred over the cart.
+- The view is narrower than it was: 50 degrees field of view at slow speed, widening to 58 at full speed, when the camera also pulls back by 0.6 m more.
+- Holding a throw shifts the view 0.5 m toward the side being charged.
+- Hits kick the camera: a bonk with strength 0.6, a cart ram 1.0, and a cart ram into a mushroom bird 0.8.
+- An optional shoulder offset can move the view sideways for an over-the-shoulder look. It's 0 (centred) by default and no scene sets it.
+
 ## Throwing
 
 - Holding a throw button charges the throw. It lands out to the side of the cart at 3 m for a tap, growing to 13 m at full charge (0.9 s).
@@ -34,10 +42,11 @@ Numbers are the defaults in the inspector (the scene's values where it overrides
 
 ## Mushroom birds
 
+- A chubby bird with a red spotted cap and wings, its cap about as wide as a character's mushroom hat. Its collision reaches 0.6 m.
 - Each bird hovers at head height (1.4 m) beside the road, bobbing and flapping its wings, and wanders back and forth across the road at 1.2 m/s between two spots, each 1 m beyond the road's edge on opposite sides. At each end it pauses for 1.5 s and turns round.
 - When the cart is coming (ahead of the bird) and within 10 m, the bird stops, turns to face the cart and stares. Once the cart has passed, or it's out of range, it goes back to wandering.
 - A package that hits a bird tumbles it out of the air: it falls spinning for 0.7 s and disappears, and the package bounces off. That's 5 points of mischief.
-- The cart running into a bird makes it squawk "SQUAWK!" and fly up and away for 0.8 s, then it disappears. The cart loses half its speed (never below 2.8 m/s) and lurches. No points. For comparison, the cart loses 35% of its speed when it knocks over a person.
+- The cart running into a bird makes it squawk "SQUAWK!" and fly up and away for 0.8 s, then it disappears. The cart loses half its speed (never below 2.8 m/s) and lurches, with a puff of spores and red cap flecks and a camera kick. It's a stumble, so there's no freeze-frame, and no points. For comparison, the cart loses 35% of its speed when it knocks over a person.
 - A bird that's been bonked or rammed stays gone until the next lap starts, when it's back at its starting spot.
 - The chunk places birds under its Troublemakers node. The test chunk has three, along the road at 12 m, 52 m (on the left) and 64 m.
 - Not in yet: birds flying alongside the cart, dive-bombing, sound and real models.

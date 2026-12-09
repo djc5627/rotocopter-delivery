@@ -37,6 +37,9 @@
 | Mushroom birds' first version only wanders across the road and stops to stare at the cart; flying alongside and dive-bombing come later | Smallest version that is a moving obstacle and throw blocker; the spec puts the other bird behaviours out of scope |
 | Bonking a mushroom bird with a package scores a little mischief (5), like other knock-overs, and it's gone for the lap | Knock-overs are mischief; birds come back each lap, as bundles do |
 | Ramming a mushroom bird with the cart costs more speed than ramming a character, and scores no mischief | A bird is something to dodge, not something to farm for points |
+| Ramming a mushroom bird gets a camera kick and a spore puff, with no freeze-frame | It's a setback, not a score, so it reads as a stumble rather than a hit |
+| The mushroom bird is redesigned bigger and chubbier, its cap about as wide as a character's mushroom hat | Redesigned after playtesting |
+| The camera is centred, closer and narrower (6 m back, 4 m up, 50-58 degree FOV), with the over-the-shoulder prototype set aside | Retuned from playtesting the over-the-shoulder prototype; a shoulder_offset setting is kept, at 0 |
 
 ## Open questions
 

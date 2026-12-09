@@ -82,7 +82,7 @@ func _on_cart_rammed(_character: Character, at: Vector3) -> void:
 func _on_cart_rammed_bird(_bird: MushroomBird, at: Vector3) -> void:
 	if fleck_count > 0:
 		var fleck := BoxMesh.new()
-		fleck.size = Vector3(0.1, 0.03, 0.1)
+		fleck.size = Vector3(0.14, 0.04, 0.14)
 		_emit(at, fleck, fleck_color, fleck_count, 0.8, Vector2(2.5, 5.0), 9.8, Vector2(0.6, 1.2))
 	if puff_count > 0:
 		var puff := SphereMesh.new()
@@ -155,6 +155,12 @@ func _emit(at: Vector3, mesh: Mesh, color: Color, amount: int, lifetime: float,
 	fade.set_color(0, Color.WHITE)
 	fade.set_color(1, Color(1, 1, 1, 0))
 	particles.color_ramp = fade
+	# Local coordinates plus a fixed box around the hit point: in world
+	# coordinates the renderer culls the burst as if it sat at the world
+	# origin, so it vanishes once the camera has passed that point. The node
+	# never moves, so local and world look the same.
+	particles.local_coords = true
+	particles.custom_aabb = AABB(Vector3(-3.0, -3.0, -3.0), Vector3(6.0, 6.0, 6.0))
 	add_child(particles)
 	particles.global_position = at
 	particles.emitting = true

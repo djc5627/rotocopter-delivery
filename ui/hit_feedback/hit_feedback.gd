@@ -2,7 +2,8 @@ class_name HitFeedback
 extends Node3D
 ## Makes bonks feel good: a tiny freeze-frame, a camera kick and a burst of
 ## cardboard bits and dust where the package hit. Running into a character
-## with the cart gets a bigger kick and a dust burst.
+## with the cart gets a bigger kick and a dust burst; running into a mushroom
+## bird gets a kick and a puff of cap flecks and spores.
 
 @export var tracker: DeliveryTracker
 ## Optional: the camera rig to kick on every bonk.
@@ -21,6 +22,8 @@ extends Node3D
 @export_range(0.0, 1.0, 0.05) var kick_strength := 0.6
 ## Strength of the camera kick when the cart runs into a character.
 @export_range(0.0, 1.0, 0.05) var ram_kick_strength := 1.0
+## Strength of the camera kick when the cart runs into a mushroom bird.
+@export_range(0.0, 1.0, 0.05) var bird_kick_strength := 0.8
 
 @export_group("Particles")
 ## Number of cardboard bits per hit.
@@ -29,6 +32,10 @@ extends Node3D
 @export_range(0, 64) var puff_count := 6
 @export var bit_color := Color(0.78, 0.6, 0.4)
 @export var puff_color := Color(1.0, 0.97, 0.9)
+## Number of cap flecks when the cart runs into a mushroom bird.
+@export_range(0, 64) var fleck_count := 10
+## Colour of those flecks (the bird's cap).
+@export var fleck_color := Color(0.86, 0.16, 0.14)
 
 ## Counts freezes, so only the most recent one ends the freeze.
 var _hitstop_serial := 0
@@ -41,6 +48,7 @@ func _ready() -> void:
 		tracker.customer_delivered.connect(_on_customer_delivered)
 	if cart:
 		cart.rammed.connect(_on_cart_rammed)
+		cart.rammed_bird.connect(_on_cart_rammed_bird)
 
 
 func _on_character_bonked(_character: Character, at: Vector3) -> void:
@@ -67,6 +75,24 @@ func _on_cart_rammed(_character: Character, at: Vector3) -> void:
 	if camera_rig:
 		camera_rig.kick(ram_kick_strength)
 	_hitstop()
+
+
+## A puff of spores and red cap flecks, and a camera kick. No freeze-frame:
+## it's a stumble, not a score.
+func _on_cart_rammed_bird(_bird: MushroomBird, at: Vector3) -> void:
+	if fleck_count > 0:
+		var fleck := BoxMesh.new()
+		fleck.size = Vector3(0.1, 0.03, 0.1)
+		_emit(at, fleck, fleck_color, fleck_count, 0.8, Vector2(2.5, 5.0), 9.8, Vector2(0.6, 1.2))
+	if puff_count > 0:
+		var puff := SphereMesh.new()
+		puff.radius = 0.14
+		puff.height = 0.28
+		puff.radial_segments = 8
+		puff.rings = 4
+		_emit(at, puff, puff_color, puff_count * 2, 0.5, Vector2(1.2, 3.0), 0.0, Vector2(0.8, 1.6))
+	if camera_rig:
+		camera_rig.kick(bird_kick_strength)
 
 
 func _hitstop() -> void:

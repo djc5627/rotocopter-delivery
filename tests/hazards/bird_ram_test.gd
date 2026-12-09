@@ -2,6 +2,7 @@ extends GameTest
 ## Riding into a mushroom bird: rammed_bird fires once, the cart loses
 ## bird_slowdown of its speed, the bird squawks and flies up and away (no
 ## longer active), disappears after flee_time, and no mischief is scored.
+## The camera kicks and a puff of cap flecks bursts out (HitFeedback).
 
 ## Metres along the road the cart starts.
 const CART_START := 20.0
@@ -50,6 +51,16 @@ func run() -> void:
 		await wait_frames(1)
 		frames += 1
 	check("the cart runs into the bird", hits == 1, "%d hits after %d frames" % [hits, frames])
+	var rig: CameraRig = level.get_node("CameraRig")
+	check("the camera kicks", rig._kick > 0.0, "kick %.2f" % rig._kick)
+	var feedback: HitFeedback = level.get_node("HitFeedback")
+	var flecks := 0
+	for c: Node in feedback.get_children():
+		if c is CPUParticles3D:
+			var mat := ((c as CPUParticles3D).mesh as PrimitiveMesh).material as StandardMaterial3D
+			if mat.albedo_color.is_equal_approx(feedback.fleck_color):
+				flecks += 1
+	check("cap flecks burst out", flecks == 1, "%d fleck bursts" % flecks)
 	var expected := maxf(cart.min_speed, speed_before * (1.0 - cart.bird_slowdown))
 	check("the cart slows by bird_slowdown", absf(speed_after - expected) < 0.3,
 			"%.2f -> %.2f m/s (expected %.2f, bird_slowdown %.2f)"

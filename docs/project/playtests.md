@@ -5,6 +5,7 @@ What playing the game has shown, and what to do about it. Add notes as they come
 ## To act on
 
 - **Movement feels too fast.** Maybe the cart shouldn't accelerate at all: keep brake, drop accelerate, lower the cruise speed. The cruise speed has since come down (4.2 m/s, between 2.8 and 6.3); whether to drop accelerate is still open.
+- **Getting slowed down barely hurts.** Ramming a bird (or a character) only cuts speed, and the cart's minimum speed hides most of that, so hits have almost no downside. Revisit whether a hit should knock the elf off the cart or stun them for a moment. Bird slowdown stays as it is until then.
 - **Trees hide things ahead.** Keep trees back from where characters stand, and check the camera height.
 
 ## Acted on

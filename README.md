@@ -64,6 +64,8 @@ Every push and pull request runs the tests on GitHub. On `main`, the builds and 
 
 Every push to `main` builds Windows, Linux, macOS and web versions ([Actions](https://github.com/djc5627/rotocopter-delivery/actions/workflows/build.yml)). The desktop builds are attached to each run for 14 days. The version shows faintly in the bottom-right corner of the game, for example `main · ceb8ea9`.
 
+To play on a Steam Deck, use the self-updating launcher in [export/steam_deck/](export/steam_deck/README.md). It always installs the most recent Linux build, from `main` or a branch built for Linux by hand, which CI keeps on the `deck-latest` pre-release.
+
 ## Releases
 
 Releases are on the [Releases page](https://github.com/djc5627/rotocopter-delivery/releases), with the Windows, Linux, macOS and web builds attached for good. Versions are `0.MINOR.PATCH`: each released feature bumps the minor version, each released fix the patch.

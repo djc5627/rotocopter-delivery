@@ -22,6 +22,9 @@ extends Node3D
 ## uses one. With none left you can still hold a throw to drift, but letting
 ## go throws nothing (empty_throw). A package that lands loose (not caught,
 ## not delivered) can be picked back up by riding over it.
+##
+## While the elf is knocked off the cart (CartController.knock_off()), a
+## charge is dropped without throwing and no new one can start.
 
 ## Emitted when a charge starts, or switches to the other side mid-charge.
 ## side is -1 for left, 1 for right.
@@ -117,6 +120,8 @@ var _loose: Array = []
 
 func _ready() -> void:
 	packages = starting_packages
+	if cart:
+		cart.knocked_off.connect(_on_cart_knocked_off)
 
 
 func is_charging() -> bool:
@@ -200,7 +205,7 @@ func _process(delta: float) -> void:
 			else:
 				var target := _aim_target(_steer_toward(charging_side))
 				aim_angle = lerpf(aim_angle, target, 1.0 - exp(-aim_sharpness * delta))
-	elif _cooldown_left <= 0.0:
+	elif _cooldown_left <= 0.0 and not (cart and cart.is_knocked_off()):
 		if Input.is_action_pressed("throw_left"):
 			_start_charge(-1)
 		elif Input.is_action_pressed("throw_right"):
@@ -305,6 +310,15 @@ func _throw() -> void:
 	package.launch(state.origin, state.velocity)
 	_loose.append(package)
 	thrown.emit(package)
+
+
+## The elf fell off: drop any charge without throwing.
+func _on_cart_knocked_off(_from: Vector3) -> void:
+	charging_side = 0
+	charge = 0.0
+	aim_angle = 0.0
+	if cart:
+		cart.drift_side = 0
 
 
 func _action(side: int) -> StringName:

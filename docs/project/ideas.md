@@ -26,7 +26,6 @@ Smaller things set aside while building, to pick up any time:
 - **Brake / accelerate:** decide whether the cart keeps an accelerate input (see [playtests.md](playtests.md)).
 - **Combo HUD:** show the current combo on screen.
 - **Custom app icon** for the desktop and web builds.
-- **Steam Deck support:** controls, screen size and a build that runs well on it.
 - **itch.io uploads:** publish builds to itch.io as well (needs an itch.io API key).
 - **Several builds on GitHub Pages:** keep main's build at the root and put each branch's latest build under `branch/<name>/`, via a `gh-pages` branch. Needs a Pages source setting change, a root service worker that skips `branch/`, a different app name per build, and pruning of old branches.
 

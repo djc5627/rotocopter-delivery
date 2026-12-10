@@ -33,6 +33,8 @@
 | Hub in version 2 as bare basics | Tests the full loop early without spending time on art |
 | Docs as Markdown in `docs/` with Mermaid: `design/` for intent, `project/` for the living roadmap, decisions, playtests and ideas, `built/` for how the game works today | Lives with the project, version-controlled, easy to update; intent and current numbers don't get mixed up |
 | Customers aren't knocked back; a balloon carries them off | A delivery reads differently from a bonk at a glance, and the balloon ties every delivery to the "reassigned" mystery |
+| Steam Deck testing uses a self-updating launcher script and a rolling GitHub pre-release, not Steamworks, itch.io/butler or the web build | Steamworks costs the $100 Steam Direct fee and paperwork (revisit when shipping on Steam). The itch app is awkward on the Deck. The web build uses a different renderer, so it isn't representative of feel |
+| `deck-latest` holds the most recent Linux build from any branch (main pushes and manual Linux builds), not only main | Lets feature branches be tried on the Deck before merging. Trade-off: a branch build replaces main's until the next main push. The in-game version stamp shows which build is running |
 
 ## Open questions
 

@@ -200,7 +200,7 @@ While hidden only the hood tip shows above the ground (lower the whole
 - Files: `thief.gd`, `thief.tscn` (if needed), `entities/player/thrower.gd`
   (group only), `tests/hazards/thief_grab_test.gd`.
 - Done when: a dashing thief that gets within `grab_range` of the cart takes
-  one package, knocks the elf off, shows the package held, shouts "Mine!",
+  one package, knocks the elf off, shows the package held (`_show_held(true)`), shouts "Mine!",
   and flees diagonally ahead toward its side of the cart, disappearing
   after `flee_time`; with an empty supply it still knocks the elf off and
   flees with nothing.
@@ -278,4 +278,4 @@ While hidden only the hood tip shows above the ground (lower the whole
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
-| 1 | godot-implementer | ~61k tokens / 29 tool calls | none |
+| 1 | godot-implementer | ~61k tokens / 29 tool calls | after a look check: held package smaller, resting on the hood with its own hands (`_show_held()` hides the side hands); `hide_depth` 0.66 so the face doesn't poke out |

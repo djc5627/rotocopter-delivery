@@ -36,7 +36,7 @@ extends CharacterBody3D
 
 @export_group("Look")
 ## How far the Visual sinks into the ground while hidden, in metres.
-@export_range(0.0, 2.0, 0.05) var hide_depth := 0.6
+@export_range(0.0, 2.0, 0.05) var hide_depth := 0.66
 ## How fast it rises out of hiding, in m/s.
 @export_range(0.1, 20.0, 0.1) var pop_speed := 4.0
 ## How far the hood tip jiggles while hidden, in degrees.
@@ -147,8 +147,7 @@ func respawn() -> void:
 	if _visual:
 		_visual.basis = Basis.IDENTITY
 		_visual.position = Vector3.DOWN * hide_depth
-	if _held:
-		_held.visible = false
+	_show_held(false)
 
 
 func _physics_process(delta: float) -> void:
@@ -261,6 +260,16 @@ func _shout(text: String) -> void:
 	tween.tween_property(label, "modulate:a", 0.0, 0.4).set_delay(0.6)
 	tween.tween_property(label, "outline_modulate:a", 0.0, 0.4).set_delay(0.6)
 	tween.chain().tween_callback(label.queue_free)
+
+
+## Shows or hides the package held over its head. While holding it, the hands
+## at its sides are hidden (HeldPackage has its own pair holding the box).
+func _show_held(on: bool) -> void:
+	if _held == null:
+		return
+	_held.visible = on
+	_visual.get_node(^"HandLeft").visible = not on
+	_visual.get_node(^"HandRight").visible = not on
 
 
 ## Turns (about the vertical) to face [param direction].

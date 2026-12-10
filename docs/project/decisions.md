@@ -14,6 +14,7 @@
 | Cheeky tone with ragdoll physics | Unpredictable tumbles are funnier than canned reactions, and mischief stays playful |
 | Mailboxes stay as a low-value fallback | A customer who isn't outside can still get a package; reuses the mailbox targets already built |
 | Mischief on the side (bystanders score points) | A dash of Paperboy-style naughtiness without turning it into a pure score attack |
+| Ramming a waiting customer with the cart scores mischief like a bystander, and they stay undelivered | Knocking anyone over is mischief; the cost is a customer still waiting, who may be missed at the bell |
 | Hit tiers + limited packages | Rewards clean hits, and makes every bonk a choice between delivery, defence and mischief |
 | Three pressures: time, packages, customers | Simple, readable, and gives perks clear jobs (ease one, trade one for another) |
 | Start with basic pressure rules only | Win-backs, warnings etc. wait until playtesting shows a need |
@@ -35,6 +36,12 @@
 | Customers aren't knocked back; a balloon carries them off | A delivery reads differently from a bonk at a glance, and the balloon ties every delivery to the "reassigned" mystery |
 | Steam Deck testing uses a self-updating launcher script and a rolling GitHub pre-release, not Steamworks, itch.io/butler or the web build | Steamworks costs the $100 Steam Direct fee and paperwork (revisit when shipping on Steam). The itch app is awkward on the Deck. The web build uses a different renderer, so it isn't representative of feel |
 | `deck-latest` holds the most recent Linux build from any branch (main pushes and manual Linux builds), not only main | Lets feature branches be tried on the Deck before merging. Trade-off: a branch build replaces main's until the next main push. The in-game version stamp shows which build is running |
+| Mushroom birds' first version only wanders across the road and stops to stare at the cart; flying alongside and dive-bombing come later | Smallest version that is a moving obstacle and throw blocker; the spec puts the other bird behaviours out of scope |
+| Bonking a mushroom bird with a package scores a little mischief (5), like other knock-overs, and it's gone for the lap | Knock-overs are mischief; birds come back each lap, as bundles do |
+| Ramming a mushroom bird with the cart costs more speed than ramming a character, and scores no mischief | A bird is something to dodge, not something to farm for points |
+| Ramming a mushroom bird gets a camera kick and a spore puff, with no freeze-frame | It's a setback, not a score, so it reads as a stumble rather than a hit |
+| The mushroom bird is redesigned bigger and chubbier, its cap about as wide as a character's mushroom hat | Redesigned after playtesting |
+| The camera is centred, closer and narrower (6 m back, 4 m up, 50-58 degree FOV), with the over-the-shoulder prototype set aside | Retuned from playtesting the over-the-shoulder prototype; a shoulder_offset setting is kept, at 0 |
 
 ## Open questions
 

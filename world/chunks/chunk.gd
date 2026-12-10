@@ -88,11 +88,12 @@ func _ready() -> void:
 	_path = get_node_or_null("Path3D") as Path3D
 	if _path:
 		_path.curve_changed.connect(_queue_rebuild)
-	# In the editor, adding or removing a home or character re-places them
+	# In the editor, adding or removing a home, character or troublemaker
+	# re-places them
 	# (and re-clears trees). Not in game: things come and go there (balloons,
 	# dropped caps, customers leaving) and must not reset everyone's spot.
 	if Engine.is_editor_hint():
-		for group_name: String in ["Homes", "Characters", "Pickups"]:
+		for group_name: String in ["Homes", "Characters", "Pickups", "Troublemakers"]:
 			var group := get_node_or_null(group_name)
 			if group:
 				group.child_entered_tree.connect(_queue_rebuild.unbind(1))
@@ -102,6 +103,7 @@ func _ready() -> void:
 	# and the cart would run into every one of them on the first frame.
 	if _has_curve():
 		_place_characters()
+		place_troublemakers()
 		_place_pickups()
 	_queue_rebuild()
 
@@ -169,6 +171,7 @@ func _rebuild() -> void:
 	_add_ground_collision([road, verge])
 	_place_homes()
 	_place_characters()
+	place_troublemakers()
 	_place_pickups()
 	_add_trees()
 	_place_sockets()
@@ -280,6 +283,28 @@ func _place_characters() -> void:
 		var facing := Basis.looking_at(-away, Vector3.UP)
 		var walk := forward if c.routine == Character.Routine.PACE_ALONG else -away
 		c.set_beat(global_transform * Transform3D(facing, start), global_basis * walk, global_basis * forward)
+
+
+## Places each MushroomBird under the "Troublemakers" node at its
+## road_distance and side, edge_offset metres out from the road edge, with its
+## beat running across the road to the same distance out from the other edge.
+func place_troublemakers() -> void:
+	var group := get_node_or_null("Troublemakers")
+	if group == null:
+		return
+	for child: Node in group.get_children():
+		var bird := child as MushroomBird
+		if bird == null:
+			continue
+		if not bird.placement_changed.is_connected(_queue_rebuild):
+			bird.placement_changed.connect(_queue_rebuild)
+		var frame := frame_at(bird.road_distance)
+		var away := frame.basis.x * float(bird.side)
+		away = Vector3(away.x, 0.0, away.z).normalized()
+		var reach := half_width() + bird.edge_offset
+		var start := frame.origin + away * reach
+		var end := frame.origin - away * reach
+		bird.set_beat(global_transform * start, global_transform * end)
 
 
 func _add_trees() -> void:

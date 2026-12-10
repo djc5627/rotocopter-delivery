@@ -7,7 +7,8 @@ extends Node
 ## customer is a "close enough" delivery: they pick it up, and the combo
 ## breaks. A package that hits anyone else is a bonk: knocking them down
 ## scores mischief (mischief_per_bonk), hitting someone already down doesn't.
-## Knocking someone over with the cart scores mischief_per_ram.
+## Knocking someone over with the cart scores mischief_per_ram. Knocking a
+## mushroom bird out of the air scores mischief_per_bird.
 ## Packages that land on a home are graded as before (the mailbox
 ## fallback): Perfects raise the combo, Goods keep it, Sloppies and Misses
 ## break it. A package counts as a Miss if the home isn't a customer or
@@ -37,6 +38,8 @@ signal customer_delivered(character: Character, position: Vector3, close_enough:
 ## Mischief for knocking someone over with the cart. Less than a bonk: it's
 ## easier, and costs the cart speed instead of a package.
 @export_range(0, 1000) var mischief_per_ram := 5
+## Mischief for knocking a mushroom bird out of the air with a package.
+@export_range(0, 1000) var mischief_per_bird := 5
 
 ## Current chain of Perfects (Goods keep it going).
 var combo := 0
@@ -53,6 +56,8 @@ var deliveries := 0
 var close_deliveries := 0
 ## Mischief points scored so far.
 var mischief := 0
+## How many times a package has hit a mushroom bird.
+var birds_bonked := 0
 
 
 func _ready() -> void:
@@ -71,6 +76,11 @@ func _on_thrown(package: Package) -> void:
 
 
 func _on_landed(point: Vector3, collider: Object, package: Package) -> void:
+	if MushroomBird.from_collider(collider):
+		birds_bonked += 1
+		if package.knocked_someone_down():
+			add_mischief(mischief_per_bird, point)
+		return
 	var character := Character.from_collider(collider)
 	if character and package.is_held():
 		_deliver(character, point, false)

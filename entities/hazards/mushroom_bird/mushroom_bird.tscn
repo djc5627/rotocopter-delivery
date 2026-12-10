@@ -1,0 +1,135 @@
+[gd_scene format=3 uid="uid://bni7s7kxrvrna"]
+
+[ext_resource type="Script" uid="uid://dvo2wxhnbch0k" path="res://entities/hazards/mushroom_bird/mushroom_bird.gd" id="1_bird"]
+
+[sub_resource type="SphereShape3D" id="Shape_bird"]
+radius = 0.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_cap"]
+albedo_color = Color(0.86, 0.16, 0.14, 1)
+roughness = 0.5
+
+[sub_resource type="SphereMesh" id="Mesh_cap"]
+material = SubResource("Mat_cap")
+radius = 0.57
+height = 0.56
+radial_segments = 24
+rings = 10
+
+[sub_resource type="StandardMaterial3D" id="Mat_white"]
+albedo_color = Color(0.98, 0.96, 0.92, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="Mesh_spot"]
+material = SubResource("Mat_white")
+radius = 0.088
+height = 0.106
+radial_segments = 10
+rings = 5
+
+[sub_resource type="StandardMaterial3D" id="Mat_body"]
+albedo_color = Color(0.95, 0.9, 0.78, 1)
+roughness = 0.8
+
+[sub_resource type="SphereMesh" id="Mesh_body"]
+material = SubResource("Mat_body")
+radius = 0.38
+height = 0.69
+radial_segments = 20
+rings = 10
+
+[sub_resource type="StandardMaterial3D" id="Mat_eye"]
+albedo_color = Color(0.05, 0.05, 0.06, 1)
+roughness = 0.3
+
+[sub_resource type="SphereMesh" id="Mesh_eye"]
+material = SubResource("Mat_eye")
+radius = 0.069
+height = 0.139
+radial_segments = 10
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="Mat_beak"]
+albedo_color = Color(1, 0.55, 0.12, 1)
+roughness = 0.6
+
+[sub_resource type="CylinderMesh" id="Mesh_beak"]
+material = SubResource("Mat_beak")
+top_radius = 0.0
+bottom_radius = 0.08
+height = 0.248
+radial_segments = 8
+rings = 1
+
+[sub_resource type="BoxMesh" id="Mesh_wing"]
+material = SubResource("Mat_white")
+size = Vector3(0.535, 0.067, 0.356)
+
+[node name="MushroomBird" type="CharacterBody3D" unique_id=464889931]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8, 0)
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("1_bird")
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=1238964101]
+shape = SubResource("Shape_bird")
+
+[node name="Visual" type="Node3D" parent="." unique_id=1303274375]
+
+[node name="Cap" type="MeshInstance3D" parent="Visual" unique_id=1092290765]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.165, 0)
+mesh = SubResource("Mesh_cap")
+
+[node name="SpotTop" type="MeshInstance3D" parent="Visual" unique_id=1175123947]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.447, 0)
+mesh = SubResource("Mesh_spot")
+
+[node name="SpotRight" type="MeshInstance3D" parent="Visual" unique_id=392781750]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 0.369, 0)
+mesh = SubResource("Mesh_spot")
+
+[node name="SpotFrontLeft" type="MeshInstance3D" parent="Visual" unique_id=384997604]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.228, 0.337, -0.38)
+mesh = SubResource("Mesh_spot")
+
+[node name="SpotFront" type="MeshInstance3D" parent="Visual" unique_id=2028996726]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.152, 0.314, -0.455)
+mesh = SubResource("Mesh_spot")
+
+[node name="SpotBack" type="MeshInstance3D" parent="Visual" unique_id=319078982]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.19, 0.33, 0.417)
+mesh = SubResource("Mesh_spot")
+
+[node name="SpotBackLeft" type="MeshInstance3D" parent="Visual" unique_id=106834945]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.417, 0.33, 0.19)
+mesh = SubResource("Mesh_spot")
+
+[node name="Body" type="MeshInstance3D" parent="Visual" unique_id=1255844251]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.28, 0)
+mesh = SubResource("Mesh_body")
+
+[node name="EyeLeft" type="MeshInstance3D" parent="Visual" unique_id=846520066]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.139, -0.198, -0.287)
+mesh = SubResource("Mesh_eye")
+
+[node name="EyeRight" type="MeshInstance3D" parent="Visual" unique_id=893239425]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.139, -0.198, -0.287)
+mesh = SubResource("Mesh_eye")
+
+[node name="Beak" type="MeshInstance3D" parent="Visual" unique_id=1149166456]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, -0.314, -0.359)
+mesh = SubResource("Mesh_beak")
+
+[node name="WingLeft" type="Node3D" parent="Visual" unique_id=559741342]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.228, -0.165, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Visual/WingLeft" unique_id=1754687537]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.267, 0, 0)
+mesh = SubResource("Mesh_wing")
+
+[node name="WingRight" type="Node3D" parent="Visual" unique_id=1200186533]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.228, -0.165, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Visual/WingRight" unique_id=1283889138]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.267, 0, 0)
+mesh = SubResource("Mesh_wing")

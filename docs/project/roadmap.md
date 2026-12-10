@@ -10,7 +10,7 @@
 - [x] A bonkable character with a cheap ragdoll and a cheeky reaction
 - [x] Customers who wave for their package near their homes; hitting one delivers it and a balloon carries them off (Bonk / Close enough / Miss tiers) with a simple combo counter; mailboxes stay as a low-value fallback
 - [x] Bystanders and mischief points; every bonk costs a package (with pickups of missed packages, bundles on the road, and bystanders that look different from customers)
-- [ ] Starter troublemakers and obstacles with at least one chain reaction: thief, mushroom birds, lumberjack with logs as ramps (+ optional enforcer elf)
+- [ ] Starter troublemakers and obstacles with at least one chain reaction: thief, mushroom birds, lumberjack with logs as ramps (+ optional enforcer elf). Mushroom birds are in (wander, stare, bonk, ram; not yet flying alongside or dive-bombing); thief, lumberjack and enforcer are still to do
 - [ ] Enough forest chunks for a ~5-minute route, stitched at random with the socket system, with home slots and character slots
 - [x] The three pressures, basic: a shift timer with the route looping until the bell, limited packages, customers missed if still waiting at the bell, and fired below a minimum
 - [x] Simple results screen with a "ride again" button

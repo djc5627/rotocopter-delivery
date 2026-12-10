@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__godot-ai__editor_screenshot",
+      "mcp__godot-ai__logs_read",
+      "Bash(gh run watch *)",
+      "mcp__godot-ai__editor_state",
+      "mcp__godot-ai__node_get_properties",
+      "Bash(tasklist *)"
+    ]
+  }
+}

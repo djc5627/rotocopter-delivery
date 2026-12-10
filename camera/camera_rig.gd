@@ -21,6 +21,9 @@ extends Node3D
 @export_range(-5.0, 10.0, 0.1) var look_height := 0.5
 ## How much the camera slides sideways with the cart (0 = stays centered, 1 = fully).
 @export_range(0.0, 1.0, 0.01) var lateral_follow := 0.5
+## Shifts the whole view sideways for an over-the-shoulder look, in metres
+## (0 = centered, positive = over the right shoulder).
+@export_range(-3.0, 3.0, 0.05) var shoulder_offset := 0.0
 
 @export_group("Speed")
 ## FOV at the cart's minimum speed.
@@ -85,7 +88,7 @@ func _process(delta: float) -> void:
 	var throw_side := float(thrower.charging_side) if thrower else 0.0
 	_throw_shift = lerpf(_throw_shift, throw_side, _blend(throw_shift_sharpness, delta))
 
-	var lateral := target.lateral_offset * lateral_follow
+	var lateral := target.lateral_offset * lateral_follow + shoulder_offset
 	var distance := follow_distance + fast_extra_distance * _speed_ratio
 	var want_position := _road_point(target.progress - distance,
 			lateral + _throw_shift * throw_camera_shift, height)

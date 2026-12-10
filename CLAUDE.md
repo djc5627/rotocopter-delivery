@@ -41,10 +41,25 @@ res://
 - Tunable feel values are `@export` vars so they can be adjusted in the inspector.
 - Remove a folder's `.gitkeep` once it holds real files.
 - Keep the docs current as features land: tick `docs/project/roadmap.md`, update `docs/built/mechanics.md` when a mechanic or default changes, and log design decisions in `docs/project/decisions.md`.
+- When a feature or bugfix branch's work is done, before asking to merge, run the `docs-keeper` subagent (`.claude/agents/docs-keeper.md`) on the branch. Pass it any design decisions made along the way. Review its `git diff`, fix anything wrong, and commit it as the branch's docs step. This is a standing request to use it; skip it for branches that only touch `tests/`, `.claude/` or `.github/`.
+- For a feature of about 3 or more steps, plan it with `/spec` before writing code, then build each step the spec marks "implementer" with the `godot-implementer` subagent and review its diff before committing. This is a standing request to use it.
+- When context gets long, suggest the user run `/handoff` (only they can start it). It writes the work's state, decisions and next steps to the gitignored `.claude/handoffs/` for a fresh session.
+
+## Godot gotchas
+
+- **Hand-written `.tscn` node exports:** a line like `cart = NodePath("../Cart")` only resolves if that node's header also lists it in `node_paths=PackedStringArray("cart")`. Without it the export silently loads as null, with no error. Check the export isn't null after editing.
+- **The open editor overwrites hand-edited scenes.** It keeps its own copy of every open scene and saves that copy over the file when the game runs. After editing a `.tscn` by hand while the editor is open, call godot-ai `scene_open(path, force_reload=true)` until it returns `reloaded_from_disk: true` (usually two calls), for every edited scene. If the game breaks at startup for no clear reason, check `git diff` on scenes for a silent overwrite first.
+- **New `class_name` scripts:** run godot-ai `filesystem_manage` scan (or a headless `--import`) before using the class. `node_create` can't make custom class types: create the base type, then `script_attach`.
+- **Input map:** use godot-ai `input_map_manage` `ensure_binding` (`bind_event` fails). It writes joypad events with `"device": 0`; change them to `-1` (any device) by hand. Deadzones are edited in `project.godot` by hand. Always check `git diff project.godot` afterwards.
+- **Godot binary on this machine:** `E:/Godot/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe` (the `.exe` in the middle is a folder). Use the `_console` binary for headless runs.
+- **Editing files with scripts:** a Python or sed edit passed through a bash heredoc can drop backslashes. Write the script to a file with the Write tool and run that instead.
+- **Nodes placed by a `@tool` script** (e.g. anything the chunk positions) must be `@tool` too, or the editor errors calling them. Guard them like `Character`: in the editor, no groups, motion or animation.
+- **Random numbers in `_ready`:** tests use a fixed seed, so a new node that calls `randf()` shifts every later random roll in the level. If an unrelated test starts failing after adding one, check whether it only passed on a lucky roll before treating it as a real failure.
 
 ## Tests
 
 - Run `tests/run_tests.sh` (set `GODOT` to the console binary; on Windows use Git Bash). CI runs it on every push and blocks the `main` build and web deploy on failure.
+- Run the tests through the `test-runner` subagent (`.claude/agents/test-runner.md`) rather than in the main conversation: it returns the totals and a short diagnosis per failure, keeping Godot's logs out of context. This is a standing request to use it. To dig into a failure yourself, run `tests/run_tests.sh <filter>` directly; `--quiet` prints only failures and the totals.
 - New behaviour gets a test: a `*_test.gd` in `tests/<feature>/` extending `GameTest` (`tests/test_base.gd`). Tests run at a fixed 60 fps with a fixed seed: wait with `wait_seconds()` / `wait_frames()`, never wall-clock time.
 - When a test fails after a deliberate tuning or design change, update the test to the new intent (read tuned values from the node rather than hard-coding them); if it looks like a real bug, report it instead of loosening the check.
 

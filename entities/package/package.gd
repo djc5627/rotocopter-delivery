@@ -7,7 +7,9 @@ extends RigidBody3D
 ## switches to normal physics for a short tumble, then removes itself. A
 ## character it hits gets bonked, and the package bounces back off them. A
 ## customer waiting for a package catches it instead: the package is held
-## (jointed to their ragdoll) and doesn't age while they hold it.
+## (jointed to their ragdoll) and doesn't age while they hold it. A
+## mushroom bird it hits gets knocked out of the air, and the package bounces
+## off it the same way.
 ##
 ## A package that lands loose can be picked back up by the cart (see
 ## Thrower); one a customer or mailbox has taken is spent and never can.
@@ -46,7 +48,8 @@ var _spin_axis := Vector3.RIGHT
 var _held := false
 ## True once a customer, a mailbox or the cart has taken it.
 var _spent := false
-## True if it knocked a character down (not one already down).
+## True if it knocked a character down (not one already down) or a mushroom
+## bird out of the air.
 var _knocked_down := false
 
 @onready var _mesh: Node3D = $Mesh
@@ -83,7 +86,7 @@ func is_spent() -> bool:
 
 
 ## True if the package knocked a standing character down (hitting one who
-## was already down doesn't count).
+## was already down doesn't count) or a mushroom bird out of the air.
 func knocked_someone_down() -> bool:
 	return _knocked_down
 
@@ -166,6 +169,8 @@ func _fly(delta: float) -> void:
 	if not hit.is_empty():
 		if hit.collider is DeliveryZone:
 			_catch(hit.position, hit.collider)
+		elif MushroomBird.from_collider(hit.collider):
+			_bonk_bird(hit.position, hit.collider)
 		elif Character.from_collider(hit.collider):
 			var character := Character.from_collider(hit.collider)
 			if character.wants_package():
@@ -200,6 +205,20 @@ func _bonk(point: Vector3, collider: Object) -> void:
 	var character := Character.from_collider(collider)
 	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
 	_knocked_down = character.bonk(self, point, hit_velocity, collider)
+	_bounce_off(point, collider, hit_velocity)
+
+
+## Hit a mushroom bird: knock it out of the air and bounce back off.
+func _bonk_bird(point: Vector3, collider: Object) -> void:
+	var bird := MushroomBird.from_collider(collider)
+	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
+	_knocked_down = bird.bonk(self, point, hit_velocity)
+	_bounce_off(point, collider, hit_velocity)
+
+
+## Bounces back off whatever it hit at [param point] (flying at
+## [param hit_velocity]) and reports the landing.
+func _bounce_off(point: Vector3, collider: Object, hit_velocity: Vector3) -> void:
 	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z).normalized()
 	_flying = false
 	var spun := _mesh.global_basis.orthonormalized()

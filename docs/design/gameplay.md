@@ -79,7 +79,7 @@ If hitting moving characters with the current aiming feels fiddly, try target lo
 ## Camera
 
 - Based on the *Paperboy 64* angle and the endless runner's behind-the-character view: **raised and tilted down** so both sides of the road are visible.
-- **Wide field of view.**
+- **Close and fairly narrow field of view**, so the cart and what is just ahead read clearly (widens a little at speed).
 - **Looks ahead** of the cart so upcoming characters and obstacles are visible early.
 - **Dynamic framing:** pulls back at speed and at intersections, and shifts slightly toward the side you're charging a throw on.
 - **Trees must not hide targets:** keep trees back from where characters stand, and keep the camera high enough to see over them.

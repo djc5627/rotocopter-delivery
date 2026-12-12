@@ -8,7 +8,8 @@ extends Node
 ## breaks. A package that hits anyone else is a bonk: knocking them down
 ## scores mischief (mischief_per_bonk), hitting someone already down doesn't.
 ## Knocking someone over with the cart scores mischief_per_ram. Knocking a
-## mushroom bird out of the air scores mischief_per_bird.
+## mushroom bird out of the air scores mischief_per_bird. Knocking a thief
+## over scores mischief_per_thief and refunds the package that hit it.
 ## Packages that land on a home are graded as before (the mailbox
 ## fallback): Perfects raise the combo, Goods keep it, Sloppies and Misses
 ## break it. A package counts as a Miss if the home isn't a customer or
@@ -40,6 +41,9 @@ signal customer_delivered(character: Character, position: Vector3, close_enough:
 @export_range(0, 1000) var mischief_per_ram := 5
 ## Mischief for knocking a mushroom bird out of the air with a package.
 @export_range(0, 1000) var mischief_per_bird := 5
+## Mischief for knocking a thief over with a package (which also refunds
+## that package).
+@export_range(0, 1000) var mischief_per_thief := 5
 
 ## Current chain of Perfects (Goods keep it going).
 var combo := 0
@@ -58,6 +62,8 @@ var close_deliveries := 0
 var mischief := 0
 ## How many times a package has hit a mushroom bird.
 var birds_bonked := 0
+## How many times a package has hit a thief.
+var thieves_bonked := 0
 
 
 func _ready() -> void:
@@ -76,6 +82,14 @@ func _on_thrown(package: Package) -> void:
 
 
 func _on_landed(point: Vector3, collider: Object, package: Package) -> void:
+	# The thief drops any package it stole itself, in Thief.bonk().
+	if Thief.from_collider(collider):
+		thieves_bonked += 1
+		if package.knocked_someone_down():
+			add_mischief(mischief_per_thief, point)
+			if thrower:
+				thrower.collect(1, point)
+		return
 	if MushroomBird.from_collider(collider):
 		birds_bonked += 1
 		if package.knocked_someone_down():

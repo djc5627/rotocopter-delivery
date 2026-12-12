@@ -119,11 +119,14 @@ While hidden only the hood tip shows above the ground (lower the whole
 - Finding the supply: `Thrower` joins group `&"thrower"` in `_ready` (one
   line in `entities/player/thrower.gd`); the thief uses
   `get_first_node_in_group(&"thrower")`.
-- Dropping a stolen package: a new `Thrower.drop_package(at: Vector3) ->
-  Package` instances `package_scene` into the level like a throw, launches
-  it from `at` with a small hop (`Vector3.UP * 3.0` plus 1 m/s toward the
-  road centre is fine), and adds it to `_loose` so riding over it picks it
-  up. It doesn't change the supply and doesn't emit `thrown` (so the tracker
+- Dropping a stolen package: a new `Thrower.drop_package(at: Vector3,
+  land_at: Vector3) -> Package` instances `package_scene` into the level
+  like a throw, launches it from `at` with a hop (3 m/s up) that lands at
+  `land_at` (the thief passes the cart's lane at its own distance along the
+  road, so a package dropped past the verge still lands where the cart can
+  reach it), and adds it to `_loose` so riding over it picks it up. The
+  package that knocked the thief over is marked spent, since it was
+  refunded. It doesn't change the supply and doesn't emit `thrown` (so the tracker
   doesn't grade it).
 - `entities/package/package.gd` `_fly()`: next to the bird branch, if
   `Thief.from_collider(hit.collider)` returns a thief, `_bonk_thief()`:
@@ -281,3 +284,4 @@ While hidden only the hood tip shows above the ground (lower the whole
 | 1 | godot-implementer | ~61k tokens / 29 tool calls | after a look check: held package smaller, resting on the hood with its own hands (`_show_held()` hides the side hands); `hide_depth` 0.66 so the face doesn't poke out |
 | 2 | godot-implementer | ~85k tokens / 35 tool calls | none; it also fixed a stopped cart speeding up when bumped (`_slow_by()`) |
 | 3 | godot-implementer | ~70k tokens / 27 tool calls | none |
+| 4 | godot-implementer | ~82k tokens / 30 tool calls | the dropped package hopped only 1 m sideways, so a thief bonked past the verge dropped it out of reach: it now lands in the cart's lane (`drop_package(at, land_at)`), with a test check |

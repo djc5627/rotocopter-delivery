@@ -313,6 +313,29 @@ func _throw() -> void:
 	thrown.emit(package)
 
 
+## Drops a package (one a thief stole) at [param at]: it hops up and lands at
+## [param land_at] (ground height), then lies loose for the cart to ride over
+## and pick up, like a missed throw. Doesn't change the supply or emit
+## thrown, so it isn't graded. Returns the package, or null without a
+## package_scene.
+func drop_package(at: Vector3, land_at: Vector3) -> Package:
+	if package_scene == null:
+		return null
+	var package: Package = package_scene.instantiate()
+	var level := get_tree().current_scene
+	(level if level else get_tree().root).add_child(package)
+	const HOP := 3.0
+	var gravity := ThrowArc.default_gravity()
+	var drop := maxf(0.0, at.y - land_at.y)
+	var flight := (HOP + sqrt(HOP * HOP + 2.0 * gravity * drop)) / gravity
+	var across := land_at - at
+	across.y = 0.0
+	var velocity := Vector3.UP * HOP + across / flight
+	package.launch(at, velocity)
+	_loose.append(package)
+	return package
+
+
 ## The elf fell off: drop any charge without throwing.
 func _on_cart_knocked_off(_from: Vector3) -> void:
 	charging_side = 0

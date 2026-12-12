@@ -12,8 +12,13 @@ extends CharacterBody3D
 ## Either way it flees diagonally ahead along the road, then disappears until
 ## respawn().
 ##
+## A package that hits it while dashing or fleeing (bonk()) knocks it over:
+## it tips away from the hit, lies there for down_time and disappears. A
+## stolen package it was holding drops out of its hands as a loose package
+## (Thrower.drop_package()) the cart can ride over to get back.
+##
 ## Only hittable (collision layer 16, "characters") while dashing or fleeing;
-## layer 0 while hidden or gone. It moves itself by setting global_position
+## layer 0 while hidden, down or gone. It moves itself by setting global_position
 ## (no physics collisions).
 ##
 ## Its spot (set_spot()) is a ground transform in the road frame: basis.x is
@@ -41,6 +46,13 @@ extends CharacterBody3D
 ## Seconds it runs off before disappearing.
 @export_range(0.0, 20.0, 0.1) var flee_time := 5.0
 
+@export_group("Bonked")
+## Seconds it lies knocked over after a package hits it, before it
+## disappears.
+@export_range(0.0, 10.0, 0.05) var down_time := 0.8
+## Seconds it takes to tip over (90 degrees, away from the hit).
+@export_range(0.01, 2.0, 0.01) var fall_time := 0.2
+
 @export_group("Look")
 ## How far the Visual sinks into the ground while hidden, in metres.
 @export_range(0.0, 2.0, 0.05) var hide_depth := 0.66
@@ -53,7 +65,7 @@ extends CharacterBody3D
 ## Size of the shout text.
 @export_range(8, 512) var shout_font_size := 110
 
-enum State { HIDDEN, DASHING, FLEEING, GONE }
+enum State { HIDDEN, DASHING, FLEEING, DOWN, GONE }
 
 const SHOUT_COLOR := Color(0.85, 0.6, 1.0)
 const DEFAULT_REACH := 6.0
@@ -74,6 +86,10 @@ var _jiggle_phase := 0.0
 var _grabbed := false
 ## True while holding a stolen package.
 var _carrying := false
+## While down: the axis (in the thief's own space) it tips over about, and
+## seconds since the hit.
+var _fall_axis := Vector3.RIGHT
+var _down_elapsed := 0.0
 var _cart: Node3D
 var _thrower: Thrower
 ## Collision layer from the scene ("characters", so packages detect it),
@@ -154,6 +170,7 @@ func respawn() -> void:
 	_flee_left = 0.0
 	_grabbed = false
 	_carrying = false
+	_down_elapsed = 0.0
 	collision_layer = 0
 	visible = true
 	global_position = _spot.origin
@@ -174,6 +191,57 @@ func _physics_process(delta: float) -> void:
 			_dash(delta)
 		State.FLEEING:
 			_flee(delta)
+		State.DOWN:
+			_lie_down(delta)
+
+
+## Hit by a package at [param point], flying at [param hit_velocity]: tips
+## over away from the hit, can't be hit again, and disappears after
+## down_time. A stolen package it was holding pops out of its hands as a
+## loose package the cart can pick up. Returns true the first time, false if
+## it's not dashing or fleeing (hidden, already down or gone).
+func bonk(_package: Package, _point: Vector3, hit_velocity: Vector3) -> bool:
+	if not is_active():
+		return false
+	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z)
+	flat = flat.normalized() if flat.length_squared() > 0.0001 else global_basis.z
+	# Tip over about the horizontal axis across the hit, in its own space so
+	# the Visual's rotation carries the top towards where the hit was going.
+	var local_away := (global_basis.inverse() * flat)
+	local_away.y = 0.0
+	local_away = local_away.normalized() if local_away.length_squared() > 0.0001 else Vector3.BACK
+	_fall_axis = Vector3.UP.cross(local_away).normalized()
+	_down_elapsed = 0.0
+	_state = State.DOWN
+	collision_layer = 0
+	if _carrying:
+		var thrower := _find_thrower()
+		if thrower:
+			# Lands in the cart's lane at this distance along the road, so a
+			# thief bonked out past the verge still drops it where the cart
+			# can ride over it.
+			var land_at := Vector3(global_position.x, _spot.origin.y, global_position.z)
+			var cart := _find_cart()
+			if cart:
+				var right := _spot.basis.x
+				land_at += right * (cart.global_position - land_at).dot(right)
+			thrower.drop_package(_held.global_position, land_at)
+		_carrying = false
+		_show_held(false)
+	return true
+
+
+## Knocked over: tips 90 degrees over fall_time, lies there, and disappears
+## after down_time.
+func _lie_down(delta: float) -> void:
+	_down_elapsed += delta
+	_visual.position.y = move_toward(_visual.position.y, 0.0, pop_speed * delta)
+	var t := clampf(_down_elapsed / maxf(fall_time, 0.001), 0.0, 1.0)
+	var eased := 1.0 - (1.0 - t) * (1.0 - t)
+	_visual.basis = Basis(_fall_axis, PI * 0.5 * eased)
+	if _down_elapsed >= down_time:
+		_state = State.GONE
+		visible = false
 
 
 func _find_cart() -> Node3D:

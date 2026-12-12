@@ -288,11 +288,16 @@ func _place_characters() -> void:
 ## Places each MushroomBird under the "Troublemakers" node at its
 ## road_distance and side, edge_offset metres out from the road edge, with its
 ## beat running across the road to the same distance out from the other edge.
+## Hides each Thief there the same way, its spot in the road frame, able to
+## dash across to the same distance out from the other edge.
 func place_troublemakers() -> void:
 	var group := get_node_or_null("Troublemakers")
 	if group == null:
 		return
 	for child: Node in group.get_children():
+		if child is Thief:
+			_place_thief(child as Thief)
+			continue
 		var bird := child as MushroomBird
 		if bird == null:
 			continue
@@ -305,6 +310,20 @@ func place_troublemakers() -> void:
 		var start := frame.origin + away * reach
 		var end := frame.origin - away * reach
 		bird.set_beat(global_transform * start, global_transform * end)
+
+
+## Hides [param thief] at its road_distance and side, edge_offset metres out
+## from the road edge. Its spot keeps the road frame (basis.x road right) and
+## its reach spans the road plus edge_offset on both sides, so it can dash
+## from one side to the same distance out from the other edge.
+func _place_thief(thief: Thief) -> void:
+	if not thief.placement_changed.is_connected(_queue_rebuild):
+		thief.placement_changed.connect(_queue_rebuild)
+	var frame := frame_at(thief.road_distance)
+	var away := frame.basis.x * float(thief.side)
+	away = Vector3(away.x, 0.0, away.z).normalized()
+	var origin := frame.origin + away * (half_width() + thief.edge_offset)
+	thief.set_spot(global_transform * Transform3D(frame.basis, origin), path_width + 2.0 * thief.edge_offset)
 
 
 func _add_trees() -> void:

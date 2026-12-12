@@ -3,7 +3,7 @@ extends Node
 ## One shift on a route: the cart rides the route lap after lap until the
 ## bell rings at the end of the shift, then the shift is over. Customers
 ## left waiting on one lap are still there on the next, so a lap is another
-## chance to reach them. Package bundles and mushroom birds come back each lap.
+## chance to reach them. Package bundles, mushroom birds and thieves come back each lap.
 ##
 ## When the shift ends, the cart rolls to a stop, throwing stops, every
 ## customer still waiting (people and mailboxes) counts as missed, and the
@@ -138,7 +138,7 @@ func _on_cart_reached_end() -> void:
 					bundle.respawn()
 		var troublemakers := cart.chunk.get_node_or_null("Troublemakers")
 		if troublemakers:
-			for bird in troublemakers.get_children():
-				if bird is MushroomBird:
-					bird.respawn()
+			for troublemaker in troublemakers.get_children():
+				if troublemaker is MushroomBird or troublemaker is Thief:
+					troublemaker.respawn()
 	lap_started.emit(lap)

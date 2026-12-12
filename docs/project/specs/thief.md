@@ -285,3 +285,4 @@ While hidden only the hood tip shows above the ground (lower the whole
 | 2 | godot-implementer | ~85k tokens / 35 tool calls | none; it also fixed a stopped cart speeding up when bumped (`_slow_by()`) |
 | 3 | godot-implementer | ~70k tokens / 27 tool calls | none |
 | 4 | godot-implementer | ~82k tokens / 30 tool calls | the dropped package hopped only 1 m sideways, so a thief bonked past the verge dropped it out of reach: it now lands in the cart's lane (`drop_package(at, land_at)`), with a test check |
+| 5 | godot-implementer | ~61k tokens / 22 tool calls | none |

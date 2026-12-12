@@ -24,6 +24,16 @@ extends CharacterBody3D
 ## Its spot (set_spot()) is a ground transform in the road frame: basis.x is
 ## road right and -basis.z road forward. "Along the road" distances use that
 ## forward axis, not the cart's progress.
+##
+## Under a chunk's "Troublemakers" node, the chunk places it at road_distance
+## and side, edge_offset metres out from the road edge, with a reach across
+## the road to the same distance out from the other edge.
+
+## Emitted when road_distance, side or edge_offset change, so the chunk can
+## re-place it.
+signal placement_changed
+
+enum Side { LEFT = -1, RIGHT = 1 }
 
 ## Distance along the road before its spot at which the cart makes it pop
 ## up, in metres.
@@ -36,6 +46,23 @@ extends CharacterBody3D
 ## How quickly it turns to face the cart or where it's running (higher is
 ## snappier).
 @export_range(0.1, 40.0, 0.1) var turn_rate := 12.0
+
+@export_group("Placement")
+## Metres along the road (set by the chunk it's under).
+@export_range(0.0, 1000.0, 0.5) var road_distance := 10.0:
+	set(value):
+		road_distance = value
+		placement_changed.emit()
+## Which side of the road it hides on.
+@export var side := Side.RIGHT:
+	set(value):
+		side = value
+		placement_changed.emit()
+## Metres out from the road edge where it hides.
+@export_range(-10.0, 20.0, 0.25) var edge_offset := 1.5:
+	set(value):
+		edge_offset = value
+		placement_changed.emit()
 
 @export_group("Fleeing")
 ## Degrees its flight turns out from straight ahead, towards its side of the

@@ -280,3 +280,4 @@ While hidden only the hood tip shows above the ground (lower the whole
 |---|---|---|---|
 | 1 | godot-implementer | ~61k tokens / 29 tool calls | after a look check: held package smaller, resting on the hood with its own hands (`_show_held()` hides the side hands); `hide_depth` 0.66 so the face doesn't poke out |
 | 2 | godot-implementer | ~85k tokens / 35 tool calls | none; it also fixed a stopped cart speeding up when bumped (`_slow_by()`) |
+| 3 | godot-implementer | ~70k tokens / 27 tool calls | none |

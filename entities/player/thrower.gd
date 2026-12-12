@@ -119,6 +119,7 @@ var _loose: Array = []
 
 
 func _ready() -> void:
+	add_to_group(&"thrower")
 	packages = starting_packages
 	if cart:
 		cart.knocked_off.connect(_on_cart_knocked_off)

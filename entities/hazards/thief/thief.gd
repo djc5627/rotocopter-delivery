@@ -5,8 +5,12 @@ extends CharacterBody3D
 ## tip showing (and jiggling). When the cart is still before its spot along
 ## the road and within ambush_range, it pops up ("Hehe!") and dashes sideways
 ## across the road towards the cart's sideways position, facing the cart. If
-## the cart passes its spot, it gives up ("Drat!") and flees diagonally ahead
-## along the road, then disappears until respawn().
+## it gets within grab_range of the cart while dashing, it takes one package
+## from the cart's supply, knocks the elf off the cart, shouts "Mine!" (or
+## "Bah!" with an empty supply, taking nothing) and holds the package over its
+## head as it flees. If the cart passes its spot first, it gives up ("Drat!").
+## Either way it flees diagonally ahead along the road, then disappears until
+## respawn().
 ##
 ## Only hittable (collision layer 16, "characters") while dashing or fleeing;
 ## layer 0 while hidden or gone. It moves itself by setting global_position
@@ -21,6 +25,9 @@ extends CharacterBody3D
 @export_range(0.0, 50.0, 0.5) var ambush_range := 14.0
 ## Top speed it dashes sideways across the road, in m/s.
 @export_range(0.0, 20.0, 0.1) var dash_speed := 2.5
+## Flat distance to the cart, in metres, at which it grabs a package and
+## knocks the elf off.
+@export_range(0.0, 5.0, 0.05) var grab_range := 0.9
 ## How quickly it turns to face the cart or where it's running (higher is
 ## snappier).
 @export_range(0.1, 40.0, 0.1) var turn_rate := 12.0
@@ -63,7 +70,12 @@ var _state := State.HIDDEN
 var _flee_velocity := Vector3.ZERO
 var _flee_left := 0.0
 var _jiggle_phase := 0.0
+## True once it has grabbed at the cart (it grabs at most once per respawn).
+var _grabbed := false
+## True while holding a stolen package.
+var _carrying := false
 var _cart: Node3D
+var _thrower: Thrower
 ## Collision layer from the scene ("characters", so packages detect it),
 ## used while it's hittable.
 var _active_layer := 16
@@ -124,14 +136,14 @@ func is_hiding() -> bool:
 	return _state == State.HIDDEN
 
 
-## True while it's running off after giving up.
+## True while it's running off (after a grab or giving up).
 func is_fleeing() -> bool:
 	return _state == State.FLEEING
 
 
 ## True while it's holding a stolen package.
 func is_carrying() -> bool:
-	return false
+	return _carrying
 
 
 ## Back in hiding at its spot, holding nothing.
@@ -140,6 +152,8 @@ func respawn() -> void:
 	_lateral = 0.0
 	_flee_velocity = Vector3.ZERO
 	_flee_left = 0.0
+	_grabbed = false
+	_carrying = false
 	collision_layer = 0
 	visible = true
 	global_position = _spot.origin
@@ -168,6 +182,12 @@ func _find_cart() -> Node3D:
 	return _cart
 
 
+func _find_thrower() -> Thrower:
+	if not is_instance_valid(_thrower):
+		_thrower = get_tree().get_first_node_in_group(&"thrower") as Thrower
+	return _thrower
+
+
 ## Metres the cart still has to go along the road to reach its spot
 ## (negative once it has passed).
 func _cart_before(cart: Node3D) -> float:
@@ -194,24 +214,49 @@ func _ambush() -> void:
 
 
 ## Rises out of hiding and runs sideways across the road towards the cart's
-## sideways position, facing the cart. Gives up once the cart has passed.
+## sideways position, facing the cart. Grabs once it's close enough; gives up
+## once the cart has passed.
 func _dash(delta: float) -> void:
 	_visual.position.y = move_toward(_visual.position.y, 0.0, pop_speed * delta)
 	var cart := _find_cart()
 	if cart == null:
 		return
+	if _try_grab(cart):
+		return
 	if _cart_before(cart) <= 0.0:
-		_give_up(cart)
+		_start_flee(cart, "Drat!")
 		return
 	var target := clampf((cart.global_position - _spot.origin).dot(_spot.basis.x), -_reach, _reach)
 	_lateral = move_toward(_lateral, target, dash_speed * delta)
 	global_position = _spot.origin + _spot.basis.x * _lateral
 	_face(cart.global_position - global_position, delta)
+	_try_grab(cart)
 
 
-## The cart got past: runs off diagonally ahead along the road, out towards
-## the side of the cart it's on.
-func _give_up(cart: Node3D) -> void:
+## If the cart is within grab_range: takes a package from the supply (if
+## there's one), knocks the elf off and flees. Returns true if it grabbed.
+func _try_grab(cart: Node3D) -> bool:
+	if _grabbed or _state != State.DASHING:
+		return false
+	var gap := cart.global_position - global_position
+	if Vector2(gap.x, gap.z).length() >= grab_range:
+		return false
+	_grabbed = true
+	var thrower := _find_thrower()
+	_carrying = thrower != null and thrower.has_packages()
+	if _carrying:
+		thrower.add_packages(-1)
+	var controller := cart as CartController
+	if controller:
+		controller.knock_off(global_position)
+	_show_held(_carrying)
+	_start_flee(cart, "Mine!" if _carrying else "Bah!")
+	return true
+
+
+## Runs off diagonally ahead along the road, out towards the side of the cart
+## it's on, shouting [param text]. After a grab or giving up.
+func _start_flee(cart: Node3D, text: String) -> void:
 	var right := _spot.basis.x
 	var side := signf((global_position - cart.global_position).dot(right))
 	if side == 0.0:
@@ -222,7 +267,7 @@ func _give_up(cart: Node3D) -> void:
 	_flee_velocity = direction.normalized() * flee_speed
 	_flee_left = flee_time
 	_state = State.FLEEING
-	_shout("Drat!")
+	_shout(text)
 
 
 func _flee(delta: float) -> void:
@@ -234,6 +279,7 @@ func _flee(delta: float) -> void:
 		_state = State.GONE
 		collision_layer = 0
 		visible = false
+		_carrying = false
 
 
 ## Pops [param text] up above it. The label goes on the thief's parent so it

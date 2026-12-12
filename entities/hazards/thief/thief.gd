@@ -42,7 +42,7 @@ enum Side { LEFT = -1, RIGHT = 1 }
 @export_range(0.0, 20.0, 0.1) var dash_speed := 2.5
 ## Flat distance to the cart, in metres, at which it grabs a package and
 ## knocks the elf off.
-@export_range(0.0, 5.0, 0.05) var grab_range := 0.9
+@export_range(0.0, 5.0, 0.05) var grab_range := 1.3
 ## How quickly it turns to face the cart or where it's running (higher is
 ## snappier).
 @export_range(0.1, 40.0, 0.1) var turn_rate := 12.0
@@ -82,7 +82,7 @@ enum Side { LEFT = -1, RIGHT = 1 }
 
 @export_group("Look")
 ## How far the Visual sinks into the ground while hidden, in metres.
-@export_range(0.0, 2.0, 0.05) var hide_depth := 0.66
+@export_range(0.0, 2.0, 0.05) var hide_depth := 1.45
 ## How fast it rises out of hiding, in m/s.
 @export_range(0.1, 20.0, 0.1) var pop_speed := 4.0
 ## How far the hood tip jiggles while hidden, in degrees.
@@ -394,7 +394,7 @@ func _shout(text: String) -> void:
 	label.pixel_size = 0.01
 	label.top_level = true
 	holder.add_child(label)
-	label.global_position = global_position + Vector3.UP * 1.2
+	label.global_position = global_position + Vector3.UP * 2.4
 	var tween := label.create_tween().set_parallel()
 	tween.tween_property(label, "global_position", label.global_position + Vector3.UP * 0.6, 1.0) \
 			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)

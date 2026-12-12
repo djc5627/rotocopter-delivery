@@ -31,7 +31,7 @@ Thief (`Thief`), a small hooded ground critter:
   other road edge. Starting value: the cart steers at 3.5 m/s, so a swerve
   beats it.
 - **Grab:** if, while dashing, its flat distance to the cart is under
-  `@export grab_range = 0.9` (m), it takes one package from the cart's
+  `@export grab_range = 1.3` (m), it takes one package from the cart's
   supply (`Thrower.add_packages(-1)`), knocks the elf off the cart
   (`cart.knock_off(thief position)`, see "Knocked off the cart"), shouts
   "Mine!", shows a package held over its head, and starts fleeing. With an
@@ -101,7 +101,7 @@ While hidden only the hood tip shows above the ground (lower the whole
   CharacterBody3D`, editor-guarded like `MushroomBird`) and `thief.tscn`.
   Root on `collision_layer = 16` while hittable (so packages' `landing_mask`
   finds it), 0 while hidden, down or gone; `collision_mask = 0`. A
-  `CollisionShape3D` capsule (radius 0.35, height 0.9) centred 0.45 m up; a
+  `CollisionShape3D` capsule (radius 0.77, height 1.98) centred 0.99 m up; a
   `Visual` Node3D with the meshes, `Visual/HeldPackage`. It moves by setting
   `global_position` (no physics). Joins group `&"thieves"` (not in the
   editor).

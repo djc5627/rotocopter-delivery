@@ -144,8 +144,10 @@ func _bonk_carrying_thief() -> void:
 	check("drops a loose package", dropped != null)
 	if dropped == null:
 		return
-	check("the dropped package starts near the thief", dropped.global_position.distance_to(thief.global_position) < 1.5,
-			"%.2f m away" % dropped.global_position.distance_to(thief.global_position))
+	var drop_gap := dropped.global_position - thief.global_position
+	var flat_gap := Vector2(drop_gap.x, drop_gap.z).length()
+	check("the dropped package starts above the thief", flat_gap < 1.0 and drop_gap.y > 0.0,
+			"%.2f m off to the side, %.2f m up" % [flat_gap, drop_gap.y])
 	await _wait_for(func() -> bool: return dropped.loose_time() >= thrower.pickup_delay, 2.0)
 	check("it lands loose", dropped.loose_time() >= thrower.pickup_delay, "loose_time %.2f" % dropped.loose_time())
 	check("it isn't picked up before the cart gets there", is_instance_valid(dropped) and not dropped.is_spent())

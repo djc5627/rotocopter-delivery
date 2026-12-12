@@ -29,6 +29,7 @@ var thief_scene: PackedScene
 func run() -> void:
 	level = load_level()
 	await wait_frames(3)
+	remove_thieves()
 	cart = level.get_node("Cart")
 	chunk = level.get_node("TestChunk")
 	thrower = cart.get_node("Thrower")

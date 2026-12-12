@@ -30,6 +30,7 @@ var grab_side := 0.0
 func run() -> void:
 	level = load_level()
 	await wait_frames(3)
+	remove_thieves()
 	cart = level.get_node("Cart")
 	thrower = cart.get_node("Thrower")
 	var chunk: Chunk = level.get_node("TestChunk")

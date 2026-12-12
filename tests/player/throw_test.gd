@@ -31,6 +31,7 @@ var results: Array[Dictionary] = []
 func run() -> void:
 	level = load("res://levels/test_ride.tscn").instantiate()
 	root.add_child(level)
+	remove_thieves()
 	cart = level.get_node("Cart")
 	thrower = cart.get_node("Thrower")
 	overlay_label = level.get_node("DebugOverlay/Label")

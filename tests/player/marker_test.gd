@@ -27,6 +27,7 @@ var hill_throw_done := false
 func run() -> void:
 	level = load("res://levels/test_ride.tscn").instantiate()
 	root.add_child(level)
+	remove_thieves()
 	cart = level.get_node("Cart")
 	thrower = cart.get_node("Thrower")
 	marker = cart.get_node("LandingMarker")

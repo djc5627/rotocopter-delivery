@@ -37,6 +37,7 @@ func run() -> void:
 	# Mailbox grading only: take the characters out so they don't block throws.
 	level.get_node("TestChunk/Characters").free()
 	root.add_child(level)
+	remove_thieves()
 	cart = level.get_node("Cart")
 	thrower = cart.get_node("Thrower")
 	# The plan rides the route twice, timed by hand: no bell or lap fades.

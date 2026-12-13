@@ -1,5 +1,5 @@
 # Spec: soft-lock delivery
-Status: approved. Branch: `feature/soft-lock-delivery`.
+Status: built. Branch: `feature/soft-lock-delivery`.
 
 ## Goal
 On the greybox board, an elf picks up a package at the post office and delivers it with one button. Walking near a waiting customer highlights them, or their mailbox, or a bystander. The highlight's colour shows the chance the throw lands. Tap the button to throw. Stand at the customer's doorstep and hold it to hand the package over: slower, but sure. A miss has a known result: a doorstep miss breaks a window, and a mailbox miss lands on the lawn, where the customer walks out, grumbles and picks it up. Served customers fly off on their balloon, and a new customer comes out at another home a few seconds later, so a playtest can go on.
@@ -239,3 +239,4 @@ A board-side system grades every package an elf throws, lobs or hands over:
 | 4. Soft lock and odds | implementer | ~90k tokens / 19 tool calls | walking up a path, the nearer mailbox by the gate stole the lock: added `mailbox_weight = 1.6` and a path-approach check. The editor's file index had dropped four board classes; touching them and rescanning fixed the test runs |
 | 5. Throw with odds, and hand-over | implementer | ~134k tokens / 38 tool calls | none; the throw traces its arc and raises the angle if something else would catch it first. `serve_by_mailbox` takes a fresh package for the balloon. Lobs emit `package_thrown` too, and a hand-over needs a fresh press inside range |
 | 6. Delivery results and customer spawner | implementer | ~129k tokens / 36 tool calls | none; new elves are picked up by checking the group each frame (`node_added` didn't fire for instanced elves), a lob onto the step counts as lawn, and character.gd only gained a `shout_angrily()` wrapper |
+| 7. The board | main session | ~30 tool calls | the four side homes faced the trees and Home5 faced away from the camera (from the first greybox): turned them to face the board, moved Home5 to z 5.2 and shortened the front path. Direct test runs need `--fixed-fps 60` like the runner |

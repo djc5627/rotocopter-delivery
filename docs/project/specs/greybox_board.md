@@ -376,3 +376,4 @@ tests/board/board_test.gd
 | 1. Input actions and layer | main session | ~15 tool calls | godot-ai wrote device 0 joypad events, layout keycodes and reordered autoloads; fixed by hand to device -1, physical keys, original order |
 | 2. The elf | implementer | ~59k tokens / 16 tool calls | none |
 | 3. Controllers join by button | implementer | ~44k tokens / 10 tool calls | none |
+| 4. Greybox home | implementer (parallel with 5, 6) | ~55k tokens / 16 tool calls | none |

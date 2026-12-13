@@ -18,6 +18,12 @@ extends CharacterBody3D
 ## act_held() while it's down. The press that joins a controller doesn't
 ## count: the button is ignored until it's been released once.
 ##
+## The button does one thing a frame, picked by _handle_act(): empty-handed
+## within pickup_range of a PackagePile, it picks up a package; carrying, it
+## lobs the package lob_distance ahead, where it lands loose. While carrying,
+## the package sits frozen in its arms (CarryPoint), touching nothing, and the
+## elf walks at carry_speed_scale of walk_speed.
+##
 ## Sits on the "players" physics layer (7) and collides with the world,
 ## fences (layer 8), characters and other elves. Characters don't collide with it, so they block
 ## it without being pushed.
@@ -42,6 +48,17 @@ const FENCES_LAYER := 1 << 7
 ## Stick tilt (0 to 1) below which the controller's stick is ignored.
 @export_range(0.0, 0.9, 0.01) var stick_deadzone := 0.2
 
+@export_group("Carrying")
+## How close (flat, in m) an empty-handed elf must be to a package pile to pick up.
+@export_range(0.0, 5.0, 0.05) var pickup_range := 1.4
+## Share of walk_speed it walks at while carrying a package.
+@export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.85
+## How far ahead (flat, in m, from the elf) a lob lands on flat ground.
+@export_range(0.1, 10.0, 0.1) var lob_distance := 2.0
+## Launch angle above horizontal for throws and lobs, in degrees.
+@export_range(5.0, 85.0, 1.0) var throw_angle := 50.0
+@export_group("")
+
 ## The controller driving this elf, or -1 for none. Setting it ignores that
 ## controller's action button until it's released, so the join press doesn't act.
 var joypad_id := -1:
@@ -54,9 +71,14 @@ var act_presses := 0
 var _act_held := false
 var _act_pressed := false
 var _joy_swallowed := false
+var _carried: Package
+## The carried package's own collision layers, put back when it's let go.
+var _carried_layer := 0
+var _carried_mask := 0
 
 @onready var _hat: MeshInstance3D = $Visual/Hat
 @onready var _ring: MeshInstance3D = $Visual/Ring
+@onready var _carry_point: Marker3D = $CarryPoint
 
 
 func _ready() -> void:
@@ -68,9 +90,11 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_act()
+	if _act_pressed:
+		_handle_act()
 	var dir := move_direction()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
-	flat = flat.move_toward(dir * walk_speed, acceleration * delta)
+	flat = flat.move_toward(dir * top_speed(), acceleration * delta)
 	velocity.x = flat.x
 	velocity.z = flat.z
 	if is_on_floor():
@@ -80,6 +104,21 @@ func _physics_process(delta: float) -> void:
 	if dir.length_squared() > 0.0001:
 		rotation.y = rotate_toward(rotation.y, atan2(-dir.x, -dir.z), turn_speed * delta)
 	move_and_slide()
+
+
+## The current top walking speed: slower while carrying.
+func top_speed() -> float:
+	return walk_speed * (carry_speed_scale if is_carrying() else 1.0)
+
+
+## True while the elf has a package in its arms.
+func is_carrying() -> bool:
+	return is_instance_valid(_carried)
+
+
+## The package in the elf's arms, or null.
+func carried_package() -> Package:
+	return _carried if is_instance_valid(_carried) else null
 
 
 ## The move input: the keyboard vector plus the controller's stick (if it has
@@ -133,6 +172,76 @@ func _update_act() -> void:
 	_act_held = held
 	if _act_pressed:
 		act_presses += 1
+
+
+## What the action button does this press, checked in order. Each check
+## that acts returns, so later ones (hand-over, then a soft-lock throw) slot
+## in ahead of the lob.
+func _handle_act() -> void:
+	if not is_carrying():
+		var pile := _pile_in_reach()
+		if pile:
+			_pick_up(pile.take())
+		return
+	# Later: hand over to a waiting customer in reach, then throw at the soft-lock target.
+	_lob()
+
+
+## The nearest package pile within pickup_range (flat), or null.
+func _pile_in_reach() -> PackagePile:
+	var best: PackagePile = null
+	var best_distance := pickup_range
+	for node in get_tree().get_nodes_in_group("package_piles"):
+		var pile := node as PackagePile
+		if pile == null:
+			continue
+		var offset := pile.global_position - global_position
+		var distance := Vector2(offset.x, offset.z).length()
+		if distance <= best_distance:
+			best = pile
+			best_distance = distance
+	return best
+
+
+## Takes [param package] into the elf's arms: frozen, touching nothing and not
+## ageing away (its own physics is paused until it's let go).
+func _pick_up(package: Package) -> void:
+	if package == null:
+		return
+	_carried = package
+	_carry_point.add_child(package)
+	package.transform = Transform3D.IDENTITY
+	package.freeze = true
+	_carried_layer = package.collision_layer
+	_carried_mask = package.collision_mask
+	package.collision_layer = 0
+	package.collision_mask = 0
+	package.set_physics_process(false)
+
+
+## Lets go of the carried package into the world, ready to fly, and returns it.
+func _let_go() -> Package:
+	var package := _carried
+	_carried = null
+	package.reparent(get_parent())
+	package.collision_layer = _carried_layer
+	package.collision_mask = _carried_mask
+	package.set_physics_process(true)
+	return package
+
+
+## Lobs the carried package so it lands lob_distance ahead of the elf on flat
+## ground, with no carried velocity, where it lies loose.
+func _lob() -> void:
+	var origin := _carry_point.global_position
+	var forward := -global_basis.z
+	forward = Vector3(forward.x, 0.0, forward.z).normalized()
+	var offset := origin - global_position
+	var ahead := Vector3(offset.x, 0.0, offset.z).dot(forward)
+	var velocity := ThrowArc.launch_velocity(forward, lob_distance - ahead, throw_angle,
+			Vector3.ZERO, ThrowArc.default_gravity(), offset.y)
+	var package := _let_go()
+	package.launch(origin, velocity)
 
 
 ## The controller's left stick, raw (up is negative y).

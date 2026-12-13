@@ -234,3 +234,4 @@ A board-side system grades every package an elf throws, lobs or hands over:
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1. Action button and fence layer | main session | ~12 tool calls | `player_join.gd` needed no change: the elf's `joypad_id` setter swallows the join press |
+| 3. Package pile and carrying | implementer (parallel with 2) | ~64k tokens / 23 tool calls | none; added `throw_angle` early, and the pile has a small collision box |

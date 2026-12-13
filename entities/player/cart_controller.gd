@@ -12,6 +12,8 @@ extends Node3D
 ## up a slide away from the throw side; the stick sets how fast the drift
 ## builds, and switching throw sides winds it back the other way. At the road
 ## edge it keeps its drift angle and scrapes. After the drift it eases straight.
+## knock_off() throws the elf onto the road: the cart brakes to a stop and
+## ignores steering until the elf hops back on.
 
 ## Emitted when the cart passes the end of its chunk's path.
 signal reached_end
@@ -19,6 +21,10 @@ signal reached_end
 signal rammed(character: Character, position: Vector3)
 ## Emitted when the cart runs into a hovering mushroom bird.
 signal rammed_bird(bird: MushroomBird, position: Vector3)
+## Emitted when the elf is knocked off the cart, from [param from].
+signal knocked_off(from: Vector3)
+## Emitted when the elf is back in its seat after being knocked off.
+signal climbed_back
 
 ## The chunk whose path the cart follows.
 @export var chunk: Chunk
@@ -114,6 +120,20 @@ signal rammed_bird(bird: MushroomBird, position: Vector3)
 ## Share of the cart's speed lost when it hits a hovering mushroom bird.
 @export_range(0.0, 1.0, 0.05) var bird_slowdown := 0.5
 
+@export_group("Knocked off")
+## m/s² the cart loses braking to a stop while the elf is off.
+@export_range(0.0, 50.0, 0.1) var knock_off_braking := 12.0
+## Seconds from being knocked off until the elf starts hopping back on.
+@export_range(0.1, 10.0, 0.05) var knock_off_time := 1.5
+## How far out to the side the elf lands, in metres.
+@export_range(0.0, 5.0, 0.05) var knock_off_distance := 1.2
+## Seconds the elf's tumble onto the road takes.
+@export_range(0.05, 2.0, 0.05) var knock_off_fall_time := 0.4
+## Seconds the hop back into the seat takes.
+@export_range(0.05, 2.0, 0.05) var climb_back_time := 0.3
+## How high the elf's tumble and hop arc, in metres.
+@export_range(0.0, 3.0, 0.05) var knock_off_arc_height := 0.8
+
 ## Metres travelled along the chunk's path.
 var progress := 0.0
 ## Characters run into so far.
@@ -148,9 +168,27 @@ var _bump := 0.0
 var _bump_phase := 0.0
 ## True once halt() is called: rolling to a stop, ignoring input.
 var _halted := false
+## True from knock_off() until the elf is back in its seat.
+var _knocked_off := false
+## Seconds since knock_off().
+var _knock_time := 0.0
+## Where the elf lies on the road (world space), and how it lies there.
+var _elf_landing := Transform3D.IDENTITY
+## The elf's world transform when it was knocked off, and when it started
+## hopping back.
+var _elf_fall_start := Transform3D.IDENTITY
+var _elf_climb_start := Transform3D.IDENTITY
+## The cart's flat forward axis and the side (-1 left, 1 right) the elf fell
+## to, for its spin.
+var _knock_forward := Vector3.FORWARD
+var _knock_side := 1.0
+var _climbing := false
 
 @onready var _body: Node3D = $Body
 @onready var _wheels: Array[Node3D] = [$Body/WheelFL, $Body/WheelFR, $Body/WheelBL, $Body/WheelBR]
+@onready var _elf: Node3D = $Body/Elf
+## The elf's transform in its seat, restored exactly when it climbs back.
+@onready var _elf_rest: Transform3D = _elf.transform
 
 
 func _ready() -> void:
@@ -168,6 +206,7 @@ func _process(delta: float) -> void:
 	_advance(delta)
 	_place()
 	_animate_body(delta)
+	_update_knock_off(delta)
 
 
 ## Rolls the cart to a stop (at halt_braking) and ignores steering and
@@ -178,6 +217,49 @@ func halt() -> void:
 
 func is_halted() -> bool:
 	return _halted
+
+
+## Knocks the elf off the cart, away from [param from]: it tumbles onto the
+## road, the cart brakes to a stop and ignores steering, and after
+## knock_off_time the elf hops back on. Does nothing while already off.
+func knock_off(from: Vector3) -> void:
+	if _knocked_off:
+		return
+	_knocked_off = true
+	_climbing = false
+	_knock_time = 0.0
+	# Stop any slide or drift at once, so the cart only rolls straight on.
+	lateral_velocity = 0.0
+	drift = 0.0
+	_unwinding = false
+	var up := global_basis.y.normalized()
+	var right := global_basis.x.normalized()
+	_knock_forward = up.cross(right).normalized()
+	# Away from whatever hit it; straight on picks the right (no random roll,
+	# which would shift every later seeded roll).
+	_knock_side = -signf((from - global_position).dot(right))
+	if _knock_side == 0.0:
+		_knock_side = 1.0
+	# Moved to world space so it stays where it lands while the cart rolls on.
+	_elf.top_level = true
+	_elf_fall_start = _elf.global_transform
+	var lying := Basis(_knock_forward, _knock_side * PI * 0.5) * global_basis.orthonormalized()
+	var radius := 0.22
+	var mesh := (_elf as MeshInstance3D).mesh if _elf is MeshInstance3D else null
+	if mesh is CapsuleMesh:
+		radius = (mesh as CapsuleMesh).radius
+	_elf_landing = Transform3D(lying, global_position + right * _knock_side * knock_off_distance + up * radius)
+	knocked_off.emit(from)
+
+
+## True from knock_off() until the elf is back in its seat.
+func is_knocked_off() -> bool:
+	return _knocked_off
+
+
+## Where the elf lands (or landed) on the road after the last knock_off().
+func elf_landing_position() -> Vector3:
+	return _elf_landing.origin
 
 
 func max_offset() -> float:
@@ -191,6 +273,10 @@ func world_velocity() -> Vector3:
 
 
 func _update_speed(delta: float) -> void:
+	if _knocked_off:
+		# No min_speed while the elf is off: the cart stops.
+		speed = move_toward(speed, 0.0, knock_off_braking * delta)
+		return
 	if _halted:
 		speed = move_toward(speed, 0.0, halt_braking * delta)
 		return
@@ -218,7 +304,7 @@ func body_yaw() -> float:
 
 
 func _update_steering(delta: float) -> void:
-	var steer := 0.0 if _halted else Input.get_axis("steer_left", "steer_right")
+	var steer := 0.0 if _halted or _knocked_off else Input.get_axis("steer_left", "steer_right")
 	if is_drifting():
 		if drift_side != _last_drift_side:
 			if _last_drift_side == 0 and drift == 0.0:
@@ -334,6 +420,40 @@ func _animate_body(delta: float) -> void:
 		wheel.rotate_object_local(Vector3.RIGHT, -spin)
 
 
+## Tumbles the elf onto the road, waits, then hops it back into its seat.
+func _update_knock_off(delta: float) -> void:
+	if not _knocked_off:
+		return
+	_knock_time += delta
+	if _knock_time < knock_off_time:
+		var t := clampf(_knock_time / knock_off_fall_time, 0.0, 1.0)
+		var origin := _elf_fall_start.origin.lerp(_elf_landing.origin, t)
+		origin += Vector3.UP * knock_off_arc_height * 4.0 * t * (1.0 - t)
+		# A full roll plus the quarter turn it ends lying on.
+		var spin := Basis(_knock_forward, _knock_side * TAU * t)
+		var turned := spin * _elf_fall_start.basis.orthonormalized().slerp(_elf_landing.basis, t)
+		_elf.global_transform = Transform3D(turned.orthonormalized(), origin)
+		return
+	if not _climbing:
+		_climbing = true
+		_elf_climb_start = _elf.global_transform
+	var seat := _body.global_transform * _elf_rest
+	var u := clampf((_knock_time - knock_off_time) / climb_back_time, 0.0, 1.0)
+	if u >= 1.0:
+		_elf.top_level = false
+		_elf.transform = _elf_rest
+		_knocked_off = false
+		_climbing = false
+		if not _halted:
+			speed = min_speed
+		climbed_back.emit()
+		return
+	var hop := _elf_climb_start.origin.lerp(seat.origin, u)
+	hop += Vector3.UP * knock_off_arc_height * 4.0 * u * (1.0 - u)
+	var turn := _elf_climb_start.basis.orthonormalized().slerp(seat.basis.orthonormalized(), u)
+	_elf.global_transform = Transform3D(turn, hop)
+
+
 func _on_hitbox_body_entered(body: Node3D) -> void:
 	var bird := MushroomBird.from_collider(body)
 	var character := Character.from_collider(body)
@@ -363,11 +483,18 @@ func _on_hitbox_body_entered(body: Node3D) -> void:
 		character.ram(push)
 		return
 	character.ram(push)
-	speed = maxf(min_speed, speed * (1.0 - ram_slowdown))
+	_slow_by(ram_slowdown)
 	_bump = 1.0
 	_bump_phase = 0.0
 	rams += 1
 	rammed.emit(character, body.global_position + Vector3.UP * 0.8)
+
+
+## Loses [param share] of the speed, down to min_speed. A bump never speeds
+## the cart up, as when something walks into it while it's stopped (knocked
+## off or halted).
+func _slow_by(share: float) -> void:
+	speed = minf(speed, maxf(min_speed, speed * (1.0 - share)))
 
 
 ## Ran into a mushroom bird: it squawks and flies off, and the cart slows
@@ -377,7 +504,7 @@ func _ram_bird(bird: MushroomBird) -> void:
 		return
 	var at := bird.global_position
 	bird.ram()
-	speed = maxf(min_speed, speed * (1.0 - bird_slowdown))
+	_slow_by(bird_slowdown)
 	_bump = 1.0
 	_bump_phase = 0.0
 	rammed_bird.emit(bird, at)

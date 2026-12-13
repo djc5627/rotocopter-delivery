@@ -27,6 +27,7 @@ func _physics_process(_delta: float) -> bool:
 	if frame < 5:
 		return false
 	if frame == 5:
+		remove_thieves()
 		cart = level.get_node("Cart")
 		folk = level.get_node("TestChunk/Characters/Folk2")  # stands still
 		cart.progress = 18.0

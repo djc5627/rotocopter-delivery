@@ -57,6 +57,15 @@ func load_level(path: String = DEFAULT_LEVEL) -> Node:
 	return level
 
 
+## Removes the thieves a level placed by the road, for tests that need a
+## clear road (a thief grabbing knocks the elf off and stops the cart). Call
+## once the level is in the tree, before adding a test's own thief.
+func remove_thieves() -> void:
+	for thief: Node in root.find_children("*", "Thief", true, false):
+		thief.get_parent().remove_child(thief)
+		thief.queue_free()
+
+
 ## Records a check: prints PASS or FAIL with [param label] and [param detail].
 func check(label: String, ok: bool, detail: String = "") -> void:
 	print(("PASS " if ok else "FAIL ") + label + ("  (%s)" % detail if detail != "" else ""))

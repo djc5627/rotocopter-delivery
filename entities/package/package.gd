@@ -8,8 +8,8 @@ extends RigidBody3D
 ## character it hits gets bonked, and the package bounces back off them. A
 ## customer waiting for a package catches it instead: the package is held
 ## (jointed to their ragdoll) and doesn't age while they hold it. A
-## mushroom bird it hits gets knocked out of the air, and the package bounces
-## off it the same way.
+## mushroom bird it hits gets knocked out of the air, and a thief it hits gets
+## knocked over; the package bounces off either the same way.
 ##
 ## A package that lands loose can be picked back up by the cart (see
 ## Thrower); one a customer or mailbox has taken is spent and never can.
@@ -46,10 +46,11 @@ var _age_after_landing := 0.0
 var _spin_axis := Vector3.RIGHT
 ## True while a customer is holding the package.
 var _held := false
-## True once a customer, a mailbox or the cart has taken it.
+## True once a customer, a mailbox or the cart has taken it, or it knocked a
+## thief over (and was refunded).
 var _spent := false
-## True if it knocked a character down (not one already down) or a mushroom
-## bird out of the air.
+## True if it knocked a character down (not one already down), a mushroom
+## bird out of the air or a thief over.
 var _knocked_down := false
 
 @onready var _mesh: Node3D = $Mesh
@@ -79,14 +80,15 @@ func is_held() -> bool:
 	return _held
 
 
-## True once a customer, a mailbox or the cart has taken the package: it can
-## no longer be picked up.
+## True once a customer, a mailbox or the cart has taken the package, or it
+## knocked a thief over (and was refunded): it can no longer be picked up.
 func is_spent() -> bool:
 	return _spent
 
 
 ## True if the package knocked a standing character down (hitting one who
-## was already down doesn't count) or a mushroom bird out of the air.
+## was already down doesn't count), a mushroom bird out of the air or a
+## thief over.
 func knocked_someone_down() -> bool:
 	return _knocked_down
 
@@ -171,6 +173,8 @@ func _fly(delta: float) -> void:
 			_catch(hit.position, hit.collider)
 		elif MushroomBird.from_collider(hit.collider):
 			_bonk_bird(hit.position, hit.collider)
+		elif Thief.from_collider(hit.collider):
+			_bonk_thief(hit.position, hit.collider)
 		elif Character.from_collider(hit.collider):
 			var character := Character.from_collider(hit.collider)
 			if character.wants_package():
@@ -213,6 +217,18 @@ func _bonk_bird(point: Vector3, collider: Object) -> void:
 	var bird := MushroomBird.from_collider(collider)
 	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
 	_knocked_down = bird.bonk(self, point, hit_velocity)
+	_bounce_off(point, collider, hit_velocity)
+
+
+## Hit a thief: knock it over and bounce back off.
+func _bonk_thief(point: Vector3, collider: Object) -> void:
+	var thief := Thief.from_collider(collider)
+	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
+	_knocked_down = thief.bonk(self, point, hit_velocity)
+	# Knocking a thief over refunds this package (DeliveryTracker), so it
+	# can't be picked up again as well.
+	if _knocked_down:
+		_spent = true
 	_bounce_off(point, collider, hit_velocity)
 
 

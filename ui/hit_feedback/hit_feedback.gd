@@ -3,7 +3,8 @@ extends Node3D
 ## Makes bonks feel good: a tiny freeze-frame, a camera kick and a burst of
 ## cardboard bits and dust where the package hit. Running into a character
 ## with the cart gets a bigger kick and a dust burst; running into a mushroom
-## bird gets a kick and a puff of cap flecks and spores.
+## bird gets a kick and a puff of cap flecks and spores. The elf being
+## knocked off the cart gets a kick and a dust puff where it lands.
 
 @export var tracker: DeliveryTracker
 ## Optional: the camera rig to kick on every bonk.
@@ -24,6 +25,8 @@ extends Node3D
 @export_range(0.0, 1.0, 0.05) var ram_kick_strength := 1.0
 ## Strength of the camera kick when the cart runs into a mushroom bird.
 @export_range(0.0, 1.0, 0.05) var bird_kick_strength := 0.8
+## Strength of the camera kick when the elf is knocked off the cart.
+@export_range(0.0, 1.0, 0.05) var knock_off_kick_strength := 1.0
 
 @export_group("Particles")
 ## Number of cardboard bits per hit.
@@ -49,6 +52,7 @@ func _ready() -> void:
 	if cart:
 		cart.rammed.connect(_on_cart_rammed)
 		cart.rammed_bird.connect(_on_cart_rammed_bird)
+		cart.knocked_off.connect(_on_cart_knocked_off)
 
 
 func _on_character_bonked(_character: Character, at: Vector3) -> void:
@@ -93,6 +97,25 @@ func _on_cart_rammed_bird(_bird: MushroomBird, at: Vector3) -> void:
 		_emit(at, puff, puff_color, puff_count * 2, 0.5, Vector2(1.2, 3.0), 0.0, Vector2(0.8, 1.6))
 	if camera_rig:
 		camera_rig.kick(bird_kick_strength)
+
+
+## A camera kick at once, and a dust puff where the elf hits the road once
+## its tumble lands. No freeze-frame.
+func _on_cart_knocked_off(_from: Vector3) -> void:
+	if camera_rig:
+		camera_rig.kick(knock_off_kick_strength)
+	if puff_count <= 0:
+		return
+	var at := cart.elf_landing_position()
+	await get_tree().create_timer(cart.knock_off_fall_time, false).timeout
+	if not is_inside_tree():
+		return
+	var puff := SphereMesh.new()
+	puff.radius = 0.16
+	puff.height = 0.32
+	puff.radial_segments = 8
+	puff.rings = 4
+	_emit(at, puff, puff_color, puff_count * 2, 0.55, Vector2(1.0, 2.5), 0.0, Vector2(0.8, 1.8))
 
 
 func _hitstop() -> void:

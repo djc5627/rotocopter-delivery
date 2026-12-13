@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://entities/characters/character.tscn" id="3_character"]
 [ext_resource type="PackedScene" path="res://entities/bundle/package_bundle.tscn" id="4_b6meo"]
 [ext_resource type="PackedScene" path="res://entities/hazards/mushroom_bird/mushroom_bird.tscn" id="5_bird"]
+[ext_resource type="PackedScene" uid="uid://bl4rw5240jo24" path="res://entities/hazards/thief/thief.tscn" id="6_thief"]
 
 [sub_resource type="Curve3D" id="Curve3D_test"]
 _data = {
@@ -125,3 +126,10 @@ side = -1
 
 [node name="Bird3" parent="Troublemakers" instance=ExtResource("5_bird")]
 road_distance = 64.0
+
+[node name="Thief1" parent="Troublemakers" instance=ExtResource("6_thief")]
+road_distance = 26.0
+
+[node name="Thief2" parent="Troublemakers" instance=ExtResource("6_thief")]
+road_distance = 82.0
+side = -1

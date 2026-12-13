@@ -233,3 +233,4 @@ A board-side system grades every package an elf throws, lobs or hands over:
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1. Action button and fence layer | main session | ~12 tool calls | `player_join.gd` needed no change: the elf's `joypad_id` setter swallows the join press |

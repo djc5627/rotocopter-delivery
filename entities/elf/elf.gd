@@ -13,14 +13,21 @@ extends CharacterBody3D
 ## joypad_id (-1 for none, given out by PlayerJoin), read directly so no
 ## device number is baked into the input map.
 ##
+## One action button: the "p<player_index>_act" key, or A on its own
+## controller. act_pressed() is true on the physics frame it goes down,
+## act_held() while it's down. The press that joins a controller doesn't
+## count: the button is ignored until it's been released once.
+##
 ## Sits on the "players" physics layer (7) and collides with the world,
-## characters and other elves. Characters don't collide with it, so they block
+## fences (layer 8), characters and other elves. Characters don't collide with it, so they block
 ## it without being pushed.
 
 ## Physics layer 7, named "players".
 const PLAYERS_LAYER := 1 << 6
 ## Physics layer 1, the world (ground, homes, walls).
 const WORLD_LAYER := 1
+## Physics layer 8, named "fences": yard fences block walkers, not packages.
+const FENCES_LAYER := 1 << 7
 
 ## Which player this is (1 or 2): picks the keyboard actions.
 @export_range(1, 2) var player_index := 1
@@ -35,8 +42,18 @@ const WORLD_LAYER := 1
 ## Stick tilt (0 to 1) below which the controller's stick is ignored.
 @export_range(0.0, 0.9, 0.01) var stick_deadzone := 0.2
 
-## The controller driving this elf, or -1 for none.
-var joypad_id := -1
+## The controller driving this elf, or -1 for none. Setting it ignores that
+## controller's action button until it's released, so the join press doesn't act.
+var joypad_id := -1:
+	set(value):
+		joypad_id = value
+		_joy_swallowed = value >= 0
+## How many times the action button has gone down (tests count presses).
+var act_presses := 0
+
+var _act_held := false
+var _act_pressed := false
+var _joy_swallowed := false
 
 @onready var _hat: MeshInstance3D = $Visual/Hat
 @onready var _ring: MeshInstance3D = $Visual/Ring
@@ -45,11 +62,12 @@ var joypad_id := -1
 func _ready() -> void:
 	add_to_group("players")
 	collision_layer = PLAYERS_LAYER
-	collision_mask = WORLD_LAYER | Character.CHARACTER_LAYER | PLAYERS_LAYER
+	collision_mask = WORLD_LAYER | FENCES_LAYER | Character.CHARACTER_LAYER | PLAYERS_LAYER
 	_apply_color()
 
 
 func _physics_process(delta: float) -> void:
+	_update_act()
 	var dir := move_direction()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	flat = flat.move_toward(dir * walk_speed, acceleration * delta)
@@ -92,6 +110,29 @@ func move_direction() -> Vector3:
 		forward = forward.normalized()
 		right = forward.cross(Vector3.UP)
 	return right * input.x - forward * input.y
+
+
+## True on the physics frame the action button went down.
+func act_pressed() -> bool:
+	return _act_pressed
+
+
+## True while the action button is held.
+func act_held() -> bool:
+	return _act_held
+
+
+func _update_act() -> void:
+	var held := Input.is_action_pressed("p%d_act" % player_index)
+	if joypad_id >= 0:
+		var joy := Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_A)
+		if not joy:
+			_joy_swallowed = false
+		held = held or (joy and not _joy_swallowed)
+	_act_pressed = held and not _act_held
+	_act_held = held
+	if _act_pressed:
+		act_presses += 1
 
 
 ## The controller's left stick, raw (up is negative y).

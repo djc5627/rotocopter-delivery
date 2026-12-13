@@ -19,10 +19,24 @@ extends CharacterBody3D
 ## count: the button is ignored until it's been released once.
 ##
 ## The button does one thing a frame, picked by _handle_act(): empty-handed
-## within pickup_range of a PackagePile, it picks up a package; carrying, it
-## lobs the package lob_distance ahead, where it lands loose. While carrying,
-## the package sits frozen in its arms (CarryPoint), touching nothing, and the
-## elf walks at carry_speed_scale of walk_speed.
+## within pickup_range of a PackagePile, it picks up a package. Carrying,
+## within hand_over_range of a waiting customer, a press only starts a hold:
+## held for hand_over_time it hands the package over (Character.catch, no
+## flight), with a HandOverRing filling over the customer; letting go or
+## walking out of range cancels. Carrying, with a SoftLock target, a tap
+## throws at it; with none, it lobs the package lob_distance ahead, where it
+## lands loose. While carrying, the package sits frozen in its arms
+## (CarryPoint), touching nothing, and the elf walks at carry_speed_scale of
+## walk_speed.
+##
+## A throw rolls the elf's own RandomNumberGenerator (or uses forced_roll)
+## against the target's odds: below them it's a hit, aimed at the customer's
+## chest, the mailbox zone or the bystander; otherwise a miss, aimed at a
+## window of the customer's home, the lawn miss_scatter in from the mailbox,
+## or the ground miss_scatter beside the bystander. The flight only shows the
+## result: each throw is traced first, and the angle raised (and for a window,
+## the other window tried) until the first thing it hits is the intended one.
+## No carried velocity is added (moving already lowers the odds).
 ##
 ## Sits on the "players" physics layer (7) and collides with the world,
 ## fences (layer 8), characters and other elves. Characters don't collide with it, so they block
@@ -34,6 +48,25 @@ const PLAYERS_LAYER := 1 << 6
 const WORLD_LAYER := 1
 ## Physics layer 8, named "fences": yard fences block walkers, not packages.
 const FENCES_LAYER := 1 << 7
+## How far (in m) a traced throw may first hit from its aim and still count
+## as landing there.
+const AIM_TOLERANCE := 0.4
+## Steps (in degrees) the throw angle is raised by when the traced arc would
+## first hit something else, up to MAX_THROW_ANGLE.
+const ANGLE_STEP := 8.0
+const MAX_THROW_ANGLE := 82.0
+## How far (in m) a window miss may aim off the window's middle, outward, when
+## the customer is in the way of the middle.
+const WINDOW_EDGE_SHIFT := 0.25
+
+## Thrown at a soft-lock target (or lobbed). [param target] is the soft-lock
+## target ({kind, node, point, odds}) plus hit (bool), aim (Vector3) and, for
+## a doorstep miss, window (the index of the window it's aimed at). A lob
+## sends just {aim}. Emitted right after launch, so the package's landed
+## signal can still be connected.
+signal package_thrown(package: Package, target: Dictionary)
+## A hold at a waiting customer completed: they caught [param package].
+signal package_handed_over(package: Package, customer: Character)
 
 ## Which player this is (1 or 2): picks the keyboard actions.
 @export_range(1, 2) var player_index := 1
@@ -57,7 +90,20 @@ const FENCES_LAYER := 1 << 7
 @export_range(0.1, 10.0, 0.1) var lob_distance := 2.0
 ## Launch angle above horizontal for throws and lobs, in degrees.
 @export_range(5.0, 85.0, 1.0) var throw_angle := 50.0
+## How far (in m) a missed mailbox or bystander throw lands from them.
+@export_range(0.0, 5.0, 0.05) var miss_scatter := 1.2
+## Seed for the throw rolls; 0 picks a random one.
+@export var throw_seed := 0
+
+@export_group("Handing over")
+## How close (flat, in m, elf to customer) a hold hands the package over.
+@export_range(0.1, 5.0, 0.05) var hand_over_range := 1.3
+## Seconds the button must be held to hand over.
+@export_range(0.05, 10.0, 0.05) var hand_over_time := 1.5
 @export_group("")
+
+## Tests only: when 0 or above, used instead of the throw's random roll.
+var forced_roll := -1.0
 
 ## The controller driving this elf, or -1 for none. Setting it ignores that
 ## controller's action button until it's released, so the join press doesn't act.
@@ -75,23 +121,41 @@ var _carried: Package
 ## The carried package's own collision layers, put back when it's let go.
 var _carried_layer := 0
 var _carried_mask := 0
+var _rng := RandomNumberGenerator.new()
+## The waiting customer in hand-over range this frame, or null.
+var _hand_over_customer: Character
+## Seconds the current hold has lasted.
+var _hand_over_held := 0.0
+## True while a hold that started with a press in hand-over range goes on.
+var _hand_over_armed := false
+var _hand_over_ring: HandOverRing
 
 @onready var _hat: MeshInstance3D = $Visual/Hat
 @onready var _ring: MeshInstance3D = $Visual/Ring
 @onready var _carry_point: Marker3D = $CarryPoint
+@onready var _soft_lock: SoftLock = get_node_or_null("SoftLock") as SoftLock
 
 
 func _ready() -> void:
 	add_to_group("players")
 	collision_layer = PLAYERS_LAYER
 	collision_mask = WORLD_LAYER | FENCES_LAYER | Character.CHARACTER_LAYER | PLAYERS_LAYER
+	if throw_seed != 0:
+		_rng.seed = throw_seed
+	else:
+		_rng.randomize()
+	_hand_over_ring = HandOverRing.new()
+	_hand_over_ring.name = "HandOverRing"
+	add_child(_hand_over_ring)
 	_apply_color()
 
 
 func _physics_process(delta: float) -> void:
 	_update_act()
+	_hand_over_customer = _customer_in_reach() if is_carrying() else null
 	if _act_pressed:
 		_handle_act()
+	_update_hand_over(delta)
 	var dir := move_direction()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	flat = flat.move_toward(dir * top_speed(), acceleration * delta)
@@ -174,17 +238,201 @@ func _update_act() -> void:
 		act_presses += 1
 
 
-## What the action button does this press, checked in order. Each check
-## that acts returns, so later ones (hand-over, then a soft-lock throw) slot
-## in ahead of the lob.
+## What the action button does this press, checked in order: pick up at a
+## pile, start a hand-over hold, throw at the soft-lock target, or lob.
 func _handle_act() -> void:
 	if not is_carrying():
 		var pile := _pile_in_reach()
 		if pile:
 			_pick_up(pile.take())
 		return
-	# Later: hand over to a waiting customer in reach, then throw at the soft-lock target.
+	if _hand_over_customer:
+		# Up close the button only hands over: the hold is timed in _update_hand_over.
+		_hand_over_armed = true
+		_hand_over_held = 0.0
+		return
+	var target := _soft_lock.target() if _soft_lock else {}
+	if not target.is_empty():
+		_throw_at(target)
+		return
 	_lob()
+
+
+## How far through the current hand-over hold (0 to 1), 0 when not holding.
+func hand_over_progress() -> float:
+	return clampf(_hand_over_held / hand_over_time, 0.0, 1.0) if hand_over_time > 0.0 else 0.0
+
+
+## The hand-over progress ring (top_level, hidden when not holding).
+func get_hand_over_ring() -> HandOverRing:
+	return _hand_over_ring
+
+
+## Times a hold at the customer in reach; hands over when it lasts
+## hand_over_time. Letting go, or leaving range, cancels it.
+func _update_hand_over(delta: float) -> void:
+	if not (_hand_over_armed and act_held() and _hand_over_customer and is_carrying()):
+		_hand_over_armed = false
+		_hand_over_held = 0.0
+		_hand_over_ring.set_progress(0.0)
+		return
+	_hand_over_held += delta
+	if _hand_over_held >= hand_over_time:
+		var customer := _hand_over_customer
+		_hand_over_armed = false
+		_hand_over_held = 0.0
+		_hand_over_ring.set_progress(0.0)
+		_hand_over(customer)
+		return
+	_hand_over_ring.set_progress(hand_over_progress(), _hand_over_customer)
+
+
+## The nearest waiting customer within hand_over_range (flat), or null.
+func _customer_in_reach() -> Character:
+	var best: Character = null
+	var best_distance := hand_over_range
+	for node in get_tree().get_nodes_in_group(&"characters"):
+		var character := node as Character
+		if character == null or not character.wants_package() or not SoftLock.is_standing(character):
+			continue
+		var distance := _flat(character.global_position - global_position).length()
+		if distance <= best_distance:
+			best = character
+			best_distance = distance
+	return best
+
+
+## Gives the carried package straight to [param customer]: they catch it
+## where it is, facing the elf, with no flight.
+func _hand_over(customer: Character) -> void:
+	var package := _let_go()
+	var toward := _flat(customer.global_position - global_position)
+	if toward.length_squared() < 0.0001:
+		toward = -global_basis.z
+	customer.catch(package, package.global_position, toward.normalized())
+	package_handed_over.emit(package, customer)
+
+
+## Throws the carried package at [param target] (a SoftLock target): rolls
+## against its odds, aims at the hit or miss point, and launches along an
+## arc traced to land there first.
+func _throw_at(target: Dictionary) -> void:
+	var roll := forced_roll if forced_roll >= 0.0 else _rng.randf()
+	var odds: float = target.odds
+	var hit := roll < odds
+	var origin := _carry_point.global_position
+	var aim := Vector3.ZERO
+	var plan := {}
+	var window := -1
+	match target.kind:
+		SoftLock.Kind.DOORSTEP:
+			var customer := target.node as Character
+			if hit:
+				aim = target.point
+				plan = _plan_throw(origin, aim, func(c: Object, _at: Vector3) -> bool:
+					return Character.from_collider(c) == customer)
+			else:
+				var home := SoftLock.home_of(customer)
+				var points: Array[Vector3] = []
+				if home:
+					points = home.get_window_points()
+				# The nearer window first; the other if a customer or post is in the way.
+				var order := range(points.size())
+				order.sort_custom(func(a: int, b: int) -> bool:
+					return origin.distance_squared_to(points[a]) < origin.distance_squared_to(points[b]))
+				for i: int in order:
+					# The window's middle, then its outer side (further from the door).
+					var outward := _flat(points[i] - home.global_position).normalized()
+					for point: Vector3 in [points[i], points[i] + outward * WINDOW_EDGE_SHIFT]:
+						plan = _plan_throw(origin, point, _lands_at(point), false)
+						if not plan.is_empty():
+							window = i
+							aim = point
+							break
+					if not plan.is_empty():
+						break
+				if plan.is_empty() and not order.is_empty():
+					window = order[0]
+					aim = points[window]
+				elif order.is_empty():
+					aim = target.point
+		SoftLock.Kind.MAILBOX:
+			var home := target.node as GreyboxHome
+			var zone := home.get_mailbox_zone()
+			if hit:
+				aim = target.point
+				plan = _plan_throw(origin, aim, func(c: Object, _at: Vector3) -> bool: return c == zone)
+			else:
+				var inward := _flat(-home.global_basis.z).normalized()
+				aim = home.get_mailbox().global_position + inward * miss_scatter
+				plan = _plan_throw(origin, aim, _lands_at(aim))
+		_:
+			var bystander := target.node as Character
+			if hit:
+				aim = target.point
+				plan = _plan_throw(origin, aim, func(c: Object, _at: Vector3) -> bool:
+					return Character.from_collider(c) == bystander)
+			else:
+				var away := _flat(bystander.global_position - origin).normalized()
+				var beside := away.cross(Vector3.UP).normalized()
+				if beside == Vector3.ZERO:
+					beside = global_basis.x
+				if _rng.randf() < 0.5:
+					beside = -beside
+				aim = bystander.global_position + beside * miss_scatter
+				plan = _plan_throw(origin, aim, _lands_at(aim))
+	var launch: Vector3 = plan.get("velocity", _launch_velocity(origin, aim, throw_angle))
+	var package := _let_go()
+	package.launch(origin, launch)
+	var thrown := target.duplicate()
+	thrown.hit = hit
+	thrown.aim = aim
+	thrown.roll = roll
+	if window >= 0:
+		thrown.window = window
+	package_thrown.emit(package, thrown)
+
+
+## A miss's check: the first thing hit is no character, no delivery zone,
+## and within AIM_TOLERANCE of [param aim].
+func _lands_at(aim: Vector3) -> Callable:
+	return func(c: Object, at: Vector3) -> bool:
+		return Character.from_collider(c) == null and not c is DeliveryZone \
+				and at.distance_to(aim) <= AIM_TOLERANCE
+
+
+## Finds a launch from [param origin] to [param aim] whose traced arc first
+## hits something [param accepts] (collider, hit point) takes, starting at
+## throw_angle and raising it by ANGLE_STEP. Returns {velocity, angle}, or
+## with [param fallback] the throw_angle launch if none works ({} without).
+func _plan_throw(origin: Vector3, aim: Vector3, accepts: Callable, fallback: bool = true) -> Dictionary:
+	var mask := 0
+	var flight_time := 6.0
+	var package := carried_package()
+	if package:
+		mask = package.landing_mask
+		flight_time = package.max_flight_time
+	var space := get_world_3d().direct_space_state
+	var step := 1.0 / Engine.physics_ticks_per_second
+	var angle := throw_angle
+	while angle <= MAX_THROW_ANGLE + 0.01:
+		var launch := _launch_velocity(origin, aim, angle)
+		var hit := ThrowArc.trace(space, origin, launch, ThrowArc.default_gravity(), mask, [],
+				flight_time, step)
+		if not hit.is_empty() and accepts.call(hit.collider, hit.position):
+			return {velocity = launch, angle = angle}
+		angle += ANGLE_STEP
+	return {velocity = _launch_velocity(origin, aim, throw_angle), angle = throw_angle} if fallback else {}
+
+
+## The launch velocity from [param origin] that comes down through [param aim]
+## at [param angle] degrees, with no carried velocity.
+func _launch_velocity(origin: Vector3, aim: Vector3, angle: float) -> Vector3:
+	var offset := aim - origin
+	var flat := _flat(offset)
+	var side := flat.normalized() if flat.length_squared() > 0.0001 else _flat(-global_basis.z).normalized()
+	return ThrowArc.launch_velocity(side, flat.length(), angle, Vector3.ZERO,
+			ThrowArc.default_gravity(), -offset.y)
 
 
 ## The nearest package pile within pickup_range (flat), or null.
@@ -242,6 +490,11 @@ func _lob() -> void:
 			Vector3.ZERO, ThrowArc.default_gravity(), offset.y)
 	var package := _let_go()
 	package.launch(origin, velocity)
+	package_thrown.emit(package, {aim = global_position + forward * lob_distance})
+
+
+static func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
 
 
 ## The controller's left stick, raw (up is negative y).

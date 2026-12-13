@@ -390,6 +390,27 @@ func claim(package: Package) -> void:
 		_set_state(State.COLLECTING)
 
 
+## Their mailbox caught a package: this waiting customer takes
+## [param package] (a fresh one, as the caught one shrinks into the mailbox)
+## into their arms on the doorstep, cheers and floats off on the balloon.
+func serve_by_mailbox(package: Package) -> void:
+	if not wants_package():
+		return
+	has_package = true
+	_update_wanted()
+	velocity = Vector3.ZERO
+	# Served: packages and the cart pass through from now on.
+	collision_layer = 0
+	if is_instance_valid(package) and package.get_parent() == null:
+		get_parent().add_child(package)
+	_carry(package)
+	_announced = true
+	_shout(REASSIGNED.pick_random(), REASSIGNED_COLOR)
+	_deploy_balloon()
+	if state == State.INFLATING:
+		_update_inflating()
+
+
 ## False while popping up and shouting, so a cart still passing by doesn't
 ## knock it straight back down.
 func can_be_rammed() -> bool:

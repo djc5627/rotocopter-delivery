@@ -235,3 +235,4 @@ A board-side system grades every package an elf throws, lobs or hands over:
 |---|---|---|---|
 | 1. Action button and fence layer | main session | ~12 tool calls | `player_join.gd` needed no change: the elf's `joypad_id` setter swallows the join press |
 | 3. Package pile and carrying | implementer (parallel with 2) | ~64k tokens / 23 tool calls | none; added `throw_angle` early, and the pile has a small collision box |
+| 2. Greybox home targets and yard | implementer (parallel with 1, 3) | ~65k tokens / 30 tool calls | none; added `DeliveryZone.get_lot()` (Home or GreyboxHome) for `Delivery.grade`, and a smaller mailbox zone so it can't catch doorstep throws through the gate |

@@ -45,9 +45,33 @@ extends Node3D
 		doorstep_depth = value
 		_queue_rebuild()
 ## Where the mailbox post stands, from the home's origin (front wall's middle).
+## Without a yard. With one, the mailbox stands on the fence line beside the
+## gate, on the same side as this offset's x.
 @export var mailbox_offset := Vector3(-1.6, 0, 1.8):
 	set(value):
 		mailbox_offset = value
+		_queue_rebuild()
+
+@export_group("Yard")
+## A low fence round the front of the lot, with a gate in front of the door.
+## It blocks elves and characters (layer 8, "fences") but not packages.
+@export var has_yard := true:
+	set(value):
+		has_yard = value
+		_queue_rebuild()
+## How far the fence's front run stands out from the front wall.
+@export_range(0.5, 10.0, 0.05) var yard_depth := 2.2:
+	set(value):
+		yard_depth = value
+		_queue_rebuild()
+@export_range(0.1, 2.0, 0.05) var fence_height := 0.45:
+	set(value):
+		fence_height = value
+		_queue_rebuild()
+## The gap in the fence's front run, centred on the door.
+@export_range(0.3, 5.0, 0.05) var gate_width := 1.0:
+	set(value):
+		gate_width = value
 		_queue_rebuild()
 
 @export_group("Colours")
@@ -74,16 +98,83 @@ const STEP_HEIGHT := 0.08
 const POST_SIZE := 0.12
 const POST_HEIGHT := 1.0
 const MAILBOX_SIZE := Vector3(0.3, 0.25, 0.45)
+const FENCE_LAYER := 1 << 7  # physics layer 8, named "fences"
+const FENCE_COLOR := Color(0.85, 0.82, 0.74)
+const FENCE_THICKNESS := 0.08
+const MAILBOX_GATE_GAP := 0.45  # mailbox post's distance beside the gate's edge
+const MAILBOX_ZONE_SIZE := Vector3(0.7, 1.0, 0.8)  # round the box; kept off the gate path
+const PORCH_ZONE_HEIGHT := 2.0
+const LAWN_ZONE_HEIGHT := 2.5
+const BROKEN_WINDOW_COLOR := Color(0.1, 0.11, 0.14)
+const CRACK_COLOR := Color(1, 1, 1)
+
+## The customer waiting at this home, or null. Set by the customer spawner.
+var customer: Character
 
 var _generated: Node3D
 var _body: StaticBody3D
 var _wall_shape: CollisionShape3D
 var _mailbox: Node3D
+var _fence: StaticBody3D
+var _mailbox_zone: DeliveryZone
+var _porch_zone: DeliveryZone
+var _lawn_zone: DeliveryZone
+var _windows: Array[MeshInstance3D] = []
+var _broken: Array[bool] = [false, false]
 var _rebuild_queued := false
 
 
 func _ready() -> void:
 	_rebuild()
+
+
+## The fence's body (layer 8), or null without a yard.
+func get_fence() -> StaticBody3D:
+	return _fence
+
+
+func get_mailbox_zone() -> DeliveryZone:
+	return _mailbox_zone
+
+
+func get_porch_zone() -> DeliveryZone:
+	return _porch_zone
+
+
+func get_lawn_zone() -> DeliveryZone:
+	return _lawn_zone
+
+
+## The front window meshes, left then right (empty if the wall is too small).
+func get_windows() -> Array[MeshInstance3D]:
+	return _windows
+
+
+## Each front window's middle in world space, left then right.
+func get_window_points() -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	for window in _windows:
+		points.append(window.global_position)
+	return points
+
+
+## Shows window [param index] (0 left, 1 right) as broken until repaired.
+func break_window(index: int) -> void:
+	if index < 0 or index >= _broken.size():
+		return
+	_broken[index] = true
+	_apply_window_look(index)
+
+
+func is_window_broken(index: int) -> bool:
+	return index >= 0 and index < _broken.size() and _broken[index]
+
+
+## Mends every broken window.
+func repair_windows() -> void:
+	for i in _broken.size():
+		_broken[i] = false
+		_apply_window_look(i)
 
 
 ## The walls' collision shape (a box), for tests and tools.
@@ -114,8 +205,12 @@ func _rebuild() -> void:
 	if not is_inside_tree():
 		return
 	if _generated:
+		# Out of the tree now, so the old zones and fence never overlap the new.
+		remove_child(_generated)
 		_generated.queue_free()
 		_generated = null
+	_fence = null
+	_windows.clear()
 
 	_generated = Node3D.new()
 	_generated.name = "Generated"
@@ -133,6 +228,9 @@ func _rebuild() -> void:
 	_add_front()
 	_add_doorstep()
 	_add_mailbox()
+	if has_yard:
+		_add_fence()
+	_add_zones()
 
 
 func _add_walls() -> void:
@@ -182,7 +280,45 @@ func _add_front() -> void:
 		var window := BoxMesh.new()
 		window.size = Vector3(window_size, window_size, FACE_DEPTH * 2.0)
 		var x := sign_x * (door_width * 0.5 + side * 0.5)
-		_add_mesh("Window" + ("Left" if sign_x < 0 else "Right"), window, WINDOW_COLOR, Vector3(x, y, 0))
+		_windows.append(_add_mesh("Window" + ("Left" if sign_x < 0 else "Right"), window, WINDOW_COLOR, Vector3(x, y, 0)))
+	for i in _windows.size():
+		_apply_window_look(i)
+
+
+## Whole: pale blue. Broken: dark, with white cracks standing out in front.
+func _apply_window_look(index: int) -> void:
+	if index >= _windows.size():
+		return
+	var window := _windows[index]
+	var cracks := window.get_node_or_null("Cracks")
+	if not _broken[index]:
+		window.material_override = _flat_material(WINDOW_COLOR)
+		if cracks:
+			window.remove_child(cracks)
+			cracks.queue_free()
+		return
+	window.material_override = _flat_material(BROKEN_WINDOW_COLOR)
+	if cracks:
+		return
+	cracks = Node3D.new()
+	cracks.name = "Cracks"
+	window.add_child(cracks)
+	var size := (window.mesh as BoxMesh).size.x
+	var crack_material := _flat_material(CRACK_COLOR)
+	crack_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# A star of thin jagged lines from a point off the middle.
+	var origin := Vector3(size * 0.1, -size * 0.05, FACE_DEPTH + 0.005)
+	for angle: float in [0.3, 1.4, 2.3, 3.5, 4.4, 5.5]:
+		var length := size * (0.3 + 0.1 * sin(angle * 3.0))
+		var dir := Vector3(cos(angle), sin(angle), 0)
+		var line := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(length, size * 0.04, 0.01)
+		line.mesh = mesh
+		line.material_override = crack_material
+		line.position = origin + dir * length * 0.5
+		line.rotation.z = angle
+		cracks.add_child(line)
 
 
 func _add_doorstep() -> void:
@@ -203,7 +339,7 @@ func _add_doorstep() -> void:
 func _add_mailbox() -> void:
 	_mailbox = Node3D.new()
 	_mailbox.name = "Mailbox"
-	_mailbox.position = mailbox_offset
+	_mailbox.position = _mailbox_position()
 	_generated.add_child(_mailbox)
 
 	var post := BoxMesh.new()
@@ -226,7 +362,94 @@ func _add_mailbox() -> void:
 
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(POST_SIZE, POST_HEIGHT + MAILBOX_SIZE.y, POST_SIZE)
-	_add_shape("Mailbox", shape, mailbox_offset + Vector3(0, shape.size.y * 0.5, 0))
+	_add_shape("Mailbox", shape, _mailbox.position + Vector3(0, shape.size.y * 0.5, 0))
+
+
+## Where the mailbox post stands: mailbox_offset, or with a yard, on the fence
+## line beside the gate.
+func _mailbox_position() -> Vector3:
+	if not has_yard:
+		return mailbox_offset
+	var side := -1.0 if mailbox_offset.x <= 0.0 else 1.0
+	return Vector3(side * (gate_width * 0.5 + MAILBOX_GATE_GAP), 0, yard_depth)
+
+
+## A low fence on layer 8: a front run at yard_depth with the gate gap in the
+## middle, and a side run back to each front corner of the house.
+func _add_fence() -> void:
+	_fence = StaticBody3D.new()
+	_fence.name = "Fence"
+	_fence.collision_layer = FENCE_LAYER
+	_fence.collision_mask = 0
+	_generated.add_child(_fence)
+
+	var half_w := width * 0.5
+	var half_gate := minf(gate_width * 0.5, half_w)
+	var y := fence_height * 0.5
+	# Front runs, from each corner to the gate's edge.
+	var run := half_w - half_gate
+	if run > 0.01:
+		for sign_x: float in [-1.0, 1.0]:
+			var x := sign_x * (half_gate + run * 0.5)
+			_add_fence_part("Front" + ("Left" if sign_x < 0 else "Right"),
+					Vector3(run, fence_height, FENCE_THICKNESS), Vector3(x, y, yard_depth))
+	# Side runs, from the front wall to the front run.
+	for sign_x: float in [-1.0, 1.0]:
+		_add_fence_part("Side" + ("Left" if sign_x < 0 else "Right"),
+				Vector3(FENCE_THICKNESS, fence_height, yard_depth),
+				Vector3(sign_x * half_w, y, yard_depth * 0.5))
+
+
+func _add_fence_part(part_name: String, size: Vector3, pos: Vector3) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var mi := MeshInstance3D.new()
+	mi.name = part_name
+	mi.mesh = mesh
+	mi.material_override = _flat_material(FENCE_COLOR)
+	mi.position = pos
+	_fence.add_child(mi)
+	var box := BoxShape3D.new()
+	box.size = size
+	var cs := CollisionShape3D.new()
+	cs.name = part_name
+	cs.shape = box
+	cs.position = pos
+	_fence.add_child(cs)
+
+
+## The delivery zones Delivery.grade reads: a mailbox zone round the mailbox
+## (targets layer, catches packages in flight), a porch zone over the
+## doorstep, and a lawn zone over the front yard (reaching the mailbox too).
+func _add_zones() -> void:
+	var mailbox_pos := _mailbox.position
+	_mailbox_zone = _add_zone("MailboxZone", DeliveryZone.Kind.MAILBOX, MAILBOX_ZONE_SIZE,
+			mailbox_pos + Vector3(0, POST_HEIGHT + MAILBOX_SIZE.y * 0.5, 0))
+
+	var porch_size := Vector3(door_width + 0.4, PORCH_ZONE_HEIGHT, doorstep_depth)
+	_porch_zone = _add_zone("PorchZone", DeliveryZone.Kind.PORCH, porch_size,
+			Vector3(0, PORCH_ZONE_HEIGHT * 0.5 - 0.5, doorstep_depth * 0.5))
+
+	# The front yard, widened to take in the mailbox where it stands outside.
+	var half_w := maxf(width * 0.5, absf(mailbox_pos.x) + 0.4)
+	var front := maxf(maxf(yard_depth, doorstep_depth), mailbox_pos.z + 0.4)
+	_lawn_zone = _add_zone("LawnZone", DeliveryZone.Kind.LAWN, Vector3(half_w * 2.0, LAWN_ZONE_HEIGHT, front),
+			Vector3(0, LAWN_ZONE_HEIGHT * 0.5 - 0.5, front * 0.5))
+
+
+func _add_zone(zone_name: String, kind: DeliveryZone.Kind, size: Vector3, pos: Vector3) -> DeliveryZone:
+	var zone := DeliveryZone.new()
+	zone.name = zone_name
+	zone.kind = kind
+	zone.position = pos
+	var box := BoxShape3D.new()
+	box.size = size
+	var cs := CollisionShape3D.new()
+	cs.name = "Shape"
+	cs.shape = box
+	zone.add_child(cs)
+	_generated.add_child(zone)
+	return zone
 
 
 func _add_mesh(node_name: String, mesh: Mesh, color: Color, pos: Vector3) -> MeshInstance3D:

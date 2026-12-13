@@ -42,6 +42,12 @@
 | Ramming a mushroom bird gets a camera kick and a spore puff, with no freeze-frame | It's a setback, not a score, so it reads as a stumble rather than a hit |
 | The mushroom bird is redesigned bigger and chubbier, its cap about as wide as a character's mushroom hat | Redesigned after playtesting |
 | The camera is centred, closer and narrower (6 m back, 4 m up, 50-58 degree FOV), with the over-the-shoulder prototype set aside | Retuned from playtesting the over-the-shoulder prototype; a shoulder_offset setting is kept, at 0 |
+| Getting knocked off the cart is a general cart feature (`CartController.knock_off(from)`), not thief-specific: the elf tumbles onto the road, the cart brakes to a stop, the elf hops back on after `knock_off_time` and the cart resumes at min speed; steering and throwing are blocked meanwhile | Lets other troublemakers use it later; answers the playtest question of whether a hit should knock the elf off, without a stun |
+| The thief, after grabbing a package, flees diagonally forward (`flee_angle` 25 degrees off the road's forward, left or right) at `flee_speed` 3.0 for `flee_time` 5 s, so the player can catch up and bonk it | The cart steers faster than the thief runs, so after being knocked off the player can catch up and bonk it beside and ahead of the cart |
+| When a bonked thief drops the stolen package, it lands in the cart's lane (projected onto the road's right axis) so it can be picked back up | A thief bonked out past the verge still drops it where the cart can reach it |
+| Bonking a thief refunds a package and gives mischief (`mischief_per_thief` 5); the package that hit it is marked spent so it isn't picked up twice | Stealing costs a package, so bonking the thief gets it back |
+| Bumps (rams etc.) never raise the cart's speed (`_slow_by`) | A bump on a stopped cart, such as one knocked off, shouldn't speed it up |
+| The thief was scaled up after playtest to about mushroom-folk height (~1.8 m), with a grab reach of 1.3 m | Set after playtesting; the thief should be about as tall as a mushroom folk |
 
 ## Open questions
 

@@ -88,13 +88,13 @@ barely hurts"):
 - `HitFeedback` gives a camera kick (`@export knock_off_kick_strength =
   1.0`) and a dust puff at the elf's landing spot on `knocked_off`.
 
-Look: built from primitive meshes in the scene, about 0.8 m tall: a dark
+Look: built from primitive meshes in the scene, about 1.8 m tall (scaled up after a playtest): a dark
 purple hooded cloak (a cone over a squat capsule body), a shadowed face
 (dark sphere) with two small glowing yellow eye spheres (unshaded), small
 pale hands (spheres), a brown sack on its back. A `HeldPackage` box mesh
 (package-coloured, about 0.35 m) over its head, hidden unless carrying.
 While hidden only the hood tip shows above the ground (lower the whole
-`Visual` by about 0.6 m) and it jiggles slightly.
+`Visual` by about 1.45 m) and it jiggles slightly.
 
 ## Where it fits
 - `entities/hazards/thief/thief.gd` (`@tool`, `class_name Thief extends

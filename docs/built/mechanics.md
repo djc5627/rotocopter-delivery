@@ -9,6 +9,14 @@ Numbers are the defaults in the inspector (the scene's values where it overrides
 - Rides along the road's centre line and steers freely within its width, at up to 3.5 m/s sideways. Cruise speed is 4.2 m/s, braking down to 2.8 and accelerating up to 6.3. With no input it eases back to cruise.
 - Holding a throw drifts the cart, and the drift is the aim: the throw fires out of the cart's side, turned by the body's swing (1.5 times as far as the body turns). While drifting the cart eases down to 3 m/s. See [gameplay.md](../design/gameplay.md#current-aiming-being-tested-against-moving-targets) for how the drift builds and switches sides.
 
+## Knocked off the cart
+
+- A thief that grabs a package knocks the elf off the cart (see [Thieves](#thieves)). The elf tumbles out onto the road on the side away from the thief, landing about 1.2 m out from the cart, spinning and ending on its side over 0.4 s. The camera kicks and a puff of dust rises where it lands.
+- While the elf is off, the cart brakes to a stop at 12 m/s² (below the minimum speed too), and steering and throwing don't work. A throw being charged is dropped without throwing.
+- After 1.5 s the elf hops back into its seat over 0.3 s, and the cart picks up again from its minimum speed of 2.8 m/s.
+- If the cart is halted for the bell while the elf is off, the elf still climbs back, but the cart stays stopped.
+- Nothing else knocks the elf off yet. Rams and bird hits still only slow the cart, and a bump never speeds up a stopped cart.
+
 ## The camera
 
 - Sits 6 m behind the cart and 4 m up, looking 5 m ahead of it at road level, so upcoming characters and birds show early. It follows the cart closely and slides fully sideways with it, staying centred over the cart.
@@ -39,6 +47,7 @@ Numbers are the defaults in the inspector (the scene's values where it overrides
 - Bonking a standing bystander with a package: 10 points. Knocking one over with the cart: 5, and the cart loses 35% of its speed. Hitting someone already down: nothing. The cart can knock over a waiting customer too, for the same 5 points; the customer isn't delivered.
 - Bystanders wear other hats (gnome, beret, top hat, acorn) in other colours, on normal, tall or round bodies, picked by name so they look the same every run.
 - Knocking a mushroom bird out of the air with a package: 5 points. Running one over with the cart scores nothing (see [Mushroom birds](#mushroom-birds)).
+- Bonking a thief over with a package: 5 points, and that package is refunded to the supply (see [Thieves](#thieves)).
 
 ## Mushroom birds
 
@@ -51,9 +60,24 @@ Numbers are the defaults in the inspector (the scene's values where it overrides
 - The chunk places birds under its Troublemakers node. The test chunk has three, along the road at 12 m, 52 m (on the left) and 64 m.
 - Not in yet: birds flying alongside the cart, dive-bombing, sound and real models.
 
+## Thieves
+
+- A package thief, about the height of a mushroom folk (about 1.8 m to the hood tip), with a dark purple hooded cloak, a brown sack on its back and a package held over its head once it has one.
+- It hides crouched in the undergrowth beside the road, with only a jiggling hood tip showing. It can't be hit while hidden.
+- The test chunk has two: one on the right at 26 m and one on the left at 82 m, each 1.5 m out beyond the road's edge.
+- When the cart is still before the thief's spot and within 14 m, it pops up, shouts "Hehe!" and becomes hittable.
+- It then dashes sideways across the road toward the cart's side at 2.5 m/s, facing the cart. It can reach as far as 1.5 m past the other road edge, so a quick swerve of the cart (3.5 m/s sideways) can beat it.
+- If the cart gets within 1.3 m of it while it's dashing, it takes one package from the supply (if there is one), knocks the elf off the cart and shouts "Mine!", holding the package over its head. With an empty supply it shouts "Bah!" and takes nothing. Either way it grabs only once per lap.
+- If the cart passes its spot before it grabs, it shouts "Drat!" and runs off empty-handed.
+- It flees diagonally ahead along the road, 25 degrees out toward the side of the cart it's on, at 3 m/s for 5 s, then disappears. It can be bonked while fleeing.
+- A package that hits it while it's dashing or fleeing knocks it over: it tips 90 degrees away from the hit over 0.2 s, lies there for 0.8 s and disappears. The package that did it is refunded to the supply, scores 5 points of mischief, and can't be picked up again. A thief that's already down scores and refunds nothing.
+- A thief carrying a stolen package drops it when it goes down. The package lands loose in the cart's lane, where riding over it picks it up.
+- The cart touching a thief isn't a ram: there's no slowdown and no bump. Only the grab matters.
+- Thieves come back at their spots at the start of each lap, like birds and bundles.
+
 ## Packages
 
-The cart starts with 8 (shown at the top of the screen). Each throw uses one. With none left you can still hold a throw to drift, but letting go throws nothing. A package that lands loose lies on the ground for 4 seconds, shrinking away at the end, and can be picked back up by riding over it in that time (after its first 0.25 s on the ground). One a customer or mailbox took can't be picked up. Bundles of 3 sit on the road, placed so getting them means a detour or a dodge. They come back each lap.
+The cart starts with 8 (shown at the top of the screen). Each throw uses one. With none left you can still hold a throw to drift, but letting go throws nothing. A package that lands loose lies on the ground for 4 seconds, shrinking away at the end, and can be picked back up by riding over it in that time (after its first 0.25 s on the ground). One a customer or mailbox took can't be picked up, and neither can one that knocked a thief over (it was refunded). Bundles of 3 sit on the road, placed so getting them means a detour or a dodge. They come back each lap.
 
 ## The shift
 

@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/elf/elf.gd" id="1_elf"]
+
+[sub_resource type="CapsuleShape3D" id="Shape_elf"]
+radius = 0.32
+height = 1.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_tunic"]
+albedo_color = Color(0.32, 0.5, 0.3, 1)
+roughness = 0.85
+
+[sub_resource type="CapsuleMesh" id="Mesh_body"]
+material = SubResource("Mat_tunic")
+radius = 0.32
+height = 1.0
+radial_segments = 16
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="Mat_skin"]
+albedo_color = Color(0.95, 0.8, 0.68, 1)
+roughness = 0.7
+
+[sub_resource type="SphereMesh" id="Mesh_head"]
+material = SubResource("Mat_skin")
+radius = 0.26
+height = 0.52
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="Mesh_nose"]
+material = SubResource("Mat_skin")
+radius = 0.07
+height = 0.14
+radial_segments = 8
+rings = 4
+
+[sub_resource type="CylinderMesh" id="Mesh_hat"]
+top_radius = 0.0
+bottom_radius = 0.3
+height = 0.6
+radial_segments = 16
+rings = 1
+
+[sub_resource type="TorusMesh" id="Mesh_ring"]
+inner_radius = 0.42
+outer_radius = 0.55
+rings = 32
+ring_segments = 8
+
+[node name="Elf" type="CharacterBody3D"]
+collision_layer = 64
+collision_mask = 81
+script = ExtResource("1_elf")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("Shape_elf")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("Mesh_body")
+
+[node name="Head" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.12, 0)
+mesh = SubResource("Mesh_head")
+
+[node name="Nose" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -0.26)
+mesh = SubResource("Mesh_nose")
+
+[node name="Hat" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+mesh = SubResource("Mesh_hat")
+
+[node name="Ring" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 0.15, 0, 0, 0, 1, 0, 0.02, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_ring")

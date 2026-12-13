@@ -4,6 +4,25 @@ How the game works today, with the current numbers. The [design docs](../design/
 
 Numbers are the defaults in the inspector (the scene's values where it overrides them), so check there before relying on one.
 
+## The greybox board (main scene)
+
+The game starts on the greybox board, the first test of the [couch co-op redesign](../project/couch-coop-redesign.md). It's a placeholder neighbourhood on one screen, with no deliveries, scoring or timer yet. The test ride (the cart sections below) still runs from `levels/test_ride.tscn`, but it's no longer the main scene.
+
+- **Two elves:** placeholder bodies (a capsule with a pointy hat and a flat ring under them). Player 1 is orange, player 2 blue.
+- **Keyboard:** player 1 uses W, A, S and D; player 2 uses the arrow keys. Two people can share one keyboard.
+- **Controllers join by pressing a face button** (A, B, X or Y). A controller no elf has gives it to the lowest-numbered elf without one, and its left stick drives that elf (stick deadzone 0.2). Pressing a button on a free controller after one disconnects claims the freed elf again.
+- **Walking is relative to the screen:** up is away from the camera. An elf walks at up to 4 m/s, speeding up and slowing down at 30 m/s², and turns to face its way at 12 rad/s. It keeps facing the way it last walked when it stops. A half-tilted stick walks at half speed.
+- **Bumping:** elves are blocked by homes, the post office, the board's edge and each other, and slide along walls. They don't push characters, and characters block them.
+- **The board:** a 24 m by 18 m square of ground. Around its edge are three loose rows of pine trees, 2.2 m apart, placed by a fixed seed so they look the same every time. Invisible walls 3 m high on the edge keep the elves on the board. Trees have no collision of their own.
+- **Homes:** five greybox homes and a post office, built from simple shapes (walls, a prism roof, a door with a window either side, a doorstep and a mailbox post). A home defaults to 3 m wide, 2.5 m deep, 1.9 m walls and a 1.1 m roof, with a 1.4 m door. The post office is 5 m by 3.5 m with 2.6 m walls and a 1.4 m roof. The mailbox post stands out in front of the wall, at (-1.6, 0, 1.8) from the home's origin (the middle of the front wall).
+- **Mushroom folk** (three customers and three bystanders, the same characters as the test ride) stand around the square and on the doorsteps.
+- **Camera:** a fixed three-quarter view looking down at 55 degrees, with a 40 degree field of view.
+  - **Whole board** (the default): the camera frames the whole 24 m by 18 m board with 1 m to spare, and reframes if the window's shape changes.
+  - **Zoom to fit** (Select / Back on a controller, or C): the camera follows the middle of the elves and moves in or out to keep both on screen with 3 m around each, but never closer than 10 m. It isn't the default and may be removed later.
+  - **Tilt-shift** (R3 or T): a blur that keeps a band 6 m either side of the look-at point sharp, fading over 4 m. The blur is 0.12 strength.
+  - A label in the top-left shows the camera mode and whether tilt-shift is on, with the keys for each.
+- **One screen, always:** the board never pans, scrolls or splits the screen.
+
 ## The cart
 
 - Rides along the road's centre line and steers freely within its width, at up to 3.5 m/s sideways. Cruise speed is 4.2 m/s, braking down to 2.8 and accelerating up to 6.3. With no input it eases back to cruise.

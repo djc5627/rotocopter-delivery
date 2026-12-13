@@ -1,0 +1,183 @@
+[gd_scene format=3 uid="uid://d0e6r82fpew23"]
+
+[ext_resource type="Script" uid="uid://lndt01snmq7m" path="res://world/environment/sun.gd" id="1_sun"]
+[ext_resource type="PackedScene" path="res://world/neighbourhood/board_edge.tscn" id="2_edge"]
+[ext_resource type="PackedScene" path="res://world/neighbourhood/greybox_home.tscn" id="3_home"]
+[ext_resource type="PackedScene" path="res://entities/characters/character.tscn" id="4_character"]
+[ext_resource type="PackedScene" path="res://entities/elf/elf.tscn" id="5_elf"]
+[ext_resource type="Script" uid="uid://bw1c4ryklntyn" path="res://systems/players/player_join.gd" id="6_join"]
+[ext_resource type="PackedScene" path="res://camera/board_camera.tscn" id="7_camera"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
+sky_top_color = Color(0.56, 0.7, 0.92, 1)
+sky_horizon_color = Color(0.98, 0.86, 0.82, 1)
+ground_bottom_color = Color(0.42, 0.58, 0.45, 1)
+ground_horizon_color = Color(0.92, 0.86, 0.8, 1)
+
+[sub_resource type="Sky" id="Sky_pastel"]
+sky_material = SubResource("SkyMat_pastel")
+
+[sub_resource type="Environment" id="Env_pastel"]
+background_mode = 2
+sky = SubResource("Sky_pastel")
+ambient_light_source = 3
+tonemap_mode = 2
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.95, 0.87, 0.85, 1)
+fog_density = 1.0
+fog_sky_affect = 0.4
+fog_depth_begin = 45.0
+fog_depth_end = 140.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_board"]
+albedo_color = Color(0.55, 0.74, 0.5, 1)
+
+[sub_resource type="PlaneMesh" id="Mesh_board"]
+material = SubResource("Mat_board")
+size = Vector2(24, 18)
+
+[sub_resource type="StandardMaterial3D" id="Mat_outskirts"]
+albedo_color = Color(0.45, 0.64, 0.42, 1)
+
+[sub_resource type="PlaneMesh" id="Mesh_outskirts"]
+material = SubResource("Mat_outskirts")
+size = Vector2(80, 70)
+
+[sub_resource type="BoxShape3D" id="Shape_ground"]
+size = Vector3(80, 1, 70)
+
+[sub_resource type="StandardMaterial3D" id="Mat_path"]
+albedo_color = Color(0.86, 0.8, 0.66, 1)
+
+[sub_resource type="PlaneMesh" id="Mesh_path_long"]
+material = SubResource("Mat_path")
+size = Vector2(14, 1.4)
+
+[sub_resource type="PlaneMesh" id="Mesh_path_short"]
+material = SubResource("Mat_path")
+size = Vector2(1.4, 6.6)
+
+[node name="GreyboxBoard" type="Node3D" unique_id=1502715992]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1577104402]
+environment = SubResource("Env_pastel")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1735090072]
+transform = Transform3D(0.87758255, 0.37554693, -0.2980157, 0, 0.62161, 0.7833269, 0.47942555, -0.687434, 0.54551405, 0, 0, 0)
+light_color = Color(1, 0.95, 0.88, 1)
+shadow_enabled = true
+script = ExtResource("1_sun")
+
+[node name="Ground" type="StaticBody3D" parent="." unique_id=794542786]
+collision_mask = 0
+
+[node name="Board" type="MeshInstance3D" parent="Ground" unique_id=1858073858]
+mesh = SubResource("Mesh_board")
+
+[node name="Outskirts" type="MeshInstance3D" parent="Ground" unique_id=444575520]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, 0)
+mesh = SubResource("Mesh_outskirts")
+
+[node name="Shape" type="CollisionShape3D" parent="Ground" unique_id=1158559968]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("Shape_ground")
+
+[node name="Paths" type="Node3D" parent="." unique_id=1479272599]
+
+[node name="Back" type="MeshInstance3D" parent="Paths" unique_id=1307178464]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -2.6)
+mesh = SubResource("Mesh_path_long")
+
+[node name="Front" type="MeshInstance3D" parent="Paths" unique_id=728795960]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 4.6)
+mesh = SubResource("Mesh_path_long")
+
+[node name="Left" type="MeshInstance3D" parent="Paths" unique_id=387436257]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.3, 0.01, 1)
+mesh = SubResource("Mesh_path_short")
+
+[node name="Right" type="MeshInstance3D" parent="Paths" unique_id=277918636]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.3, 0.01, 1)
+mesh = SubResource("Mesh_path_short")
+
+[node name="ToPostOffice" type="MeshInstance3D" parent="Paths" unique_id=1033964620]
+transform = Transform3D(0.1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, -4)
+mesh = SubResource("Mesh_path_long")
+
+[node name="BoardEdge" parent="." unique_id=749341884 instance=ExtResource("2_edge")]
+
+[node name="PostOffice" parent="." unique_id=714070995 instance=ExtResource("3_home")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5.5)
+width = 5.0
+depth = 3.5
+wall_height = 2.6
+roof_height = 1.4
+wall_color = Color(0.78, 0.86, 0.95, 1)
+roof_color = Color(0.25, 0.38, 0.62, 1)
+door_color = Color(0.85, 0.6, 0.2, 1)
+
+[node name="Homes" type="Node3D" parent="." unique_id=1809255634]
+
+[node name="Home1" parent="Homes" unique_id=1932113708 instance=ExtResource("3_home")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -8, 0, -3)
+
+[node name="Home2" parent="Homes" unique_id=320210631 instance=ExtResource("3_home")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -8, 0, 3.5)
+wall_color = Color(0.95, 0.82, 0.74, 1)
+roof_color = Color(0.55, 0.42, 0.62, 1)
+
+[node name="Home3" parent="Homes" unique_id=2062380149 instance=ExtResource("3_home")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 8, 0, -3)
+wall_color = Color(0.9, 0.92, 0.8, 1)
+roof_color = Color(0.36, 0.55, 0.4, 1)
+
+[node name="Home4" parent="Homes" unique_id=697748059 instance=ExtResource("3_home")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 8, 0, 3.5)
+roof_color = Color(0.8, 0.5, 0.25, 1)
+
+[node name="Home5" parent="Homes" unique_id=1452805980 instance=ExtResource("3_home")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3.5, 0, 6.5)
+wall_color = Color(0.86, 0.8, 0.9, 1)
+
+[node name="Characters" type="Node3D" parent="." unique_id=1045667231]
+
+[node name="Customer1" parent="Characters" unique_id=473490292 instance=ExtResource("4_character")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7.6, 0, -3)
+is_customer = true
+routine = 0
+
+[node name="Customer2" parent="Characters" unique_id=454261350 instance=ExtResource("4_character")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 7.6, 0, -3)
+is_customer = true
+routine = 0
+
+[node name="Customer3" parent="Characters" unique_id=348833920 instance=ExtResource("4_character")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 7.6, 0, 3.5)
+is_customer = true
+routine = 0
+
+[node name="Bystander1" parent="Characters" unique_id=1886547265 instance=ExtResource("4_character")]
+transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, -3.5, 0, -1)
+routine = 0
+
+[node name="Bystander2" parent="Characters" unique_id=879445667 instance=ExtResource("4_character")]
+transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 2.5, 0, -1)
+routine = 0
+
+[node name="Bystander3" parent="Characters" unique_id=1343562426 instance=ExtResource("4_character")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1, 0, 6.5)
+routine = 0
+
+[node name="Elf1" parent="." unique_id=995522837 instance=ExtResource("5_elf")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 1)
+
+[node name="Elf2" parent="." unique_id=1554169725 instance=ExtResource("5_elf")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 1)
+player_index = 2
+color = Color(0.2, 0.45, 1, 1)
+
+[node name="PlayerJoin" type="Node" parent="." unique_id=1183640815]
+script = ExtResource("6_join")
+
+[node name="BoardCamera" parent="." unique_id=228055826 instance=ExtResource("7_camera")]

@@ -48,6 +48,10 @@
 | Bonking a thief refunds a package and gives mischief (`mischief_per_thief` 5); the package that hit it is marked spent so it isn't picked up twice | Stealing costs a package, so bonking the thief gets it back |
 | Bumps (rams etc.) never raise the cart's speed (`_slow_by`) | A bump on a stopped cart, such as one knocked off, shouldn't speed it up |
 | The thief was scaled up after playtest to about mushroom-folk height (~1.8 m), with a grab reach of 1.3 m | Set after playtesting; the thief should be about as tall as a mushroom folk |
+| The fixed whole-board camera is the default; zoom-to-fit stays as an unused toggle on the same keys for now, and may be disabled or removed later | Playtested on the TV: the whole board reads well, and zoom-to-fit felt odd and hid the rest of the board, especially with more than 2 players |
+| One screen per level, always: no panning, scrolling or split screen | Keeps the game simple and constrained; players are free to split up. Redesign doc, "Decisions so far" |
+| Vehicles are about carrying more, tricky terrain and perks, with only a little extra speed; better vehicles unlock new neighbourhoods, not a bigger map | Walking already crosses a board quickly, and the board can't grow without shrinking everything on the TV |
+| The greybox board is the main scene on `main`; the test ride stays in the project but isn't the main scene | The board is the first test of the couch co-op redesign |
 
 ## Open questions
 

@@ -1,5 +1,5 @@
 # Spec: greybox board
-Status: approved. Branch: `feature/greybox-board`.
+Status: built. Branch: `feature/greybox-board`.
 
 ## Goal
 The first test of the couch co-op redesign: can a whole neighbourhood fit on

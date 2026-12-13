@@ -380,3 +380,4 @@ tests/board/board_test.gd
 | 6. Board camera | implementer (parallel with 4, 5) | ~59k tokens / 16 tool calls | none; tests compare 16:9 vs 4:3 (16:10 frames the same as 16:9 here) and run the tight-fit check at 4:3 |
 | 5. Board edge | implementer (parallel with 4, 6) | ~62k tokens / 22 tool calls | none; watch in step 8 whether near-side trees hide the front of the board from the camera |
 | 7. Tilt-shift and the label | implementer | ~51k tokens / 21 tool calls | none; added `tilt_shift_transition = 4.0` (blur fade-in distance) |
+| 8. The board level | main session | ~25 tool calls | moved elf 1 to a clear lane so walking left reaches the edge; fixed the path to the post office door |

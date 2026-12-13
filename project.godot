@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="RotocopterDelivery"
-run/main_scene="res://levels/test_ride.tscn"
+run/main_scene="res://levels/greybox_board/greybox_board.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 

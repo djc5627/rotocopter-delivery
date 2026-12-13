@@ -113,6 +113,17 @@ A soft-locked throw doesn't need aiming. Instead it has a **chance to land**, an
 - **Customers stay on their doorsteps.** They only walk out to pick up a package that landed on their lawn.
 - **Everyone else can be bonked:** bystanders for mischief, troublemakers to stop them, and other entities around the neighbourhood.
 
+### What makes handing over slow
+
+On a one-screen board, distance alone never makes walking up slow: on the greybox, walking to the door was so quick that throwing and the mailbox saved nothing. Handing over has to cost time some other way. Ideas to try, not decided:
+
+1. **Handing over takes a moment.** Knock, wait for the customer to come to the door, then a short hold of the button (about 1–2 s) and a happy reaction. A throw or the mailbox is instant. This is the main lever, it works at any board size, and it gives a warm little moment with the characters.
+2. **Small front yards.** A low fence or hedge around each lawn, the mailbox at the gate by the path and the door a few steps back. Walking up means a detour through the gate; a throw goes over the fence.
+3. **Vehicles make throwing natural.** If getting off the handcart or bike takes a moment, throwing from it saves that every time.
+4. **Time pressure decides it.** With patience rings and several customers waiting at once, "mailbox it and move on" becomes the obvious call. Judge the balance once a timed day exists, not on the calm greybox.
+
+Try 1 and 2 in the soft-lock greybox.
+
 ## Packages
 
 - **One shared supply** for the team, kept at the post office. It fits "same verbs for everyone": anyone can load, carry, pass or deliver any package.
@@ -160,6 +171,13 @@ The greybox board tried a zoom-to-fit version too. On the TV it felt odd, and up
 - Clear player markers: a coloured ring under each player, a hat colour per player, a name tag when far apart.
 - Big UI floating over characters: a package icon and a patience ring over waiting customers, chunky speech bubbles.
 - To try: **tilt-shift blur** at the screen edges, which sells the miniature look and pulls the eye to the middle.
+- **Faces must show from above.** On the greybox, the mushroom folk's big caps hid their faces from the three-quarter camera. Expression is where the charm comes from. Ideas to try:
+  - Small hats pushed back on the head, or caps that sit above the face like a halo: the hat is a colour accent, not a lid.
+  - Faces tilted slightly up toward the camera, which only ever looks from one direction.
+  - Big eyes and brows that read from the couch: surprise, anger, dizziness at a glance.
+  - Emotes above heads (anger puffs, hearts, a sweat drop, "!"), readable from any angle and distance.
+  - Bigger body acting: squash and stretch, hopping when happy, stomping when angry, a full spin when bonked.
+  - Test a few head and hat shapes in a greybox on the TV.
 
 **Intimacy through moments, not camera distance:**
 

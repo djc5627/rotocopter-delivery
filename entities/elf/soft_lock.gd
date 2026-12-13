@@ -20,8 +20,15 @@ extends Node3D
 ## The ring is top_level, so it sits under the target (round a mailbox's
 ## post), coloured green at odds_green or above, yellow at odds_yellow or
 ## above, red below. Only while the elf carries; hidden with no target.
+##
+## SoftLock.enabled switches it off for every elf (the aim_assist action, on
+## the board camera): then there's never a target or a ring, and the elf's
+## button throws straight ahead.
 
 enum Kind { DOORSTEP, MAILBOX, BYSTANDER }
+
+## Whether any soft lock picks targets. Off: target() is always {}.
+static var enabled := true
 
 ## Spec defaults, used by odds_for() when no SoftLock is given.
 const DEFAULT_LOCK_RANGE := 8.0
@@ -167,7 +174,7 @@ func _physics_process(_delta: float) -> void:
 ## point is where a hit should land (chest, or the mailbox zone).
 func target() -> Dictionary:
 	var elf := _elf()
-	if elf == null or not is_inside_tree():
+	if not enabled or elf == null or not is_inside_tree():
 		return {}
 	var origin := elf.global_position
 	var forward := _flat(-elf.global_basis.z).normalized()

@@ -25,7 +25,8 @@ extends CharacterBody3D
 ## flight), with a HandOverRing filling over the customer; letting go or
 ## walking out of range cancels. Carrying, with a SoftLock target, a tap
 ## throws at it; with none, it lobs the package lob_distance ahead, where it
-## lands loose. While carrying, the package sits frozen in its arms
+## lands loose. With the soft lock switched off (SoftLock.enabled), every
+## throw goes straight ahead, free_throw_distance, and is graded where it lands. While carrying, the package sits frozen in its arms
 ## (CarryPoint), touching nothing, and the elf walks at carry_speed_scale of
 ## walk_speed.
 ##
@@ -88,6 +89,9 @@ signal package_handed_over(package: Package, customer: Character)
 @export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.85
 ## How far ahead (flat, in m, from the elf) a lob lands on flat ground.
 @export_range(0.1, 10.0, 0.1) var lob_distance := 2.0
+## How far ahead (flat, in m, from the elf) a throw lands with the soft lock
+## switched off.
+@export_range(0.1, 15.0, 0.1) var free_throw_distance := 3.5
 ## Launch angle above horizontal for throws and lobs, in degrees.
 @export_range(5.0, 85.0, 1.0) var throw_angle := 50.0
 ## How far (in m) a missed mailbox or bystander throw lands from them.
@@ -479,18 +483,20 @@ func _let_go() -> Package:
 
 
 ## Lobs the carried package so it lands lob_distance ahead of the elf on flat
-## ground, with no carried velocity, where it lies loose.
+## ground (free_throw_distance with the soft lock off), with no carried
+## velocity, where it lies loose.
 func _lob() -> void:
+	var distance := lob_distance if SoftLock.enabled else free_throw_distance
 	var origin := _carry_point.global_position
 	var forward := -global_basis.z
 	forward = Vector3(forward.x, 0.0, forward.z).normalized()
 	var offset := origin - global_position
 	var ahead := Vector3(offset.x, 0.0, offset.z).dot(forward)
-	var velocity := ThrowArc.launch_velocity(forward, lob_distance - ahead, throw_angle,
+	var velocity := ThrowArc.launch_velocity(forward, distance - ahead, throw_angle,
 			Vector3.ZERO, ThrowArc.default_gravity(), offset.y)
 	var package := _let_go()
 	package.launch(origin, velocity)
-	package_thrown.emit(package, {aim = global_position + forward * lob_distance})
+	package_thrown.emit(package, {aim = global_position + forward * distance})
 
 
 static func _flat(v: Vector3) -> Vector3:

@@ -11,7 +11,8 @@ extends Node3D
 ##
 ## The tilt_shift action toggles a depth-of-field blur (a
 ## CameraAttributesPractical on the Camera3D) that keeps a band either side of
-## the look-at point sharp. A label in the top-left shows the settings.
+## the look-at point sharp. The aim_assist action switches every elf's soft
+## lock on or off (SoftLock.enabled). A label in the top-left shows the settings.
 
 enum Mode { WHOLE_BOARD, ZOOM_TO_FIT }
 
@@ -95,6 +96,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		mode = Mode.ZOOM_TO_FIT if mode == Mode.WHOLE_BOARD else Mode.WHOLE_BOARD
 		_refresh_label()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("aim_assist"):
+		SoftLock.enabled = not SoftLock.enabled
+		_refresh_label()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("tilt_shift"):
 		tilt_shift_on = not tilt_shift_on
 		_update_blur()
@@ -176,8 +181,8 @@ func _update_blur() -> void:
 
 func _refresh_label() -> void:
 	var mode_name := "whole board" if mode == Mode.WHOLE_BOARD else "zoom to fit"
-	label.text = "Camera: %s · Tilt-shift: %s\n(Select / C: camera, R3 / T: tilt-shift)" % [
-			mode_name, "on" if tilt_shift_on else "off"]
+	label.text = "Camera: %s · Tilt-shift: %s · Aim assist: %s\n(Select / C: camera, R3 / T: tilt-shift, L3 / L: aim assist)" % [
+			mode_name, "on" if tilt_shift_on else "off", "on" if SoftLock.enabled else "off"]
 
 
 ## Rotation looking down at pitch, turned by yaw (its -Z is the view line).

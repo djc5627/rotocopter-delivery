@@ -378,3 +378,4 @@ tests/board/board_test.gd
 | 3. Controllers join by button | implementer | ~44k tokens / 10 tool calls | none |
 | 4. Greybox home | implementer (parallel with 5, 6) | ~55k tokens / 16 tool calls | none |
 | 6. Board camera | implementer (parallel with 4, 5) | ~59k tokens / 16 tool calls | none; tests compare 16:9 vs 4:3 (16:10 frames the same as 16:9 here) and run the tight-fit check at 4:3 |
+| 5. Board edge | implementer (parallel with 4, 6) | ~62k tokens / 22 tool calls | none; watch in step 8 whether near-side trees hide the front of the board from the camera |

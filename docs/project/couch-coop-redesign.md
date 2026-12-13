@@ -126,7 +126,11 @@ Players are **on foot by default**. Vehicles are **shared objects in the world**
 - **Shared vehicles.** If a teammate has the bike, you walk or grab the handcart. Two players and one vehicle is a friendly tension, and walking is always a fallback.
 - **The handcart is a mobile depot, not a ride.** A rickety handcart you push or drag. Push it to a busy corner, park it, grab packages from it and throw by hand. While pushing, your hands are full and you can't throw. "Park here or push on?" is a simple decision.
 - **Physical comedy.** The handcart wobbles, tips on bumps and spills packages; a teammate pushes it into a hedge.
-- **The vehicle ladder:** handcart → small bike or cart → ... → the copter. Each step carries more, moves faster, or reaches new parts of the neighbourhood. This keeps the copter as the dream and the long-term goal (pillar 4).
+- **Vehicles are about what they let you do, not raw speed.** Walking already crosses a board quickly, and the board can't grow without shrinking everything on the TV. So a vehicle may be a little faster, but its real value is elsewhere:
+  - **Carrying more:** serve a whole street in one trip instead of one package per run.
+  - **Tricky terrain:** mud, a creek, a hill or a narrow bridge that's slow or impossible on foot, so a vehicle takes the shortcut.
+  - **Perks:** each vehicle can have its own bonus or effect.
+- **The vehicle ladder:** handcart → small bike or cart → ... → the copter. Each step carries more, handles more terrain or brings a new perk, and better vehicles unlock new neighbourhoods across runs, not a bigger map. This keeps the copter as the dream and the long-term goal (pillar 4).
 - **How they're unlocked: both.** Meta progression unlocks a vehicle as an *option*; during a run you choose whether to buy it.
 
 ## The neighbourhood and scale
@@ -144,10 +148,9 @@ The challenge: *PlateUp!* can be to scale because a kitchen is small. A neighbou
 
 ## Camera
 
-A **fixed high three-quarter view**, like *PlateUp!*. Always readable, and no one loses a teammate. Two versions to try:
+A **fixed high three-quarter view that shows the whole board**, like *PlateUp!*. Always readable, and no one loses a teammate.
 
-- **Fully fixed.** Simplest and most *PlateUp!*-like.
-- **Fixed angle, zooms to fit the players.** Comes in close when the team is together (often in the busy moments), which helps intimacy. Players are kept on screen with a leash.
+The greybox board tried a zoom-to-fit version too. On the TV it felt odd, and up close it hid the rest of the board, so the whole-board view won, especially with more than 2 players.
 
 ## Readability and intimacy
 
@@ -253,7 +256,8 @@ Roughly half the current code carries over as it is or with light changes. The r
 
 ## Open questions
 
-- **Delivery tiers:** the exact points, and how the odds are shown.
+- **Delivery tiers:** the exact points, and how the odds are shown. Also what makes handing over slow on a small board: on the greybox, walking to the door was so quick that throwing and the mailbox saved nothing.
+- **Character look from above:** the big caps hide faces from the three-quarter camera. Faces and expressions must stay visible.
 - Whether anything besides a customer giving up counts as a strike.
 - How long a day and a run are.
 - What between-day choices look like: building, vehicles, perks, or a mix.
@@ -279,4 +283,6 @@ Roughly half the current code carries over as it is or with light changes. The r
 | Build the new game alongside the current one, reusing characters, packages and scoring, and retiring the road, chunks and cart once replaced | The current game keeps working until the new one proves itself |
 | An untimed morning prep phase before each day | A calm moment to set up, good for casual players |
 | Many short days per run, like *PlateUp!* | Easy to start and stop on the couch; tune from there |
-| Try both a fully fixed camera and a zoom-to-fit camera | Both are worth comparing on the TV |
+| A fixed camera that shows the whole board; no zoom-to-fit | Playtested on the TV: the whole board reads well; zoom-to-fit felt odd and hid the rest of the board |
+| One screen per level, always: no panning, scrolling or split screen | Keeps the game simple and constrained, and players are free to split up |
+| Vehicles are about carrying more, tricky terrain and perks, with only a little extra speed; better vehicles unlock new neighbourhoods, not a bigger map | Walking already crosses a board quickly, and a bigger board wouldn't read on the TV |

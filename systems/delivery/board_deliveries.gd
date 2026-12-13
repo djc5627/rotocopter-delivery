@@ -1,0 +1,208 @@
+class_name BoardDeliveries
+extends Node
+## Grades every package an elf on the greybox board throws, lobs or hands
+## over, does what the result means, and pops a big floating word over it.
+##
+## Watches every Elf in group "players" (checked each frame, so ones that
+## join later too) for package_thrown and package_handed_over, and each
+## thrown package for its landed signal. Results (emitted once each through delivered):
+## - "handed_over": a hold completed; the customer has caught it already.
+## - "doorstep": a package was caught by a waiting customer (a doorstep hit,
+##   or a lob that hit them).
+## - "mailbox": a waiting customer's mailbox caught it. The caught package
+##   shrinks away, so the customer is given a fresh one (serve_by_mailbox).
+## - "lawn": it landed loose on a waiting customer's lawn or porch (a mailbox
+##   miss or a lob): they walk out, grumble and pick it up (claim).
+## - "window": a doorstep miss. The window it was aimed at breaks, the
+##   customer shouts and keeps waiting.
+## - "bonk": it hit anyone else (their own knock-down does the rest).
+## A landing on a home with no waiting customer isn't a delivery: no signal.
+## A served customer's home gets its windows repaired.
+
+## A package was delivered (or bonked someone): [param result] is one of the
+## names above, [param home] the GreyboxHome (null for a bonk), [param position]
+## where it happened.
+signal delivered(result: String, home: GreyboxHome, position: Vector3)
+
+const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
+
+## The popup's word for each result.
+@export var popup_texts := {
+	"handed_over": "Handed over!",
+	"doorstep": "Doorstep!",
+	"mailbox": "Mailbox!",
+	"lawn": "Lawn…",
+	"window": "Window!",
+	"bonk": "Bonk!",
+}
+## The popup's colour for each result.
+@export var popup_colors := {
+	"handed_over": Color(0.55, 1.0, 0.5),
+	"doorstep": Color(0.55, 1.0, 0.5),
+	"mailbox": Color(1.0, 0.9, 0.3),
+	"lawn": Color(0.75, 0.88, 1.0),
+	"window": Color(1.0, 0.4, 0.3),
+	"bonk": Color(1.0, 0.65, 0.25),
+}
+## What a customer shouts when their window breaks.
+@export var window_shouts: Array[String] = ["My window!", "Oi! My window!", "That's coming out of your pay!"]
+
+@export_group("Popup")
+## Font size of the popup word (Label3D pixels).
+@export_range(16, 1024) var popup_font_size := 220
+## Outline thickness of the popup word.
+@export_range(0, 128) var popup_outline := 40
+## Height above where it happened that the popup starts, in m.
+@export_range(0.0, 10.0, 0.1) var popup_height := 3.0
+## How far the popup rises, in m.
+@export_range(0.0, 5.0, 0.1) var popup_rise := 1.0
+## Seconds the popup lasts.
+@export_range(0.2, 5.0, 0.1) var popup_time := 1.6
+@export_group("")
+
+## The most recent popup's text (empty before the first), for tests.
+var last_popup_text := ""
+
+
+func _ready() -> void:
+	# Elves join "players" in their own _ready, which may come after this one.
+	_refresh.call_deferred()
+
+
+# Checked every frame so elves that join later (PlayerJoin) are watched too.
+# SceneTree.node_added didn't fire for an instanced elf scene in the tests,
+# and the group is only filled in the elf's _ready anyway.
+func _physics_process(_delta: float) -> void:
+	_refresh()
+
+
+## Connects to every elf in group "players" not yet watched.
+func _refresh() -> void:
+	for node in get_tree().get_nodes_in_group(&"players"):
+		_watch(node)
+
+
+func _watch(node: Node) -> void:
+	var elf := node as Elf
+	if elf == null:
+		return
+	if not elf.package_thrown.is_connected(_on_package_thrown):
+		elf.package_thrown.connect(_on_package_thrown)
+	if not elf.package_handed_over.is_connected(_on_package_handed_over):
+		elf.package_handed_over.connect(_on_package_handed_over)
+
+
+func _on_package_thrown(package: Package, target: Dictionary) -> void:
+	if not is_instance_valid(package):
+		return
+	# The doorstep's home, looked up now while the customer is surely there.
+	var info := target.duplicate()
+	if info.get("kind", -1) == SoftLock.Kind.DOORSTEP:
+		info.home = SoftLock.home_of(info.get("node") as Character)
+	package.landed.connect(_on_landed.bind(package, info), CONNECT_ONE_SHOT)
+
+
+func _on_package_handed_over(_package: Package, customer: Character) -> void:
+	var home := SoftLock.home_of(customer)
+	_serve(home)
+	_result("handed_over", home, customer.global_position)
+
+
+func _on_landed(position: Vector3, collider: Object, package: Package, target: Dictionary) -> void:
+	var character := Character.from_collider(collider)
+	if character:
+		if is_instance_valid(package) and character.carried_package() == package:
+			var home := SoftLock.home_of(character)
+			_serve(home)
+			_result("doorstep", home, position)
+		else:
+			_result("bonk", null, position)
+		return
+	# A doorstep miss hits the front wall, where the porch zone also reaches:
+	# it's a window, never a porch landing.
+	if target.get("kind", -1) == SoftLock.Kind.DOORSTEP and target.get("hit", true) == false:
+		_break_window(target, position)
+		return
+	var grade := Delivery.grade(get_viewport().get_world_3d().direct_space_state, position, collider)
+	var home := grade.home as GreyboxHome
+	if home == null:
+		return
+	var customer := home.customer
+	if not is_instance_valid(customer) or not customer.wants_package():
+		return
+	match grade.tier:
+		Delivery.Tier.PERFECT:
+			customer.serve_by_mailbox(PACKAGE_SCENE.instantiate())
+			_serve(home)
+			_result("mailbox", home, position)
+		Delivery.Tier.GOOD, Delivery.Tier.SLOPPY:
+			if not is_instance_valid(package):
+				return
+			customer.claim(package)
+			_serve(home)
+			_result("lawn", home, position)
+
+
+## A doorstep miss landed: breaks the window it was aimed at (or the nearest)
+## and the customer shouts, still waiting.
+func _break_window(target: Dictionary, position: Vector3) -> void:
+	var home := target.get("home") as GreyboxHome
+	if not is_instance_valid(home):
+		return
+	var customer := home.customer
+	if not is_instance_valid(customer) or not customer.wants_package():
+		return
+	var window: int = target.get("window", -1)
+	var points := home.get_window_points()
+	if window < 0 or window >= points.size():
+		window = -1
+		var best := INF
+		for i in points.size():
+			var distance := points[i].distance_to(position)
+			if distance < best:
+				best = distance
+				window = i
+	if window >= 0:
+		home.break_window(window)
+	customer.shout_angrily(window_shouts.pick_random() if not window_shouts.is_empty() else "")
+	_result("window", home, position)
+
+
+## A home's customer was served: its windows are mended.
+func _serve(home: GreyboxHome) -> void:
+	if is_instance_valid(home):
+		home.repair_windows()
+
+
+func _result(result: String, home: GreyboxHome, position: Vector3) -> void:
+	delivered.emit(result, home, position)
+	_popup(result, position)
+
+
+## Pops the result's word up over [param position]: big, outlined, facing the
+## camera, rising and fading.
+func _popup(result: String, position: Vector3) -> void:
+	var label := Label3D.new()
+	label.name = "Popup"
+	label.text = popup_texts.get(result, result)
+	last_popup_text = label.text
+	label.font_size = popup_font_size
+	label.outline_size = popup_outline
+	label.modulate = popup_colors.get(result, Color.WHITE)
+	label.outline_modulate = Color(0.12, 0.1, 0.15)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.pixel_size = 0.01
+	label.top_level = true
+	add_child(label)
+	label.global_position = position + Vector3.UP * popup_height
+	var tween := label.create_tween().set_parallel()
+	tween.tween_property(label, "global_position", label.global_position + Vector3.UP * popup_rise,
+			popup_time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	label.scale = Vector3.ONE * 0.6
+	tween.tween_property(label, "scale", Vector3.ONE, 0.25).set_ease(Tween.EASE_OUT) \
+			.set_trans(Tween.TRANS_BACK)
+	var fade := popup_time * 0.35
+	tween.tween_property(label, "modulate:a", 0.0, fade).set_delay(popup_time - fade)
+	tween.tween_property(label, "outline_modulate:a", 0.0, fade).set_delay(popup_time - fade)
+	tween.chain().tween_callback(label.queue_free)

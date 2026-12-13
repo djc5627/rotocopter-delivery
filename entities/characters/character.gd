@@ -701,6 +701,12 @@ func _nearest_on_beat(point: Vector3) -> Vector3:
 	return beat_start + span * t
 
 
+## Shouts [param text] angrily (a random bonk shout when empty), without
+## changing what it's doing: a waiting customer keeps waiting.
+func shout_angrily(text: String = "") -> void:
+	_shout(text if not text.is_empty() else SHOUTS.pick_random())
+
+
 ## Floats a rising line of text over the character's head.
 func _shout(text: String, color: Color = ANGRY_COLOR) -> void:
 	var label := Label3D.new()

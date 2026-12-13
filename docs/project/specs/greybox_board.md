@@ -374,3 +374,4 @@ tests/board/board_test.gd
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1. Input actions and layer | main session | ~15 tool calls | godot-ai wrote device 0 joypad events, layout keycodes and reordered autoloads; fixed by hand to device -1, physical keys, original order |
+| 2. The elf | implementer | ~59k tokens / 16 tool calls | none |

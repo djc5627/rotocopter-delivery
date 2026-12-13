@@ -8,6 +8,10 @@ extends Node3D
 ## aspect ratio allows (worked out again when the window is resized);
 ## ZOOM_TO_FIT follows the middle of the elves (group "players") and moves
 ## in or out to keep them all on screen.
+##
+## The tilt_shift action toggles a depth-of-field blur (a
+## CameraAttributesPractical on the Camera3D) that keeps a band either side of
+## the look-at point sharp. A label in the top-left shows the settings.
 
 enum Mode { WHOLE_BOARD, ZOOM_TO_FIT }
 
@@ -34,8 +38,25 @@ enum Mode { WHOLE_BOARD, ZOOM_TO_FIT }
 ## How quickly it follows (higher is tighter).
 @export_range(0.1, 40.0, 0.1) var follow_sharpness := 4.0
 
+@export_group("Tilt-shift")
+## How far either side of the look-at point stays sharp, in metres.
+@export_range(0.5, 50.0, 0.1) var tilt_shift_band := 6.0
+## Strength of the blur.
+@export_range(0.0, 1.0, 0.01) var tilt_shift_amount := 0.12
+## Distance over which the blur fades in past each edge of the sharp band,
+## in metres.
+@export_range(0.0, 50.0, 0.1) var tilt_shift_transition := 4.0
+
+@export_group("")
+## Shows the settings label in the top-left corner.
+@export var show_label := true:
+	set(value):
+		show_label = value
+		if is_node_ready():
+			label.visible = value
+
 var mode := Mode.WHOLE_BOARD
-## Whether the tilt-shift blur is on. The blur itself isn't built yet.
+## Whether the tilt-shift blur is on.
 var tilt_shift_on := false
 
 ## Where the camera looks, in this node's local space.
@@ -45,13 +66,24 @@ var _distance := 0.0
 var _has_snapped := false
 
 @onready var camera: Camera3D = $Camera3D
+@onready var label: Label = $Overlay/Label
+## The camera's own attributes, holding the tilt-shift blur. Replaces any
+## WorldEnvironment camera attributes for this camera.
+var attributes: CameraAttributesPractical
 
 
 func _ready() -> void:
 	# Run after the elves have moved this frame.
 	process_priority = 10
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
+	if camera.attributes is CameraAttributesPractical:
+		attributes = camera.attributes.duplicate()
+	else:
+		attributes = CameraAttributesPractical.new()
+	camera.attributes = attributes
+	label.visible = show_label
 	_update(0.0)
+	_refresh_label()
 
 
 func _process(delta: float) -> void:
@@ -61,6 +93,12 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("camera_mode"):
 		mode = Mode.ZOOM_TO_FIT if mode == Mode.WHOLE_BOARD else Mode.WHOLE_BOARD
+		_refresh_label()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("tilt_shift"):
+		tilt_shift_on = not tilt_shift_on
+		_update_blur()
+		_refresh_label()
 		get_viewport().set_input_as_handled()
 
 
@@ -121,6 +159,25 @@ func _update(delta: float) -> void:
 
 	var view := _view_basis()
 	camera.transform = Transform3D(view, _look + view.z * _distance)
+	_update_blur()
+
+
+## Points the depth-of-field blur at the band around the look-at point.
+func _update_blur() -> void:
+	attributes.dof_blur_far_enabled = tilt_shift_on
+	attributes.dof_blur_near_enabled = tilt_shift_on
+	attributes.dof_blur_amount = tilt_shift_amount
+	attributes.dof_blur_far_distance = _distance + tilt_shift_band
+	attributes.dof_blur_far_transition = tilt_shift_transition
+	var near := maxf(_distance - tilt_shift_band, 0.1)
+	attributes.dof_blur_near_distance = near
+	attributes.dof_blur_near_transition = minf(tilt_shift_transition, near)
+
+
+func _refresh_label() -> void:
+	var mode_name := "whole board" if mode == Mode.WHOLE_BOARD else "zoom to fit"
+	label.text = "Camera: %s · Tilt-shift: %s\n(Select / C: camera, R3 / T: tilt-shift)" % [
+			mode_name, "on" if tilt_shift_on else "off"]
 
 
 ## Rotation looking down at pitch, turned by yaw (its -Z is the view line).

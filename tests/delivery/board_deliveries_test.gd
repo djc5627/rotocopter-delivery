@@ -234,7 +234,7 @@ func _check_once(result: String, text: String) -> void:
 
 func _has_popup(text: String) -> bool:
 	for child in deliveries.get_children():
-		if child is Label3D and (child as Label3D).text == text:
+		if child is Label3D and BoardDeliveries.shown_popup_text(child as Label3D) == text:
 			var label := child as Label3D
 			return label.billboard == BaseMaterial3D.BILLBOARD_ENABLED and label.outline_size > 0
 	return false

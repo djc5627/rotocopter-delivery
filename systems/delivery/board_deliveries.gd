@@ -64,11 +64,18 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 
 @export_group("Popup")
 ## Font size of the popup word (Label3D pixels).
-@export_range(16, 1024) var popup_font_size := 220
+@export_range(16, 1024) var popup_font_size := 72
 ## Outline thickness of the popup word.
-@export_range(0, 128) var popup_outline := 40
+@export_range(0, 128) var popup_outline := 16
+## Font size of the points under the word: bigger, they say how you did.
+@export_range(16, 1024) var points_font_size := 120
+## Outline thickness of the points.
+@export_range(0, 128) var points_outline := 24
+## Colour of points gained, and of points lost.
+@export var points_gain_color := Color(1.0, 0.86, 0.25)
+@export var points_loss_color := Color(1.0, 0.35, 0.3)
 ## Height above where it happened that the popup starts, in m.
-@export_range(0.0, 10.0, 0.1) var popup_height := 3.0
+@export_range(0.0, 10.0, 0.1) var popup_height := 3.6
 ## How far the popup rises, in m.
 @export_range(0.0, 5.0, 0.1) var popup_rise := 1.0
 ## Seconds the popup lasts.
@@ -215,29 +222,44 @@ func _add_points(amount: int) -> void:
 ## "−20"), or just the word for a result worth 0.
 func popup_text(result: String) -> String:
 	var text: String = popup_texts.get(result, result)
+	var shown := points_text(result)
+	return text + " " + shown if not shown.is_empty() else text
+
+
+## The points part of the popup ("+100", "−20"), empty for a result worth 0.
+func points_text(result: String) -> String:
 	var amount := int(points.get(result, 0))
 	if amount > 0:
-		text += " +%d" % amount
-	elif amount < 0:
-		text += " −%d" % -amount
-	return text
+		return "+%d" % amount
+	if amount < 0:
+		return "−%d" % -amount
+	return ""
 
 
-## Pops the result's word up over [param position]: big, outlined, facing the
-## camera, rising and fading.
+## What a popup label shows in all: its word, then its Points child's text.
+static func shown_popup_text(popup: Label3D) -> String:
+	var shown := popup.get_node_or_null("Points") as Label3D
+	return popup.text + " " + shown.text if shown else popup.text
+
+
+## Pops the result's word up over [param position], with its points under it,
+## bigger and gold (red when lost): outlined, facing the camera, rising and
+## fading.
 func _popup(result: String, position: Vector3) -> void:
-	var label := Label3D.new()
+	var label := _popup_label(popup_texts.get(result, result), popup_font_size, popup_outline,
+			popup_colors.get(result, Color.WHITE))
 	label.name = "Popup"
-	label.text = popup_text(result)
-	last_popup_text = label.text
-	label.font_size = popup_font_size
-	label.outline_size = popup_outline
-	label.modulate = popup_colors.get(result, Color.WHITE)
-	label.outline_modulate = Color(0.12, 0.1, 0.15)
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.pixel_size = 0.01
 	label.top_level = true
+	last_popup_text = popup_text(result)
+	var shown := points_text(result)
+	var points_label: Label3D = null
+	if not shown.is_empty():
+		var lost := int(points.get(result, 0)) < 0
+		points_label = _popup_label(shown, points_font_size, points_outline,
+				points_loss_color if lost else points_gain_color)
+		points_label.name = "Points"
+		points_label.position = Vector3.DOWN * (points_font_size + popup_font_size) * 0.5 * label.pixel_size
+		label.add_child(points_label)
 	add_child(label)
 	label.global_position = position + Vector3.UP * popup_height
 	var tween := label.create_tween().set_parallel()
@@ -249,4 +271,20 @@ func _popup(result: String, position: Vector3) -> void:
 	var fade := popup_time * 0.35
 	tween.tween_property(label, "modulate:a", 0.0, fade).set_delay(popup_time - fade)
 	tween.tween_property(label, "outline_modulate:a", 0.0, fade).set_delay(popup_time - fade)
+	if points_label:
+		tween.tween_property(points_label, "modulate:a", 0.0, fade).set_delay(popup_time - fade)
+		tween.tween_property(points_label, "outline_modulate:a", 0.0, fade).set_delay(popup_time - fade)
 	tween.chain().tween_callback(label.queue_free)
+
+
+func _popup_label(text: String, font_size: int, outline: int, color: Color) -> Label3D:
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = font_size
+	label.outline_size = outline
+	label.modulate = color
+	label.outline_modulate = Color(0.12, 0.1, 0.15)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.pixel_size = 0.01
+	return label

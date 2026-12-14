@@ -1,5 +1,5 @@
 # Spec: delivery pressure
-Status: approved. Branch: `feature/soft-lock-delivery` (continues it; merged together later).
+Status: built. Branch: `feature/soft-lock-delivery` (continues it; merged together later).
 
 ## Goal
 On the greybox board, the delivery options become real choices. Every delivery scores points for the team, shown at the top of the screen, and a hand-over is worth the most. Each waiting customer has a patience ring over their head that runs green → yellow → red. When it runs out, they stomp inside and the "missed" count goes up. Handing over takes longer and feels warmer: the customer turns to the elf and bounces happily during the hold. The yards get deeper, with the mailbox at the street and the door further back, so a throw over the fence from the path is clearly the quick option.
@@ -85,3 +85,4 @@ Design refs: `docs/project/couch-coop-redesign.md` ("Delivery tiers", "What make
 | 2. Ring and patience | godot-implementer | 75k / 30 | none; added exports for ring colours and shrink time |
 | 3. Warmer hand-over | godot-implementer | 73k / 14 | none; added greet_rate export |
 | 4. HUD and wiring | main session | - | removed stale `= null` export lines the editor had saved on the bystanders |
+| 5. Deeper yards | main session | - | also from the playtest: smaller settings label, popups and shouts; points as their own bigger line; no package icon over board customers |

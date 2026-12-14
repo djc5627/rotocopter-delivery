@@ -13,13 +13,14 @@ fov = 40.0
 layer = 5
 
 [node name="Label" type="Label" parent="Overlay"]
-offset_left = 20.0
-offset_top = 16.0
+modulate = Color(1, 1, 1, 0.6)
+offset_left = 6.0
+offset_top = 4.0
 offset_right = 60.0
 offset_bottom = 39.0
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.15, 0.12, 0.18, 1)
-theme_override_constants/outline_size = 10
-theme_override_font_sizes/font_size = 28
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 13
 text = "Camera: whole board · Tilt-shift: off
 (Select / C: camera, R3 / T: tilt-shift)"

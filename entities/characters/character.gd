@@ -137,6 +137,12 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 @export_range(1.0, 30.0, 0.5) var lift_time := 4.5
 ## Spin of the package icon, in turns per second.
 @export_range(0.0, 3.0, 0.05) var wanted_spin := 0.35
+## Shows the package icon over a waiting customer. Off on the greybox board,
+## where the patience ring over their head says they're waiting.
+@export var show_wanted_icon := true:
+	set(value):
+		show_wanted_icon = value
+		_update_wanted()
 
 ## A waiting customer catches a package thrown at them. Off (the greybox
 ## board), it drops at their feet instead and they pick it up (Package and
@@ -231,7 +237,7 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 @export_range(1.0, 50.0, 0.5) var fetch_max_distance := 15.0
 @export_range(1.0, 30.0, 0.5) var fetch_timeout := 8.0
 ## Size of the shout text.
-@export_range(8, 512) var shout_font_size := 120
+@export_range(8, 512) var shout_font_size := 64
 
 @export_group("Bonk zone")
 ## Height of the invisible zone thrown packages hit, from the feet up. Taller
@@ -754,7 +760,7 @@ func _shout(text: String, color: Color = ANGRY_COLOR) -> void:
 	var label := Label3D.new()
 	label.text = text
 	label.font_size = shout_font_size
-	label.outline_size = 28
+	label.outline_size = maxi(shout_font_size / 5, 4)
 	label.modulate = color
 	label.outline_modulate = Color(0.15, 0.12, 0.18)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -922,8 +928,8 @@ func _apply_build() -> void:
 func _update_wanted() -> void:
 	if not is_node_ready():
 		return
-	_wanted.visible = wants_package()
-	if not _wanted.visible:
+	_wanted.visible = wants_package() and show_wanted_icon
+	if not wants_package():
 		_rest_fists()
 
 

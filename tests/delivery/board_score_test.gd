@@ -40,6 +40,11 @@ func run() -> void:
 			and deliveries.last_popup_text.contains(deliveries.popup_texts.handed_over),
 			"\"%s\", wanted \"%s\"" % [deliveries.last_popup_text, handed_text])
 	check("the popup label shows the same text", _has_label(handed_text))
+	var popup := _last_popup()
+	var points_label := popup.get_node_or_null("Points") as Label3D if popup else null
+	check("the points are their own line, bigger than the word", points_label != null
+			and points_label.text == "+%d" % handed and points_label.font_size > popup.font_size,
+			"%s" % [points_label.text if points_label else "no Points label"])
 
 	# Then a window takes its points away.
 	deliveries._result("window", null, Vector3.ZERO)
@@ -67,8 +72,16 @@ func run() -> void:
 				== "%s +%d" % [deliveries.popup_texts[result], amount], deliveries.last_popup_text)
 
 
+func _last_popup() -> Label3D:
+	var found: Label3D = null
+	for child in deliveries.get_children():
+		if child is Label3D:
+			found = child
+	return found
+
+
 func _has_label(text: String) -> bool:
 	for child in deliveries.get_children():
-		if child is Label3D and (child as Label3D).text == text:
+		if child is Label3D and BoardDeliveries.shown_popup_text(child as Label3D) == text:
 			return true
 	return false

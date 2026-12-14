@@ -63,6 +63,8 @@ func run() -> void:
 			if d < best:
 				best = d
 				nearest = home
+		check("%s shows no package icon (the patience ring says it)" % customer.name,
+				customer.wants_package() and not customer.get_node("Wanted").visible)
 		check("%s stands on a doorstep" % customer.name, best < 0.5,
 				"%.2f m from %s's doorstep" % [best, nearest.name if nearest else "none"])
 		if nearest:
@@ -77,7 +79,11 @@ func run() -> void:
 	for home in homes:
 		if not home.has_yard:
 			continue
+		check("%s has a deep yard" % home.name, home.yard_depth >= 3.5, "%.2f m" % home.yard_depth)
 		for corner_x: float in [-0.5, 0.5]:
+			var back := home.to_global(Vector3(home.width * corner_x, 0, -home.depth))
+			check("%s's back wall is on the board" % home.name,
+					absf(back.x) < half.x and absf(back.z) < half.y, "corner %s" % back)
 			var corner := home.to_global(Vector3(home.width * corner_x, 0, home.yard_depth))
 			check("%s's yard is inside the board" % home.name,
 					absf(corner.x) < half.x - 0.5 and absf(corner.z) < half.y - 0.5, "corner %s" % corner)

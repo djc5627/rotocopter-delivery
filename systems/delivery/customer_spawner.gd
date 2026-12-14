@@ -195,6 +195,7 @@ func _spawn() -> Character:
 	customer.routine = Character.Routine.STAND
 	customer.catches_throws = catches_throws
 	customer.balloon_keeps_hat = true
+	customer.show_wanted_icon = false
 	var parent := get_parent()
 	parent.add_child(customer)
 	var doorstep := home.get_doorstep()

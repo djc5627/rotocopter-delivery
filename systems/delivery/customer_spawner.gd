@@ -19,7 +19,9 @@ extends Node
 ## while they still want a package, shown by a ProgressRing over their head
 ## (the share left: green, then yellow below patience_yellow, red below
 ## patience_red). It pauses, with the ring hidden, while an elf's hand-over
-## hold on them is in progress (Elf.hand_over_target()). At zero they give up
+## hold on them is in progress (Elf.hand_over_target()), and while
+## patience_enabled is off (the camera's patience toggle, for every spawner in
+## group "customer_spawners"): then it resumes where it stopped. At zero they give up
 ## (Character.give_up()), missed goes up and customer_gave_up is emitted; after
 ## give_up_linger they shrink away over give_up_shrink_time and are freed.
 
@@ -42,6 +44,8 @@ signal customer_gave_up(customer: Character, home: GreyboxHome)
 @export var catches_throws := false
 
 @export_group("Patience")
+## Off: patience doesn't count down and the rings are hidden (playtest toggle).
+@export var patience_enabled := true
 ## Seconds a customer waits for their package before giving up.
 @export_range(0.1, 300.0, 0.1) var patience_time := 40.0
 ## Share of patience left below which the ring turns yellow.
@@ -78,6 +82,7 @@ var _giving_up: Array[Array] = []
 
 
 func _ready() -> void:
+	add_to_group(&"customer_spawners")
 	if spawn_seed != 0:
 		_rng.seed = spawn_seed
 	else:
@@ -232,7 +237,7 @@ func _update_patience(delta: float) -> void:
 			continue
 		var customer := entry as Character
 		var ring: ProgressRing = _rings.get(home)
-		if _is_being_handed(customer):
+		if not patience_enabled or _is_being_handed(customer):
 			if ring:
 				ring.set_progress(0.0)
 			continue

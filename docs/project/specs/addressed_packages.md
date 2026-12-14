@@ -1,5 +1,5 @@
 # Spec: addressed packages
-Status: approved. Branch: `feature/addressed-packages`.
+Status: built. Branch: `feature/addressed-packages`.
 
 ## Goal
 Every package on the board belongs to one customer. When a customer comes
@@ -181,4 +181,4 @@ role; try addressed packages).
 | 2 | godot-implementer | 98k / 41 | none (it found a carried package can be walked out of an elf's hands; fixed in step 3) |
 | 3 | godot-implementer | 125k / 44 | none; also fixed carried packages being walked out of an elf's hands. Open: soft lock still targets wrong houses; a `catches_throws` customer catches a wrong package |
 | 4 | main session | - | yellow roof made purer: the first yellow was too close to elf 1's orange (caught by the colour test). Shelf at (2.4, 0, -4.4), beside the door, clear of the doorstep and mailbox |
-| 5 | | | |
+| 5 | main session | - | P bound as a physical key, D-pad up fixed to device -1 by hand |

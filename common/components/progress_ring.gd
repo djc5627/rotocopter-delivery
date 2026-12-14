@@ -1,11 +1,12 @@
-class_name HandOverRing
+class_name ProgressRing
 extends Node3D
-## The progress ring over a customer while an elf holds its button to hand a
-## package over: a dim full ring, filled clockwise (seen from above) by bright
-## segments as progress goes from 0 to 1.
+## A progress ring over a character's head: a dim full ring, filled clockwise
+## (seen from above) by bright segments as progress goes from 0 to 1. The elf
+## shows one over a customer while it holds its button to hand a package over;
+## the CustomerSpawner shows one per waiting customer for their patience.
 ##
-## top_level, so the elf can place it over whoever it's handing to. Built in
-## code (the elf makes one in _ready); hidden until set_progress() is above 0.
+## top_level, so its owner can place it over whoever it's for. Built in code;
+## hidden until set_progress() is above 0. set_color() recolours the fill.
 
 ## Ring radius, in m.
 @export_range(0.1, 2.0, 0.05) var radius := 0.45
@@ -18,6 +19,7 @@ extends Node3D
 
 var _progress := 0.0
 var _segments: Array[MeshInstance3D] = []
+var _fill_material: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -35,7 +37,7 @@ func _ready() -> void:
 	back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(back)
 
-	var fill := _material(fill_color)
+	_fill_material = _material(fill_color)
 	var length := TAU * radius / segments
 	for i in segments:
 		var segment := MeshInstance3D.new()
@@ -43,7 +45,7 @@ func _ready() -> void:
 		var box := BoxMesh.new()
 		box.size = Vector3(length * 0.85, 0.06, radius * 0.3)
 		segment.mesh = box
-		segment.material_override = fill
+		segment.material_override = _fill_material
 		segment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# Starts at the far side (-Z) and goes clockwise seen from above.
 		var angle := -TAU * (i + 0.5) / segments
@@ -70,6 +72,20 @@ func set_progress(progress: float, character: Node3D = null) -> void:
 ## The progress last shown (0 to 1).
 func get_progress() -> float:
 	return _progress
+
+
+## Sets the colour of the fill segments.
+func set_color(color: Color) -> void:
+	fill_color = color
+	if _fill_material:
+		_fill_material.albedo_color = color
+		_fill_material.transparency = (BaseMaterial3D.TRANSPARENCY_ALPHA if color.a < 1.0
+				else BaseMaterial3D.TRANSPARENCY_DISABLED)
+
+
+## The colour of the fill segments.
+func get_color() -> Color:
+	return fill_color
 
 
 ## How many fill segments are showing.

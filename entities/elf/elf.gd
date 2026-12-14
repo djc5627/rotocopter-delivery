@@ -26,7 +26,7 @@ extends CharacterBody3D
 ## within pickup_range of a PackagePile, it picks up a package. Carrying,
 ## within hand_over_range of a waiting customer, a press only starts a hold:
 ## held for hand_over_time it hands the package over (Character.catch, no
-## flight), with a HandOverRing filling over the customer; letting go or
+## flight), with a ProgressRing filling over the customer; letting go or
 ## walking out of range cancels. Carrying, with a SoftLock target, a tap
 ## throws at it; with none, it lobs the package lob_distance ahead, where it
 ## lands loose. With the soft lock switched off (SoftLock.enabled), every
@@ -140,7 +140,7 @@ var _hand_over_customer: Character
 var _hand_over_held := 0.0
 ## True while a hold that started with a press in hand-over range goes on.
 var _hand_over_armed := false
-var _hand_over_ring: HandOverRing
+var _hand_over_ring: ProgressRing
 
 @onready var _hat: MeshInstance3D = $Visual/Hat
 @onready var _ring: MeshInstance3D = $Visual/Ring
@@ -156,7 +156,7 @@ func _ready() -> void:
 		_rng.seed = throw_seed
 	else:
 		_rng.randomize()
-	_hand_over_ring = HandOverRing.new()
+	_hand_over_ring = ProgressRing.new()
 	_hand_over_ring.name = "HandOverRing"
 	add_child(_hand_over_ring)
 	_apply_color()
@@ -279,8 +279,15 @@ func hand_over_progress() -> float:
 	return clampf(_hand_over_held / hand_over_time, 0.0, 1.0) if hand_over_time > 0.0 else 0.0
 
 
+## The customer of the hand-over hold in progress, or null when not holding.
+func hand_over_target() -> Character:
+	if _hand_over_armed and act_held() and is_carrying() and is_instance_valid(_hand_over_customer):
+		return _hand_over_customer
+	return null
+
+
 ## The hand-over progress ring (top_level, hidden when not holding).
-func get_hand_over_ring() -> HandOverRing:
+func get_hand_over_ring() -> ProgressRing:
 	return _hand_over_ring
 
 

@@ -1,5 +1,7 @@
 # Rotocopter Delivery — Docs
 
+> **The game has pivoted to couch co-op.** The pitch, pillars and design docs below describe the earlier solo cart game. For the current direction, see the [couch co-op redesign](project/couch-coop-redesign.md); for how the game works today, see [mechanics](built/mechanics.md).
+
 > **Working title.** Leading name candidate: *The Hollow Post*. See [decisions.md](project/decisions.md) for other options.
 
 ## The pitch
@@ -42,6 +44,7 @@ Updated as the game is made.
 
 | File | What's in it |
 |---|---|
+| [couch-coop-redesign.md](project/couch-coop-redesign.md) | The current direction: couch co-op on one screen |
 | [roadmap.md](project/roadmap.md) | The three versions and what "fun" should feel like |
 | [decisions.md](project/decisions.md) | Decision log and open questions |
 | [playtests.md](project/playtests.md) | What playtesting showed, to act on or already acted on |
@@ -54,7 +57,5 @@ Updated as the game is made.
 | File | What's in it |
 |---|---|
 | [mechanics.md](built/mechanics.md) | The mechanics in the game now, with their current numbers |
-
-[notes.md](notes.md) is the developer's own scratch notes.
 
 Diagrams use [Mermaid](https://mermaid.js.org/) and display in VS Code (with a Mermaid preview extension), GitHub and Obsidian.

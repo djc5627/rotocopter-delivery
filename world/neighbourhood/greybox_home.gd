@@ -128,6 +128,11 @@ func _ready() -> void:
 	_rebuild()
 
 
+## The colour packages addressed to this home take: its roof colour.
+func address_color() -> Color:
+	return roof_color
+
+
 ## The fence's body (layer 8), or null without a yard.
 func get_fence() -> StaticBody3D:
 	return _fence

@@ -1,5 +1,7 @@
 # The Cast: Characters, Troublemakers and Obstacles
 
+> **Written before the couch co-op pivot.** This describes the earlier solo cart game. For the current direction, see the [couch co-op redesign](../project/couch-coop-redesign.md); for how the game works today, see [mechanics](../built/mechanics.md). The ideas mostly still fit, but the details assume routes and a solo player; to be adapted once the redesign settles.
+
 The road is full of characters, and bonking them with packages is the heart of the game. Customers get their package by being hit with it. Everyone else is fair game for a little mischief. Obstacles are what you dodge while you do it.
 
 ## Principles

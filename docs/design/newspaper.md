@@ -1,5 +1,7 @@
 # The Newspaper
 
+> **Written before the couch co-op pivot.** This describes the earlier solo cart game. For the current direction, see the [couch co-op redesign](../project/couch-coop-redesign.md); for how the game works today, see [mechanics](../built/mechanics.md). The ideas mostly still fit, but the details assume routes and a solo player; to be adapted once the redesign settles.
+
 The between-days screen. Your deliveries *are* the news. In-world it can be the town crier's scroll, a gossip sheet, or a Hollow Post bulletin (style to be decided).
 
 ## Evening edition (after each route)

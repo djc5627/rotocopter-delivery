@@ -1,6 +1,6 @@
 # Redesign: Couch Co-op Neighbourhood
 
-**Status:** exploring. A living document for a possible redesign. The design docs in `docs/design/` still describe the current game and stay untouched until this is settled and specced.
+**Status:** the current direction, being built and playtested on the greybox board. A living document: some of it is still untested, and [decisions.md](decisions.md) and [mechanics.md](../built/mechanics.md) win where they differ. The docs in `docs/design/` describe the earlier solo cart game and get rewritten once this settles.
 
 ## Why
 
@@ -74,6 +74,8 @@ The chain **post office → cart → (pass) → customer**, with troublemakers a
 
 Aiming is about **who** you choose, not whether you can hit them.
 
+> **Playtested:** the soft lock took away control, so it's off by default with no plan to bring it back. Throws go straight ahead, and the odds below only apply with it on.
+
 - **Throw: soft lock.** Face roughly toward someone and the best target in a cone in front of you is highlighted. Press throw and the package goes to them; distance and lead are worked out for you. Whether it lands depends on the [odds](#odds-instead-of-aim). With nothing highlighted, it lobs a short way ahead.
 - **You choose by facing.** Turning toward a bystander for mischief, a customer or a mailbox is a deliberate choice.
 - **Passing is the same verb.** Face a teammate and throw; they catch it automatically.
@@ -128,7 +130,7 @@ Try 1 and 2 in the soft-lock greybox.
 
 - **One shared supply** for the team, kept at the post office. It fits "same verbs for everyone": anyone can load, carry, pass or deliver any package.
 - **On foot you carry 1. The starting handcart holds about 3.** Both can be upgraded.
-- **To try: addressed packages.** Packages colour-coded to homes, so loading means grabbing the right ones. More *PlateUp!*-like and gives the post office a real job, but it's another rule for casual players. Not committed.
+- **Addressed packages (built, staying).** Packages are colour-coded to homes, so loading means grabbing the right ones. Playtested and liked: they give guidance and make you think on your feet. They don't divide up the work on their own.
 
 ## On foot and vehicles
 
@@ -279,7 +281,7 @@ Roughly half the current code carries over as it is or with light changes. The r
 - Whether anything besides a customer giving up counts as a strike.
 - How long a day and a run are.
 - What between-day choices look like: building, vehicles, perks, or a mix.
-- Whether addressed packages are fun or one rule too many.
+- What divides the work between players: addressed packages guide, but everyone still does the same job. The thief is the next thing to try.
 - Which other entities around the neighbourhood are bonkable, and what bonking them does.
 
 ## Decisions so far

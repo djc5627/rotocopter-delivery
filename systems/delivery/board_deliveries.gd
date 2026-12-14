@@ -20,6 +20,10 @@ extends Node
 ## - "window": a doorstep miss. The window it was aimed at breaks, the
 ##   customer shouts and keeps waiting.
 ## - "bonk": it hit anyone else (their own knock-down does the rest).
+## - "wrong_house": a package addressed to another home (Package.address)
+##   landed on a waiting customer's lawn or porch, or dropped at their feet.
+##   It stays loose where it fell; the customer shouts one of wrong_shouts
+##   ("Not mine!", see Elf.shout_not_mine) and keeps waiting. 0 points.
 ## A landing on a home with no waiting customer isn't a delivery: no signal.
 ## A served customer's home gets its windows repaired.
 ## Each result adds its points to the shared team score (never below 0), and
@@ -42,6 +46,7 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"lawn": 30,
 	"window": -20,
 	"bonk": 0,
+	"wrong_house": 0,
 }
 ## The popup's word for each result.
 @export var popup_texts := {
@@ -51,6 +56,7 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"lawn": "Lawn…",
 	"window": "Window!",
 	"bonk": "Bonk!",
+	"wrong_house": "Not mine!",
 }
 ## The popup's colour for each result.
 @export var popup_colors := {
@@ -60,9 +66,14 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"lawn": Color(0.75, 0.88, 1.0),
 	"window": Color(1.0, 0.4, 0.3),
 	"bonk": Color(1.0, 0.65, 0.25),
+	"wrong_house": Color(0.7, 0.7, 0.72),
 }
 ## What a customer shouts when their window breaks.
 @export var window_shouts: Array[String] = ["My window!", "Oi! My window!", "That's coming out of your pay!"]
+## What a customer shouts when a package for another home lands at theirs.
+@export var wrong_shouts: Array[String] = ["Not mine!"]
+## Seconds before the same customer shouts "Not mine!" again.
+@export_range(0.0, 10.0, 0.05) var wrong_shout_cooldown := 1.0
 
 @export_group("Popup")
 ## Font size of the popup word (Label3D pixels).
@@ -155,6 +166,9 @@ func _on_landed(position: Vector3, collider: Object, package: Package, target: D
 			_result("doorstep", home, position)
 		elif is_instance_valid(package) and character.wants_package() and not character.catches_throws:
 			var home := SoftLock.home_of(character)
+			if not Elf.goes_to(package, home):
+				_wrong_house(character, home, position)
+				return
 			character.claim(package)
 			_serve(home)
 			_result("lawn", home, position)
@@ -172,6 +186,10 @@ func _on_landed(position: Vector3, collider: Object, package: Package, target: D
 		return
 	var customer := home.customer
 	if not is_instance_valid(customer) or not customer.wants_package():
+		return
+	if not Elf.goes_to(package, home):
+		# Elf._throw_at keeps another home's mailbox from catching it, so it lies loose.
+		_wrong_house(customer, home, position)
 		return
 	match grade.tier:
 		Delivery.Tier.PERFECT when collider is DeliveryZone:
@@ -209,6 +227,13 @@ func _break_window(target: Dictionary, position: Vector3) -> void:
 		home.break_window(window)
 	customer.shout_angrily(window_shouts.pick_random() if not window_shouts.is_empty() else "")
 	_result("window", home, position)
+
+
+## A package for another home landed at [param customer]'s: they shout and
+## keep waiting, and the package stays where it fell.
+func _wrong_house(customer: Character, home: GreyboxHome, position: Vector3) -> void:
+	Elf.shout_not_mine(customer, wrong_shouts, wrong_shout_cooldown)
+	_result("wrong_house", home, position)
 
 
 ## A home's customer was served: its windows are mended.

@@ -5,13 +5,17 @@ extends GameTest
 ## goes up and customer_gave_up fires once; after give_up_linger they shrink
 ## away over give_up_shrink_time and are freed, and a new customer comes out.
 ## An elf's hand-over hold on a customer pauses their patience and hides
-## their ring. Builds its own worlds: a floor, two GreyboxHomes facing +Z and
-## a spawner with a short patience_time (one customer waiting); the second
-## world adds an elf.
+## their ring. With patience_enabled off, patience stands still and the ring
+## is hidden; back on, it counts down from where it stopped. The patience
+## action (P) on the BoardCamera flips it on every spawner and the camera's
+## label says so. Builds its own worlds: a floor, two GreyboxHomes facing +Z
+## and a spawner with a short patience_time (one customer waiting); the second
+## world adds an elf, the third a BoardCamera.
 
 const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
+const CAMERA_SCENE := "res://camera/board_camera.tscn"
 const SEED := 4321
 const PATIENCE := 2.0
 const RESPAWN := 0.5
@@ -82,6 +86,7 @@ func run() -> void:
 			and spawner.patience_left(fresh[0]) < spawner.patience_time)
 
 	await _check_pause()
+	await _check_toggle()
 
 
 ## An elf holding a hand-over on a customer for longer than patience_time
@@ -118,6 +123,45 @@ func _check_pause() -> void:
 	check("after letting go, patience runs out again", is_instance_valid(customer) and customer.gave_up
 			and spawner.missed == 1,
 			"%.2f s left" % spawner.patience_left(customer))
+
+
+## patience_enabled off stops the count and hides the ring; on resumes it. The
+## camera's patience action flips every spawner and shows it in the label.
+func _check_toggle() -> void:
+	var spawner := _build_world(Vector3(600, 0, 0))
+	var rig: BoardCamera = (load(CAMERA_SCENE) as PackedScene).instantiate()
+	spawner.get_parent().add_child(rig)
+	await wait_frames(3)
+	var customer := spawner.waiting_customers()[0]
+	var ring := spawner.patience_ring(customer)
+	check("patience is on by default", spawner.patience_enabled and rig.patience_on())
+	check("the label says patience is on", rig.label.text.contains("Patience: on"), rig.label.text)
+	spawner.patience_enabled = false
+	await wait_frames(2)
+	var left := spawner.patience_left(customer)
+	await wait_seconds(spawner.patience_time * 1.5)
+	check("with patience off, it doesn't count down", is_instance_valid(customer)
+			and customer.wants_package() and absf(spawner.patience_left(customer) - left) < 0.001,
+			"%.3f then %.3f" % [left, spawner.patience_left(customer)])
+	check("with patience off, the ring is hidden", is_instance_valid(ring) and not ring.visible)
+	spawner.patience_enabled = true
+	await wait_seconds(0.5)
+	check("back on, it counts down from where it stopped",
+			absf(spawner.patience_left(customer) - (left - 0.5)) < 0.05 and ring.visible,
+			"%.2f from %.2f" % [spawner.patience_left(customer), left])
+
+	# P on the camera flips every spawner (the earlier worlds' too).
+	await _key(KEY_P, true)
+	await _key(KEY_P, false)
+	var all_off := true
+	for node in root.get_tree().get_nodes_in_group(&"customer_spawners"):
+		all_off = all_off and not (node as CustomerSpawner).patience_enabled
+	check("P turns patience off on every spawner", all_off)
+	check("the label says patience is off", rig.label.text.contains("Patience: off"), rig.label.text)
+	await _key(KEY_P, true)
+	await _key(KEY_P, false)
+	check("P again turns it back on", spawner.patience_enabled and rig.label.text.contains("Patience: on"),
+			rig.label.text)
 
 
 ## A world at [param offset]: a floor, two homes facing +Z and a spawner with

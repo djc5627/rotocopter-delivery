@@ -1,5 +1,7 @@
 # Vision
 
+> **Written before the couch co-op pivot.** This describes the earlier solo cart game. For the current direction, see the [couch co-op redesign](../project/couch-coop-redesign.md); for how the game works today, see [mechanics](../built/mechanics.md). To be rewritten once the redesign settles.
+
 ## In one sentence
 
 *Paperboy 64* meets a short, punchy roguelike: ride, dodge obstacles and bonk the locals with packages, set in a goofy forest with something quietly wrong at its heart.

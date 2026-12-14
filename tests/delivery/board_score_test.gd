@@ -1,0 +1,74 @@
+extends GameTest
+## BoardDeliveries keeps the team score: each result adds its points (read
+## from points), the score never goes below 0, score_changed fires with the
+## new value, and the popup shows the points after the word ("+N" / "−N",
+## nothing for a result worth 0). Drives the private _result() on a
+## BoardDeliveries alone, with no home.
+
+const MINUS := "−"
+
+var deliveries: BoardDeliveries
+var changes: Array[int] = []
+
+
+func run() -> void:
+	deliveries = BoardDeliveries.new()
+	root.add_child(deliveries)
+	await wait_frames(2)
+	deliveries.score_changed.connect(func(value: int) -> void: changes.append(value))
+	var handed: int = deliveries.points.handed_over
+	var window: int = deliveries.points.window
+	check("starting values: a hand-over scores, a window costs", handed > 0 and window < 0
+			and handed + window > 0, "%d, %d" % [handed, window])
+
+	check("the score starts at 0", deliveries.score == 0, "%d" % deliveries.score)
+
+	# A window from 0 stays at 0.
+	deliveries._result("window", null, Vector3.ZERO)
+	check("a window from 0 stays 0", deliveries.score == 0, "%d" % deliveries.score)
+	check("no score_changed when it stays 0", changes.is_empty(), str(changes))
+	var window_text := "%s %s%d" % [deliveries.popup_texts.window, MINUS, -window]
+	check("the window popup shows its points", deliveries.last_popup_text == window_text,
+			"\"%s\", wanted \"%s\"" % [deliveries.last_popup_text, window_text])
+
+	# Handed over adds its points.
+	deliveries._result("handed_over", null, Vector3.ZERO)
+	check("handed over scores its points", deliveries.score == handed, "%d" % deliveries.score)
+	check("score_changed fired with the new score", changes == [handed], str(changes))
+	var handed_text := "%s +%d" % [deliveries.popup_texts.handed_over, handed]
+	check("the handed-over popup shows its points", deliveries.last_popup_text == handed_text
+			and deliveries.last_popup_text.contains(deliveries.popup_texts.handed_over),
+			"\"%s\", wanted \"%s\"" % [deliveries.last_popup_text, handed_text])
+	check("the popup label shows the same text", _has_label(handed_text))
+
+	# Then a window takes its points away.
+	deliveries._result("window", null, Vector3.ZERO)
+	check("handed over then window", deliveries.score == handed + window,
+			"%d, wanted %d" % [deliveries.score, handed + window])
+	check("score_changed fired again with the new score", changes == [handed, handed + window],
+			str(changes))
+
+	# A bonk is worth 0: no number, no change.
+	deliveries._result("bonk", null, Vector3.ZERO)
+	check("a bonk popup has no number", deliveries.last_popup_text == deliveries.popup_texts.bonk
+			and not deliveries.last_popup_text.contains("+")
+			and not deliveries.last_popup_text.contains(MINUS), deliveries.last_popup_text)
+	check("a bonk doesn't change the score", deliveries.score == handed + window
+			and changes.size() == 2, "%d, %s" % [deliveries.score, changes])
+
+	# Every other result adds its own points.
+	for result: String in ["doorstep", "mailbox", "lawn"]:
+		var before := deliveries.score
+		var amount: int = deliveries.points[result]
+		deliveries._result(result, null, Vector3.ZERO)
+		check("%s scores its points" % result, deliveries.score == before + amount,
+				"%d, wanted %d" % [deliveries.score, before + amount])
+		check("%s popup shows +%d" % [result, amount], deliveries.last_popup_text
+				== "%s +%d" % [deliveries.popup_texts[result], amount], deliveries.last_popup_text)
+
+
+func _has_label(text: String) -> bool:
+	for child in deliveries.get_children():
+		if child is Label3D and (child as Label3D).text == text:
+			return true
+	return false

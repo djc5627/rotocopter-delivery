@@ -20,14 +20,27 @@ extends Node
 ## - "bonk": it hit anyone else (their own knock-down does the rest).
 ## A landing on a home with no waiting customer isn't a delivery: no signal.
 ## A served customer's home gets its windows repaired.
+## Each result adds its points to the shared team score (never below 0), and
+## the popup shows them after the word ("Handed over! +100", "Window! −20").
 
 ## A package was delivered (or bonked someone): [param result] is one of the
 ## names above, [param home] the GreyboxHome (null for a bonk), [param position]
 ## where it happened.
 signal delivered(result: String, home: GreyboxHome, position: Vector3)
+## The team score changed to [param score].
+signal score_changed(score: int)
 
 const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 
+## Points each result adds to the team score (negative ones take away).
+@export var points := {
+	"handed_over": 100,
+	"doorstep": 100,
+	"mailbox": 60,
+	"lawn": 30,
+	"window": -20,
+	"bonk": 0,
+}
 ## The popup's word for each result.
 @export var popup_texts := {
 	"handed_over": "Handed over!",
@@ -62,6 +75,8 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 @export_range(0.2, 5.0, 0.1) var popup_time := 1.6
 @export_group("")
 
+## The shared team score: starts at 0, never below 0.
+var score := 0
 ## The most recent popup's text (empty before the first), for tests.
 var last_popup_text := ""
 
@@ -182,8 +197,30 @@ func _serve(home: GreyboxHome) -> void:
 
 
 func _result(result: String, home: GreyboxHome, position: Vector3) -> void:
+	_add_points(int(points.get(result, 0)))
 	delivered.emit(result, home, position)
 	_popup(result, position)
+
+
+## Adds [param amount] to the score (kept at 0 or above); signals a change.
+func _add_points(amount: int) -> void:
+	var new_score := maxi(score + amount, 0)
+	if new_score == score:
+		return
+	score = new_score
+	score_changed.emit(score)
+
+
+## The popup's text for [param result]: its word, then its points ("+100",
+## "−20"), or just the word for a result worth 0.
+func popup_text(result: String) -> String:
+	var text: String = popup_texts.get(result, result)
+	var amount := int(points.get(result, 0))
+	if amount > 0:
+		text += " +%d" % amount
+	elif amount < 0:
+		text += " −%d" % -amount
+	return text
 
 
 ## Pops the result's word up over [param position]: big, outlined, facing the
@@ -191,7 +228,7 @@ func _result(result: String, home: GreyboxHome, position: Vector3) -> void:
 func _popup(result: String, position: Vector3) -> void:
 	var label := Label3D.new()
 	label.name = "Popup"
-	label.text = popup_texts.get(result, result)
+	label.text = popup_text(result)
 	last_popup_text = label.text
 	label.font_size = popup_font_size
 	label.outline_size = popup_outline

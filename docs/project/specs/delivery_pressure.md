@@ -81,3 +81,4 @@ Design refs: `docs/project/couch-coop-redesign.md` ("Delivery tiers", "What make
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1. Score | godot-implementer | 43k / 13 | board_deliveries_test compared popups word for word; now uses popup_text() |

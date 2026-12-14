@@ -227,8 +227,9 @@ func _check_once(result: String, text: String) -> void:
 	check("%s: delivered once with \"%s\"" % [result, result], names == [result], str(names))
 	var home_ok: bool = results.size() == 1 and (results[0].home == (null if result == "bonk" else home))
 	check("%s: delivered names the home" % result, home_ok)
-	check("%s: the popup says \"%s\"" % [result, text], deliveries.last_popup_text == text
-			and _has_popup(text), deliveries.last_popup_text)
+	var full := deliveries.popup_text(result)
+	check("%s: the popup says \"%s\"" % [result, text], full.begins_with(text)
+			and deliveries.last_popup_text == full and _has_popup(full), deliveries.last_popup_text)
 
 
 func _has_popup(text: String) -> bool:

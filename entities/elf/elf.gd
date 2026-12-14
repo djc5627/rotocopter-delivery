@@ -26,8 +26,9 @@ extends CharacterBody3D
 ## within pickup_range of a PackagePile, it picks up a package. Carrying,
 ## within hand_over_range of a waiting customer, a press only starts a hold:
 ## held for hand_over_time it hands the package over (Character.catch, no
-## flight), with a ProgressRing filling over the customer; letting go or
-## walking out of range cancels. Carrying, with a SoftLock target, a tap
+## flight), with a ProgressRing filling over the customer, who greets the
+## elf meanwhile (Character.greet); letting go or walking out of range
+## cancels, and the customer stops greeting. Carrying, with a SoftLock target, a tap
 ## throws at it; with none, it lobs the package lob_distance ahead, where it
 ## lands loose. With the soft lock switched off (SoftLock.enabled), every
 ## throw goes straight ahead, free_throw_distance, and is graded where it lands. While carrying, the package sits frozen in its arms
@@ -111,7 +112,7 @@ signal package_handed_over(package: Package, customer: Character)
 ## How close (flat, in m, elf to customer) a hold hands the package over.
 @export_range(0.1, 5.0, 0.05) var hand_over_range := 1.3
 ## Seconds the button must be held to hand over.
-@export_range(0.05, 10.0, 0.05) var hand_over_time := 1.5
+@export_range(0.05, 10.0, 0.05) var hand_over_time := 2.5
 @export_group("")
 
 ## Tests only: when 0 or above, used instead of the throw's random roll.
@@ -141,6 +142,8 @@ var _hand_over_held := 0.0
 ## True while a hold that started with a press in hand-over range goes on.
 var _hand_over_armed := false
 var _hand_over_ring: ProgressRing
+## The customer greeting this elf during its hold, or null.
+var _greeted: Character
 
 @onready var _hat: MeshInstance3D = $Visual/Hat
 @onready var _ring: MeshInstance3D = $Visual/Ring
@@ -160,6 +163,10 @@ func _ready() -> void:
 	_hand_over_ring.name = "HandOverRing"
 	add_child(_hand_over_ring)
 	_apply_color()
+
+
+func _exit_tree() -> void:
+	_stop_greeting()
 
 
 func _physics_process(delta: float) -> void:
@@ -298,6 +305,7 @@ func _update_hand_over(delta: float) -> void:
 		_hand_over_armed = false
 		_hand_over_held = 0.0
 		_hand_over_ring.set_progress(0.0)
+		_stop_greeting()
 		return
 	_hand_over_held += delta
 	if _hand_over_held >= hand_over_time:
@@ -305,9 +313,21 @@ func _update_hand_over(delta: float) -> void:
 		_hand_over_armed = false
 		_hand_over_held = 0.0
 		_hand_over_ring.set_progress(0.0)
+		_stop_greeting()
 		_hand_over(customer)
 		return
 	_hand_over_ring.set_progress(hand_over_progress(), _hand_over_customer)
+	if _greeted != _hand_over_customer:
+		_stop_greeting()
+		_greeted = _hand_over_customer
+	_greeted.greet(global_position)
+
+
+## Tells the customer greeting this elf's hold, if any, to stop.
+func _stop_greeting() -> void:
+	if is_instance_valid(_greeted):
+		_greeted.stop_greeting()
+	_greeted = null
 
 
 ## The nearest waiting customer within hand_over_range (flat), or null.

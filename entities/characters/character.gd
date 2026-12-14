@@ -23,6 +23,10 @@ extends CharacterBody3D
 ## dangling (as a ragdoll), towards the Old Clock. Their cap falls off and
 ## stays behind; the rest is removed once they're high up.
 ##
+## While an elf holds to hand it a package, a waiting customer greets
+## (greet, called each frame of the hold): it stops, turns to the elf and
+## bobs happily, until stop_greeting.
+##
 ## A package landing close to a waiting customer is claimed (claim): they
 ## walk over, grumble and pick it up, and then the balloon takes them too.
 ##
@@ -141,6 +145,11 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 ## Keeps the cap on when the balloon lifts them away, instead of popping it
 ## off to stay behind on the ground.
 @export var balloon_keeps_hat := false
+## How much a greeting customer bobs (squash-and-stretch, share of height)
+## while an elf holds to hand them a package.
+@export_range(0.0, 0.5, 0.01) var greet_bob := 0.08
+## Greeting bobs per second.
+@export_range(0.0, 10.0, 0.1) var greet_rate := 3.0
 
 @export_group("Look")
 ## Hat shape. AUTO gives customers the mushroom cap and each bystander one of
@@ -264,6 +273,10 @@ var _claimed: Package
 ## The tall zone packages hit (see bonk_zone_height). Follows the body's
 ## collision layer, so it's off whenever the body is (down, served...).
 var _bonk_zone: Area3D
+## True while greeting an elf (see greet), and where that elf stands.
+var _greeting := false
+var _greet_toward := Vector3.ZERO
+var _greet_phase := 0.0
 
 @onready var _visual: Node3D = $Visual
 @onready var _fist: Node3D = $Visual/Fist
@@ -334,6 +347,27 @@ func give_up() -> void:
 	gave_up = true
 	_update_wanted()
 	_shout(MISSED.pick_random())
+
+
+## An elf is holding to hand this customer a package: while waiting, it
+## stops, turns to face [param toward] (world position) and bobs happily.
+## Call each frame of the hold; stop_greeting ends it. Nothing in the editor.
+func greet(toward: Vector3) -> void:
+	if Engine.is_editor_hint():
+		return
+	_greeting = true
+	_greet_toward = toward
+
+
+## Ends a greeting: the bob stops and the visual settles back next frame.
+func stop_greeting() -> void:
+	_greeting = false
+	_greet_phase = 0.0
+
+
+## True while greeting an elf (see greet).
+func is_greeting() -> bool:
+	return _greeting
 
 
 ## Sets the beat from a starting transform, the direction it walks and the
@@ -739,13 +773,29 @@ func _shout(text: String, color: Color = ANGRY_COLOR) -> void:
 
 func _update_walking(delta: float) -> void:
 	var move := Vector3.ZERO
-	if _pause_left > 0.0:
+	var greeting := _greeting and wants_package()
+	if greeting:
+		# Stands still for the hand-over, turned to the elf.
+		var to_elf := Vector3(_greet_toward.x - global_position.x, 0.0, _greet_toward.z - global_position.z)
+		if to_elf.length_squared() > 0.0001:
+			_face(to_elf.normalized(), delta)
+	elif _pause_left > 0.0:
 		_pause_left -= delta
 	elif routine != Routine.STAND:
 		move = _walk_step(delta)
 	_move(delta, move)
 	if wants_package():
 		_wave(delta)
+	if greeting:
+		_bob_greeting(delta)
+
+
+## Squashes and stretches the visual on top of what _animate just set.
+func _bob_greeting(delta: float) -> void:
+	_greet_phase = fmod(_greet_phase + TAU * greet_rate * delta, TAU)
+	var stretch := 1.0 + greet_bob * sin(_greet_phase)
+	var squash := 1.0 / sqrt(stretch)
+	_visual.basis = _visual.basis * Basis.from_scale(Vector3(squash, stretch, squash))
 
 
 ## Both fists up over the head, swinging side to side.

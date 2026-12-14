@@ -83,3 +83,4 @@ Design refs: `docs/project/couch-coop-redesign.md` ("Delivery tiers", "What make
 |---|---|---|---|
 | 1. Score | godot-implementer | 43k / 13 | board_deliveries_test compared popups word for word; now uses popup_text() |
 | 2. Ring and patience | godot-implementer | 75k / 30 | none; added exports for ring colours and shrink time |
+| 3. Warmer hand-over | godot-implementer | 73k / 14 | none; added greet_rate export |

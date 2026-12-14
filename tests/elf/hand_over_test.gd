@@ -46,9 +46,25 @@ func run() -> void:
 			"%d thrown, carrying %s" % [thrown, elf.is_carrying()])
 	check("a tap doesn't hand over", customer.wants_package() and handed.is_empty())
 
-	# Released at half time: cancelled, still carrying.
+	# Released at half time: cancelled, still carrying. The customer starts
+	# facing away from the elf (forward is -Z, the elf is out at +Z).
+	var visual := customer.get_node("Visual") as Node3D
+	customer.rotation.y = 0.2
+	await wait_frames(1)
+	check("before the hold the customer faces away from the elf", _facing_error() > 90.0,
+			"%.0f deg off" % _facing_error())
 	await _key(KEY_SPACE, true)
 	await wait_seconds(elf.hand_over_time * 0.5)
+	check("mid-hold the customer turns to face the elf", _facing_error() < 20.0,
+			"%.0f deg off" % _facing_error())
+	var low := INF
+	var high := -INF
+	for i in 12:
+		await wait_frames(1)
+		low = minf(low, visual.basis.get_scale().y)
+		high = maxf(high, visual.basis.get_scale().y)
+	check("mid-hold the customer bobs (its visual's scale changes)", high - low > customer.greet_bob * 0.5,
+			"scale y %.3f to %.3f" % [low, high])
 	var half := elf.hand_over_progress()
 	check("holding fills the progress", half > 0.35 and half < 0.65, "%.2f" % half)
 	check("the ring shows over the customer while holding", ring.visible
@@ -57,6 +73,10 @@ func run() -> void:
 			and ring.lit_segments() > 0,
 			"visible %s, at %s, %d lit" % [ring.visible, ring.global_position, ring.lit_segments()])
 	await _key(KEY_SPACE, false)
+	await wait_frames(3)
+	check("after letting go the customer settles back to its own scale",
+			visual.basis.get_scale().is_equal_approx(Vector3.ONE) and not customer.is_greeting(),
+			"scale %s, greeting %s" % [visual.basis.get_scale(), customer.is_greeting()])
 	await wait_seconds(elf.hand_over_time)
 	check("releasing at half time cancels", elf.hand_over_progress() == 0.0 and not ring.visible,
 			"%.2f" % elf.hand_over_progress())
@@ -113,6 +133,13 @@ func _place(distance: float) -> void:
 	elf.global_position = at
 	elf.velocity = Vector3.ZERO
 	elf.rotation.y = 0.0
+
+
+## Degrees between the customer's forward (-Z) and the flat way to the elf.
+func _facing_error() -> float:
+	var forward := _flat(-customer.global_basis.z).normalized()
+	var to_elf := _flat(elf.global_position - customer.global_position).normalized()
+	return rad_to_deg(forward.angle_to(to_elf))
 
 
 func _new_customer() -> void:

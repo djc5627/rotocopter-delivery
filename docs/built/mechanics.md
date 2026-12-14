@@ -54,7 +54,7 @@ Each delivery pops up its word, with the points under it in bigger gold text (re
 
 Each package a customer waits for belongs to that customer.
 
-- **Colours:** the five board homes have bold roof colours: red, yellow, green, purple and teal. Each package takes its home's roof colour on its box. No roof uses an elf's colour (orange or blue).
+- **Colours:** the five board homes have bold roof colours: red, yellow, green, purple and teal. Each package takes its home's roof colour on its box, which is 0.6 m wide, 0.42 m tall and 0.48 m deep. No roof uses an elf's colour (orange or blue).
 - **The shelf:** when a customer comes out, a package addressed to them goes on the shelf by the post office, in the first of its five slots that's free. If every slot is full, the order waits in a queue and goes on the shelf when a slot frees. Shelf packages sit still, touch nothing, and aren't picked up by walking past (see Getting a package above).
 - **Right house only:** a carried package starts a hand-over or a mailbox hold only at its own customer (or their mailbox). Pressing at a different waiting customer, or their mailbox, within reach starts nothing: that customer shouts "Not mine!" (at most once a second per customer), and the elf keeps the package.
 - **Wrong house, thrown:** a throw that lands on another waiting customer's lawn or porch, or hits them and drops at their feet, scores nothing. The customer shouts "Not mine!" and the package stays where it fell, for anyone to pick up. A throw onto the right home's lawn or porch is a lawn delivery as before.

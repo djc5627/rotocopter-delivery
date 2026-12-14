@@ -52,7 +52,7 @@
 | One screen per level, always: no panning, scrolling or split screen | Keeps the game simple and constrained; players are free to split up. Redesign doc, "Decisions so far" |
 | Vehicles are about carrying more, tricky terrain and perks, with only a little extra speed; better vehicles unlock new neighbourhoods, not a bigger map | Walking already crosses a board quickly, and the board can't grow without shrinking everything on the TV |
 | The greybox board is the main scene on `main`; the test ride stays in the project but isn't the main scene | The board is the first test of the couch co-op redesign |
-| The soft lock (aim assist) is built but off by default; L or L3 turns it on, and with it off every throw goes straight ahead | Playtest: the lock was hard to read, took control away and locked onto customers rather than the yard; straight-ahead throws felt much better |
+| The soft lock (aim assist) is built but off by default; L or L3 turns it on, and with it off every throw goes straight ahead. No plan to bring it back; only the toggle stays for now | Playtest: the lock was hard to read, took control away and locked onto customers rather than the yard; straight-ahead throws felt much better |
 | Deliveries score one shared team score by tier: hand-over 100, doorstep 100, mailbox 60, lawn 30, window −20, bonk 0; the score never goes below 0 | Playtest: handing over should be the highest-scoring delivery (tied with doorstep); mailbox is a longer hold and lawn the quick throw |
 | Each board result pops up its word with its points underneath, bigger and gold (red when lost) | Playtest: the points say how you did, so they should stand out more than the word |
 | Customers have a 40 s patience ring (yellow under half, red under a quarter); it pauses during a hand-over, and at zero they give up and count as missed | Gives the board a pressure without a shift timer; a hand-over in progress shouldn't run the customer out of time |
@@ -66,7 +66,8 @@
 | A package shelf by the post office replaces the pile: one package per spawned customer, queued when the shelf is full; taken with the action button only, not by walking past | Gives the post office its own job, and makes every package someone's. Spec: addressed packages |
 | A customer who gives up makes their package vanish wherever it is (shelf, hands or ground) | A package shouldn't stay in play once the customer it was for has gone. Spec: addressed packages |
 | Five bold roof colours (red, yellow, green, purple, teal), none an elf colour; the post office roof is slate grey | The roof colour is the address, so the colours must read apart from each other and from the elves. Home4's orange roof changed. Spec: addressed packages |
-| Patience stays for now behind a toggle (P / D-pad up) so both can be playtested; decide after playtesting | Addressed packages may make the patience meter unnecessary, and one session should try both |
+| Patience stays on for now, with its toggle (P / D-pad up) kept | Playtest: even with addressed packages, there isn't enough pressure to deliver without it |
+| Packages are 1.5 times bigger (0.6 x 0.42 x 0.48 m) | Playtest: the small ones were hard to keep track of; bigger ones show which house they're for and whether you're holding one |
 
 ## Open questions
 

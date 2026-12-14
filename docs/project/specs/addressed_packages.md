@@ -178,7 +178,7 @@ role; try addressed packages).
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1 | godot-implementer | 46k / 15 | none |
-| 2 | | | |
+| 2 | godot-implementer | 98k / 41 | none (it found a carried package can be walked out of an elf's hands; fixed in step 3) |
 | 3 | | | |
 | 4 | | | |
 | 5 | | | |

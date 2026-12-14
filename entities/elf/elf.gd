@@ -22,8 +22,10 @@ extends CharacterBody3D
 ## not held, spent or flying, loose for walk_pickup_delay) within
 ## walk_pickup_range picks it up, no button needed.
 ##
-## The button does one thing a frame, picked by _handle_act(): empty-handed
-## within pickup_range of a PackagePile, it picks up a package. Carrying,
+## The button does one thing a frame, picked by _handle_act(): empty-handed,
+## it takes the nearest PackageShelf package within pickup_range, or a
+## package from a PackagePile within pickup_range, whichever is nearer (flat).
+## Shelf packages aren't picked up by walking past. Carrying,
 ## within hand_over_range of a waiting customer, a press only starts a hold:
 ## held for hand_over_time it hands the package over (Character.catch, no
 ## flight), with a ProgressRing filling over the customer, who greets the
@@ -98,7 +100,8 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.0, 0.9, 0.01) var stick_deadzone := 0.2
 
 @export_group("Carrying")
-## How close (flat, in m) an empty-handed elf must be to a package pile to pick up.
+## How close (flat, in m) an empty-handed elf must be to a package pile, or a
+## package on a shelf, to pick up.
 @export_range(0.0, 5.0, 0.05) var pickup_range := 1.4
 ## How close (flat, in m) an empty-handed elf picks up a loose package by walking over it.
 @export_range(0.0, 3.0, 0.05) var walk_pickup_range := 0.8
@@ -279,12 +282,17 @@ func _update_act() -> void:
 		act_presses += 1
 
 
-## What the action button does this press, checked in order: pick up at a
-## pile, start a hand-over hold, throw at the soft-lock target, or lob.
+## What the action button does this press, checked in order: pick up from a
+## shelf or a pile, start a hand-over hold, throw at the soft-lock target, or lob.
 func _handle_act() -> void:
 	if not is_carrying():
 		var pile := _pile_in_reach()
-		if pile:
+		var shelf_package := _shelf_package_in_reach()
+		if shelf_package and (pile == null
+				or _flat_distance(shelf_package) <= _flat_distance(pile)):
+			var shelf := shelf_package.get_parent() as PackageShelf
+			_pick_up(shelf.take(shelf_package))
+		elif pile:
 			_pick_up(pile.take())
 		return
 	if _hand_over_customer:
@@ -588,6 +596,24 @@ func _pile_in_reach() -> PackagePile:
 			best = pile
 			best_distance = distance
 	return best
+
+
+## The nearest package on a PackageShelf within pickup_range (flat), or null.
+func _shelf_package_in_reach() -> Package:
+	var best: Package = null
+	for node in get_tree().get_nodes_in_group(&"package_shelves"):
+		var shelf := node as PackageShelf
+		if shelf == null:
+			continue
+		var package := shelf.nearest_in_reach(global_position, pickup_range)
+		if package and (best == null or _flat_distance(package) < _flat_distance(best)):
+			best = package
+	return best
+
+
+## Flat distance from the elf to [param node].
+func _flat_distance(node: Node3D) -> float:
+	return _flat(node.global_position - global_position).length()
 
 
 ## The nearest loose package within walk_pickup_range (flat, and not far

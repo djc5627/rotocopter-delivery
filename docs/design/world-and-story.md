@@ -1,5 +1,7 @@
 # World and Story
 
+> **Written before the couch co-op pivot.** This describes the earlier solo cart game. For the current direction, see the [couch co-op redesign](../project/couch-coop-redesign.md); for how the game works today, see [mechanics](../built/mechanics.md). The world and story mostly still hold.
+
 Same world as the developer's earlier endless runner, where elves ran in endless swarms and some flew in on copters.
 
 ## The hero

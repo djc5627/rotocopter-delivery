@@ -1,5 +1,7 @@
 # Roadmap
 
+> **Written before the couch co-op pivot.** These versions describe the earlier solo cart game. For the current direction, see the [couch co-op redesign](couch-coop-redesign.md). To be rewritten once the redesign settles.
+
 ## Version 1: First playable — "One good route"
 
 **Only goal:** find out whether riding, dodging and bonking characters with packages on a single route is fun.

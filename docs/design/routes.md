@@ -1,5 +1,7 @@
 # Procedural Routes
 
+> **Written before the couch co-op pivot.** This describes the earlier solo cart game. For the current direction, see the [couch co-op redesign](../project/couch-coop-redesign.md); for how the game works today, see [mechanics](../built/mechanics.md). The road and its chunks are gone from the new design, so this is kept for reference only.
+
 Routes are built at runtime by stitching together hand-made **chunks** (forest path sections).
 
 ## Chunks

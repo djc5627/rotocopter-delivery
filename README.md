@@ -1,5 +1,7 @@
 # Rotocopter Delivery
 
+> **The game has pivoted to couch co-op.** The pitch, core gameplay and pillars below describe the earlier solo cart game. For the current direction, see the [couch co-op redesign](docs/project/couch-coop-redesign.md) and [Status](#status).
+
 > Working title. Leading candidate: *The Hollow Post*.
 
 A 3D roguelike delivery game inspired by *Paperboy 64*. You play an elf who was assigned to be a courier against his wishes. He rides a rickety wheel cart through a goofy, slightly eerie forest, delivering packages for **The Hollow Post**. Every run he saves toward his real dream: building a rotocopter and becoming a pilot. Underneath the cheery surface, a corrupted ancient machine called **the Old Clock** controls elf society, and only flight can reach it.

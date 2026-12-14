@@ -28,6 +28,8 @@ var landed := {}
 
 
 func run() -> void:
+	# Written for aim assist on (it defaults to off).
+	SoftLock.enabled = true
 	_build_scene()
 	await wait_frames(3)
 	elf.package_thrown.connect(func(package: Package, target: Dictionary) -> void:

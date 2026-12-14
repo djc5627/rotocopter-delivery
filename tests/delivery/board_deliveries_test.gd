@@ -30,6 +30,8 @@ var landed := {}
 
 
 func run() -> void:
+	# Written for aim assist on (it defaults to off).
+	SoftLock.enabled = true
 	_build_scene()
 	await wait_frames(3)
 	deliveries.delivered.connect(func(result: String, at_home: GreyboxHome, at: Vector3) -> void:

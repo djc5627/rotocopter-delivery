@@ -21,6 +21,8 @@ var handed: Array = []
 
 
 func run() -> void:
+	# Written for aim assist on (it defaults to off).
+	SoftLock.enabled = true
 	_build_scene()
 	await wait_frames(3)
 	elf.package_thrown.connect(func(_p: Package, _t: Dictionary) -> void: thrown += 1)

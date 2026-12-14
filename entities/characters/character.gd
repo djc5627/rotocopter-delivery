@@ -134,6 +134,14 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 ## Spin of the package icon, in turns per second.
 @export_range(0.0, 3.0, 0.05) var wanted_spin := 0.35
 
+## A waiting customer catches a package thrown at them. Off (the greybox
+## board), it drops at their feet instead and they pick it up (Package and
+## BoardDeliveries handle that); only a hand-over puts it in their arms.
+@export var catches_throws := true
+## Keeps the cap on when the balloon lifts them away, instead of popping it
+## off to stay behind on the ground.
+@export var balloon_keeps_hat := false
+
 @export_group("Look")
 ## Hat shape. AUTO gives customers the mushroom cap and each bystander one of
 ## the others, picked by node name (the same every run). Shown in game only.
@@ -596,7 +604,7 @@ func _lift_off() -> void:
 	var load_velocity := Vector3.UP * balloon.launch_speed * balloon.launch_load_share
 	var hat_velocity := Vector3(randf_range(-1.5, 1.5), 4.0, randf_range(-1.5, 1.5))
 	var hat_spin := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 10.0
-	_ragdoll.knock_down(_visual, load_velocity, Vector3.ZERO, hat_velocity, hat_spin)
+	_ragdoll.knock_down(_visual, load_velocity, Vector3.ZERO, hat_velocity, hat_spin, balloon_keeps_hat)
 	_ragdoll.hold(package)
 	# Nothing to bonk on the way up (it still rests on the ground until lifted).
 	_ragdoll.set_body_collision(0, 1)

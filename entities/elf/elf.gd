@@ -18,6 +18,10 @@ extends CharacterBody3D
 ## act_held() while it's down. The press that joins a controller doesn't
 ## count: the button is ignored until it's been released once.
 ##
+## Empty-handed, walking over a loose package (group "packages": landed,
+## not held, spent or flying, loose for walk_pickup_delay) within
+## walk_pickup_range picks it up, no button needed.
+##
 ## The button does one thing a frame, picked by _handle_act(): empty-handed
 ## within pickup_range of a PackagePile, it picks up a package. Carrying,
 ## within hand_over_range of a waiting customer, a press only starts a hold:
@@ -85,6 +89,10 @@ signal package_handed_over(package: Package, customer: Character)
 @export_group("Carrying")
 ## How close (flat, in m) an empty-handed elf must be to a package pile to pick up.
 @export_range(0.0, 5.0, 0.05) var pickup_range := 1.4
+## How close (flat, in m) an empty-handed elf picks up a loose package by walking over it.
+@export_range(0.0, 3.0, 0.05) var walk_pickup_range := 0.8
+## Seconds a package must have lain loose before walking over it picks it up.
+@export_range(0.0, 5.0, 0.05) var walk_pickup_delay := 0.4
 ## Share of walk_speed it walks at while carrying a package.
 @export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.85
 ## How far ahead (flat, in m, from the elf) a lob lands on flat ground.
@@ -156,6 +164,10 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_act()
+	if not is_carrying():
+		var loose := _loose_package_in_reach()
+		if loose:
+			_pick_up(loose)
 	_hand_over_customer = _customer_in_reach() if is_carrying() else null
 	if _act_pressed:
 		_handle_act()
@@ -455,12 +467,35 @@ func _pile_in_reach() -> PackagePile:
 	return best
 
 
+## The nearest loose package within walk_pickup_range (flat, and not far
+## above or below), or null.
+func _loose_package_in_reach() -> Package:
+	var best: Package = null
+	var best_distance := walk_pickup_range
+	for node in get_tree().get_nodes_in_group(&"packages"):
+		var package := node as Package
+		if package == null or package.loose_time() < walk_pickup_delay:
+			continue
+		var offset := package.global_position - global_position
+		if absf(offset.y) > 1.5:
+			continue
+		var distance := Vector2(offset.x, offset.z).length()
+		if distance <= best_distance:
+			best = package
+			best_distance = distance
+	return best
+
+
 ## Takes [param package] into the elf's arms: frozen, touching nothing and not
 ## ageing away (its own physics is paused until it's let go).
 func _pick_up(package: Package) -> void:
 	if package == null:
 		return
 	_carried = package
+	if package.get_parent():
+		package.get_parent().remove_child(package)
+	package.linear_velocity = Vector3.ZERO
+	package.angular_velocity = Vector3.ZERO
 	_carry_point.add_child(package)
 	package.transform = Transform3D.IDENTITY
 	package.freeze = true

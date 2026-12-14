@@ -4,7 +4,11 @@ extends GameTest
 ## right in front is no soft-lock target and no ring shows; a tap throws
 ## straight ahead, free_throw_distance, with no target kind. BoardDeliveries
 ## grades it where it lands: on the yard's lawn or porch the customer walks out
-## and picks it up ("lawn"), at the customer they catch it ("doorstep").
+## and picks it up ("lawn"); at a customer with catches_throws they catch it
+## ("doorstep"); at a board customer (catches_throws off) it drops at their
+## feet, unbonked, graded "lawn", and they float off with their cap on
+## (balloon_keeps_hat). Walking over a loose package picks it up, and a
+## PackagePile's packages never age away.
 ## Builds its own scene: a floor, a GreyboxHome facing +Z with a yard, a
 ## customer on its doorstep, an elf and BoardDeliveries.
 
@@ -49,15 +53,59 @@ func run() -> void:
 	check("the customer goes to pick it up", customer.state == Character.State.COLLECTING
 			or customer.has_package, "state %d" % customer.state)
 
-	# Straight at a fresh customer.
+	# Straight at a fresh customer who catches throws (the old route's way).
 	_new_customer()
 	results.clear()
 	thrown.clear()
 	await wait_frames(3)
 	await _throw_to(customer.global_position)
 	await wait_seconds(2.0)
-	check("a free throw at the customer is caught", customer.has_package, "results %s" % [results])
-	check("and graded doorstep", results == ["doorstep"], "%s" % [results])
+	check("a customer who catches throws catches it", customer.has_package, "results %s" % [results])
+	check("and it's graded doorstep", results == ["doorstep"], "%s" % [results])
+
+	# Straight at a board customer: drops at their feet, lawn, and they keep their cap.
+	_new_customer()
+	customer.catches_throws = false
+	customer.balloon_keeps_hat = true
+	results.clear()
+	thrown.clear()
+	await wait_frames(3)
+	await _throw_to(customer.global_position)
+	for i in 120:
+		if not results.is_empty():
+			break
+		await wait_frames(1)
+	await wait_frames(2)
+	check("a board customer doesn't catch a throw", customer.carried_package() == null
+			or not thrown.is_empty() and customer.carried_package() != thrown[0][0])
+	check("a throw at a board customer is graded lawn", results == ["lawn"], "%s" % [results])
+	check("it doesn't knock them down", customer.state != Character.State.DOWN, "state %d" % customer.state)
+	for i in 600:
+		if customer.state == Character.State.LIFTING:
+			break
+		await wait_frames(1)
+	check("they pick it up and float off", customer.state == Character.State.LIFTING, "state %d" % customer.state)
+	check("they keep their cap on the balloon", customer._ragdoll != null and customer._ragdoll.hat == null
+			and _has_cap(customer))
+
+	# Walking over a loose package picks it up; a pile's packages stay loose.
+	var pile := PackagePile.new()
+	world.add_child(pile)
+	var loose := pile.take()
+	check("a pile's packages stay until picked up", loose.lifetime == 0.0, "lifetime %.1f" % loose.lifetime)
+	world.add_child(loose)
+	loose.global_position = Vector3(12, 0.3, 12)
+	loose.release()
+	_place(Vector3(14, 0, 12), Vector3.LEFT)
+	await wait_seconds(1.0)
+	check("a package away from the elf isn't picked up", not elf.is_carrying())
+	Input.action_press("p1_left")
+	for i in 120:
+		if elf.is_carrying():
+			break
+		await wait_frames(1)
+	Input.action_release("p1_left")
+	check("walking over a loose package picks it up", elf.carried_package() == loose)
 
 	SoftLock.enabled = true
 	_new_customer()
@@ -133,6 +181,14 @@ func _new_customer() -> void:
 	customer.transform = home.transform * home.get_doorstep().transform
 	world.add_child(customer)
 	home.customer = customer
+
+
+## True if [param character]'s cap mesh rides on their ragdoll's torso.
+func _has_cap(character: Character) -> bool:
+	for node in character.find_children("Cap", "Node3D", true, false):
+		if node.get_parent() == character._ragdoll.torso:
+			return true
+	return false
 
 
 func _in_zone(zone: DeliveryZone, point: Vector3) -> bool:

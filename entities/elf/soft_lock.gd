@@ -27,8 +27,9 @@ extends Node3D
 
 enum Kind { DOORSTEP, MAILBOX, BYSTANDER }
 
-## Whether any soft lock picks targets. Off: target() is always {}.
-static var enabled := true
+## Whether any soft lock picks targets. Off (the default, after the
+## December 2026 playtest): target() is always {}.
+static var enabled := false
 
 ## Spec defaults, used by odds_for() when no SoftLock is given.
 const DEFAULT_LOCK_RANGE := 8.0

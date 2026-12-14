@@ -9,6 +9,9 @@ extends Node3D
 ## The package scene take() makes.
 @export var package_scene: PackedScene = preload("res://entities/package/package.tscn")
 
+## Lifetime (Package.lifetime) of the packages it makes: 0 keeps one lying
+## loose until someone picks it up.
+@export_range(0.0, 60.0, 0.5) var package_lifetime := 0.0
 ## How many packages have been taken (tests count them).
 var taken := 0
 
@@ -20,4 +23,6 @@ func _ready() -> void:
 ## A new package, not yet in the tree: the caller adds it where it wants it.
 func take() -> Package:
 	taken += 1
-	return package_scene.instantiate() as Package
+	var package := package_scene.instantiate() as Package
+	package.lifetime = package_lifetime
+	return package

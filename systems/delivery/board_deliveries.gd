@@ -8,7 +8,9 @@ extends Node
 ## thrown package for its landed signal. Results (emitted once each through delivered):
 ## - "handed_over": a hold completed; the customer has caught it already.
 ## - "doorstep": a package was caught by a waiting customer (a doorstep hit,
-##   or a lob that hit them).
+##   or a lob that hit them). Only customers with catches_throws catch.
+## - "lawn" too: it hit a waiting customer who doesn't catch throws and
+##   dropped at their feet: they pick it up.
 ## - "mailbox": a waiting customer's mailbox caught it. The caught package
 ##   shrinks away, so the customer is given a fresh one (serve_by_mailbox).
 ## - "lawn": it landed loose on a waiting customer's lawn or porch (a mailbox
@@ -115,6 +117,11 @@ func _on_landed(position: Vector3, collider: Object, package: Package, target: D
 			var home := SoftLock.home_of(character)
 			_serve(home)
 			_result("doorstep", home, position)
+		elif is_instance_valid(package) and character.wants_package() and not character.catches_throws:
+			var home := SoftLock.home_of(character)
+			character.claim(package)
+			_serve(home)
+			_result("lawn", home, position)
 		else:
 			_result("bonk", null, position)
 		return

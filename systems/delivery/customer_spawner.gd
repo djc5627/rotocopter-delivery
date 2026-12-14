@@ -26,6 +26,10 @@ signal customer_spawned(customer: Character, home: GreyboxHome)
 @export_range(0.0, 60.0, 0.1) var respawn_delay := 4.0
 ## Seed for picking homes; 0 picks a random one.
 @export var spawn_seed := 0
+## Whether spawned customers catch packages thrown at them (Character.catches_throws).
+## Off: a throw at them drops at their feet and counts as lawn; only a
+## hand-over is caught. Spawned customers always keep their cap on the balloon.
+@export var catches_throws := false
 
 var _rng := RandomNumberGenerator.new()
 var _homes: Array[GreyboxHome] = []
@@ -136,6 +140,8 @@ func _spawn() -> Character:
 	var customer := character_scene.instantiate() as Character
 	customer.is_customer = true
 	customer.routine = Character.Routine.STAND
+	customer.catches_throws = catches_throws
+	customer.balloon_keeps_hat = true
 	var parent := get_parent()
 	parent.add_child(customer)
 	var doorstep := home.get_doorstep()

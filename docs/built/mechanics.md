@@ -6,7 +6,7 @@ Numbers are the defaults in the inspector (the scene's values where it overrides
 
 ## The greybox board (main scene)
 
-The game starts on the greybox board, the first test of the [couch co-op redesign](../project/couch-coop-redesign.md). It's a placeholder neighbourhood on one screen, with no deliveries, scoring or timer yet. The test ride (the cart sections below) still runs from `levels/test_ride.tscn`, but it's no longer the main scene.
+The game starts on the greybox board, the first test of the [couch co-op redesign](../project/couch-coop-redesign.md). It's a placeholder neighbourhood on one screen. Customers wait at the homes and elves deliver to them for a shared team score (see [Deliveries on the board](#deliveries-on-the-board)), but there's no timer yet. The test ride (the cart sections below) still runs from `levels/test_ride.tscn`, but it's no longer the main scene.
 
 - **Two elves:** placeholder bodies (a capsule with a pointy hat and a flat ring under them). Player 1 is orange, player 2 blue.
 - **Keyboard:** player 1 uses W, A, S and D; player 2 uses the arrow keys. Two people can share one keyboard.
@@ -14,14 +14,45 @@ The game starts on the greybox board, the first test of the [couch co-op redesig
 - **Walking is relative to the screen:** up is away from the camera. An elf walks at up to 4 m/s, speeding up and slowing down at 30 m/s², and turns to face its way at 12 rad/s. It keeps facing the way it last walked when it stops. A half-tilted stick walks at half speed.
 - **Bumping:** elves are blocked by homes, the post office, the board's edge and each other, and slide along walls. They don't push characters, and characters block them.
 - **The board:** a 24 m by 18 m square of ground. Around its edge are three loose rows of pine trees, 2.2 m apart, placed by a fixed seed so they look the same every time. Invisible walls 3 m high on the edge keep the elves on the board. Trees have no collision of their own.
-- **Homes:** five greybox homes and a post office, built from simple shapes (walls, a prism roof, a door with a window either side, a doorstep and a mailbox post). A home defaults to 3 m wide, 2.5 m deep, 1.9 m walls and a 1.1 m roof, with a 1.4 m door. The post office is 5 m by 3.5 m with 2.6 m walls and a 1.4 m roof. The mailbox post stands out in front of the wall, at (-1.6, 0, 1.8) from the home's origin (the middle of the front wall).
-- **Mushroom folk** (three customers and three bystanders, the same characters as the test ride) stand around the square and on the doorsteps.
+- **Homes:** five greybox homes and a post office, built from simple shapes (walls, a prism roof, a door with a window either side, a doorstep and a mailbox post). A home defaults to 3 m wide, 2.5 m deep, 1.9 m walls and a 1.1 m roof, with a 1.4 m door. The post office is 5 m by 3.5 m with 2.6 m walls and a 1.4 m roof. The five homes have a fenced front yard 4 m deep (the post office has none): the fence is 0.45 m high with a 1 m gate in the middle, and the mailbox stands on the fence line beside the gate. Without a yard, the mailbox post stands out in front of the wall, at (-1.6, 0, 1.8) from the home's origin (the middle of the front wall).
+- **Mushroom folk:** three bystanders (the same characters as the test ride) stand around the square. Customers aren't placed by hand; they come from the homes (see below).
 - **Camera:** a fixed three-quarter view looking down at 55 degrees, with a 40 degree field of view.
   - **Whole board** (the default): the camera frames the whole 24 m by 18 m board with 1 m to spare, and reframes if the window's shape changes.
   - **Zoom to fit** (Select / Back on a controller, or C): the camera follows the middle of the elves and moves in or out to keep both on screen with 3 m around each, but never closer than 10 m. It isn't the default and may be removed later.
   - **Tilt-shift** (R3 or T): a blur that keeps a band 6 m either side of the look-at point sharp, fading over 4 m. The blur is 0.12 strength.
-  - A label in the top-left shows the camera mode and whether tilt-shift is on, with the keys for each.
+  - A small, faint label in the top-left shows the camera mode and whether tilt-shift is on, with the keys for each.
 - **One screen, always:** the board never pans, scrolls or splits the screen.
+- **Anti-aliasing:** 4x MSAA, for smoother edges (`project.godot`, `msaa_3d`).
+
+## Deliveries on the board
+
+Each elf has one action button: A on a controller, or Space for player 1.
+
+- **Getting a package:** empty-handed within 1.4 m of the package pile, a press takes one. The pile never runs out. An empty-handed elf also picks up a loose package just by walking over it, once it has lain on the ground for 0.4 s, within 0.8 m. An elf carries one package at a time, and walks at 85% of its walk speed while carrying (about 3.4 m/s).
+- **Handing over:** walk within 1.3 m of a waiting customer and hold the button for 2.5 s. The customer turns to face the elf and bobs to greet them while a ring fills over their head. Then the package goes straight into their arms. Letting go, or walking out of reach, cancels. A press near a customer starts this hold rather than a throw, so a quick tap there does nothing.
+- **Posting at a mailbox:** within 1.2 m of a waiting customer's mailbox, with no customer in reach, hold the button for 1 s. The package shrinks into the box and is gone, and the ring fills over the mailbox. Thrown packages and lobs pass through mailboxes, so the mailbox is only ever a hold.
+- **Throwing:** with the aim assist off (the default), a tap throws the package 3.5 m straight ahead on a 50 degree arc, and it's graded where it lands. A package that hits a waiting customer drops at their feet, unbonked, and counts as lawn. With the aim assist on (L, or L3 on a controller), a tap throws at the target the elf is facing, and with no target it lobs the package 2.0 m ahead.
+- **Aim assist (off by default):** when on, an elf picks a waiting customer or mailbox within 8 m and 50 degrees of where it faces, and a ring on the ground shows the odds of a hit while it carries a package. Close up the odds are 0.9 for a doorstep, 0.98 for a mailbox and 0.9 for a bystander, dropping further out to 0.25, 0.6 and 0.4. The odds are cut by up to 30% at full walking speed. A miss lands at a window, the lawn or the ground beside the target.
+- **Landing:** a thrown package that lands loose lies for 4 s, then shrinks away.
+
+### Scoring
+
+The elves share one score, shown at the top of the screen. It starts at 0 and never goes below 0. Each result adds its points:
+
+- Hand-over: +100.
+- Doorstep (a thrown package caught by a customer): +100. Board customers don't catch throws, so this can't happen on the board yet.
+- Mailbox (posted): +60.
+- Lawn (a package landing on the customer's lawn or porch, or a throw that hits them and drops at their feet): +30.
+- Window (a miss at a doorstep, with the aim assist on, that breaks the window it was aimed at; the customer shouts and keeps waiting): −20.
+- Bonk (any other hit, such as a bystander): 0.
+
+Each delivery pops up its word, with the points under it in bigger gold text (red when lost). A "Missed" count sits under the score, shown only once it's above 0.
+
+### Customers and patience
+
+- Three customers wait at once, each at its own home, and a new one comes out at a random free home 4 s after one leaves, whether served or gone. Served customers' windows are mended. Board customers show no package icon over their head.
+- Each waiting customer has a patience ring over their head, starting at 40 s. It's green, turning yellow below half left and red below a quarter left. It pauses while an elf is handing over to that customer.
+- At zero the customer gives up: they go inside after a 1.5 s linger, shrink away over 0.4 s, and count as missed on the score.
 
 ## The cart
 

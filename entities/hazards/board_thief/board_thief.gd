@@ -13,6 +13,10 @@ extends CharacterBody3D
 ## it picks again at once; with nothing left it leaves empty-handed ("Drat!").
 ## Back at the edge it's freed, along with the package it took.
 ##
+## knock_down() (an elf's shove, or a thrown package) tips it over, once: the
+## package it was carrying drops loose, it lies there for down_time, then runs
+## off empty-handed and can't be hit or steal again.
+##
 ## It moves in straight lines by setting global_position (no collisions, flat,
 ## at the edge's height), steering sideways round Characters and hopping over
 ## yard fences. Elves walk through it; packages hit its BonkZone.
@@ -25,6 +29,8 @@ extends CharacterBody3D
 ## values over to exports of the same name: one whose default differs from
 ## Thief's must be set in board_thief.tscn, or Thief's default wins.
 
+## Emitted when it's knocked over (at its feet), after its package has dropped.
+signal knocked_down(position: Vector3)
 ## Emitted when it reaches the edge with a package (already being freed).
 signal escaped(position: Vector3)
 ## Emitted just before it's freed, with or without a package.
@@ -46,6 +52,12 @@ signal gone
 @export_range(0.0, 10.0, 0.1) var grab_time := 1.0
 ## How far out from a shelf slot it stands, along the shelf's +Z, in m.
 @export_range(0.0, 3.0, 0.05) var shelf_stand_off := 0.7
+
+@export_group("Knocked over")
+## Seconds it's down for, from the hit until it's up and running off.
+@export_range(0.0, 10.0, 0.05) var down_time := 1.2
+## Seconds it takes to tip over, and to get back up at the end of down_time.
+@export_range(0.01, 2.0, 0.01) var fall_time := 0.2
 
 @export_group("Getting round things")
 ## Distance (flat, in m) within which it steers round a Character ahead.
@@ -78,6 +90,7 @@ enum State {
 	SEEKING,   ## Walking to the package it's after.
 	TAKING,    ## Rummaging for it.
 	FLEEING,   ## Running to the gate, then the edge.
+	DOWN,      ## Knocked over, lying there.
 	GONE,      ## At the edge, about to be freed.
 }
 
@@ -103,9 +116,16 @@ var _rummaged := 0.0
 var _sunk := 0.0
 ## Seconds left of the current hop over a fence (0 when not hopping).
 var _hop_left := 0.0
+## True from the moment it's knocked over: it can't be hit again.
+var _knocked := false
+## While down: the axis (in its own space) it tips over about, and seconds
+## since the hit.
+var _fall_axis := Vector3.RIGHT
+var _down_elapsed := 0.0
 
 @onready var _visual: Node3D = $Visual
 @onready var _held: Node3D = $Visual/HeldPackage
+@onready var _bonk_zone: Area3D = $BonkZone
 
 
 ## The board thief a collider belongs to (its body or its BonkZone), or null
@@ -175,8 +195,13 @@ func start(edge: Vector3, gate: Vector3, steal_area: Rect2) -> void:
 	_shout("Hehe!")
 
 
-## True while it can be stopped: from start() until it's gone.
+## True while it can be knocked over: from start() until it's hit or gone.
 func is_active() -> bool:
+	return _is_out() and not _knocked
+
+
+## True from start() until it's gone, knocked over or not.
+func _is_out() -> bool:
 	return _state != State.WAITING and _state != State.GONE
 
 
@@ -193,6 +218,55 @@ func carried_package() -> Package:
 	return _carried
 
 
+## Knocks it over, tipping towards [param direction] (world; flattened). What
+## it was carrying drops loose, and after down_time it runs off the way it
+## came. False, and nothing happens, if it isn't active (see is_active()).
+func knock_down(direction: Vector3) -> bool:
+	if not is_active():
+		return false
+	_knocked = true
+	# Deferred: this may be called while the physics server is busy.
+	_bonk_zone.set_deferred(&"collision_layer", 0)
+	drop_carried()
+	_target = null
+	match _state:
+		State.ENTERING:
+			# It hasn't got to the gate yet: straight back, not in first.
+			_way_out = [_edge]
+		State.SEEKING, State.TAKING:
+			_way_out = [_gate, _edge]
+		# Already fleeing: it carries on with what's left of its way out.
+	_state = State.DOWN
+	_down_elapsed = 0.0
+	var away := _flat(global_basis.inverse() * _flat(direction))
+	away = away.normalized() if away.length_squared() > 0.0001 else Vector3.BACK
+	_fall_axis = Vector3.UP.cross(away)
+	knocked_down.emit(global_position)
+	return true
+
+
+## Lets go of the package over its head: it drops loose into the world from
+## where it is, still addressed, back in group "packages" and ageing from now.
+## Returns it, or null if it wasn't carrying one.
+func drop_carried() -> Package:
+	var package := carried_package()
+	_carried = null
+	_show_held(false)
+	if package == null:
+		return null
+	package.reparent(get_parent())
+	var mesh := package.get_node_or_null(^"Mesh") as Node3D
+	if mesh:
+		mesh.transform = Transform3D.IDENTITY
+	package.add_to_group(&"packages")
+	package.set_physics_process(true)
+	package.release()
+	# Straight down, without the running speed it had over the thief's head.
+	package.linear_velocity = Vector3.ZERO
+	package.angular_velocity = Vector3.ZERO
+	return package
+
+
 func _physics_process(delta: float) -> void:
 	match _state:
 		State.ENTERING:
@@ -204,7 +278,11 @@ func _physics_process(delta: float) -> void:
 			_update_taking(delta)
 		State.FLEEING:
 			_update_fleeing(delta)
-	if is_active():
+		State.DOWN:
+			_down_elapsed += delta
+			if _down_elapsed >= down_time:
+				_state = State.FLEEING
+	if _is_out():
 		_update_visual(delta)
 
 
@@ -368,15 +446,25 @@ func _hop_if_fenced(direction: Vector3) -> void:
 		_hop_left = hop_time
 
 
-## Rises out of the ground, hops, rocks while rummaging, and shows the hands
-## up only while there's a package in them.
+## Rises out of the ground, hops, rocks while rummaging, tips over while down,
+## and shows the hands up only while there's a package in them.
 func _update_visual(delta: float) -> void:
 	_sunk = move_toward(_sunk, 0.0, pop_speed * delta)
 	_hop_left = maxf(_hop_left - delta, 0.0)
 	_visual.position.y = hop_height * sin(PI * _hop_left / hop_time) - _sunk
-	_visual.rotation.z = deg_to_rad(rummage_degrees) * sin(TAU * rummage_rate * _rummaged) \
-			if _state == State.TAKING else 0.0
+	if _state == State.DOWN:
+		_visual.basis = Basis(_fall_axis, PI * 0.5 * _tipped())
+	else:
+		_visual.rotation = Vector3(0.0, 0.0, deg_to_rad(rummage_degrees) * sin(TAU * rummage_rate * _rummaged) \
+				if _state == State.TAKING else 0.0)
 	_show_held(carried_package() != null)
+
+
+## How far over it is while down, 0 (upright) to 1 (flat): tips over in
+## fall_time, and is back up as down_time ends.
+func _tipped() -> float:
+	var t := clampf(minf(_down_elapsed, down_time - _down_elapsed) / maxf(fall_time, 0.001), 0.0, 1.0)
+	return 1.0 - (1.0 - t) * (1.0 - t)
 
 
 ## Shows its hands up holding a package, or down at its sides.

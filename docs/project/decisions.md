@@ -62,6 +62,11 @@
 | Board yards are 4 m deep, and the board is re-laid out around them | Playtest: lawn and hand-over were too close to be different choices; a bigger yard separates them |
 | 4x MSAA is on | Playtest: the game looked low-res and jagged |
 | The camera label in the top-left is small and faint | Playtest: the label covered the score |
+| Board packages are addressed to one customer's home and tinted its roof colour; a delivery at the wrong house scores nothing ("Not mine!", the package stays loose), so a mistake costs time, not points | Adds planning (which package goes to whom) without making a wrong guess cost points. Spec: addressed packages |
+| A package shelf by the post office replaces the pile: one package per spawned customer, queued when the shelf is full; taken with the action button only, not by walking past | Gives the post office its own job, and makes every package someone's. Spec: addressed packages |
+| A customer who gives up makes their package vanish wherever it is (shelf, hands or ground) | A package shouldn't stay in play once the customer it was for has gone. Spec: addressed packages |
+| Five bold roof colours (red, yellow, green, purple, teal), none an elf colour; the post office roof is slate grey | The roof colour is the address, so the colours must read apart from each other and from the elves. Home4's orange roof changed. Spec: addressed packages |
+| Patience stays for now behind a toggle (P / D-pad up) so both can be playtested; decide after playtesting | Addressed packages may make the patience meter unnecessary, and one session should try both |
 
 ## Open questions
 

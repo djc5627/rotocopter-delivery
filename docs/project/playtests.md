@@ -5,7 +5,8 @@ What playing the game has shown, and what to do about it. Add notes as they come
 ## To act on
 
 - **Only one role on the board** (v0.6.0 playtest): the board feels pretty good, but everyone does the same job: grab a package, then hand it over or throw it on the lawn. It needs more roles and tasks, such as fighting off a thief who goes for your packages.
-- **Try packages addressed to specific customers** (same playtest): each package belongs to one person, so delivering takes some planning. With that in, the patience meter might not be needed; decide after trying it.
+- **Patience meter** (same playtest): with packages addressed to specific customers now built (see Acted on), the patience meter might not be needed. It's behind a toggle (P / D-pad up) so both can be tried in one session; decide after playtesting.
+- **Addressed packages, known gaps:** the aim assist (soft lock) can still target a house the package isn't for, and a customer who catches throws would catch a package that isn't theirs (off for the board's customers, so only for customers set up to catch).
 
 - **Movement feels too fast.** Maybe the cart shouldn't accelerate at all: keep brake, drop accelerate, lower the cruise speed. The cruise speed has since come down (4.2 m/s, between 2.8 and 6.3); whether to drop accelerate is still open.
 - **Getting slowed down barely hurts.** Ramming a bird (or a character) only cuts speed, and the cart's minimum speed hides most of that, so hits have almost no downside. Revisit whether a hit should knock the elf off the cart or stun them for a moment. Bird slowdown stays as it is until then. Partly dealt with: the thief now knocks the elf off the cart (a general cart feature, see [mechanics](../built/mechanics.md#knocked-off-the-cart)); whether rams and bird hits should do it too is still open.
@@ -14,6 +15,8 @@ What playing the game has shown, and what to do about it. Add notes as they come
 - **Faces are hidden under the big hats.** From the high three-quarter camera, the mushroom folk's caps from the old version cover their faces. Characters need a redesign that keeps faces visible, with lots of expression, clear emotions and dramatic movement: that's where the charm comes from.
 
 ## Acted on
+
+- **Packages addressed to specific customers** (same playtest): built on `feature/addressed-packages`. Each package is for one customer, tinted that home's roof colour, and waits on a shelf at the post office. Handing it to the wrong house gets "Not mine!" and costs time, not points. Still to test in play.
 
 - **Handing over should score more** (soft-lock playtest): hand-over now scores 100, tied with the doorstep as the top delivery, and the hand-over is a 2.5 s hold.
 - **The soft lock takes away control** (same playtest): aim assist is off by default (L / L3 turns it on), so throws go straight ahead.

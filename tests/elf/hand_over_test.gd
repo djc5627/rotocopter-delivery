@@ -25,6 +25,8 @@ func run() -> void:
 	SoftLock.enabled = true
 	_build_scene()
 	await wait_frames(3)
+	# Throws here start beside the mailbox: no mailbox holds (see mailbox_hold_test).
+	elf.mailbox_range = 0.0
 	elf.package_thrown.connect(func(_p: Package, _t: Dictionary) -> void: thrown += 1)
 	elf.package_handed_over.connect(func(p: Package, c: Character) -> void: handed.append([p, c]))
 	elf._pick_up((load(PACKAGE_SCENE) as PackedScene).instantiate())

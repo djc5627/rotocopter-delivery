@@ -288,6 +288,8 @@ func _build_scene() -> void:
 	world.add_child(home)
 	elf = (load(ELF_SCENE) as PackedScene).instantiate()
 	elf.position = Vector3(10, 0, 12)
+	# Throws here start beside the mailbox: no mailbox holds (mailbox_hold_test has those).
+	elf.mailbox_range = 0.0
 	world.add_child(elf)
 	_new_customer()
 	_new_bystander()

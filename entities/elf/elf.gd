@@ -28,7 +28,12 @@ extends CharacterBody3D
 ## held for hand_over_time it hands the package over (Character.catch, no
 ## flight), with a ProgressRing filling over the customer, who greets the
 ## elf meanwhile (Character.greet); letting go or walking out of range
-## cancels, and the customer stops greeting. Carrying, with a SoftLock target, a tap
+## cancels, and the customer stops greeting. Carrying, within mailbox_range
+## of a waiting customer's mailbox (and no customer in reach), a press starts
+## a shorter hold the same way: held for mailbox_hold_time it posts the
+## package (package_mailed), with the ring over the mailbox. Lobs and free
+## throws pass through mailboxes, so a mailbox is only ever a hold.
+## Carrying, with a SoftLock target, a tap
 ## throws at it; with none, it lobs the package lob_distance ahead, where it
 ## lands loose. With the soft lock switched off (SoftLock.enabled), every
 ## throw goes straight ahead, free_throw_distance, and is graded where it lands. While carrying, the package sits frozen in its arms
@@ -61,6 +66,8 @@ const AIM_TOLERANCE := 0.4
 ## first hit something else, up to MAX_THROW_ANGLE.
 const ANGLE_STEP := 8.0
 const MAX_THROW_ANGLE := 82.0
+## Physics layer 4 ("targets"), where mailbox zones catch packages.
+const MAILBOX_TARGETS_LAYER := 1 << 3
 ## How far (in m) a window miss may aim off the window's middle, outward, when
 ## the customer is in the way of the middle.
 const WINDOW_EDGE_SHIFT := 0.25
@@ -73,6 +80,9 @@ const WINDOW_EDGE_SHIFT := 0.25
 signal package_thrown(package: Package, target: Dictionary)
 ## A hold at a waiting customer completed: they caught [param package].
 signal package_handed_over(package: Package, customer: Character)
+## A hold at a waiting customer's mailbox completed: [param package] was
+## posted (and is gone).
+signal package_mailed(package: Package, customer: Character)
 
 ## Which player this is (1 or 2): picks the keyboard actions.
 @export_range(1, 2) var player_index := 1
@@ -113,6 +123,10 @@ signal package_handed_over(package: Package, customer: Character)
 @export_range(0.1, 5.0, 0.05) var hand_over_range := 1.3
 ## Seconds the button must be held to hand over.
 @export_range(0.05, 10.0, 0.05) var hand_over_time := 2.5
+## How close (flat, in m, elf to mailbox post) a hold posts the package.
+@export_range(0.1, 5.0, 0.05) var mailbox_range := 1.2
+## Seconds the button must be held to post it in a mailbox.
+@export_range(0.05, 10.0, 0.05) var mailbox_hold_time := 1.0
 @export_group("")
 
 ## Tests only: when 0 or above, used instead of the throw's random roll.
@@ -137,6 +151,10 @@ var _carried_mask := 0
 var _rng := RandomNumberGenerator.new()
 ## The waiting customer in hand-over range this frame, or null.
 var _hand_over_customer: Character
+## True when the hold in reach is at _hand_over_customer's mailbox, not them.
+var _at_mailbox := false
+## Whether the hold in progress started at a mailbox; switching cancels it.
+var _armed_at_mailbox := false
 ## Seconds the current hold has lasted.
 var _hand_over_held := 0.0
 ## True while a hold that started with a press in hand-over range goes on.
@@ -175,7 +193,7 @@ func _physics_process(delta: float) -> void:
 		var loose := _loose_package_in_reach()
 		if loose:
 			_pick_up(loose)
-	_hand_over_customer = _customer_in_reach() if is_carrying() else null
+	_find_hold_target()
 	if _act_pressed:
 		_handle_act()
 	_update_hand_over(delta)
@@ -272,6 +290,7 @@ func _handle_act() -> void:
 	if _hand_over_customer:
 		# Up close the button only hands over: the hold is timed in _update_hand_over.
 		_hand_over_armed = true
+		_armed_at_mailbox = is_at_mailbox()
 		_hand_over_held = 0.0
 		return
 	var target := _soft_lock.target() if _soft_lock else {}
@@ -281,12 +300,38 @@ func _handle_act() -> void:
 	_lob()
 
 
-## How far through the current hand-over hold (0 to 1), 0 when not holding.
+## How far through the current hand-over or mailbox hold (0 to 1), 0 when
+## not holding.
 func hand_over_progress() -> float:
-	return clampf(_hand_over_held / hand_over_time, 0.0, 1.0) if hand_over_time > 0.0 else 0.0
+	var needed := _hold_time()
+	return clampf(_hand_over_held / needed, 0.0, 1.0) if needed > 0.0 else 0.0
 
 
-## The customer of the hand-over hold in progress, or null when not holding.
+## True when the hold in reach is at a mailbox (see mailbox_hold_time).
+func is_at_mailbox() -> bool:
+	return _at_mailbox and _hand_over_customer != null
+
+
+func _hold_time() -> float:
+	return mailbox_hold_time if is_at_mailbox() else hand_over_time
+
+
+## Picks what a hold would be for: a waiting customer in reach, else a
+## waiting customer's mailbox in reach, else nothing.
+func _find_hold_target() -> void:
+	_hand_over_customer = null
+	_at_mailbox = false
+	if not is_carrying():
+		return
+	_hand_over_customer = _customer_in_reach()
+	if _hand_over_customer:
+		return
+	_hand_over_customer = _mailbox_customer_in_reach()
+	_at_mailbox = _hand_over_customer != null
+
+
+## The customer of the hand-over (or mailbox) hold in progress, or null when
+## not holding.
 func hand_over_target() -> Character:
 	if _hand_over_armed and act_held() and is_carrying() and is_instance_valid(_hand_over_customer):
 		return _hand_over_customer
@@ -298,23 +343,33 @@ func get_hand_over_ring() -> ProgressRing:
 	return _hand_over_ring
 
 
-## Times a hold at the customer in reach; hands over when it lasts
-## hand_over_time. Letting go, or leaving range, cancels it.
+## Times a hold at the customer (or their mailbox) in reach; hands over when
+## it lasts hand_over_time (posts it after mailbox_hold_time). Letting go, or
+## leaving range, cancels it.
 func _update_hand_over(delta: float) -> void:
-	if not (_hand_over_armed and act_held() and _hand_over_customer and is_carrying()):
+	if not (_hand_over_armed and act_held() and _hand_over_customer and is_carrying()
+			and is_at_mailbox() == _armed_at_mailbox):
 		_hand_over_armed = false
 		_hand_over_held = 0.0
 		_hand_over_ring.set_progress(0.0)
 		_stop_greeting()
 		return
 	_hand_over_held += delta
-	if _hand_over_held >= hand_over_time:
+	if _hand_over_held >= _hold_time():
 		var customer := _hand_over_customer
+		var mailbox := is_at_mailbox()
 		_hand_over_armed = false
 		_hand_over_held = 0.0
 		_hand_over_ring.set_progress(0.0)
 		_stop_greeting()
-		_hand_over(customer)
+		if mailbox:
+			_post(customer)
+		else:
+			_hand_over(customer)
+		return
+	if is_at_mailbox():
+		_hand_over_ring.set_progress(hand_over_progress(), SoftLock.home_of(_hand_over_customer).get_mailbox())
+		_stop_greeting()
 		return
 	_hand_over_ring.set_progress(hand_over_progress(), _hand_over_customer)
 	if _greeted != _hand_over_customer:
@@ -343,6 +398,47 @@ func _customer_in_reach() -> Character:
 			best = character
 			best_distance = distance
 	return best
+
+
+## The waiting customer whose mailbox is nearest, within mailbox_range
+## (flat, elf to post), or null.
+func _mailbox_customer_in_reach() -> Character:
+	var best: Character = null
+	var best_distance := mailbox_range
+	for node in get_tree().get_nodes_in_group(&"characters"):
+		var character := node as Character
+		if character == null or not character.wants_package():
+			continue
+		var home := SoftLock.home_of(character)
+		var mailbox := home.get_mailbox() if home else null
+		if mailbox == null:
+			continue
+		var distance := _flat(mailbox.global_position - global_position).length()
+		if distance <= best_distance:
+			best = character
+			best_distance = distance
+	return best
+
+
+## Posts the carried package in [param customer]'s mailbox: it shrinks into
+## the box and is gone.
+func _post(customer: Character) -> void:
+	var package := _let_go()
+	var home := SoftLock.home_of(customer)
+	var mailbox := home.get_mailbox() if home else null
+	package.freeze = true
+	package.set_physics_process(false)
+	package.collision_layer = 0
+	package.collision_mask = 0
+	package.remove_from_group(&"packages")
+	var into := mailbox.global_position + Vector3.UP * 1.1 if mailbox else package.global_position
+	var tween := package.create_tween().set_parallel()
+	tween.tween_property(package, "global_position", into, 0.15)
+	var mesh := package.get_node_or_null("Mesh") as Node3D
+	if mesh:
+		tween.tween_property(mesh, "scale", Vector3.ONE * 0.01, 0.15)
+	tween.chain().tween_callback(package.queue_free)
+	package_mailed.emit(package, customer)
 
 
 ## Gives the carried package straight to [param customer]: they catch it
@@ -557,6 +653,8 @@ func _lob() -> void:
 	var velocity := ThrowArc.launch_velocity(forward, distance - ahead, throw_angle,
 			Vector3.ZERO, ThrowArc.default_gravity(), offset.y)
 	var package := _let_go()
+	# Mailboxes don't catch it: posting is a hold at the mailbox.
+	package.landing_mask &= ~MAILBOX_TARGETS_LAYER
 	package.launch(origin, velocity)
 	package_thrown.emit(package, {aim = global_position + forward * distance})
 

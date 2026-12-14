@@ -151,8 +151,9 @@ func _bonk() -> void:
 			"state %d" % bystander.state)
 
 
-## With no waiting customer, lobs onto the lawn and into the mailbox are graded
-## on this home but deliver nothing.
+## With no waiting customer, lobs onto the lawn and the mailbox are graded on
+## this home but deliver nothing. Lobs pass through the mailbox's zone (posting
+## is a hold), so one onto the mailbox lands as lawn.
 func _no_customer() -> void:
 	if is_instance_valid(customer) and customer.wants_package():
 		customer.queue_free()
@@ -160,12 +161,14 @@ func _no_customer() -> void:
 	await wait_frames(2)
 	var space := elf.get_world_3d().direct_space_state
 	for lob: Array in [["the lawn", home.global_position + Vector3(1.0, 0, 1.2), Delivery.Tier.SLOPPY],
-			["the mailbox", home.get_mailbox().global_position, Delivery.Tier.PERFECT]]:
+			["the mailbox", home.get_mailbox().global_position, Delivery.Tier.SLOPPY]]:
 		results.clear()
 		var at: Vector3 = lob[1]
 		var result := await _lob_onto(at)
 		if result.is_empty():
 			continue
+		check("no customer: a lob onto %s isn't caught by the mailbox" % lob[0],
+				result.collider != home.get_mailbox_zone(), _name(result.collider))
 		var grade := Delivery.grade(space, result.position, result.collider)
 		check("no customer: a lob onto %s is graded on this home" % lob[0], grade.home == home
 				and grade.tier == lob[2], "tier %s on %s" % [Delivery.tier_name(grade.tier), grade.home])
@@ -330,6 +333,8 @@ func _build_scene() -> void:
 	world.add_child(deliveries)
 	elf = (load(ELF_SCENE) as PackedScene).instantiate()
 	elf.position = Vector3(10, 0, 12)
+	# Throws here start beside the mailbox: no mailbox holds (mailbox_hold_test has those).
+	elf.mailbox_range = 0.0
 	world.add_child(elf)
 	_new_customer()
 	bystander = (load(CHARACTER_SCENE) as PackedScene).instantiate()

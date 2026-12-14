@@ -11,8 +11,10 @@ extends Node
 ##   or a lob that hit them). Only customers with catches_throws catch.
 ## - "lawn" too: it hit a waiting customer who doesn't catch throws and
 ##   dropped at their feet: they pick it up.
-## - "mailbox": a waiting customer's mailbox caught it. The caught package
-##   shrinks away, so the customer is given a fresh one (serve_by_mailbox).
+## - "mailbox": an elf held at a waiting customer's mailbox and posted it
+##   (or, with the soft lock on, a mailbox caught a throw). The posted
+##   package is gone, so the customer is given a fresh one (serve_by_mailbox).
+##   A free throw that lands in a mailbox's zone without being caught is lawn.
 ## - "lawn": it landed loose on a waiting customer's lawn or porch (a mailbox
 ##   miss or a lob): they walk out, grumble and pick it up (claim).
 ## - "window": a doorstep miss. The window it was aimed at breaks, the
@@ -114,6 +116,8 @@ func _watch(node: Node) -> void:
 		elf.package_thrown.connect(_on_package_thrown)
 	if not elf.package_handed_over.is_connected(_on_package_handed_over):
 		elf.package_handed_over.connect(_on_package_handed_over)
+	if not elf.package_mailed.is_connected(_on_package_mailed):
+		elf.package_mailed.connect(_on_package_mailed)
 
 
 func _on_package_thrown(package: Package, target: Dictionary) -> void:
@@ -130,6 +134,16 @@ func _on_package_handed_over(_package: Package, customer: Character) -> void:
 	var home := SoftLock.home_of(customer)
 	_serve(home)
 	_result("handed_over", home, customer.global_position)
+
+
+func _on_package_mailed(_package: Package, customer: Character) -> void:
+	var home := SoftLock.home_of(customer)
+	if not is_instance_valid(customer) or not customer.wants_package():
+		return
+	customer.serve_by_mailbox(PACKAGE_SCENE.instantiate())
+	_serve(home)
+	var mailbox := home.get_mailbox() if home else null
+	_result("mailbox", home, mailbox.global_position if mailbox else customer.global_position)
 
 
 func _on_landed(position: Vector3, collider: Object, package: Package, target: Dictionary) -> void:
@@ -160,11 +174,11 @@ func _on_landed(position: Vector3, collider: Object, package: Package, target: D
 	if not is_instance_valid(customer) or not customer.wants_package():
 		return
 	match grade.tier:
-		Delivery.Tier.PERFECT:
+		Delivery.Tier.PERFECT when collider is DeliveryZone:
 			customer.serve_by_mailbox(PACKAGE_SCENE.instantiate())
 			_serve(home)
 			_result("mailbox", home, position)
-		Delivery.Tier.GOOD, Delivery.Tier.SLOPPY:
+		Delivery.Tier.PERFECT, Delivery.Tier.GOOD, Delivery.Tier.SLOPPY:
 			if not is_instance_valid(package):
 				return
 			customer.claim(package)

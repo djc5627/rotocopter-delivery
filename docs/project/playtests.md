@@ -9,9 +9,16 @@ What playing the game has shown, and what to do about it. Add notes as they come
 - **Trees hide things ahead.** Keep trees back from where characters stand, and check the camera height.
 - **On foot already covers the board quickly.** The post office to a home is a short walk, so there's little room for vehicles to be useful on a board this size. The board can't get any more zoomed out without hurting readability. Decided: one screen per level, and vehicles are about carrying more, tricky terrain and perks rather than raw speed (see the [redesign](couch-coop-redesign.md#on-foot-and-vehicles)). Still to test in play.
 - **Faces are hidden under the big hats.** From the high three-quarter camera, the mushroom folk's caps from the old version cover their faces. Characters need a redesign that keeps faces visible, with lots of expression, clear emotions and dramatic movement: that's where the charm comes from.
-- **The mailbox is too close to the door, and there's little reason to throw.** Walking up to the customer is so quick that the mailbox (meant to be the quick, lower-reward option) and throwing barely save anything. The delivery tiers need a time cost for handing over that doesn't depend on a big map.
 
 ## Acted on
 
+- **Handing over should score more** (soft-lock playtest): hand-over now scores 100, tied with the doorstep as the top delivery, and the hand-over is a 2.5 s hold.
+- **The soft lock takes away control** (same playtest): aim assist is off by default (L / L3 turns it on), so throws go straight ahead.
+- **The mailbox is too close to the door, and the tiers need a time cost:** handing over is now a 2.5 s hold, and mailbox posting a 1 s walk-up hold at the gate. Still to test in play.
+- **Mailbox, lawn and hand-over too close together** (aim-assist-off playtest): board yards are 4 m deep, and the scores separate the three (mailbox 60, lawn 30, hand-over 100). Still to test in play.
+- **The mailbox throw was too easy, so nobody threw on the lawn** (deeper-yards playtest): posting is a 1 s hold at the gate, and throws into the mailbox count as lawn. A perk to throw into the mailbox is in [ideas](ideas.md). Still to test in play.
+- **Cleanups from the same playtest:** fixed earlier. Caps stay on, a throw at a customer drops at their feet as lawn, and walking over a loose package picks it up.
+- **Text was too big** (same playtest): the settings label is small and faint in the top-left, popups and shouts are smaller, and the points sit under the word, bigger and gold (red when lost).
+- **The package icon over customers covered the patience ring** (same playtest): board customers show no icon.
 - **Aiming at houses wasn't interesting;** nailing characters and dodging obstacles is the fun part. This drove the redesign to ride, dodge, bonk (see [decisions.md](decisions.md)).
 - **Greybox board camera (December 2026 TV playtest):** the fixed whole-board view is now the default, with zoom-to-fit kept only as an unused toggle (see [decisions.md](decisions.md)). The rest of that playtest's notes were positive and needed no change.

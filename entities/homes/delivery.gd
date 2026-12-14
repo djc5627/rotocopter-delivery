@@ -16,11 +16,11 @@ static func tier_name(tier: Tier) -> String:
 
 ## Grades a landing at [param point] on [param collider] (what the package
 ## hit). Returns a Dictionary with [code]tier[/code] (a Tier) and
-## [code]home[/code] (the Home it landed on, or null).
+## [code]home[/code] (the Home or GreyboxHome it landed on, or null).
 static func grade(space: PhysicsDirectSpaceState3D, point: Vector3, collider: Object) -> Dictionary:
 	var mailbox := collider as DeliveryZone
 	if mailbox and mailbox.kind == DeliveryZone.Kind.MAILBOX:
-		return {"tier": Tier.PERFECT, "home": mailbox.get_home()}
+		return {"tier": Tier.PERFECT, "home": mailbox.get_lot()}
 
 	var query := PhysicsPointQueryParameters3D.new()
 	query.position = point + Vector3.UP * 0.05
@@ -36,4 +36,4 @@ static func grade(space: PhysicsDirectSpaceState3D, point: Vector3, collider: Ob
 	if best == null:
 		return {"tier": Tier.MISS, "home": null}
 	var tier := Tier.GOOD if best.kind == DeliveryZone.Kind.PORCH else Tier.SLOPPY
-	return {"tier": tier, "home": best.get_home()}
+	return {"tier": tier, "home": best.get_lot()}

@@ -53,8 +53,10 @@ func has_loose_hat() -> bool:
 
 
 ## Turns the character's meshes into bodies, moving at [param velocity] and
-## spinning at [param spin]. Knocks the cap off too, if it's still on.
-func knock_down(visual: Node3D, velocity: Vector3, spin: Vector3, hat_velocity: Vector3, hat_spin: Vector3) -> void:
+## spinning at [param spin]. Knocks the cap off too, if it's still on,
+## unless [param keep_hat]: then it rides on the torso.
+func knock_down(visual: Node3D, velocity: Vector3, spin: Vector3, hat_velocity: Vector3, hat_spin: Vector3,
+		keep_hat: bool = false) -> void:
 	var material := PhysicsMaterial.new()
 	material.friction = 0.9
 	material.bounce = 0.25
@@ -93,7 +95,9 @@ func knock_down(visual: Node3D, velocity: Vector3, spin: Vector3, hat_velocity: 
 		_joints.append(joint)
 
 	var cap_mesh := visual.get_node_or_null(CAP_PART) as Node3D
-	if cap_mesh and hat == null:
+	if cap_mesh and keep_hat:
+		_carry(cap_mesh, torso)
+	elif cap_mesh and hat == null:
 		hat = _make_body("Hat", cap_mesh.global_transform, 0.3, material)
 		var hat_shape := CylinderShape3D.new()
 		hat_shape.radius = 0.5

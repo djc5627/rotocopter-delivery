@@ -7,6 +7,10 @@
 [ext_resource type="PackedScene" path="res://entities/elf/elf.tscn" id="5_elf"]
 [ext_resource type="Script" uid="uid://bw1c4ryklntyn" path="res://systems/players/player_join.gd" id="6_join"]
 [ext_resource type="PackedScene" path="res://camera/board_camera.tscn" id="7_camera"]
+[ext_resource type="PackedScene" path="res://entities/package_pile/package_pile.tscn" id="8_pile"]
+[ext_resource type="Script" uid="uid://ckjpxr8pbk843" path="res://systems/delivery/board_deliveries.gd" id="9_deliveries"]
+[ext_resource type="Script" uid="uid://c48b2wc7e7v11" path="res://systems/delivery/customer_spawner.gd" id="10_spawner"]
+[ext_resource type="Script" uid="uid://diir4wpuep1mi" path="res://ui/board_score/board_score.gd" id="11_score"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -86,19 +90,19 @@ shape = SubResource("Shape_ground")
 [node name="Paths" type="Node3D" parent="." unique_id=1479272599]
 
 [node name="Back" type="MeshInstance3D" parent="Paths" unique_id=1307178464]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -2.6)
+transform = Transform3D(0.66, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -2.6)
 mesh = SubResource("Mesh_path_long")
 
 [node name="Front" type="MeshInstance3D" parent="Paths" unique_id=728795960]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 4.6)
+transform = Transform3D(0.66, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 1.9)
 mesh = SubResource("Mesh_path_long")
 
 [node name="Left" type="MeshInstance3D" parent="Paths" unique_id=387436257]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.3, 0.01, 1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1.18, -4.6, 0.01, 0)
 mesh = SubResource("Mesh_path_short")
 
 [node name="Right" type="MeshInstance3D" parent="Paths" unique_id=277918636]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.3, 0.01, 1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1.18, 4.6, 0.01, 0)
 mesh = SubResource("Mesh_path_short")
 
 [node name="ToPostOffice" type="MeshInstance3D" parent="Paths" unique_id=1033964620]
@@ -107,12 +111,13 @@ mesh = SubResource("Mesh_path_long")
 
 [node name="BoardEdge" parent="." unique_id=749341884 instance=ExtResource("2_edge")]
 
-[node name="PostOffice" parent="." unique_id=714070995 instance=ExtResource("3_home")]
+[node name="PostOffice" parent="." unique_id=714070995 groups=["post_office"] instance=ExtResource("3_home")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5.5)
 width = 5.0
 depth = 3.5
 wall_height = 2.6
 roof_height = 1.4
+has_yard = false
 wall_color = Color(0.78, 0.86, 0.95, 1)
 roof_color = Color(0.25, 0.38, 0.62, 1)
 door_color = Color(0.85, 0.6, 0.2, 1)
@@ -120,42 +125,32 @@ door_color = Color(0.85, 0.6, 0.2, 1)
 [node name="Homes" type="Node3D" parent="." unique_id=1809255634]
 
 [node name="Home1" parent="Homes" unique_id=1932113708 instance=ExtResource("3_home")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -8, 0, -3)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9.3, 0, -3.2)
+yard_depth = 4.0
 
 [node name="Home2" parent="Homes" unique_id=320210631 instance=ExtResource("3_home")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -8, 0, 3.5)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9.3, 0, 3.2)
+yard_depth = 4.0
 wall_color = Color(0.95, 0.82, 0.74, 1)
 roof_color = Color(0.55, 0.42, 0.62, 1)
 
 [node name="Home3" parent="Homes" unique_id=2062380149 instance=ExtResource("3_home")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 8, 0, -3)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9.3, 0, -3.2)
+yard_depth = 4.0
 wall_color = Color(0.9, 0.92, 0.8, 1)
 roof_color = Color(0.36, 0.55, 0.4, 1)
 
 [node name="Home4" parent="Homes" unique_id=697748059 instance=ExtResource("3_home")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 8, 0, 3.5)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9.3, 0, 3.2)
+yard_depth = 4.0
 roof_color = Color(0.8, 0.5, 0.25, 1)
 
 [node name="Home5" parent="Homes" unique_id=1452805980 instance=ExtResource("3_home")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3.5, 0, 6.5)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 6.4)
+yard_depth = 4.0
 wall_color = Color(0.86, 0.8, 0.9, 1)
 
 [node name="Characters" type="Node3D" parent="." unique_id=1045667231]
-
-[node name="Customer1" parent="Characters" unique_id=473490292 instance=ExtResource("4_character")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7.6, 0, -3)
-is_customer = true
-routine = 0
-
-[node name="Customer2" parent="Characters" unique_id=454261350 instance=ExtResource("4_character")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 7.6, 0, -3)
-is_customer = true
-routine = 0
-
-[node name="Customer3" parent="Characters" unique_id=348833920 instance=ExtResource("4_character")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 7.6, 0, 3.5)
-is_customer = true
-routine = 0
 
 [node name="Bystander1" parent="Characters" unique_id=1886547265 instance=ExtResource("4_character")]
 transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, -3.5, 0, -1)
@@ -166,8 +161,17 @@ transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70
 routine = 0
 
 [node name="Bystander3" parent="Characters" unique_id=1343562426 instance=ExtResource("4_character")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1, 0, 6.5)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -3, 0, 6.5)
 routine = 0
+
+[node name="CustomerSpawner" type="Node" parent="Characters" unique_id=388565182]
+script = ExtResource("10_spawner")
+
+[node name="PackagePile" parent="." unique_id=283885550 instance=ExtResource("8_pile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0, -4.3)
+
+[node name="BoardDeliveries" type="Node" parent="." unique_id=1579513359]
+script = ExtResource("9_deliveries")
 
 [node name="Elf1" parent="." unique_id=995522837 instance=ExtResource("5_elf")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 1)
@@ -181,3 +185,8 @@ color = Color(0.2, 0.45, 1, 1)
 script = ExtResource("6_join")
 
 [node name="BoardCamera" parent="." unique_id=228055826 instance=ExtResource("7_camera")]
+
+[node name="BoardScore" type="CanvasLayer" parent="." unique_id=2065772458 node_paths=PackedStringArray("deliveries", "spawner")]
+script = ExtResource("11_score")
+deliveries = NodePath("../BoardDeliveries")
+spawner = NodePath("../Characters/CustomerSpawner")

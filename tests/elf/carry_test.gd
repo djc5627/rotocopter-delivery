@@ -1,0 +1,143 @@
+extends GameTest
+## Carrying on foot: an empty-handed elf taps act within pickup_range of a
+## PackagePile to pick up one package, which sits in its arms and follows it.
+## While carrying it walks at walk_speed × carry_speed_scale, and a tap lobs
+## the package about lob_distance ahead, where it lands loose. Builds its own
+## small scene: a floor, an elf and a pile (no camera, so D walks toward +X).
+
+const ELF_SCENE := "res://entities/elf/elf.tscn"
+const PILE_SCENE := "res://entities/package_pile/package_pile.tscn"
+const PILE_AT := Vector3(0, 0, 0)
+
+var world: Node3D
+var elf: Elf
+var pile: PackagePile
+var landed_at := Vector3.INF
+
+
+func run() -> void:
+	# Written for aim assist on (it defaults to off).
+	SoftLock.enabled = true
+	_build_scene()
+	await wait_frames(3)
+
+	# Out of pickup_range: act does nothing.
+	elf.global_position = PILE_AT + Vector3(elf.pickup_range + 0.5, 0, 0)
+	await wait_frames(2)
+	await _key(KEY_SPACE, true)
+	await _key(KEY_SPACE, false)
+	check("act registered out of range", elf.act_presses == 1, "%d presses" % elf.act_presses)
+	check("act out of pickup_range picks nothing up", not elf.is_carrying() and pile.taken == 0,
+			"carrying %s, taken %d" % [elf.is_carrying(), pile.taken])
+
+	# In range: holding act picks up exactly one, not one per frame.
+	elf.global_position = PILE_AT + Vector3(elf.pickup_range - 0.3, 0, 0)
+	await wait_frames(2)
+	await _key(KEY_SPACE, true)
+	await wait_frames(30)
+	check("act in range picks up a package", elf.is_carrying() and elf.carried_package() != null,
+			"carrying %s" % elf.is_carrying())
+	check("holding act at the pile picks up once", pile.taken == 1 and _package_count() == 1,
+			"taken %d, packages %d" % [pile.taken, _package_count()])
+	await _key(KEY_SPACE, false)
+	var package := elf.carried_package()
+	check("the carried package doesn't collide", package.collision_layer == 0 and package.collision_mask == 0,
+			"layer %d, mask %d" % [package.collision_layer, package.collision_mask])
+
+	# It follows the elf, in its arms, and walks slower.
+	_key_now(KEY_D, true)
+	await wait_seconds(0.8)
+	var flat := Vector3(elf.velocity.x, 0, elf.velocity.z).length()
+	var expected := elf.walk_speed * elf.carry_speed_scale
+	check("carrying, top speed is walk_speed × carry_speed_scale", absf(flat - expected) < 0.05,
+			"%.2f m/s, expected %.2f" % [flat, expected])
+	_key_now(KEY_D, false)
+	await wait_seconds(0.5)
+	var moved := elf.global_position.x - (PILE_AT.x + elf.pickup_range - 0.3)
+	var hands := elf.get_node("CarryPoint") as Node3D
+	check("the elf walked off", moved > 1.0, "moved %.2f m" % moved)
+	check("the carried package follows the elf", is_instance_valid(package)
+			and package.global_position.distance_to(hands.global_position) < 0.05
+			and package.global_position.distance_to(elf.global_position) < 1.2,
+			"package %s, hands %s" % [package.global_position if is_instance_valid(package) else Vector3.INF,
+				hands.global_position])
+	# Carried longer than a loose package's lifetime, it's still there.
+	await wait_seconds(package.lifetime + 0.5)
+	check("the carried package doesn't age away", is_instance_valid(package) and elf.carried_package() == package
+			and package.get_node("Mesh").scale.is_equal_approx(Vector3.ONE),
+			"valid %s" % is_instance_valid(package))
+
+	# A tap with nothing targeted lobs it lob_distance ahead, where it lands loose.
+	var from := elf.global_position
+	var forward := -elf.global_basis.z
+	package.landed.connect(func(at: Vector3, _collider: Object) -> void: landed_at = at, CONNECT_ONE_SHOT)
+	await _key(KEY_SPACE, true)
+	await _key(KEY_SPACE, false)
+	check("the lob lets go", not elf.is_carrying() and package.get_parent() != hands,
+			"carrying %s" % elf.is_carrying())
+	for i in 180:
+		if landed_at != Vector3.INF:
+			break
+		await wait_frames(1)
+	var offset := landed_at - from
+	var ahead := Vector3(offset.x, 0, offset.z).dot(forward)
+	var aside := Vector3(offset.x, 0, offset.z).length_squared() - ahead * ahead
+	check("the lob lands about lob_distance ahead", absf(ahead - elf.lob_distance) < 0.3 and aside < 0.05,
+			"landed %.2f m ahead (want %.2f), at %s" % [ahead, elf.lob_distance, landed_at])
+	await wait_frames(10)
+	check("the lobbed package lies loose", is_instance_valid(package) and not package.is_flying()
+			and not package.is_held() and not package.is_spent() and package.loose_time() >= 0.0,
+			"valid %s" % is_instance_valid(package))
+	# It settles on the ground (its collision is back), not through it.
+	await wait_seconds(1.0)
+	check("the lobbed package rests on the ground", is_instance_valid(package)
+			and package.global_position.y > 0.0 and package.global_position.y < 0.5,
+			"at %s" % (package.global_position if is_instance_valid(package) else Vector3.INF))
+	check("empty-handed again, top speed is walk_speed", is_equal_approx(elf.top_speed(), elf.walk_speed),
+			"%.2f m/s" % elf.top_speed())
+
+	# Back at the pile: a tap picks up, and a second tap doesn't take another.
+	elf.global_position = PILE_AT + Vector3(1.0, 0, 0)
+	await wait_frames(2)
+	await _key(KEY_SPACE, true)
+	await _key(KEY_SPACE, false)
+	check("a tap at the pile picks up again", elf.is_carrying() and pile.taken == 2, "taken %d" % pile.taken)
+	await _key(KEY_SPACE, true)
+	await _key(KEY_SPACE, false)
+	check("a second tap at the pile doesn't take another", pile.taken == 2, "taken %d" % pile.taken)
+
+
+func _package_count() -> int:
+	return root.find_children("*", "Package", true, false).size()
+
+
+func _build_scene() -> void:
+	world = Node3D.new()
+	root.add_child(world)
+	var floor := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(60, 1, 60)
+	shape.shape = box
+	shape.position = Vector3.DOWN * 0.5
+	floor.add_child(shape)
+	world.add_child(floor)
+	pile = (load(PILE_SCENE) as PackedScene).instantiate()
+	pile.position = PILE_AT
+	world.add_child(pile)
+	elf = (load(ELF_SCENE) as PackedScene).instantiate()
+	world.add_child(elf)
+	# Face +X, away from the pile.
+	elf.rotation.y = -PI / 2
+
+
+func _key_now(code: Key, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.pressed = pressed
+	Input.parse_input_event(event)
+
+
+func _key(code: Key, pressed: bool) -> void:
+	_key_now(code, pressed)
+	await wait_frames(2)

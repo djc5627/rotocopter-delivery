@@ -2,7 +2,8 @@ extends GameTest
 ## The greybox home (GreyboxHome) builds walls, roof, door, windows, doorstep
 ## and mailbox from its exports, rebuilds when one changes, keeps a Doorstep
 ## marker in front of the door, and its walls collide while the doorstep is
-## walkable. Builds its own scene: one home at the origin, ground at y = 0.
+## walkable. Builds its own scene: one home without a yard at the origin,
+## ground at y = 0.
 
 const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
 const PARTS := ["Walls", "Roof", "Door", "WindowLeft", "WindowRight", "Step"]
@@ -12,6 +13,9 @@ var home: GreyboxHome
 
 func run() -> void:
 	home = (load(HOME_SCENE) as PackedScene).instantiate()
+	# The plain home: the yard (fence, mailbox on the fence line) is covered
+	# by greybox_home_targets_test.
+	home.has_yard = false
 	root.add_child(home)
 	await wait_frames(3)
 

@@ -1,8 +1,9 @@
 extends GameTest
 ## The greybox board level: two elves and a PlayerJoin, five homes and a post
-## office with customers on three doorsteps, everything in view of the
-## whole-board camera, the edge stopping an elf, and the board as the main
-## scene. Characters standing outside a chunk must load without script errors
+## office, three spawned customers on doorsteps, yards inside the board, the
+## package pile by the post office door, a pick-up and hand-over that brings
+## the next customer out, everything in view of the whole-board camera, the
+## edge stopping an elf, and the board as the main scene. Characters standing outside a chunk must load without script errors
 ## (the runner fails on any).
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
@@ -47,7 +48,11 @@ func run() -> void:
 			customers.append(character)
 		else:
 			bystanders += 1
-	check("three customers", customers.size() == 3, "found %d" % customers.size())
+	var spawner := level.find_children("*", "CustomerSpawner", true, false)
+	check("has a CustomerSpawner", spawner.size() == 1, "found %d" % spawner.size())
+	var waiting: int = spawner[0].waiting_count if spawner.size() == 1 else 3
+	check("the spawner brings out %d customers" % waiting, customers.size() == waiting,
+			"found %d" % customers.size())
 	check("three bystanders", bystanders == 3, "found %d" % bystanders)
 	var used_doorsteps := {}
 	for customer in customers:
@@ -58,12 +63,104 @@ func run() -> void:
 			if d < best:
 				best = d
 				nearest = home
+		check("%s shows no package icon (the patience ring says it)" % customer.name,
+				customer.wants_package() and not customer.get_node("Wanted").visible)
 		check("%s stands on a doorstep" % customer.name, best < 0.5,
 				"%.2f m from %s's doorstep" % [best, nearest.name if nearest else "none"])
 		if nearest:
 			used_doorsteps[nearest] = true
-	check("customers are on three different doorsteps", used_doorsteps.size() == 3,
-			"%d doorsteps" % used_doorsteps.size())
+	check("customers are on different doorsteps", used_doorsteps.size() == customers.size(),
+			"%d doorsteps for %d customers" % [used_doorsteps.size(), customers.size()])
+	check("no customer at the post office", not used_doorsteps.has(post_office))
+
+	# Every yard stays inside the board, and the post office has none.
+	var board_edge := level.get_node("BoardEdge") as BoardEdge
+	var half := board_edge.size * 0.5
+	for home in homes:
+		if not home.has_yard:
+			continue
+		check("%s has a deep yard" % home.name, home.yard_depth >= 3.5, "%.2f m" % home.yard_depth)
+		for corner_x: float in [-0.5, 0.5]:
+			var back := home.to_global(Vector3(home.width * corner_x, 0, -home.depth))
+			check("%s's back wall is on the board" % home.name,
+					absf(back.x) < half.x and absf(back.z) < half.y, "corner %s" % back)
+			var corner := home.to_global(Vector3(home.width * corner_x, 0, home.yard_depth))
+			check("%s's yard is inside the board" % home.name,
+					absf(corner.x) < half.x - 0.5 and absf(corner.z) < half.y - 0.5, "corner %s" % corner)
+	if post_office:
+		check("the post office has no yard", not post_office.has_yard)
+
+	# The package pile sits by the post office door.
+	var piles := level.find_children("*", "PackagePile", true, false)
+	check("has a package pile", piles.size() == 1, "found %d" % piles.size())
+	var pile: PackagePile = piles[0] if piles.size() == 1 else null
+	if pile and post_office:
+		var door := post_office.get_doorstep().global_position
+		check("the pile is within 3 m of the post office door", pile.global_position.distance_to(door) < 3.0,
+				"%.2f m" % pile.global_position.distance_to(door))
+	var deliveries := level.find_children("*", "BoardDeliveries", true, false)
+	check("has a BoardDeliveries", deliveries.size() == 1, "found %d" % deliveries.size())
+	var scores := level.find_children("*", "BoardScore", true, false)
+	check("has a BoardScore", scores.size() == 1, "found %d" % scores.size())
+	var score_display: BoardScore = scores[0] if scores.size() == 1 else null
+	if score_display:
+		check("the BoardScore is wired to deliveries and the spawner",
+				score_display.deliveries != null and score_display.spawner != null,
+				"%s, %s" % [score_display.deliveries, score_display.spawner])
+		check("the score starts at 0", score_display.score_text() == "Score 0", score_display.score_text())
+
+	# Player 1 picks up at the pile, hands over to a customer, and the next
+	# customer comes out after the spawner's delay.
+	if pile and customers.size() > 0 and deliveries.size() == 1 and spawner.size() == 1:
+		var results: Array = []
+		deliveries[0].delivered.connect(func(result: String, _home: Node3D, _at: Vector3) -> void:
+			results.append(result))
+		var p1 := elves[0]
+		var home_spot := p1.global_position
+		p1.global_position = pile.global_position + Vector3(0, 0, 0.9)
+		await wait_frames(2)
+		_key(KEY_SPACE, true)
+		await wait_frames(2)
+		_key(KEY_SPACE, false)
+		await wait_frames(2)
+		check("player 1 picks up at the pile", p1.is_carrying())
+		var customer := customers[0]
+		# Out from the customer's home, so the elf stands in front of them.
+		var their_home: GreyboxHome = null
+		for home in homes:
+			if their_home == null or customer.global_position.distance_to(home.global_position) 					< customer.global_position.distance_to(their_home.global_position):
+				their_home = home
+		var out := customer.global_position - their_home.global_position
+		out = Vector3(out.x, 0, out.z).normalized()
+		p1.global_position = customer.global_position + out * 0.9
+		p1.look_at(Vector3(customer.global_position.x, p1.global_position.y, customer.global_position.z))
+		await wait_frames(2)
+		_key(KEY_SPACE, true)
+		await wait_seconds(p1.hand_over_time + 0.3)
+		_key(KEY_SPACE, false)
+		await wait_frames(2)
+		check("holding at the doorstep hands it over", customer.has_package and not p1.is_carrying(),
+				"has_package %s, carrying %s" % [customer.has_package, p1.is_carrying()])
+		check("the hand-over is graded", results == ["handed_over"], str(results))
+		if score_display:
+			await wait_frames(2)
+			var wanted := "Score %d" % deliveries[0].score
+			check("the score display shows the hand-over's points", deliveries[0].score
+					== deliveries[0].points.handed_over and score_display.score_text() == wanted,
+					"\"%s\", score %d" % [score_display.score_text(), deliveries[0].score])
+			check("missed is hidden while 0", score_display.missed_text() == "",
+					score_display.missed_text())
+		await wait_seconds(spawner[0].respawn_delay + 0.5)
+		var now_waiting := 0
+		for node in level.get_tree().get_nodes_in_group("characters"):
+			var character := node as Character
+			if character and character.wants_package():
+				now_waiting += 1
+		check("a new customer comes out after the delay", now_waiting == waiting,
+				"%d waiting" % now_waiting)
+		p1.global_position = home_spot
+		p1.rotation = Vector3.ZERO
+		await wait_frames(2)
 
 	# Whole board: both elves, the post office and every home are in view,
 	# including the post office's roof ridge at the back.

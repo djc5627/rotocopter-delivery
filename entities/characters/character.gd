@@ -23,6 +23,10 @@ extends CharacterBody3D
 ## dangling (as a ragdoll), towards the Old Clock. Their cap falls off and
 ## stays behind; the rest is removed once they're high up.
 ##
+## While an elf holds to hand it a package, a waiting customer greets
+## (greet, called each frame of the hold): it stops, turns to the elf and
+## bobs happily, until stop_greeting.
+##
 ## A package landing close to a waiting customer is claimed (claim): they
 ## walk over, grumble and pick it up, and then the balloon takes them too.
 ##
@@ -133,6 +137,25 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 @export_range(1.0, 30.0, 0.5) var lift_time := 4.5
 ## Spin of the package icon, in turns per second.
 @export_range(0.0, 3.0, 0.05) var wanted_spin := 0.35
+## Shows the package icon over a waiting customer. Off on the greybox board,
+## where the patience ring over their head says they're waiting.
+@export var show_wanted_icon := true:
+	set(value):
+		show_wanted_icon = value
+		_update_wanted()
+
+## A waiting customer catches a package thrown at them. Off (the greybox
+## board), it drops at their feet instead and they pick it up (Package and
+## BoardDeliveries handle that); only a hand-over puts it in their arms.
+@export var catches_throws := true
+## Keeps the cap on when the balloon lifts them away, instead of popping it
+## off to stay behind on the ground.
+@export var balloon_keeps_hat := false
+## How much a greeting customer bobs (squash-and-stretch, share of height)
+## while an elf holds to hand them a package.
+@export_range(0.0, 0.5, 0.01) var greet_bob := 0.08
+## Greeting bobs per second.
+@export_range(0.0, 10.0, 0.1) var greet_rate := 3.0
 
 @export_group("Look")
 ## Hat shape. AUTO gives customers the mushroom cap and each bystander one of
@@ -214,7 +237,7 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 @export_range(1.0, 50.0, 0.5) var fetch_max_distance := 15.0
 @export_range(1.0, 30.0, 0.5) var fetch_timeout := 8.0
 ## Size of the shout text.
-@export_range(8, 512) var shout_font_size := 120
+@export_range(8, 512) var shout_font_size := 64
 
 @export_group("Bonk zone")
 ## Height of the invisible zone thrown packages hit, from the feet up. Taller
@@ -256,6 +279,10 @@ var _claimed: Package
 ## The tall zone packages hit (see bonk_zone_height). Follows the body's
 ## collision layer, so it's off whenever the body is (down, served...).
 var _bonk_zone: Area3D
+## True while greeting an elf (see greet), and where that elf stands.
+var _greeting := false
+var _greet_toward := Vector3.ZERO
+var _greet_phase := 0.0
 
 @onready var _visual: Node3D = $Visual
 @onready var _fist: Node3D = $Visual/Fist
@@ -328,6 +355,27 @@ func give_up() -> void:
 	_shout(MISSED.pick_random())
 
 
+## An elf is holding to hand this customer a package: while waiting, it
+## stops, turns to face [param toward] (world position) and bobs happily.
+## Call each frame of the hold; stop_greeting ends it. Nothing in the editor.
+func greet(toward: Vector3) -> void:
+	if Engine.is_editor_hint():
+		return
+	_greeting = true
+	_greet_toward = toward
+
+
+## Ends a greeting: the bob stops and the visual settles back next frame.
+func stop_greeting() -> void:
+	_greeting = false
+	_greet_phase = 0.0
+
+
+## True while greeting an elf (see greet).
+func is_greeting() -> bool:
+	return _greeting
+
+
 ## Sets the beat from a starting transform, the direction it walks and the
 ## direction the road runs (world space). The chunk calls this when placing
 ## the character.
@@ -388,6 +436,27 @@ func claim(package: Package) -> void:
 	package.hold()
 	if state == State.WALKING or state == State.RETURNING:
 		_set_state(State.COLLECTING)
+
+
+## Their mailbox caught a package: this waiting customer takes
+## [param package] (a fresh one, as the caught one shrinks into the mailbox)
+## into their arms on the doorstep, cheers and floats off on the balloon.
+func serve_by_mailbox(package: Package) -> void:
+	if not wants_package():
+		return
+	has_package = true
+	_update_wanted()
+	velocity = Vector3.ZERO
+	# Served: packages and the cart pass through from now on.
+	collision_layer = 0
+	if is_instance_valid(package) and package.get_parent() == null:
+		get_parent().add_child(package)
+	_carry(package)
+	_announced = true
+	_shout(REASSIGNED.pick_random(), REASSIGNED_COLOR)
+	_deploy_balloon()
+	if state == State.INFLATING:
+		_update_inflating()
 
 
 ## False while popping up and shouting, so a cart still passing by doesn't
@@ -575,7 +644,7 @@ func _lift_off() -> void:
 	var load_velocity := Vector3.UP * balloon.launch_speed * balloon.launch_load_share
 	var hat_velocity := Vector3(randf_range(-1.5, 1.5), 4.0, randf_range(-1.5, 1.5))
 	var hat_spin := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 10.0
-	_ragdoll.knock_down(_visual, load_velocity, Vector3.ZERO, hat_velocity, hat_spin)
+	_ragdoll.knock_down(_visual, load_velocity, Vector3.ZERO, hat_velocity, hat_spin, balloon_keeps_hat)
 	_ragdoll.hold(package)
 	# Nothing to bonk on the way up (it still rests on the ground until lifted).
 	_ragdoll.set_body_collision(0, 1)
@@ -680,12 +749,18 @@ func _nearest_on_beat(point: Vector3) -> Vector3:
 	return beat_start + span * t
 
 
+## Shouts [param text] angrily (a random bonk shout when empty), without
+## changing what it's doing: a waiting customer keeps waiting.
+func shout_angrily(text: String = "") -> void:
+	_shout(text if not text.is_empty() else SHOUTS.pick_random())
+
+
 ## Floats a rising line of text over the character's head.
 func _shout(text: String, color: Color = ANGRY_COLOR) -> void:
 	var label := Label3D.new()
 	label.text = text
 	label.font_size = shout_font_size
-	label.outline_size = 28
+	label.outline_size = maxi(shout_font_size / 5, 4)
 	label.modulate = color
 	label.outline_modulate = Color(0.15, 0.12, 0.18)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -704,13 +779,29 @@ func _shout(text: String, color: Color = ANGRY_COLOR) -> void:
 
 func _update_walking(delta: float) -> void:
 	var move := Vector3.ZERO
-	if _pause_left > 0.0:
+	var greeting := _greeting and wants_package()
+	if greeting:
+		# Stands still for the hand-over, turned to the elf.
+		var to_elf := Vector3(_greet_toward.x - global_position.x, 0.0, _greet_toward.z - global_position.z)
+		if to_elf.length_squared() > 0.0001:
+			_face(to_elf.normalized(), delta)
+	elif _pause_left > 0.0:
 		_pause_left -= delta
 	elif routine != Routine.STAND:
 		move = _walk_step(delta)
 	_move(delta, move)
 	if wants_package():
 		_wave(delta)
+	if greeting:
+		_bob_greeting(delta)
+
+
+## Squashes and stretches the visual on top of what _animate just set.
+func _bob_greeting(delta: float) -> void:
+	_greet_phase = fmod(_greet_phase + TAU * greet_rate * delta, TAU)
+	var stretch := 1.0 + greet_bob * sin(_greet_phase)
+	var squash := 1.0 / sqrt(stretch)
+	_visual.basis = _visual.basis * Basis.from_scale(Vector3(squash, stretch, squash))
 
 
 ## Both fists up over the head, swinging side to side.
@@ -837,8 +928,8 @@ func _apply_build() -> void:
 func _update_wanted() -> void:
 	if not is_node_ready():
 		return
-	_wanted.visible = wants_package()
-	if not _wanted.visible:
+	_wanted.visible = wants_package() and show_wanted_icon
+	if not wants_package():
 		_rest_fists()
 
 

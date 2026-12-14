@@ -52,6 +52,16 @@
 | One screen per level, always: no panning, scrolling or split screen | Keeps the game simple and constrained; players are free to split up. Redesign doc, "Decisions so far" |
 | Vehicles are about carrying more, tricky terrain and perks, with only a little extra speed; better vehicles unlock new neighbourhoods, not a bigger map | Walking already crosses a board quickly, and the board can't grow without shrinking everything on the TV |
 | The greybox board is the main scene on `main`; the test ride stays in the project but isn't the main scene | The board is the first test of the couch co-op redesign |
+| The soft lock (aim assist) is built but off by default; L or L3 turns it on, and with it off every throw goes straight ahead | Playtest: the lock was hard to read, took control away and locked onto customers rather than the yard; straight-ahead throws felt much better |
+| Deliveries score one shared team score by tier: hand-over 100, doorstep 100, mailbox 60, lawn 30, window −20, bonk 0; the score never goes below 0 | Playtest: handing over should be the highest-scoring delivery (tied with doorstep); mailbox is a longer hold and lawn the quick throw |
+| Each board result pops up its word with its points underneath, bigger and gold (red when lost) | Playtest: the points say how you did, so they should stand out more than the word |
+| Customers have a 40 s patience ring (yellow under half, red under a quarter); it pauses during a hand-over, and at zero they give up and count as missed | Gives the board a pressure without a shift timer; a hand-over in progress shouldn't run the customer out of time |
+| Hand-over is a 2.5 s hold, and the customer turns to face and bobs to greet the elf | Playtest: the hand-over moment was liked; the slower hold and the greeting make it read as a hand-over |
+| Board customers show no package icon over their head (the patience ring already says they're waiting) | Playtest: the icon covered the ring |
+| Mailbox delivery is a 1 s walk-up hold at the gate, and throws into a mailbox count as lawn | Playtest: mailbox throws were so easy nobody threw on the lawn. A perk to throw into the mailbox is parked in ideas |
+| Board yards are 4 m deep, and the board is re-laid out around them | Playtest: lawn and hand-over were too close to be different choices; a bigger yard separates them |
+| 4x MSAA is on | Playtest: the game looked low-res and jagged |
+| The camera label in the top-left is small and faint | Playtest: the label covered the score |
 
 ## Open questions
 

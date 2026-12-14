@@ -17,6 +17,7 @@ Good ideas that aren't planned for a version yet. When one is picked up, move it
 - Scaling difficulty mode for replay ("Overtime" modifiers)
 - Customer win-backs and damage warnings
 - Story packages, trick throws, bank shots
+- A perk or skill that lets you throw into the mailbox (on the board, a mailbox is only a walk-up hold for now)
 - Proper character skeletons with physical-bone ragdolls
 
 ## Small follow-ups (parked)

@@ -37,5 +37,20 @@ func get_home() -> Home:
 	return node as Home
 
 
+## The home this zone belongs to: a Home or a GreyboxHome, or null.
+func get_lot() -> Node3D:
+	var node := get_parent()
+	while node and not (node is Home or _is_greybox_home(node)):
+		node = node.get_parent()
+	return node as Node3D
+
+
+# By the script's class name, not `is GreyboxHome`: naming the type here makes
+# a dependency cycle (GreyboxHome builds DeliveryZones) that fails to compile.
+static func _is_greybox_home(node: Node) -> bool:
+	var script := node.get_script() as Script
+	return script != null and script.get_global_name() == &"GreyboxHome"
+
+
 func _apply_layer() -> void:
 	collision_layer = TARGET_LAYER if kind == Kind.MAILBOX else DELIVERY_LAYER

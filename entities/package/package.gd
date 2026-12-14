@@ -11,8 +11,12 @@ extends RigidBody3D
 ## mushroom bird it hits gets knocked out of the air, and a thief it hits gets
 ## knocked over; the package bounces off either the same way.
 ##
+## A customer with catches_throws off doesn't catch it: it drops at their
+## feet (no bonk) and lands loose there.
+##
 ## A package that lands loose can be picked back up by the cart (see
-## Thrower); one a customer or mailbox has taken is spent and never can.
+## Thrower) or an elf walking over it; one a customer or mailbox has taken
+## is spent and never can. Every package is in group "packages".
 
 ## Emitted once, where the package first hits something.
 signal landed(position: Vector3, collider: Object)
@@ -20,7 +24,7 @@ signal landed(position: Vector3, collider: Object)
 ## Physics layers the package hits: "world" (1), mailbox "targets" (4) and
 ## "characters" (5).
 @export_flags_3d_physics var landing_mask := 1 | 8 | 16
-## Seconds the package stays around after landing.
+## Seconds the package stays around after landing; 0 keeps it until picked up.
 @export_range(0.0, 30.0, 0.1) var lifetime := 4.0
 ## Seconds spent shrinking away at the end of its lifetime.
 @export_range(0.0, 2.0, 0.05) var shrink_time := 0.4
@@ -57,6 +61,7 @@ var _knocked_down := false
 
 
 func _ready() -> void:
+	add_to_group(&"packages")
 	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	freeze = true
 
@@ -68,6 +73,8 @@ func launch(origin: Vector3, velocity: Vector3) -> void:
 	_gravity = ThrowArc.default_gravity()
 	_flight_time = 0.0
 	_flying = true
+	_age_after_landing = 0.0
+	_mesh.scale = Vector3.ONE
 	global_position = origin
 	_spin_axis = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized()
 
@@ -177,8 +184,10 @@ func _fly(delta: float) -> void:
 			_bonk_thief(hit.position, hit.collider)
 		elif Character.from_collider(hit.collider):
 			var character := Character.from_collider(hit.collider)
-			if character.wants_package():
+			if character.wants_package() and character.catches_throws:
 				_get_caught(hit.position, hit.collider, character)
+			elif character.wants_package():
+				_drop_at(hit.position, hit.collider)
 			else:
 				_bonk(hit.position, hit.collider)
 		else:
@@ -210,6 +219,22 @@ func _bonk(point: Vector3, collider: Object) -> void:
 	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
 	_knocked_down = character.bonk(self, point, hit_velocity, collider)
 	_bounce_off(point, collider, hit_velocity)
+
+
+## Hit a waiting customer who doesn't catch throws: drops at their feet,
+## no bonk, and reports the landing (on them).
+func _drop_at(point: Vector3, collider: Object) -> void:
+	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
+	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z).normalized()
+	_flying = false
+	var spun := _mesh.global_basis.orthonormalized()
+	_mesh.basis = Basis.IDENTITY
+	global_transform = Transform3D(spun, point - flat * 0.3)
+	freeze = false
+	linear_velocity = -flat * 0.5
+	angular_velocity = _spin_axis * TAU * flight_spin
+	_squash()
+	landed.emit(point, collider)
 
 
 ## Hit a mushroom bird: knock it out of the air and bounce back off.
@@ -278,6 +303,8 @@ func _catch(point: Vector3, zone: DeliveryZone) -> void:
 
 func _age(delta: float) -> void:
 	_age_after_landing += delta
+	if lifetime <= 0.0:
+		return
 	var left := lifetime - _age_after_landing
 	if left <= 0.0:
 		queue_free()

@@ -17,6 +17,10 @@ extends RigidBody3D
 ## A package that lands loose can be picked back up by the cart (see
 ## Thrower) or an elf walking over it; one a customer or mailbox has taken
 ## is spent and never can. Every package is in group "packages".
+##
+## A package can be addressed to one GreyboxHome: its box takes that home's
+## address colour, and only that home's customer takes it. Unaddressed
+## (address null) packages keep the paper colour and go to anyone.
 
 ## Emitted once, where the package first hits something.
 signal landed(position: Vector3, collider: Object)
@@ -41,6 +45,14 @@ signal landed(position: Vector3, collider: Object)
 ## Seconds the package takes to fly back into the cart when picked up.
 @export_range(0.05, 1.0, 0.05) var pickup_time := 0.2
 
+## The home this package is for, or null for one any customer takes. Tints
+## the box to the home's address colour (null restores the paper colour).
+var address: GreyboxHome:
+	set(value):
+		address = value
+		if is_node_ready():
+			_apply_address_tint()
+
 var _origin := Vector3.ZERO
 var _velocity := Vector3.ZERO
 var _gravity := 9.8
@@ -64,6 +76,7 @@ func _ready() -> void:
 	add_to_group(&"packages")
 	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	freeze = true
+	_apply_address_tint()
 
 
 ## Starts the flight. Call right after adding the package to the tree.
@@ -149,6 +162,39 @@ func carry() -> void:
 	collision_mask = 0
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
+
+
+## Vanishes wherever it is (its customer gave up): out of group "packages"
+## at once, frozen and touching nothing, shrinks away over shrink_time and is
+## freed. Whoever carries it should let go first.
+func vanish() -> void:
+	if is_in_group(&"packages"):
+		remove_from_group(&"packages")
+	_flying = false
+	_held = true
+	_spent = true
+	freeze = true
+	collision_layer = 0
+	collision_mask = 0
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	var tween := create_tween()
+	tween.tween_property(_mesh, "scale", Vector3.ONE * 0.01, shrink_time)
+	tween.tween_callback(queue_free)
+
+
+## Box tint: a per-package copy of the box material in the address's colour,
+## or none (the scene's shared paper material) when unaddressed.
+func _apply_address_tint() -> void:
+	var box := _mesh as MeshInstance3D
+	if box == null:
+		return
+	if address == null:
+		box.material_override = null
+		return
+	var tinted := box.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+	tinted.albedo_color = address.address_color()
+	box.material_override = tinted
 
 
 ## Let go by whoever held it: tumbles and ages away as if it had landed.

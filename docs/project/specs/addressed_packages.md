@@ -180,5 +180,5 @@ role; try addressed packages).
 | 1 | godot-implementer | 46k / 15 | none |
 | 2 | godot-implementer | 98k / 41 | none (it found a carried package can be walked out of an elf's hands; fixed in step 3) |
 | 3 | godot-implementer | 125k / 44 | none; also fixed carried packages being walked out of an elf's hands. Open: soft lock still targets wrong houses; a `catches_throws` customer catches a wrong package |
-| 4 | | | |
+| 4 | main session | - | yellow roof made purer: the first yellow was too close to elf 1's orange (caught by the colour test). Shelf at (2.4, 0, -4.4), beside the door, clear of the doorstep and mailbox |
 | 5 | | | |

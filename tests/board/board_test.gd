@@ -1,7 +1,8 @@
 extends GameTest
 ## The greybox board level: two elves and a PlayerJoin, five homes and a post
 ## office, three spawned customers on doorsteps, yards inside the board, the
-## package pile by the post office door, a pick-up and hand-over that brings
+## package shelf by the post office door, five distinct address colours, a
+## pick-up from the shelf and hand-over to that package's customer that brings
 ## the next customer out, everything in view of the whole-board camera, the
 ## edge stopping an elf, and the board as the main scene. Characters standing outside a chunk must load without script errors
 ## (the runner fails on any).
@@ -90,14 +91,37 @@ func run() -> void:
 	if post_office:
 		check("the post office has no yard", not post_office.has_yard)
 
-	# The package pile sits by the post office door.
-	var piles := level.find_children("*", "PackagePile", true, false)
-	check("has a package pile", piles.size() == 1, "found %d" % piles.size())
-	var pile: PackagePile = piles[0] if piles.size() == 1 else null
-	if pile and post_office:
+	# The package shelf sits by the post office door, wired to the spawner,
+	# with a package for each waiting customer.
+	var shelves := level.find_children("*", "PackageShelf", true, false)
+	check("has a package shelf", shelves.size() == 1, "found %d" % shelves.size())
+	check("and no package pile", level.find_children("*", "PackagePile", true, false).is_empty())
+	var shelf: PackageShelf = shelves[0] if shelves.size() == 1 else null
+	if shelf and post_office:
 		var door := post_office.get_doorstep().global_position
-		check("the pile is within 3 m of the post office door", pile.global_position.distance_to(door) < 3.0,
-				"%.2f m" % pile.global_position.distance_to(door))
+		check("the shelf is within 3 m of the post office door", shelf.global_position.distance_to(door) < 3.0,
+				"%.2f m" % shelf.global_position.distance_to(door))
+	if shelf:
+		check("the shelf is wired to the spawner", shelf.spawner != null and spawner.size() == 1
+				and shelf.spawner == spawner[0])
+		var on_shelf := shelf.packages().filter(func(p: Package) -> bool: return p != null)
+		check("a package on the shelf per waiting customer", on_shelf.size() == customers.size(),
+				"%d for %d" % [on_shelf.size(), customers.size()])
+
+	# Five bold, distinct address colours, none an elf's colour.
+	var colors: Array[Color] = []
+	for home in homes:
+		if home != post_office:
+			colors.append(home.address_color())
+	var distinct := true
+	for i in colors.size():
+		for j in range(i + 1, colors.size()):
+			if _color_distance(colors[i], colors[j]) < 0.3:
+				distinct = false
+		for elf in elves:
+			if _color_distance(colors[i], elf.color) < 0.3:
+				distinct = false
+	check("five distinct address colours, none an elf's", colors.size() == 5 and distinct, str(colors))
 	var deliveries := level.find_children("*", "BoardDeliveries", true, false)
 	check("has a BoardDeliveries", deliveries.size() == 1, "found %d" % deliveries.size())
 	var scores := level.find_children("*", "BoardScore", true, false)
@@ -109,27 +133,31 @@ func run() -> void:
 				"%s, %s" % [score_display.deliveries, score_display.spawner])
 		check("the score starts at 0", score_display.score_text() == "Score 0", score_display.score_text())
 
-	# Player 1 picks up at the pile, hands over to a customer, and the next
-	# customer comes out after the spawner's delay.
-	if pile and customers.size() > 0 and deliveries.size() == 1 and spawner.size() == 1:
+	# Player 1 takes a customer's package off the shelf, hands it over to that
+	# customer, and the next customer comes out after the spawner's delay.
+	if shelf and customers.size() > 0 and deliveries.size() == 1 and spawner.size() == 1:
 		var results: Array = []
 		deliveries[0].delivered.connect(func(result: String, _home: Node3D, _at: Vector3) -> void:
 			results.append(result))
 		var p1 := elves[0]
 		var home_spot := p1.global_position
-		p1.global_position = pile.global_position + Vector3(0, 0, 0.9)
+		var customer := customers[0]
+		var their_home := SoftLock.home_of(customer)
+		var theirs: Package = null
+		for package in shelf.packages():
+			if package and package.address == their_home:
+				theirs = package
+		check("the shelf holds the customer's package", theirs != null)
+		if theirs:
+			p1.global_position = Vector3(theirs.global_position.x, 0, shelf.global_position.z + 0.7)
 		await wait_frames(2)
 		_key(KEY_SPACE, true)
 		await wait_frames(2)
 		_key(KEY_SPACE, false)
 		await wait_frames(2)
-		check("player 1 picks up at the pile", p1.is_carrying())
-		var customer := customers[0]
+		check("player 1 takes the customer's package off the shelf",
+				p1.is_carrying() and p1.carried_package() == theirs)
 		# Out from the customer's home, so the elf stands in front of them.
-		var their_home: GreyboxHome = null
-		for home in homes:
-			if their_home == null or customer.global_position.distance_to(home.global_position) 					< customer.global_position.distance_to(their_home.global_position):
-				their_home = home
 		var out := customer.global_position - their_home.global_position
 		out = Vector3(out.x, 0, out.z).normalized()
 		p1.global_position = customer.global_position + out * 0.9
@@ -192,6 +220,10 @@ func run() -> void:
 	var main_scene: String = ProjectSettings.get_setting("application/run/main_scene")
 	check("main scene is the board", main_scene == LEVEL or ResourceLoader.get_resource_uid(LEVEL) == ResourceUID.text_to_id(main_scene),
 			"main scene %s" % main_scene)
+
+
+func _color_distance(a: Color, b: Color) -> float:
+	return Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length()
 
 
 func _key(code: Key, pressed: bool) -> void:

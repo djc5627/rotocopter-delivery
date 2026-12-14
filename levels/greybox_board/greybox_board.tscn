@@ -8,8 +8,9 @@
 [ext_resource type="Script" uid="uid://bw1c4ryklntyn" path="res://systems/players/player_join.gd" id="6_join"]
 [ext_resource type="PackedScene" path="res://camera/board_camera.tscn" id="7_camera"]
 [ext_resource type="PackedScene" path="res://entities/package_pile/package_pile.tscn" id="8_pile"]
-[ext_resource type="Script" path="res://systems/delivery/board_deliveries.gd" id="9_deliveries"]
-[ext_resource type="Script" path="res://systems/delivery/customer_spawner.gd" id="10_spawner"]
+[ext_resource type="Script" uid="uid://ckjpxr8pbk843" path="res://systems/delivery/board_deliveries.gd" id="9_deliveries"]
+[ext_resource type="Script" uid="uid://c48b2wc7e7v11" path="res://systems/delivery/customer_spawner.gd" id="10_spawner"]
+[ext_resource type="Script" path="res://ui/board_score/board_score.gd" id="11_score"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -116,10 +117,10 @@ width = 5.0
 depth = 3.5
 wall_height = 2.6
 roof_height = 1.4
+has_yard = false
 wall_color = Color(0.78, 0.86, 0.95, 1)
 roof_color = Color(0.25, 0.38, 0.62, 1)
 door_color = Color(0.85, 0.6, 0.2, 1)
-has_yard = false
 
 [node name="Homes" type="Node3D" parent="." unique_id=1809255634]
 
@@ -158,13 +159,13 @@ routine = 0
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1, 0, 6.5)
 routine = 0
 
-[node name="CustomerSpawner" type="Node" parent="Characters"]
+[node name="CustomerSpawner" type="Node" parent="Characters" unique_id=388565182]
 script = ExtResource("10_spawner")
 
-[node name="PackagePile" parent="." instance=ExtResource("8_pile")]
+[node name="PackagePile" parent="." unique_id=283885550 instance=ExtResource("8_pile")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0, -4.3)
 
-[node name="BoardDeliveries" type="Node" parent="."]
+[node name="BoardDeliveries" type="Node" parent="." unique_id=1579513359]
 script = ExtResource("9_deliveries")
 
 [node name="Elf1" parent="." unique_id=995522837 instance=ExtResource("5_elf")]
@@ -179,3 +180,8 @@ color = Color(0.2, 0.45, 1, 1)
 script = ExtResource("6_join")
 
 [node name="BoardCamera" parent="." unique_id=228055826 instance=ExtResource("7_camera")]
+
+[node name="BoardScore" type="CanvasLayer" parent="." node_paths=PackedStringArray("deliveries", "spawner")]
+script = ExtResource("11_score")
+deliveries = NodePath("../BoardDeliveries")
+spawner = NodePath("../Characters/CustomerSpawner")

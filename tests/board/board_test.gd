@@ -94,6 +94,14 @@ func run() -> void:
 				"%.2f m" % pile.global_position.distance_to(door))
 	var deliveries := level.find_children("*", "BoardDeliveries", true, false)
 	check("has a BoardDeliveries", deliveries.size() == 1, "found %d" % deliveries.size())
+	var scores := level.find_children("*", "BoardScore", true, false)
+	check("has a BoardScore", scores.size() == 1, "found %d" % scores.size())
+	var score_display: BoardScore = scores[0] if scores.size() == 1 else null
+	if score_display:
+		check("the BoardScore is wired to deliveries and the spawner",
+				score_display.deliveries != null and score_display.spawner != null,
+				"%s, %s" % [score_display.deliveries, score_display.spawner])
+		check("the score starts at 0", score_display.score_text() == "Score 0", score_display.score_text())
 
 	# Player 1 picks up at the pile, hands over to a customer, and the next
 	# customer comes out after the spawner's delay.
@@ -128,6 +136,14 @@ func run() -> void:
 		check("holding at the doorstep hands it over", customer.has_package and not p1.is_carrying(),
 				"has_package %s, carrying %s" % [customer.has_package, p1.is_carrying()])
 		check("the hand-over is graded", results == ["handed_over"], str(results))
+		if score_display:
+			await wait_frames(2)
+			var wanted := "Score %d" % deliveries[0].score
+			check("the score display shows the hand-over's points", deliveries[0].score
+					== deliveries[0].points.handed_over and score_display.score_text() == wanted,
+					"\"%s\", score %d" % [score_display.score_text(), deliveries[0].score])
+			check("missed is hidden while 0", score_display.missed_text() == "",
+					score_display.missed_text())
 		await wait_seconds(spawner[0].respawn_delay + 0.5)
 		var now_waiting := 0
 		for node in level.get_tree().get_nodes_in_group("characters"):

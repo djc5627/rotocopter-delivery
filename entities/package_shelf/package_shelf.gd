@@ -17,6 +17,13 @@ extends Node3D
 ## "package_shelves", so elves can find it: an empty-handed elf takes the
 ## nearest one in reach with its action button (Elf._handle_act), through
 ## take(), which gives the package back its collisions and its group.
+##
+## Giving up is cleaned up here (the shelf already listens to the spawner, so
+## it stays in one place): on customer_gave_up, that home's queued order is
+## dropped and every package addressed to it vanishes (Package.vanish), on
+## the shelf (the slot frees and the queue fills it), in an elf's arms (the
+## elf lets go first, Elf.drop_carried_silently) or loose on the ground. A
+## served customer's package (spent) is left alone.
 
 ## The package scene each order makes.
 @export var package_scene: PackedScene = preload("res://entities/package/package.tscn")
@@ -36,9 +43,11 @@ extends Node3D
 	set(value):
 		if is_instance_valid(spawner) and spawner.customer_spawned.is_connected(_on_customer_spawned):
 			spawner.customer_spawned.disconnect(_on_customer_spawned)
+			spawner.customer_gave_up.disconnect(_on_customer_gave_up)
 		spawner = value
 		if is_instance_valid(spawner):
 			spawner.customer_spawned.connect(_on_customer_spawned)
+			spawner.customer_gave_up.connect(_on_customer_gave_up)
 
 ## Slot index → the package on it, or null.
 var _slots: Array[Package] = []
@@ -125,6 +134,30 @@ func queued_count() -> int:
 
 func _on_customer_spawned(_customer: Character, home: GreyboxHome) -> void:
 	_add_order(home)
+
+
+## [param home]'s customer gave up: drops its queued order and vanishes every
+## package addressed to it, wherever it is.
+func _on_customer_gave_up(_customer: Character, home: GreyboxHome) -> void:
+	while _queue.has(home):
+		_queue.erase(home)
+	for i in _slots.size():
+		var shelved := _slots[i]
+		if is_instance_valid(shelved) and shelved.address == home:
+			_slots[i] = null
+			shelved.vanish()
+	if is_inside_tree():
+		for node in get_tree().get_nodes_in_group(&"players"):
+			var elf := node as Elf
+			var carried := elf.carried_package() if elf else null
+			if carried and carried.address == home:
+				elf.drop_carried_silently()
+				carried.vanish()
+		for node in get_tree().get_nodes_in_group(&"packages"):
+			var package := node as Package
+			if package and package.address == home and not package.is_spent():
+				package.vanish()
+	_fill_from_queue()
 
 
 ## Puts a package for [param home] in the first free slot, or queues it.

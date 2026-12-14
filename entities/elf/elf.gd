@@ -35,6 +35,12 @@ extends CharacterBody3D
 ## a shorter hold the same way: held for mailbox_hold_time it posts the
 ## package (package_mailed), with the ring over the mailbox. Lobs and free
 ## throws pass through mailboxes, so a mailbox is only ever a hold.
+## A package addressed to a home (Package.address) only starts a hold on that
+## home's customer or mailbox; an unaddressed one on anyone's. Pressing in
+## reach of another waiting customer (or their mailbox) starts nothing: that
+## customer shouts one of wrong_shouts (at most once per wrong_shout_cooldown).
+## A carried package never counts as loose, so no other elf walks it out of
+## its arms.
 ## Carrying, with a SoftLock target, a tap
 ## throws at it; with none, it lobs the package lob_distance ahead, where it
 ## lands loose. With the soft lock switched off (SoftLock.enabled), every
@@ -73,6 +79,8 @@ const MAILBOX_TARGETS_LAYER := 1 << 3
 ## How far (in m) a window miss may aim off the window's middle, outward, when
 ## the customer is in the way of the middle.
 const WINDOW_EDGE_SHIFT := 0.25
+## Metadata on a customer: when (game seconds) it last shouted "Not mine!".
+const NOT_MINE_META := &"not_mine_at"
 
 ## Thrown at a soft-lock target (or lobbed). [param target] is the soft-lock
 ## target ({kind, node, point, odds}) plus hit (bool), aim (Vector3) and, for
@@ -130,6 +138,12 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.1, 5.0, 0.05) var mailbox_range := 1.2
 ## Seconds the button must be held to post it in a mailbox.
 @export_range(0.05, 10.0, 0.05) var mailbox_hold_time := 1.0
+
+@export_group("Wrong house")
+## What a waiting customer shouts when pressed at with a package for another home.
+@export var wrong_shouts: Array[String] = ["Not mine!"]
+## Seconds before the same customer shouts "Not mine!" again.
+@export_range(0.0, 10.0, 0.05) var wrong_shout_cooldown := 1.0
 @export_group("")
 
 ## Tests only: when 0 or above, used instead of the throw's random roll.
@@ -301,6 +315,11 @@ func _handle_act() -> void:
 		_armed_at_mailbox = is_at_mailbox()
 		_hand_over_held = 0.0
 		return
+	var wrong := _wrong_customer_in_reach()
+	if wrong:
+		# The package is for another home: no hold, no throw, just a complaint.
+		shout_not_mine(wrong, wrong_shouts, wrong_shout_cooldown)
+		return
 	var target := _soft_lock.target() if _soft_lock else {}
 	if not target.is_empty():
 		_throw_at(target)
@@ -393,39 +412,79 @@ func _stop_greeting() -> void:
 	_greeted = null
 
 
-## The nearest waiting customer within hand_over_range (flat), or null.
-func _customer_in_reach() -> Character:
+## The nearest waiting customer within hand_over_range (flat) that the
+## carried package is for, or null. With [param wrong], the nearest it isn't
+## for instead.
+func _customer_in_reach(wrong: bool = false) -> Character:
 	var best: Character = null
 	var best_distance := hand_over_range
+	var package := carried_package()
 	for node in get_tree().get_nodes_in_group(&"characters"):
 		var character := node as Character
 		if character == null or not character.wants_package() or not SoftLock.is_standing(character):
 			continue
 		var distance := _flat(character.global_position - global_position).length()
-		if distance <= best_distance:
-			best = character
-			best_distance = distance
+		if distance > best_distance:
+			continue
+		if goes_to(package, SoftLock.home_of(character)) == wrong:
+			continue
+		best = character
+		best_distance = distance
 	return best
 
 
 ## The waiting customer whose mailbox is nearest, within mailbox_range
-## (flat, elf to post), or null.
-func _mailbox_customer_in_reach() -> Character:
+## (flat, elf to post), that the carried package is for, or null. With
+## [param wrong], the nearest it isn't for instead.
+func _mailbox_customer_in_reach(wrong: bool = false) -> Character:
 	var best: Character = null
 	var best_distance := mailbox_range
+	var package := carried_package()
 	for node in get_tree().get_nodes_in_group(&"characters"):
 		var character := node as Character
 		if character == null or not character.wants_package():
 			continue
 		var home := SoftLock.home_of(character)
 		var mailbox := home.get_mailbox() if home else null
-		if mailbox == null:
+		if mailbox == null or goes_to(package, home) == wrong:
 			continue
 		var distance := _flat(mailbox.global_position - global_position).length()
 		if distance <= best_distance:
 			best = character
 			best_distance = distance
 	return best
+
+
+## The waiting customer (or customer whose mailbox is) in hold reach that the
+## carried package is not for, or null. Only an addressed package has one.
+func _wrong_customer_in_reach() -> Character:
+	var package := carried_package()
+	if package == null or package.address == null:
+		return null
+	var wrong := _customer_in_reach(true)
+	return wrong if wrong else _mailbox_customer_in_reach(true)
+
+
+## True if [param package] may be delivered to [param home]'s customer: it's
+## unaddressed (or gone) or addressed to that home.
+static func goes_to(package: Package, home: GreyboxHome) -> bool:
+	if not is_instance_valid(package) or package.address == null:
+		return true
+	return package.address == home
+
+
+## Makes [param customer] shout one of [param shouts] ("Not mine!"), unless it
+## already did within [param cooldown] seconds (game time, physics frames).
+## Returns true if it shouted.
+static func shout_not_mine(customer: Character, shouts: Array[String], cooldown: float) -> bool:
+	if not is_instance_valid(customer):
+		return false
+	var now := float(Engine.get_physics_frames()) / Engine.physics_ticks_per_second
+	if customer.has_meta(NOT_MINE_META) and now - float(customer.get_meta(NOT_MINE_META)) < cooldown:
+		return false
+	customer.set_meta(NOT_MINE_META, now)
+	customer.shout_angrily(shouts.pick_random() if not shouts.is_empty() else "Not mine!")
+	return true
 
 
 ## Posts the carried package in [param customer]'s mailbox: it shrinks into
@@ -530,6 +589,9 @@ func _throw_at(target: Dictionary) -> void:
 				plan = _plan_throw(origin, aim, _lands_at(aim))
 	var launch: Vector3 = plan.get("velocity", _launch_velocity(origin, aim, throw_angle))
 	var package := _let_go()
+	if target.kind == SoftLock.Kind.MAILBOX and not goes_to(package, target.node as GreyboxHome):
+		# Another home's mailbox doesn't take it: it lands loose (wrong_house).
+		package.landing_mask &= ~MAILBOX_TARGETS_LAYER
 	package.launch(origin, launch)
 	var thrown := target.duplicate()
 	thrown.hit = hit
@@ -617,13 +679,19 @@ func _flat_distance(node: Node3D) -> float:
 
 
 ## The nearest loose package within walk_pickup_range (flat, and not far
-## above or below), or null.
+## above or below), or null. A package in any elf's arms isn't loose: it
+## keeps the loose_time it had when picked up, so it's skipped by name.
 func _loose_package_in_reach() -> Package:
 	var best: Package = null
 	var best_distance := walk_pickup_range
+	var carried := []
+	for node in get_tree().get_nodes_in_group(&"players"):
+		var elf := node as Elf
+		if elf and elf.is_carrying():
+			carried.append(elf.carried_package())
 	for node in get_tree().get_nodes_in_group(&"packages"):
 		var package := node as Package
-		if package == null or package.loose_time() < walk_pickup_delay:
+		if package == null or package.loose_time() < walk_pickup_delay or carried.has(package):
 			continue
 		var offset := package.global_position - global_position
 		if absf(offset.y) > 1.5:
@@ -663,6 +731,22 @@ func _let_go() -> Package:
 	package.collision_layer = _carried_layer
 	package.collision_mask = _carried_mask
 	package.set_physics_process(true)
+	return package
+
+
+## Lets the carried package leave the elf's hands with no throw and no
+## delivery (its customer gave up and it's about to vanish): it stays where it
+## is in the world, frozen and touching nothing, and any hold is cancelled.
+## Returns it, or null when empty-handed.
+func drop_carried_silently() -> Package:
+	var package := carried_package()
+	_carried = null
+	_hand_over_armed = false
+	_hand_over_held = 0.0
+	_hand_over_ring.set_progress(0.0)
+	_stop_greeting()
+	if package and get_parent():
+		package.reparent(get_parent())
 	return package
 
 

@@ -25,6 +25,16 @@ func run() -> void:
 	results.best_path = BEST_PATH
 	results.reload_on_play_again = false
 
+	var sky := level.find_children("*", "DaySky", true, false).front() as DaySky
+	var sun := level.get_node_or_null("Sun") as DirectionalLight3D
+	check("the board has a DaySky wired to its day and sun",
+			sky != null and sun != null and sky.day == day and sky.sun == sun,
+			"sky %s, sun %s" % [sky, sun])
+	if sky and sun:
+		check("the sun starts at sunrise",
+				absf(rad_to_deg(-sun.rotation.x) - sky.sunrise_elevation) < 1.0,
+				"elevation %.1f" % rad_to_deg(-sun.rotation.x))
+
 	check("counting down at the start", day.state == BoardDay.State.COUNTDOWN, "state %d" % day.state)
 	check("no customers during the countdown", spawner.waiting_customers().is_empty(),
 			"%d waiting" % spawner.waiting_customers().size())

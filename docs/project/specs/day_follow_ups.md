@@ -1,5 +1,5 @@
 # Spec: day loop follow-ups (results fit, fair thieves, moving sun)
-Status: approved. Branch: `feature/day-loop`.
+Status: built. Branch: `feature/day-loop`.
 
 ## Goal
 Three changes from the first day-loop playtest (2026-12-15):
@@ -124,3 +124,4 @@ on a TV, fair for casual players). Built on `docs/project/specs/day_loop.md`.
 | 1 | godot-implementer | 51k / 18 | none (also refits after the centre container re-sorts, which reset the scale to 1) |
 | 2 | godot-implementer | 50k / 18 | "!" font 220 → 160 (about 1.6 m tall); added look exports (height 2.2 m, bob) |
 | 3 | godot-implementer | 43k / 12 | none |
+| 4 | main session | - | none |

@@ -15,6 +15,7 @@
 [ext_resource type="Script" uid="uid://6fl0odccljhd" path="res://systems/day/board_day.gd" id="13_day"]
 [ext_resource type="Script" uid="uid://dh005mg0yprjr" path="res://ui/day_banner/day_banner.gd" id="14_banner"]
 [ext_resource type="Script" uid="uid://bccigbbaw6e4h" path="res://ui/day_results/day_results.gd" id="15_results"]
+[ext_resource type="Script" uid="uid://duih5brhbarqg" path="res://world/environment/day_sky.gd" id="16_sky"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -191,6 +192,12 @@ script = ExtResource("13_day")
 spawner = NodePath("../Characters/CustomerSpawner")
 thief_spawner = NodePath("../ThiefSpawner")
 deliveries = NodePath("../BoardDeliveries")
+
+[node name="DaySky" type="Node" parent="." unique_id=1290418833 node_paths=PackedStringArray("day", "sun", "world_environment")]
+script = ExtResource("16_sky")
+day = NodePath("../BoardDay")
+sun = NodePath("../Sun")
+world_environment = NodePath("../WorldEnvironment")
 
 [node name="Elf1" parent="." unique_id=995522837 instance=ExtResource("5_elf")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 1)

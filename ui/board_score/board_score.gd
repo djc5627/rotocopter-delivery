@@ -7,7 +7,9 @@ extends CanvasLayer
 ## With a BoardDay wired (day), a day bar sits above the score, filling left
 ## to right with the share of the day's customers served or lost, with "Bell"
 ## at its right end; and the strikes show under the score as max_strikes big
-## "X" marks (struck red, the rest dim) in place of "Missed".
+## "X" marks (struck red, the rest dim) in place of "Missed". With a BoardRun
+## wired too (run), the day shows at the bar's left end, mirroring "Bell":
+## "Wednesday · 3/5" (day name, day number / day count).
 ##
 ## The score pops when it goes up and dips when it goes down; the newest
 ## strike mark pops when struck.
@@ -16,6 +18,8 @@ extends CanvasLayer
 @export var spawner: CustomerSpawner
 ## The day for the day bar and strike marks; without one, "Missed N" shows.
 @export var day: BoardDay
+## The run whose day shows left of the day bar; without one, it's hidden.
+@export var run: BoardRun
 
 @export_group("Look")
 @export var text_color := Color(1.0, 0.97, 0.9)
@@ -39,6 +43,8 @@ extends CanvasLayer
 @export_range(8, 128, 1) var bell_font_size := 30
 ## Pixels between the bar's right end and "Bell".
 @export_range(0, 64, 1) var bell_gap := 12
+## Pixels between the bar's left end and the day ("Monday · 1/5").
+@export_range(0, 64, 1) var day_gap := 12
 
 @export_group("Strikes")
 @export var strike_color := Color(1.0, 0.25, 0.2)
@@ -61,6 +67,8 @@ var _tween: Tween
 var _shown_missed := -1
 ## The day bar's fill (null with no day).
 var _bar_fill: ColorRect
+## The day left of the bar (null with no day bar).
+var _day_label: Label
 var _strike_labels: Array[Label] = []
 var _shown_strikes := -1
 var _strike_tween: Tween
@@ -124,6 +132,22 @@ func bar_fill() -> float:
 	return _bar_fill.size.x / bar_width
 
 
+## The day left of the bar ("Monday · 1/5") while it shows, else "", for tests.
+func day_text() -> String:
+	return _day_label.text if _day_label and _day_label.visible else ""
+
+
+## The day label's screen rect, for tests (empty with no day bar).
+func day_label_rect() -> Rect2:
+	return _day_label.get_global_rect() if _day_label else Rect2()
+
+
+## The day bar's screen rect, outline not included, for tests (empty with no
+## day bar).
+func bar_rect() -> Rect2:
+	return _bar_fill.get_parent().get_global_rect() if _bar_fill else Rect2()
+
+
 func _make_bar() -> Control:
 	var bar := Control.new()
 	bar.name = "DayBar"
@@ -162,7 +186,18 @@ func _make_bar() -> Control:
 		bell.position = Vector2(bar_width + bar_outline + bell_gap, (bar_height - bell.size.y) * 0.5))
 	bar.add_child(bell)
 	bell.text = "Bell"
+	# The day, mirroring "Bell": right-aligned to the bar's left end.
+	_day_label = _make_label("Day", bell_font_size, text_color)
+	_day_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_day_label.resized.connect(_place_day_label)
+	_day_label.visible = false
+	bar.add_child(_day_label)
 	return bar
+
+
+func _place_day_label() -> void:
+	_day_label.position = Vector2(-(bar_outline + day_gap) - _day_label.size.x,
+			(bar_height - _day_label.size.y) * 0.5)
 
 
 func _make_strikes() -> Control:
@@ -183,6 +218,16 @@ func _update_day() -> void:
 	if not day:
 		return
 	_bar_fill.size = Vector2(bar_width * day.day_progress(), bar_height)
+	# Read every frame: the BoardRun's _ready may come after this one's.
+	var label_text := ""
+	if run and run.day_name() != "":
+		label_text = "%s · %d/%d" % [run.day_name(), run.day_number(), run.day_count()]
+	if label_text != _day_label.text:
+		_day_label.text = label_text
+		# A shorter text doesn't shrink the label by itself.
+		_day_label.size = Vector2.ZERO
+		_place_day_label()
+	_day_label.visible = label_text != ""
 	if day.strikes != _shown_strikes:
 		var struck_one := _shown_strikes >= 0 and day.strikes > _shown_strikes
 		_shown_strikes = day.strikes

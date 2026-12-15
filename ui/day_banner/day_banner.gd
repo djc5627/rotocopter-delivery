@@ -7,8 +7,14 @@ extends CanvasLayer
 ## big and outlined so it reads from the couch.
 ##
 ## Each new word pops in.
+##
+## With a BoardRun wired (run), the day's name ("Monday") shows on a smaller
+## line above the count while counting down and during "Go!", and hides after.
+## With no run it stays hidden.
 
 @export var day: BoardDay
+## The run whose day name shows above the count; without one, no name.
+@export var run: BoardRun
 
 @export_group("Look")
 @export var count_color := Color(1.0, 0.97, 0.9)
@@ -17,6 +23,8 @@ extends CanvasLayer
 @export var strikes_color := Color(1.0, 0.35, 0.3)
 @export var outline_color := Color(0.15, 0.12, 0.18)
 @export_range(8, 256, 1) var font_size := 120
+## Size of the day's name above the count.
+@export_range(8, 256, 1) var day_name_font_size := 64
 @export_range(0, 64, 1) var outline_size := 24
 ## Scale a new word pops in from.
 @export_range(1.0, 3.0, 0.05) var pop_scale := 1.4
@@ -24,6 +32,8 @@ extends CanvasLayer
 @export_range(0.01, 1.0, 0.01) var pop_time := 0.25
 
 var _label: Label
+## The day's name above the count.
+var _name_label: Label
 var _tween: Tween
 ## Seconds "Go!" still shows (negative: not showing).
 var _go_left := -1.0
@@ -44,6 +54,21 @@ func _ready() -> void:
 	_label.visible = false
 	_label.resized.connect(func() -> void: _label.pivot_offset = _label.size * 0.5)
 	add_child(_label)
+	# Not a child of _label, so the count's pop doesn't scale it. Its bottom
+	# sits just above the count's top.
+	_name_label = Label.new()
+	_name_label.name = "DayName"
+	_name_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_name_label.offset_bottom = -font_size * 0.6
+	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_name_label.add_theme_font_size_override("font_size", day_name_font_size)
+	_name_label.add_theme_color_override("font_color", count_color)
+	_name_label.add_theme_color_override("font_outline_color", outline_color)
+	_name_label.add_theme_constant_override("outline_size", outline_size)
+	_name_label.visible = false
+	add_child(_name_label)
 	if day:
 		day.day_started.connect(_on_day_started)
 		day.day_ended.connect(_on_day_ended)
@@ -62,22 +87,34 @@ func banner_text() -> String:
 	return _label.text if _label and _label.visible else ""
 
 
+## The day's name above the count while it shows, else "" (for tests).
+func day_name_text() -> String:
+	return _name_label.text if _name_label and _name_label.visible else ""
+
+
 func _refresh() -> void:
 	var text := ""
 	var color := count_color
+	var show_name := false
 	if not day:
 		pass
 	elif _end_text != "":
 		text = _end_text
 		color = strikes_color if day.out_of_strikes else done_color
 	elif day.state == BoardDay.State.COUNTDOWN:
+		show_name = true
 		var left := ceili(day.countdown_left())
 		if left > 0:
 			text = str(left)
 	elif day.state == BoardDay.State.RUNNING and _go_left > 0.0:
+		show_name = true
 		text = "Go!"
 		color = go_color
 	_show(text, color)
+	# Read every frame: the BoardRun's _ready may come after this one's.
+	var day_name := run.day_name() if run and show_name else ""
+	_name_label.text = day_name
+	_name_label.visible = day_name != ""
 
 
 func _show(text: String, color: Color) -> void:

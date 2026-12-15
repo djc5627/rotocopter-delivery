@@ -1,5 +1,7 @@
 extends GameTest
-## DaySky: in the countdown the sun is at sunrise elevation and yaw; at day
+## DaySky: in the countdown the sun is at sunrise elevation and yaw; once the
+## countdown ends, before anyone is served, the target is dawn_length and the
+## sun eases out of the sunrise (no warmth, grade hidden); at day
 ## progress 0.5 it eases to noon elevation, yaw 0 and the noon colour; once
 ## the day ends (here by strikes, at progress 0.5) it eases to sunset (yaw
 ## near sunset_yaw, sunset colour, low energy) and the sky's horizon is
@@ -68,8 +70,21 @@ func _test_through_the_day() -> void:
 			world_env.environment != original_env and world_env.environment.sky != original_sky
 			and world_env.environment.sky.sky_material != original_material)
 
-	# Half the day's customers served: progress 0.5.
+	# The countdown ends, nobody served yet: the sunrise is over.
 	day.start_now()
+	await wait_frames(1)
+	check("day started: progress still 0", is_zero_approx(day.day_progress()), "%.2f" % day.day_progress())
+	check("day started: target is the end of the dawn", is_equal_approx(sky.target_time(), sky.dawn_length),
+			"%.3f, want %.3f" % [sky.target_time(), sky.dawn_length])
+	await wait_seconds(sky.ease_time * SETTLE_EASES)
+	check("day started: no sunrise warmth left", sky.warmth() < 0.01, "%.3f" % sky.warmth())
+	check("day started: grade clear and hidden", _grade().a < 0.01
+			and not sky.grade_rect.is_visible_in_tree(),
+			"%s, visible %s" % [_grade(), sky.grade_rect.is_visible_in_tree()])
+	check("day started: noon colour", _color_near(sun.light_color, sky.noon_color),
+			"%s, want %s" % [sun.light_color, sky.noon_color])
+
+	# Half the day's customers served: progress 0.5.
 	for i in spawner.day_customers() / 2:
 		deliveries.delivered.emit("mailbox", null, Vector3.ZERO)
 	check("half served: progress 0.5", is_equal_approx(day.day_progress(), 0.5), "%.2f" % day.day_progress())

@@ -13,6 +13,11 @@ extends Node3D
 ## CameraAttributesPractical on the Camera3D) that keeps a band either side of
 ## the look-at point sharp. The aim_assist action switches every elf's soft
 ## lock on or off (SoftLock.enabled). A label in the top-left shows the settings.
+##
+## Both sticks pressed in together (L3 + R3) is RunDebugSkip's chord, so it
+## mustn't change either setting: a stick press (L3 or R3) while the other
+## stick is already held on the same controller is ignored, and the first
+## stick's toggle is undone.
 
 enum Mode { WHOLE_BOARD, ZOOM_TO_FIT }
 
@@ -65,6 +70,9 @@ var _look := Vector3.ZERO
 ## Camera's distance from _look.
 var _distance := 0.0
 var _has_snapped := false
+## Sticks held per controller: device -> {button index: the action its press
+## toggled (&"" once undone or if it toggled nothing)}.
+var _sticks_held := {}
 
 @onready var camera: Camera3D = $Camera3D
 @onready var label: Label = $Overlay/Label
@@ -92,6 +100,26 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	var stick := _stick_button(event)
+	if stick >= 0:
+		var joy := event as InputEventJoypadButton
+		var held: Dictionary = _sticks_held.get_or_add(joy.device, {})
+		if not joy.pressed:
+			held.erase(stick)
+		else:
+			var other := JOY_BUTTON_RIGHT_STICK if stick == JOY_BUTTON_LEFT_STICK else JOY_BUTTON_LEFT_STICK
+			if held.has(other):
+				# The L3 + R3 chord: ignore this press, undo the first's toggle.
+				held[stick] = &""
+				_undo_toggle(held[other])
+				held[other] = &""
+				get_viewport().set_input_as_handled()
+				return
+			held[stick] = &""
+			if event.is_action_pressed("aim_assist"):
+				held[stick] = &"aim_assist"
+			elif event.is_action_pressed("tilt_shift"):
+				held[stick] = &"tilt_shift"
 	if event.is_action_pressed("camera_mode"):
 		mode = Mode.ZOOM_TO_FIT if mode == Mode.WHOLE_BOARD else Mode.WHOLE_BOARD
 		_refresh_label()
@@ -104,10 +132,31 @@ func _unhandled_input(event: InputEvent) -> void:
 		set_patience(not patience_on())
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("tilt_shift"):
-		tilt_shift_on = not tilt_shift_on
-		_update_blur()
-		_refresh_label()
+		_toggle_tilt_shift()
 		get_viewport().set_input_as_handled()
+
+
+## The stick button (L3 or R3) of a joypad button [param event], or -1.
+func _stick_button(event: InputEvent) -> int:
+	var joy := event as InputEventJoypadButton
+	if joy and (joy.button_index == JOY_BUTTON_LEFT_STICK or joy.button_index == JOY_BUTTON_RIGHT_STICK):
+		return joy.button_index
+	return -1
+
+
+func _toggle_tilt_shift() -> void:
+	tilt_shift_on = not tilt_shift_on
+	_update_blur()
+	_refresh_label()
+
+
+## Toggles [param action]'s setting back (aim_assist or tilt_shift).
+func _undo_toggle(action: StringName) -> void:
+	if action == &"aim_assist":
+		SoftLock.enabled = not SoftLock.enabled
+		_refresh_label()
+	elif action == &"tilt_shift":
+		_toggle_tilt_shift()
 
 
 ## Distance from the board's centre that fits the whole board rectangle

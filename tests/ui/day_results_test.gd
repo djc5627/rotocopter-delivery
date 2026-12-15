@@ -87,6 +87,11 @@ func _test_bell_and_old_best() -> void:
 	check("80 under the best isn't a new best", not results.is_new_best())
 	check("Best still shows 120", results.stat_text("Best") == "120", "\"%s\"" % results.stat_text("Best"))
 	check("the file still holds 120", _file_best() == 120, "%d" % _file_best())
+	check("no run: the button reads Play again", results.button_text() == "Play again",
+			"\"%s\"" % results.button_text())
+	check("no run: no Run total or Day score rows", results.stat_text("Run total") == ""
+			and results.stat_text("Day score") == "",
+			"\"%s\" / \"%s\"" % [results.stat_text("Run total"), results.stat_text("Day score")])
 
 
 func _test_zero_score() -> void:

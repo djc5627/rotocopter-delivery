@@ -22,14 +22,28 @@ extends CanvasLayer
 ## resizes; the pop-in grows to that fit scale. It's centred on the visible
 ## rect by hand (no CenterContainer), so the whole scaled panel stays on
 ## screen at any size.
+##
+## With a BoardRun (run) the screen follows the run instead: the title is
+## "Monday done!" (the bell, not the last day), "Week done!" (the bell on the
+## last day) or "Three strikes!" (run over); the rows are Day score, Served,
+## Strikes, Thieves stopped and Run total, plus Days ("3 / 5", days finished
+## with the bell) and Best (the best run total) when the run ends. The best
+## run total is saved (key "best_run") only when the run ends. The button
+## reads "Start Tuesday" between days and "Play again" when the run is over;
+## its press calls RunState.advance() or RunState.start_new_run() before the
+## reload.
 
-## Play again was pressed (once), just before the reload.
+## Play again (or Start <day>) was pressed (once), just before the reload.
 signal play_again
 
 const BEST_SECTION := "board"
 const BEST_KEY := "best"
+## The best run total's key (with a BoardRun).
+const BEST_RUN_KEY := "best_run"
 
 @export var day: BoardDay
+## The board's run; with none the screen is the single day's.
+@export var run: BoardRun
 ## The board's team score.
 @export var deliveries: BoardDeliveries
 ## Seconds after the screen appears before Play again can be pressed.
@@ -78,6 +92,8 @@ var _final_score := -1
 var _fit_scale := 1.0
 ## The pop-in's share of the fit scale (0.6 to 1).
 var _pop := 1.0
+## With a run: whether this day ended it (week done or three strikes).
+var _run_ending := false
 
 
 func _ready() -> void:
@@ -138,12 +154,22 @@ func is_new_best() -> bool:
 	return _new_best
 
 
-## The best score saved at best_path (0 with none).
+## The best saved at best_path (0 with none): the best run total with a
+## run, else the best day score.
 func saved_best() -> int:
 	var config := ConfigFile.new()
 	if config.load(best_path) != OK:
 		return 0
-	return int(config.get_value(BEST_SECTION, BEST_KEY, 0))
+	return int(config.get_value(BEST_SECTION, _best_key(), 0))
+
+
+## The button's text while showing, else "" (for tests).
+func button_text() -> String:
+	return _button.text if visible else ""
+
+
+func _best_key() -> String:
+	return BEST_RUN_KEY if run else BEST_KEY
 
 
 func _on_day_ended(_out_of_strikes: bool) -> void:
@@ -154,30 +180,50 @@ func _show() -> void:
 	var score := _final_score
 	if score < 0:
 		score = deliveries.score if deliveries else 0
-	var old_best := saved_best()
-	_new_best = score > 0 and score > old_best
-	if _new_best:
-		var config := ConfigFile.new()
-		config.load(best_path)
-		config.set_value(BEST_SECTION, BEST_KEY, score)
-		var err := config.save(best_path)
-		if err != OK:
-			push_warning("DayResults: couldn't save the best score to %s (%s)" % [best_path, error_string(err)])
 	var out := day != null and day.out_of_strikes
-	_title.text = "Three strikes!" if out else "Day done!"
+	# With a run, score is the run total; the best is the run's, kept only
+	# when the run ends.
+	_run_ending = run != null and (out or run.is_last_day())
+	var keeps_best := run == null or _run_ending
+	var old_best := saved_best()
+	_new_best = keeps_best and score > 0 and score > old_best
+	if _new_best:
+		_save_best(score)
+	var title := "Day done!"
+	if out:
+		title = "Three strikes!"
+	elif run and run.is_last_day():
+		title = "Week done!"
+	elif run:
+		title = "%s done!" % run.day_name()
+	_title.text = title
 	_title.add_theme_color_override("font_color", strikes_color if out else done_color)
 	for child in _stats.get_children():
 		_stats.remove_child(child)
 		child.queue_free()
-	var rows: Array = [["Score", str(score)]]
+	var rows: Array = []
+	if run:
+		rows.append(["Day score", str(score - run.day_start_score())])
+	else:
+		rows.append(["Score", str(score)])
 	if day:
 		rows.append(["Served", "%d / %d" % [day.served, day.day_customers()]])
 		rows.append(["Strikes", "%d / %d" % [day.strikes, day.max_strikes]])
 		rows.append(["Thieves stopped", str(day.thieves_stopped)])
-	rows.append(["Best", str(maxi(old_best, score))])
+	if run:
+		rows.append(["Run total", str(score)])
+		if _run_ending:
+			# Days before today all ended by the bell; today counts if it did.
+			var days_done := RunState.day_index + (0 if out else 1)
+			rows.append(["Days", "%d / %d" % [days_done, run.day_count()]])
+	if keeps_best:
+		rows.append(["Best", str(maxi(old_best, score))])
 	for row: Array in rows:
 		_add_stat(row[0], row[1])
 	_new_best_label.visible = _new_best
+	_button.text = "Play again"
+	if run and not _run_ending:
+		_button.text = "Start %s" % run.next_day_name()
 	visible = true
 	_shown_for = 0.0
 	_pop_in()
@@ -188,9 +234,23 @@ func _play_again_now() -> void:
 	if _restarting or not visible or _shown_for < arm_delay:
 		return
 	_restarting = true
+	if run:
+		if _run_ending:
+			RunState.start_new_run(run.new_run_seed)
+		else:
+			RunState.advance()
 	play_again.emit()
 	if reload_on_play_again:
 		get_tree().reload_current_scene()
+
+
+func _save_best(score: int) -> void:
+	var config := ConfigFile.new()
+	config.load(best_path)
+	config.set_value(BEST_SECTION, _best_key(), score)
+	var err := config.save(best_path)
+	if err != OK:
+		push_warning("DayResults: couldn't save the best score to %s (%s)" % [best_path, error_string(err)])
 
 
 func _build() -> void:

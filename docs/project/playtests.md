@@ -15,6 +15,12 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## Acted on
 
+- **Run playtest** (December 2026, the web build on a phone, on `feature/run-days`): liked the progression between days, it feels a natural part of the game. Three things, all still to test in play.
+  - Follow-up, after trying the three changes below: the skip button works well, the pacing feels good, and packages rarely get behind the shelf now (other stuck spots wait for the map revamp). The sunrise should be over as soon as the 3, 2, 1 ends, with sunset as it is. The sun now goes to plain daylight when the countdown ends, easing over a few seconds (see [mechanics](../built/mechanics.md#the-day-on-the-board)).
+  - Skipping days to playtest was hard on a phone. A phone now has a hold button in the top-right corner that skips the day, as the keyboard skip does (see [mechanics](../built/mechanics.md#phone-controls-on-the-board)).
+  - The move from sunrise to midday was jarring. The sun follows customers served, so on Monday one delivery (an eleventh of the day) carried the whole 10% sunrise to midday in under a second. Sunrise and sunset are now 16% of the day each, and the sun eases over 3 s instead of 0.8 s (see [mechanics](../built/mechanics.md#the-day-on-the-board)).
+  - A package thrown behind the shelf was lost at once: the post office, the shelf and Home3's fence wall off that corner, so no elf can reach it. An invisible wall now fills the corner, so a package stops above it instead of out of reach (see [mechanics](../built/mechanics.md#the-greybox-board-main-scene)).
+
 - **Second web playtest** (December 2026, the web build on a phone in landscape, on `feature/day-loop`): liked the results fit on a phone, the thief lurking at the shelf, and the tint. Three things were off, and the changes are still to test in play.
   - Sunrise and sunset were too dark and lasted too long. The time-of-day tint is now a light overlay blended over the picture, not a multiply, so the ends of the day lift rather than darken. Sunrise and sunset now take only the first and last 10% of the day, and the rest is bright daylight with the sun high (see [mechanics](../built/mechanics.md#the-day-on-the-board)).
   - There were no touch controls on the board. A phone now gets a floating joystick on the left half and the whole right half as a hold-to-act button for player 1 (see [mechanics](../built/mechanics.md#phone-controls-on-the-board)).

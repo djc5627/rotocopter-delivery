@@ -1,0 +1,319 @@
+extends GameTest
+## RunDebugSkip: F2 during a day that isn't the last records the day with
+## its numbers so far (no strikes added) and advances RunState, with no
+## results screen, while running or counting down; on the last day it ends
+## the day by the bell ("Week done!"); on the results screen it presses the
+## button. L3 held then R3 (joypad events, device 0) fires the skip and
+## leaves aim assist and tilt-shift as they were; L3 or R3 alone still
+## toggles them. With enabled off nothing happens. The ?day=N parse is
+## tested directly. Builds its own worlds like tests/run/board_run_test.gd
+## with a three-day plan made in code, plus DayResults (reload off, a test
+## best file), the board camera and the RunDebugSkip (reload off).
+
+const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const PACKAGE_SCENE := "res://entities/package/package.tscn"
+const CAMERA_SCENE := "res://camera/board_camera.tscn"
+const BEST_PATH := "user://run_debug_skip_test_best.cfg"
+const HOME_COUNT := 4
+const SEED := 8642
+
+var world: Node3D
+var board_run: BoardRun
+var day: BoardDay
+var spawner: CustomerSpawner
+var deliveries: BoardDeliveries
+var results: DayResults
+var camera: BoardCamera
+var skip: RunDebugSkip
+var plan: RunPlan
+var skipped_count := 0
+var play_again_count := 0
+var soft_lock_before := true
+
+
+func run() -> void:
+	soft_lock_before = SoftLock.enabled
+	_delete_best()
+	plan = _make_plan()
+	_test_parse()
+	await _test_skip_running()
+	await _test_skip_countdown()
+	await _test_last_day()
+	await _test_chord(JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK)
+	await _test_chord(JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_STICK)
+	await _test_single_sticks()
+	await _test_disabled()
+	if is_instance_valid(world):
+		world.queue_free()
+		await wait_frames(2)
+	SoftLock.enabled = soft_lock_before
+	RunState.reset()
+	_delete_best()
+
+
+func _make_plan() -> RunPlan:
+	var result := RunPlan.new()
+	for day_name in ["Firstday", "Secondday", "Thirdday"]:
+		var today := DayPlan.new()
+		today.day_name = day_name
+		today.phase_customers = PackedInt32Array([2, 2])
+		today.phase_waiting = PackedInt32Array([2, 2])
+		today.patience_time = 120.0
+		today.thief_first_delay = 60.0
+		today.thief_interval = 60.0
+		result.days.append(today)
+	return result
+
+
+func _test_parse() -> void:
+	var cases := {"?day=3": 2, "?day=99": 2, "?day=0": -1, "": -1, "?day=1": 0,
+			"?x=1&day=2": 1, "?day=abc": -1, "?days=2": -1}
+	for query: String in cases:
+		var got := RunDebugSkip.day_from_query(query, plan.days.size())
+		check("parse \"%s\"" % query, got == cases[query], "%d, wanted %d" % [got, cases[query]])
+
+
+## F2 during the running day 1 of 3: the day is recorded with its numbers
+## so far and RunState is on day 2, with no results screen.
+func _test_skip_running() -> void:
+	RunState.reset()
+	RunState.start_new_run(SEED)
+	await _build_world()
+	day.start_now()
+	await wait_frames(2)
+	var customers := _wanting()
+	check("running: customers came", not customers.is_empty())
+	if customers.is_empty():
+		return
+	_serve(customers[0])
+	var points := int(deliveries.points.get("mailbox", 0))
+	await _press_key(KEY_F2)
+	check("F2 while running: skipped fires once", skipped_count == 1, "%d" % skipped_count)
+	check("F2 while running: RunState moves to day 2", RunState.day_index == 1, "day %d" % RunState.day_index)
+	check("F2 while running: day 1 is recorded", RunState.records.size() == 1, str(RunState.records))
+	if RunState.records.size() == 1:
+		var record: Dictionary = RunState.records[0]
+		check("the record has the numbers so far, no strikes", record.get("name") == "Firstday"
+				and record.get("served") == 1 and record.get("strikes") == 0
+				and record.get("score") == points, str(record))
+	check("the run total has the day's score", RunState.run_total == points,
+			"%d, wanted %d" % [RunState.run_total, points])
+	await wait_seconds(0.5)
+	check("F2 while running: no results screen", not results.is_showing(), results.title_text())
+	check("F2 while running: no play_again", play_again_count == 0, "%d" % play_again_count)
+
+
+## F2 during the countdown of day 2 of 3: recorded, on to day 3.
+func _test_skip_countdown() -> void:
+	RunState.reset()
+	RunState.start_new_run(SEED)
+	RunState.advance()
+	await _build_world()
+	check("countdown: the day is counting down", day.state == BoardDay.State.COUNTDOWN, "%d" % day.state)
+	await _press_key(KEY_F2)
+	check("F2 in the countdown: RunState moves to day 3", RunState.day_index == 2, "day %d" % RunState.day_index)
+	check("F2 in the countdown: the day is recorded", RunState.records.size() == 1
+			and RunState.records[0].get("name") == "Secondday", str(RunState.records))
+	await wait_seconds(0.5)
+	check("F2 in the countdown: no results screen", not results.is_showing(), results.title_text())
+
+
+## F2 on the last day ends it by the bell ("Week done!"); F2 on the results
+## screen presses its button (a new run).
+func _test_last_day() -> void:
+	RunState.reset()
+	RunState.start_new_run(SEED)
+	RunState.advance()
+	RunState.advance()
+	await _build_world()
+	day.start_now()
+	await wait_frames(2)
+	await _press_key(KEY_F2)
+	check("F2 on the last day: the day ends by the bell", day.state == BoardDay.State.OVER
+			and not day.out_of_strikes, "state %d" % day.state)
+	check("F2 on the last day: week done", board_run.is_week_done())
+	check("F2 on the last day: RunState stays on the last day", RunState.day_index == 2,
+			"day %d" % RunState.day_index)
+	await wait_frames(2)
+	check("F2 on the last day: \"Week done!\"", results.title_text() == "Week done!", results.title_text())
+	await wait_seconds(results.arm_delay + 0.1)
+	await _press_key(KEY_F2)
+	check("F2 on the results screen: play_again", play_again_count == 1, "%d" % play_again_count)
+	check("F2 on the results screen: a new run on day 1", RunState.running and RunState.day_index == 0
+			and RunState.records.is_empty(), "day %d, %d records" % [RunState.day_index, RunState.records.size()])
+
+
+## [param first] held, then [param second] pressed: the skip fires and aim
+## assist and tilt-shift end as they were before the chord.
+func _test_chord(first: JoyButton, second: JoyButton) -> void:
+	var label := "L3 then R3" if first == JOY_BUTTON_LEFT_STICK else "R3 then L3"
+	RunState.reset()
+	RunState.start_new_run(SEED)
+	await _build_world()
+	SoftLock.enabled = true
+	var tilt_before := camera.tilt_shift_on
+	await _joy(first, true)
+	var changed := SoftLock.enabled != true or camera.tilt_shift_on != tilt_before
+	check("%s: the first stick toggles its setting" % label, changed,
+			"aim assist %s, tilt-shift %s" % [SoftLock.enabled, camera.tilt_shift_on])
+	await _joy(second, true)
+	check("%s: the skip fires" % label, skipped_count == 1 and RunState.day_index == 1,
+			"%d skips, day %d" % [skipped_count, RunState.day_index])
+	check("%s: aim assist is as before" % label, SoftLock.enabled == true, "%s" % SoftLock.enabled)
+	check("%s: tilt-shift is as before" % label, camera.tilt_shift_on == tilt_before, "%s" % camera.tilt_shift_on)
+	await _joy(second, false)
+	await _joy(first, false)
+
+
+## L3 alone toggles aim assist, R3 alone tilt-shift; neither skips.
+func _test_single_sticks() -> void:
+	RunState.reset()
+	RunState.start_new_run(SEED)
+	await _build_world()
+	SoftLock.enabled = true
+	var tilt_before := camera.tilt_shift_on
+	await _joy(JOY_BUTTON_LEFT_STICK, true)
+	await _joy(JOY_BUTTON_LEFT_STICK, false)
+	check("L3 alone toggles aim assist", SoftLock.enabled == false, "%s" % SoftLock.enabled)
+	check("L3 alone leaves tilt-shift", camera.tilt_shift_on == tilt_before, "%s" % camera.tilt_shift_on)
+	await _joy(JOY_BUTTON_RIGHT_STICK, true)
+	await _joy(JOY_BUTTON_RIGHT_STICK, false)
+	check("R3 alone toggles tilt-shift", camera.tilt_shift_on != tilt_before, "%s" % camera.tilt_shift_on)
+	check("R3 alone leaves aim assist", SoftLock.enabled == false, "%s" % SoftLock.enabled)
+	check("single sticks don't skip", skipped_count == 0 and RunState.day_index == 0,
+			"%d skips, day %d" % [skipped_count, RunState.day_index])
+
+
+## With enabled off, F2 and the chord do nothing (while running and on the
+## results screen).
+func _test_disabled() -> void:
+	RunState.reset()
+	RunState.start_new_run(SEED)
+	await _build_world()
+	skip.enabled = false
+	day.start_now()
+	await wait_frames(2)
+	await _press_key(KEY_F2)
+	await _joy(JOY_BUTTON_LEFT_STICK, true)
+	await _joy(JOY_BUTTON_RIGHT_STICK, true)
+	await _joy(JOY_BUTTON_RIGHT_STICK, false)
+	await _joy(JOY_BUTTON_LEFT_STICK, false)
+	check("enabled off: no skip", skipped_count == 0 and RunState.day_index == 0
+			and RunState.records.is_empty() and day.state == BoardDay.State.RUNNING,
+			"%d skips, day %d, %d records, state %d" % [skipped_count, RunState.day_index,
+			RunState.records.size(), day.state])
+	day.end_day(false)
+	await wait_frames(2)
+	check("enabled off: the results screen shows", results.is_showing())
+	await wait_seconds(results.arm_delay + 0.1)
+	await _press_key(KEY_F2)
+	check("enabled off: F2 on the results screen does nothing", play_again_count == 0
+			and RunState.day_index == 0, "%d, day %d" % [play_again_count, RunState.day_index])
+
+
+## Presses and releases a key (a real key event).
+func _press_key(code: Key) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await wait_frames(2)
+
+
+## Presses or releases a joypad button on device 0.
+func _joy(button: JoyButton, pressed: bool) -> void:
+	var event := InputEventJoypadButton.new()
+	event.device = 0
+	event.button_index = button
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	await wait_frames(2)
+
+
+## Serves [param customer] by mailbox and scores it through BoardDeliveries.
+func _serve(customer: Character) -> void:
+	var home := _home_of(customer)
+	customer.serve_by_mailbox((load(PACKAGE_SCENE) as PackedScene).instantiate())
+	deliveries._result("mailbox", home, customer.global_position)
+
+
+func _home_of(customer: Character) -> GreyboxHome:
+	for node in world.get_children():
+		var home := node as GreyboxHome
+		if home and home.customer == customer:
+			return home
+	return null
+
+
+func _wanting() -> Array[Character]:
+	var wanting: Array[Character] = []
+	for customer in spawner.waiting_customers():
+		if customer.wants_package():
+			wanting.append(customer)
+	return wanting
+
+
+## Clears the last world and builds a new one: a floor, homes, a spawner,
+## deliveries, the day, the BoardRun, DayResults, the camera and the skip.
+func _build_world() -> void:
+	if is_instance_valid(world):
+		world.queue_free()
+		await wait_frames(2)
+	skipped_count = 0
+	play_again_count = 0
+	world = Node3D.new()
+	root.add_child(world)
+	var ground := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(100, 1, 40)
+	shape.shape = box
+	shape.position = Vector3.DOWN * 0.5
+	ground.add_child(shape)
+	world.add_child(ground)
+	for i in HOME_COUNT:
+		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+		home.name = "Home%d" % i
+		home.position = Vector3(i * 10.0 - 15.0, 0, 0)
+		world.add_child(home)
+	spawner = CustomerSpawner.new()
+	spawner.spawn_seed = SEED
+	spawner.auto_start = false
+	world.add_child(spawner)
+	deliveries = BoardDeliveries.new()
+	world.add_child(deliveries)
+	day = BoardDay.new()
+	day.spawner = spawner
+	day.deliveries = deliveries
+	day.results_delay = 0.0
+	world.add_child(day)
+	board_run = BoardRun.new()
+	board_run.plan = plan
+	board_run.day = day
+	board_run.spawner = spawner
+	board_run.deliveries = deliveries
+	board_run.new_run_seed = SEED
+	world.add_child(board_run)
+	results = DayResults.new()
+	results.day = day
+	results.run = board_run
+	results.deliveries = deliveries
+	results.best_path = BEST_PATH
+	results.reload_on_play_again = false
+	results.play_again.connect(func() -> void: play_again_count += 1)
+	world.add_child(results)
+	camera = (load(CAMERA_SCENE) as PackedScene).instantiate()
+	world.add_child(camera)
+	skip = RunDebugSkip.new()
+	skip.run = board_run
+	skip.results = results
+	skip.reload_on_skip = false
+	skip.skipped.connect(func() -> void: skipped_count += 1)
+	world.add_child(skip)
+	await wait_frames(3)
+
+
+func _delete_best() -> void:
+	if FileAccess.file_exists(BEST_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(BEST_PATH))

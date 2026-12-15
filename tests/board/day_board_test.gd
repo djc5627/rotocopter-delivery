@@ -3,6 +3,7 @@ extends GameTest
 ## first after it; three lost customers end the day with "Three strikes!",
 ## then the results screen shows the same title. Points DayResults at a test
 ## file so the real best score isn't touched, and doesn't reload on Play again.
+## The board plays a run: a BoardRun with the week plan starts it on Monday.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const BEST_PATH := "user://day_board_test_best.cfg"
@@ -10,6 +11,8 @@ const BEST_PATH := "user://day_board_test_best.cfg"
 
 func run() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(BEST_PATH))
+	# A run left over from another test would start the board on a later day.
+	RunState.reset()
 	var level := load_level(LEVEL)
 	await wait_frames(3)
 
@@ -24,6 +27,40 @@ func run() -> void:
 		return
 	results.best_path = BEST_PATH
 	results.reload_on_play_again = false
+
+	var runs := level.find_children("*", "BoardRun", true, false)
+	check("the board has one BoardRun", runs.size() == 1, "%d found" % runs.size())
+	var board_run := runs.front() as BoardRun if runs.size() > 0 else null
+	if board_run:
+		check("the BoardRun plays the greybox week",
+				board_run.plan != null and board_run.plan.resource_path == "res://data/run/greybox_week.tres"
+				and board_run.day_count() == 5,
+				"plan %s" % board_run.plan)
+		check("the BoardRun is wired to the day, spawners and deliveries",
+				board_run.day == day and board_run.spawner == spawner
+				and board_run.thief_spawner == thieves
+				and board_run.deliveries == level.find_children("*", "BoardDeliveries", true, false).front())
+		var score := level.find_children("*", "BoardScore", true, false).front() as BoardScore
+		check("the banner, HUD and results follow the run",
+				banner.run == board_run and results.run == board_run and score != null and score.run == board_run)
+		var skips := level.find_children("*", "RunDebugSkip", true, false)
+		var skip := skips.front() as RunDebugSkip if skips.size() > 0 else null
+		check("the board has a RunDebugSkip wired to the run and results",
+				skip != null and skip.run == board_run and skip.results == results)
+		if skip:
+			skip.reload_on_skip = false
+		check("a new run starts on Monday", RunState.running and board_run.day_name() == "Monday",
+				"'%s', running %s" % [board_run.day_name(), RunState.running])
+		var monday: DayPlan = board_run.plan.days[0]
+		check("the spawner has Monday's phases and patience",
+				spawner.phase_customers == monday.phase_customers
+				and spawner.phase_waiting == monday.phase_waiting
+				and is_equal_approx(spawner.patience_time, monday.patience_time),
+				"%s / %s / %.1f" % [spawner.phase_customers, spawner.phase_waiting, spawner.patience_time])
+		check("the thief spawner has Monday's delays",
+				is_equal_approx(thieves.first_delay, monday.thief_first_delay)
+				and is_equal_approx(thieves.interval, monday.thief_interval))
+		check("the score starts at 0 on Monday", board_run.day_start_score() == 0)
 
 	var touch := level.find_children("*", "BoardTouchControls", true, false)
 	check("the board has touch controls", touch.size() == 1, "%d found" % touch.size())
@@ -74,5 +111,8 @@ func run() -> void:
 	check("the results show", results.is_showing())
 	check("the results say three strikes", results.title_text() == "Three strikes!",
 			"'%s'" % results.title_text())
+	check("the run is over, so the button plays again", results.button_text() == "Play again",
+			"'%s'" % results.button_text())
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(BEST_PATH))
+	RunState.reset()

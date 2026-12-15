@@ -134,6 +134,20 @@ func queued_count() -> int:
 	return _queue.size()
 
 
+## A lost package (LostPackages: out of reach too long) comes back: it
+## vanishes, and if its home's customer is still waiting (and has no other
+## order on the shelf or in the queue) a fresh package for that home goes on
+## the shelf, or into the queue if it's full. An unaddressed package, or one
+## whose customer is gone, just vanishes.
+func return_order(package: Package) -> void:
+	if not is_instance_valid(package):
+		return
+	var home := package.address
+	package.vanish()
+	if is_instance_valid(home) and _is_waiting(home) and not _has_order(home):
+		_add_order(home)
+
+
 func _on_customer_spawned(_customer: Character, home: GreyboxHome) -> void:
 	_add_order(home)
 
@@ -221,6 +235,15 @@ func _free_slot() -> int:
 			_slots[i] = null
 			return i
 	return -1
+
+
+## True if [param home]'s customer is still waiting for a package (one of the
+## spawner's waiting customers).
+func _is_waiting(home: GreyboxHome) -> bool:
+	var customer := home.customer
+	if not is_instance_valid(customer) or not customer.wants_package():
+		return false
+	return not is_instance_valid(spawner) or spawner.waiting_customers().has(customer)
 
 
 func _has_order(home: GreyboxHome) -> bool:

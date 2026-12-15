@@ -1,5 +1,5 @@
 # Spec: day loop with strikes
-Status: approved. Branch: `feature/day-loop`.
+Status: built. Branch: `feature/day-loop`.
 
 ## Goal
 The greybox board stops running forever. It opens on a short countdown
@@ -291,4 +291,5 @@ for now: there's nothing to prepare until the handcart exists.
 | 2 | godot-implementer | 68k / 20 | none |
 | 3 | godot-implementer | 65k / 31 | none |
 | 4 | godot-implementer | 62k / 16 | none |
-| 5 | godot-implementer | - / - | none |
+| 5 | godot-implementer | 38k / 8 | none |
+| 6 | main session | - | none |

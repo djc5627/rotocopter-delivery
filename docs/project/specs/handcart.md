@@ -1,5 +1,5 @@
 # Spec: the handcart and a smaller post office
-Status: approved. Branch: `feature/handcart`.
+Status: built. Branch: `feature/handcart`.
 
 ## Goal
 The board gets a handcart, the first answer to carrying being slow
@@ -259,3 +259,4 @@ All numbers are starting values for playtesting.
 | 2. Elves push, park, load, take | godot-implementer | 105k / 33 | Cart catch zone moved to its own layer 9 (lobs clear the mailbox layer, so unassisted throws passed through); added a no-assist throw check |
 | 3. Thief and giving up | godot-implementer | 88k / 27 | none |
 | 4. Lost packages | godot-implementer | 77k / 24 | none |
+| 5. Kiosk board | main session | - | Widened the thief spawner's steal area to z -7.5 so the counter and cart stay stealable; moved the kiosk's mailbox post beside it so it doesn't block the counter; cart-to-shelf distance measured from the shelf's end slot |

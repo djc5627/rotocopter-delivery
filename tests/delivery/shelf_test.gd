@@ -57,7 +57,9 @@ func run() -> void:
 	await wait_frames(2)
 	var closest := INF
 	_key_now(KEY_D, true)
-	for i in 90:
+	# Long enough to walk from 1 m before the first slot to 0.5 m past the last.
+	var walk := shelf.slot_position(shelf.slot_count - 1).x - start.x + 1.5
+	for i in ceili((walk / elf.walk_speed + elf.walk_speed / elf.acceleration) * FPS):
 		await wait_frames(1)
 		for package in on_shelf:
 			closest = minf(closest, _flat(package.global_position - elf.global_position).length())

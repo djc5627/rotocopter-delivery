@@ -100,6 +100,12 @@
 | The time-of-day tint is a light overlay blended over the picture, not a multiply, so the ends of the day don't get darker | Dark sunrise and sunset were too dark to read on a phone, and the picture shouldn't darken overall. Spec: day follow-ups (round 3) |
 | Sunrise and sunset take only the first and last 10% of the day, so most of the day is daylight | The second web playtest found them too dark and too long. Spec: day follow-ups (round 3) |
 | Phone controls on the board: a floating joystick on the left half and the whole right half as the action button (held, for hand-overs), driving player 1 only | Holding the action half covers hand-overs and mailbox posts, which need the button held down. Spec: day follow-ups (round 3) |
+| A run is five days, Monday to Friday, with no Sunday finale for now | User's call, 2026-12-15. Spec: run days |
+| Between days there's only the results screen and "Start <next day>"; no perk or equipment choices yet | Spec: run days |
+| The best kept is the best run total, saved to `user://board_best.cfg` (key `best_run`) only when a run ends | Spec: run days |
+| Each day's numbers come from its DayPlan in `data/run/greybox_week.tres`, as starting values to tune in play | Spec: run days |
+| The debug skip (F2, or L3 + R3 on a controller; `?day=N` on the web) is on in every build during playtesting, and is turned off before a public release | Spec: run days |
+| Losing on a late day throws the run away; long-term progression is meant to soften that later | Spec: run days. Open: whether it's too harsh for a casual player |
 
 ## Open questions
 
@@ -108,6 +114,6 @@
 - **What are the wooden boxes with gold tips** on the contraption: package launchers, satchels?
 - **Newspaper format** in this world: town crier scroll, gossip sheet, or Hollow Post bulletin?
 - **Long-term currency name.**
-- **How many days a run is**, and whether they keep the "work week" names ending on Sunday.
+- **The Sunday finale.** A run is five days, Monday to Friday, for now (see the log). Whether a run ends on a Sunday with the Postmaster is still open.
 - **Story beats for mushroom folk:** customers and bowling pins for now; also mounts or troublemakers?
 - **Exact numbers** (day length, customers per day, patience, how often thieves come): set by playtesting.

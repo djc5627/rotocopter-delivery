@@ -6,7 +6,7 @@ Numbers are the defaults in the inspector (the scene's values where it overrides
 
 ## The greybox board (main scene)
 
-The game starts on the greybox board, the first test of the couch co-op game ([design](../design/gameplay.md)). It's a placeholder neighbourhood on one screen. Customers wait at the homes and elves deliver to them for a shared team score (see [Deliveries on the board](#deliveries-on-the-board)). The board plays one day at a time: a countdown, then the day's customers, ending on the bell or on the third strike (see [The day on the board](#the-day-on-the-board)). The test ride (the cart sections below) still runs from `levels/test_ride.tscn`, but it's no longer the main scene.
+The game starts on the greybox board, the first test of the couch co-op game ([design](../design/gameplay.md)). It's a placeholder neighbourhood on one screen. Customers wait at the homes and elves deliver to them for a shared team score (see [Deliveries on the board](#deliveries-on-the-board)). The board plays a run: five days, Monday to Friday, one after another (see [The run on the board](#the-run-on-the-board)). Each day is a countdown, then the day's customers, ending on the bell or on the third strike (see [The day on the board](#the-day-on-the-board)). The test ride (the cart sections below) still runs from `levels/test_ride.tscn`, but it's no longer the main scene.
 
 - **Two elves:** placeholder bodies (a capsule with a pointy hat and a flat ring under them). Player 1 is orange, player 2 blue.
 - **Keyboard:** player 1 uses W, A, S and D; player 2 uses the arrow keys. Two people can share one keyboard.
@@ -25,23 +25,47 @@ The game starts on the greybox board, the first test of the couch co-op game ([d
 - **One screen, always:** the board never pans, scrolls or splits the screen.
 - **Anti-aliasing:** 4x MSAA, for smoother edges (`project.godot`, `msaa_3d`).
 
+## The run on the board
+
+A run is the week the board plays, one day after another. A new run starts on Monday when the board loads with no run going.
+
+- **Five days:** Monday, Tuesday, Wednesday, Thursday and Friday, each a little busier than the one before. There's no Sunday finale or boss yet.
+- **Each day's numbers:** each day plays as described under [The day on the board](#the-day-on-the-board), with its own numbers from the table below. They're starting values set in `data/run/greybox_week.tres`, to tune in play. The thief's delays are the first thief's delay after "Go!", then the gap after each thief is gone.
+
+| Day | Customers | Phases (customers) | Waiting at once | Patience | Thief: first, then every |
+|---|---|---|---|---|---|
+| Monday | 11 | 3, 6, 2 | 1, 2, 2 | 45 s | 25 s, then 25 s |
+| Tuesday | 14 | 3, 8, 3 | 1, 3, 2 | 40 s | 20 s, then 20 s |
+| Wednesday | 15 | 3, 9, 3 | 2, 3, 2 | 38 s | 18 s, then 18 s |
+| Thursday | 17 | 4, 10, 3 | 2, 4, 2 | 36 s | 16 s, then 16 s |
+| Friday | 20 | 4, 12, 4 | 2, 4, 3 | 34 s | 15 s, then 14 s |
+
+- **Between days:** when a day ends with the bell (not on Friday, and not on three strikes), its results screen shows the day's name and "done", the day's numbers and the run total so far, and a button reading "Start Tuesday" (or the next day's name) starts the next day. That's the only between-day step for now; there are no perk or equipment choices yet.
+- **Strikes reset each morning:** every day starts with none. The third strike in any day ends the run, though (see below).
+- **Three strikes:** the run is over at once: "Three strikes!" on the results screen, with the run total, Days (the days finished by the bell, for example "2 / 5") and Best. "Play again" starts a new run on Monday. Nothing is carried over to the next run yet; long-term progression will soften that later.
+- **Week done:** the bell on Friday ends the run as a win: "Week done!", with the same rows, Days "5 / 5" and Best. "Play again" starts a new run on Monday.
+- **Run total:** the team score carries from day to day. The score at the top of the screen is the run total, and each day starts from the total so far. The results screen's Day score is what that day added.
+- **Best run:** the best run total is kept on the device in `user://board_best.cfg` (key `best_run`). It's saved only when the run ends, and only if the total is above 0 and beats the saved one. "New best!" shows when it does.
+- **Between reloads:** the run is kept in memory, so it survives the reloads between days, but closing the game drops it (there's no menu to quit a run yet). On the web, `?day=N` (1-based, clamped to the week) starts a new run on day N when the board loads with no run going.
+- **Debug skip (for playtesting):** F2, or L3 and R3 pressed together on a controller, skips ahead. The current day ends as if the bell rang (its numbers so far count, and no strikes are added), and the next day starts at once, with no results screen. On Friday it ends the day by the bell instead, so "Week done!" shows. On the results screen it presses the button, once that's armed. The skip is on in every build for now (`enabled` on `RunDebugSkip`); turn it off before a public release. The L3 and R3 press together leaves aim assist and tilt-shift as they were: a stick press while the other stick is held doesn't toggle either.
+
 ## The day on the board
 
 A day is one round on the board, and nothing is in play until its countdown ends.
 
-- **Countdown:** the board loads with the elves free to walk, but no customers and no thieves. A big banner counts "3", "2", "1", one number a second, then shows "Go!" for 0.8 s, and the day starts. The morning prep is this plain countdown for now; the untimed prep waits for the handcart.
-- **Customers in phases:** a day is 14 customers. First, 3 come out one at a time (at most one waiting). Then 8 come out with up to 3 waiting at once, and the last 3 with up to 2 waiting. The first comes out at "Go!". A new one comes out 4 s after a waiting slot frees, whether it was served or gone. Where a phase allows more customers than are waiting, the extra ones come out 4 s apart.
-- **Thieves:** the first is due 20 s after "Go!", and the rest come as described under [Board thief](#board-thief).
-- **Strikes:** each customer who gives up (their patience ran out, or a thief got away with their package) is a strike. The strikes show at the top of the screen (see [Scoring](#scoring)). The third strike ends the day at once: "Three strikes!".
-- **The bell:** when the last of the day's 14 customers is served or gone, and none is still waiting, the day is done: "Day done!".
-- **The day bar:** a wide strip across the top of the screen, above the score, fills from left to right with the share of the day's customers that have been served or lost. A "Bell" label sits at its right end. It's empty during the countdown. It isn't a timer, and it doesn't count customers down.
+- **Countdown:** the board loads with the elves free to walk, but no customers and no thieves. A big banner counts "3", "2", "1", one number a second, then shows "Go!" for 0.8 s, and the day starts. A smaller line above the count shows the day's name ("Monday"), during the count and "Go!". The morning prep is this plain countdown for now; the untimed prep waits for the handcart.
+- **Customers in phases:** the day has the customers in its row of the [run table](#the-run-on-the-board) (14 on Tuesday). On Tuesday, 3 come out one at a time (at most one waiting). Then 8 come out with up to 3 waiting at once, and the last 3 with up to 2 waiting. The first comes out at "Go!". A new one comes out 4 s after a waiting slot frees, whether it was served or gone. Where a phase allows more customers than are waiting, the extra ones come out 4 s apart.
+- **Thieves:** the first is due the day's first delay after "Go!" (25 s on Monday, 15 s on Friday), and the rest come as described under [Board thief](#board-thief).
+- **Strikes:** each customer who gives up (their patience ran out, or a thief got away with their package) is a strike. The strikes show at the top of the screen (see [Scoring](#scoring)). The third strike ends the day at once, and the run with it: "Three strikes!".
+- **The bell:** when the last of the day's customers is served or gone, and none is still waiting, the day is done: "Day done!".
+- **The day bar:** a wide strip across the top of the screen, above the score, fills from left to right with the share of the day's customers that have been served or lost. A "Bell" label sits at its right end. It's empty during the countdown. It isn't a timer, and it doesn't count customers down. Left of the bar, mirroring "Bell", the day shows as "Monday · 1/5" (the day's name, then its number out of the run's days).
 - **The sun:** the board's sun follows the day's progress (the day bar), not a clock, and swings steadily across the sky over the day. Sunrise and sunset are short: only the first 10% and the last 10% of the day are warm and low. At the very start it's 25 degrees up and warm, and it climbs to 60 degrees by 10% of the day. From 90% it sinks back to 25 degrees, warm, at the bell. Between those, most of the day is plain daylight with the sun high (60 degrees). The sun is at full brightness all day, so it never dims, and its colour warms only at the ends. The sky's horizon warms with it at the ends. The sun eases toward the day's progress over 0.8 s, so serving a customer never makes the light jump. It never goes dark: there's no night.
 - **The day's colour:** the whole picture also takes a warm colour, so the time of day shows even where there are no shadows (the web build). It's a light overlay blended over the picture, not a multiply, so the ends of the day are lit a little rather than darkened. At the very start and end it's sunrise (1.0, 0.62, 0.42) in the morning half or sunset (1.0, 0.5, 0.3) in the afternoon half, at 22% opacity. It fades to nothing by 10% of the day and comes back from 90%, so midday is untinted. The overlay sits under the HUD, so the text and popups stay their own colours.
 - **Phone controls on the board:** on a phone the board has on-screen controls for player 1's elf (see [Phone controls](#phone-controls-on-the-board)).
 - **When the day ends:** no new customers come out, the waiting customers' patience stops (their rings are hidden), and no new thieves come. A thief already out carries on, but nothing it does counts any more. Customers still waiting at the third strike stay on their doorsteps, with no ring, until the board reloads. Elves can still walk and deliver.
-- **Results:** 2 s after the day ends, a results screen appears over the board: "Day done!" or "Three strikes!", then rows for Score, Served (for example "11 / 14"), Strikes (for example "2 / 3"), Thieves stopped and Best. "New best!" shows when this day's score beats the best. A big "Play again" button sits below. The panel is centred on the screen and scales down (never up) to fit within 92% of the screen's width and height, so it isn't cut off in a short window (a phone in landscape included).
-- **Best score:** kept on the device in `user://board_best.cfg`. It's saved when the results show, if this day's score beats it. A score of 0 is never a new best.
-- **Play again:** pressing the button, Enter, or any elf's action button reloads the board. A press only counts 0.8 s after the results appear, so one already in flight at the bell doesn't skip the screen. Each elf keeps the controller it had, so no one has to press A to join again. A controller that's no longer connected is forgotten.
+- **Results:** 2 s after the day ends, a results screen appears over the board. Its title is "Monday done!" (the day's name, at the bell), "Week done!" (the bell on Friday) or "Three strikes!" (red). The rows are Day score, Served (for example "11 / 14"), Strikes (for example "2 / 3"), Thieves stopped and Run total. At the end of the run, Days and Best are added, and "New best!" shows if the run beat the best (see [The run on the board](#the-run-on-the-board)). The button reads "Start Tuesday" between days and "Play again" when the run is over. The panel is centred on the screen and scales down (never up) to fit within 92% of the screen's width and height, so it isn't cut off in a short window (a phone in landscape included).
+- **Best run:** kept on the device in `user://board_best.cfg` (key `best_run`), and saved only when the run ends (see [The run on the board](#the-run-on-the-board)). Between days, no best shows.
+- **Start or play again:** pressing the button, Enter, or any elf's action button reloads the board: on to the next day between days, or a new run on Monday after the run ends. A press only counts 0.8 s after the results appear, so one already in flight at the bell doesn't skip the screen. Each elf keeps the controller it had, so no one has to press A to join again. A controller that's no longer connected is forgotten.
 
 ## Deliveries on the board
 
@@ -57,7 +81,7 @@ Each elf has one action button: A on a controller, or Space for player 1.
 
 ### Scoring
 
-The elves share one score, shown at the top of the screen. It starts at 0 and never goes below 0. Each result adds its points:
+The elves share one score, shown at the top of the screen. It starts at 0 on Monday and carries from day to day, so on the board it's the run total (see [The run on the board](#the-run-on-the-board)). It never goes below 0. Each result adds its points:
 
 - Hand-over: +100.
 - Doorstep (a thrown package caught by a customer): +100. Board customers don't catch throws, so this can't happen on the board yet.
@@ -85,7 +109,7 @@ Each package a customer waits for belongs to that customer.
 ### Customers and patience
 
 - Customers wait each at their own home. On the board the day's phases set how many wait at once (see [The day on the board](#the-day-on-the-board)). A new one comes out at a random free home 4 s after a waiting slot frees, whether served or gone. Served customers' windows are mended. Board customers show no package icon over their head.
-- Each waiting customer has a patience ring over their head, starting at 40 s. It's green, turning yellow below half left and red below a quarter left. It pauses while an elf is handing over to that customer, and while patience is switched off.
+- Each waiting customer has a patience ring over their head, starting at the day's patience time (45 s on Monday, 34 s on Friday; see [The run on the board](#the-run-on-the-board)). It's green, turning yellow below half left and red below a quarter left. It pauses while an elf is handing over to that customer, and while patience is switched off.
 - At zero the customer gives up: they go inside after a 1.5 s linger, shrink away over 0.4 s, and count as missed on the score (a strike on the board). Their package vanishes too (see [Addressed packages](#addressed-packages)).
 - **Served customers leave on a balloon.** After a hand-over, a mailbox post or a lawn pick-up (where they grumble first), the customer shouts about their new job ("Promoted!", "A new job!", and so on). A Hollow Post balloon pops out of the package, and the customer strains on tiptoe before it lifts them off, drifting towards the Old Clock. They keep their cap on. Their ragdoll is removed once they're high up.
 - **Patience toggle:** P, or D-pad up on a controller, switches patience off for every customer. Off, the countdown stops and the rings are hidden; on again, it resumes from where it stopped. With patience off on the board, only thieves can cause strikes. It's on by default.
@@ -95,7 +119,7 @@ Each package a customer waits for belongs to that customer.
 A hooded thief sneaks in at the board's edge, steals a package and runs off with it. It's a separate thief from the cart game's (see [Thieves on the cart](#thieves-on-the-cart)), though it's drawn with the same look.
 
 - **Coming in:** one thief at a time, from one of four points at the board's edge: the middle of the left or right side, or front left or front right. When one is due, it picks its way in away from the elves. It picks at random among the points whose gate is at least 4 m from every elf (flat); if every gate is within 4 m of an elf, it takes the one farthest from its nearest elf. A big orange-red "!" bobs over that gate for 1.2 s as a warning, then the thief pops out of the trees, shouts "Hehe!" and walks in at 2.2 m/s (an elf walks at 3 m/s). It can be stopped from the moment it appears.
-- **How often:** the first is due 20 s after the day starts ("Go!"), and the next is due 20 s after the last one is gone. The warning shows when a thief is due, so it comes in 1.2 s after that. If there's nothing to steal when its turn comes, it waits until there is, and no warning shows until then.
+- **How often:** the first is due the day's first delay after "Go!", and the next is due the day's interval after the last one is gone (both per day, in the [run table](#the-run-on-the-board); on Tuesday, 20 s and 20 s). The warning shows when a thief is due, so it comes in 1.2 s after that. If there's nothing to steal when its turn comes, it waits until there is, and no warning shows until then.
 - **What it's after:** the package nearest to it (flat) out of those on the shelf and those lying loose on the ground, as long as a loose one has lain for at least 1 s. Only packages inside its steal area count: the board from 9 m either side of the middle and from 5 m behind the middle to 6.2 m in front of it. It never goes for a package in an elf's arms, one in the air, or one a customer has claimed. If its target is taken or vanishes, it picks another at once. With nothing left, it lurks (see below).
 - **Lurking:** with nothing to steal, it walks at 2.2 m/s to a spot by the nearest shelf: just past the end of the shelf's slots, on the end nearer it (0.8 m past the last slot), and 0.7 m out in front, so never in front of a slot. It shouts "Hmm…" on arrival and waits there, facing the shelf. The moment a package is stealable it goes for it. It waits up to 15 s, counted from arriving; then it shouts "Drat!" and leaves empty-handed. With no shelf on the board, it leaves at once with "Drat!". A thief that's knocked over while lurking runs off as usual.
 - **Taking it:** it walks to within 0.5 m of the package (in front of the shelf slot, or right at a loose one) and rummages for 1 s, rocking from side to side. Then the real package goes over its head, in its house colour, and it shouts "Mine!". If that package goes while it's rummaging, it picks another.

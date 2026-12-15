@@ -15,8 +15,6 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 - [x] Slow, deliberate movement: carrying halves your speed
 - [x] A day: a 3-2-1 countdown as the morning prep (untimed prep comes with the handcart), customers in a trickle → peak → last-few rhythm, a bell, and a results screen with "play again"
 - [x] Strikes: each customer lost is a strike, and the third ends the day
-- [ ] Faces that read from the high camera (test a few head and hat shapes on the TV)
-- [ ] Up to 4 players, with fewer customers for fewer players
 - [ ] Placeholder / existing art only
 
 Already built for the solo cart game and reused: the characters, ragdolls and balloons, packages and their arcs, the delivery tracker and popups, the homes, and the thief's look.
@@ -55,14 +53,16 @@ Playtest notes to act on are in [playtests.md](playtests.md); ideas for later ar
 
 ## Version 2: "One full run" (sketch)
 
-- [ ] Several days in a run on the same board, getting busier each day, ending on Sunday (the Postmaster can be a placeholder)
+- [x] Several days in a run on the same board, getting busier each day, Monday to Friday (the Sunday finale and the Postmaster come later)
 - [ ] Between-day choices: a pick of perks or equipment, paid for with tips
 - [ ] The handcart: push it, park it, take packages from it
 - [ ] Passing a package to a teammate
 - [ ] A second troublemaker (mushroom birds harassing carriers), announced in the newspaper
 - [ ] Basic newspaper: headline, forecast, one notice
-- [ ] Game over on the third strike, and a quick restart
+- [x] Game over on the third strike, and a quick restart
 - [ ] Bare-basics hub: start a run, the Hollow Post counter, a placeholder shop stall
+- [ ] Faces that read from the high camera (test a few head and hat shapes on the TV)
+- [ ] Up to 4 players, with fewer customers for fewer players
 
 **Questions version 1 should answer first**
 - Which jobs did players enjoy, and which did nobody take?

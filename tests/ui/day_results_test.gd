@@ -6,6 +6,13 @@ extends GameTest
 ## here, deleted at the start and end): a score that beats it shows "New
 ## best!" and is saved; a lower one or 0 isn't. Play again (an elf's action
 ## button) does nothing before arm_delay, then emits play_again once.
+## The panel is scaled down to fit fit_margin of the visible rect after the
+## pop-in and after a viewport resize, but never scaled up (a tiny panel, or
+## a tall window, keeps scale 1). The headless window is a 100 px square
+## that can't be resized, so a short screen is made by shrinking the root's
+## content_scale_size (the stretch base): with aspect "expand" a 648 px
+## square base shows a 648 x 648 visible rect, and changing it resizes the
+## viewport like a window resize does.
 ## Builds its own worlds: a floor, an Elf (player 1), a CustomerSpawner with
 ## a day's phases but no homes (never started), a BoardDeliveries, a BoardDay
 ## and a DayResults with reload_on_play_again off.
@@ -13,6 +20,8 @@ extends GameTest
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const BEST_PATH := "user://day_results_test_best.cfg"
 const PHASES := [3, 8, 3]
+## The stretch base for a short screen (the UI's shorter side is 648 px).
+const SHORT_BASE := Vector2i(648, 648)
 
 var world: Node3D
 var day: BoardDay
@@ -28,6 +37,9 @@ func run() -> void:
 	await _test_bell_and_old_best()
 	await _test_zero_score()
 	await _test_play_again()
+	await _test_fit()
+	await _test_resize()
+	await _test_tiny_panel()
 	Input.action_release("p1_act")
 	_delete_best()
 
@@ -118,14 +130,78 @@ func _test_play_again() -> void:
 	await wait_frames(2)
 
 
+func _test_fit() -> void:
+	var old_base := root.content_scale_size
+	root.content_scale_size = SHORT_BASE
+	await _build_world()
+	await wait_frames(3)
+	day.end_day(false)
+	await wait_seconds(day.results_delay + results.pop_time + 0.2)
+	var panel := results.panel()
+	var visible_size := results.get_viewport().get_visible_rect().size
+	var limit := visible_size.y * results.fit_margin
+	check("the panel's scaled height fits the screen", panel.size.y * panel.scale.y <= limit + 0.5,
+			"%.0f x %.3f = %.0f, limit %.0f" % [panel.size.y, panel.scale.y, panel.size.y * panel.scale.y, limit])
+	check("the scaled width fits too", panel.size.x * panel.scale.x <= visible_size.x * results.fit_margin + 0.5,
+			"%.0f, limit %.0f" % [panel.size.x * panel.scale.x, visible_size.x * results.fit_margin])
+	check("the panel is scaled down at this window size", panel.scale.y < 1.0,
+			"scale %.3f, panel %.0f tall, visible %.0f" % [panel.scale.y, panel.size.y, visible_size.y])
+	check("the pop-in ends at the fit scale", absf(panel.scale.y - results.fit_scale()) < 0.001,
+			"scale %.3f, fit %.3f" % [panel.scale.y, results.fit_scale()])
+	root.content_scale_size = old_base
+	await wait_frames(2)
+
+
+## Shown on a short screen, then the viewport grows well past the panel:
+## it goes back to scale 1, but no further; shrunk again, it scales down
+## again.
+func _test_resize() -> void:
+	var old_base := root.content_scale_size
+	root.content_scale_size = SHORT_BASE
+	await _build_world()
+	await wait_frames(3)
+	day.end_day(false)
+	await wait_seconds(day.results_delay + results.pop_time + 0.2)
+	var panel := results.panel()
+	var before := panel.scale.y
+	root.content_scale_size = SHORT_BASE * 3
+	await wait_frames(3)
+	var visible_size := results.get_viewport().get_visible_rect().size
+	check("the viewport grew past the panel", visible_size.y * results.fit_margin > panel.size.y * 1.5
+			and visible_size.x * results.fit_margin > panel.size.x * 1.5,
+			"visible %s, panel %s" % [visible_size, panel.size])
+	check("scaled down before the resize", before < 1.0, "scale %.3f" % before)
+	check("after growing the panel is back to scale 1, not more", is_equal_approx(panel.scale.y, 1.0),
+			"scale %.3f" % panel.scale.y)
+	root.content_scale_size = SHORT_BASE
+	await wait_frames(3)
+	check("shrunk again it's scaled down again", panel.scale.y < 1.0 and absf(panel.scale.y - before) < 0.001,
+			"scale %.3f, first %.3f" % [panel.scale.y, before])
+	root.content_scale_size = old_base
+	await wait_frames(2)
+
+
+## A tiny panel (small fonts) already fits: it stays at scale 1.
+func _test_tiny_panel() -> void:
+	await _build_world(true)
+	await wait_frames(3)
+	day.end_day(false)
+	await wait_seconds(day.results_delay + results.pop_time + 0.2)
+	var panel := results.panel()
+	var visible_size := results.get_viewport().get_visible_rect().size
+	check("the tiny panel is well inside the screen", panel.size.y < visible_size.y * results.fit_margin * 0.8,
+			"panel %.0f, visible %.0f" % [panel.size.y, visible_size.y])
+	check("a tiny panel isn't scaled up", is_equal_approx(panel.scale.y, 1.0), "scale %.3f" % panel.scale.y)
+
+
 func _on_play_again() -> void:
 	play_again_count += 1
 
 
 ## Clears the last world and builds a new one: a floor, an elf, a spawner
 ## with the day's phases (no homes, never started), deliveries, the day and
-## the results screen.
-func _build_world() -> void:
+## the results screen (with small fonts and margins if [param tiny]).
+func _build_world(tiny := false) -> void:
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
@@ -159,6 +235,13 @@ func _build_world() -> void:
 	results.best_path = BEST_PATH
 	results.reload_on_play_again = false
 	results.play_again.connect(_on_play_again)
+	if tiny:
+		results.title_font_size = 8
+		results.stat_font_size = 8
+		results.new_best_font_size = 8
+		results.button_font_size = 8
+		results.outline_size = 0
+		results.column_gap = 4
 	world.add_child(results)
 
 

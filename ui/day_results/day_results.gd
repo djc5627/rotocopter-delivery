@@ -16,6 +16,10 @@ extends CanvasLayer
 ## The best score is kept in a ConfigFile at best_path (section "board", key
 ## "best"), saved when the screen shows if this day's score beats it. A score
 ## of 0 is never a new best.
+##
+## The panel is scaled down (never up) to fit within fit_margin of the
+## visible width and height, after it's laid out and whenever the viewport
+## resizes; the pop-in grows to that fit scale.
 
 ## Play again was pressed (once), just before the reload.
 signal play_again
@@ -32,6 +36,9 @@ const BEST_KEY := "best"
 @export var best_path := "user://board_best.cfg"
 ## Off in tests: Play again only emits play_again.
 @export var reload_on_play_again := true
+## The share of the visible width and height the panel may fill at most; a
+## bigger panel is scaled down to fit (never up).
+@export_range(0.1, 1.0, 0.01) var fit_margin := 0.92
 
 @export_group("Look")
 @export var panel_color := Color(0.16, 0.13, 0.2, 0.92)
@@ -65,12 +72,17 @@ var _restarting := false
 var _new_best := false
 ## The score when the day ended (nothing after counts).
 var _final_score := -1
+## The scale that makes the panel fit the screen (at most 1).
+var _fit_scale := 1.0
+## The pop-in's share of the fit scale (0.6 to 1).
+var _pop := 1.0
 
 
 func _ready() -> void:
 	layer = 10
 	visible = false
 	_build()
+	get_viewport().size_changed.connect(_update_fit)
 	if day:
 		day.day_ended.connect(_on_day_ended)
 		day.results_due.connect(_show)
@@ -107,6 +119,16 @@ func stat_text(label: String) -> String:
 		if (_stats.get_child(i) as Label).text == label:
 			return (_stats.get_child(i + 1) as Label).text
 	return ""
+
+
+## The scale that fits the panel within fit_margin of the screen (for tests).
+func fit_scale() -> float:
+	return _fit_scale
+
+
+## The results panel (for tests).
+func panel() -> Control:
+	return _panel
 
 
 ## Whether this day's score beat the best on this device ("New best!").
@@ -174,6 +196,8 @@ func _build() -> void:
 	center.name = "Center"
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# A re-sort (on a resize) resets the panel's scale to 1: fit it again.
+	center.sort_children.connect(_update_fit)
 	add_child(center)
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
@@ -184,7 +208,7 @@ func _build() -> void:
 	style.set_corner_radius_all(24)
 	style.set_content_margin_all(48)
 	_panel.add_theme_stylebox_override("panel", style)
-	_panel.resized.connect(func() -> void: _panel.pivot_offset = _panel.size * 0.5)
+	_panel.resized.connect(_on_panel_resized)
 	center.add_child(_panel)
 	var box := VBoxContainer.new()
 	box.name = "Box"
@@ -249,9 +273,36 @@ func _make_label(label_name: String, font_size: int, color: Color) -> Label:
 	return label
 
 
+func _on_panel_resized() -> void:
+	_panel.pivot_offset = _panel.size * 0.5
+	_update_fit()
+
+
+## Works out the fit scale from the panel's size and the visible rect, and
+## applies it (times the pop-in's share).
+func _update_fit() -> void:
+	var visible_size := get_viewport().get_visible_rect().size
+	var panel_size := _panel.size
+	_fit_scale = 1.0
+	if panel_size.x > 0.0:
+		_fit_scale = minf(_fit_scale, visible_size.x * fit_margin / panel_size.x)
+	if panel_size.y > 0.0:
+		_fit_scale = minf(_fit_scale, visible_size.y * fit_margin / panel_size.y)
+	_apply_scale()
+
+
+func _set_pop(value: float) -> void:
+	_pop = value
+	_apply_scale()
+
+
+func _apply_scale() -> void:
+	_panel.scale = Vector2.ONE * _fit_scale * _pop
+
+
 func _pop_in() -> void:
-	_panel.scale = Vector2.ONE * 0.6
+	_set_pop(0.6)
 	_panel.modulate.a = 0.0
 	var tween := create_tween().set_parallel()
-	tween.tween_property(_panel, "scale", Vector2.ONE, pop_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_method(_set_pop, 0.6, 1.0, pop_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_panel, "modulate:a", 1.0, pop_time * 0.5)

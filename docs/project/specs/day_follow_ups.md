@@ -121,3 +121,4 @@ on a TV, fair for casual players). Built on `docs/project/specs/day_loop.md`.
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1 | godot-implementer | 51k / 18 | none (also refits after the centre container re-sorts, which reset the scale to 1) |

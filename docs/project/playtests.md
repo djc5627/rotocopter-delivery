@@ -4,7 +4,6 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## To act on
 
-- **Only one role on the board** (v0.6.0 playtest): the board feels pretty good, but everyone does the same job: grab a package, then hand it over or throw it on the lawn. It needs more roles and tasks, such as fighting off a thief who goes for your packages. Addressed packages didn't change this (next playtest): they give more guidance, but the work still isn't divided up.
 - **"Not mine!" isn't really tested yet** (addressed-packages playtest): the board isn't hectic enough to bring a package to the wrong house by accident, and homes are close enough that a customer never gave up mid-carry. Check whether either feels unfair once the game is busier.
 - **The package shelf is fine for now** (same playtest): it isn't crowded, but one long shelf holding every package shouldn't be the long-term answer.
 - **Addressed packages, known gaps:** the aim assist (soft lock) can still target a house the package isn't for, and a customer who catches throws would catch a package that isn't theirs (off for the board's customers, so only for customers set up to catch).
@@ -16,6 +15,8 @@ What playing the game has shown, and what to do about it. Add notes as they come
 - **Faces are hidden under the big hats.** From the high three-quarter camera, the mushroom folk's caps from the old version cover their faces. Characters need a redesign that keeps faces visible, with lots of expression, clear emotions and dramatic movement: that's where the charm comes from.
 
 ## Acted on
+
+- **Only one role on the board** (v0.6.0 playtest; addressed packages didn't change it): everyone did the same job. Built a board thief on `feature/board-thief` that sneaks in to steal a package, so one player has a reason to stay near the post office and fight it off while the other delivers. Still to test in play, and whether the work is divided now is open.
 
 - **Packages addressed to specific customers** (same playtest): built on `feature/addressed-packages`. Each package is for one customer, tinted that home's roof colour, and waits on a shelf at the post office. Handing it to the wrong house gets "Not mine!" and costs time, not points. Playtested and liked: it gives guidance and makes you think on your feet.
 - **Packages were hard to read and keep track of** (addressed-packages playtest): they're now 1.5 times bigger, which made it clearer which house one is for and whether you're holding one.

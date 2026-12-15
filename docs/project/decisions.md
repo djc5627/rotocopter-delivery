@@ -68,6 +68,12 @@
 | Five bold roof colours (red, yellow, green, purple, teal), none an elf colour; the post office roof is slate grey | The roof colour is the address, so the colours must read apart from each other and from the elves. Home4's orange roof changed. Spec: addressed packages |
 | Patience stays on for now, with its toggle (P / D-pad up) kept | Playtest: even with addressed packages, there isn't enough pressure to deliver without it |
 | Packages are 1.5 times bigger (0.6 x 0.42 x 0.48 m) | Playtest: the small ones were hard to keep track of; bigger ones show which house they're for and whether you're holding one |
+| The board thief comes one at a time, from one of four points at the board's edge: first after 20 s, then 20 s after the last one is gone. It waits if there's nothing to steal | Spec: board thief |
+| The board thief targets the nearest shelf package, or one lying loose on the ground for at least 1 s, inside the steal area; never one in an elf's arms, in the air, or claimed by a customer | Spec: board thief |
+| The board thief is stopped by an empty-handed shove (action button within 1.5 m, before taking from the shelf) or a thrown package (also point blank); guarding doesn't scare it | Spec: board thief |
+| If the board thief gets away, that customer gives up at once and counts as missed, even with patience off. Chosen over a replacement package after about 12 s, so defending matters | Spec: board thief. Open: check it's not too harsh for a casual player |
+| Knocking the board thief over scores "Gotcha!" +20; getting away with a package scores "Stolen!" 0, in red | Spec: board thief. The price of getting away is the lost customer, not points |
+| The board thief gives one player a reason to stay near the post office while the other delivers | Playtest: only one role on the board, the work wasn't divided up. Still to test in play |
 
 ## Open questions
 

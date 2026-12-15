@@ -1,5 +1,5 @@
 # Spec: several days in a run
-Status: approved. Branch: `feature/run-days`.
+Status: built. Branch: `feature/run-days`.
 
 ## Goal
 The greybox board stops being a single day. A run is a work week of five
@@ -249,3 +249,4 @@ no finale (the user's call, 2026-12-15).
 | 4 | godot-implementer | 57k / 20 | none |
 | 3 | godot-implementer | 63k / 36 | none |
 | 5 | godot-implementer | 75k / 18 | none |
+| 6 | main session | - | - |

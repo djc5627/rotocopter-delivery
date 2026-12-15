@@ -34,8 +34,10 @@ extends Node
 @export var sun: DirectionalLight3D
 ## Optional: its sky's horizon is tinted toward the sun's colour.
 @export var world_environment: WorldEnvironment
-## Seconds the shown time takes to ease toward the day's progress.
-@export_range(0.01, 10.0, 0.01) var ease_time := 0.8
+## Seconds the shown time takes to ease toward the day's progress. Progress
+## moves a customer at a time (an eleventh of a Monday), so this is slow enough
+## that one delivery never snaps the sunrise away.
+@export_range(0.01, 10.0, 0.01) var ease_time := 3.0
 ## Sun elevation (degrees) at sunrise and sunset.
 @export_range(0.0, 90.0, 0.5) var sunrise_elevation := 25.0
 ## Sun elevation (degrees) at midday.
@@ -55,9 +57,9 @@ extends Node
 ## How far the sky's horizon leans toward the sun's colour at full warmth.
 @export_range(0.0, 1.0, 0.01) var sky_tint := 0.35
 ## Fraction of the day (from 0) the sunrise lasts: warmth falls from 1 to 0.
-@export_range(0.0, 0.5, 0.01) var dawn_length := 0.1
+@export_range(0.0, 0.5, 0.01) var dawn_length := 0.16
 ## Fraction of the day (up to 1) the sunset lasts: warmth rises from 0 to 1.
-@export_range(0.0, 0.5, 0.01) var dusk_length := 0.1
+@export_range(0.0, 0.5, 0.01) var dusk_length := 0.16
 
 @export_group("Day grade")
 ## CanvasLayer of the full-screen grade: under every HUD layer, over the 3D.

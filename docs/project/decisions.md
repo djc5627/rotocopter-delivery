@@ -84,6 +84,13 @@
 | Controls: a stick and one action button that does what fits where you are (take, hand over, post, shove, throw); a second button only if a job needs one | The board works with one button, and fewer buttons suit casual players. Replaces the plan of separate grab and throw buttons |
 | Build the co-op game alongside the old one, reusing characters, packages and scoring, and retire the road, chunks and cart once replaced | The old game keeps working until the new one proves itself |
 | The design docs in `docs/design/` describe the co-op game; the redesign doc and the old routes doc are archived in `docs/archive/` | The redesign settled enough after the thief and slower-movement playtests |
+| The morning prep is a 3-2-1 countdown until there's something to prepare (the handcart) | Nothing to load up yet, so an untimed prep would just be waiting. Spec: day loop |
+| A day is a fixed 14 customers in phases: 3 one at a time, 8 up to 3 at once, 3 up to 2 at once | A trickle, a busy peak, then the last few. Spec: day loop |
+| A day ends on the bell once the last customer is served or gone, or at once on the third strike | Spec: day loop |
+| A day bar, not a timer or "N to go" text, shows how much of the day is left | Spec: day loop |
+| Results show a best score, saved on the device | Spec: day loop |
+| Play again keeps each elf's controller | No one has to press A to join again. Spec: day loop |
+| Customers still waiting at the third strike stay on their doorsteps | Spec: day loop |
 
 ## Open questions
 

@@ -21,7 +21,8 @@ extends Node3D
 ## Giving up is cleaned up here (the shelf already listens to the spawner, so
 ## it stays in one place): on customer_gave_up, that home's queued order is
 ## dropped and every package addressed to it vanishes (Package.vanish), on
-## the shelf (the slot frees and the queue fills it), in an elf's arms (the
+## the shelf (the slot frees and the queue fills it), in a handcart
+## (Handcart.remove_addressed: its slot frees), in an elf's arms (the
 ## elf lets go first, Elf.drop_carried_silently), over a board thief's head
 ## (it drops it first, BoardThief.drop_carried) or loose on the ground. A
 ## served customer's package (spent) is left alone.
@@ -148,6 +149,10 @@ func _on_customer_gave_up(_customer: Character, home: GreyboxHome) -> void:
 			_slots[i] = null
 			shelved.vanish()
 	if is_inside_tree():
+		for node in get_tree().get_nodes_in_group(&"handcarts"):
+			var cart := node as Handcart
+			if cart:
+				cart.remove_addressed(home)
 		for node in get_tree().get_nodes_in_group(&"players"):
 			var elf := node as Elf
 			var carried := elf.carried_package() if elf else null

@@ -257,3 +257,4 @@ All numbers are starting values for playtesting.
 |---|---|---|---|
 | 1. The handcart | godot-implementer | 97k / 31 | none |
 | 2. Elves push, park, load, take | godot-implementer | 105k / 33 | Cart catch zone moved to its own layer 9 (lobs clear the mailbox layer, so unassisted throws passed through); added a no-assist throw check |
+| 3. Thief and giving up | godot-implementer | 88k / 27 | none |

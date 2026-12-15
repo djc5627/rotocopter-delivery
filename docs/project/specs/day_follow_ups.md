@@ -113,6 +113,93 @@ on a TV, fair for casual players). Built on `docs/project/specs/day_loop.md`.
 - Done when: the board's sun moves through the day.
 - Tests: the board has a DaySky wired to its BoardDay and Sun.
 
+## Round 2 (web playtest, 2026-12-15)
+Feedback from playing the web build on a phone in landscape:
+
+- **Results still cut off.** The panel is scaled to fit, but it sits in a
+  CenterContainer that grows to the panel's unscaled minimum size (about
+  880 px on a 648 px screen), so its centre is pushed down and the panel
+  runs off the bottom. Step 1's test only checked the scaled height.
+- **No sense of the sun on web.** The Compatibility renderer has no
+  shadows (see `world/environment/sun.gd`), and the camera never sees the
+  sky, so the moving light barely shows.
+- **A thief gives up too easily.** Take the last package it could steal and
+  it says "Drat!" and leaves at once.
+- **Bonking a thief with a package should be worth more** than shoving it.
+
+### Rules
+- **Results centred:** the panel is centred on the visible rect itself (no
+  CenterContainer, or one that can't grow past the screen), so the whole
+  scaled panel, Play again included, lies inside the screen at any size.
+- **Day grade:** DaySky also tints the whole 3D picture by the time of day,
+  so it shows with or without shadows. It builds its own CanvasLayer
+  (`@export grade_layer = -1`, under every HUD layer, over the 3D) holding a
+  full-screen ColorRect with a CanvasItemMaterial in multiply blend mode,
+  mouse filter ignore. Its colour lerps from white to
+  `@export sunrise_grade = Color(1.0, 0.85, 0.75)` (t < 0.5) or
+  `@export sunset_grade = Color(1.0, 0.76, 0.62)` (t ≥ 0.5) by
+  `warmth * @export grade_strength = 1.0`. Hidden when the colour is white
+  (warmth 0). Starting values, to tune on a TV and a phone.
+- **Thief lurks:** when a thief that isn't carrying anything has nothing to
+  steal (where it now says "Drat!" and leaves), it goes to a lurk point
+  beside the post office shelf (group `package_shelves`; the nearest shelf)
+  and waits there, facing the shelf, shouting "Hmm…" when it arrives.
+  - Lurk point: just past the end of the shelf's slots, along the shelf's
+    length, on the end nearer the thief, `@export lurk_side_offset = 0.8`
+    (m) past the last slot and `shelf_stand_off` in front. It must not stand
+    in front of a slot.
+  - While lurking, the moment something is stealable it goes for it
+    (SEEKING, as now).
+  - After `@export lurk_time = 15.0` (s) with nothing, "Drat!" and it leaves
+    (as now). With no shelf, it leaves at once (as now).
+  - It can be knocked down while lurking (way out: gate, then edge).
+- **Thief bonk bonus:** a thief knocked over by a thrown package scores
+  `"thief_bonk": 60` (3× the shove's 20), popup "Nice shot!" in the same
+  green, instead of "thief". BoardThief.knock_down takes
+  `by_throw := false` and its `knocked_down` signal gains a
+  `by_throw: bool` argument; Package passes true. BoardDay counts
+  "thief_bonk" as a thief stopped, like "thief".
+
+### 5. Results centred (implementer) [after: -]
+- Files: `ui/day_results/day_results.gd`, `tests/ui/day_results_test.gd`.
+- Done when: the panel's on-screen rect (its scaled rect, from its global
+  transform) lies inside the visible rect, centred, after the pop-in and
+  after a resize to a short screen.
+- Tests: the scaled rect's top and bottom are both inside the visible rect
+  and its centre is within a few px of the screen's centre, on a short
+  screen (fails with the CenterContainer that grows); the existing fit
+  tests still pass.
+
+### 6. Day grade (implementer) [after: -]
+- Files: `world/environment/day_sky.gd`, `tests/day/day_sky_test.gd`.
+- Done when: the grade rules hold.
+- Tests: at sunrise the grade is the sunrise colour and visible; at noon
+  it's white or hidden; after the day ends it eases to the sunset colour;
+  its layer is below every other CanvasLayer the test makes at layer ≥ 0;
+  grade_strength 0 keeps it white.
+
+### 7. Thief lurks at the shelf (implementer) [after: -]
+- Files: `entities/hazards/board_thief/board_thief.gd`,
+  `tests/hazards/board_thief_test.gd`.
+- Done when: the lurk rules hold.
+- Tests: a thief whose target is taken with nothing else to steal goes to
+  the lurk point (not in front of any slot) and doesn't leave; a package
+  appearing on the shelf while it lurks is stolen; after lurk_time with
+  nothing it leaves empty-handed; knocked down while lurking, it runs off
+  by gate and edge. Read lurk_time from the node.
+
+### 8. Thief bonk bonus (implementer) [after: 7]
+- Files: `entities/hazards/board_thief/board_thief.gd`,
+  `entities/package/package.gd`, `systems/delivery/board_deliveries.gd`,
+  `systems/day/board_day.gd`, their tests
+  (`tests/hazards/board_thief_stop_test.gd`, `tests/delivery/*`,
+  `tests/day/board_day_test.gd`) as needed.
+- Done when: a thrown package knocking a thief scores "thief_bonk" (60,
+  "Nice shot!"), a shove still scores "thief" (20), and both count as
+  thieves stopped.
+- Tests: a thrown package hitting a thief scores 60 and "thief_bonk"; an
+  elf's shove scores 20 and "thief"; BoardDay's thieves_stopped counts both.
+
 ## Out of scope / open questions
 - Night, street lights, stars.
 - Thieves picking by where the packages are.

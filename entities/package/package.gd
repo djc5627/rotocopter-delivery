@@ -339,7 +339,7 @@ func _thief_thrown_into(from: Vector3) -> BoardThief:
 func _bonk_board_thief(point: Vector3, collider: Object) -> void:
 	var thief := BoardThief.from_collider(collider)
 	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
-	_knocked_down = thief.knock_down(hit_velocity)
+	_knocked_down = thief.knock_down(hit_velocity, true)
 	_bounce_off(point, collider, hit_velocity)
 
 

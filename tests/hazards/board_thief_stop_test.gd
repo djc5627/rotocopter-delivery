@@ -341,7 +341,7 @@ func _build_world(with_shelf: bool) -> void:
 func _start_thief() -> void:
 	thief = (load(THIEF_SCENE) as PackedScene).instantiate()
 	world.add_child(thief)
-	thief.knocked_down.connect(func(_at: Vector3) -> void: knocks += 1)
+	thief.knocked_down.connect(func(_at: Vector3, _by_throw: bool) -> void: knocks += 1)
 	thief.escaped.connect(func(_at: Vector3) -> void: escapes += 1)
 	thief.gone.connect(func() -> void: gones += 1)
 	thief.start(EDGE, GATE, AREA)

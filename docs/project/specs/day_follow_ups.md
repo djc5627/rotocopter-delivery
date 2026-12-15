@@ -1,5 +1,5 @@
 # Spec: day loop follow-ups (results fit, fair thieves, moving sun)
-Status: built. Branch: `feature/day-loop`.
+Status: built (round 2 too). Branch: `feature/day-loop`.
 
 ## Goal
 Three changes from the first day-loop playtest (2026-12-15):
@@ -215,3 +215,4 @@ Feedback from playing the web build on a phone in landscape:
 | 5 | godot-implementer | 41k / 17 | none |
 | 6 | godot-implementer | 50k / 26 | none |
 | 7 | godot-implementer | 67k / 15 | none (lurk_time counts from arriving; a near-miss restarts it) |
+| 8 | godot-implementer | 50k / 23 | none |

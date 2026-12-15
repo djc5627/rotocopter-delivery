@@ -16,7 +16,7 @@ extends Node
 ## (strike_added); the max_strikes-th ends the day (out of strikes). The
 ## spawner's all_done (the bell) ends it too. BoardDeliveries' results count
 ## as served ("handed_over", "doorstep", "mailbox", "lawn") or thieves
-## stopped ("thief").
+## stopped ("thief", a shove, or "thief_bonk", a throw).
 ##
 ## end_day() (once): OVER, the spawner stops (no more customers, patience
 ## stops), the thief spawner turns off, day_ended is emitted, and
@@ -171,5 +171,5 @@ func _on_delivered(result: String, _home: GreyboxHome, _position: Vector3) -> vo
 		return
 	if result in SERVED_RESULTS:
 		served += 1
-	elif result == "thief":
+	elif result == "thief" or result == "thief_bonk":
 		thieves_stopped += 1

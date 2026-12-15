@@ -59,6 +59,9 @@ func _test_strikes() -> void:
 	# A thief knocked over during the day counts.
 	deliveries.delivered.emit("thief", null, Vector3.ZERO)
 	check("a thief result adds to thieves_stopped", day.thieves_stopped == 1, "%d" % day.thieves_stopped)
+	deliveries.delivered.emit("thief_bonk", null, Vector3.ZERO)
+	check("a thief_bonk result adds to thieves_stopped too", day.thieves_stopped == 2,
+			"%d" % day.thieves_stopped)
 
 	# First strike.
 	var to_go := day.customers_to_go()
@@ -91,7 +94,8 @@ func _test_strikes() -> void:
 	check("a fourth give-up adds no strike", day.strikes == 3 and seen.get("strike_added", []).size() == 3,
 			"%d strikes" % day.strikes)
 	deliveries.delivered.emit("thief", null, Vector3.ZERO)
-	check("a thief after the end isn't counted", day.thieves_stopped == 1, "%d" % day.thieves_stopped)
+	deliveries.delivered.emit("thief_bonk", null, Vector3.ZERO)
+	check("a thief after the end isn't counted", day.thieves_stopped == 2, "%d" % day.thieves_stopped)
 	check("the day ends only once", _count("day_ended") == 1, "%d times" % _count("day_ended"))
 
 	# results_due: results_delay after the end (its frame is recorded).

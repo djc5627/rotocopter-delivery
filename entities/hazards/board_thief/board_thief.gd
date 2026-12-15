@@ -21,9 +21,11 @@ extends CharacterBody3D
 ## package's customer gives up at once (counted as missed). If the customer
 ## gives up first, PackageShelf takes the package out of its hands.
 ##
-## knock_down() (an elf's shove, or a thrown package) tips it over, once,
-## lurking or not: the package it was carrying drops loose, it lies there for
-## down_time, then runs off empty-handed and can't be hit or steal again.
+## knock_down() (an elf's shove, or a thrown package, which passes by_throw
+## true) tips it over, once, lurking or not: the package it was carrying drops
+## loose, it lies there for down_time, then runs off empty-handed and can't be
+## hit or steal again. knocked_down says which it was (BoardDeliveries scores a
+## throw as "thief_bonk", a shove as "thief").
 ##
 ## It moves in straight lines by setting global_position (no collisions, flat,
 ## at the edge's height), steering sideways round Characters and hopping over
@@ -38,7 +40,8 @@ extends CharacterBody3D
 ## Thief's must be set in board_thief.tscn, or Thief's default wins.
 
 ## Emitted when it's knocked over (at its feet), after its package has dropped.
-signal knocked_down(position: Vector3)
+## [param by_throw] is true if a thrown package did it, false for a shove.
+signal knocked_down(position: Vector3, by_throw: bool)
 ## Emitted when it reaches the edge with a package (already being freed).
 signal escaped(position: Vector3)
 ## Emitted just before it's freed, with or without a package.
@@ -241,8 +244,10 @@ func carried_package() -> Package:
 
 ## Knocks it over, tipping towards [param direction] (world; flattened). What
 ## it was carrying drops loose, and after down_time it runs off the way it
-## came. False, and nothing happens, if it isn't active (see is_active()).
-func knock_down(direction: Vector3) -> bool:
+## came. [param by_throw] is true when a thrown package hit it (passed on by
+## knocked_down). False, and nothing happens, if it isn't active (see
+## is_active()).
+func knock_down(direction: Vector3, by_throw := false) -> bool:
 	if not is_active():
 		return false
 	_knocked = true
@@ -262,7 +267,7 @@ func knock_down(direction: Vector3) -> bool:
 	var away := _flat(global_basis.inverse() * _flat(direction))
 	away = away.normalized() if away.length_squared() > 0.0001 else Vector3.BACK
 	_fall_axis = Vector3.UP.cross(away)
-	knocked_down.emit(global_position)
+	knocked_down.emit(global_position, by_throw)
 	return true
 
 

@@ -1,5 +1,7 @@
 # Spec: the handcart and a smaller post office
-Status: built. Branch: `feature/handcart`.
+Status: shelved (built, then taken off the board after playtest). Branch: `feature/handcart`.
+
+> **Shelved.** The handcart was built on this branch, then taken off the board after the December 2026 playtest: it was bulky and clunky, got stuck on things, had a bigger hitbox, and no longer fit through the fence gaps. With the shelf this close and customers arriving constantly, there was no reason to stock up. The code, scene and tests stay in the repo, unused, so it can come back as one node. The kiosk and lost-packages parts stay on the board. See [decisions](../decisions.md).
 
 ## Goal
 The board gets a handcart, the first answer to carrying being slow

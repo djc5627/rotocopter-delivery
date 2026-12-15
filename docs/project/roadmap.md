@@ -13,7 +13,7 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 - [x] Customers come out at random homes with a patience ring, and giving up counts as missed
 - [x] The board thief: steals from the shelf or the ground; shove it or throw at it
 - [x] Slow, deliberate movement: carrying halves your speed
-- [x] A day: a 3-2-1 countdown as the morning prep (untimed prep comes with the handcart), customers in a trickle → peak → last-few rhythm, a bell, and a results screen with "play again"
+- [x] A day: a 3-2-1 countdown as the morning prep (an untimed prep waits for a reason to prep, see [ideas](ideas.md)), customers in a trickle → peak → last-few rhythm, a bell, and a results screen with "play again"
 - [x] Strikes: each customer lost is a strike, and the third ends the day
 - [ ] Placeholder / existing art only
 
@@ -39,7 +39,7 @@ Playtest notes to act on are in [playtests.md](playtests.md); ideas for later ar
 | Symptom | Try |
 |---|---|
 | A casual player is lost or overwhelmed | Slower start, fewer customers, clearer popups and rings |
-| Everyone does the same job | More pull towards other jobs: the thief, passing, the handcart |
+| Everyone does the same job | More pull towards other jobs: the thief, passing |
 | Hard to tell what's happening | Bigger characters, bolder colours, louder reactions |
 | Too easy, nothing to do | More customers, shorter patience, thieves more often |
 | Frustrating | More warning on threats, gentler costs |
@@ -55,7 +55,7 @@ Playtest notes to act on are in [playtests.md](playtests.md); ideas for later ar
 
 - [x] Several days in a run on the same board, getting busier each day, Monday to Friday (the Sunday finale and the Postmaster come later)
 - [ ] Between-day choices: a pick of perks or equipment, paid for with tips
-- [x] The handcart: push it, park it, take packages from it
+- [ ] The handcart: push it, park it, take packages from it. Built, then shelved after the playtest: it's off the board, with its code kept to bring back later (see [spec](specs/handcart.md))
 - [ ] Passing a package to a teammate
 - [ ] A second troublemaker (mushroom birds harassing carriers), announced in the newspaper
 - [ ] Basic newspaper: headline, forecast, one notice

@@ -84,7 +84,7 @@
 | Controls: a stick and one action button that does what fits where you are (take, hand over, post, shove, throw); a second button only if a job needs one | The board works with one button, and fewer buttons suit casual players. Replaces the plan of separate grab and throw buttons |
 | Build the co-op game alongside the old one, reusing characters, packages and scoring, and retire the road, chunks and cart once replaced | The old game keeps working until the new one proves itself |
 | The design docs in `docs/design/` describe the co-op game; the redesign doc and the old routes doc are archived in `docs/archive/` | The redesign settled enough after the thief and slower-movement playtests |
-| The morning prep is a 3-2-1 countdown until there's something to prepare (the handcart) | Nothing to load up yet, so an untimed prep would just be waiting. Spec: day loop |
+| The morning prep is a 3-2-1 countdown until there's something to prepare (the handcart) | Nothing to load up yet, so an untimed prep would just be waiting. Spec: day loop. Superseded in part: the handcart it named is shelved, so what there is to prepare is open (see [ideas](ideas.md), "A reason to prep and plan") |
 | A day is a fixed 14 customers in phases: 3 one at a time, 8 up to 3 at once, 3 up to 2 at once | A trickle, a busy peak, then the last few. Spec: day loop |
 | A day ends on the bell once the last customer is served or gone, or at once on the third strike | Spec: day loop |
 | A day bar, not a timer or "N to go" text, shows how much of the day is left | Spec: day loop |
@@ -108,13 +108,15 @@
 | Losing on a late day throws the run away; long-term progression is meant to soften that later | Spec: run days. Open: whether it's too harsh for a casual player |
 | Packages are kept out of unreachable spots by invisible walls for now; a general safety net waits for the level revamp | User's call, 2026-12-15. Superseded by the kiosk and lost-packages rows below |
 | The sunrise is shown in the countdown and is over as the day starts; the sun stays in daylight until progress catches up, and sunset is unchanged | Run playtest follow-up: the warm morning lasting through the first deliveries felt slow. User's call, 2026-12-15 |
-| The handcart is grabbed empty-handed, pushed by one elf (slower walk and turn while pushing) and parked; while pushing, a press only parks | Spec: handcart |
-| Packages sit in the cart's four corner slots. They go in by a press near a free slot or by a throw into the cart (a throw landing within 1 m of the bed centre is aimed at it), and come out like the shelf: the elf takes the nearest package | Spec: handcart. Each package has its own spot, so taking one out works like the shelf |
-| The thief steals from a parked cart, not a pushed one | Spec: handcart |
-| The cart's catch zone is on its own physics layer 9, "cart_catch", added to the package and landing-marker masks | Lobs clear the mailbox "targets" layer, so the zone couldn't share it, and unassisted throws passed through the cart |
-| The post office becomes a small kiosk on the board's back edge, with the shelf as its counter; the invisible wall behind the shelf is removed, and the thief's steal area on the board widens to z -7.5 so the counter and cart stay stealable | Spec: handcart (kiosk board). Replaces the invisible-wall row above. Walls are no longer the fix for stuck spots |
+| The handcart is grabbed empty-handed, pushed by one elf (slower walk and turn while pushing) and parked; while pushing, a press only parks | Spec: handcart. *Superseded by the shelving row below.* |
+| Packages sit in the cart's four corner slots. They go in by a press near a free slot or by a throw into the cart (a throw landing within 1 m of the bed centre is aimed at it), and come out like the shelf: the elf takes the nearest package | Spec: handcart. Each package has its own spot, so taking one out works like the shelf. *Superseded by the shelving row below.* |
+| The thief steals from a parked cart, not a pushed one | Spec: handcart. *Superseded by the shelving row below.* |
+| The cart's catch zone is on its own physics layer 9, "cart_catch", added to the package and landing-marker masks | Lobs clear the mailbox "targets" layer, so the zone couldn't share it, and unassisted throws passed through the cart. *Superseded by the shelving row below.* |
+| The post office becomes a small kiosk on the board's back edge, with the shelf as its counter; the invisible wall behind the shelf is removed, and the thief's steal area on the board widens to z -7.5 so the counter and cart stay stealable | Spec: handcart (kiosk board). The kiosk stays; the cart part is superseded by the shelving row below. Replaces the invisible-wall row above. Walls are no longer the fix for stuck spots |
 | The kiosk's mailbox post moves beside it, so it doesn't block the counter | Spec: handcart (kiosk board) |
 | A loose package above 1 m or off the board for 3 s vanishes, and its order goes back on the shelf if its customer still waits | Safety net instead of walls. Spec: handcart (lost packages). Replaces the invisible-wall row above |
+| The handcart is shelved: off the board, with its code, scene and tests kept so it can come back as one node | Playtest (December 2026): bulky and clunky, gets stuck on things, a bigger hitbox, no longer fits through fence gaps. With the shelf this close and customers arriving constantly, there's no reason to stock up. What was liked, preparing and planning a route, is still wanted, but it needs a reason to prep first (see [ideas](ideas.md)). Supersedes the handcart rows above |
+| The score sits under the day on the board, right-aligned to the bar's left end, and the strikes are 36 px (from 48) centred right under the bar, so the middle of the screen stays clear | Playtest (December 2026): the strikes covered the shelf packages in the middle of the screen. Spec: none, HUD change |
 
 ## Open questions
 

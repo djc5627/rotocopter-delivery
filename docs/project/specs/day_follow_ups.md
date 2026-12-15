@@ -214,3 +214,4 @@ Feedback from playing the web build on a phone in landscape:
 | 4 | main session | - | none |
 | 5 | godot-implementer | 41k / 17 | none |
 | 6 | godot-implementer | 50k / 26 | none |
+| 7 | godot-implementer | 67k / 15 | none (lurk_time counts from arriving; a near-miss restarts it) |

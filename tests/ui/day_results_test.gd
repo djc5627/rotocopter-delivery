@@ -8,7 +8,8 @@ extends GameTest
 ## button) does nothing before arm_delay, then emits play_again once.
 ## The panel is scaled down to fit fit_margin of the visible rect after the
 ## pop-in and after a viewport resize, but never scaled up (a tiny panel, or
-## a tall window, keeps scale 1). The headless window is a 100 px square
+## a tall window, keeps scale 1), and the whole scaled panel lies inside the
+## visible rect, centred on it. The headless window is a 100 px square
 ## that can't be resized, so a short screen is made by shrinking the root's
 ## content_scale_size (the stretch base): with aspect "expand" a 648 px
 ## square base shows a 648 x 648 visible rect, and changing it resizes the
@@ -40,6 +41,7 @@ func run() -> void:
 	await _test_fit()
 	await _test_resize()
 	await _test_tiny_panel()
+	await _test_centred()
 	Input.action_release("p1_act")
 	_delete_best()
 
@@ -192,6 +194,45 @@ func _test_tiny_panel() -> void:
 	check("the tiny panel is well inside the screen", panel.size.y < visible_size.y * results.fit_margin * 0.8,
 			"panel %.0f, visible %.0f" % [panel.size.y, visible_size.y])
 	check("a tiny panel isn't scaled up", is_equal_approx(panel.scale.y, 1.0), "scale %.3f" % panel.scale.y)
+
+
+## On a short screen the whole scaled panel (its on-screen rect, from its
+## global transform) lies inside the visible rect, centred on it: after the
+## pop-in, and again after growing and shrinking the screen.
+func _test_centred() -> void:
+	var old_base := root.content_scale_size
+	root.content_scale_size = SHORT_BASE
+	await _build_world()
+	await wait_frames(3)
+	day.end_day(false)
+	await wait_seconds(day.results_delay + results.pop_time + 0.2)
+	_check_on_screen("after the pop-in")
+	root.content_scale_size = SHORT_BASE * 3
+	await wait_frames(3)
+	_check_on_screen("on a big screen")
+	root.content_scale_size = SHORT_BASE
+	await wait_frames(3)
+	_check_on_screen("after a resize back to a short screen")
+	root.content_scale_size = old_base
+	await wait_frames(2)
+
+
+## Checks the panel's scaled on-screen rect is inside the visible rect, top
+## and bottom, and its centre is within a few px of the screen's centre.
+func _check_on_screen(when: String) -> void:
+	var panel := results.panel()
+	var xf := panel.get_global_transform()
+	var top_left := xf * Vector2.ZERO
+	var bottom_right := xf * panel.size
+	var screen := results.get_viewport().get_visible_rect()
+	var detail := "panel %s to %s, screen %s to %s" % [top_left, bottom_right, screen.position, screen.end]
+	check("the panel's top is on screen (%s)" % when, top_left.y >= screen.position.y - 0.5, detail)
+	check("the panel's bottom (Play again) is on screen (%s)" % when, bottom_right.y <= screen.end.y + 0.5, detail)
+	check("the panel's sides are on screen (%s)" % when,
+			top_left.x >= screen.position.x - 0.5 and bottom_right.x <= screen.end.x + 0.5, detail)
+	var centre := (top_left + bottom_right) * 0.5
+	check("the panel is centred on the screen (%s)" % when, centre.distance_to(screen.get_center()) < 3.0,
+			"centre %s, screen centre %s" % [centre, screen.get_center()])
 
 
 func _on_play_again() -> void:

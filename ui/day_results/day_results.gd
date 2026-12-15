@@ -19,7 +19,9 @@ extends CanvasLayer
 ##
 ## The panel is scaled down (never up) to fit within fit_margin of the
 ## visible width and height, after it's laid out and whenever the viewport
-## resizes; the pop-in grows to that fit scale.
+## resizes; the pop-in grows to that fit scale. It's centred on the visible
+## rect by hand (no CenterContainer), so the whole scaled panel stays on
+## screen at any size.
 
 ## Play again was pressed (once), just before the reload.
 signal play_again
@@ -192,13 +194,8 @@ func _play_again_now() -> void:
 
 
 func _build() -> void:
-	var center := CenterContainer.new()
-	center.name = "Center"
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# A re-sort (on a resize) resets the panel's scale to 1: fit it again.
-	center.sort_children.connect(_update_fit)
-	add_child(center)
+	# No CenterContainer: one grows to the panel's unscaled minimum size and
+	# pushes it off a short screen. The panel is placed by hand (_place).
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
 	var style := StyleBoxFlat.new()
@@ -209,7 +206,8 @@ func _build() -> void:
 	style.set_content_margin_all(48)
 	_panel.add_theme_stylebox_override("panel", style)
 	_panel.resized.connect(_on_panel_resized)
-	center.add_child(_panel)
+	_panel.minimum_size_changed.connect(_place)
+	add_child(_panel)
 	var box := VBoxContainer.new()
 	box.name = "Box"
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -274,13 +272,22 @@ func _make_label(label_name: String, font_size: int, color: Color) -> Label:
 
 
 func _on_panel_resized() -> void:
-	_panel.pivot_offset = _panel.size * 0.5
 	_update_fit()
 
 
-## Works out the fit scale from the panel's size and the visible rect, and
-## applies it (times the pop-in's share).
+## Sizes the panel to its minimum size and centres it on the visible rect,
+## pivoting on its centre so the fit scale shrinks it in place.
+func _place() -> void:
+	var screen := get_viewport().get_visible_rect()
+	_panel.size = _panel.get_combined_minimum_size()
+	_panel.position = screen.position + (screen.size - _panel.size) * 0.5
+	_panel.pivot_offset = _panel.size * 0.5
+
+
+## Centres the panel, works out the fit scale from its size and the visible
+## rect, and applies it (times the pop-in's share).
 func _update_fit() -> void:
+	_place()
 	var visible_size := get_viewport().get_visible_rect().size
 	var panel_size := _panel.size
 	_fit_scale = 1.0

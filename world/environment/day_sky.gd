@@ -11,6 +11,11 @@ extends Node
 ## environment is duplicated in _ready (the scene's resource is never
 ## changed) and its horizon colour leans toward the sun's colour by
 ## warmth * sky_tint.
+##
+## It also grades the whole 3D picture, so the time of day shows even without
+## shadows (web): a CanvasLayer at grade_layer (under the HUD, over the 3D)
+## holds a full-screen multiply-blended ColorRect that leans from white toward
+## sunrise_grade or sunset_grade by warmth * grade_strength, hidden when white.
 
 ## The day whose progress sets the time of day.
 @export var day: BoardDay
@@ -39,8 +44,22 @@ extends Node
 ## How far the sky's horizon leans toward the sun's colour at full warmth.
 @export_range(0.0, 1.0, 0.01) var sky_tint := 0.35
 
+@export_group("Day grade")
+## CanvasLayer of the full-screen grade: under every HUD layer, over the 3D.
+@export var grade_layer := -1
+## Grade (multiplied over the 3D picture) at sunrise (morning half of the day).
+@export var sunrise_grade := Color(1.0, 0.85, 0.75)
+## Grade at sunset (afternoon half of the day).
+@export var sunset_grade := Color(1.0, 0.76, 0.62)
+## How far the grade leans from white toward its colour at full warmth.
+@export_range(0.0, 1.0, 0.01) var grade_strength := 1.0
+
 ## The shown time of day: 0 sunrise, 1 sunset.
 var time_of_day := 0.0
+## The CanvasLayer holding the grade, built in _ready.
+var grade_canvas: CanvasLayer
+## The full-screen multiply-blended rect that tints the 3D picture.
+var grade_rect: ColorRect
 
 var _sky_material: ProceduralSkyMaterial
 var _base_horizon := Color.WHITE
@@ -48,6 +67,7 @@ var _base_horizon := Color.WHITE
 
 func _ready() -> void:
 	_own_sky()
+	_build_grade()
 	time_of_day = target_time()
 	_apply()
 
@@ -88,15 +108,42 @@ func yaw() -> float:
 	return lerpf(sunrise_yaw, sunset_yaw, time_of_day)
 
 
+## The grade's colour at the shown time: white at midday, warm at the ends.
+func grade_color() -> Color:
+	var warm := sunrise_grade if time_of_day < 0.5 else sunset_grade
+	return Color.WHITE.lerp(warm, clampf(warmth() * grade_strength, 0.0, 1.0))
+
+
 func _apply() -> void:
 	var warm := warmth()
 	var color := sun_color()
+	if grade_rect:
+		var grade := grade_color()
+		grade_rect.color = grade
+		grade_rect.visible = not grade.is_equal_approx(Color.WHITE)
 	if sun:
 		sun.rotation = Vector3(-deg_to_rad(elevation()), deg_to_rad(yaw()), 0.0)
 		sun.light_color = color
 		sun.light_energy = lerpf(1.0, low_sun_energy, warm)
 	if _sky_material:
 		_sky_material.sky_horizon_color = _base_horizon.lerp(color, warm * sky_tint)
+
+
+## Builds the grade: a CanvasLayer at grade_layer holding a full-screen
+## ColorRect whose colour is multiplied over everything drawn under it.
+func _build_grade() -> void:
+	grade_canvas = CanvasLayer.new()
+	grade_canvas.name = "DayGrade"
+	grade_canvas.layer = grade_layer
+	add_child(grade_canvas)
+	grade_rect = ColorRect.new()
+	grade_rect.name = "Grade"
+	grade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	grade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var material := CanvasItemMaterial.new()
+	material.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
+	grade_rect.material = material
+	grade_canvas.add_child(grade_rect)
 
 
 ## Gives the WorldEnvironment its own copy of the environment, sky and sky

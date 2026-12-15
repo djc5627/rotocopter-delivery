@@ -5,7 +5,10 @@ extends GameTest
 ## near sunset_yaw, sunset colour, low energy) and the sky's horizon is
 ## tinted. Serving one customer doesn't jump the sun in one frame. The
 ## scene's Environment, Sky and sky material are never changed (DaySky works
-## on a copy). Builds its own worlds: a floor, a row of GreyboxHomes, a
+## on a copy). The day grade is the sunrise grade (visible) in the countdown,
+## white or hidden at noon, the sunset grade after the end, and white with
+## grade_strength 0; it multiplies, ignores the mouse, fills the screen and
+## sits under every HUD CanvasLayer. Builds its own worlds: a floor, a row of GreyboxHomes, a
 ## CustomerSpawner (auto_start off), a BoardDeliveries and a BoardDay, plus a
 ## sun, a WorldEnvironment with a ProceduralSkyMaterial sky and the DaySky.
 
@@ -33,6 +36,7 @@ var original_material: ProceduralSkyMaterial
 func run() -> void:
 	await _test_through_the_day()
 	await _test_no_jump()
+	await _test_grade_setup()
 
 
 ## Countdown at sunrise, noon at progress 0.5, sunset after the end, and the
@@ -47,6 +51,9 @@ func _test_through_the_day() -> void:
 			"%.2f, want %.2f" % [_yaw(), sky.sunrise_yaw])
 	check("countdown: warm sunrise colour", _color_near(sun.light_color, sky.sunrise_color),
 			"%s, want %s" % [sun.light_color, sky.sunrise_color])
+	check("countdown: grade is the sunrise grade", _color_near(_grade(), sky.sunrise_grade),
+			"%s, want %s" % [_grade(), sky.sunrise_grade])
+	check("countdown: grade is visible", sky.grade_rect.is_visible_in_tree())
 	check("the WorldEnvironment has its own copy of the environment",
 			world_env.environment != original_env and world_env.environment.sky != original_sky
 			and world_env.environment.sky.sky_material != original_material)
@@ -65,6 +72,9 @@ func _test_through_the_day() -> void:
 	check("midday: full energy", absf(sun.light_energy - 1.0) < 0.02, "%.3f" % sun.light_energy)
 	check("midday: horizon near its start", _color_near(_horizon(), START_HORIZON),
 			"%s, start %s" % [_horizon(), START_HORIZON])
+	check("midday: grade white or hidden", _color_near(_grade(), Color.WHITE)
+			or not sky.grade_rect.is_visible_in_tree(),
+			"%s, visible %s" % [_grade(), sky.grade_rect.is_visible_in_tree()])
 
 	# Out of strikes with the day half done: the sun still goes to sunset.
 	day.end_day(true)
@@ -89,6 +99,44 @@ func _test_through_the_day() -> void:
 			original_env.sky == original_sky and original_sky.sky_material == original_material)
 	check("the sun never goes dark", sun.light_energy > 0.5 and _elevation() > 0.0,
 			"energy %.2f, elevation %.2f" % [sun.light_energy, _elevation()])
+	check("after the end: grade is the sunset grade", _color_near(_grade(), sky.sunset_grade),
+			"%s, want %s" % [_grade(), sky.sunset_grade])
+	check("after the end: grade is visible", sky.grade_rect.is_visible_in_tree())
+
+	# No strength: the grade stays white (here at full warmth, where it'd tint).
+	sky.grade_strength = 0.0
+	await wait_frames(1)
+	check("grade_strength 0: grade white", _color_near(_grade(), Color.WHITE), "%s" % _grade())
+	check("grade_strength 0: grade hidden", not sky.grade_rect.is_visible_in_tree())
+
+
+## The grade multiplies over the 3D, ignores the mouse, fills the screen and
+## sits under every HUD layer (layer >= 0).
+func _test_grade_setup() -> void:
+	await _build_world([2], [2])
+	var hud_layers: Array[CanvasLayer] = []
+	for layer_index in [0, 1, 5]:
+		var hud := CanvasLayer.new()
+		hud.layer = layer_index
+		world.add_child(hud)
+		hud_layers.append(hud)
+	await wait_frames(3)
+	check("grade: has a CanvasLayer and a ColorRect", sky.grade_canvas != null and sky.grade_rect != null)
+	for hud in hud_layers:
+		check("grade: under the HUD layer %d" % hud.layer, sky.grade_canvas.layer < hud.layer,
+				"grade layer %d" % sky.grade_canvas.layer)
+	check("grade: layer from grade_layer", sky.grade_canvas.layer == sky.grade_layer,
+			"%d, want %d" % [sky.grade_canvas.layer, sky.grade_layer])
+	var material := sky.grade_rect.material as CanvasItemMaterial
+	check("grade: multiply blend", material != null
+			and material.blend_mode == CanvasItemMaterial.BLEND_MODE_MUL,
+			"%s" % material)
+	check("grade: mouse filter ignore", sky.grade_rect.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+			"%d" % sky.grade_rect.mouse_filter)
+	var screen := root.get_visible_rect().size
+	check("grade: fills the screen", sky.grade_rect.size.is_equal_approx(screen)
+			and sky.grade_rect.position.is_zero_approx(),
+			"rect %s at %s, screen %s" % [sky.grade_rect.size, sky.grade_rect.position, screen])
 
 
 ## One serve of a two-customer day moves the target from 0 to 0.5; in one
@@ -124,6 +172,10 @@ func _sun_direction() -> Vector3:
 
 func _horizon() -> Color:
 	return (world_env.environment.sky.sky_material as ProceduralSkyMaterial).sky_horizon_color
+
+
+func _grade() -> Color:
+	return sky.grade_rect.color
 
 
 func _near(a: float, b: float) -> bool:

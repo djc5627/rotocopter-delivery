@@ -106,6 +106,7 @@
 | Each day's numbers come from its DayPlan in `data/run/greybox_week.tres`, as starting values to tune in play | Spec: run days |
 | The debug skip (F2, or L3 + R3 on a controller; `?day=N` on the web) is on in every build during playtesting, and is turned off before a public release | Spec: run days |
 | Losing on a late day throws the run away; long-term progression is meant to soften that later | Spec: run days. Open: whether it's too harsh for a casual player |
+| Packages are kept out of unreachable spots by invisible walls for now; a general safety net waits for the level revamp | User's call, 2026-12-15. See ideas: packages that can't be reached |
 
 ## Open questions
 

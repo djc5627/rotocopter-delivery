@@ -1,81 +1,79 @@
 # Roadmap
 
-> **Written before the couch co-op pivot.** These versions describe the earlier solo cart game. For the current direction, see the [couch co-op redesign](couch-coop-redesign.md). To be rewritten once the redesign settles.
+The versions of the couch co-op game. The solo cart game that came before it is described in the [archive](../archive/cart-gameplay.md), and its test ride is still in the project.
 
-## Version 1: First playable — "One good route"
+## Version 1: First playable — "One good day"
 
-**Only goal:** find out whether riding, dodging and bonking characters with packages on a single route is fun.
+**Only goal:** find out whether delivering together on one screen is fun, played on the TV with a casual player.
 
-- [x] Elf on his wheel cart with hybrid corridor steering (forward speed, accelerate/brake, free steering within the path)
-- [x] Charge-and-release throws to both sides, with aim arrow and landing ring (target locking is the fallback if moving targets feel fiddly)
-- [x] Raised, tilted, look-ahead camera
-- [x] A bonkable character with a cheap ragdoll and a cheeky reaction
-- [x] Customers who wave for their package near their homes; hitting one delivers it and a balloon carries them off (Bonk / Close enough / Miss tiers) with a simple combo counter; mailboxes stay as a low-value fallback
-- [x] Bystanders and mischief points; every bonk costs a package (with pickups of missed packages, bundles on the road, and bystanders that look different from customers)
-- [ ] Starter troublemakers and obstacles with at least one chain reaction: thief, mushroom birds, lumberjack with logs as ramps (+ optional enforcer elf). Mushroom birds are in (wander, stare, bonk, ram; not yet flying alongside or dive-bombing) and so is the thief (hides, ambushes the cart, grabs a package and knocks the elf off; bonk it to get the package back); lumberjack and enforcer are still to do
-- [ ] Enough forest chunks for a ~5-minute route, stitched at random with the socket system, with home slots and character slots
-- [x] The three pressures, basic: a shift timer with the route looping until the bell, limited packages, customers missed if still waiting at the bell, and fired below a minimum
-- [x] Simple results screen with a "ride again" button
+- [x] The greybox board: one screen, a fixed three-quarter camera that shows it all, five homes with fenced yards and a post office, trees around the edge
+- [x] Two elves on one keyboard or controllers (press a button to join), a stick and one action button
+- [x] A package shelf by the post office, with packages addressed to homes by roof colour
+- [x] Delivery tiers: hand it over (a hold with a greeting), the mailbox (a walk-up hold), the lawn (a throw); "Not mine!" at the wrong house; one shared team score
+- [x] Customers come out at random homes with a patience ring, and giving up counts as missed
+- [x] The board thief: steals from the shelf or the ground; shove it or throw at it
+- [x] Slow, deliberate movement: carrying halves your speed
+- [ ] A day: an untimed morning prep, customers in a trickle → peak → last-few rhythm, a bell, and a results screen with "play again"
+- [ ] Strikes: each customer lost is a strike, and the third ends the day
+- [ ] Faces that read from the high camera (test a few head and hat shapes on the TV)
+- [ ] Up to 4 players, with fewer customers for fewer players
 - [ ] Placeholder / existing art only
 
-**Build order:** the bonkable character comes first, in the existing test chunk. It's the riskiest part and the most likely to make or break the fun. Route stitching is plumbing and can wait until bonking works.
-
-Already built before the redesign and reused: the delivery tracker, combo counter and hit popups (built for mailboxes), and the home scenes (now backdrop and where customers come from).
+Already built for the solo cart game and reused: the characters, ragdolls and balloons, packages and their arcs, the delivery tracker and popups, the homes, and the thief's look.
 
 Playtest notes to act on are in [playtests.md](playtests.md); ideas for later are in [ideas.md](ideas.md).
 
 ### What "fun" should feel like
 
 **Feel goals**
-1. **Speed with control:** fast and slightly wild; every crash is the player's fault.
-2. **Satisfying bonks:** every hit gets a funny reaction; a Bonk on a moving customer feels like a little victory.
-3. **Choices every few seconds:** who to hit, who to skip, what to save packages for.
-4. **Rhythm:** routes flow like music, with clusters of action and breathers.
+1. **Easy to join in:** a casual player knows what to do within a minute, without being taught.
+2. **Satisfying deliveries and bonks:** a hand-over feels warm, a bonk gets a laugh.
+3. **Choices every few seconds:** who to serve next, hand it over or throw it on the lawn, deliver or chase the thief.
+4. **Together:** players split up naturally and call out to each other ("thief!", "I've got the red one").
 
 **Signs it's working**
-- You laugh at a ragdoll, or say "oh!" out loud.
-- You bonk bystanders just because, then regret it when you run low on packages.
-- After a bad route you immediately want to retry, and know what you'd do differently.
-- You start choosing a line through the route and which characters to deal with.
-- A 5-minute route feels short.
+- You laugh at a ragdoll, or shout at the thief.
+- Players fall into jobs without agreeing on them, and swap when it gets busy.
+- After a bad day you immediately want another, and know what you'd do differently.
+- A casual player asks to play again.
 
 **Signs it isn't, and what to adjust**
 | Symptom | Try |
 |---|---|
-| Hitting moving characters feels fiddly | Bigger hitboxes, then target locking |
-| Hits don't feel good | More ragdoll force, sounds, hat flying off, a short freeze-frame |
-| Steering feels floaty or stiff | Tune acceleration and turning speed first |
-| Characters rush by too fast | Slower cart, camera looks further ahead, or space characters out |
-| Boring | More troublemakers and chain reactions; tighten the timer or package supply |
-| Frustrating | More warning time on threats |
+| A casual player is lost or overwhelmed | Slower start, fewer customers, clearer popups and rings |
+| Everyone does the same job | More pull towards other jobs: the thief, passing, the handcart |
+| Hard to tell what's happening | Bigger characters, bolder colours, louder reactions |
+| Too easy, nothing to do | More customers, shorter patience, thieves more often |
+| Frustrating | More warning on threats, gentler costs |
 
-**Juice to add:** ragdoll tumbles with a yelp and flying hats; a Bonk thunk + particles + camera nudge; rising pitch on combos; wind lines and wider view at speed; comic crashes with packages flying; a wobbly, creaky cart.
-
-**The test:** can you ride 10 routes in a row and still want another? If not, tune movement, throwing, characters and camera until you can. Then hand the controller to someone else without explaining anything and watch.
+**Juice to add:** a bonk thunk with a little freeze and a camera nudge, flying hats, happy hops and angry stomps, a cheerful bell, sounds for everything.
 
 **Questions version 1 should answer**
-- Does the current aiming hold up against moving characters, or does it need target locking?
-- Is the cheap ragdoll funny enough, or do characters need hand-made reactions too?
-- Is 5 minutes the right route length?
+- Does the work divide between players, or does everyone do the same thing?
+- How long should a day be, and how many customers?
+- Is losing a customer to the thief too harsh for a casual player?
 
 ## Version 2: "One full run" (sketch)
 
-- [ ] A full run: ~4 routes of ~5 minutes with rising difficulty; Postmaster placeholder in the Sunday finale
-- [ ] In-run shop: pick 1 of 3 perks, spend tips on extras (~10 perks, some movement, some package types)
+- [ ] Several days in a run on the same board, getting busier each day, ending on Sunday (the Postmaster can be a placeholder)
+- [ ] Between-day choices: a pick of perks or equipment, paid for with tips
+- [ ] The handcart: push it, park it, take packages from it
+- [ ] Passing a package to a teammate
+- [ ] A second troublemaker (mushroom birds harassing carriers), announced in the newspaper
 - [ ] Basic newspaper: headline, forecast, one notice
-- [ ] Game over and quick restart
-- [ ] Bare-basics hub: start run, Hollow Post counter, placeholder shop stall
+- [ ] Game over on the third strike, and a quick restart
+- [ ] Bare-basics hub: start a run, the Hollow Post counter, a placeholder shop stall
 
 **Questions version 1 should answer first**
-- Which characters and chain reactions turned out to be fun?
-- How punishing should the timer and package supply be?
-- How much should mischief be worth compared to deliveries?
-- Which perks would actually change how you play?
+- Which jobs did players enjoy, and which did nobody take?
+- How punishing should strikes and patience be?
+- Which perks would actually change how you play together?
 
 ## Version 3: "Why keep playing"
 
 - [ ] Long-term currency
 - [ ] Underground shop in the hub
-- [ ] First copter part
+- [ ] A second vehicle on the ladder, and the first copter part
+- [ ] A second neighbourhood
 - [ ] 1–2 Drifters to test rescues
-- [ ] More chunks, characters and perks
+- [ ] More troublemakers, perks and homes

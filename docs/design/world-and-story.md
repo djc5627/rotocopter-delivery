@@ -1,7 +1,5 @@
 # World and Story
 
-> **Written before the couch co-op pivot.** This describes the earlier solo cart game. For the current direction, see the [couch co-op redesign](../project/couch-coop-redesign.md); for how the game works today, see [mechanics](../built/mechanics.md). The world and story mostly still hold.
-
 Same world as the developer's earlier endless runner, where elves ran in endless swarms and some flew in on copters.
 
 ## The hero
@@ -10,6 +8,7 @@ Same world as the developer's earlier endless runner, where elves ran in endless
 - In elf culture, **every elf is assigned the job that best suits them.** He was assigned to deliveries.
 - **His real dream is to be a pilot.** He's saving up to build his own rotocopter, part by part.
 - Chasing the dream means quietly going against what elf society decided for him.
+- **He doesn't work alone.** In co-op, the other players are his fellow couriers at the neighbourhood's post office, each with their own hat colour. Solo, he runs the post office himself.
 
 ## The Hollow Post
 
@@ -41,13 +40,13 @@ Every delivered package carries a Hollow Post balloon that lifts the customer aw
 
 - Elves who broke from their assignments to do what they love (painting instead of digging, cooking instead of guarding).
 - They live on the edges of things and run the **underground shop** in the roots.
-- The player finds them hiding on routes and can rescue them.
-- **Eerie beat:** sometimes a package addressed to a Drifter shows up on your route. Soon after, the newspaper says they were "reassigned."
+- The players find them hiding around the neighbourhood and can rescue them.
+- **Eerie beat:** sometimes a package addressed to a Drifter shows up on the shelf. Soon after, the newspaper says they were "reassigned."
 - They help build the copter. The elf's dream makes him a rule-breaker like them.
 
 ## Customers
 
-- **Mushroom folk:** the everyday customers. Pale blue bodies, polka-dot caps, long yellow bird legs and unsettling grins. Friendly, but their orders are strange and they stare too long. They wait by the road waving for their package, are used to having it bounced off their heads, and fall over like bowling pins.
+- **Mushroom folk:** the everyday customers. Pale blue bodies, polka-dot caps, long yellow bird legs and unsettling grins. Friendly, but their orders are strange and they stare too long. They come out on their doorsteps to wait for their package, grumble when it lands on the lawn, and fall over like bowling pins.
 - **Forest oddballs:** a witch ordering ingredients, a hermit in a stump who only accepts packages through a hole, a mole family receiving deliveries underground.
 - **The doorless house:** a home with no doors or windows whose orders get stranger every run. A long-term mystery thread built up through the newspaper.
 
@@ -61,6 +60,6 @@ flowchart LR
     Late --> True[True ending: cure the Old Clock's heart]
 ```
 
-- **The corruption is visible on routes:** grey bark, ticking roots and odd packages appear more often as the story moves forward. Corrupted chunks bring eerier hazards.
-- **The finale is a delivery, not a fight:** the cure is the last package, delivered under pressure with the same skills used all game.
+- **The corruption is visible in the neighbourhood:** grey bark, ticking roots and odd packages appear more often as the story moves forward. Corrupted neighbourhoods bring eerier troublemakers.
+- **The finale is a delivery, not a fight:** the cure is the last package, delivered under pressure by the whole team, with the same verbs used all game.
 - **How it connects:** assigned to delivery → dreams of flying → rule-breaker like the Drifters → Drifters help build the copter → the copter reaches the Old Clock → the final delivery saves the forest.

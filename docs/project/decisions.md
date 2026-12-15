@@ -75,15 +75,23 @@
 | Knocking the board thief over scores "Gotcha!" +20; getting away with a package scores "Stolen!" 0, in red | Spec: board thief. The price of getting away is the lost customer, not points |
 | The board thief gives one player a reason to stay near the post office while the other delivers | Playtest: only one role on the board, the work wasn't divided up. Still to test in play |
 | Elves walk 25% slower (3 m/s, from 4), and at half speed while carrying (from 85%) | Makes the board feel bigger. A chase after the board thief is a choice: the carrier drops the package to run after it. Leaves room for carrying upgrades and the handcart. Steam Deck playtest (December 2026): the move speed "feels way better" |
+| Pivot to couch co-op: a compact one-screen neighbourhood with free movement, not a road; 1–4 players on one shared screen, *PlateUp!*-style | Playing showed the forced lane, pace and aiming were restrictive and hard; the goal is a game to play on the TV with a casual player. Was the couch co-op redesign doc, now in `docs/design/` |
+| Everyone has the same verbs; no classes or fixed roles | Players choose what to work on and switch freely; a casual player settles into whatever feels comfortable |
+| One shared package supply at the post office | Fits the same verbs for everyone and makes loading and passing matter |
+| Players are on foot by default; vehicles are shared world objects. Meta unlocks a vehicle as an option, and the run decides whether to buy it | Upgrades have more impact, walking is a fallback, and both layers of progression get a say |
+| Losing: 3 strikes per day (a customer lost), reset each morning; the third in a day ends the run | Gentler for casual players than one failure ending the run |
+| Many short days per run, each starting with an untimed morning prep | Easy to start and stop on the couch, and a calm moment to set up |
+| Controls: a stick and one action button that does what fits where you are (take, hand over, post, shove, throw); a second button only if a job needs one | The board works with one button, and fewer buttons suit casual players. Replaces the plan of separate grab and throw buttons |
+| Build the co-op game alongside the old one, reusing characters, packages and scoring, and retire the road, chunks and cart once replaced | The old game keeps working until the new one proves itself |
+| The design docs in `docs/design/` describe the co-op game; the redesign doc and the old routes doc are archived in `docs/archive/` | The redesign settled enough after the thief and slower-movement playtests |
 
 ## Open questions
 
 - **Game title.** Leading candidate: *The Hollow Post*. Others: *Propeller Post*, *Parcel Pilot*, *Reassigned*, *Return to Sender*, *Clockwork Courier*, *Dead Letter Forest*, *Special Elfivery*. Check Steam / itch.io before deciding.
 - **The elf's name.**
 - **What are the wooden boxes with gold tips** on the contraption: package launchers, satchels?
-- **Can the player switch between cart and copter mid-run**, or choose one per run?
 - **Newspaper format** in this world: town crier scroll, gossip sheet, or Hollow Post bulletin?
 - **Long-term currency name.**
-- **Which days the ~4 routes fall on.** Keep a "work week" (e.g. Thursday–Sunday), or drop the days?
+- **How many days a run is**, and whether they keep the "work week" names ending on Sunday.
 - **Story beats for mushroom folk:** customers and bowling pins for now; also mounts or troublemakers?
-- **Exact numbers** (package supply, customer cushion, mischief value, cart speed): set by playtesting version 1.
+- **Exact numbers** (day length, customers per day, patience, how often thieves come): set by playtesting.

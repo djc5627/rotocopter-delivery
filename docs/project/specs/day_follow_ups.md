@@ -304,3 +304,4 @@ To change:
 | 7 | godot-implementer | 67k / 15 | none (lurk_time counts from arriving; a near-miss restarts it) |
 | 8 | godot-implementer | 50k / 23 | none |
 | 9 | godot-implementer | 49k / 18 | none |
+| 10 | godot-implementer | 79k / 23 | none (drew its own joystick: VirtualJoystick exposes no vector; added idle rings as a hint) |

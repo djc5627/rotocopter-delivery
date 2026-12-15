@@ -17,6 +17,9 @@ extends CanvasLayer
 ##   them back.
 ## - Holding it upright shows a "turn your phone sideways" prompt and pauses
 ##   the game until it's turned.
+##
+## BoardTouchControls extends this for the greybox board: a subclass
+## overrides _touch_controls() and _layout() and keeps the rest.
 
 ## Treat this as a phone everywhere, even off the web (for trying layouts).
 @export var always_show := false
@@ -33,9 +36,9 @@ var _using_gamepad := false
 ## True while this paused the game for the portrait prompt.
 var _paused_for_portrait := false
 
-@onready var _joystick: Control = $Joystick
-@onready var _throw_left: Control = $ThrowLeft
-@onready var _throw_right: Control = $ThrowRight
+## True while the touch controls themselves are showing.
+var _controls_shown := false
+
 @onready var _rotate_prompt: Control = $RotatePrompt
 
 
@@ -89,6 +92,17 @@ func is_showing_rotate_prompt() -> bool:
 	return _rotate_prompt.visible
 
 
+## True while the touch controls are showing (a phone, held sideways, with
+## no controller in use).
+func are_controls_shown() -> bool:
+	return _controls_shown
+
+
+## The controls shown and hidden together (not the rotate prompt).
+func _touch_controls() -> Array[Control]:
+	return [$Joystick as Control, $ThrowLeft as Control, $ThrowRight as Control]
+
+
 ## Shows the touch controls, the rotate prompt or neither, and lays them out.
 func _refresh() -> void:
 	var screen := get_viewport().get_visible_rect().size
@@ -96,7 +110,8 @@ func _refresh() -> void:
 	visible = _phone
 	_rotate_prompt.visible = portrait
 	var show_controls := _phone and not portrait and not _using_gamepad
-	for control: Control in [_joystick, _throw_left, _throw_right]:
+	_controls_shown = show_controls
+	for control: Control in _touch_controls():
 		control.visible = show_controls
 	_set_paused(portrait)
 	if show_controls:
@@ -114,16 +129,19 @@ func _set_paused(on: bool) -> void:
 
 ## Places the controls in the bottom corners, clear of the notch and home bar.
 func _layout(screen: Vector2) -> void:
+	var joystick := $Joystick as Control
+	var throw_left := $ThrowLeft as Control
+	var throw_right := $ThrowRight as Control
 	var inset := _safe_insets(screen)
 	var left := edge_margin + inset.x
 	var right := edge_margin + inset.y
 	var bottom := edge_margin + inset.z
 	# The joystick appears wherever the left thumb lands in the lower-left area.
-	_joystick.position = Vector2(left, screen.y * 0.3)
-	_joystick.size = Vector2(screen.x * 0.42 - left, screen.y * 0.7 - bottom)
-	var button := _throw_right.size
-	_throw_right.position = Vector2(screen.x - right - button.x, screen.y - bottom - button.y)
-	_throw_left.position = _throw_right.position + Vector2(-button.x - 28.0, -button.y * 0.35)
+	joystick.position = Vector2(left, screen.y * 0.3)
+	joystick.size = Vector2(screen.x * 0.42 - left, screen.y * 0.7 - bottom)
+	var button := throw_right.size
+	throw_right.position = Vector2(screen.x - right - button.x, screen.y - bottom - button.y)
+	throw_left.position = throw_right.position + Vector2(-button.x - 28.0, -button.y * 0.35)
 
 
 ## Left, right and bottom safe-area insets of the page, in viewport units.

@@ -6,9 +6,13 @@ extends GameTest
 ## tinted. Serving one customer doesn't jump the sun in one frame. The
 ## scene's Environment, Sky and sky material are never changed (DaySky works
 ## on a copy). The day grade is the sunrise grade (visible) in the countdown,
-## white or hidden at noon, the sunset grade after the end, and white with
-## grade_strength 0; it multiplies, ignores the mouse, fills the screen and
-## sits under every HUD CanvasLayer. Builds its own worlds: a floor, a row of GreyboxHomes, a
+## hidden (alpha 0) at noon, the sunset grade after the end, and hidden with
+## grade_strength 0; its alpha is grade_alpha * warmth; it isn't a multiply,
+## ignores the mouse, fills the screen and sits under every HUD CanvasLayer.
+## The sun keeps full energy at the ends by default. Warmth is 1 at t = 0 and
+## 1, 0 between dawn_length and 1 - dusk_length, and between the two halfway
+## through the dawn; elevation is noon elevation in plain daylight (t 0.3,
+## 0.5). Builds its own worlds: a floor, a row of GreyboxHomes, a
 ## CustomerSpawner (auto_start off), a BoardDeliveries and a BoardDay, plus a
 ## sun, a WorldEnvironment with a ProceduralSkyMaterial sky and the DaySky.
 
@@ -37,6 +41,7 @@ func run() -> void:
 	await _test_through_the_day()
 	await _test_no_jump()
 	await _test_grade_setup()
+	await _test_warmth_shape()
 
 
 ## Countdown at sunrise, noon at progress 0.5, sunset after the end, and the
@@ -54,6 +59,11 @@ func _test_through_the_day() -> void:
 	check("countdown: grade is the sunrise grade", _color_near(_grade(), sky.sunrise_grade),
 			"%s, want %s" % [_grade(), sky.sunrise_grade])
 	check("countdown: grade is visible", sky.grade_rect.is_visible_in_tree())
+	check("countdown: grade alpha is grade_alpha x warmth",
+			is_equal_approx(_grade().a, sky.grade_alpha * sky.warmth()) and _grade().a > 0.0,
+			"%.3f, want %.3f" % [_grade().a, sky.grade_alpha * sky.warmth()])
+	check("countdown: sun at full energy (default)", absf(sun.light_energy - 1.0) < 0.02,
+			"%.3f" % sun.light_energy)
 	check("the WorldEnvironment has its own copy of the environment",
 			world_env.environment != original_env and world_env.environment.sky != original_sky
 			and world_env.environment.sky.sky_material != original_material)
@@ -72,8 +82,8 @@ func _test_through_the_day() -> void:
 	check("midday: full energy", absf(sun.light_energy - 1.0) < 0.02, "%.3f" % sun.light_energy)
 	check("midday: horizon near its start", _color_near(_horizon(), START_HORIZON),
 			"%s, start %s" % [_horizon(), START_HORIZON])
-	check("midday: grade white or hidden", _color_near(_grade(), Color.WHITE)
-			or not sky.grade_rect.is_visible_in_tree(),
+	check("midday: grade clear and hidden", _grade().a < 0.01
+			and not sky.grade_rect.is_visible_in_tree(),
 			"%s, visible %s" % [_grade(), sky.grade_rect.is_visible_in_tree()])
 
 	# Out of strikes with the day half done: the sun still goes to sunset.
@@ -102,11 +112,16 @@ func _test_through_the_day() -> void:
 	check("after the end: grade is the sunset grade", _color_near(_grade(), sky.sunset_grade),
 			"%s, want %s" % [_grade(), sky.sunset_grade])
 	check("after the end: grade is visible", sky.grade_rect.is_visible_in_tree())
+	check("after the end: grade alpha is grade_alpha x warmth",
+			is_equal_approx(_grade().a, sky.grade_alpha * sky.warmth()) and _grade().a > 0.0,
+			"%.3f, want %.3f" % [_grade().a, sky.grade_alpha * sky.warmth()])
+	check("after the end: sun at full energy (default)", absf(sun.light_energy - 1.0) < 0.02,
+			"%.3f" % sun.light_energy)
 
-	# No strength: the grade stays white (here at full warmth, where it'd tint).
+	# No strength: the grade is clear (here at full warmth, where it'd tint).
 	sky.grade_strength = 0.0
 	await wait_frames(1)
-	check("grade_strength 0: grade white", _color_near(_grade(), Color.WHITE), "%s" % _grade())
+	check("grade_strength 0: grade clear", _grade().a < 0.001, "%s" % _grade())
 	check("grade_strength 0: grade hidden", not sky.grade_rect.is_visible_in_tree())
 
 
@@ -128,15 +143,42 @@ func _test_grade_setup() -> void:
 	check("grade: layer from grade_layer", sky.grade_canvas.layer == sky.grade_layer,
 			"%d, want %d" % [sky.grade_canvas.layer, sky.grade_layer])
 	var material := sky.grade_rect.material as CanvasItemMaterial
-	check("grade: multiply blend", material != null
-			and material.blend_mode == CanvasItemMaterial.BLEND_MODE_MUL,
-			"%s" % material)
+	check("grade: not a multiply", material == null
+			or material.blend_mode != CanvasItemMaterial.BLEND_MODE_MUL,
+			"blend mode %s" % (material.blend_mode if material else "none"))
 	check("grade: mouse filter ignore", sky.grade_rect.mouse_filter == Control.MOUSE_FILTER_IGNORE,
 			"%d" % sky.grade_rect.mouse_filter)
 	var screen := root.get_visible_rect().size
 	check("grade: fills the screen", sky.grade_rect.size.is_equal_approx(screen)
 			and sky.grade_rect.position.is_zero_approx(),
 			"rect %s at %s, screen %s" % [sky.grade_rect.size, sky.grade_rect.position, screen])
+
+
+## Warmth is 1 at the ends, 0 through plain daylight and partway in the
+## middle of the dawn; elevation is noon elevation in daylight.
+func _test_warmth_shape() -> void:
+	await _build_world([2], [2])
+	await wait_frames(1)
+	check("shape: warmth 1 at t = 0", is_equal_approx(sky.warmth_at(0.0), 1.0), "%.3f" % sky.warmth_at(0.0))
+	check("shape: warmth 1 at t = 1", is_equal_approx(sky.warmth_at(1.0), 1.0), "%.3f" % sky.warmth_at(1.0))
+	var start := sky.dawn_length
+	var end := 1.0 - sky.dusk_length
+	for i in 6:
+		var t := lerpf(start, end, i / 5.0)
+		check("shape: warmth 0 at t = %.2f" % t, sky.warmth_at(t) < 0.0001, "%.4f" % sky.warmth_at(t))
+	var mid := sky.warmth_at(start / 2.0)
+	check("shape: warmth between halfway through the dawn", mid > 0.05 and mid < 0.95, "%.3f" % mid)
+	var mid_dusk := sky.warmth_at(1.0 - sky.dusk_length / 2.0)
+	check("shape: warmth between halfway through the dusk", mid_dusk > 0.05 and mid_dusk < 0.95,
+			"%.3f" % mid_dusk)
+	for t in [0.3, 0.5]:
+		check("shape: noon elevation at t = %.1f" % t, _near(sky.elevation_at(t), sky.noon_elevation),
+				"%.2f, want %.2f" % [sky.elevation_at(t), sky.noon_elevation])
+	check("shape: sunrise elevation at t = 0", _near(sky.elevation_at(0.0), sky.sunrise_elevation),
+			"%.2f" % sky.elevation_at(0.0))
+	# The shown time drives it too: at t = 0.3 the grade is clear.
+	sky.time_of_day = 0.3
+	check("shape: grade clear at t = 0.3", is_zero_approx(sky.grade_color().a), "%s" % sky.grade_color())
 
 
 ## One serve of a two-customer day moves the target from 0 to 0.5; in one

@@ -303,3 +303,4 @@ To change:
 | 6 | godot-implementer | 50k / 26 | none |
 | 7 | godot-implementer | 67k / 15 | none (lurk_time counts from arriving; a near-miss restarts it) |
 | 8 | godot-implementer | 50k / 23 | none |
+| 9 | godot-implementer | 49k / 18 | none |

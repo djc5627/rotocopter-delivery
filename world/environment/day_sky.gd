@@ -1,11 +1,21 @@
 class_name DaySky
 extends Node
-## Moves the sun (and tints the sky) through the board's day: low and warm at
-## sunrise, high at midday, low and warm again at sunset. Never night.
+## Moves the sun (and tints the sky) through the board's day: a short, low and
+## warm sunrise, plain bright daylight for most of the day, then a short, low
+## and warm sunset. Never night.
 ##
 ## The time of day (0 sunrise, 1 sunset) follows day.day_progress() (0 in the
 ## countdown) and is 1 once the day has ended. The shown time eases toward it
 ## over ease_time, so serving a customer never jumps the sun.
+##
+## Warmth (1 at sunrise and sunset, 0 in daylight) falls from 1 to 0 over the
+## first dawn_length of the day and rises from 0 to 1 over the last
+## dusk_length (smoothstep both), and is 0 in between. The sun's elevation
+## follows the same shape (sunrise_elevation at warmth 1, noon_elevation at
+## 0); its yaw goes linearly from sunrise_yaw to sunset_yaw across the day.
+## Its colour leans from noon_color toward sunrise_color / sunset_color, and
+## its energy toward low_sun_energy (1.0 by default: full light all day), by
+## warmth.
 ##
 ## With a WorldEnvironment whose sky is a ProceduralSkyMaterial, the
 ## environment is duplicated in _ready (the scene's resource is never
@@ -14,8 +24,9 @@ extends Node
 ##
 ## It also grades the whole 3D picture, so the time of day shows even without
 ## shadows (web): a CanvasLayer at grade_layer (under the HUD, over the 3D)
-## holds a full-screen multiply-blended ColorRect that leans from white toward
-## sunrise_grade or sunset_grade by warmth * grade_strength, hidden when white.
+## holds a full-screen ColorRect of sunrise_grade or sunset_grade, alpha-blended
+## over the picture at grade_alpha * warmth * grade_strength (hidden at 0). It
+## lifts dark areas a little instead of darkening the picture.
 
 ## The day whose progress sets the time of day.
 @export var day: BoardDay
@@ -39,26 +50,32 @@ extends Node
 @export var sunrise_color := Color(1, 0.75, 0.55)
 ## Sun colour at sunset (afternoon half of the day).
 @export var sunset_color := Color(1, 0.62, 0.42)
-## Sun energy at sunrise and sunset (1.0 at midday).
-@export_range(0.0, 2.0, 0.01) var low_sun_energy := 0.85
+## Sun energy at sunrise and sunset (1.0 in daylight).
+@export_range(0.0, 2.0, 0.01) var low_sun_energy := 1.0
 ## How far the sky's horizon leans toward the sun's colour at full warmth.
 @export_range(0.0, 1.0, 0.01) var sky_tint := 0.35
+## Fraction of the day (from 0) the sunrise lasts: warmth falls from 1 to 0.
+@export_range(0.0, 0.5, 0.01) var dawn_length := 0.1
+## Fraction of the day (up to 1) the sunset lasts: warmth rises from 0 to 1.
+@export_range(0.0, 0.5, 0.01) var dusk_length := 0.1
 
 @export_group("Day grade")
 ## CanvasLayer of the full-screen grade: under every HUD layer, over the 3D.
 @export var grade_layer := -1
-## Grade (multiplied over the 3D picture) at sunrise (morning half of the day).
-@export var sunrise_grade := Color(1.0, 0.85, 0.75)
-## Grade at sunset (afternoon half of the day).
-@export var sunset_grade := Color(1.0, 0.76, 0.62)
-## How far the grade leans from white toward its colour at full warmth.
+## Overlay colour blended over the 3D picture at sunrise (morning half).
+@export var sunrise_grade := Color(1.0, 0.62, 0.42)
+## Overlay colour at sunset (afternoon half of the day).
+@export var sunset_grade := Color(1.0, 0.5, 0.3)
+## The overlay's opacity at full warmth.
+@export_range(0.0, 1.0, 0.01) var grade_alpha := 0.22
+## Multiplies the overlay's opacity (0 turns the grade off).
 @export_range(0.0, 1.0, 0.01) var grade_strength := 1.0
 
 ## The shown time of day: 0 sunrise, 1 sunset.
 var time_of_day := 0.0
 ## The CanvasLayer holding the grade, built in _ready.
 var grade_canvas: CanvasLayer
-## The full-screen multiply-blended rect that tints the 3D picture.
+## The full-screen alpha-blended rect that tints the 3D picture.
 var grade_rect: ColorRect
 
 var _sky_material: ProceduralSkyMaterial
@@ -87,9 +104,17 @@ func target_time() -> float:
 	return clampf(day.day_progress(), 0.0, 1.0)
 
 
-## 1 at sunrise and sunset, 0 at midday.
+## 1 at sunrise and sunset, 0 in daylight, at the shown time.
 func warmth() -> float:
-	return 1.0 - sin(PI * time_of_day)
+	return warmth_at(time_of_day)
+
+
+## Warmth at time of day t: 1 at t = 0, smoothly 0 by dawn_length, 0 until
+## 1 - dusk_length, then smoothly back to 1 at t = 1.
+func warmth_at(t: float) -> float:
+	var dawn := 1.0 - smoothstep(0.0, maxf(dawn_length, 0.001), t)
+	var dusk := smoothstep(1.0 - maxf(dusk_length, 0.001), 1.0, t)
+	return clampf(maxf(dawn, dusk), 0.0, 1.0)
 
 
 ## The sun's colour at the shown time.
@@ -100,7 +125,13 @@ func sun_color() -> Color:
 
 ## The sun's elevation (degrees) at the shown time.
 func elevation() -> float:
-	return sunrise_elevation + (noon_elevation - sunrise_elevation) * sin(PI * time_of_day)
+	return elevation_at(time_of_day)
+
+
+## The sun's elevation (degrees) at time of day t: low while warm, noon
+## elevation in daylight.
+func elevation_at(t: float) -> float:
+	return lerpf(noon_elevation, sunrise_elevation, warmth_at(t))
 
 
 ## The sun's yaw (degrees) at the shown time.
@@ -108,10 +139,12 @@ func yaw() -> float:
 	return lerpf(sunrise_yaw, sunset_yaw, time_of_day)
 
 
-## The grade's colour at the shown time: white at midday, warm at the ends.
+## The grade overlay at the shown time: sunrise_grade or sunset_grade, with
+## alpha grade_alpha * warmth * grade_strength (0 in daylight).
 func grade_color() -> Color:
 	var warm := sunrise_grade if time_of_day < 0.5 else sunset_grade
-	return Color.WHITE.lerp(warm, clampf(warmth() * grade_strength, 0.0, 1.0))
+	warm.a = clampf(grade_alpha * warmth() * grade_strength, 0.0, 1.0)
+	return warm
 
 
 func _apply() -> void:
@@ -120,7 +153,7 @@ func _apply() -> void:
 	if grade_rect:
 		var grade := grade_color()
 		grade_rect.color = grade
-		grade_rect.visible = not grade.is_equal_approx(Color.WHITE)
+		grade_rect.visible = grade.a > 0.001
 	if sun:
 		sun.rotation = Vector3(-deg_to_rad(elevation()), deg_to_rad(yaw()), 0.0)
 		sun.light_color = color
@@ -130,7 +163,7 @@ func _apply() -> void:
 
 
 ## Builds the grade: a CanvasLayer at grade_layer holding a full-screen
-## ColorRect whose colour is multiplied over everything drawn under it.
+## ColorRect whose colour is alpha-blended (mix) over everything drawn under it.
 func _build_grade() -> void:
 	grade_canvas = CanvasLayer.new()
 	grade_canvas.name = "DayGrade"
@@ -141,7 +174,7 @@ func _build_grade() -> void:
 	grade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	grade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var material := CanvasItemMaterial.new()
-	material.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
+	material.blend_mode = CanvasItemMaterial.BLEND_MODE_MIX
 	grade_rect.material = material
 	grade_canvas.add_child(grade_rect)
 

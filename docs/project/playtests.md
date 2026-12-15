@@ -15,6 +15,12 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## Acted on
 
+- **The day loop** (first playtest, December 2026, one player): liked. The day bar reads well and gives a sense of progress, the customers' pace feels natural, and the peak is a good challenge for one player. Not yet tried with two players. Three follow-ups were built on `feature/day-loop` (see [specs/day_follow_ups.md](specs/day_follow_ups.md)):
+  - The results screen was cut off at the bottom in a short window. It now scales down to fit.
+  - A thief sometimes came out of the trees right next to an elf and was knocked down at once. It now comes in by a way with no elf nearby, after a short "!" warning where it will come out.
+  - The day had no sense of time passing apart from the bar. The sun now moves from sunrise to sunset over the day.
+  All three are still to test in play.
+
 - **Only one role on the board** (v0.6.0 playtest; addressed packages didn't change it): everyone did the same job. Built a board thief on `feature/board-thief` that sneaks in to steal a package, so one player has a reason to stay near the post office and fight it off while the other delivers. Still to test in play, and whether the work is divided now is open.
 
 - **Packages addressed to specific customers** (same playtest): built on `feature/addressed-packages`. Each package is for one customer, tinted that home's roof colour, and waits on a shelf at the post office. Handing it to the wrong house gets "Not mine!" and costs time, not points. Playtested and liked: it gives guidance and makes you think on your feet.

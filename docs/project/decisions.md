@@ -91,6 +91,9 @@
 | Results show a best score, saved on the device | Spec: day loop |
 | Play again keeps each elf's controller | No one has to press A to join again. Spec: day loop |
 | Customers still waiting at the third strike stay on their doorsteps | Spec: day loop |
+| The sun follows the day's progress, not a clock, eased so it never jumps, and stops short of night | Shows the day passing without a clock; never dark, so the board stays readable on a TV. Spec: day follow-ups |
+| A thief picks at random among the ways in with no elf within 4 m of the gate, else the farthest one, rather than always the farthest | Always the farthest would be a safe spot players could learn. Spec: day follow-ups |
+| A short "!" warning at the gate before a thief comes out | A thief appearing next to an elf is a fair reaction moment, not a surprise knockdown. Spec: day follow-ups |
 
 ## Open questions
 

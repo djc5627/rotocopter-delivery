@@ -25,6 +25,9 @@ func run() -> void:
 	results.best_path = BEST_PATH
 	results.reload_on_play_again = false
 
+	var touch := level.find_children("*", "BoardTouchControls", true, false)
+	check("the board has touch controls", touch.size() == 1, "%d found" % touch.size())
+
 	var sky := level.find_children("*", "DaySky", true, false).front() as DaySky
 	var sun := level.get_node_or_null("Sun") as DirectionalLight3D
 	check("the board has a DaySky wired to its day and sun",

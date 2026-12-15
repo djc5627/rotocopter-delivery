@@ -16,6 +16,7 @@
 [ext_resource type="Script" uid="uid://dh005mg0yprjr" path="res://ui/day_banner/day_banner.gd" id="14_banner"]
 [ext_resource type="Script" uid="uid://bccigbbaw6e4h" path="res://ui/day_results/day_results.gd" id="15_results"]
 [ext_resource type="Script" uid="uid://duih5brhbarqg" path="res://world/environment/day_sky.gd" id="16_sky"]
+[ext_resource type="PackedScene" path="res://ui/touch_controls/board_touch_controls.tscn" id="17_touch"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -226,3 +227,5 @@ day = NodePath("../BoardDay")
 script = ExtResource("15_results")
 day = NodePath("../BoardDay")
 deliveries = NodePath("../BoardDeliveries")
+
+[node name="BoardTouchControls" parent="." unique_id=2044718356 instance=ExtResource("17_touch")]

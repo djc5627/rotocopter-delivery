@@ -55,7 +55,7 @@ Playtest notes to act on are in [playtests.md](playtests.md); ideas for later ar
 
 - [x] Several days in a run on the same board, getting busier each day, Monday to Friday (the Sunday finale and the Postmaster come later)
 - [ ] Between-day choices: a pick of perks or equipment, paid for with tips
-- [ ] The handcart: push it, park it, take packages from it
+- [x] The handcart: push it, park it, take packages from it
 - [ ] Passing a package to a teammate
 - [ ] A second troublemaker (mushroom birds harassing carriers), announced in the newspaper
 - [ ] Basic newspaper: headline, forecast, one notice

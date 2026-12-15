@@ -106,8 +106,15 @@
 | Each day's numbers come from its DayPlan in `data/run/greybox_week.tres`, as starting values to tune in play | Spec: run days |
 | The debug skip (F2, or L3 + R3 on a controller; `?day=N` on the web) is on in every build during playtesting, and is turned off before a public release | Spec: run days |
 | Losing on a late day throws the run away; long-term progression is meant to soften that later | Spec: run days. Open: whether it's too harsh for a casual player |
-| Packages are kept out of unreachable spots by invisible walls for now; a general safety net waits for the level revamp | User's call, 2026-12-15. See ideas: packages that can't be reached |
+| Packages are kept out of unreachable spots by invisible walls for now; a general safety net waits for the level revamp | User's call, 2026-12-15. Superseded by the kiosk and lost-packages rows below |
 | The sunrise is shown in the countdown and is over as the day starts; the sun stays in daylight until progress catches up, and sunset is unchanged | Run playtest follow-up: the warm morning lasting through the first deliveries felt slow. User's call, 2026-12-15 |
+| The handcart is grabbed empty-handed, pushed by one elf (slower walk and turn while pushing) and parked; while pushing, a press only parks | Spec: handcart |
+| Packages sit in the cart's four corner slots. They go in by a press near a free slot or by a throw into the cart (a throw landing within 1 m of the bed centre is aimed at it), and come out like the shelf: the elf takes the nearest package | Spec: handcart. Each package has its own spot, so taking one out works like the shelf |
+| The thief steals from a parked cart, not a pushed one | Spec: handcart |
+| The cart's catch zone is on its own physics layer 9, "cart_catch", added to the package and landing-marker masks | Lobs clear the mailbox "targets" layer, so the zone couldn't share it, and unassisted throws passed through the cart |
+| The post office becomes a small kiosk on the board's back edge, with the shelf as its counter; the invisible wall behind the shelf is removed, and the thief's steal area on the board widens to z -7.5 so the counter and cart stay stealable | Spec: handcart (kiosk board). Replaces the invisible-wall row above. Walls are no longer the fix for stuck spots |
+| The kiosk's mailbox post moves beside it, so it doesn't block the counter | Spec: handcart (kiosk board) |
+| A loose package above 1 m or off the board for 3 s vanishes, and its order goes back on the shelf if its customer still waits | Safety net instead of walls. Spec: handcart (lost packages). Replaces the invisible-wall row above |
 
 ## Open questions
 

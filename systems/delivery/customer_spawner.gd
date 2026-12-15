@@ -119,12 +119,19 @@ var _giving_up: Array[Array] = []
 
 func _ready() -> void:
 	add_to_group(&"customer_spawners")
+	set_seed(spawn_seed)
+	# The homes build their doorsteps in their own _ready.
+	_start.call_deferred()
+
+
+## Sets spawn_seed and seeds the home-picking RNG from it now (0 = random),
+## for a seed set after _ready.
+func set_seed(new_seed: int) -> void:
+	spawn_seed = new_seed
 	if spawn_seed != 0:
 		_rng.seed = spawn_seed
 	else:
 		_rng.randomize()
-	# The homes build their doorsteps in their own _ready.
-	_start.call_deferred()
 
 
 ## The homes customers come out at (post office excluded).

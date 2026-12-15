@@ -75,6 +75,8 @@ var _thief: BoardThief
 var _out := false
 ## Seconds left before the next thief is due.
 var _wait := 0.0
+## Whether a thief has come (or been warned of) yet.
+var _any_came := false
 ## The thief scene's loose_delay, read once (negative until then).
 var _loose_delay := -1.0
 ## The warning showing now, or null.
@@ -86,11 +88,33 @@ var _warning_time := 0.0
 
 
 func _ready() -> void:
+	set_seed(spawn_seed)
+	_wait = first_delay
+
+
+## Sets first_delay and interval (a day's numbers, after _ready). While no
+## thief has come yet, the countdown starts again from [param first].
+func set_delays(first: float, next_interval: float) -> void:
+	first_delay = first
+	interval = next_interval
+	if not _any_came:
+		_wait = first
+
+
+## Sets spawn_seed and seeds the way-picking RNG from it now (0 = random), for
+## a seed set after _ready.
+func set_seed(new_seed: int) -> void:
+	spawn_seed = new_seed
 	if spawn_seed != 0:
 		_rng.seed = spawn_seed
 	else:
 		_rng.randomize()
-	_wait = first_delay
+
+
+## Seconds left before the next thief is due (0 while one is due, warned of
+## or out).
+func time_until_due() -> float:
+	return _wait
 
 
 ## The thief out now, or null.
@@ -180,6 +204,7 @@ func _thief_out() -> bool:
 
 ## Shows the "!" above gates[way]; the thief is sent warn_time later.
 func _start_warning(way: int) -> void:
+	_any_came = true
 	_warning_way = way
 	_warning_time = 0.0
 	var label := Label3D.new()

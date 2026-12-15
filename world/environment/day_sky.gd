@@ -4,9 +4,11 @@ extends Node
 ## warm sunrise, plain bright daylight for most of the day, then a short, low
 ## and warm sunset. Never night.
 ##
-## The time of day (0 sunrise, 1 sunset) follows day.day_progress() (0 in the
-## countdown) and is 1 once the day has ended. The shown time eases toward it
-## over ease_time, so serving a customer never jumps the sun.
+## The time of day (0 sunrise, 1 sunset) is 0 in the countdown, then follows
+## day.day_progress() but never below dawn_length, so the sunrise is over as the
+## day starts; it is 1 once the day has ended. The shown time eases toward it
+## over ease_time, so the sunrise fades out over a few seconds after the
+## countdown and serving a customer never jumps the sun.
 ##
 ## Warmth (1 at sunrise and sunset, 0 in daylight) falls from 1 to 0 over the
 ## first dawn_length of the day and rises from 0 to 1 over the last
@@ -34,9 +36,10 @@ extends Node
 @export var sun: DirectionalLight3D
 ## Optional: its sky's horizon is tinted toward the sun's colour.
 @export var world_environment: WorldEnvironment
-## Seconds the shown time takes to ease toward the day's progress. Progress
-## moves a customer at a time (an eleventh of a Monday), so this is slow enough
-## that one delivery never snaps the sunrise away.
+## Seconds the shown time takes to ease toward its target. The target moves a
+## customer at a time (an eleventh of a Monday), and from sunrise to the end of
+## the dawn when the countdown ends, so this is slow enough that neither snaps
+## the light.
 @export_range(0.01, 10.0, 0.01) var ease_time := 3.0
 ## Sun elevation (degrees) at sunrise and sunset.
 @export_range(0.0, 90.0, 0.5) var sunrise_elevation := 25.0
@@ -97,13 +100,17 @@ func _process(delta: float) -> void:
 	_apply()
 
 
-## The time of day the sun eases toward: the day's progress, 1 once it ended.
+## The time of day the sun eases toward: 0 (sunrise) in the countdown, then the
+## day's progress but at least dawn_length (sunrise over), 1 once it ended.
 func target_time() -> float:
 	if not day:
 		return 0.0
-	if day.state == BoardDay.State.OVER:
-		return 1.0
-	return clampf(day.day_progress(), 0.0, 1.0)
+	match day.state:
+		BoardDay.State.COUNTDOWN:
+			return 0.0
+		BoardDay.State.OVER:
+			return 1.0
+	return clampf(maxf(day.day_progress(), dawn_length), 0.0, 1.0)
 
 
 ## 1 at sunrise and sunset, 0 in daylight, at the shown time.

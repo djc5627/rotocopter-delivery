@@ -15,11 +15,27 @@ The feature's entry in `docs/design/` (often `cast.md`), its roadmap item,
 hook into (base classes, signals, groups, scoring). Stop when you can name
 the files each step touches.
 
-## 2. Ask the design questions
+## 2. Ask the design questions, in rounds
 
-Ask only what changes what gets built, at most about five, each with your
-suggested answer. Don't ask for numbers that playtesting will settle: pick a
-default and mark it as a starting value.
+Ask with the AskUserQuestion tool (up to 4 questions per call), not as prose.
+Put your suggested answer first in each question, marked "(Recommended)".
+Before you suggest anything, check it against the code (input map, layers,
+existing exports), so you don't suggest something that's already taken.
+
+1. **First round:** the questions that most change what gets built, at most
+   about five. Don't ask for numbers that playtesting will settle: pick a
+   default and mark it as a starting value.
+2. **Confidence check:** after each round, give a confidence score out of 10
+   for how clear the feature's direction is, and list in one line each what
+   still feels uncertain. Then ask with AskUserQuestion: write the spec now,
+   or another round of questions. Recommend "more questions" while real
+   design choices are still open, and "write the spec" once only details are
+   left that the spec can set as defaults.
+3. **Further rounds:** ask about what you listed as uncertain, plus anything
+   the user's answers opened up, such as a new idea of theirs. Then do the
+   confidence check again.
+4. **Keep going** until the user chooses to write the spec. Never skip the
+   check and start writing on your own.
 
 ## 3. Write `docs/project/specs/<feature>.md`
 

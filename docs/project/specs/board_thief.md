@@ -1,5 +1,5 @@
 # Spec: board thief
-Status: approved. Branch: `feature/board-thief`.
+Status: built. Branch: `feature/board-thief`.
 
 ## Goal
 A hooded thief sneaks out of the trees, walks to the post office shelf (or a
@@ -200,3 +200,4 @@ All numbers are starting values for playtesting.
 | 2 | godot-implementer | 105k / 19 | a throw from inside its hit zone (point blank) passed through it: added a start-of-flight check in package.gd and a test |
 | 3 | godot-implementer | 118k / 47 | none |
 | 4 | godot-implementer | 65k / 25 | none |
+| 5 | main session | - | gate on the steal area's far edge counted as outside (Rect2.has_point): test grows the area slightly |

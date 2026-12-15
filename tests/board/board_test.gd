@@ -4,7 +4,9 @@ extends GameTest
 ## package shelf by the post office door, five distinct address colours, a
 ## pick-up from the shelf and hand-over to that package's customer that brings
 ## the next customer out, everything in view of the whole-board camera, the
-## edge stopping an elf, and the board as the main scene. Characters standing outside a chunk must load without script errors
+## edge stopping an elf, the board as the main scene, and a thief spawner
+## whose ways in are clear, with a thief that steals from the real shelf and
+## gets away, losing that customer. Characters standing outside a chunk must load without script errors
 ## (the runner fails on any).
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
@@ -17,6 +19,13 @@ func run() -> void:
 	await wait_frames(1)
 	root.size = TV_SIZE
 	await wait_frames(5)
+
+	# Thieves come only in the thief run at the end.
+	var thieves := level.find_children("*", "ThiefSpawner", true, false)
+	check("has one ThiefSpawner", thieves.size() == 1, "found %d" % thieves.size())
+	var thief_spawner: ThiefSpawner = thieves[0] if thieves.size() == 1 else null
+	if thief_spawner:
+		thief_spawner.enabled = false
 
 	# Two elves, players 1 and 2, and something to give them controllers.
 	var elves: Array[Elf] = []
@@ -216,10 +225,86 @@ func run() -> void:
 			"x %.2f from %.2f (edge at %.1f)" % [x, start.x, -edge.size.x * 0.5])
 	check("player 1 stays on the board", x > -edge.size.x * 0.5, "x %.2f" % x)
 
+	if thief_spawner and shelf and spawner.size() == 1:
+		await _thief_run(level, thief_spawner, shelf, spawner[0], deliveries[0] if deliveries.size() == 1 else null)
+
 	# The board is the game's main scene.
 	var main_scene: String = ProjectSettings.get_setting("application/run/main_scene")
 	check("main scene is the board", main_scene == LEVEL or ResourceLoader.get_resource_uid(LEVEL) == ResourceUID.text_to_id(main_scene),
 			"main scene %s" % main_scene)
+
+
+## The spawner's ways in are clear of the world, and a thief started by hand
+## from its first way in steals from the shelf and gets away with it.
+func _thief_run(level: Node, thieves: ThiefSpawner, shelf: PackageShelf, customers: CustomerSpawner,
+		deliveries: BoardDeliveries) -> void:
+	check("as many edges as gates", thieves.edges.size() == thieves.gates.size() and thieves.edges.size() > 0,
+			"%d edges, %d gates" % [thieves.edges.size(), thieves.gates.size()])
+	var thief_scene := thieves.thief_scene.instantiate() as BoardThief
+	var stand_off := thief_scene.shelf_stand_off
+	thief_scene.free()
+	var stands: Array[Vector3] = []
+	for i in shelf.slot_count:
+		stands.append(shelf.slot_position(i) + shelf.global_basis.z.normalized() * stand_off)
+	var area := thieves.world_steal_area()
+	var space := (level as Node3D).get_world_3d().direct_space_state
+	var blocked: Array[String] = []
+	for i in thieves.gates.size():
+		var edge := thieves.to_global(thieves.edges[i])
+		var gate := thieves.to_global(thieves.gates[i])
+		if not area.grow(0.01).has_point(Vector2(gate.x, gate.z)):
+			blocked.append("gate %d outside the steal area" % i)
+		if not _clear(space, edge, gate):
+			blocked.append("edge %d to its gate" % i)
+		for j in stands.size():
+			if not _clear(space, gate, stands[j]):
+				blocked.append("gate %d to slot %d" % [i, j])
+		for j in thieves.gates.size():
+			if j != i and not _clear(space, gate, thieves.to_global(thieves.gates[j])):
+				blocked.append("gate %d to gate %d" % [i, j])
+	check("every way in, to the shelf and between gates is clear", blocked.is_empty(), str(blocked))
+
+	# Patience off, so only the thief can lose a customer.
+	customers.patience_enabled = false
+	var missed_before := customers.missed
+	var results: Array[String] = []
+	if deliveries:
+		deliveries.delivered.connect(func(result: String, _home: Node3D, _at: Vector3) -> void:
+			results.append(result))
+	var thief := thieves.thief_scene.instantiate() as BoardThief
+	thieves.add_child(thief)
+	var gone := [false]
+	thief.gone.connect(func() -> void: gone[0] = true)
+	thief.start(thieves.to_global(thieves.edges[0]), thieves.to_global(thieves.gates[0]), area)
+	var stolen: Package = null
+	for i in 30 * FPS:
+		stolen = thief.carried_package()
+		if stolen:
+			break
+		await wait_frames(1)
+	check("the thief takes a package from the shelf", stolen != null and stolen.address != null)
+	var home: GreyboxHome = stolen.address if stolen else null
+	var victim: Character = null
+	for character in customers.waiting_customers():
+		if SoftLock.home_of(character) == home:
+			victim = character
+	check("its customer is waiting", victim != null)
+	for i in 30 * FPS:
+		if gone[0]:
+			break
+		await wait_frames(1)
+	await wait_frames(2)
+	check("it gets away", gone[0] and not is_instance_valid(stolen))
+	check("its customer gives up and is missed", customers.missed == missed_before + 1
+			and is_instance_valid(victim) and not victim.wants_package(),
+			"missed %d, was %d" % [customers.missed, missed_before])
+	check("the getaway is graded", results.has("stolen"), str(results))
+
+
+## True if nothing on the world layer is between [param from] and [param to], 1 m up.
+func _clear(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(from + Vector3.UP, to + Vector3.UP, 1)
+	return space.intersect_ray(query).is_empty()
 
 
 func _color_distance(a: Color, b: Color) -> float:

@@ -11,6 +11,7 @@
 [ext_resource type="Script" uid="uid://ckjpxr8pbk843" path="res://systems/delivery/board_deliveries.gd" id="9_deliveries"]
 [ext_resource type="Script" uid="uid://c48b2wc7e7v11" path="res://systems/delivery/customer_spawner.gd" id="10_spawner"]
 [ext_resource type="Script" uid="uid://diir4wpuep1mi" path="res://ui/board_score/board_score.gd" id="11_score"]
+[ext_resource type="Script" uid="uid://dweupep8w8c75" path="res://systems/thief/thief_spawner.gd" id="12_thief"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -175,6 +176,9 @@ spawner = NodePath("../Characters/CustomerSpawner")
 
 [node name="BoardDeliveries" type="Node" parent="." unique_id=1579513359]
 script = ExtResource("9_deliveries")
+
+[node name="ThiefSpawner" type="Node3D" parent="." unique_id=1733904127]
+script = ExtResource("12_thief")
 
 [node name="Elf1" parent="." unique_id=995522837 instance=ExtResource("5_elf")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 1)

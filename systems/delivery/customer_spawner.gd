@@ -24,6 +24,8 @@ extends Node
 ## group "customer_spawners"): then it resumes where it stopped. At zero they give up
 ## (Character.give_up()), missed goes up and customer_gave_up is emitted; after
 ## give_up_linger they shrink away over give_up_shrink_time and are freed.
+## lose_customer() makes a waiting customer give up the same way at once (a
+## board thief got away with their package), patience on or off.
 
 ## Emitted when a customer comes out on a doorstep.
 signal customer_spawned(customer: Character, home: GreyboxHome)
@@ -245,10 +247,30 @@ func _update_patience(delta: float) -> void:
 		if _patience[home] > 0.0:
 			_show_patience(home, customer)
 			continue
-		customer.give_up()
-		missed += 1
-		_giving_up.append([customer, 0.0])
-		customer_gave_up.emit(customer, home)
+		_give_up(home, customer)
+
+
+## Makes the customer waiting at [param home] give up at once, as if their
+## patience ran out (a thief got away with their package), whether or not
+## patience_enabled is on. False, and nothing happens, if no one there is
+## still waiting for a package.
+func lose_customer(home: GreyboxHome) -> bool:
+	if home == null or not _waiting.has(home):
+		return false
+	var entry: Variant = _waiting[home]
+	if not is_instance_valid(entry) or not (entry as Character).wants_package():
+		return false
+	_give_up(home, entry as Character)
+	return true
+
+
+## [param customer] at [param home] gives up: missed goes up, customer_gave_up
+## is emitted, and they linger, then shrink away (_update_giving_up).
+func _give_up(home: GreyboxHome, customer: Character) -> void:
+	customer.give_up()
+	missed += 1
+	_giving_up.append([customer, 0.0])
+	customer_gave_up.emit(customer, home)
 
 
 ## Shows the share of patience left over [param customer], coloured by it.

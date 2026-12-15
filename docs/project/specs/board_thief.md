@@ -198,3 +198,4 @@ All numbers are starting values for playtesting.
 |---|---|---|---|
 | 1 | godot-implementer | 128k / 17 | none |
 | 2 | godot-implementer | 105k / 19 | a throw from inside its hit zone (point blank) passed through it: added a start-of-flight check in package.gd and a test |
+| 3 | godot-implementer | 118k / 47 | none |

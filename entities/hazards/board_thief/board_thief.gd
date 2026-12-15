@@ -11,7 +11,9 @@ extends CharacterBody3D
 ## the steal area). Within grab_range of where it stands to take it, it
 ## rummages for grab_time and has it. If its target is taken or vanishes first,
 ## it picks again at once; with nothing left it leaves empty-handed ("Drat!").
-## Back at the edge it's freed, along with the package it took.
+## Back at the edge it's freed, along with the package it took, and that
+## package's customer gives up at once (counted as missed). If the customer
+## gives up first, PackageShelf takes the package out of its hands.
 ##
 ## knock_down() (an elf's shove, or a thrown package) tips it over, once: the
 ## package it was carrying drops loose, it lies there for down_time, then runs
@@ -389,14 +391,23 @@ func _update_fleeing(delta: float) -> void:
 			_leave()
 
 
-## At the edge: gone for good, with the package it's carrying.
+## At the edge: gone for good, with the package it's carrying. Its customer
+## (CustomerSpawner.lose_customer, on every spawner in group
+## "customer_spawners") gives up at once.
 func _leave() -> void:
 	_state = State.GONE
 	visible = false
 	var package := carried_package()
 	_carried = null
 	if package:
+		# Untyped: the home may have been freed.
+		var address: Variant = package.address
 		package.queue_free()
+		if is_instance_valid(address):
+			for node in get_tree().get_nodes_in_group(&"customer_spawners"):
+				var spawner := node as CustomerSpawner
+				if spawner:
+					spawner.lose_customer(address as GreyboxHome)
 		escaped.emit(global_position)
 	gone.emit()
 	queue_free()

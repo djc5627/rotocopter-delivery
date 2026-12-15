@@ -20,6 +20,9 @@ extends Node
 ##   after its arm_delay);
 ## - between the day's end and the results screen: nothing.
 ##
+## Group "run_debug_skips", so on-screen controls (BoardTouchControls' hold
+## button) can find it and call skip().
+##
 ## On web, `?day=N` in the page's address starts a new run on day N
 ## (1-based, clamped to the plan) when the board loads with no run going.
 
@@ -43,6 +46,7 @@ var _skipped := false
 
 
 func _enter_tree() -> void:
+	add_to_group(&"run_debug_skips")
 	# Before BoardRun's _ready starts a run on day 0.
 	if enabled and OS.has_feature("web") and not RunState.running:
 		var query = JavaScriptBridge.eval("window.location.search", true)

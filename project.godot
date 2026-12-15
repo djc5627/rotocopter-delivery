@@ -163,6 +163,7 @@ patience={
 3d_physics/layer_6="cart"
 3d_physics/layer_7="players"
 3d_physics/layer_8="fences"
+3d_physics/layer_9="cart_catch"
 
 [physics]
 

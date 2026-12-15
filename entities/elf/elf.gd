@@ -61,6 +61,20 @@ extends CharacterBody3D
 ## the other window tried) until the first thing it hits is the intended one.
 ## No carried velocity is added (moving already lowers the odds).
 ##
+## Handcarts (group "handcarts"): empty-handed within handle_range (flat) of a
+## parked cart's grip, a press grabs it (after shoving a thief, before taking
+## anything). While pushing, the elf walks at push_speed_scale of walk_speed,
+## turns at push_turn_speed, picks nothing up by walking over it, and a press
+## only parks the cart where it is. The cart's body shape rides on the elf
+## (Handcart.grab), so whatever blocks the elf blocks the cart. Carrying, with
+## a free slot of a parked cart within pickup_range (flat), a press puts the
+## package in the free slot nearest the elf (after a hold in reach, before
+## "Not mine!" and throwing). Empty-handed, a press takes the nearest package
+## (flat) across shelves, parked carts and piles. A lob or free throw whose
+## landing point is within cart_throw_assist (flat) of a parked cart's bed
+## centre (with a free slot) is aimed at the bed centre instead, and the cart's
+## catch zone takes it.
+##
 ## Sits on the "players" physics layer (7) and collides with the world,
 ## fences (layer 8), characters and other elves. Characters don't collide with it, so they block
 ## it without being pushed.
@@ -156,6 +170,17 @@ signal package_mailed(package: Package, customer: Character)
 @export var wrong_shouts: Array[String] = ["Not mine!"]
 ## Seconds before the same customer shouts "Not mine!" again.
 @export_range(0.0, 10.0, 0.05) var wrong_shout_cooldown := 1.0
+
+@export_group("Handcart")
+## How close (flat, in m, elf to grip) an empty-handed elf grabs a parked cart.
+@export_range(0.0, 3.0, 0.05) var handle_range := 0.6
+## Share of walk_speed it walks at while pushing a cart.
+@export_range(0.1, 1.0, 0.01) var push_speed_scale := 0.7
+## How quickly it turns while pushing a cart, in rad/s.
+@export_range(0.1, 50.0, 0.1) var push_turn_speed := 5.0
+## How close (flat, in m) a lob's or free throw's landing point must be to a
+## parked cart's bed centre to be aimed at the bed instead.
+@export_range(0.0, 5.0, 0.05) var cart_throw_assist := 1.0
 @export_group("")
 
 ## Tests only: when 0 or above, used instead of the throw's random roll.
@@ -197,6 +222,8 @@ var _hand_over_ring: ProgressRing
 ## The customer greeting this elf during its hold, or null.
 var _greeted: Character
 var _lean_tween: Tween
+## The cart this elf grabbed (check is_pushing(): the cart may have parked itself).
+var _pushed: Handcart
 
 @onready var _visual: Node3D = $Visual
 ## The Visual's upright pose, which a lean starts from and goes back to.
@@ -227,7 +254,7 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_act()
-	if not is_carrying():
+	if not is_carrying() and not is_pushing():
 		var loose := _loose_package_in_reach()
 		if loose:
 			_pick_up(loose)
@@ -245,13 +272,26 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= get_gravity().length() * delta
 	if dir.length_squared() > 0.0001:
-		rotation.y = rotate_toward(rotation.y, atan2(-dir.x, -dir.z), turn_speed * delta)
+		var turn := push_turn_speed if is_pushing() else turn_speed
+		rotation.y = rotate_toward(rotation.y, atan2(-dir.x, -dir.z), turn * delta)
 	move_and_slide()
 
 
-## The current top walking speed: slower while carrying.
+## The current top walking speed: slower while pushing a cart or carrying.
 func top_speed() -> float:
+	if is_pushing():
+		return walk_speed * push_speed_scale
 	return walk_speed * (carry_speed_scale if is_carrying() else 1.0)
+
+
+## True while the elf is pushing a handcart.
+func is_pushing() -> bool:
+	return is_instance_valid(_pushed) and _pushed.pusher() == self
+
+
+## The handcart the elf is pushing, or null.
+func pushed_cart() -> Handcart:
+	return _pushed if is_pushing() else null
 
 
 ## True while the elf has a package in its arms.
@@ -319,28 +359,50 @@ func _update_act() -> void:
 		act_presses += 1
 
 
-## What the action button does this press, checked in order: shove a thief, pick up
-## from a shelf or a pile, start a hand-over hold, throw at the soft-lock target, or lob.
+## What the action button does this press, checked in order: park the cart
+## being pushed; empty-handed, shove a thief, grab a cart's handle, or pick up
+## the nearest package from a shelf, a parked cart or a pile; carrying, start a
+## hand-over hold, load a parked cart, shout "Not mine!", throw at the
+## soft-lock target, or lob.
 func _handle_act() -> void:
+	if is_pushing():
+		# While pushing the button only parks.
+		_pushed.park()
+		_pushed = null
+		return
 	if not is_carrying():
 		var thief := _thief_in_reach()
 		if thief:
 			_shove(thief)
 			return
+		var handle := _handle_in_reach()
+		if handle and handle.grab(self):
+			_pushed = handle
+			return
 		var pile := _pile_in_reach()
 		var shelf_package := _shelf_package_in_reach()
-		if shelf_package and (pile == null
-				or _flat_distance(shelf_package) <= _flat_distance(pile)):
+		var cart_package := _cart_package_in_reach()
+		var nearest: Node3D = null
+		for candidate: Node3D in [shelf_package, cart_package, pile]:
+			if candidate and (nearest == null or _flat_distance(candidate) < _flat_distance(nearest)):
+				nearest = candidate
+		if nearest == null:
+			return
+		if nearest == pile:
+			_pick_up(pile.take())
+		elif nearest == shelf_package:
 			var shelf := shelf_package.get_parent() as PackageShelf
 			_pick_up(shelf.take(shelf_package))
-		elif pile:
-			_pick_up(pile.take())
+		else:
+			_pick_up(_cart_of(cart_package).take(cart_package))
 		return
 	if _hand_over_customer:
 		# Up close the button only hands over: the hold is timed in _update_hand_over.
 		_hand_over_armed = true
 		_armed_at_mailbox = is_at_mailbox()
 		_hand_over_held = 0.0
+		return
+	if _load_cart():
 		return
 	var wrong := _wrong_customer_in_reach()
 	if wrong:
@@ -740,6 +802,87 @@ func _shelf_package_in_reach() -> Package:
 	return best
 
 
+## The parked handcart whose grip is nearest, within handle_range (flat), or null.
+func _handle_in_reach() -> Handcart:
+	var best: Handcart = null
+	var best_distance := handle_range
+	for node in get_tree().get_nodes_in_group(&"handcarts"):
+		var cart := node as Handcart
+		if cart == null or not cart.is_parked():
+			continue
+		var distance := _flat(cart.grip_position() - global_position).length()
+		if distance <= best_distance:
+			best = cart
+			best_distance = distance
+	return best
+
+
+## The nearest package in a parked handcart within pickup_range (flat), or null.
+func _cart_package_in_reach() -> Package:
+	var best: Package = null
+	for node in get_tree().get_nodes_in_group(&"handcarts"):
+		var cart := node as Handcart
+		if cart == null or not cart.is_parked():
+			continue
+		var package := cart.nearest_in_reach(global_position, pickup_range)
+		if package and (best == null or _flat_distance(package) < _flat_distance(best)):
+			best = package
+	return best
+
+
+## The handcart [param package] sits in, or null.
+func _cart_of(package: Package) -> Handcart:
+	for node in get_tree().get_nodes_in_group(&"handcarts"):
+		var cart := node as Handcart
+		if cart and cart.packages().has(package):
+			return cart
+	return null
+
+
+## Puts the carried package in the free slot nearest the elf of a parked
+## handcart, within pickup_range (flat). False if there's none in reach.
+func _load_cart() -> bool:
+	var best: Handcart = null
+	var best_slot := -1
+	var best_distance := INF
+	for node in get_tree().get_nodes_in_group(&"handcarts"):
+		var cart := node as Handcart
+		if cart == null or not cart.is_parked():
+			continue
+		var slot := cart.free_slot_in_reach(global_position, pickup_range)
+		if slot < 0:
+			continue
+		var distance := _flat(cart.slot_position(slot) - global_position).length()
+		if distance < best_distance:
+			best = cart
+			best_slot = slot
+			best_distance = distance
+	if best == null:
+		return false
+	# Let go first, so the cart keeps the package's own collisions for take().
+	var package := _let_go()
+	if not best.load_package(package, best_slot):
+		_pick_up(package)
+		return false
+	return true
+
+
+## The parked handcart with a free slot whose bed centre is nearest
+## [param point] (flat), within cart_throw_assist, or null.
+func _assist_cart(point: Vector3) -> Handcart:
+	var best: Handcart = null
+	var best_distance := cart_throw_assist
+	for node in get_tree().get_nodes_in_group(&"handcarts"):
+		var cart := node as Handcart
+		if cart == null or not cart.is_parked() or not cart.has_room():
+			continue
+		var distance := _flat(cart.bed_center() - point).length()
+		if distance <= best_distance:
+			best = cart
+			best_distance = distance
+	return best
+
+
 ## Flat distance from the elf to [param node].
 func _flat_distance(node: Node3D) -> float:
 	return _flat(node.global_position - global_position).length()
@@ -819,21 +962,34 @@ func drop_carried_silently() -> Package:
 
 ## Lobs the carried package so it lands lob_distance ahead of the elf on flat
 ## ground (free_throw_distance with the soft lock off), with no carried
-## velocity, where it lies loose.
+## velocity, where it lies loose. Landing within cart_throw_assist of a parked
+## handcart's bed centre (with a free slot), it's aimed at the bed centre
+## instead and goes into the cart.
 func _lob() -> void:
 	var distance := lob_distance if SoftLock.enabled else free_throw_distance
 	var origin := _carry_point.global_position
 	var forward := -global_basis.z
 	forward = Vector3(forward.x, 0.0, forward.z).normalized()
-	var offset := origin - global_position
-	var ahead := Vector3(offset.x, 0.0, offset.z).dot(forward)
-	var velocity := ThrowArc.launch_velocity(forward, distance - ahead, throw_angle,
-			Vector3.ZERO, ThrowArc.default_gravity(), offset.y)
+	var aim := global_position + forward * distance
+	var cart := _assist_cart(aim)
+	var velocity := Vector3.ZERO
+	if cart:
+		aim = cart.bed_center()
+		velocity = _launch_velocity(origin, aim, throw_angle)
+	else:
+		var offset := origin - global_position
+		var ahead := Vector3(offset.x, 0.0, offset.z).dot(forward)
+		velocity = ThrowArc.launch_velocity(forward, distance - ahead, throw_angle,
+				Vector3.ZERO, ThrowArc.default_gravity(), offset.y)
 	var package := _let_go()
-	# Mailboxes don't catch it: posting is a hold at the mailbox.
+	# Mailboxes don't catch it: posting is a hold at the mailbox. A cart's
+	# catch zone is on its own layer, so it still takes the package in.
 	package.landing_mask &= ~MAILBOX_TARGETS_LAYER
 	package.launch(origin, velocity)
-	package_thrown.emit(package, {aim = global_position + forward * distance})
+	var thrown := {aim = aim}
+	if cart:
+		thrown.cart = cart
+	package_thrown.emit(package, thrown)
 
 
 static func _flat(v: Vector3) -> Vector3:

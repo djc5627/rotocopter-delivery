@@ -199,7 +199,7 @@ func run() -> void:
 	check("from_collider(floor) gives null", Handcart.from_collider(_floor) == null)
 	var space := catcher.get_world_3d().direct_space_state
 	var down := PhysicsRayQueryParameters3D.create(catcher.bed_center() + Vector3.UP * 3.0,
-			catcher.bed_center() + Vector3.DOWN * 1.0, 1 | 8)
+			catcher.bed_center() + Vector3.DOWN * 1.0, 1 | 256)
 	down.collide_with_areas = true
 	var zone_hit := space.intersect_ray(down)
 	down.collide_with_areas = false

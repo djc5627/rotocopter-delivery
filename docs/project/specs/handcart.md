@@ -104,7 +104,7 @@ All numbers are starting values for playtesting.
 - `entities/handcart/handcart.gd` (class_name `Handcart`, extends
   `StaticBody3D`, world layer 1) and `handcart.tscn`: greybox bed (box), two
   wheels (cylinders), a handle bar, a `CollisionShape3D` "Shape" for the body,
-  a `CatchZone` `Area3D` on the "targets" layer (4) above the bed, and four
+  a `CatchZone` `Area3D` on its own "cart_catch" layer (9, added to `Package.landing_mask` and the landing marker's; lobs clear the mailbox "targets" layer, so the zone can't share it) above the bed, and four
   slot markers (Node3D "Slot0".."Slot3"). Group `"handcarts"`.
   - API: `packages() -> Array[Package]`, `nearest_in_reach(from, reach) ->
     Package`, `take(package) -> Package` (as `PackageShelf.take`: collisions
@@ -256,3 +256,4 @@ All numbers are starting values for playtesting.
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1. The handcart | godot-implementer | 97k / 31 | none |
+| 2. Elves push, park, load, take | godot-implementer | 105k / 33 | Cart catch zone moved to its own layer 9 (lobs clear the mailbox layer, so unassisted throws passed through); added a no-assist throw check |

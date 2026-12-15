@@ -10,7 +10,7 @@ extends StaticBody3D
 ##
 ## The back of the cart (+Z in its own space) has the handle; it's pushed
 ## towards its own -Z. While parked it's a solid body on the world layer, and
-## its CatchZone (an Area3D on the "targets" layer, above the bed) takes in a
+## its CatchZone (an Area3D on the "cart_catch" layer 9, above the bed) takes in a
 ## package thrown into it (Package._fly calls catch()).
 ##
 ## grab() hands it to a pusher (a CharacterBody3D): a copy of the cart's body
@@ -63,7 +63,7 @@ var _pusher_shape: CollisionShape3D
 ## The cart's transform in the pusher's space while pushed.
 var _offset := Transform3D.IDENTITY
 var _body_layer := 1
-var _zone_layer := 8
+var _zone_layer := 256
 
 @onready var _shape: CollisionShape3D = $Shape
 @onready var _bed: MeshInstance3D = $Bed

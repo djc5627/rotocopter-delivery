@@ -31,7 +31,7 @@ signal landed(position: Vector3, collider: Object)
 
 ## Physics layers the package hits: "world" (1), mailbox "targets" (4) and
 ## "characters" (5).
-@export_flags_3d_physics var landing_mask := 1 | 8 | 16
+@export_flags_3d_physics var landing_mask := 1 | 8 | 16 | 256
 ## Seconds the package stays around after landing; 0 keeps it until picked up.
 @export_range(0.0, 30.0, 0.1) var lifetime := 4.0
 ## Seconds spent shrinking away at the end of its lifetime.

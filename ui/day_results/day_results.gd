@@ -1,0 +1,257 @@
+class_name DayResults
+extends CanvasLayer
+## The results screen at the end of a BoardDay, shown on results_due: the
+## title ("Day done!" warm, or "Three strikes!" red), then big rows: Score,
+## Served ("11 / 14"), Strikes ("2 / 3"), Thieves stopped and Best (the best
+## score on this device), with "New best!" when this day's score beats it,
+## and a big "Play again" button. Built in code, big and outlined so it reads
+## from the couch.
+##
+## Play again with the button (mouse or touch), ui_accept, or any elf's action
+## button (an Elf in group "players" whose act_pressed() is true), but only
+## arm_delay after the screen appears, so a press in flight at the bell
+## doesn't skip it. It emits play_again once, then (with
+## reload_on_play_again) reloads the scene.
+##
+## The best score is kept in a ConfigFile at best_path (section "board", key
+## "best"), saved when the screen shows if this day's score beats it. A score
+## of 0 is never a new best.
+
+## Play again was pressed (once), just before the reload.
+signal play_again
+
+const BEST_SECTION := "board"
+const BEST_KEY := "best"
+
+@export var day: BoardDay
+## The board's team score.
+@export var deliveries: BoardDeliveries
+## Seconds after the screen appears before Play again can be pressed.
+@export_range(0.0, 5.0, 0.05) var arm_delay := 0.8
+## Where the best score is kept.
+@export var best_path := "user://board_best.cfg"
+## Off in tests: Play again only emits play_again.
+@export var reload_on_play_again := true
+
+@export_group("Look")
+@export var panel_color := Color(0.16, 0.13, 0.2, 0.92)
+@export var panel_border_color := Color(1.0, 0.85, 0.3)
+@export var text_color := Color(1.0, 0.97, 0.9)
+@export var label_color := Color(0.85, 0.8, 0.75)
+@export var done_color := Color(1.0, 0.85, 0.3)
+@export var strikes_color := Color(1.0, 0.35, 0.3)
+@export var new_best_color := Color(0.55, 1.0, 0.5)
+@export var outline_color := Color(0.15, 0.12, 0.18)
+@export var button_color := Color(1.0, 0.75, 0.25)
+@export var button_text_color := Color(0.15, 0.12, 0.18)
+@export_range(8, 256, 1) var title_font_size := 96
+@export_range(8, 128, 1) var stat_font_size := 52
+@export_range(8, 128, 1) var new_best_font_size := 56
+@export_range(8, 128, 1) var button_font_size := 64
+@export_range(0, 64, 1) var outline_size := 16
+## Pixels between a row's label and its value.
+@export_range(0, 400, 1) var column_gap := 80
+## Seconds the panel takes to pop in.
+@export_range(0.01, 1.0, 0.01) var pop_time := 0.4
+
+var _panel: PanelContainer
+var _title: Label
+var _stats: GridContainer
+var _new_best_label: Label
+var _button: Button
+## Seconds the screen has shown (negative: hidden).
+var _shown_for := -1.0
+var _restarting := false
+var _new_best := false
+## The score when the day ended (nothing after counts).
+var _final_score := -1
+
+
+func _ready() -> void:
+	layer = 10
+	visible = false
+	_build()
+	if day:
+		day.day_ended.connect(_on_day_ended)
+		day.results_due.connect(_show)
+
+
+func _physics_process(delta: float) -> void:
+	if not visible:
+		return
+	_shown_for += delta
+	if _shown_for < arm_delay:
+		return
+	if Input.is_action_just_pressed(&"ui_accept"):
+		_play_again_now()
+		return
+	for node in get_tree().get_nodes_in_group(&"players"):
+		var elf := node as Elf
+		if elf and elf.act_pressed():
+			_play_again_now()
+			return
+
+
+func is_showing() -> bool:
+	return visible
+
+
+## The title while showing, else "" (for tests).
+func title_text() -> String:
+	return _title.text if visible else ""
+
+
+## The value shown in the row named [param label], or "" (for tests).
+func stat_text(label: String) -> String:
+	for i in range(0, _stats.get_child_count() - 1, 2):
+		if (_stats.get_child(i) as Label).text == label:
+			return (_stats.get_child(i + 1) as Label).text
+	return ""
+
+
+## Whether this day's score beat the best on this device ("New best!").
+func is_new_best() -> bool:
+	return _new_best
+
+
+## The best score saved at best_path (0 with none).
+func saved_best() -> int:
+	var config := ConfigFile.new()
+	if config.load(best_path) != OK:
+		return 0
+	return int(config.get_value(BEST_SECTION, BEST_KEY, 0))
+
+
+func _on_day_ended(_out_of_strikes: bool) -> void:
+	_final_score = deliveries.score if deliveries else 0
+
+
+func _show() -> void:
+	var score := _final_score
+	if score < 0:
+		score = deliveries.score if deliveries else 0
+	var old_best := saved_best()
+	_new_best = score > 0 and score > old_best
+	if _new_best:
+		var config := ConfigFile.new()
+		config.load(best_path)
+		config.set_value(BEST_SECTION, BEST_KEY, score)
+		var err := config.save(best_path)
+		if err != OK:
+			push_warning("DayResults: couldn't save the best score to %s (%s)" % [best_path, error_string(err)])
+	var out := day != null and day.out_of_strikes
+	_title.text = "Three strikes!" if out else "Day done!"
+	_title.add_theme_color_override("font_color", strikes_color if out else done_color)
+	for child in _stats.get_children():
+		_stats.remove_child(child)
+		child.queue_free()
+	var rows: Array = [["Score", str(score)]]
+	if day:
+		rows.append(["Served", "%d / %d" % [day.served, day.day_customers()]])
+		rows.append(["Strikes", "%d / %d" % [day.strikes, day.max_strikes]])
+		rows.append(["Thieves stopped", str(day.thieves_stopped)])
+	rows.append(["Best", str(maxi(old_best, score))])
+	for row: Array in rows:
+		_add_stat(row[0], row[1])
+	_new_best_label.visible = _new_best
+	visible = true
+	_shown_for = 0.0
+	_pop_in()
+	_button.grab_focus.call_deferred()
+
+
+func _play_again_now() -> void:
+	if _restarting or not visible or _shown_for < arm_delay:
+		return
+	_restarting = true
+	play_again.emit()
+	if reload_on_play_again:
+		get_tree().reload_current_scene()
+
+
+func _build() -> void:
+	var center := CenterContainer.new()
+	center.name = "Center"
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	_panel = PanelContainer.new()
+	_panel.name = "Panel"
+	var style := StyleBoxFlat.new()
+	style.bg_color = panel_color
+	style.border_color = panel_border_color
+	style.set_border_width_all(6)
+	style.set_corner_radius_all(24)
+	style.set_content_margin_all(48)
+	_panel.add_theme_stylebox_override("panel", style)
+	_panel.resized.connect(func() -> void: _panel.pivot_offset = _panel.size * 0.5)
+	center.add_child(_panel)
+	var box := VBoxContainer.new()
+	box.name = "Box"
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 20)
+	_panel.add_child(box)
+	_title = _make_label("Title", title_font_size, done_color)
+	box.add_child(_title)
+	_stats = GridContainer.new()
+	_stats.name = "Stats"
+	_stats.columns = 2
+	_stats.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_stats.add_theme_constant_override("h_separation", column_gap)
+	_stats.add_theme_constant_override("v_separation", 4)
+	box.add_child(_stats)
+	_new_best_label = _make_label("NewBest", new_best_font_size, new_best_color)
+	_new_best_label.text = "New best!"
+	_new_best_label.visible = false
+	box.add_child(_new_best_label)
+	_button = Button.new()
+	_button.name = "PlayAgain"
+	_button.text = "Play again"
+	_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_button.add_theme_font_size_override("font_size", button_font_size)
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		_button.add_theme_color_override(state, button_text_color)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var button_style := StyleBoxFlat.new()
+		button_style.bg_color = button_color.lightened(0.15) if state == "hover" else button_color
+		button_style.draw_center = state != "focus"
+		button_style.border_color = outline_color if state != "focus" else text_color
+		button_style.set_border_width_all(6)
+		button_style.set_corner_radius_all(20)
+		button_style.content_margin_left = 56
+		button_style.content_margin_right = 56
+		button_style.content_margin_top = 16
+		button_style.content_margin_bottom = 16
+		_button.add_theme_stylebox_override(state, button_style)
+	_button.pressed.connect(_play_again_now)
+	box.add_child(_button)
+
+
+func _add_stat(label: String, value: String) -> void:
+	var name_label := _make_label(label, stat_font_size, label_color)
+	name_label.text = label
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_stats.add_child(name_label)
+	var value_label := _make_label(label + "Value", stat_font_size, text_color)
+	value_label.text = value
+	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_stats.add_child(value_label)
+
+
+func _make_label(label_name: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.name = label_name.replace(" ", "")
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", outline_color)
+	label.add_theme_constant_override("outline_size", outline_size)
+	return label
+
+
+func _pop_in() -> void:
+	_panel.scale = Vector2.ONE * 0.6
+	_panel.modulate.a = 0.0
+	var tween := create_tween().set_parallel()
+	tween.tween_property(_panel, "scale", Vector2.ONE, pop_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_panel, "modulate:a", 1.0, pop_time * 0.5)

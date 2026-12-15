@@ -247,4 +247,5 @@ no finale (the user's call, 2026-12-15).
 | 1 | godot-implementer | 41k / 15 | none |
 | 2 | godot-implementer | 62k / 15 | public `CustomerSpawner.set_seed()` instead of poking its RNG |
 | 4 | godot-implementer | 57k / 20 | none |
-| 3 | godot-implementer | ~60k / ? | none |
+| 3 | godot-implementer | 63k / 36 | none |
+| 5 | godot-implementer | 75k / 18 | none |

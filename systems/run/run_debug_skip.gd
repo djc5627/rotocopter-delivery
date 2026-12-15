@@ -1,0 +1,131 @@
+class_name RunDebugSkip
+extends Node
+## Debug skip for playtests: jumps ahead in the run without playing the day.
+##
+## Inputs: F2 on the keyboard, or both sticks pressed in together (L3 + R3)
+## on any controller, firing when the second stick goes down while the first
+## is still held on the same controller. (BoardCamera ignores the second
+## stick's press and undoes the first's toggle, so the chord leaves aim
+## assist and tilt-shift as they were.) Read in _input, as BoardCamera marks
+## stick presses handled.
+##
+## What it does:
+## - during a day (countdown or running) that isn't the last: the day ends
+##   as if the bell rang (BoardDay.end_day(false), so BoardRun records it
+##   with the numbers so far, no strikes added), its results screen is
+##   dropped, RunState.advance() moves to the next day, skipped is emitted
+##   and (with reload_on_skip) the scene reloads;
+## - during the last day: the day ends by the bell, so "Week done!" shows;
+## - on the results screen: what its button does (DayResults' own press,
+##   after its arm_delay);
+## - between the day's end and the results screen: nothing.
+##
+## On web, `?day=N` in the page's address starts a new run on day N
+## (1-based, clamped to the plan) when the board loads with no run going.
+
+## A day was skipped or ended by the skip, just before any reload. (On the
+## results screen, DayResults' play_again fires instead.)
+signal skipped
+
+## The board's run (its day and plan).
+@export var run: BoardRun
+## The board's results screen.
+@export var results: DayResults
+## Whether the skip works at all. On in every build while playtesting.
+@export var enabled := true
+## Off in tests: a skipped day only emits skipped.
+@export var reload_on_skip := true
+
+## Sticks held per controller: device -> {button index: true}.
+var _sticks_held := {}
+## Whether this scene's day has been skipped (once per scene).
+var _skipped := false
+
+
+func _enter_tree() -> void:
+	# Before BoardRun's _ready starts a run on day 0.
+	if enabled and OS.has_feature("web") and not RunState.running:
+		var query = JavaScriptBridge.eval("window.location.search", true)
+		if query is String:
+			apply_day_query(query)
+
+
+func _input(event: InputEvent) -> void:
+	if not enabled:
+		return
+	var key := event as InputEventKey
+	if key and key.pressed and not key.echo and key.physical_keycode == KEY_F2:
+		skip()
+		return
+	var joy := event as InputEventJoypadButton
+	if joy == null or (joy.button_index != JOY_BUTTON_LEFT_STICK and joy.button_index != JOY_BUTTON_RIGHT_STICK):
+		return
+	var held: Dictionary = _sticks_held.get_or_add(joy.device, {})
+	if not joy.pressed:
+		held.erase(joy.button_index)
+		return
+	var other := JOY_BUTTON_RIGHT_STICK if joy.button_index == JOY_BUTTON_LEFT_STICK else JOY_BUTTON_LEFT_STICK
+	held[joy.button_index] = true
+	if held.has(other):
+		skip()
+
+
+## Skips ahead as the rules in the class doc say. Does nothing with
+## enabled off or no run.
+func skip() -> void:
+	if not enabled or run == null:
+		return
+	var day := run.day
+	if results and results.is_showing():
+		# DayResults emits play_again and reloads by itself.
+		results._play_again_now()
+		return
+	if day == null or day.state == BoardDay.State.OVER or _skipped:
+		return
+	_skipped = true
+	if run.is_last_day():
+		day.end_day(false)
+		skipped.emit()
+		return
+	# No results screen: drop the day's results_due before ending it.
+	for connection in day.results_due.get_connections():
+		day.results_due.disconnect(connection["callable"])
+	day.end_day(false)
+	RunState.advance()
+	skipped.emit()
+	if reload_on_skip:
+		get_tree().reload_current_scene()
+
+
+## Starts a new run on the day [param query] (a page address's search
+## string, like "?day=3") asks for, if it asks for one. Returns whether it
+## did.
+func apply_day_query(query: String) -> bool:
+	if run == null or run.plan == null:
+		return false
+	var index := day_from_query(query, run.plan.days.size())
+	if index < 0:
+		return false
+	RunState.start_new_run(run.new_run_seed)
+	for i in index:
+		RunState.advance()
+	return true
+
+
+## The 0-based day index that [param query] ("?day=3", or "day=3&x=1") asks
+## for, clamped to [param day_count] days, or -1 for no change (no day
+## parameter, not a number, below 1, or no days).
+static func day_from_query(query: String, day_count: int) -> int:
+	if day_count <= 0:
+		return -1
+	for part in query.trim_prefix("?").split("&", false):
+		var pair := part.split("=", true, 1)
+		if pair.size() != 2 or pair[0] != "day":
+			continue
+		if not pair[1].is_valid_int():
+			return -1
+		var number := pair[1].to_int()
+		if number < 1:
+			return -1
+		return mini(number, day_count) - 1
+	return -1

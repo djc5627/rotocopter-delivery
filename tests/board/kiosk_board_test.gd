@@ -1,7 +1,7 @@
 extends GameTest
 ## The back of the greybox board: the post office is a small kiosk on the
-## board's back edge with the package shelf as its counter, a handcart waits
-## parked beside it, LostPackages watches for stuck packages, and the old
+## board's back edge with the package shelf as its counter (the handcart is
+## shelved: none on the board), LostPackages watches for stuck packages, and the old
 ## corner behind the shelf (once walled off) is open ground again.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
@@ -41,19 +41,11 @@ func run() -> void:
 
 	check("no invisible wall behind the shelf", level.get_node_or_null("BehindShelf") == null)
 
-	# One handcart, parked and empty beside the counter.
+	# The handcart is shelved after its playtest: none on the board.
 	var carts := level.find_children("*", "Handcart", true, false)
-	check("one handcart on the board", carts.size() == 1, "found %d" % carts.size())
-	var cart: Handcart = carts[0] if carts.size() == 1 else null
-	if cart:
-		check("it starts parked", cart.is_parked())
-		var loaded := cart.packages().filter(func(p: Package) -> bool: return p != null)
-		check("it starts empty", loaded.is_empty(), "%d packages" % loaded.size())
-		var end_slot := shelf.slot_position(shelf.slot_count - 1)
-		var gap := _flat(cart.global_position - end_slot).length()
-		check("it's within 3 m of the shelf's end", gap < 3.0, "%.2f m" % gap)
+	check("no handcart on the board", carts.is_empty(), "found %d" % carts.size())
 
-	# Thieves can still reach the counter (and the cart beside it).
+	# Thieves can still reach the counter.
 	var thieves := level.get_node_or_null("ThiefSpawner") as ThiefSpawner
 	if thieves:
 		var area := thieves.world_steal_area()
@@ -64,9 +56,6 @@ func run() -> void:
 				outside.append(i)
 		check("every shelf slot is inside the thieves' steal area", outside.is_empty(),
 				"outside %s, area %s" % [outside, area])
-		if cart:
-			check("so is the cart", area.has_point(Vector2(cart.global_position.x, cart.global_position.z)),
-					"cart %s, area %s" % [cart.global_position, area])
 
 	# LostPackages, wired to the board's shelf.
 	var lost := level.find_children("*", "LostPackages", true, false)

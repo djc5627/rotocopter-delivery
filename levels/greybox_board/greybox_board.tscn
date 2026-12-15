@@ -20,7 +20,6 @@
 [ext_resource type="Script" uid="uid://dffm4cyryi3na" path="res://systems/run/board_run.gd" id="18_run"]
 [ext_resource type="Resource" path="res://data/run/greybox_week.tres" id="19_week"]
 [ext_resource type="Script" uid="uid://cid4rqnf0m2r6" path="res://systems/run/run_debug_skip.gd" id="20_skip"]
-[ext_resource type="PackedScene" path="res://entities/handcart/handcart.tscn" id="21_handcart"]
 [ext_resource type="Script" path="res://systems/delivery/lost_packages.gd" id="22_lost"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
@@ -187,9 +186,6 @@ phase_waiting = PackedInt32Array(1, 3, 2)
 [node name="PackageShelf" parent="." unique_id=283885550 node_paths=PackedStringArray("spawner") instance=ExtResource("8_shelf")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6.75)
 spawner = NodePath("../Characters/CustomerSpawner")
-
-[node name="Handcart" parent="." instance=ExtResource("21_handcart")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 0, -6.2)
 
 [node name="LostPackages" type="Node" parent="." node_paths=PackedStringArray("shelf")]
 script = ExtResource("22_lost")

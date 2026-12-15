@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://entities/hazards/thief/thief.tscn" id="1_thief"]
+[ext_resource type="Script" path="res://entities/hazards/board_thief/board_thief.gd" id="2_board_thief"]
+
+[sub_resource type="CapsuleShape3D" id="Shape_bonk"]
+radius = 0.9
+height = 2.0
+
+[node name="BoardThief" instance=ExtResource("1_thief")]
+collision_layer = 0
+script = ExtResource("2_board_thief")
+flee_speed = 2.8
+grab_range = 0.5
+down_time = 1.2
+
+[node name="HeldPackage" parent="Visual"]
+mesh = null
+
+[node name="HandLeft" parent="Visual/HeldPackage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.34, -0.03, 0)
+
+[node name="HandRight" parent="Visual/HeldPackage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.34, -0.03, 0)
+
+[node name="BonkZone" type="Area3D" parent="."]
+collision_layer = 16
+collision_mask = 0
+monitoring = false
+
+[node name="Shape" type="CollisionShape3D" parent="BonkZone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("Shape_bonk")

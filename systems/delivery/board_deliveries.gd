@@ -24,6 +24,11 @@ extends Node
 ##   landed on a waiting customer's lawn or porch, or dropped at their feet.
 ##   It stays loose where it fell; the customer shouts one of wrong_shouts
 ##   ("Not mine!", see Elf.shout_not_mine) and keeps waiting. 0 points.
+## - "thief": a board thief (group "board_thieves", watched like the elves)
+##   was knocked over, by a shove or a throw (its knocked_down signal). A
+##   package bouncing off one is never graded as a landing.
+## - "stolen": a board thief got away with a package (its escaped signal). 0
+##   points, in red: the price is the customer it loses.
 ## A landing on a home with no waiting customer isn't a delivery: no signal.
 ## A served customer's home gets its windows repaired.
 ## Each result adds its points to the shared team score (never below 0), and
@@ -47,6 +52,8 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"window": -20,
 	"bonk": 0,
 	"wrong_house": 0,
+	"thief": 20,
+	"stolen": 0,
 }
 ## The popup's word for each result.
 @export var popup_texts := {
@@ -57,6 +64,8 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"window": "Window!",
 	"bonk": "Bonk!",
 	"wrong_house": "Not mine!",
+	"thief": "Gotcha!",
+	"stolen": "Stolen!",
 }
 ## The popup's colour for each result.
 @export var popup_colors := {
@@ -67,6 +76,8 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"window": Color(1.0, 0.4, 0.3),
 	"bonk": Color(1.0, 0.65, 0.25),
 	"wrong_house": Color(0.7, 0.7, 0.72),
+	"thief": Color(0.55, 1.0, 0.5),
+	"stolen": Color(1.0, 0.3, 0.25),
 }
 ## What a customer shouts when their window breaks.
 @export var window_shouts: Array[String] = ["My window!", "Oi! My window!", "That's coming out of your pay!"]
@@ -113,10 +124,13 @@ func _physics_process(_delta: float) -> void:
 	_refresh()
 
 
-## Connects to every elf in group "players" not yet watched.
+## Connects to every elf in group "players" and every thief in group
+## "board_thieves" not yet watched.
 func _refresh() -> void:
 	for node in get_tree().get_nodes_in_group(&"players"):
 		_watch(node)
+	for node in get_tree().get_nodes_in_group(&"board_thieves"):
+		_watch_thief(node)
 
 
 func _watch(node: Node) -> void:
@@ -129,6 +143,24 @@ func _watch(node: Node) -> void:
 		elf.package_handed_over.connect(_on_package_handed_over)
 	if not elf.package_mailed.is_connected(_on_package_mailed):
 		elf.package_mailed.connect(_on_package_mailed)
+
+
+func _watch_thief(node: Node) -> void:
+	var thief := node as BoardThief
+	if thief == null:
+		return
+	if not thief.knocked_down.is_connected(_on_thief_knocked_down):
+		thief.knocked_down.connect(_on_thief_knocked_down)
+	if not thief.escaped.is_connected(_on_thief_escaped):
+		thief.escaped.connect(_on_thief_escaped)
+
+
+func _on_thief_knocked_down(position: Vector3) -> void:
+	_result("thief", null, position)
+
+
+func _on_thief_escaped(position: Vector3) -> void:
+	_result("stolen", null, position)
 
 
 func _on_package_thrown(package: Package, target: Dictionary) -> void:
@@ -158,6 +190,9 @@ func _on_package_mailed(_package: Package, customer: Character) -> void:
 
 
 func _on_landed(position: Vector3, collider: Object, package: Package, target: Dictionary) -> void:
+	# Bounced off a thief: its knocked_down signal scores it, not the landing.
+	if BoardThief.from_collider(collider):
+		return
 	var character := Character.from_collider(collider)
 	if character:
 		if is_instance_valid(package) and character.carried_package() == package:

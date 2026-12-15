@@ -11,7 +11,7 @@ The game starts on the greybox board, the first test of the [couch co-op redesig
 - **Two elves:** placeholder bodies (a capsule with a pointy hat and a flat ring under them). Player 1 is orange, player 2 blue.
 - **Keyboard:** player 1 uses W, A, S and D; player 2 uses the arrow keys. Two people can share one keyboard.
 - **Controllers join by pressing a face button** (A, B, X or Y). A controller no elf has gives it to the lowest-numbered elf without one, and its left stick drives that elf (stick deadzone 0.2). Pressing a button on a free controller after one disconnects claims the freed elf again.
-- **Walking is relative to the screen:** up is away from the camera. An elf walks at up to 4 m/s, speeding up and slowing down at 30 m/s², and turns to face its way at 12 rad/s. It keeps facing the way it last walked when it stops. A half-tilted stick walks at half speed.
+- **Walking is relative to the screen:** up is away from the camera. An elf walks at up to 3 m/s, speeding up and slowing down at 30 m/s², and turns to face its way at 12 rad/s. It keeps facing the way it last walked when it stops. A half-tilted stick walks at half speed.
 - **Bumping:** elves are blocked by homes, the post office, the board's edge and each other, and slide along walls. They don't push characters, and characters block them.
 - **The board:** a 24 m by 18 m square of ground. Around its edge are three loose rows of pine trees, 2.2 m apart, placed by a fixed seed so they look the same every time. Invisible walls 3 m high on the edge keep the elves on the board. Trees have no collision of their own.
 - **Homes:** five greybox homes and a post office, built from simple shapes (walls, a prism roof, a door with a window either side, a doorstep and a mailbox post). A home defaults to 3 m wide, 2.5 m deep, 1.9 m walls and a 1.1 m roof, with a 1.4 m door. The post office is 5 m by 3.5 m with 2.6 m walls and a 1.4 m roof. The five homes have a fenced front yard 4 m deep (the post office has none): the fence is 0.45 m high with a 1 m gate in the middle, and the mailbox stands on the fence line beside the gate. Without a yard, the mailbox post stands out in front of the wall, at (-1.6, 0, 1.8) from the home's origin (the middle of the front wall). Each of the five homes has its own bold roof colour (red, yellow, green, purple and teal), and the post office roof is slate grey (see [Addressed packages](#addressed-packages)).
@@ -29,12 +29,13 @@ The game starts on the greybox board, the first test of the [couch co-op redesig
 
 Each elf has one action button: A on a controller, or Space for player 1.
 
-- **Getting a package:** empty-handed within 1.4 m (flat) of a package on the shelf, a press takes the nearest one. Walking past a shelf package doesn't take it. An empty-handed elf also picks up a loose package just by walking over it, once it has lain on the ground for 0.4 s, within 0.8 m, unless another elf is carrying it. An elf carries one package at a time, and walks at 85% of its walk speed while carrying (about 3.4 m/s).
+- **Getting a package:** empty-handed within 1.4 m (flat) of a package on the shelf, a press takes the nearest one (unless a board thief is within 1.5 m, in which case the press shoves it instead; see [Board thief](#board-thief)). Walking past a shelf package doesn't take it. An empty-handed elf also picks up a loose package just by walking over it, once it has lain on the ground for 0.4 s, within 0.8 m, unless another elf is carrying it. An elf carries one package at a time, and walks at half its walk speed while carrying (1.5 m/s).
 - **Handing over:** walk within 1.3 m of the waiting customer the package is addressed to and hold the button for 2.5 s. The customer turns to face the elf and bobs to greet them while a ring fills over their head. Then the package goes straight into their arms. Letting go, or walking out of reach, cancels. A press near a customer starts this hold rather than a throw, so a quick tap there does nothing.
 - **Posting at a mailbox:** within 1.2 m of the mailbox of the waiting customer the package is addressed to, with no customer in reach, hold the button for 1 s. The package shrinks into the box and is gone, and the ring fills over the mailbox. Thrown packages and lobs pass through mailboxes, so the mailbox is only ever a hold. A throw into another home's mailbox passes through it and lies loose.
 - **Throwing:** with the aim assist off (the default), a tap throws the package 3.5 m straight ahead on a 50 degree arc, and it's graded where it lands. A package that hits a waiting customer drops at their feet, unbonked, and counts as lawn. With the aim assist on (L, or L3 on a controller), a tap throws at the target the elf is facing, and with no target it lobs the package 2.0 m ahead.
-- **Aim assist (off by default):** when on, an elf picks a waiting customer or mailbox within 8 m and 50 degrees of where it faces, and a ring on the ground shows the odds of a hit while it carries a package. Close up the odds are 0.9 for a doorstep, 0.98 for a mailbox and 0.9 for a bystander, dropping further out to 0.25, 0.6 and 0.4. The odds are cut by up to 30% at full walking speed. A miss lands at a window, the lawn or the ground beside the target. The aim assist doesn't yet skip houses the package isn't for, so it can aim at the wrong one.
+- **Aim assist (off by default):** when on, an elf picks a waiting customer or mailbox within 8 m and 50 degrees of where it faces, and a ring on the ground shows the odds of a hit while it carries a package. Close up the odds are 0.9 for a doorstep, 0.98 for a mailbox and 0.9 for a bystander, dropping further out to 0.25, 0.6 and 0.4. The odds are cut by up to 30% at full walking speed, so by up to 15% while carrying, since a carried package halves the top speed. A miss lands at a window, the lawn or the ground beside the target. The aim assist doesn't yet skip houses the package isn't for, so it can aim at the wrong one.
 - **Landing:** a thrown package that lands loose lies for 4 s, then shrinks away.
+- **Thieves:** a thrown package that hits a board thief knocks it over and bounces off, still loose. It never counts as a lawn or wrong-house landing (see [Board thief](#board-thief)).
 
 ### Scoring
 
@@ -47,6 +48,8 @@ The elves share one score, shown at the top of the screen. It starts at 0 and ne
 - Window (a miss at a doorstep, with the aim assist on, that breaks the window it was aimed at; the customer shouts and keeps waiting): −20.
 - Wrong house (a package landing on another waiting customer's lawn or porch, or dropped at their feet): 0. Popup "Not mine!" in grey.
 - Bonk (any other hit, such as a bystander): 0.
+- Gotcha (a board thief knocked over, by a shove or a thrown package): +20.
+- Stolen (a board thief gets away with a package): 0, popup "Stolen!" in red. The price is the customer it costs (see [Board thief](#board-thief)).
 
 Each delivery pops up its word, with the points under it in bigger gold text (red when lost). A "Missed" count sits under the score, shown only once it's above 0.
 
@@ -58,7 +61,7 @@ Each package a customer waits for belongs to that customer.
 - **The shelf:** when a customer comes out, a package addressed to them goes on the shelf by the post office, in the first of its five slots that's free. If every slot is full, the order waits in a queue and goes on the shelf when a slot frees. Shelf packages sit still, touch nothing, and aren't picked up by walking past (see Getting a package above).
 - **Right house only:** a carried package starts a hand-over or a mailbox hold only at its own customer (or their mailbox). Pressing at a different waiting customer, or their mailbox, within reach starts nothing: that customer shouts "Not mine!" (at most once a second per customer), and the elf keeps the package.
 - **Wrong house, thrown:** a throw that lands on another waiting customer's lawn or porch, or hits them and drops at their feet, scores nothing. The customer shouts "Not mine!" and the package stays where it fell, for anyone to pick up. A throw onto the right home's lawn or porch is a lawn delivery as before.
-- **A customer gives up:** the package addressed to their home vanishes wherever it is: from the shelf (its slot frees for a queued order), from an elf's hands (the elf lets go) or from the ground. It shrinks away over 0.4 s. A package already delivered isn't affected.
+- **A customer gives up:** the package addressed to their home vanishes wherever it is: from the shelf (its slot frees for a queued order), from an elf's hands (the elf lets go), from a board thief's hands (it runs on) or from the ground. It shrinks away over 0.4 s. A thief that gets away with a package costs that customer this way (see [Board thief](#board-thief)). A package already delivered isn't affected.
 
 ### Customers and patience
 
@@ -67,6 +70,22 @@ Each package a customer waits for belongs to that customer.
 - At zero the customer gives up: they go inside after a 1.5 s linger, shrink away over 0.4 s, and count as missed on the score. Their package vanishes too (see [Addressed packages](#addressed-packages)).
 - **Patience toggle:** P, or D-pad up on a controller, switches patience off for every customer. Off, the countdown stops and the rings are hidden; on again, it resumes from where it stopped. It's on by default.
 
+## Board thief
+
+A hooded thief sneaks in at the board's edge, steals a package and runs off with it. It's a separate thief from the cart game's (see [Thieves on the cart](#thieves-on-the-cart)), though it's drawn with the same look.
+
+- **Coming in:** one thief at a time, from one of four points at the board's edge: the middle of the left or right side, or front left or front right. It pops out of the trees, shouts "Hehe!" and walks in at 2.2 m/s (an elf walks at 3 m/s). It can be stopped from the moment it appears.
+- **How often:** the first comes 20 s after the board starts, and the next comes 20 s after the last one is gone. If there's nothing to steal when its turn comes, it waits until there is.
+- **What it's after:** the package nearest to it (flat) out of those on the shelf and those lying loose on the ground, as long as a loose one has lain for at least 1 s. Only packages inside its steal area count: the board from 9 m either side of the middle and from 5 m behind the middle to 6.2 m in front of it. It never goes for a package in an elf's arms, one in the air, or one a customer has claimed. If its target is taken or vanishes, it picks another at once. With nothing left, it shouts "Drat!" and leaves empty-handed.
+- **Taking it:** it walks to within 0.5 m of the package (in front of the shelf slot, or right at a loose one) and rummages for 1 s, rocking from side to side. Then the real package goes over its head, in its house colour, and it shouts "Mine!". If that package goes while it's rummaging, it picks another.
+- **Getting away:** it runs back the way it came, at 2.8 m/s, so players can see where it's headed. At the edge it's gone with the package, and that customer gives up at once and counts as missed, even with patience switched off. An address-less package just disappears. If the customer has already gone, nothing more happens.
+- **Guarding doesn't scare it:** it comes whether or not an elf is near the post office. Elves walk through it; it steers round characters within 1 m and hops over yard fences.
+- **Shove:** an elf with empty hands who presses the action button with the thief within 1.5 m (flat) knocks it over, away from the elf, whichever way the elf faces. The shove comes before picking up from the shelf, so a press at the post office with a thief in reach shoves and takes nothing. The elf leans into it for a quarter of a second.
+- **Throw:** a package that hits the thief knocks it over the same way, and the package bounces off, still loose, so it can be picked up and delivered. This works point blank too.
+- **Knocked over:** it tips over in 0.2 s and lies there for 1.2 s. A package it's carrying drops loose where it stood, still addressed, and is picked up by walking over it. Then it gets up and runs off the way it came, empty-handed. It can't be hit or steal again.
+- **Score:** knocking it over is "Gotcha!", +20. Getting away with a package is "Stolen!", 0 points, in red.
+- **Its customer's package:** if the customer gives up while the thief has their package, it vanishes from the thief's hands and the thief runs on. Patience keeps running while the thief has the package.
+
 ## The cart
 
 - Rides along the road's centre line and steers freely within its width, at up to 3.5 m/s sideways. Cruise speed is 4.2 m/s, braking down to 2.8 and accelerating up to 6.3. With no input it eases back to cruise.
@@ -74,7 +93,7 @@ Each package a customer waits for belongs to that customer.
 
 ## Knocked off the cart
 
-- A thief that grabs a package knocks the elf off the cart (see [Thieves](#thieves)). The elf tumbles out onto the road on the side away from the thief, landing about 1.2 m out from the cart, spinning and ending on its side over 0.4 s. The camera kicks and a puff of dust rises where it lands.
+- A thief that grabs a package knocks the elf off the cart (see [Thieves on the cart](#thieves-on-the-cart)). The elf tumbles out onto the road on the side away from the thief, landing about 1.2 m out from the cart, spinning and ending on its side over 0.4 s. The camera kicks and a puff of dust rises where it lands.
 - While the elf is off, the cart brakes to a stop at 12 m/s² (below the minimum speed too), and steering and throwing don't work. A throw being charged is dropped without throwing.
 - After 1.5 s the elf hops back into its seat over 0.3 s, and the cart picks up again from its minimum speed of 2.8 m/s.
 - If the cart is halted for the bell while the elf is off, the elf still climbs back, but the cart stays stopped.
@@ -110,7 +129,7 @@ Each package a customer waits for belongs to that customer.
 - Bonking a standing bystander with a package: 10 points. Knocking one over with the cart: 5, and the cart loses 35% of its speed. Hitting someone already down: nothing. The cart can knock over a waiting customer too, for the same 5 points; the customer isn't delivered.
 - Bystanders wear other hats (gnome, beret, top hat, acorn) in other colours, on normal, tall or round bodies, picked by name so they look the same every run.
 - Knocking a mushroom bird out of the air with a package: 5 points. Running one over with the cart scores nothing (see [Mushroom birds](#mushroom-birds)).
-- Bonking a thief over with a package: 5 points, and that package is refunded to the supply (see [Thieves](#thieves)).
+- Bonking a thief over with a package: 5 points, and that package is refunded to the supply (see [Thieves on the cart](#thieves-on-the-cart)).
 
 ## Mushroom birds
 
@@ -123,7 +142,9 @@ Each package a customer waits for belongs to that customer.
 - The chunk places birds under its Troublemakers node. The test chunk has three, along the road at 12 m, 52 m (on the left) and 64 m.
 - Not in yet: birds flying alongside the cart, dive-bombing, sound and real models.
 
-## Thieves
+## Thieves on the cart
+
+The cart game's thief. The board has its own (see [Board thief](#board-thief)).
 
 - A package thief, about the height of a mushroom folk (about 1.8 m to the hood tip), with a dark purple hooded cloak, a brown sack on its back and a package held over its head once it has one.
 - It hides crouched in the undergrowth beside the road, with only a jiggling hood tip showing. It can't be hit while hidden.

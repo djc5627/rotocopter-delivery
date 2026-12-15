@@ -4,7 +4,6 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## To act on
 
-- **Only one role on the board** (v0.6.0 playtest): the board feels pretty good, but everyone does the same job: grab a package, then hand it over or throw it on the lawn. It needs more roles and tasks, such as fighting off a thief who goes for your packages. Addressed packages didn't change this (next playtest): they give more guidance, but the work still isn't divided up.
 - **"Not mine!" isn't really tested yet** (addressed-packages playtest): the board isn't hectic enough to bring a package to the wrong house by accident, and homes are close enough that a customer never gave up mid-carry. Check whether either feels unfair once the game is busier.
 - **The package shelf is fine for now** (same playtest): it isn't crowded, but one long shelf holding every package shouldn't be the long-term answer.
 - **Addressed packages, known gaps:** the aim assist (soft lock) can still target a house the package isn't for, and a customer who catches throws would catch a package that isn't theirs (off for the board's customers, so only for customers set up to catch).
@@ -12,10 +11,11 @@ What playing the game has shown, and what to do about it. Add notes as they come
 - **Movement feels too fast.** Maybe the cart shouldn't accelerate at all: keep brake, drop accelerate, lower the cruise speed. The cruise speed has since come down (4.2 m/s, between 2.8 and 6.3); whether to drop accelerate is still open.
 - **Getting slowed down barely hurts.** Ramming a bird (or a character) only cuts speed, and the cart's minimum speed hides most of that, so hits have almost no downside. Revisit whether a hit should knock the elf off the cart or stun them for a moment. Bird slowdown stays as it is until then. Partly dealt with: the thief now knocks the elf off the cart (a general cart feature, see [mechanics](../built/mechanics.md#knocked-off-the-cart)); whether rams and bird hits should do it too is still open.
 - **Trees hide things ahead.** Keep trees back from where characters stand, and check the camera height.
-- **On foot already covers the board quickly.** The post office to a home is a short walk, so there's little room for vehicles to be useful on a board this size. The board can't get any more zoomed out without hurting readability. Decided: one screen per level, and vehicles are about carrying more, tricky terrain and perks rather than raw speed (see the [redesign](couch-coop-redesign.md#on-foot-and-vehicles)). Still to test in play.
 - **Faces are hidden under the big hats.** From the high three-quarter camera, the mushroom folk's caps from the old version cover their faces. Characters need a redesign that keeps faces visible, with lots of expression, clear emotions and dramatic movement: that's where the charm comes from.
 
 ## Acted on
+
+- **Only one role on the board** (v0.6.0 playtest; addressed packages didn't change it): everyone did the same job. Built a board thief on `feature/board-thief` that sneaks in to steal a package, so one player has a reason to stay near the post office and fight it off while the other delivers. Still to test in play, and whether the work is divided now is open.
 
 - **Packages addressed to specific customers** (same playtest): built on `feature/addressed-packages`. Each package is for one customer, tinted that home's roof colour, and waits on a shelf at the post office. Handing it to the wrong house gets "Not mine!" and costs time, not points. Playtested and liked: it gives guidance and makes you think on your feet.
 - **Packages were hard to read and keep track of** (addressed-packages playtest): they're now 1.5 times bigger, which made it clearer which house one is for and whether you're holding one.
@@ -30,4 +30,6 @@ What playing the game has shown, and what to do about it. Add notes as they come
 - **Text was too big** (same playtest): the settings label is small and faint in the top-left, popups and shouts are smaller, and the points sit under the word, bigger and gold (red when lost).
 - **The package icon over customers covered the patience ring** (same playtest): board customers show no icon.
 - **Aiming at houses wasn't interesting;** nailing characters and dodging obstacles is the fun part. This drove the redesign to ride, dodge, bonk (see [decisions.md](decisions.md)).
+- **On foot already covers the board quickly** (Steam Deck playtest, December 2026): elves walk 25% slower (3 m/s, half that while carrying). The Steam Deck playtest said the move speed "feels way better". Vehicles are about carrying more, tricky terrain and perks rather than raw speed (see the [redesign](couch-coop-redesign.md#on-foot-and-vehicles)), which is still to test in play.
+- **Board thief** (Steam Deck playtest, December 2026): positive, kept as is.
 - **Greybox board camera (December 2026 TV playtest):** the fixed whole-board view is now the default, with zoom-to-fit kept only as an unused toggle (see [decisions.md](decisions.md)). The rest of that playtest's notes were positive and needed no change.

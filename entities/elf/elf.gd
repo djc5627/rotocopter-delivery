@@ -22,7 +22,9 @@ extends CharacterBody3D
 ## not held, spent or flying, loose for walk_pickup_delay) within
 ## walk_pickup_range picks it up, no button needed.
 ##
-## The button does one thing a frame, picked by _handle_act(): empty-handed,
+## The button does one thing a frame, picked by _handle_act(): empty-handed
+## with a BoardThief within shove_range (whichever way the elf faces), it
+## knocks the thief over, away from the elf, which leans into it. Otherwise
 ## it takes the nearest PackageShelf package within pickup_range, or a
 ## package from a PackagePile within pickup_range, whichever is nearer (flat).
 ## Shelf packages aren't picked up by walking past. Carrying,
@@ -99,7 +101,7 @@ signal package_mailed(package: Package, customer: Character)
 ## The player's colour, for the hat and the ring.
 @export var color := Color(1.0, 0.55, 0.1)
 ## Top walking speed, in m/s.
-@export_range(0.0, 20.0, 0.1) var walk_speed := 4.0
+@export_range(0.0, 20.0, 0.1) var walk_speed := 3.0
 ## How quickly it reaches walk_speed and stops again, in m/s².
 @export_range(0.1, 200.0, 0.5) var acceleration := 30.0
 ## How quickly it turns to face the way it's walking, in rad/s.
@@ -116,7 +118,7 @@ signal package_mailed(package: Package, customer: Character)
 ## Seconds a package must have lain loose before walking over it picks it up.
 @export_range(0.0, 5.0, 0.05) var walk_pickup_delay := 0.4
 ## Share of walk_speed it walks at while carrying a package.
-@export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.85
+@export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.5
 ## How far ahead (flat, in m, from the elf) a lob lands on flat ground.
 @export_range(0.1, 10.0, 0.1) var lob_distance := 2.0
 ## How far ahead (flat, in m, from the elf) a throw lands with the soft lock
@@ -128,6 +130,14 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.0, 5.0, 0.05) var miss_scatter := 1.2
 ## Seed for the throw rolls; 0 picks a random one.
 @export var throw_seed := 0
+
+@export_group("Shoving")
+## How close (flat, in m) an empty-handed elf must be to a thief to shove it over.
+@export_range(0.0, 5.0, 0.05) var shove_range := 1.5
+## How far the elf leans into a shove, in degrees.
+@export_range(0.0, 60.0, 1.0) var shove_lean_degrees := 22.0
+## Seconds the lean takes, there and back.
+@export_range(0.02, 2.0, 0.01) var shove_lean_time := 0.25
 
 @export_group("Handing over")
 ## How close (flat, in m, elf to customer) a hold hands the package over.
@@ -179,7 +189,11 @@ var _hand_over_armed := false
 var _hand_over_ring: ProgressRing
 ## The customer greeting this elf during its hold, or null.
 var _greeted: Character
+var _lean_tween: Tween
 
+@onready var _visual: Node3D = $Visual
+## The Visual's upright pose, which a lean starts from and goes back to.
+@onready var _visual_rest := _visual.quaternion
 @onready var _hat: MeshInstance3D = $Visual/Hat
 @onready var _ring: MeshInstance3D = $Visual/Ring
 @onready var _carry_point: Marker3D = $CarryPoint
@@ -296,10 +310,14 @@ func _update_act() -> void:
 		act_presses += 1
 
 
-## What the action button does this press, checked in order: pick up from a
-## shelf or a pile, start a hand-over hold, throw at the soft-lock target, or lob.
+## What the action button does this press, checked in order: shove a thief, pick up
+## from a shelf or a pile, start a hand-over hold, throw at the soft-lock target, or lob.
 func _handle_act() -> void:
 	if not is_carrying():
+		var thief := _thief_in_reach()
+		if thief:
+			_shove(thief)
+			return
 		var pile := _pile_in_reach()
 		var shelf_package := _shelf_package_in_reach()
 		if shelf_package and (pile == null
@@ -642,6 +660,46 @@ func _launch_velocity(origin: Vector3, aim: Vector3, angle: float) -> Vector3:
 	var side := flat.normalized() if flat.length_squared() > 0.0001 else _flat(-global_basis.z).normalized()
 	return ThrowArc.launch_velocity(side, flat.length(), angle, Vector3.ZERO,
 			ThrowArc.default_gravity(), -offset.y)
+
+
+## The nearest thief that can be knocked over within shove_range (flat), or null.
+func _thief_in_reach() -> BoardThief:
+	var best: BoardThief = null
+	var best_distance := shove_range
+	for node in get_tree().get_nodes_in_group(&"board_thieves"):
+		var thief := node as BoardThief
+		if thief == null or not thief.is_active():
+			continue
+		var distance := _flat_distance(thief)
+		if distance <= best_distance:
+			best = thief
+			best_distance = distance
+	return best
+
+
+## Knocks [param thief] over, away from the elf (the way the elf faces if
+## they're on the same spot), and leans into it.
+func _shove(thief: BoardThief) -> void:
+	var direction := _flat(thief.global_position - global_position)
+	if direction.length_squared() < 0.0001:
+		direction = _flat(-global_basis.z)
+	direction = direction.normalized()
+	if thief.knock_down(direction):
+		_lean(direction)
+
+
+## Tips the Visual towards [param direction] (flat, world) and back upright.
+func _lean(direction: Vector3) -> void:
+	if _lean_tween:
+		_lean_tween.kill()
+	_visual.quaternion = _visual_rest
+	var axis := Vector3.UP.cross((global_basis.inverse() * direction).normalized()).normalized()
+	var leaning := Quaternion(axis, deg_to_rad(shove_lean_degrees)) * _visual_rest
+	_lean_tween = create_tween()
+	_lean_tween.tween_property(_visual, "quaternion", leaning, shove_lean_time * 0.4) \
+			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_lean_tween.tween_property(_visual, "quaternion", _visual_rest, shove_lean_time * 0.6) \
+			.set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_QUAD)
 
 
 ## The nearest package pile within pickup_range (flat), or null.

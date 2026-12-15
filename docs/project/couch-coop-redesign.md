@@ -281,7 +281,7 @@ Roughly half the current code carries over as it is or with light changes. The r
 - Whether anything besides a customer giving up counts as a strike.
 - How long a day and a run are.
 - What between-day choices look like: building, vehicles, perks, or a mix.
-- What divides the work between players: addressed packages guide, but everyone still does the same job. The thief is the next thing to try.
+- What divides the work between players: addressed packages guide, but everyone still does the same job. The board thief is built to test this (see `docs/project/specs/board_thief.md`).
 - Which other entities around the neighbourhood are bonkable, and what bonking them does.
 
 ## Decisions so far

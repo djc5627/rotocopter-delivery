@@ -22,7 +22,8 @@ extends Node3D
 ## it stays in one place): on customer_gave_up, that home's queued order is
 ## dropped and every package addressed to it vanishes (Package.vanish), on
 ## the shelf (the slot frees and the queue fills it), in an elf's arms (the
-## elf lets go first, Elf.drop_carried_silently) or loose on the ground. A
+## elf lets go first, Elf.drop_carried_silently), over a board thief's head
+## (it drops it first, BoardThief.drop_carried) or loose on the ground. A
 ## served customer's package (spent) is left alone.
 
 ## The package scene each order makes.
@@ -153,6 +154,14 @@ func _on_customer_gave_up(_customer: Character, home: GreyboxHome) -> void:
 			if carried and carried.address == home:
 				elf.drop_carried_silently()
 				carried.vanish()
+		# Before the loose ones: dropping puts it back in group "packages".
+		for node in get_tree().get_nodes_in_group(&"board_thieves"):
+			var thief := node as BoardThief
+			var stolen := thief.carried_package() if thief else null
+			if stolen and stolen.address == home:
+				var dropped := thief.drop_carried()
+				if dropped:
+					dropped.vanish()
 		for node in get_tree().get_nodes_in_group(&"packages"):
 			var package := node as Package
 			if package and package.address == home and not package.is_spent():

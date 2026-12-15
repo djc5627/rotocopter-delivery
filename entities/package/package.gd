@@ -9,7 +9,8 @@ extends RigidBody3D
 ## customer waiting for a package catches it instead: the package is held
 ## (jointed to their ragdoll) and doesn't age while they hold it. A
 ## mushroom bird it hits gets knocked out of the air, and a thief it hits gets
-## knocked over; the package bounces off either the same way.
+## knocked over; the package bounces off either the same way. Bouncing off a
+## BoardThief leaves it loose, not spent, to be picked up and delivered.
 ##
 ## A customer with catches_throws off doesn't catch it: it drops at their
 ## feet (no bonk) and lands loose there.
@@ -52,6 +53,9 @@ var address: GreyboxHome:
 		address = value
 		if is_node_ready():
 			_apply_address_tint()
+
+## How far behind the launch point the thrower stands, roughly, in m.
+const THROWER_BACK := 0.5
 
 var _origin := Vector3.ZERO
 var _velocity := Vector3.ZERO
@@ -215,6 +219,11 @@ func _physics_process(delta: float) -> void:
 
 func _fly(delta: float) -> void:
 	var from := global_position
+	if _flight_time == 0.0:
+		var thief := _thief_thrown_into(from)
+		if thief:
+			_bonk_board_thief(from, thief)
+			return
 	_flight_time += delta
 	var to := ThrowArc.position_at(_origin, _velocity, _flight_time, _gravity)
 	var query := ThrowArc.ray_query(landing_mask, [get_rid()])
@@ -226,6 +235,8 @@ func _fly(delta: float) -> void:
 			_catch(hit.position, hit.collider)
 		elif MushroomBird.from_collider(hit.collider):
 			_bonk_bird(hit.position, hit.collider)
+		elif BoardThief.from_collider(hit.collider):
+			_bonk_board_thief(hit.position, hit.collider)
 		elif Thief.from_collider(hit.collider):
 			_bonk_thief(hit.position, hit.collider)
 		elif Character.from_collider(hit.collider):
@@ -300,6 +311,35 @@ func _bonk_thief(point: Vector3, collider: Object) -> void:
 	# can't be picked up again as well.
 	if _knocked_down:
 		_spent = true
+	_bounce_off(point, collider, hit_velocity)
+
+
+## The board's thief this was thrown at from so close that it starts inside
+## them (a ray from in there wouldn't hit), or null. Not one behind the
+## thrower.
+func _thief_thrown_into(from: Vector3) -> BoardThief:
+	var query := PhysicsPointQueryParameters3D.new()
+	query.position = from
+	query.collision_mask = landing_mask
+	query.collide_with_areas = true
+	for hit in get_world_3d().direct_space_state.intersect_point(query):
+		var thief := BoardThief.from_collider(hit.collider)
+		if thief == null:
+			continue
+		# From about where the thrower stands, half a metre back along the throw.
+		var flat := Vector3(_velocity.x, 0.0, _velocity.z).normalized()
+		var towards := thief.global_position - (from - flat * THROWER_BACK)
+		if towards.dot(flat) >= 0.0:
+			return thief
+	return null
+
+
+## Hit the board's thief: knock it over and bounce back off, still loose. The
+## landing is reported on its BonkZone (see BoardThief.from_collider()).
+func _bonk_board_thief(point: Vector3, collider: Object) -> void:
+	var thief := BoardThief.from_collider(collider)
+	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
+	_knocked_down = thief.knock_down(hit_velocity)
 	_bounce_off(point, collider, hit_velocity)
 
 

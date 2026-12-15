@@ -97,6 +97,9 @@
 | The time of day is carried by a colour grade over the whole picture, not only the light | The web build has no shadows, so the light alone didn't show the sun moving. Spec: day follow-ups |
 | A thief with nothing to steal lurks by the shelf for up to 15 s before it leaves, instead of leaving at once | Keeps the guard role alive: an elf can wait by the shelf and catch it. Spec: day follow-ups |
 | A thrown package that knocks a thief over scores 3 times a shove (60 against 20) | Rewards the harder skill of throwing at a moving thief. Spec: day follow-ups |
+| The time-of-day tint is a light overlay blended over the picture, not a multiply, so the ends of the day don't get darker | Dark sunrise and sunset were too dark to read on a phone, and the picture shouldn't darken overall. Spec: day follow-ups (round 3) |
+| Sunrise and sunset take only the first and last 10% of the day, so most of the day is daylight | The second web playtest found them too dark and too long. Spec: day follow-ups (round 3) |
+| Phone controls on the board: a floating joystick on the left half and the whole right half as the action button (held, for hand-overs), driving player 1 only | Holding the action half covers hand-overs and mailbox posts, which need the button held down. Spec: day follow-ups (round 3) |
 
 ## Open questions
 

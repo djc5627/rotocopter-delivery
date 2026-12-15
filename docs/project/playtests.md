@@ -15,6 +15,10 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## Acted on
 
+- **Second web playtest** (December 2026, the web build on a phone in landscape, on `feature/day-loop`): liked the results fit on a phone, the thief lurking at the shelf, and the tint. Three things were off, and the changes are still to test in play.
+  - Sunrise and sunset were too dark and lasted too long. The time-of-day tint is now a light overlay blended over the picture, not a multiply, so the ends of the day lift rather than darken. Sunrise and sunset now take only the first and last 10% of the day, and the rest is bright daylight with the sun high (see [mechanics](../built/mechanics.md#the-day-on-the-board)).
+  - There were no touch controls on the board. A phone now gets a floating joystick on the left half and the whole right half as a hold-to-act button for player 1 (see [mechanics](../built/mechanics.md#phone-controls-on-the-board)).
+
 - **Web and phone playtest** (December 2026, the web build on a phone in landscape, on `feature/day-loop`): four things, all still to test in play.
   - The results screen was still cut off on the phone in landscape. It's now centred on the screen by hand, not in a container that could push it off, and it still scales to fit (see [mechanics](../built/mechanics.md#the-day-on-the-board)).
   - The sun didn't show on the web build, which has no shadows. The time of day is now also a warm colour grade over the whole picture, from sunrise to sunset.

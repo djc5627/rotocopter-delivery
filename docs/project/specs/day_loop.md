@@ -287,3 +287,4 @@ for now: there's nothing to prepare until the handcart exists.
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1 | godot-implementer | 57k / 17 | none (it chose to refuse lose_customer after stop(), so a thief escaping after the end sends no one home) |

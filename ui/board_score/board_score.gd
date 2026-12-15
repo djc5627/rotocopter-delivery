@@ -4,10 +4,18 @@ extends CanvasLayer
 ## from the couch: "Score N" from BoardDeliveries, with "Missed N" smaller under
 ## it once a customer has given up (CustomerSpawner). Built in code.
 ##
-## The score pops when it goes up and dips when it goes down.
+## With a BoardDay wired (day), a day bar sits above the score, filling left
+## to right with the share of the day's customers served or lost, with "Bell"
+## at its right end; and the strikes show under the score as max_strikes big
+## "X" marks (struck red, the rest dim) in place of "Missed".
+##
+## The score pops when it goes up and dips when it goes down; the newest
+## strike mark pops when struck.
 
 @export var deliveries: BoardDeliveries
 @export var spawner: CustomerSpawner
+## The day for the day bar and strike marks; without one, "Missed N" shows.
+@export var day: BoardDay
 
 @export_group("Look")
 @export var text_color := Color(1.0, 0.97, 0.9)
@@ -19,16 +27,43 @@ extends CanvasLayer
 ## Pixels from the top of the screen.
 @export_range(0.0, 200.0, 1.0) var top_margin := 14.0
 
+@export_group("Day bar")
+## Width of the day bar in pixels.
+@export_range(50, 2000, 1) var bar_width := 520
+## Height of the day bar in pixels.
+@export_range(4, 100, 1) var bar_height := 18
+## Thickness of the bar's outline in pixels.
+@export_range(0, 16, 1) var bar_outline := 4
+@export var bar_color := Color(1.0, 0.8, 0.35)
+@export var bar_back_color := Color(0.25, 0.22, 0.3, 0.7)
+@export_range(8, 128, 1) var bell_font_size := 30
+## Pixels between the bar's right end and "Bell".
+@export_range(0, 64, 1) var bell_gap := 12
+
+@export_group("Strikes")
+@export var strike_color := Color(1.0, 0.25, 0.2)
+@export var strike_dim_color := Color(0.55, 0.55, 0.58, 0.6)
+@export_range(8, 128, 1) var strike_font_size := 48
+## Pixels between the marks.
+@export_range(0, 64, 1) var strike_gap := 18
+
 @export_group("Juice")
 ## Scale the score pops to when it goes up.
 @export_range(1.0, 2.0, 0.05) var gain_pop := 1.3
 ## Scale it dips to when it goes down.
 @export_range(0.5, 1.0, 0.05) var loss_dip := 0.85
+## Scale a strike mark pops to when struck.
+@export_range(1.0, 3.0, 0.05) var strike_pop := 1.8
 
 var _score_label: Label
 var _missed_label: Label
 var _tween: Tween
 var _shown_missed := -1
+## The day bar's fill (null with no day).
+var _bar_fill: ColorRect
+var _strike_labels: Array[Label] = []
+var _shown_strikes := -1
+var _strike_tween: Tween
 
 
 func _ready() -> void:
@@ -40,19 +75,26 @@ func _ready() -> void:
 	box.alignment = BoxContainer.ALIGNMENT_BEGIN
 	box.add_theme_constant_override("separation", -4)
 	add_child(box)
+	if day:
+		box.add_child(_make_bar())
 	_score_label = _make_label("Score", score_font_size, text_color)
 	box.add_child(_score_label)
 	_missed_label = _make_label("Missed", missed_font_size, missed_color)
 	box.add_child(_missed_label)
 	_score_label.resized.connect(func() -> void: _score_label.pivot_offset = _score_label.size * 0.5)
+	if day:
+		box.add_child(_make_strikes())
 	if deliveries:
 		deliveries.score_changed.connect(_on_score_changed)
 	_show_score(deliveries.score if deliveries else 0)
 	_show_missed()
+	_update_day()
 
 
 func _process(_delta: float) -> void:
-	if spawner and spawner.missed != _shown_missed:
+	if day:
+		_update_day()
+	elif spawner and spawner.missed != _shown_missed:
 		_show_missed()
 
 
@@ -64,6 +106,101 @@ func score_text() -> String:
 ## The text the missed label shows (empty while hidden), for tests.
 func missed_text() -> String:
 	return _missed_label.text if _missed_label and _missed_label.visible else ""
+
+
+## The strike marks as text, for tests: "X" struck, "-" not ("XX-" for 2 of
+## 3). Empty with no day.
+func strikes_text() -> String:
+	var text := ""
+	for i in _strike_labels.size():
+		text += "X" if i < _shown_strikes else "-"
+	return text
+
+
+## The share of the day bar shown filled, 0 to 1, for tests (-1 with no bar).
+func bar_fill() -> float:
+	if not _bar_fill:
+		return -1.0
+	return _bar_fill.size.x / bar_width
+
+
+func _make_bar() -> Control:
+	var bar := Control.new()
+	bar.name = "DayBar"
+	bar.custom_minimum_size = Vector2(bar_width, bar_height)
+	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var back := ColorRect.new()
+	back.name = "Back"
+	back.color = bar_back_color
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(back)
+	_bar_fill = ColorRect.new()
+	_bar_fill.name = "Fill"
+	_bar_fill.color = bar_color
+	_bar_fill.position = Vector2.ZERO
+	_bar_fill.size = Vector2(0.0, bar_height)
+	_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(_bar_fill)
+	# The outline, drawn over the fill and grown outwards so it doesn't hide it.
+	var frame := Panel.new()
+	frame.name = "Outline"
+	var style := StyleBoxFlat.new()
+	style.draw_center = false
+	style.border_color = outline_color
+	style.set_border_width_all(bar_outline)
+	style.set_corner_radius_all(bar_outline)
+	style.set_expand_margin_all(bar_outline)
+	frame.add_theme_stylebox_override("panel", style)
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(frame)
+	var bell := _make_label("Bell", bell_font_size, text_color)
+	bell.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	bell.resized.connect(func() -> void:
+		bell.position = Vector2(bar_width + bar_outline + bell_gap, (bar_height - bell.size.y) * 0.5))
+	bar.add_child(bell)
+	bell.text = "Bell"
+	return bar
+
+
+func _make_strikes() -> Control:
+	var row := HBoxContainer.new()
+	row.name = "Strikes"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", strike_gap)
+	for i in day.max_strikes:
+		var mark := _make_label("Strike%d" % (i + 1), strike_font_size, strike_dim_color)
+		mark.text = "X"
+		mark.resized.connect(func() -> void: mark.pivot_offset = mark.size * 0.5)
+		row.add_child(mark)
+		_strike_labels.append(mark)
+	return row
+
+
+func _update_day() -> void:
+	if not day:
+		return
+	_bar_fill.size = Vector2(bar_width * day.day_progress(), bar_height)
+	if day.strikes != _shown_strikes:
+		var struck_one := _shown_strikes >= 0 and day.strikes > _shown_strikes
+		_shown_strikes = day.strikes
+		for i in _strike_labels.size():
+			_strike_labels[i].add_theme_color_override("font_color",
+					strike_color if i < _shown_strikes else strike_dim_color)
+		if struck_one and _shown_strikes <= _strike_labels.size():
+			_pop_strike(_strike_labels[_shown_strikes - 1])
+
+
+func _pop_strike(mark: Label) -> void:
+	if _strike_tween:
+		_strike_tween.kill()
+	for other in _strike_labels:
+		other.scale = Vector2.ONE
+	mark.scale = Vector2.ONE * strike_pop
+	_strike_tween = create_tween()
+	_strike_tween.tween_property(mark, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _make_label(label_name: String, font_size: int, color: Color) -> Label:
@@ -85,7 +222,8 @@ func _show_missed() -> void:
 	var missed := spawner.missed if spawner else 0
 	_shown_missed = missed
 	_missed_label.text = "Missed %d" % missed
-	_missed_label.visible = missed > 0
+	# With a day, the strike marks stand in for it.
+	_missed_label.visible = missed > 0 and not day
 
 
 func _on_score_changed(score: int) -> void:

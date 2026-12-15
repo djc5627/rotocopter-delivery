@@ -200,6 +200,93 @@ Feedback from playing the web build on a phone in landscape:
 - Tests: a thrown package hitting a thief scores 60 and "thief_bonk"; an
   elf's shove scores 20 and "thief"; BoardDay's thieves_stopped counts both.
 
+## Round 3 (second web playtest, 2026-12-15)
+Liked: the results fit on a phone, the thief lurking at the shelf, the tint.
+To change:
+- **Sunrise and sunset are too dark,** and they last too long: most of the
+  day should be plain daylight.
+- **No touch controls on the board.** The old TouchControls
+  (`ui/touch_controls/`) drive the cart's actions and were never added to
+  the greybox board.
+
+### Rules
+- **Brighter grade:** the grade is no longer a multiply. It's a warm colour
+  blended over the picture (CanvasItemMaterial blend mix, or plain alpha)
+  at `grade_alpha * warmth`, `@export grade_alpha = 0.22`, so dark areas
+  lift a little and the picture doesn't get darker overall. sunrise_grade
+  and sunset_grade become the overlay colours:
+  `sunrise_grade = Color(1.0, 0.62, 0.42)`, `sunset_grade = Color(1.0, 0.5, 0.3)`
+  (starting values). The sun keeps full energy all day:
+  `low_sun_energy` defaults to 1.0. grade_strength stays as a multiplier.
+- **Short sunrise and sunset:** warmth is 1 at t = 0, falls to 0 by
+  t = `@export dawn_length = 0.1` (smoothstep), stays 0, then rises from 0
+  at t = 1 − `@export dusk_length = 0.1` to 1 at t = 1 (smoothstep). The
+  sun's elevation uses the same shape (sunrise_elevation when warmth is 1,
+  noon_elevation when it's 0): `elevation = lerp(noon, sunrise, warmth)`.
+  Yaw stays linear across the whole day. Sun colour and sky tint follow
+  warmth as now.
+- **Board touch controls:** a `BoardTouchControls` CanvasLayer (layer 50)
+  in `ui/touch_controls/`, for player 1's elf (the Elf in group `players`
+  with player_index 1).
+  - Shown on the same devices and in the same way as TouchControls: web on
+    iOS/Android, after a screen touch, or with `?touch` in the URL (mouse
+    acts as a finger); hidden while a controller is in use; the portrait
+    "turn your phone sideways" prompt pauses the game. Share this with
+    TouchControls (extend it, or move the shared parts into a base both
+    use); don't copy it.
+  - **Joystick:** the left half of the screen (inside the safe insets). It
+    appears where the thumb lands (VirtualJoystick in its floating/dynamic
+    mode if its value can be read, otherwise a small drawn joystick of the
+    same look: a ring and a knob, knob clamped to the ring's radius,
+    `@export joystick_radius = 110.0` px). Its vector (length 0 to 1, up is
+    negative y) moves the elf, with `@export joystick_deadzone = 0.15`
+    applied in the joystick, not the input map.
+  - **Action:** any touch on the right half holds the elf's action button
+    for as long as that finger is down (a quick tap is a press; holding
+    covers hand-overs and mailbox posts). A faint ring
+    (`@export action_ring_radius = 70.0` px, white 25%, gold while held)
+    shows under that finger. Multi-touch: one finger on each half works.
+  - **The elf:** Elf gains `touch_move: Vector2` (added to move_input()
+    before the length limit) and `touch_act: bool` (OR'ed into the held
+    state in _update_act()). BoardTouchControls sets both on player 1's elf
+    every physics frame, and clears them when hidden or when no finger is
+    down.
+  - The results screen's Play again works by the action half too (the elf's
+    act_pressed). The Play again button still takes taps.
+
+### 9. Brighter, shorter sunrise and sunset (implementer) [after: -]
+- Files: `world/environment/day_sky.gd`, `tests/day/day_sky_test.gd`.
+- Done when: the grade and warmth rules above hold.
+- Tests: warmth is 1 at t = 0 and 1, 0 for t in [dawn_length,
+  1 − dusk_length] (sample several), and between at t = dawn_length / 2;
+  the grade rect isn't in multiply mode and its alpha is grade_alpha ×
+  warmth; sun energy stays 1 at the ends by default; elevation is noon
+  elevation at t = 0.5 and 0.3; the existing ease, layer and
+  resource-unchanged checks still pass. Read lengths from the node.
+
+### 10. Board touch controls (implementer) [after: -]
+- Files: `ui/touch_controls/board_touch_controls.gd` (+ `.tscn` if it
+  needs one), `ui/touch_controls/touch_controls.gd` (only to share code),
+  `entities/elf/elf.gd` (touch_move, touch_act), a new
+  `tests/ui/board_touch_test.gd`; `tests/ui/touch_logic_test.gd` must still
+  pass.
+- Done when: the touch rules hold for player 1's elf.
+- Tests (with always_show / forced on, feeding InputEventScreenTouch and
+  InputEventScreenDrag through Input.parse_input_event or the node's input
+  handler): a drag on the left half moves player 1's elf that way (its
+  move_input) and lifting stops it; a drag within the deadzone doesn't
+  move it; a touch on the right half makes act_held() true until it lifts
+  and act_pressed() true once; player 2's elf is untouched; one finger on
+  each half at once works; with a controller in use the controls hide and
+  clear the elf's touch input.
+
+### 11. Add the touch controls to the board (main session) [after: 10]
+- Files: `levels/greybox_board/greybox_board.tscn`,
+  `tests/board/day_board_test.gd`.
+- Done when: the board has BoardTouchControls; on a phone the board plays
+  with a thumb on each half.
+- Tests: the board has a BoardTouchControls.
+
 ## Out of scope / open questions
 - Night, street lights, stars.
 - Thieves picking by where the packages are.

@@ -132,6 +132,18 @@ func _test_run_day_name() -> void:
 			"label %s, bar %s" % [label, bar])
 	check("the day sits level with the bar", absf(label.get_center().y - bar.get_center().y) < 2.0,
 			"label %s, bar %s" % [label, bar])
+	# The middle stays clear: the score is off to the left under the day, the
+	# strikes right under the bar's middle.
+	var score_rect := score.score_label_rect()
+	check("the score sits left of the bar, under the day",
+			score_rect.size.x > 0.0 and score_rect.end.x < bar.position.x
+			and score_rect.position.y >= label.get_center().y,
+			"score %s, day %s, bar %s" % [score_rect, label, bar])
+	var strikes := score.strikes_rect()
+	check("the strikes sit centred right under the bar",
+			strikes.size.x > 0.0 and absf(strikes.get_center().x - bar.get_center().x) < 2.0
+			and strikes.position.y >= bar.end.y - 6.0 and strikes.position.y < bar.end.y + 20.0,
+			"strikes %s, bar %s" % [strikes, bar])
 	check("no day without a day bar", plain_score.day_text() == "", "\"%s\"" % plain_score.day_text())
 
 	day.start_now()

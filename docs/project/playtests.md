@@ -15,6 +15,8 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## Acted on
 
+- **Handcart playtest** (December 2026): the handcart was bulky and clunky, got stuck on things, had a bigger hitbox, and no longer fit through fence gaps. With the shelf this close and customers arriving constantly, there was no reason to stock up. What was liked was preparing and planning a route, which is still wanted (see [ideas](ideas.md)). The HUD had a second problem: the strikes covered the shelf packages. Acted on: the handcart is shelved (off the board, code kept, see [decisions](decisions.md)), and the score moved to the left under the day with the strikes smaller and centred under the bar, so the middle of the screen stays clear (see [mechanics](../built/mechanics.md#scoring)).
+
 - **Run playtest** (December 2026, the web build on a phone, on `feature/run-days`): liked the progression between days, it feels a natural part of the game. Three things, all still to test in play.
   - Follow-up, after trying the three changes below: the skip button works well, the pacing feels good, and packages rarely get behind the shelf now (other stuck spots wait for the map revamp). The sunrise should be over as soon as the 3, 2, 1 ends, with sunset as it is. The sun now goes to plain daylight when the countdown ends, easing over a few seconds (see [mechanics](../built/mechanics.md#the-day-on-the-board)).
   - Skipping days to playtest was hard on a phone. A phone now has a hold button in the top-right corner that skips the day, as the keyboard skip does (see [mechanics](../built/mechanics.md#phone-controls-on-the-board)).

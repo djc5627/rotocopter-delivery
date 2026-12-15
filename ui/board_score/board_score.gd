@@ -6,10 +6,12 @@ extends CanvasLayer
 ##
 ## With a BoardDay wired (day), a day bar sits above the score, filling left
 ## to right with the share of the day's customers served or lost, with "Bell"
-## at its right end; and the strikes show under the score as max_strikes big
-## "X" marks (struck red, the rest dim) in place of "Missed". With a BoardRun
-## wired too (run), the day shows at the bar's left end, mirroring "Bell":
-## "Wednesday · 3/5" (day name, day number / day count).
+## at its right end; the strikes show centred right under the bar as
+## max_strikes "X" marks (struck red, the rest dim) in place of "Missed"; and
+## the score moves off to the left, right-aligned to the bar's left end under
+## the day, so the middle of the screen (the post office counter) stays clear.
+## With a BoardRun wired too (run), the day shows at the bar's left end,
+## mirroring "Bell": "Wednesday · 3/5" (day name, day number / day count).
 ##
 ## The score pops when it goes up and dips when it goes down; the newest
 ## strike mark pops when struck.
@@ -45,11 +47,14 @@ extends CanvasLayer
 @export_range(0, 64, 1) var bell_gap := 12
 ## Pixels between the bar's left end and the day ("Monday · 1/5").
 @export_range(0, 64, 1) var day_gap := 12
+## With a day bar: pixels between the bar's bottom and the score, which sits
+## under the day, right-aligned to the bar's left end.
+@export_range(0, 64, 1) var score_gap := 2
 
 @export_group("Strikes")
 @export var strike_color := Color(1.0, 0.25, 0.2)
 @export var strike_dim_color := Color(0.55, 0.55, 0.58, 0.6)
-@export_range(8, 128, 1) var strike_font_size := 48
+@export_range(8, 128, 1) var strike_font_size := 36
 ## Pixels between the marks.
 @export_range(0, 64, 1) var strike_gap := 18
 
@@ -83,10 +88,17 @@ func _ready() -> void:
 	box.alignment = BoxContainer.ALIGNMENT_BEGIN
 	box.add_theme_constant_override("separation", -4)
 	add_child(box)
+	var bar: Control = null
 	if day:
-		box.add_child(_make_bar())
+		bar = _make_bar()
+		box.add_child(bar)
 	_score_label = _make_label("Score", score_font_size, text_color)
-	box.add_child(_score_label)
+	if bar:
+		_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_score_label.resized.connect(_place_score_label)
+		bar.add_child(_score_label)
+	else:
+		box.add_child(_score_label)
 	_missed_label = _make_label("Missed", missed_font_size, missed_color)
 	box.add_child(_missed_label)
 	_score_label.resized.connect(func() -> void: _score_label.pivot_offset = _score_label.size * 0.5)
@@ -140,6 +152,16 @@ func day_text() -> String:
 ## The day label's screen rect, for tests (empty with no day bar).
 func day_label_rect() -> Rect2:
 	return _day_label.get_global_rect() if _day_label else Rect2()
+
+
+## The score label's screen rect, for tests.
+func score_label_rect() -> Rect2:
+	return _score_label.get_global_rect() if _score_label else Rect2()
+
+
+## The strike marks' screen rect, for tests (empty with no day).
+func strikes_rect() -> Rect2:
+	return _strike_labels[0].get_parent().get_global_rect() if not _strike_labels.is_empty() else Rect2()
 
 
 ## The day bar's screen rect, outline not included, for tests (empty with no
@@ -198,6 +220,13 @@ func _make_bar() -> Control:
 func _place_day_label() -> void:
 	_day_label.position = Vector2(-(bar_outline + day_gap) - _day_label.size.x,
 			(bar_height - _day_label.size.y) * 0.5)
+
+
+## With a day bar: under the day, right-aligned to the bar's left end.
+func _place_score_label() -> void:
+	_score_label.position = Vector2(-(bar_outline + day_gap) - _score_label.size.x,
+			bar_height + bar_outline + score_gap)
+	_score_label.pivot_offset = _score_label.size * 0.5
 
 
 func _make_strikes() -> Control:
@@ -261,6 +290,10 @@ func _make_label(label_name: String, font_size: int, color: Color) -> Label:
 
 func _show_score(score: int) -> void:
 	_score_label.text = "Score %d" % score
+	if day:
+		# A shorter text doesn't shrink the label by itself.
+		_score_label.size = Vector2.ZERO
+		_place_score_label()
 
 
 func _show_missed() -> void:

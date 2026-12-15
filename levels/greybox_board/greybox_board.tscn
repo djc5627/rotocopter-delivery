@@ -20,9 +20,7 @@
 [ext_resource type="Script" uid="uid://dffm4cyryi3na" path="res://systems/run/board_run.gd" id="18_run"]
 [ext_resource type="Resource" path="res://data/run/greybox_week.tres" id="19_week"]
 [ext_resource type="Script" uid="uid://cid4rqnf0m2r6" path="res://systems/run/run_debug_skip.gd" id="20_skip"]
-
-[sub_resource type="BoxShape3D" id="Box_behind_shelf"]
-size = Vector3(9.5, 10, 4.34)
+[ext_resource type="Script" path="res://systems/delivery/lost_packages.gd" id="22_lost"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -118,17 +116,18 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1.18, 4.6, 0.01, 0)
 mesh = SubResource("Mesh_path_short")
 
 [node name="ToPostOffice" type="MeshInstance3D" parent="Paths" unique_id=1033964620]
-transform = Transform3D(0.1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, -4)
+transform = Transform3D(0.1, 0, 0, 0, 1, 0, 0, 0, 2.2857, 0, 0.012, -4.9)
 mesh = SubResource("Mesh_path_long")
 
 [node name="BoardEdge" parent="." unique_id=749341884 instance=ExtResource("2_edge")]
 
 [node name="PostOffice" parent="." unique_id=714070995 groups=["post_office"] instance=ExtResource("3_home")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5.5)
-width = 5.0
-depth = 3.5
-wall_height = 2.6
-roof_height = 1.4
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7)
+width = 4.8
+depth = 2.0
+wall_height = 2.0
+roof_height = 1.0
+mailbox_offset = Vector3(-2.9, 0, 0.4)
 has_yard = false
 wall_color = Color(0.78, 0.86, 0.95, 1)
 roof_color = Color(0.42, 0.46, 0.52, 1)
@@ -185,21 +184,19 @@ phase_customers = PackedInt32Array(3, 8, 3)
 phase_waiting = PackedInt32Array(1, 3, 2)
 
 [node name="PackageShelf" parent="." unique_id=283885550 node_paths=PackedStringArray("spawner") instance=ExtResource("8_shelf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0, -4.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6.75)
 spawner = NodePath("../Characters/CustomerSpawner")
 
-[node name="BehindShelf" type="StaticBody3D" parent="." unique_id=1462093571]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.25, 5, -6.83)
-editor_description = "Invisible wall filling the corner behind the shelf and Home3's back fence, which no elf can reach, so a package can't be lost there."
-
-[node name="Shape" type="CollisionShape3D" parent="BehindShelf" unique_id=308716452]
-shape = SubResource("Box_behind_shelf")
+[node name="LostPackages" type="Node" parent="." node_paths=PackedStringArray("shelf")]
+script = ExtResource("22_lost")
+shelf = NodePath("../PackageShelf")
 
 [node name="BoardDeliveries" type="Node" parent="." unique_id=1579513359]
 script = ExtResource("9_deliveries")
 
 [node name="ThiefSpawner" type="Node3D" parent="." unique_id=1733904127]
 script = ExtResource("12_thief")
+steal_area = Rect2(-9, -7.5, 18, 13.7)
 
 [node name="BoardDay" type="Node" parent="." unique_id=862310447 node_paths=PackedStringArray("spawner", "thief_spawner", "deliveries")]
 script = ExtResource("13_day")

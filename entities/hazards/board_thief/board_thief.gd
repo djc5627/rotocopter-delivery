@@ -7,11 +7,11 @@ extends CharacterBody3D
 ## logic.
 ##
 ## start() sends it in: edge to gate, then to the nearest package it can take
-## (see stealable(): on a PackageShelf, or lying loose for loose_delay, inside
-## the steal area). Within grab_range of where it stands to take it, it
-## rummages for grab_time and has it. If its target is taken or vanishes first,
-## it picks again at once. With nothing left (and nothing in its hands) it
-## lurks by the nearest PackageShelf (group "package_shelves"): it walks to a
+## (see stealable(): on a PackageShelf, in a parked Handcart, or lying loose for
+## loose_delay, inside the steal area). Within grab_range of where it stands to
+## take it, it rummages for grab_time and has it. If its target is taken or
+## vanishes first, or its cart is grabbed, it picks again at once. With
+## nothing left (and nothing in its hands) it lurks by the nearest PackageShelf (group "package_shelves"): it walks to a
 ## lurk point just past the end of the shelf's slots, on the end nearer it
 ## (lurk_side_offset past the last slot, shelf_stand_off in front, so never in
 ## front of a slot), shouts "Hmm…" there and waits facing the shelf. The
@@ -163,7 +163,8 @@ static func from_collider(collider: Object) -> BoardThief:
 
 
 ## Every package a thief may take inside [param area] (world x by z): those on
-## a shelf, and those that have lain loose for at least [param min_loose]
+## a shelf, those in a parked handcart (group "handcarts"; not one being
+## pushed), and those that have lain loose for at least [param min_loose]
 ## seconds. Not one in an elf's arms, in the air, or that a customer has
 ## claimed or been given (Package.loose_time() is negative for those).
 static func stealable(tree: SceneTree, area: Rect2, min_loose: float) -> Array[Package]:
@@ -173,6 +174,13 @@ static func stealable(tree: SceneTree, area: Rect2, min_loose: float) -> Array[P
 		if shelf == null:
 			continue
 		for package in shelf.packages():
+			if package and _is_inside(package, area):
+				result.append(package)
+	for node in tree.get_nodes_in_group(&"handcarts"):
+		var cart := node as Handcart
+		if cart == null or cart.is_queued_for_deletion() or not cart.is_parked():
+			continue
+		for package in cart.packages():
 			if package and _is_inside(package, area):
 				result.append(package)
 	# A package in an elf's arms keeps the loose_time it had when picked up.
@@ -419,13 +427,20 @@ func _can_take(package: Variant) -> bool:
 			and stealable(get_tree(), _steal_area, loose_delay).has(package)
 
 
-## Where it stands to take [param package]: in front of its shelf slot, or
-## right at it on the ground.
+## Where it stands to take [param package]: in front of its shelf slot,
+## shelf_stand_off out from its cart slot on that slot's side (outward from the
+## bed centre through the slot), or right at it on the ground.
 func _stand_point(package: Package) -> Vector3:
 	var shelf := _shelf_of(package)
-	if shelf == null:
-		return package.global_position
-	return package.global_position + _flat(shelf.global_basis.z).normalized() * shelf_stand_off
+	if shelf:
+		return package.global_position + _flat(shelf.global_basis.z).normalized() * shelf_stand_off
+	var cart := _cart_of(package)
+	if cart:
+		var outward := _flat(package.global_position - cart.bed_center())
+		if outward.length_squared() < 0.0001:
+			outward = _flat(cart.global_basis.z)
+		return package.global_position + outward.normalized() * shelf_stand_off
+	return package.global_position
 
 
 ## The shelf [param package] is on, or null.
@@ -437,11 +452,24 @@ func _shelf_of(package: Package) -> PackageShelf:
 	return null
 
 
+## The handcart (group "handcarts") [param package] is in, or null.
+func _cart_of(package: Package) -> Handcart:
+	for node in get_tree().get_nodes_in_group(&"handcarts"):
+		var cart := node as Handcart
+		if cart and cart.packages().has(package):
+			return cart
+	return null
+
+
 ## Puts [param package] over its head and runs off with it.
 func _take(package: Package) -> void:
 	var shelf := _shelf_of(package)
 	if shelf:
 		shelf.take(package)
+	else:
+		var cart := _cart_of(package)
+		if cart:
+			cart.take(package)
 	_target = null
 	_carried = package
 	package.remove_from_group(&"packages")

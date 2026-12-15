@@ -21,8 +21,7 @@ Good ideas that aren't planned for a version yet. When one is picked up, move it
 - Proper character skeletons with physical-bone ragdolls
 - **Customers come out for their package** (board, to try after the slower-movement playtest): they wait indoors, not on the doorstep, and come out to collect a delivered package. How it was delivered sets how safe it is from the thief while they do: on the lawn they're slow to come out, so the thief has a chance at it; in the mailbox, a thief is less likely to go for it; knocking to hand it over, or leaving it on the doorstep, brings them out faster. Delivering then also means protecting the package until it's collected.
 - **Upgrades for carrying:** walking faster with a package, which matters now that carrying halves your speed (see the handcart in the redesign).
-- **Level revamp: the post office:** it takes up a big part of the board but adds nothing beyond its look. Make it smaller or give it a use: the handcart could park there, or it could be the hub's counter.
-- **Packages that can't be reached:** a general safety net for spots like the one behind the shelf. A package that lands where no elf can walk pops back to the shelf, still addressed to the same customer, so a bad throw costs only time. Today only the corner behind the shelf is walled off (see [mechanics](../built/mechanics.md#the-greybox-board-main-scene)).
+- **A reason to prep and plan:** the playtest liked the idea of preparing and planning a route, so that's still wanted, but stocking up has to cost something for it to matter. For example, the post office is far away or only open at times, and routes are planned before setting out. The shelved handcart (see [spec](specs/handcart.md)) could come back for this, as the thing you load up and push.
 
 ## Small follow-ups (parked)
 

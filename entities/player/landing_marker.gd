@@ -19,7 +19,7 @@ extends Node3D
 
 @export var thrower: Thrower
 ## Physics layers to land on. Keep this the same as Package.landing_mask.
-@export_flags_3d_physics var landing_mask := 1 | 8 | 16
+@export_flags_3d_physics var landing_mask := 1 | 8 | 16 | 256
 
 @export_group("Arrow")
 ## Thickness of the arrow's round shaft, in metres.

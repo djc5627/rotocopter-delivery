@@ -6,7 +6,7 @@ On the greybox board, the delivery options become real choices. Every delivery s
 
 The test: with several customers waiting and patience running down, do players start choosing between "hand it over for the big points" and "throw it in the yard and move on"?
 
-Design refs: `docs/project/couch-coop-redesign.md` ("Delivery tiers", "What makes handing over slow", "A customer's life"), `docs/project/specs/soft_lock_delivery.md`, playtest notes in `docs/project/playtests.md`.
+Design refs: `docs/archive/couch-coop-redesign.md` ("Delivery tiers", "What makes handing over slow", "A customer's life"), `docs/project/specs/soft_lock_delivery.md`, playtest notes in `docs/project/playtests.md`.
 
 ## Rules
 

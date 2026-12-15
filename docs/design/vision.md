@@ -1,35 +1,37 @@
 # Vision
 
-> **Written before the couch co-op pivot.** This describes the earlier solo cart game. For the current direction, see the [couch co-op redesign](../project/couch-coop-redesign.md); for how the game works today, see [mechanics](../built/mechanics.md). To be rewritten once the redesign settles.
-
 ## In one sentence
 
-*Paperboy 64* meets a short, punchy roguelike: ride, dodge obstacles and bonk the locals with packages, set in a goofy forest with something quietly wrong at its heart.
+*PlateUp!* meets *Paperboy*: a small team of postal elves runs the deliveries for one cosy forest neighbourhood on one shared screen, bonking the locals with packages, with something quietly wrong at the forest's heart.
 
 ## Inspirations
 
-- **Paperboy 64:** nailing characters with the papers and dodging obstacles (the parts that were most fun), plus the near-rails riding, both sides of the road, goofy tone and 3D camera angle. Aiming at houses was the least interesting part, so it's dropped.
+- **PlateUp!:** couch co-op on one shared screen, simple controls anyone can pick up, many short days that start slow and ramp up, jobs that players split between them without fixed roles, and good progression both within a run and between runs. Playing it on a Steam Deck docked to the TV with a casual player is what this game wants to feel like.
+- **Paperboy 64:** nailing characters with what you deliver, the goofy tone. Aiming at houses was the least interesting part, so the fun is in the characters, not the targets.
+- **Overcooked, Animal Crossing, Untitled Goose Game:** a small world built as a diorama, not to scale, so everything reads on one screen.
 - **Hades / Slay the Spire:** in-run choices that snowball, plus meta-progression that keeps runs meaningful.
 - **The Binding of Isaac / Enter the Gungeon:** a "surface" final boss first, with a true ending unlocked through cross-run progression.
-- **The developer's earlier endless runner:** same world, art style, and a similar behind-the-character forest corridor.
+- **The developer's earlier endless runner:** the same world and art style.
 
 ## Tone: goofy with an eerie edge
 
-- On the surface: bright colors, silly characters, comic crashes, cheerful courier company.
+- On the surface: bright colours, silly characters, comic bonks, a cheerful courier company.
 - **Cheeky, not cruel:** bonking the locals is Paperboy-style mischief. Ragdolls tumble, everyone gets up and shakes a fist.
-- Underneath: grinning creatures that stare too long, packages nobody can explain, elves who get "reassigned" and never come back.
+- Underneath: grinning creatures that stare too long, packages nobody can explain, customers floating away on balloons, elves who get "reassigned" and never come back.
 - The eerie side grows gradually as the player progresses, rather than appearing all at once.
 
 ## Art direction
 
 - Flat-shaded, low-poly, bright and saturated (green faceted pines with red trunks, soft green ground, pastel sky).
-- **Signature look:** drawn 2D faces on smooth 3D bodies. The contrast is funny and a little unsettling, so it should be used across the cast.
-- Distance fog fades the end of the path, which also hides where route chunks load in.
+- **A miniature village:** small mushroom houses and a bigger post office in a clearing, framed by trees.
+- **Signature look:** drawn 2D faces on smooth 3D bodies. The contrast is funny and a little unsettling, so it should be used across the cast. Faces have to read from the high camera.
+- **Readable from the couch:** big heads, bold colours (each home has its own roof colour), chunky popups and rings. Nothing small or fiddly.
 - Keep materials simple so a solo developer can produce content quickly.
 
 ## Design pillars (detail)
 
-1. **Speed with control.** Constant forward momentum, but steering is responsive and collisions are fair: the player's hitbox is slightly smaller than the model, pickups slightly larger.
-2. **Every throw is a choice, every hit is a punchline.** Aiming is precise enough to allow choices but forgiving enough that it's never where the challenge comes from. The fun is deciding where the next package goes: which customer, which troublemaker, which bystander just for laughs. Packages are limited, so every bonk competes with a delivery. Every hit gets a funny ragdoll reaction.
-3. **Forgiving moments, punishing patterns.** Crashes are short and funny. Losing a run should feel like "I got sloppy Thursday and Friday," never "a log ruined Monday."
-4. **Dream, progression and mystery are one thing.** The copter is the elf's dream, the meta-progression goal, and the only way to reach the story's answer.
+1. **Anyone on the couch can play.** One screen, a stick and one button, and nothing that needs fine aiming or sharp eyes. A casual player understands what's happening and enjoys it. It starts slow and ramps up.
+2. **Every throw is a choice, every hit is a punchline.** The fun is deciding where to go and what to risk: walk up and hand it over, post it, or throw it on the lawn and move on; deliver, or drop the package and chase the thief. Every hit gets a funny ragdoll reaction.
+3. **Together, without fixed roles.** Everyone has the same verbs. Jobs spread around the board pull players apart, and roles come out of play, so a casual player can settle into whatever feels comfortable.
+4. **Forgiving moments, gentle losing.** A mistake costs a little, a lost customer is a strike, and only a bad day ends a run. Losing should feel like "we got overwhelmed on Thursday", never "one slip ruined it".
+5. **Dream, progression and mystery are one thing.** The copter is the elves' dream, the top of the vehicle ladder, the meta-progression goal and the only way to reach the story's answer.

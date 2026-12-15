@@ -1,16 +1,14 @@
 # Progression
 
-> **Written before the couch co-op pivot.** This describes the earlier solo cart game. For the current direction, see the [couch co-op redesign](../project/couch-coop-redesign.md); for how the game works today, see [mechanics](../built/mechanics.md). The ideas mostly still fit, but the details assume routes and a solo player; to be adapted once the redesign settles.
-
 Two layers with **separate currencies**, so in-run power and long-term power never blur together.
 
 ```mermaid
 flowchart TB
     subgraph Run["During a run (lost when the run ends)"]
-        Tips[Tips] --> Perks[Perks, packages, movement upgrades]
+        Tips[Tips] --> Perks[Perks, vehicles, equipment, building]
     end
     subgraph Meta["Across runs (kept forever)"]
-        Rep[Long-term currency] --> Unlocks[Copter parts, carts, perk unlocks, shop stock]
+        Rep[Long-term currency] --> Unlocks[Copter parts, vehicles, neighbourhoods, perk unlocks, shop stock]
         Drifters[Rescued Drifters] --> Unlocks
     end
     Run -- "end of every run, even failed ones" --> Rep
@@ -18,41 +16,51 @@ flowchart TB
 
 ## In-run progression
 
-- **Currency:** tips, earned from deliveries (more for Bonks and combos), plus a little for mischief.
-- **Spent at:** the in-run shop between days. Pick 1 of 3 offered perks, and optionally buy extras with tips.
+- **Currency:** tips, earned from deliveries (more for hand-overs), plus a little for stopping troublemakers.
+- **Spent at:** the evening, between days. What matters is a good sense of progression and interesting choices, so these are tried side by side.
 - **Lost** when the run ends.
+
+### Between-day choices
+
+- **Buy perks or equipment:** a pick of a few offered perks, new or better vehicles, more carrying capacity.
+- **Sell old equipment** to pay for something better.
+- **Rearrange the board:** move the handcart's parking spot, a depot or a mailbox stand.
+- **Build or upgrade paths:** a shortcut, a smoother path that's quicker to push a cart along.
+- **Buy defences:** traps to keep thieves off the shelf, a scarecrow against birds, a bell that warns when a thief comes.
+- **Build new things:** a package chute at a far corner, a second shelf.
 
 ### Perk categories
 
-- **Movement:** Quick U-Turn, Bunny Hop (curbs, lawns, small hazards), Drift Brakes (throw while skidding), Slipstream (speed boost behind other riders), Ramp Rat (tricks refund time), Grind Rails (ride fences for tips), Wide Turns.
-- **Packages:** heavy (knock characters flat and plough through a line, take 2 slots), bouncy (hit a second character), crates (splash a group), curving, slightly homing.
-- **Aim:** target locking, bigger hitboxes, longer range.
-- **Supply / economy:** "a streak of 5 Bonks refunds a package," "bonking a troublemaker refunds a package," "mischief pays double."
-- **Curses / trade-offs:** no landing marker but double tips; a risky shortcut that pays more.
+- **Carrying:** walk faster while carrying, carry two packages, drop and grab quicker.
+- **Delivering:** a quicker hand-over, a mailbox that takes thrown packages, a tip for every hand-over in a row.
+- **Packages:** heavy (knock characters flat and plough through a line), bouncy (hit a second character), crates (splash a group).
+- **Defence:** a longer shove, thieves that wait longer before coming, a thrown package that knocks a thief out cold.
+- **Aim (with the aim assist):** better odds at range, "window insurance" (a broken window costs nothing), a lucky first throw each day.
+- **Curses / trade-offs:** more customers for double tips; a vehicle that's fast but spills packages.
 
-**Design rule:** every movement perk opens a new option *and* adds tension (Bunny Hop lets you cut across lawns, but lawns have sprinklers and grumpy bystanders).
+**Design rule:** every perk opens a new option *and* adds tension (a bigger handcart carries more, but it's a juicier target for thieves).
 
 ## Long-term progression
 
 - **Currency:** earned at the end of every run, scaled by how far you got.
 - **Spent at:** the underground shop in the hub (from version 3).
-- **Mostly unlocks and sidegrades**, not big stat boosts, so runs don't become trivial. Small boosts are fine (+1 starting package).
+- **Mostly unlocks and sidegrades**, not big stat boosts, so runs don't become trivial. Small boosts are fine (a slightly bigger starting handcart).
 
 ### What carries over
 
-- **Copter parts** (the backbone): wheel cart → rotor (short hover) → engine (real flight) → seat/controls, etc. Aim for **4–5 parts**. Each is a major milestone, visible in the hub as the copter takes shape.
-- **Carts / vehicles as sidegrades** (e.g., nimble, fast but stiff, good off-path).
-- **Starting move unlocks:** once unlocked permanently, choose to start runs with a movement perk.
-- **Shortcut access:** some paths only open once you have certain moves or parts.
+- **Copter parts** (the backbone): wheel cart → rotor (short hover) → engine (real flight) → seat/controls, etc. Aim for **4–5 parts**. Each is a major milestone, visible in the hub as the copter takes shape, and the copter is the top of the vehicle ladder.
+- **Vehicles** (see [gameplay.md](gameplay.md#on-foot-and-vehicles)): handcart → small bike or cart → ... → the copter. Meta unlocks a vehicle as an option; a run decides whether to buy it. Some are sidegrades (carries a lot but slow, quick but spills).
+- **New neighbourhoods:** better vehicles open new neighbourhoods across runs (a creek, a hill, a marsh), not a bigger map.
+- **Starting unlocks:** once unlocked permanently, choose to start runs with a perk or a piece of equipment.
 - **New perks and packages added to the pool.**
 
 ### Drifters
 
 Elves who broke from their assigned jobs. See [world-and-story.md](world-and-story.md).
 
-- Found **hiding along routes.** Helping them (a detour or a delivery to their hideout) sends them to the underground.
+- Found **hiding around the neighbourhood.** Helping them (a delivery to their hideout, or getting them past a troublemaker) sends them to the underground.
 - Each rescued Drifter **adds items to the underground shop**.
-- Each Drifter has **its own condition** for appearing (a certain route, a perfect day, carrying an item). Newspaper hints point toward ones you haven't found.
+- Each Drifter has **its own condition** for appearing (a certain neighbourhood, a perfect day, a certain vehicle). Newspaper hints point toward ones you haven't found.
 - If you skip one, the newspaper may later report they were "reassigned."
 - Aim for **8–10 Drifters**.
 

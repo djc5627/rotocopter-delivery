@@ -6,7 +6,7 @@ On the greybox board, an elf picks up a package at the post office and delivers 
 
 The test is whether a casual player delivers with one button and no explanation, and whether "walk up or throw?" feels like a choice.
 
-Design refs: `docs/project/couch-coop-redesign.md` ("Throwing", "Delivery tiers", "Odds instead of aim", "What makes handing over slow"), the greybox board spec `docs/project/specs/greybox_board.md`.
+Design refs: `docs/archive/couch-coop-redesign.md` ("Throwing", "Delivery tiers", "Odds instead of aim", "What makes handing over slow"), the greybox board spec `docs/project/specs/greybox_board.md`.
 
 ## Rules
 

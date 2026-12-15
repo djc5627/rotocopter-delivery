@@ -1,6 +1,6 @@
 # Redesign: Couch Co-op Neighbourhood
 
-**Status:** the current direction, being built and playtested on the greybox board. A living document: some of it is still untested, and [decisions.md](decisions.md) and [mechanics.md](../built/mechanics.md) win where they differ. The docs in `docs/design/` describe the earlier solo cart game and get rewritten once this settles.
+> **Archived.** The plan for the couch co-op pivot, written while it was being tried on the greybox board. It has been folded into the [design docs](../design/gameplay.md), and its decisions are in [decisions.md](../project/decisions.md). Kept as history; links in it may be out of date.
 
 ## Why
 

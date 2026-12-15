@@ -1,89 +1,95 @@
-# The Cast: Characters, Troublemakers and Obstacles
+# The Cast: Characters and Troublemakers
 
-> **Written before the couch co-op pivot.** This describes the earlier solo cart game. For the current direction, see the [couch co-op redesign](../project/couch-coop-redesign.md); for how the game works today, see [mechanics](../built/mechanics.md). The ideas mostly still fit, but the details assume routes and a solo player; to be adapted once the redesign settles.
-
-The road is full of characters, and bonking them with packages is the heart of the game. Customers get their package by being hit with it. Everyone else is fair game for a little mischief. Obstacles are what you dodge while you do it.
+The neighbourhood is full of characters, and bonking them with packages is the heart of the game. Customers wait for their packages at their homes. Everyone else is fair game for a little mischief, and troublemakers are threats to the delivery operation that the team has to deal with.
 
 ## Principles
 
-- **The reaction is the reward.** Every hit gets a funny ragdoll tumble: a yelp, a spin, a hat flying off, groceries everywhere. Points come second.
-- **Characters do something.** Watering a lawn, walking a dog, marching toward the cart, carrying logs. A target with a routine is funnier to interrupt than a box.
+- **The reaction is the reward.** Every hit gets a funny ragdoll tumble: a yelp, a spin, a hat flying off. Points come second.
+- **Characters do something.** Watering a lawn, walking a dog, sneaking towards the shelf. A target with a routine is funnier to interrupt than a box.
 - **Cheeky, not cruel.** Everyone gets up, shakes a fist and carries on. It's Paperboy mischief, not violence.
-- **Bonking shapes the road.** Hitting a character can clear the way or create a new problem (chain reactions). "Bonk him now, or save the package and steer around?" is the core question.
-- **Every bonk costs a package.** Packages are limited, so mischief and defence compete with deliveries.
-- **Generous hitboxes.** Characters are easy to hit; aiming is not the challenge (see [gameplay.md](gameplay.md)).
-- **Always telegraph.** Every threat is visible early enough to react. If a crash feels unfair, it needs more warning, not the player more skill.
-- **Fair collision for the cart.** The cart's hitbox is slightly smaller than its model; pickups slightly larger.
+- **Troublemakers attack the operation, not the players.** They go for the packages, the paths and the customers, so stopping them is a job someone can choose to take on.
+- **Easy to hit.** Characters are big targets and the action button works up close, so dealing with a troublemaker never needs fine aim.
+- **Always telegraph.** Every threat is visible and announced early enough to react: the thief shouts as it comes out of the trees. If something feels unfair, it needs more warning, not the players more skill.
+- **One new threat at a time.** Each new troublemaker arrives on its own, announced in the newspaper.
 
 ## Delivery balloons
 
-A served customer leaves the road on a balloon, so a delivery reads at a glance and can't be mistaken for a bonk:
+A served customer leaves on a balloon, so a delivery reads at a glance and can't be mistaken for a bonk:
 
-1. The customer takes the hit standing, squashes and turns to you, shouting about their new job ("I've been reassigned!", "Promoted!").
+1. The customer takes the package, squashes and shouts about their new job ("I've been reassigned!", "Promoted!").
 2. A big Hollow Post balloon pops straight out of the box on a rope, and they strain on tiptoe for a moment.
-3. It shoots them up into the sky, legs dangling, about a second after the catch.
-4. Every balloon drifts the same way: towards the Old Clock. Their cap falls off and stays on the road.
+3. It shoots them up into the sky, legs dangling.
+4. Every balloon drifts the same way: towards the Old Clock.
 
-"Close enough" customers grumble as they pick the box up, and then the balloon takes them too. See [World and Story](world-and-story.md#delivery-balloons) for what it means.
+See [World and Story](world-and-story.md#delivery-balloons) for what it means.
 
 ## Kinds of characters
 
 | Kind | What they do | Bonking them |
 |---|---|---|
-| **Customers** | Wait by the road or wander near their home, waving for their package (icon over their head) | **Delivers their package.** They're the only ones *not* knocked back: they catch it and a Hollow Post balloon pops out of the box and carries them off (see below). Tips, combo. Passing them without delivering loses the customer |
-| **Bystanders** | Go about their routine near the road | **Mischief points.** Costs a package; a funny reaction |
-| **Troublemakers** | React to the cart: steal, block, chase, fine you | **Stops them.** Costs a package; saves time, packages or customers |
-| **Obstacles** | Logs, roots, mud, things left in the road | Dodge them; some can be bonked out of the way or used as ramps |
+| **Customers** | Come out at their homes and wait for their package, with a patience ring | They don't catch throws for now: a package that hits them drops at their feet. Served by hand-over, mailbox or lawn (see [gameplay.md](gameplay.md#delivery-tiers)), then away on a balloon |
+| **Bystanders** | Go about their routine around the square | **Mischief:** a funny reaction, nothing else |
+| **Troublemakers** | Go after the packages, the paths or the customers | **Stops them.** A shove up close or a thrown package |
+| **Obstacles** | Logs, mud, things in the way | Slow you down or block a path; some can be cleared |
 
 Troublemakers map to the three pressures:
 
 | Troublemakers that cost... | Examples |
 |---|---|
-| Time | Crowds crossing the road, a toad sitting in the path, a gnome slowing you with a ticket |
-| Packages | Thieves grabbing packages from the cart or mid-throw |
-| Customers | Characters that block throws or scare customers away |
+| Packages | The thief taking packages from the shelf or the ground |
+| Time | The lumberjack's logs blocking a path, a gnome slowing you with a ticket |
+| Customers | Characters that scare customers back inside, or a thief that gets away (its customer gives up) |
+
+## The board thief (built)
+
+A hooded thief pops out of the trees at the board's edge with a "Hehe!", walks to the nearest package it can take (on the shelf, or lying loose on the ground) and runs back the way it came with it held over its head, so everyone sees whose package it is.
+
+- **Stopping it:** an empty-handed elf shoves it over with the action button, or anyone hits it with a thrown package. It drops what it stole and runs off empty-handed. "Gotcha!"
+- **If it gets away:** the package is gone and its customer gives up, which counts as a lost customer.
+- **Guarding doesn't scare it.** Someone has to actually stop it, which pulls one player towards the post office while others deliver.
+
+Numbers and details are in [mechanics.md](../built/mechanics.md#board-thief).
 
 ## Chain reactions
 
 The best moments come from one hit causing another:
 
-- Bonk the **lumberjack** and his logs roll across the road. Dodge them, or use them as a ramp.
+- Bonk the **lumberjack** and his logs roll across the path, into a thief or into a hedge.
 - Bonk the **beekeeper** and the swarm chases *him*, not you.
 - Bonk a **gnome off his unicycle** and the unicycle keeps rolling into the next gnome.
 - **Mushroom folk** fall like bowling pins and knock each other over.
 
 ## Character ideas for the forest
 
-- **Mushroom folk:** the everyday customers. Slow and wobbly; fall over like bowling pins.
-- **Gnome postal inspector:** marches toward you writing tickets (costs time). Bonk him first.
-- **Old owl** reading in a rocking chair: a big score, but only for a well-timed lob.
-- **Squirrel gang:** fast, dart across the road, steal packages, scatter when one is hit.
-- **Frog granny:** shuffles across the road. You'd feel bad hitting her (bonus mischief).
-- **Mushroom birds:** wander into the path and stare, sprint alongside and block throws, or dive-bomb the cart. Bonk them out of the air.
-- **Assigned elves:** work crews crossing the path in lines.
-- **Package thief:** a magpie-like creature that grabs packages. Bonk it or swerve.
-- **Hollow Post enforcers (later):** chase you and try to pull you off the cart. Shake them off by swerving, or bonk them.
-- **Nature:** falling pinecones, wind gusts that push packages off course, fog hiding what's ahead.
-- **Corruption (later):** ticking roots bursting from the ground, grey zones where time speeds up, clockwork creatures.
+- **Mushroom folk:** the everyday customers and bystanders. Slow and wobbly; fall over like bowling pins.
+- **Package thief:** sneaks in from the trees for the shelf or a package left lying around (built). Later: a magpie that snatches from a parked handcart, or a squirrel gang that scatters when one is hit.
+- **Mushroom birds:** harass whoever is carrying a package, stare, block throws. Bonk them out of the air.
+- **Lumberjack:** drops logs that block a path until someone clears them.
+- **Gnome postal inspector:** marches towards an elf writing tickets (costs time). Bonk him first.
+- **Old owl** in a rocking chair: a big mischief score for a well-placed throw.
+- **Frog granny:** shuffles across the square. You'd feel bad hitting her.
+- **Assigned elves:** work crews crossing the square in lines.
+- **Hollow Post enforcers (later):** chase an elf and try to take their package.
+- **Nature:** wind gusts that push thrown packages, fog days, mud after rain.
+- **Corruption (later):** ticking roots bursting from the ground, grey patches where time speeds up, clockwork creatures.
 
 ## Ragdolls
 
 - Characters switch from their animation or routine to physics when hit, then get back up after a moment.
-- **Version 1:** a cheap ragdoll made of a few jointed physics bodies (body, head, maybe limbs) on placeholder shapes. It just needs to flop and spin convincingly.
+- **Now:** a cheap ragdoll made of a few jointed physics bodies on placeholder shapes. It just needs to flop and spin convincingly.
 - **Later:** real skeletons with physical bones once characters have proper models.
 
-## Starter set (first playable)
+## Starter set
 
-1. **Customers** (mushroom folk) who wave for their package
-2. **One bystander type** for mischief
-3. **Thief** (bonk it or dodge)
-4. **Wandering mushroom birds** (moving obstacle and throw blocker)
-5. **Lumberjack with logs** (a chain reaction; logs work as ramps)
-6. **One enforcer elf** (optional, if time allows)
+1. **Customers** (mushroom folk) at their homes (built)
+2. **Bystanders** for mischief (built)
+3. **The thief** (built)
+4. **Mushroom birds** harassing carriers (built for the old cart game; to adapt)
+5. **Lumberjack with logs** (the first chain reaction)
 
 ## Related perks
 
-- "Bonking a troublemaker refunds a package."
+- "Bonking a troublemaker pays a tip."
 - Heavy packages knock characters flat and plough through a line.
 - Bouncy packages hit a second character.
-- Movement perks (hop, drift) as alternative ways past obstacles.
+- Traps and defences at the post office: a scarecrow against birds, a bell that warns of thieves.

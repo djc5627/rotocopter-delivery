@@ -10,7 +10,7 @@ a package at it. It drops what it stole. If it gets away, that customer gives
 up at once and counts as missed. So one player has a reason to stay near the
 post office while the other delivers, without fixed roles.
 
-Design refs: `docs/project/couch-coop-redesign.md` ("Jobs": Defending;
+Design refs: `docs/archive/couch-coop-redesign.md` ("Jobs": Defending;
 "Troublemakers"), `docs/project/playtests.md` ("Only one role on the board").
 The cart game's thief (`entities/hazards/thief/`) and its tests stay as they
 are: only its look is reused.

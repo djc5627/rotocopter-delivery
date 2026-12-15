@@ -12,7 +12,7 @@ This adds planning (which package, who takes which) and gives the post office
 its own job. A button turns the patience rings off, so both can be tried in one
 session.
 
-Design refs: `docs/project/couch-coop-redesign.md` ("Packages": "To try:
+Design refs: `docs/archive/couch-coop-redesign.md` ("Packages": "To try:
 addressed packages"), `docs/project/playtests.md` (v0.6.0 playtest: only one
 role; try addressed packages).
 

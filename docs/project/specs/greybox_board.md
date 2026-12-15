@@ -18,7 +18,7 @@ customers' patience or troublemakers.
 The question it answers, played on the TV: do the characters read, do the
 houses read as houses, and does the space feel like a place?
 
-Design refs: `docs/project/couch-coop-redesign.md` ("The neighbourhood and
+Design refs: `docs/archive/couch-coop-redesign.md` ("The neighbourhood and
 scale", "Camera", "Readability and intimacy", "First test: the greybox
 board").
 

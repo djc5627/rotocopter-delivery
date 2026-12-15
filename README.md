@@ -1,37 +1,38 @@
 # Rotocopter Delivery
 
-> **The game has pivoted to couch co-op.** The pitch, core gameplay and pillars below describe the earlier solo cart game. For the current direction, see the [couch co-op redesign](docs/project/couch-coop-redesign.md) and [Status](#status).
-
 > Working title. Leading candidate: *The Hollow Post*.
 
-A 3D roguelike delivery game inspired by *Paperboy 64*. You play an elf who was assigned to be a courier against his wishes. He rides a rickety wheel cart through a goofy, slightly eerie forest, delivering packages for **The Hollow Post**. Every run he saves toward his real dream: building a rotocopter and becoming a pilot. Underneath the cheery surface, a corrupted ancient machine called **the Old Clock** controls elf society, and only flight can reach it.
+A couch co-op delivery game for 1–4 players on one shared screen, inspired by *PlateUp!* and *Paperboy*. A small team of postal elves runs the deliveries for one cosy, slightly eerie forest neighbourhood for **The Hollow Post**: grabbing packages at the post office, getting them to the customers waiting at their homes, and bonking the thieves and troublemakers who get in the way. Every run saves toward the hero's real dream: building a rotocopter and becoming a pilot. Underneath the cheery surface, a corrupted ancient machine called **the Old Clock** controls elf society, and only flight can reach it.
 
 - **Engine:** Godot 4.7 (3D, Forward+, Jolt Physics)
-- **Run length:** about 20 minutes: about 4 routes of ~5 minutes, ending with a Sunday finale and boss
+- **Players:** 1–4 on one screen, on a TV or a Steam Deck
+- **Runs:** many short days in one neighbourhood, ending with a Sunday finale and boss
 - **Tone:** goofy with an eerie edge
 - **Art:** bright, flat-shaded low-poly, with drawn 2D faces on 3D bodies
 - **Scope:** solo hobby project
 
 ## Core gameplay
 
-- **Hybrid corridor riding:** the cart always moves forward. You can speed up, brake and steer freely within the path, and choose a branch at each fork.
-- **Ride, dodge, bonk:** deliver packages by bonking customers with them, dodge obstacles, and stop troublemakers. Bystanders are fair game for a little mischief. Every hit gets a cheeky ragdoll tumble.
-- **Forgiving throws** to either side. The challenge is choosing who to hit and what to save packages for, not precise aim.
-- **Three pressures:** time (the morning bell), a limited package supply, and customers. Too many missed deliveries and you're fired.
-- **Forgiving crashes:** there's no health bar, just short comic tumbles. One crash costs a little; only repeated sloppiness ends a run.
-- **Procedural routes** stitched together from hand-made chunks. Each run is generated from a seed, and the neighborhood changes a little each day.
-- **Progression:** tips buy perks during a run. A separate long-term currency, rescued Drifters and copter parts carry over between runs, and building the copter leads to the true ending.
+The design; [Status](#status) says what's built so far.
+
+- **One neighbourhood on one screen:** a small diorama of homes around a post office, with a fixed camera that shows it all.
+- **Same verbs for everyone:** walk, carry, deliver, throw and shove, with a stick and one action button. No fixed roles: players split the jobs (loading, delivering, defending) as they go.
+- **Delivery tiers:** hand a package over (slow, worth the most), post it in the mailbox, or throw it on the lawn and move on. Each package is addressed to one home by its roof colour.
+- **Troublemakers** go after the packages: a thief sneaks in to steal one, and someone has to drop what they're carrying and stop it.
+- **Gentle losing:** customers have patience, and three lost in a day ends the run.
+- **Progression:** tips buy perks and equipment between days. Vehicles, copter parts, new neighbourhoods and rescued Drifters carry over between runs, and building the copter leads to the true ending.
 
 ## Design pillars
 
-1. **Speed with control:** riding is fast and a little wild, but every mistake is the player's fault.
-2. **Every throw is a choice, every hit is a punchline:** aiming is forgiving; the challenge is who to bonk and when.
-3. **Forgiving moments, punishing patterns.**
-4. **Dream, progression and mystery are the same thing:** building the copter moves the player, the story and the gameplay forward at once.
+1. **Anyone on the couch can play:** one screen, simple controls, nothing that needs fine aiming or sharp eyes.
+2. **Every throw is a choice, every hit is a punchline:** the challenge is where to go and what to risk; every bonk gets a funny ragdoll reaction.
+3. **Together, without fixed roles:** jobs spread around the board pull players apart.
+4. **Forgiving moments, gentle losing.**
+5. **Dream, progression and mystery are the same thing:** building the copter moves the players, the story and the gameplay forward at once.
 
 ## Status
 
-In development. The game now starts on a greybox board, the first test of the couch co-op redesign: two elves (on the keyboard or controllers) walk a placeholder neighbourhood on one fixed whole-board screen, taking packages from a shelf at the post office, each addressed to the customer whose roof colour matches, to hand over to that customer (or post in their mailbox) or throw onto their lawn. A package taken to the wrong house is refused and costs time. Customers have patience (which can be switched off) and give up, a thief sneaks in to steal a package (an elf can shove it over or throw a package at it, and if it gets away that customer is lost), and the elves share a team score, with an optional aim assist. The cart route described here still runs as the test ride, but it's no longer the main scene. The first milestone (**Version 1: "One good route"**) is a single playable route to find out whether riding, dodging and bonking characters is fun. Cart movement, drifting and throwing, customers, bystanders and mischief, mushroom birds that wander across the road, stare at the cart, and can be bonked out of the air or rammed, a package thief that ambushes the cart, steals a package and knocks the elf off (bonk it to get the package back), a limited package supply (with pickups and bundles), and a timed shift on a looping route that ends in a results screen (miss too many customers and you are fired) are in. See the [roadmap](docs/project/roadmap.md).
+In development. The game starts on a greybox board: two elves (on the keyboard or controllers) walk a placeholder neighbourhood on one fixed whole-board screen, taking packages from a shelf at the post office, each addressed to the customer whose roof colour matches, to hand over to that customer, post in their mailbox or throw onto their lawn. A package taken to the wrong house is refused. Carrying a package slows an elf right down. Customers have patience (which can be switched off) and give up, a thief sneaks in to steal a package (an elf can shove it over or throw a package at it, and if it gets away that customer is lost), and the elves share a team score, with an optional aim assist. There's no day or strikes yet. The first milestone is **Version 1: "One good day"**; see the [roadmap](docs/project/roadmap.md). The solo cart game that came before still runs as the test ride (`levels/test_ride.tscn`), but it's no longer the main scene.
 
 ## Docs
 
@@ -39,9 +40,10 @@ The docs live in [docs/](docs/README.md):
 
 | Folder | What's in it |
 |---|---|
-| [design/](docs/README.md#design-what-the-game-is-meant-to-be) | What the game is meant to be: vision, gameplay, cast, world and story, progression, routes, newspaper, hub |
+| [design/](docs/README.md#design-what-the-game-is-meant-to-be) | What the game is meant to be: vision, gameplay, cast, world and story, progression, newspaper, hub |
 | [project/](docs/README.md#project-living-documents-that-track-the-work) | The [roadmap](docs/project/roadmap.md), decision log, playtest notes and ideas for later |
 | [built/](docs/built/mechanics.md) | How the game works today, with the current numbers |
+| [archive/](docs/archive/README.md) | Replaced plans kept as history: the solo cart game and the co-op redesign plan |
 
 ## Running the project
 

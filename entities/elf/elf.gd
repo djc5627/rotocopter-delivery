@@ -101,7 +101,7 @@ signal package_mailed(package: Package, customer: Character)
 ## The player's colour, for the hat and the ring.
 @export var color := Color(1.0, 0.55, 0.1)
 ## Top walking speed, in m/s.
-@export_range(0.0, 20.0, 0.1) var walk_speed := 4.0
+@export_range(0.0, 20.0, 0.1) var walk_speed := 3.0
 ## How quickly it reaches walk_speed and stops again, in m/s².
 @export_range(0.1, 200.0, 0.5) var acceleration := 30.0
 ## How quickly it turns to face the way it's walking, in rad/s.
@@ -118,7 +118,7 @@ signal package_mailed(package: Package, customer: Character)
 ## Seconds a package must have lain loose before walking over it picks it up.
 @export_range(0.0, 5.0, 0.05) var walk_pickup_delay := 0.4
 ## Share of walk_speed it walks at while carrying a package.
-@export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.85
+@export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.5
 ## How far ahead (flat, in m, from the elf) a lob lands on flat ground.
 @export_range(0.1, 10.0, 0.1) var lob_distance := 2.0
 ## How far ahead (flat, in m, from the elf) a throw lands with the soft lock

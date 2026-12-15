@@ -19,6 +19,8 @@ Good ideas that aren't planned for a version yet. When one is picked up, move it
 - Story packages, trick throws, bank shots
 - A perk or skill that lets you throw into the mailbox (on the board, a mailbox is only a walk-up hold for now)
 - Proper character skeletons with physical-bone ragdolls
+- **Customers come out for their package** (board, to try after the slower-movement playtest): they wait indoors, not on the doorstep, and come out to collect a delivered package. How it was delivered sets how safe it is from the thief while they do: on the lawn they're slow to come out, so the thief has a chance at it; in the mailbox, a thief is less likely to go for it; knocking to hand it over, or leaving it on the doorstep, brings them out faster. Delivering then also means protecting the package until it's collected.
+- **Upgrades for carrying:** walking faster with a package, which matters now that carrying halves your speed (see the handcart in the redesign).
 
 ## Small follow-ups (parked)
 

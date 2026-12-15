@@ -15,6 +15,9 @@ extends RigidBody3D
 ## A customer with catches_throws off doesn't catch it: it drops at their
 ## feet (no bonk) and lands loose there.
 ##
+## Coming down into a parked Handcart's catch zone, it goes into the cart's
+## nearest free slot (Handcart.catch); a full cart bounces it off.
+##
 ## A package that lands loose can be picked back up by the cart (see
 ## Thrower) or an elf walking over it; one a customer or mailbox has taken
 ## is spent and never can. Every package is in group "packages".
@@ -230,9 +233,20 @@ func _fly(delta: float) -> void:
 	query.from = from
 	query.to = to
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
+	# Only a package coming down goes into a handcart; on the way up it passes
+	# through the catch zone.
+	while not hit.is_empty() and hit.collider is Area3D and Handcart.from_collider(hit.collider) \
+			and hit_velocity.y >= 0.0:
+		var exclude := query.exclude
+		exclude.append(hit.rid)
+		query.exclude = exclude
+		hit = get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
 		if hit.collider is DeliveryZone:
 			_catch(hit.position, hit.collider)
+		elif hit.collider is Area3D and Handcart.from_collider(hit.collider):
+			_into_handcart(hit.position, hit.collider, hit_velocity)
 		elif MushroomBird.from_collider(hit.collider):
 			_bonk_bird(hit.position, hit.collider)
 		elif BoardThief.from_collider(hit.collider):
@@ -373,6 +387,23 @@ func _squash() -> void:
 	_mesh.scale = Vector3(1.5, 0.55, 1.5)
 	var tween := create_tween()
 	tween.tween_property(_mesh, "scale", Vector3.ONE, 0.2) 			.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+## Came down into a handcart's catch zone: goes into its free slot nearest
+## [param point] and stops flying, or bounces off as off a wall if it's full.
+## A package that goes in reports no landing (it didn't land anywhere a
+## delivery is graded), and its pending landing listeners are dropped so they
+## don't fire on a later throw with this one's target.
+func _into_handcart(point: Vector3, zone: Object, hit_velocity: Vector3) -> void:
+	var cart := Handcart.from_collider(zone)
+	if not cart.catch(self, point):
+		_bounce_off(point, zone, hit_velocity)
+		return
+	_flying = false
+	_mesh.basis = Basis.IDENTITY
+	_mesh.scale = Vector3.ONE
+	for connection: Dictionary in landed.get_connections():
+		landed.disconnect(connection.callable)
 
 
 ## Caught by a mailbox: shrink into it and disappear.

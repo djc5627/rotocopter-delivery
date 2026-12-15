@@ -255,3 +255,4 @@ All numbers are starting values for playtesting.
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1. The handcart | godot-implementer | 97k / 31 | none |

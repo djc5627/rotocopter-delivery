@@ -15,6 +15,12 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## Acted on
 
+- **Web and phone playtest** (December 2026, the web build on a phone in landscape, on `feature/day-loop`): four things, all still to test in play.
+  - The results screen was still cut off on the phone in landscape. It's now centred on the screen by hand, not in a container that could push it off, and it still scales to fit (see [mechanics](../built/mechanics.md#the-day-on-the-board)).
+  - The sun didn't show on the web build, which has no shadows. The time of day is now also a warm colour grade over the whole picture, from sunrise to sunset.
+  - The thief gave up too easily when its package was taken. With nothing to steal it now lurks by the post office shelf for up to 15 s, and goes for anything that becomes stealable, before it leaves ("Drat!").
+  - Bonking a thief should be worth more. A thrown package that knocks a thief over is now "Nice shot!", +60, against +20 for a shove.
+
 - **The day loop** (first playtest, December 2026, one player): liked. The day bar reads well and gives a sense of progress, the customers' pace feels natural, and the peak is a good challenge for one player. Not yet tried with two players. Three follow-ups were built on `feature/day-loop` (see [specs/day_follow_ups.md](specs/day_follow_ups.md)):
   - The results screen was cut off at the bottom in a short window. It now scales down to fit.
   - A thief sometimes came out of the trees right next to an elf and was knocked down at once. It now comes in by a way with no elf nearby, after a short "!" warning where it will come out.

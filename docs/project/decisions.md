@@ -94,6 +94,9 @@
 | The sun follows the day's progress, not a clock, eased so it never jumps, and stops short of night | Shows the day passing without a clock; never dark, so the board stays readable on a TV. Spec: day follow-ups |
 | A thief picks at random among the ways in with no elf within 4 m of the gate, else the farthest one, rather than always the farthest | Always the farthest would be a safe spot players could learn. Spec: day follow-ups |
 | A short "!" warning at the gate before a thief comes out | A thief appearing next to an elf is a fair reaction moment, not a surprise knockdown. Spec: day follow-ups |
+| The time of day is carried by a colour grade over the whole picture, not only the light | The web build has no shadows, so the light alone didn't show the sun moving. Spec: day follow-ups |
+| A thief with nothing to steal lurks by the shelf for up to 15 s before it leaves, instead of leaving at once | Keeps the guard role alive: an elf can wait by the shelf and catch it. Spec: day follow-ups |
+| A thrown package that knocks a thief over scores 3 times a shove (60 against 20) | Rewards the harder skill of throwing at a moving thief. Spec: day follow-ups |
 
 ## Open questions
 

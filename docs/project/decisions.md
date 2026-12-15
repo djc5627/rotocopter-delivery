@@ -74,6 +74,7 @@
 | If the board thief gets away, that customer gives up at once and counts as missed, even with patience off. Chosen over a replacement package after about 12 s, so defending matters | Spec: board thief. Open: check it's not too harsh for a casual player |
 | Knocking the board thief over scores "Gotcha!" +20; getting away with a package scores "Stolen!" 0, in red | Spec: board thief. The price of getting away is the lost customer, not points |
 | The board thief gives one player a reason to stay near the post office while the other delivers | Playtest: only one role on the board, the work wasn't divided up. Still to test in play |
+| Elves walk 25% slower (3 m/s, from 4), and at half speed while carrying (from 85%) | Makes the board feel bigger. A chase after the board thief is a choice: the carrier drops the package to run after it. Leaves room for carrying upgrades and the handcart. Steam Deck playtest (December 2026): the move speed "feels way better" |
 
 ## Open questions
 

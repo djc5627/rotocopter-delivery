@@ -109,7 +109,7 @@ Aiming is about **who and where**, not whether you can hit them.
 
 ## A day
 
-Not built yet: the greybox board runs forever with no day.
+Partly built: the greybox board plays one day, with a 3-2-1 countdown standing in for the morning prep until there is something to prepare (see [mechanics.md](../built/mechanics.md#the-day-on-the-board)).
 
 1. **Morning prep (untimed).** Load up, push the handcart where you want it, get set. The day starts when everyone's ready. A calm moment, good for casual players.
 2. **The day.** Customers appear over a few minutes in a rhythm: a trickle, a busy peak, then the last few. The bell rings once the last customer is served or gone.

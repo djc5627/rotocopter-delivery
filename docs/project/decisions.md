@@ -84,6 +84,22 @@
 | Controls: a stick and one action button that does what fits where you are (take, hand over, post, shove, throw); a second button only if a job needs one | The board works with one button, and fewer buttons suit casual players. Replaces the plan of separate grab and throw buttons |
 | Build the co-op game alongside the old one, reusing characters, packages and scoring, and retire the road, chunks and cart once replaced | The old game keeps working until the new one proves itself |
 | The design docs in `docs/design/` describe the co-op game; the redesign doc and the old routes doc are archived in `docs/archive/` | The redesign settled enough after the thief and slower-movement playtests |
+| The morning prep is a 3-2-1 countdown until there's something to prepare (the handcart) | Nothing to load up yet, so an untimed prep would just be waiting. Spec: day loop |
+| A day is a fixed 14 customers in phases: 3 one at a time, 8 up to 3 at once, 3 up to 2 at once | A trickle, a busy peak, then the last few. Spec: day loop |
+| A day ends on the bell once the last customer is served or gone, or at once on the third strike | Spec: day loop |
+| A day bar, not a timer or "N to go" text, shows how much of the day is left | Spec: day loop |
+| Results show a best score, saved on the device | Spec: day loop |
+| Play again keeps each elf's controller | No one has to press A to join again. Spec: day loop |
+| Customers still waiting at the third strike stay on their doorsteps | Spec: day loop |
+| The sun follows the day's progress, not a clock, eased so it never jumps, and stops short of night | Shows the day passing without a clock; never dark, so the board stays readable on a TV. Spec: day follow-ups |
+| A thief picks at random among the ways in with no elf within 4 m of the gate, else the farthest one, rather than always the farthest | Always the farthest would be a safe spot players could learn. Spec: day follow-ups |
+| A short "!" warning at the gate before a thief comes out | A thief appearing next to an elf is a fair reaction moment, not a surprise knockdown. Spec: day follow-ups |
+| The time of day is carried by a colour grade over the whole picture, not only the light | The web build has no shadows, so the light alone didn't show the sun moving. Spec: day follow-ups |
+| A thief with nothing to steal lurks by the shelf for up to 15 s before it leaves, instead of leaving at once | Keeps the guard role alive: an elf can wait by the shelf and catch it. Spec: day follow-ups |
+| A thrown package that knocks a thief over scores 3 times a shove (60 against 20) | Rewards the harder skill of throwing at a moving thief. Spec: day follow-ups |
+| The time-of-day tint is a light overlay blended over the picture, not a multiply, so the ends of the day don't get darker | Dark sunrise and sunset were too dark to read on a phone, and the picture shouldn't darken overall. Spec: day follow-ups (round 3) |
+| Sunrise and sunset take only the first and last 10% of the day, so most of the day is daylight | The second web playtest found them too dark and too long. Spec: day follow-ups (round 3) |
+| Phone controls on the board: a floating joystick on the left half and the whole right half as the action button (held, for hand-overs), driving player 1 only | Holding the action half covers hand-overs and mailbox posts, which need the button held down. Spec: day follow-ups (round 3) |
 
 ## Open questions
 

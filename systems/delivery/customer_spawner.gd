@@ -1,19 +1,37 @@
 class_name CustomerSpawner
 extends Node
-## Keeps waiting_count customers waiting on the greybox board.
+## Keeps customers waiting on the greybox board: waiting_count forever, or a
+## day of phases.
 ##
 ## The homes are the GreyboxHomes in its scene (under its owner, or its parent
 ## when it has none), except any in
-## group "post_office". On start it puts a customer (character_scene, a
-## customer standing still) on the doorstep of waiting_count random free
-## homes, facing out, and fills the home's customer slot. A free home has no
-## customer waiting, and no earlier customer still floating off from it.
+## group "post_office". On start (at once with auto_start, else when start()
+## is called) it puts a customer (character_scene, a customer standing still)
+## on the doorstep of as many random free homes as the target, facing out, and
+## fills the home's customer slot. A free home has no customer waiting, and no
+## earlier customer still floating off from it.
+##
+## The target is waiting_count with no phases (endless). With phases
+## (phase_customers / phase_waiting, paired by index) the day has
+## day_customers() customers in all, and the target is the waiting count of
+## the phase the next customer (number spawned_count) belongs to. Either way
+## it's capped by the number of homes.
 ##
 ## When a customer is served (has_package) or gone (freed, or gave up), its
-## home's slot is cleared, the home's windows are repaired, and after
-## respawn_delay a new customer comes out at a random free home. With no free
-## home it waits until one is. Homes are picked with the spawner's own
+## home's slot is cleared and the home's windows are repaired. Each physics
+## frame it tops up: while waiting + pending respawns is below the target (and,
+## with phases, spawned + pending is below the day's total) it queues a respawn
+## of respawn_delay, so customers come out respawn_delay after a slot frees,
+## and extra ones a phase allows come out respawn_delay apart. A respawn with
+## no free home waits until one is. Homes are picked with the spawner's own
 ## RandomNumberGenerator, seeded from spawn_seed (0 = random).
+##
+## With phases, all_done is emitted once when every customer of the day has
+## come out and none is still waiting (served or gave up). stop() ends it
+## early: no more customers come out, pending respawns are dropped, and the
+## customers still waiting stay on their doorsteps with their patience stopped
+## and rings hidden (they can still be served, and lose_customer() no longer
+## makes them give up); all_done then never fires.
 ##
 ## Each spawned customer has patience_time seconds of patience, counting down
 ## while they still want a package, shown by a ProgressRing over their head
@@ -31,11 +49,22 @@ extends Node
 signal customer_spawned(customer: Character, home: GreyboxHome)
 ## Emitted when a customer's patience runs out and they give up.
 signal customer_gave_up(customer: Character, home: GreyboxHome)
+## Emitted once, with phases, when the whole day's customers have come out and
+## none is still waiting. Never without phases, or after stop().
+signal all_done
 
 ## The character made for each customer.
 @export var character_scene: PackedScene = preload("res://entities/characters/character.tscn")
-## How many customers wait at once (fewer if there aren't enough homes).
+## Off: no customer comes out until start() is called.
+@export var auto_start := true
+## How many customers wait at once with no phases (fewer if there aren't
+## enough homes).
 @export_range(0, 50) var waiting_count := 3
+## Customers in each phase of the day, paired with phase_waiting by index.
+## Empty: endless, keeping waiting_count waiting forever.
+@export var phase_customers := PackedInt32Array()
+## How many customers wait at once during each phase (index as phase_customers).
+@export var phase_waiting := PackedInt32Array()
 ## Seconds after a customer is served or gone before a new one comes out.
 @export_range(0.0, 60.0, 0.1) var respawn_delay := 4.0
 ## Seed for picking homes; 0 picks a random one.
@@ -65,6 +94,8 @@ signal customer_gave_up(customer: Character, home: GreyboxHome)
 
 ## How many customers gave up waiting.
 var missed := 0
+## How many customers have come out.
+var spawned_count := 0
 
 var _rng := RandomNumberGenerator.new()
 var _homes: Array[GreyboxHome] = []
@@ -75,6 +106,9 @@ var _leaving := {}
 ## Seconds left on each pending respawn.
 var _pending: Array[float] = []
 var _started := false
+var _homes_found := false
+var _stopped := false
+var _all_done_sent := false
 ## Home → seconds of patience left for its waiting customer.
 var _patience := {}
 ## Home → the patience ring over its waiting customer.
@@ -125,15 +159,77 @@ func pending_count() -> int:
 	return _pending.size()
 
 
-func _start() -> void:
-	_find_homes()
+## Starts spawning: the target's customers come out at once. Does nothing if
+## already started.
+func start() -> void:
+	if _started:
+		return
+	if not _homes_found:
+		_find_homes()
 	_started = true
-	for i in waiting_count:
+	for i in _missing():
 		if _spawn() == null:
 			break
 
 
+## Stops the day: no more customers come out, pending respawns are dropped,
+## and the waiting customers' patience stops with their rings hidden. They
+## stay on their doorsteps and can still be served. all_done never fires after.
+func stop() -> void:
+	_stopped = true
+	_pending.clear()
+	for home: GreyboxHome in _rings:
+		var ring: ProgressRing = _rings[home]
+		if is_instance_valid(ring):
+			ring.set_progress(0.0)
+
+
+## Whether stop() has been called.
+func is_stopped() -> bool:
+	return _stopped
+
+
+## The day's customers in all (the sum of phase_customers); 0 means endless.
+func day_customers() -> int:
+	var total := 0
+	for count in phase_customers:
+		total += count
+	return total
+
+
+func _start() -> void:
+	if not _homes_found:
+		_find_homes()
+	if auto_start:
+		start()
+
+
+## The waiting count wanted now: waiting_count with no phases, else the
+## waiting count of the next customer's phase. Capped by the homes.
+func _target() -> int:
+	var target := waiting_count
+	if not phase_customers.is_empty():
+		target = 0
+		var end := 0
+		for i in phase_customers.size():
+			end += phase_customers[i]
+			if spawned_count < end:
+				target = phase_waiting[i] if i < phase_waiting.size() else 0
+				break
+	return mini(target, _homes.size())
+
+
+## How many more customers to queue now (waiting + pending below the target,
+## and with phases, spawned + pending below the day's total).
+func _missing() -> int:
+	var missing := _target() - _waiting.size() - _pending.size()
+	if not phase_customers.is_empty():
+		missing = mini(missing, day_customers() - spawned_count - _pending.size())
+	return maxi(missing, 0)
+
+
 func _find_homes() -> void:
+	_homes_found = true
 	_homes.clear()
 	var scope := owner if owner else get_parent()
 	if scope == null:
@@ -158,16 +254,31 @@ func _physics_process(delta: float) -> void:
 	_update_patience(delta)
 	_check_customers()
 	_update_giving_up(delta)
-	for i in range(_pending.size() - 1, -1, -1):
-		_pending[i] -= delta
-		if _pending[i] <= 0.0 and _spawn() != null:
-			_pending.remove_at(i)
+	if not _stopped:
+		for i in _missing():
+			_pending.append(respawn_delay)
+		for i in range(_pending.size() - 1, -1, -1):
+			_pending[i] -= delta
+			if _pending[i] <= 0.0 and _spawn() != null:
+				_pending.remove_at(i)
+		_check_all_done()
 	for home: GreyboxHome in _leaving.keys():
 		if not is_instance_valid(_leaving[home]):
 			_leaving.erase(home)
 
 
-## Clears the slot of each customer served or gone, and queues a respawn.
+## With phases, emits all_done once the day's customers have all come out and
+## none is waiting.
+func _check_all_done() -> void:
+	if _all_done_sent or phase_customers.is_empty():
+		return
+	if spawned_count >= day_customers() and _waiting.is_empty() and _pending.is_empty():
+		_all_done_sent = true
+		all_done.emit()
+
+
+## Clears the slot of each customer served or gone (the top-up then queues a
+## respawn).
 func _check_customers() -> void:
 	for home: GreyboxHome in _waiting.keys():
 		var entry: Variant = _waiting[home]
@@ -187,7 +298,6 @@ func _check_customers() -> void:
 				home.repair_windows()
 		if not gone:
 			_leaving[home] = customer
-		_pending.append(respawn_delay)
 
 
 ## Puts a new customer on a random free home's doorstep. Returns it, or null
@@ -209,6 +319,7 @@ func _spawn() -> Character:
 	customer.set_beat(doorstep.global_transform if doorstep else home.global_transform, Vector3.ZERO)
 	home.customer = customer
 	_waiting[home] = customer
+	spawned_count += 1
 	var ring := ProgressRing.new()
 	ring.name = "PatienceRing"
 	add_child(ring)
@@ -239,7 +350,7 @@ func _update_patience(delta: float) -> void:
 			continue
 		var customer := entry as Character
 		var ring: ProgressRing = _rings.get(home)
-		if not patience_enabled or _is_being_handed(customer):
+		if _stopped or not patience_enabled or _is_being_handed(customer):
 			if ring:
 				ring.set_progress(0.0)
 			continue
@@ -253,9 +364,9 @@ func _update_patience(delta: float) -> void:
 ## Makes the customer waiting at [param home] give up at once, as if their
 ## patience ran out (a thief got away with their package), whether or not
 ## patience_enabled is on. False, and nothing happens, if no one there is
-## still waiting for a package.
+## still waiting for a package, or after stop().
 func lose_customer(home: GreyboxHome) -> bool:
-	if home == null or not _waiting.has(home):
+	if _stopped or home == null or not _waiting.has(home):
 		return false
 	var entry: Variant = _waiting[home]
 	if not is_instance_valid(entry) or not (entry as Character).wants_package():

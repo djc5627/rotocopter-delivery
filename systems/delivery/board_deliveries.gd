@@ -25,8 +25,10 @@ extends Node
 ##   It stays loose where it fell; the customer shouts one of wrong_shouts
 ##   ("Not mine!", see Elf.shout_not_mine) and keeps waiting. 0 points.
 ## - "thief": a board thief (group "board_thieves", watched like the elves)
-##   was knocked over, by a shove or a throw (its knocked_down signal). A
-##   package bouncing off one is never graded as a landing.
+##   was knocked over by an elf's shove (its knocked_down signal).
+## - "thief_bonk": a board thief was knocked over by a thrown package (its
+##   knocked_down signal, by_throw true): worth more than a shove, popup
+##   "Nice shot!". A package bouncing off one is never graded as a landing.
 ## - "stolen": a board thief got away with a package (its escaped signal). 0
 ##   points, in red: the price is the customer it loses.
 ## A landing on a home with no waiting customer isn't a delivery: no signal.
@@ -53,6 +55,7 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"bonk": 0,
 	"wrong_house": 0,
 	"thief": 20,
+	"thief_bonk": 60,
 	"stolen": 0,
 }
 ## The popup's word for each result.
@@ -65,6 +68,7 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"bonk": "Bonk!",
 	"wrong_house": "Not mine!",
 	"thief": "Gotcha!",
+	"thief_bonk": "Nice shot!",
 	"stolen": "Stolen!",
 }
 ## The popup's colour for each result.
@@ -77,6 +81,7 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"bonk": Color(1.0, 0.65, 0.25),
 	"wrong_house": Color(0.7, 0.7, 0.72),
 	"thief": Color(0.55, 1.0, 0.5),
+	"thief_bonk": Color(0.55, 1.0, 0.5),
 	"stolen": Color(1.0, 0.3, 0.25),
 }
 ## What a customer shouts when their window breaks.
@@ -155,8 +160,8 @@ func _watch_thief(node: Node) -> void:
 		thief.escaped.connect(_on_thief_escaped)
 
 
-func _on_thief_knocked_down(position: Vector3) -> void:
-	_result("thief", null, position)
+func _on_thief_knocked_down(position: Vector3, by_throw: bool) -> void:
+	_result("thief_bonk" if by_throw else "thief", null, position)
 
 
 func _on_thief_escaped(position: Vector3) -> void:

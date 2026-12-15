@@ -1,6 +1,6 @@
 extends GameTest
 ## The greybox board level: two elves and a PlayerJoin, five homes and a post
-## office, three spawned customers on doorsteps, yards inside the board, the
+## office, the day started (BoardDay.start_now) and its first customers on doorsteps, yards inside the board, the
 ## package shelf by the post office door, five distinct address colours, a
 ## pick-up from the shelf and hand-over to that package's customer that brings
 ## the next customer out, everything in view of the whole-board camera, the
@@ -20,7 +20,15 @@ func run() -> void:
 	root.size = TV_SIZE
 	await wait_frames(5)
 
-	# Thieves come only in the thief run at the end.
+	# The day starts now, skipping the countdown (day_board_test covers it).
+	var days := level.find_children("*", "BoardDay", true, false)
+	check("has one BoardDay", days.size() == 1, "found %d" % days.size())
+	if days.size() == 1:
+		(days[0] as BoardDay).start_now()
+	await wait_frames(3)
+
+	# Thieves come only in the thief run at the end (starting the day turned
+	# the spawner on).
 	var thieves := level.find_children("*", "ThiefSpawner", true, false)
 	check("has one ThiefSpawner", thieves.size() == 1, "found %d" % thieves.size())
 	var thief_spawner: ThiefSpawner = thieves[0] if thieves.size() == 1 else null
@@ -60,7 +68,11 @@ func run() -> void:
 			bystanders += 1
 	var spawner := level.find_children("*", "CustomerSpawner", true, false)
 	check("has a CustomerSpawner", spawner.size() == 1, "found %d" % spawner.size())
-	var waiting: int = spawner[0].waiting_count if spawner.size() == 1 else 3
+	# The first phase of the day's waiting count (waiting_count with no phases).
+	var waiting := 3
+	if spawner.size() == 1:
+		var first: CustomerSpawner = spawner[0]
+		waiting = first.phase_waiting[0] if not first.phase_waiting.is_empty() else first.waiting_count
 	check("the spawner brings out %d customers" % waiting, customers.size() == waiting,
 			"found %d" % customers.size())
 	check("three bystanders", bystanders == 3, "found %d" % bystanders)

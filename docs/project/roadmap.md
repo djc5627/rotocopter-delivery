@@ -13,8 +13,8 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 - [x] Customers come out at random homes with a patience ring, and giving up counts as missed
 - [x] The board thief: steals from the shelf or the ground; shove it or throw at it
 - [x] Slow, deliberate movement: carrying halves your speed
-- [ ] A day: an untimed morning prep, customers in a trickle → peak → last-few rhythm, a bell, and a results screen with "play again"
-- [ ] Strikes: each customer lost is a strike, and the third ends the day
+- [x] A day: a 3-2-1 countdown as the morning prep (untimed prep comes with the handcart), customers in a trickle → peak → last-few rhythm, a bell, and a results screen with "play again"
+- [x] Strikes: each customer lost is a strike, and the third ends the day
 - [ ] Faces that read from the high camera (test a few head and hat shapes on the TV)
 - [ ] Up to 4 players, with fewer customers for fewer players
 - [ ] Placeholder / existing art only

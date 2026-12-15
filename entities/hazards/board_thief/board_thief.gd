@@ -10,14 +10,22 @@ extends CharacterBody3D
 ## (see stealable(): on a PackageShelf, or lying loose for loose_delay, inside
 ## the steal area). Within grab_range of where it stands to take it, it
 ## rummages for grab_time and has it. If its target is taken or vanishes first,
-## it picks again at once; with nothing left it leaves empty-handed ("Drat!").
+## it picks again at once. With nothing left (and nothing in its hands) it
+## lurks by the nearest PackageShelf (group "package_shelves"): it walks to a
+## lurk point just past the end of the shelf's slots, on the end nearer it
+## (lurk_side_offset past the last slot, shelf_stand_off in front, so never in
+## front of a slot), shouts "Hmm…" there and waits facing the shelf. The
+## moment something is stealable it goes for it; after lurk_time there with
+## nothing, or at once with no shelf, it leaves empty-handed ("Drat!").
 ## Back at the edge it's freed, along with the package it took, and that
 ## package's customer gives up at once (counted as missed). If the customer
 ## gives up first, PackageShelf takes the package out of its hands.
 ##
-## knock_down() (an elf's shove, or a thrown package) tips it over, once: the
-## package it was carrying drops loose, it lies there for down_time, then runs
-## off empty-handed and can't be hit or steal again.
+## knock_down() (an elf's shove, or a thrown package, which passes by_throw
+## true) tips it over, once, lurking or not: the package it was carrying drops
+## loose, it lies there for down_time, then runs off empty-handed and can't be
+## hit or steal again. knocked_down says which it was (BoardDeliveries scores a
+## throw as "thief_bonk", a shove as "thief").
 ##
 ## It moves in straight lines by setting global_position (no collisions, flat,
 ## at the edge's height), steering sideways round Characters and hopping over
@@ -32,7 +40,8 @@ extends CharacterBody3D
 ## Thief's must be set in board_thief.tscn, or Thief's default wins.
 
 ## Emitted when it's knocked over (at its feet), after its package has dropped.
-signal knocked_down(position: Vector3)
+## [param by_throw] is true if a thrown package did it, false for a shove.
+signal knocked_down(position: Vector3, by_throw: bool)
 ## Emitted when it reaches the edge with a package (already being freed).
 signal escaped(position: Vector3)
 ## Emitted just before it's freed, with or without a package.
@@ -54,6 +63,12 @@ signal gone
 @export_range(0.0, 10.0, 0.1) var grab_time := 1.0
 ## How far out from a shelf slot it stands, along the shelf's +Z, in m.
 @export_range(0.0, 3.0, 0.05) var shelf_stand_off := 0.7
+
+@export_group("Lurking")
+## Seconds it waits at the shelf with nothing to steal before it leaves.
+@export_range(0.0, 120.0, 0.5) var lurk_time := 15.0
+## How far past the shelf's last slot (along the shelf) it lurks, in m.
+@export_range(0.0, 5.0, 0.05) var lurk_side_offset := 0.8
 
 @export_group("Knocked over")
 ## Seconds it's down for, from the hit until it's up and running off.
@@ -91,6 +106,7 @@ enum State {
 	ENTERING,  ## Walking from the edge to the gate.
 	SEEKING,   ## Walking to the package it's after.
 	TAKING,    ## Rummaging for it.
+	LURKING,   ## Nothing to steal: waiting by the shelf for something.
 	FLEEING,   ## Running to the gate, then the edge.
 	DOWN,      ## Knocked over, lying there.
 	GONE,      ## At the edge, about to be freed.
@@ -124,6 +140,12 @@ var _knocked := false
 ## since the hit.
 var _fall_axis := Vector3.RIGHT
 var _down_elapsed := 0.0
+## While lurking: where it waits (world), the shelf it waits by, whether it
+## has got there yet, and seconds waited there.
+var _lurk_point := Vector3.ZERO
+var _lurk_shelf: PackageShelf
+var _lurk_arrived := false
+var _lurked := 0.0
 
 @onready var _visual: Node3D = $Visual
 @onready var _held: Node3D = $Visual/HeldPackage
@@ -222,8 +244,10 @@ func carried_package() -> Package:
 
 ## Knocks it over, tipping towards [param direction] (world; flattened). What
 ## it was carrying drops loose, and after down_time it runs off the way it
-## came. False, and nothing happens, if it isn't active (see is_active()).
-func knock_down(direction: Vector3) -> bool:
+## came. [param by_throw] is true when a thrown package hit it (passed on by
+## knocked_down). False, and nothing happens, if it isn't active (see
+## is_active()).
+func knock_down(direction: Vector3, by_throw := false) -> bool:
 	if not is_active():
 		return false
 	_knocked = true
@@ -235,7 +259,7 @@ func knock_down(direction: Vector3) -> bool:
 		State.ENTERING:
 			# It hasn't got to the gate yet: straight back, not in first.
 			_way_out = [_edge]
-		State.SEEKING, State.TAKING:
+		State.SEEKING, State.TAKING, State.LURKING:
 			_way_out = [_gate, _edge]
 		# Already fleeing: it carries on with what's left of its way out.
 	_state = State.DOWN
@@ -243,7 +267,7 @@ func knock_down(direction: Vector3) -> bool:
 	var away := _flat(global_basis.inverse() * _flat(direction))
 	away = away.normalized() if away.length_squared() > 0.0001 else Vector3.BACK
 	_fall_axis = Vector3.UP.cross(away)
-	knocked_down.emit(global_position)
+	knocked_down.emit(global_position, by_throw)
 	return true
 
 
@@ -278,6 +302,8 @@ func _physics_process(delta: float) -> void:
 			_update_seeking(delta)
 		State.TAKING:
 			_update_taking(delta)
+		State.LURKING:
+			_update_lurking(delta)
 		State.FLEEING:
 			_update_fleeing(delta)
 		State.DOWN:
@@ -288,7 +314,8 @@ func _physics_process(delta: float) -> void:
 		_update_visual(delta)
 
 
-## Goes after the nearest package it can take, or leaves if there's none.
+## Goes after the nearest package it can take, or lurks by the shelf if
+## there's none (leaves if there's no shelf either).
 func _seek() -> void:
 	_target = null
 	_rummaged = 0.0
@@ -299,8 +326,8 @@ func _seek() -> void:
 			best = distance
 			_target = package
 	if _target == null:
-		_shout("Drat!")
-		_flee()
+		if _state != State.LURKING:
+			_start_lurking()
 		return
 	_state = State.SEEKING
 
@@ -326,6 +353,63 @@ func _update_taking(delta: float) -> void:
 	_rummaged += delta
 	if _rummaged >= grab_time:
 		_take(_target)
+
+
+## Heads for the lurk point by the nearest shelf, or leaves ("Drat!") if
+## there's no shelf.
+func _start_lurking() -> void:
+	_lurk_shelf = _nearest_shelf()
+	if _lurk_shelf == null:
+		_shout("Drat!")
+		_flee()
+		return
+	_state = State.LURKING
+	_lurk_point = _lurk_point_by(_lurk_shelf)
+	_lurk_arrived = false
+	_lurked = 0.0
+
+
+func _update_lurking(delta: float) -> void:
+	_seek()
+	if _state != State.LURKING:
+		return
+	if not _lurk_arrived:
+		if not _move_to(_lurk_point, walk_speed, delta):
+			return
+		_lurk_arrived = true
+		_shout("Hmm…")
+		return
+	if is_instance_valid(_lurk_shelf):
+		_face(-_flat(_lurk_shelf.global_basis.z), delta)
+	_lurked += delta
+	if _lurked >= lurk_time:
+		_shout("Drat!")
+		_flee()
+
+
+## The shelf (group "package_shelves") nearest it, flat, or null.
+func _nearest_shelf() -> PackageShelf:
+	var best: PackageShelf = null
+	var best_distance := INF
+	for node in get_tree().get_nodes_in_group(&"package_shelves"):
+		var shelf := node as PackageShelf
+		if shelf == null or shelf.is_queued_for_deletion():
+			continue
+		var distance := _flat(shelf.global_position - global_position).length()
+		if distance < best_distance:
+			best = shelf
+			best_distance = distance
+	return best
+
+
+## Where it lurks by [param shelf] (world): lurk_side_offset past the shelf's
+## last slot along its length, on the end nearer the thief, and
+## shelf_stand_off out in front.
+func _lurk_point_by(shelf: PackageShelf) -> Vector3:
+	var side := 1.0 if shelf.to_local(global_position).x >= 0.0 else -1.0
+	var x := side * ((shelf.slot_count - 1) * 0.5 * shelf.slot_spacing + lurk_side_offset)
+	var point := shelf.to_global(Vector3(x, 0.0, 0.0))
+	return point + _flat(shelf.global_basis.z).normalized() * shelf_stand_off
 
 
 ## True while [param package] (untyped: it may have been freed) can still be

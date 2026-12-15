@@ -5,9 +5,9 @@ extends GameTest
 ## BoardDeliveries pops "Stolen!" (0 points, red). The same with
 ## patience_enabled off. An unaddressed package loses nobody. A giving up while
 ## the thief runs empties its hands, counted once, and it leaves without
-## escaped. Knocking a thief over scores "thief" once, for a shove and for a
-## throw, and a package bouncing off one on a waiting customer's lawn is never
-## "lawn". Each part builds its own world, as in board_thief_test.gd: a floor,
+## escaped. Knocking a thief over scores once: "thief" for a shove,
+## "thief_bonk" (3x the points, "Nice shot!") for a throw, and a package
+## bouncing off one on a waiting customer's lawn is never "lawn". Each part builds its own world, as in board_thief_test.gd: a floor,
 ## homes facing +Z, and a thief coming in from +X.
 
 const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
@@ -155,8 +155,9 @@ func _gives_up_mid_flight() -> void:
 			"%d" % _addressed_to(home_a))
 
 
-## A shove and a throw each score "thief" once; the throw bounces off a thief
-## standing on a waiting customer's lawn, with a package for that home.
+## A shove scores "thief" once and a throw "thief_bonk" once; the throw
+## bounces off a thief standing on a waiting customer's lawn, with a package
+## for that home.
 func _scores() -> void:
 	await _build_world(false, false)
 	var home := homes[0]
@@ -169,6 +170,11 @@ func _scores() -> void:
 	var thief_points: int = deliveries.points.thief
 	check("knocking a thief over scores", thief_points > 0 and deliveries.popup_texts.thief == "Gotcha!",
 			"%d" % thief_points)
+	var bonk_points: int = deliveries.points.thief_bonk
+	check("a throw at a thief is worth 3x a shove", bonk_points == thief_points * 3
+			and deliveries.popup_texts.thief_bonk == "Nice shot!"
+			and deliveries.popup_colors.thief_bonk == deliveries.popup_colors.thief,
+			"%d vs %d" % [bonk_points, thief_points])
 
 	# A shove, out on the road.
 	_start_thief()
@@ -212,8 +218,10 @@ func _scores() -> void:
 	# Out of the way, or it walks over the package bouncing back and has it again.
 	elf.global_position += Vector3(6, 0, 0)
 	await wait_seconds(1.5)
-	check("a throw scores \"thief\" once, not \"lawn\"", results == ["thief"]
-			and deliveries.score == thief_points * 2, "%s, score %d" % [results, deliveries.score])
+	check("a throw scores \"thief_bonk\" once, not \"thief\" or \"lawn\"", results == ["thief_bonk"]
+			and deliveries.score == thief_points + bonk_points, "%s, score %d" % [results, deliveries.score])
+	check("the popup says \"Nice shot! +%d\"" % bonk_points, deliveries.last_popup_text
+			== "Nice shot! +%d" % bonk_points, deliveries.last_popup_text)
 	check("the customer still waits, the package lies loose", customer.wants_package()
 			and is_instance_valid(package) and not package.is_spent() and package.loose_time() > 0.5,
 			"elf carrying %s, wants %s, package %s" % [elf.is_carrying(), customer.wants_package(), ("loose %.2f s, spent %s" % [package.loose_time(),

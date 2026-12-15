@@ -15,6 +15,22 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## Acted on
 
+- **Second web playtest** (December 2026, the web build on a phone in landscape, on `feature/day-loop`): liked the results fit on a phone, the thief lurking at the shelf, and the tint. Three things were off, and the changes are still to test in play.
+  - Sunrise and sunset were too dark and lasted too long. The time-of-day tint is now a light overlay blended over the picture, not a multiply, so the ends of the day lift rather than darken. Sunrise and sunset now take only the first and last 10% of the day, and the rest is bright daylight with the sun high (see [mechanics](../built/mechanics.md#the-day-on-the-board)).
+  - There were no touch controls on the board. A phone now gets a floating joystick on the left half and the whole right half as a hold-to-act button for player 1 (see [mechanics](../built/mechanics.md#phone-controls-on-the-board)).
+
+- **Web and phone playtest** (December 2026, the web build on a phone in landscape, on `feature/day-loop`): four things, all still to test in play.
+  - The results screen was still cut off on the phone in landscape. It's now centred on the screen by hand, not in a container that could push it off, and it still scales to fit (see [mechanics](../built/mechanics.md#the-day-on-the-board)).
+  - The sun didn't show on the web build, which has no shadows. The time of day is now also a warm colour grade over the whole picture, from sunrise to sunset.
+  - The thief gave up too easily when its package was taken. With nothing to steal it now lurks by the post office shelf for up to 15 s, and goes for anything that becomes stealable, before it leaves ("Drat!").
+  - Bonking a thief should be worth more. A thrown package that knocks a thief over is now "Nice shot!", +60, against +20 for a shove.
+
+- **The day loop** (first playtest, December 2026, one player): liked. The day bar reads well and gives a sense of progress, the customers' pace feels natural, and the peak is a good challenge for one player. Not yet tried with two players. Three follow-ups were built on `feature/day-loop` (see [specs/day_follow_ups.md](specs/day_follow_ups.md)):
+  - The results screen was cut off at the bottom in a short window. It now scales down to fit.
+  - A thief sometimes came out of the trees right next to an elf and was knocked down at once. It now comes in by a way with no elf nearby, after a short "!" warning where it will come out.
+  - The day had no sense of time passing apart from the bar. The sun now moves from sunrise to sunset over the day.
+  All three are still to test in play.
+
 - **Only one role on the board** (v0.6.0 playtest; addressed packages didn't change it): everyone did the same job. Built a board thief on `feature/board-thief` that sneaks in to steal a package, so one player has a reason to stay near the post office and fight it off while the other delivers. Still to test in play, and whether the work is divided now is open.
 
 - **Packages addressed to specific customers** (same playtest): built on `feature/addressed-packages`. Each package is for one customer, tinted that home's roof colour, and waits on a shelf at the post office. Handing it to the wrong house gets "Not mine!" and costs time, not points. Playtested and liked: it gives guidance and makes you think on your feet.

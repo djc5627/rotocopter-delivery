@@ -4,7 +4,10 @@ extends GameTest
 ## loose_delay), carries the real one over its head and is freed with it back
 ## at the edge. It leaves alone packages that are too freshly loose, in an
 ## elf's arms, claimed by a customer or outside its area, picks another when
-## its target goes while it rummages, and leaves empty-handed with none left.
+## its target goes while it rummages, and with none left lurks beside the
+## shelf (taking the next one that turns up, leaving after lurk_time, and
+## knocked over there, running off the usual way), or leaves at once with no
+## shelf.
 ## Each part builds its own world, as in tests/delivery/shelf_test.gd: a floor,
 ## homes facing +Z, a spawner (waiting_count 3, so slots 0 to 2 are filled,
 ## patience off), a shelf out in front, and a thief coming in from +X.
@@ -36,6 +39,10 @@ func run() -> void:
 	await _what_is_stealable()
 	await _target_goes_while_rummaging()
 	await _nothing_left()
+	await _lurks_at_the_shelf()
+	await _lurk_then_steal()
+	await _lurk_then_leave()
+	await _knocked_down_lurking()
 	await _package_freed_while_carried()
 	await _gets_round_things()
 
@@ -213,6 +220,7 @@ func _target_goes_while_rummaging() -> void:
 	check("the elf keeps the one it took", elf.carried_package() == first)
 
 
+## No shelf: with nothing left it leaves at once.
 func _nothing_left() -> void:
 	await _build_world(false)
 	var loose := _add_loose(Vector3(0, 0.3, 18))
@@ -227,6 +235,97 @@ func _nothing_left() -> void:
 	await wait_frames(3)
 	check("gone once, without escaped", gones == 1 and escapes == 0, "%d gone, %d escaped" % [gones, escapes])
 	check("the empty-handed thief is freed", not is_instance_valid(thief))
+
+
+func _lurks_at_the_shelf() -> void:
+	await _start_lurking()
+	check("its target taken with nothing else, it lurks rather than leaving",
+			thief.state() == BoardThief.State.LURKING and not _shouted("Drat!"), "state %d" % thief.state())
+	# It comes in from +X, so the +X end; the last slot is the +X one.
+	var expected := shelf.slot_position(shelf.slot_count - 1) + Vector3(thief.lurk_side_offset, 0, thief.shelf_stand_off)
+	await _until(func() -> bool: return _flat(expected - thief.global_position).length() < 0.05, 10.0)
+	var off := _flat(expected - thief.global_position).length()
+	check("goes to the lurk point past the near end of the shelf", off < 0.05, "%.2f m off" % off)
+	var nearest_slot := INF
+	for i in shelf.slot_count:
+		var stand := shelf.slot_position(i) + Vector3(0, 0, thief.shelf_stand_off)
+		nearest_slot = minf(nearest_slot, _flat(stand - thief.global_position).length())
+	check("not in front of any slot", nearest_slot > thief.grab_range, "%.2f m from a slot's stand point" % nearest_slot)
+	await wait_frames(2)
+	check("shouting Hmm… when it gets there", _shouted("Hmm…"))
+	await wait_seconds(thief.lurk_time * 0.9)
+	var facing := -thief.global_basis.z
+	check("still lurking just before lurk_time, not gone", thief.state() == BoardThief.State.LURKING
+			and gones == 0 and _flat(expected - thief.global_position).length() < 0.05, "state %d" % thief.state())
+	check("facing the shelf", facing.dot(Vector3.FORWARD) > 0.9, "facing %s" % facing)
+
+
+func _lurk_then_steal() -> void:
+	await _start_lurking()
+	await wait_seconds(2.0)
+	check("lurking", thief.state() == BoardThief.State.LURKING, "state %d" % thief.state())
+	shelf._add_order(homes[0])
+	var appeared: Package = shelf.packages()[0]
+	check("a package appears on the shelf", appeared != null)
+	await wait_frames(2)
+	check("it goes for it at once", thief.state() == BoardThief.State.SEEKING
+			or thief.state() == BoardThief.State.TAKING, "state %d" % thief.state())
+	await _until(func() -> bool: return thief.carried_package() != null, 10.0)
+	check("and steals it", appeared != null and thief.carried_package() == appeared,
+			"carrying %s" % thief.carried_package())
+
+
+func _lurk_then_leave() -> void:
+	await _start_lurking()
+	var lurk_time := thief.lurk_time
+	# Counted from when it gets to the lurk point (it stops moving there).
+	var was := thief.global_position
+	for i in 600:
+		await wait_frames(1)
+		if thief.global_position.is_equal_approx(was):
+			break
+		was = thief.global_position
+	var waited := 1.0 / FPS
+	while is_instance_valid(thief) and thief.state() == BoardThief.State.LURKING and waited < lurk_time + 10.0:
+		await wait_frames(1)
+		waited += 1.0 / FPS
+	check("leaves once it's lurked lurk_time there", absf(waited - lurk_time) < 0.1
+			and is_instance_valid(thief) and thief.state() == BoardThief.State.FLEEING,
+			"left after %.2f s, lurk_time %.2f s" % [waited, lurk_time])
+	check("shouting Drat!", _shouted("Drat!"))
+	await _until(func() -> bool: return gones > 0, 20.0)
+	await wait_frames(3)
+	check("gone empty-handed, without escaped", gones == 1 and escapes == 0, "%d gone, %d escaped" % [gones, escapes])
+
+
+func _knocked_down_lurking() -> void:
+	await _start_lurking()
+	await wait_seconds(3.0)
+	check("lurking when hit", thief.state() == BoardThief.State.LURKING, "state %d" % thief.state())
+	check("it can be knocked over while lurking", thief.knock_down(Vector3.LEFT)
+			and thief.state() == BoardThief.State.DOWN, "state %d" % thief.state())
+	var by_gate := INF
+	var last := thief.global_position
+	for i in 1200:
+		if gones > 0:
+			break
+		by_gate = minf(by_gate, _flat(thief.global_position - GATE).length())
+		last = thief.global_position
+		await wait_frames(1)
+	check("then runs off through its gate to its edge", gones == 1 and by_gate < 0.1
+			and _flat(last - EDGE).length() < 0.1, "%.2f m from the gate, last at %s" % [by_gate, last])
+
+
+## Builds a world with a shelf, starts the thief and, once it's after a shelf
+## package, takes every package off the shelf (freed, so none lies loose).
+func _start_lurking() -> void:
+	await _build_world(true)
+	_start_thief()
+	await _until(func() -> bool: return thief.state() == BoardThief.State.SEEKING, 10.0)
+	for package in shelf.packages():
+		if package:
+			shelf.take(package).free()
+	await wait_frames(2)
 
 
 func _package_freed_while_carried() -> void:

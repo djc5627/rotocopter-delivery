@@ -1,8 +1,11 @@
 extends GameTest
-## The thief spawner sends board thieves one at a time: the first first_delay
-## after it starts, each next one interval after the last is gone (or freed),
-## and only while there's something to steal. enabled off sends none, and the
-## same spawn_seed picks the same ways in. Each part builds its own small
+## The thief spawner sends board thieves one at a time: the first is due
+## first_delay after it starts, each next one interval after the last is gone
+## (or freed), and only while there's something to steal; each comes warn_time
+## after it was due, once a warning has shown at its gate. enabled off sends
+## none, and the same spawn_seed picks the same ways in. Ways in are picked
+## away from the elves: never one whose gate an elf stands on, and the
+## farthest when every gate has an elf near it. Each part builds its own small
 ## world: a floor and loose packages, with the spawner away from the origin so
 ## its local edges, gates and steal_area must be turned into world ones.
 
@@ -27,6 +30,9 @@ func run() -> void:
 	await _nothing_to_steal()
 	await _disabled()
 	await _same_seed()
+	await _away_from_elf()
+	await _farthest()
+	await _warning()
 
 
 func _timings() -> void:
@@ -38,12 +44,12 @@ func _timings() -> void:
 	# Where the first one starts, before it walks.
 	var came_at := []
 	spawner.thief_came.connect(func(t: BoardThief) -> void: came_at.append(_way_of(t)))
-	await wait_seconds(spawner.first_delay - 0.1)
-	check("none before first_delay", spawner.current_thief() == null and _thieves() == 0,
+	await wait_seconds(spawner.first_delay + spawner.warn_time - 0.1)
+	check("none before first_delay + warn_time", spawner.current_thief() == null and _thieves() == 0,
 			"%d thieves" % _thieves())
 	await wait_seconds(0.2)
 	var thief := spawner.current_thief()
-	check("one just after first_delay", thief != null and _thieves() == 1, "%d thieves" % _thieves())
+	check("one just after first_delay + warn_time", thief != null and _thieves() == 1, "%d thieves" % _thieves())
 	if thief == null:
 		return
 	check("a child of the spawner, started at one of its edges (in world space)",
@@ -65,8 +71,9 @@ func _timings() -> void:
 			"at most %d, over %.1f s" % [most, float(lived) / FPS])
 	var next := await _until_thief(10.0)
 	var gap := float(Engine.get_process_frames() - gone_frame[0]) / FPS
-	check("the next comes interval after gone", next != null and absf(gap - spawner.interval) < 3.0 / FPS,
-			"%.3f s, interval %.2f s" % [gap, spawner.interval])
+	check("the next comes interval + warn_time after gone",
+			next != null and absf(gap - spawner.interval - spawner.warn_time) < 3.0 / FPS,
+			"%.3f s, interval %.2f s, warn_time %.2f s" % [gap, spawner.interval, spawner.warn_time])
 	if next == null:
 		return
 
@@ -75,8 +82,9 @@ func _timings() -> void:
 	var freed_at := Engine.get_process_frames()
 	var third := await _until_thief(10.0)
 	gap = float(Engine.get_process_frames() - freed_at) / FPS
-	check("one freed without gone counts as gone", third != null and absf(gap - spawner.interval) < 3.0 / FPS,
-			"%.3f s, interval %.2f s" % [gap, spawner.interval])
+	check("one freed without gone counts as gone",
+			third != null and absf(gap - spawner.interval - spawner.warn_time) < 3.0 / FPS,
+			"%.3f s, interval %.2f s, warn_time %.2f s" % [gap, spawner.interval, spawner.warn_time])
 
 
 func _nothing_to_steal() -> void:
@@ -92,7 +100,7 @@ func _nothing_to_steal() -> void:
 	_add_loose(SPAWNER_AT + Vector3(0, 0.3, 1))
 	await wait_seconds(loose_delay * 0.5)
 	check("nor with one loose for less than loose_delay", _thieves() == 0, "%d thieves" % _thieves())
-	await wait_seconds(loose_delay * 0.5 + 0.1)
+	await wait_seconds(loose_delay * 0.5 + spawner.warn_time + 0.1)
 	check("one comes once there's something to steal", spawner.current_thief() != null and _thieves() == 1,
 			"%d thieves" % _thieves())
 
@@ -106,7 +114,7 @@ func _disabled() -> void:
 	check("enabled off sends none", spawner.current_thief() == null and _thieves() == 0,
 			"%d thieves" % _thieves())
 	spawner.enabled = true
-	await wait_seconds(spawner.first_delay + 0.1)
+	await wait_seconds(spawner.first_delay + spawner.warn_time + 0.1)
 	check("turned on, one comes", spawner.current_thief() != null and _thieves() == 1,
 			"%d thieves" % _thieves())
 
@@ -124,18 +132,84 @@ func _same_seed() -> void:
 	check("another seed picks other ways in", other.size() == 6 and other != first, "%s and %s" % [first, other])
 
 
-## The ways in (indices into EDGES) of the first [param count] thieves from a
-## spawner seeded with [param spawn_seed], each freed as soon as it comes.
-func _ways_in(spawn_seed: int, count: int) -> Array:
+func _away_from_elf() -> void:
+	# An elf on gate 0; with a smaller safe_distance the other three are safe.
+	var ways := await _ways_in(4321, 20, [GATES[0]], 2.5)
+	var used := {}
+	for way: int in ways:
+		used[way] = true
+	check("an elf on a gate: that way is never picked", ways.size() == 20 and not used.has(0) and not used.has(-1),
+			"%s" % [ways])
+	check("an elf on a gate: the other safe ways are still picked at random", used.size() > 1, "%s" % [ways])
+
+
+func _farthest() -> void:
+	# One elf near the middle: every gate is closer than safe_distance, and
+	# gate 1 is the farthest from it.
+	var elf_at := Vector3(0.5, 0, 0)
+	var ways := await _ways_in(4321, 6, [elf_at])
+	var distances := []
+	for gate: Vector3 in GATES:
+		distances.append(snappedf(Vector2(gate.x - elf_at.x, gate.z - elf_at.z).length(), 0.01))
+	check("an elf near every gate (none is safe)", distances.all(
+			func(d: float) -> bool: return d < spawner.safe_distance),
+			"distances %s, safe_distance %.1f" % [distances, spawner.safe_distance])
+	check("the farthest way is picked every time", ways.size() == 6 and ways.all(func(w: int) -> bool: return w == 1),
+			"%s, distances %s" % [ways, distances])
+
+
+func _warning() -> void:
 	await _build_world()
 	_add_loose(SPAWNER_AT + Vector3(0, 0.3, 1))
 	await wait_seconds(loose_delay + 0.1)
+	_add_spawner(4321, 0.2, 100.0)
+	var came := []
+	spawner.thief_came.connect(func(t: BoardThief) -> void: came.append(_way_of(t)))
+	await wait_seconds(spawner.first_delay + spawner.warn_time * 0.5)
+	var warning := spawner.current_warning()
+	var way := spawner.warning_way()
+	check("a warning shows during warn_time, and no thief yet",
+			warning != null and way >= 0 and _thieves() == 0 and spawner.current_thief() == null,
+			"warning %s, way %d, %d thieves" % [warning, way, _thieves()])
+	if warning == null or way < 0:
+		return
+	var gate := spawner.to_global(GATES[way])
+	var flat := Vector2(warning.global_position.x - gate.x, warning.global_position.z - gate.z).length()
+	check("the warning is above that way's gate", flat < 0.01 and warning.global_position.y > gate.y + 1.0,
+			"%.2f m off, %.2f m up" % [flat, warning.global_position.y - gate.y])
+	check("the warning is a red-orange \"!\" over everything",
+			warning.text == "!" and warning.no_depth_test and warning.billboard == BaseMaterial3D.BILLBOARD_ENABLED
+			and warning.modulate.r > warning.modulate.g and warning.modulate.g > warning.modulate.b,
+			"'%s' %s" % [warning.text, warning.modulate])
+	# Turned off during the warning: it carries on and the thief still comes.
+	spawner.enabled = false
+	await wait_seconds(spawner.warn_time * 0.5 + 0.1)
+	check("then the thief is out, by the warned way", spawner.current_thief() != null and _thieves() == 1
+			and came == [way], "%d thieves, came by %s, warned %d" % [_thieves(), came, way])
+	check("and the warning is gone", not is_instance_valid(warning) and spawner.current_warning() == null)
+
+
+## The ways in (indices into EDGES) of the first [param count] thieves from a
+## spawner seeded with [param spawn_seed], each freed as soon as it comes.
+## [param elves] are stand-in elves (in group "players") at those spawner-local
+## spots; [param safe_distance] above 0 overrides the spawner's.
+func _ways_in(spawn_seed: int, count: int, elves := [], safe_distance := 0.0) -> Array:
+	await _build_world()
+	_add_loose(SPAWNER_AT + Vector3(0, 0.3, 1))
+	await wait_seconds(loose_delay + 0.1)
+	for at: Vector3 in elves:
+		var elf := Node3D.new()
+		elf.add_to_group(&"players")
+		world.add_child(elf)
+		elf.global_position = SPAWNER_AT + at
 	_add_spawner(spawn_seed, 0.1, 0.1)
+	if safe_distance > 0.0:
+		spawner.safe_distance = safe_distance
 	var ways := []
 	spawner.thief_came.connect(func(thief: BoardThief) -> void:
 		ways.append(_way_of(thief))
 		thief.queue_free())
-	for i in 10 * FPS:
+	for i in ceili((count * (0.1 + spawner.warn_time) + 5.0) * FPS):
 		if ways.size() >= count:
 			break
 		await wait_frames(1)

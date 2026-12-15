@@ -11,11 +11,13 @@ extends CharacterBody3D
 ##
 ## Keyboard: the "p<player_index>_left/right/up/down" actions. Controller:
 ## joypad_id (-1 for none, given out by PlayerJoin), read directly so no
-## device number is baked into the input map.
+## device number is baked into the input map. On a phone, BoardTouchControls
+## drives player 1's elf through touch_move (added to the move input) and
+## touch_act (holds the action button).
 ##
-## One action button: the "p<player_index>_act" key, or A on its own
-## controller. act_pressed() is true on the physics frame it goes down,
-## act_held() while it's down. The press that joins a controller doesn't
+## One action button: the "p<player_index>_act" key, A on its own
+## controller, or touch_act. act_pressed() is true on the physics frame it
+## goes down, act_held() while it's down. The press that joins a controller doesn't
 ## count: the button is ignored until it's been released once.
 ##
 ## Empty-handed, walking over a loose package (group "packages": landed,
@@ -167,6 +169,11 @@ var joypad_id := -1:
 		_joy_swallowed = value >= 0
 ## How many times the action button has gone down (tests count presses).
 var act_presses := 0
+## Move input from the on-screen joystick (BoardTouchControls), length 0 to
+## 1, up is negative y. Added to the keyboard and stick before the length limit.
+var touch_move := Vector2.ZERO
+## True while a finger holds the on-screen action button (BoardTouchControls).
+var touch_act := false
 
 var _act_held := false
 var _act_pressed := false
@@ -258,7 +265,7 @@ func carried_package() -> Package:
 
 
 ## The move input: the keyboard vector plus the controller's stick (if it has
-## one), clamped to length 1. Up is negative y.
+## one) and touch_move, clamped to length 1. Up is negative y.
 func move_input() -> Vector2:
 	var p := "p%d_" % player_index
 	var input := Input.get_vector(p + "left", p + "right", p + "up", p + "down")
@@ -266,6 +273,7 @@ func move_input() -> Vector2:
 		var stick := _read_stick()
 		if stick.length() >= stick_deadzone:
 			input += stick
+	input += touch_move
 	return input.limit_length(1.0)
 
 
@@ -304,6 +312,7 @@ func _update_act() -> void:
 		if not joy:
 			_joy_swallowed = false
 		held = held or (joy and not _joy_swallowed)
+	held = held or touch_act
 	_act_pressed = held and not _act_held
 	_act_held = held
 	if _act_pressed:

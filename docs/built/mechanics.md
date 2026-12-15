@@ -6,7 +6,7 @@ Numbers are the defaults in the inspector (the scene's values where it overrides
 
 ## The greybox board (main scene)
 
-The game starts on the greybox board, the first test of the couch co-op game ([design](../design/gameplay.md)). It's a placeholder neighbourhood on one screen. Customers wait at the homes and elves deliver to them for a shared team score (see [Deliveries on the board](#deliveries-on-the-board)), but there's no timer yet. The test ride (the cart sections below) still runs from `levels/test_ride.tscn`, but it's no longer the main scene.
+The game starts on the greybox board, the first test of the couch co-op game ([design](../design/gameplay.md)). It's a placeholder neighbourhood on one screen. Customers wait at the homes and elves deliver to them for a shared team score (see [Deliveries on the board](#deliveries-on-the-board)). The board plays one day at a time: a countdown, then the day's customers, ending on the bell or on the third strike (see [The day on the board](#the-day-on-the-board)). The test ride (the cart sections below) still runs from `levels/test_ride.tscn`, but it's no longer the main scene.
 
 - **Two elves:** placeholder bodies (a capsule with a pointy hat and a flat ring under them). Player 1 is orange, player 2 blue.
 - **Keyboard:** player 1 uses W, A, S and D; player 2 uses the arrow keys. Two people can share one keyboard.
@@ -24,6 +24,24 @@ The game starts on the greybox board, the first test of the couch co-op game ([d
   - A small, faint label in the top-left shows the camera mode, whether tilt-shift and aim assist are on, and whether patience is on, with the keys for each.
 - **One screen, always:** the board never pans, scrolls or splits the screen.
 - **Anti-aliasing:** 4x MSAA, for smoother edges (`project.godot`, `msaa_3d`).
+
+## The day on the board
+
+A day is one round on the board, and nothing is in play until its countdown ends.
+
+- **Countdown:** the board loads with the elves free to walk, but no customers and no thieves. A big banner counts "3", "2", "1", one number a second, then shows "Go!" for 0.8 s, and the day starts. The morning prep is this plain countdown for now; the untimed prep waits for the handcart.
+- **Customers in phases:** a day is 14 customers. First, 3 come out one at a time (at most one waiting). Then 8 come out with up to 3 waiting at once, and the last 3 with up to 2 waiting. The first comes out at "Go!". A new one comes out 4 s after a waiting slot frees, whether it was served or gone. Where a phase allows more customers than are waiting, the extra ones come out 4 s apart.
+- **Thieves:** the first is due 20 s after "Go!", and the rest come as described under [Board thief](#board-thief).
+- **Strikes:** each customer who gives up (their patience ran out, or a thief got away with their package) is a strike. The strikes show at the top of the screen (see [Scoring](#scoring)). The third strike ends the day at once: "Three strikes!".
+- **The bell:** when the last of the day's 14 customers is served or gone, and none is still waiting, the day is done: "Day done!".
+- **The day bar:** a wide strip across the top of the screen, above the score, fills from left to right with the share of the day's customers that have been served or lost. A "Bell" label sits at its right end. It's empty during the countdown. It isn't a timer, and it doesn't count customers down.
+- **The sun:** the board's sun follows the day's progress (the day bar), not a clock, and swings steadily across the sky over the day. Sunrise and sunset are short: only the first 10% and the last 10% of the day are warm and low. At the very start it's 25 degrees up and warm, and it climbs to 60 degrees by 10% of the day. From 90% it sinks back to 25 degrees, warm, at the bell. Between those, most of the day is plain daylight with the sun high (60 degrees). The sun is at full brightness all day, so it never dims, and its colour warms only at the ends. The sky's horizon warms with it at the ends. The sun eases toward the day's progress over 0.8 s, so serving a customer never makes the light jump. It never goes dark: there's no night.
+- **The day's colour:** the whole picture also takes a warm colour, so the time of day shows even where there are no shadows (the web build). It's a light overlay blended over the picture, not a multiply, so the ends of the day are lit a little rather than darkened. At the very start and end it's sunrise (1.0, 0.62, 0.42) in the morning half or sunset (1.0, 0.5, 0.3) in the afternoon half, at 22% opacity. It fades to nothing by 10% of the day and comes back from 90%, so midday is untinted. The overlay sits under the HUD, so the text and popups stay their own colours.
+- **Phone controls on the board:** on a phone the board has on-screen controls for player 1's elf (see [Phone controls](#phone-controls-on-the-board)).
+- **When the day ends:** no new customers come out, the waiting customers' patience stops (their rings are hidden), and no new thieves come. A thief already out carries on, but nothing it does counts any more. Customers still waiting at the third strike stay on their doorsteps, with no ring, until the board reloads. Elves can still walk and deliver.
+- **Results:** 2 s after the day ends, a results screen appears over the board: "Day done!" or "Three strikes!", then rows for Score, Served (for example "11 / 14"), Strikes (for example "2 / 3"), Thieves stopped and Best. "New best!" shows when this day's score beats the best. A big "Play again" button sits below. The panel is centred on the screen and scales down (never up) to fit within 92% of the screen's width and height, so it isn't cut off in a short window (a phone in landscape included).
+- **Best score:** kept on the device in `user://board_best.cfg`. It's saved when the results show, if this day's score beats it. A score of 0 is never a new best.
+- **Play again:** pressing the button, Enter, or any elf's action button reloads the board. A press only counts 0.8 s after the results appear, so one already in flight at the bell doesn't skip the screen. Each elf keeps the controller it had, so no one has to press A to join again. A controller that's no longer connected is forgotten.
 
 ## Deliveries on the board
 
@@ -48,10 +66,11 @@ The elves share one score, shown at the top of the screen. It starts at 0 and ne
 - Window (a miss at a doorstep, with the aim assist on, that breaks the window it was aimed at; the customer shouts and keeps waiting): −20.
 - Wrong house (a package landing on another waiting customer's lawn or porch, or dropped at their feet): 0. Popup "Not mine!" in grey.
 - Bonk (any other hit, such as a bystander): 0.
-- Gotcha (a board thief knocked over, by a shove or a thrown package): +20.
+- Gotcha (a board thief knocked over by a shove): +20.
+- Nice shot (a board thief knocked over by a thrown package): +60, three times the shove.
 - Stolen (a board thief gets away with a package): 0, popup "Stolen!" in red. The price is the customer it costs (see [Board thief](#board-thief)).
 
-Each delivery pops up its word, with the points under it in bigger gold text (red when lost). A "Missed" count sits under the score, shown only once it's above 0.
+Each delivery pops up its word, with the points under it in bigger gold text (red when lost). A "Missed" count sits under the score, shown only once it's above 0. On the board, which has a day, the strikes take its place: three X marks under the score, struck ones red and the rest dim grey, with the newest popping when it's struck (see [The day on the board](#the-day-on-the-board)).
 
 ### Addressed packages
 
@@ -65,27 +84,38 @@ Each package a customer waits for belongs to that customer.
 
 ### Customers and patience
 
-- Three customers wait at once, each at its own home, and a new one comes out at a random free home 4 s after one leaves, whether served or gone. Served customers' windows are mended. Board customers show no package icon over their head.
+- Customers wait each at their own home. On the board the day's phases set how many wait at once (see [The day on the board](#the-day-on-the-board)). A new one comes out at a random free home 4 s after a waiting slot frees, whether served or gone. Served customers' windows are mended. Board customers show no package icon over their head.
 - Each waiting customer has a patience ring over their head, starting at 40 s. It's green, turning yellow below half left and red below a quarter left. It pauses while an elf is handing over to that customer, and while patience is switched off.
-- At zero the customer gives up: they go inside after a 1.5 s linger, shrink away over 0.4 s, and count as missed on the score. Their package vanishes too (see [Addressed packages](#addressed-packages)).
+- At zero the customer gives up: they go inside after a 1.5 s linger, shrink away over 0.4 s, and count as missed on the score (a strike on the board). Their package vanishes too (see [Addressed packages](#addressed-packages)).
 - **Served customers leave on a balloon.** After a hand-over, a mailbox post or a lawn pick-up (where they grumble first), the customer shouts about their new job ("Promoted!", "A new job!", and so on). A Hollow Post balloon pops out of the package, and the customer strains on tiptoe before it lifts them off, drifting towards the Old Clock. They keep their cap on. Their ragdoll is removed once they're high up.
-- **Patience toggle:** P, or D-pad up on a controller, switches patience off for every customer. Off, the countdown stops and the rings are hidden; on again, it resumes from where it stopped. It's on by default.
+- **Patience toggle:** P, or D-pad up on a controller, switches patience off for every customer. Off, the countdown stops and the rings are hidden; on again, it resumes from where it stopped. With patience off on the board, only thieves can cause strikes. It's on by default.
 
 ## Board thief
 
 A hooded thief sneaks in at the board's edge, steals a package and runs off with it. It's a separate thief from the cart game's (see [Thieves on the cart](#thieves-on-the-cart)), though it's drawn with the same look.
 
-- **Coming in:** one thief at a time, from one of four points at the board's edge: the middle of the left or right side, or front left or front right. It pops out of the trees, shouts "Hehe!" and walks in at 2.2 m/s (an elf walks at 3 m/s). It can be stopped from the moment it appears.
-- **How often:** the first comes 20 s after the board starts, and the next comes 20 s after the last one is gone. If there's nothing to steal when its turn comes, it waits until there is.
-- **What it's after:** the package nearest to it (flat) out of those on the shelf and those lying loose on the ground, as long as a loose one has lain for at least 1 s. Only packages inside its steal area count: the board from 9 m either side of the middle and from 5 m behind the middle to 6.2 m in front of it. It never goes for a package in an elf's arms, one in the air, or one a customer has claimed. If its target is taken or vanishes, it picks another at once. With nothing left, it shouts "Drat!" and leaves empty-handed.
+- **Coming in:** one thief at a time, from one of four points at the board's edge: the middle of the left or right side, or front left or front right. When one is due, it picks its way in away from the elves. It picks at random among the points whose gate is at least 4 m from every elf (flat); if every gate is within 4 m of an elf, it takes the one farthest from its nearest elf. A big orange-red "!" bobs over that gate for 1.2 s as a warning, then the thief pops out of the trees, shouts "Hehe!" and walks in at 2.2 m/s (an elf walks at 3 m/s). It can be stopped from the moment it appears.
+- **How often:** the first is due 20 s after the day starts ("Go!"), and the next is due 20 s after the last one is gone. The warning shows when a thief is due, so it comes in 1.2 s after that. If there's nothing to steal when its turn comes, it waits until there is, and no warning shows until then.
+- **What it's after:** the package nearest to it (flat) out of those on the shelf and those lying loose on the ground, as long as a loose one has lain for at least 1 s. Only packages inside its steal area count: the board from 9 m either side of the middle and from 5 m behind the middle to 6.2 m in front of it. It never goes for a package in an elf's arms, one in the air, or one a customer has claimed. If its target is taken or vanishes, it picks another at once. With nothing left, it lurks (see below).
+- **Lurking:** with nothing to steal, it walks at 2.2 m/s to a spot by the nearest shelf: just past the end of the shelf's slots, on the end nearer it (0.8 m past the last slot), and 0.7 m out in front, so never in front of a slot. It shouts "Hmm…" on arrival and waits there, facing the shelf. The moment a package is stealable it goes for it. It waits up to 15 s, counted from arriving; then it shouts "Drat!" and leaves empty-handed. With no shelf on the board, it leaves at once with "Drat!". A thief that's knocked over while lurking runs off as usual.
 - **Taking it:** it walks to within 0.5 m of the package (in front of the shelf slot, or right at a loose one) and rummages for 1 s, rocking from side to side. Then the real package goes over its head, in its house colour, and it shouts "Mine!". If that package goes while it's rummaging, it picks another.
-- **Getting away:** it runs back the way it came, at 2.8 m/s, so players can see where it's headed. At the edge it's gone with the package, and that customer gives up at once and counts as missed, even with patience switched off. An address-less package just disappears. If the customer has already gone, nothing more happens.
+- **Getting away:** it runs back the way it came, at 2.8 m/s, so players can see where it's headed. At the edge it's gone with the package, and that customer gives up at once and counts as missed (a strike on the board), even with patience switched off. An address-less package just disappears. If the customer has already gone, nothing more happens. Once the day has ended, a thief getting away changes nothing.
 - **Guarding doesn't scare it:** it comes whether or not an elf is near the post office. Elves walk through it; it steers round characters within 1 m and hops over yard fences.
 - **Shove:** an elf with empty hands who presses the action button with the thief within 1.5 m (flat) knocks it over, away from the elf, whichever way the elf faces. The shove comes before picking up from the shelf, so a press at the post office with a thief in reach shoves and takes nothing. The elf leans into it for a quarter of a second.
 - **Throw:** a package that hits the thief knocks it over the same way, and the package bounces off, still loose, so it can be picked up and delivered. This works point blank too.
 - **Knocked over:** it tips over in 0.2 s and lies there for 1.2 s. A package it's carrying drops loose where it stood, still addressed, and is picked up by walking over it. Then it gets up and runs off the way it came, empty-handed. It can't be hit or steal again.
-- **Score:** knocking it over is "Gotcha!", +20. Getting away with a package is "Stolen!", 0 points, in red.
+- **Score:** knocking it over with a shove is "Gotcha!", +20. Knocking it over with a thrown package is "Nice shot!", +60, three times the shove. Both count as a thief stopped on the results screen. Getting away with a package is "Stolen!", 0 points, in red.
 - **Its customer's package:** if the customer gives up while the thief has their package, it vanishes from the thief's hands and the thief runs on. Patience keeps running while the thief has the package.
+
+## Phone controls on the board
+
+On a phone, the board shows on-screen controls for player 1's elf only (player 2 has no touch controls yet). They're the same device rules as the cart's controls: shown in the web build on iOS or Android, once the screen has been touched, or with `?touch` in the page address (a mouse acts as a finger). They hide while a controller is in use and come back on touch. Held upright, the "turn your phone sideways" prompt shows and pauses the game, as on the cart.
+
+- **Left half: a joystick.** Touch anywhere on the left half and a ring appears under the thumb, with a knob that follows the finger and stops at the ring's edge (110 px radius). Tilting it walks the elf that way. A small tilt (under 15% of the ring) doesn't move it. Lifting the finger stops the elf.
+- **Right half: the action button.** Any touch on the right half holds the elf's action button for as long as the finger stays down. A quick tap is a press, and a hold covers hand-overs and mailbox posts. A ring (70 px radius) sits under the finger, gold while held.
+- **Both at once:** one finger on each half works, so a thumb can steer while the other holds the action.
+- **At rest:** a faint joystick and action ring show in each half, so it's clear where to touch.
+- **Play again:** the results screen's Play again button still takes taps, and the action half presses it too.
 
 ## The cart
 

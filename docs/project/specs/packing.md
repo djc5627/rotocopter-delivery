@@ -267,3 +267,4 @@ Why: in the board-layouts playtest, more walking wasn't more fun. The game needs
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1. Items and boxes | godot-implementer | 69.5k / 29 | none |
+| 2. Counter and bins | godot-implementer | 107k / 38 | none (added a set-down guard so the elf does not walk the item straight back up) |

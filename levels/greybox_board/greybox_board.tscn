@@ -19,6 +19,7 @@
 [ext_resource type="Script" uid="uid://cid4rqnf0m2r6" path="res://systems/run/run_debug_skip.gd" id="20_skip"]
 [ext_resource type="Script" path="res://systems/delivery/lost_packages.gd" id="22_lost"]
 [ext_resource type="Script" path="res://systems/board_layout/layout_loader.gd" id="23_loader"]
+[ext_resource type="Script" path="res://systems/board_layout/distance_debug.gd" id="28_distances"]
 [ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/open.tscn" id="24_open"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
@@ -170,3 +171,6 @@ run = NodePath("../BoardRun")
 results = NodePath("../DayResults")
 
 [node name="BoardTouchControls" parent="." unique_id=2044718356 instance=ExtResource("17_touch")]
+
+[node name="DistanceDebug" type="Node3D" parent="."]
+script = ExtResource("28_distances")

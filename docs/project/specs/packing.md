@@ -1,5 +1,5 @@
 # Spec: packing and cottages
-Status: approved. Branch: `feature/packing`.
+Status: built. Branch: `feature/packing`.
 
 ## Goal
 Customers now order a particular item: a lamp, a spore jar or a fishbowl, shown as a picture over their head and as a ticket in the post office. The post office is an open-front sorting room with low walls and no roof. Elves fetch the item from its bin, set it on the packing table, and hold the action button to pack it. The packed box goes onto the counter at the front, ready to deliver. A box can go to any customer who ordered that item. The fishbowl packs into a big box: it's slow to carry, short to throw, and too big for the mailbox. Homes shrink to small cottages to free up board space. Split (the default) and Open get the new post office; Far side and Winding are retired.
@@ -79,12 +79,12 @@ Why: in the board-layouts playtest, more walking wasn't more fun. The game needs
 
 **Cottages.**
 - Every home on Split and Open becomes a cottage: `width = 1.6`, `depth = 1.5`, `wall_height = 1.2`, `roof_height = 1.4` (a tall roof in the address colour).
-- The yard keeps `yard_depth = 3`. Door, two windows, doorstep, mailbox, fenced yard and gate all still fit.
+- The yard keeps its depth (`yard_depth` 3 on Split, 4.0 on Open). Door, two windows, doorstep, mailbox, fenced yard and gate all still fit.
 
 **Post office room.**
-- A sorting room about 6 m wide and 4 m deep, with no roof.
-- Low walls on three sides from the `LayoutWall` kit: `height = 0.8`, in the old post office's wall colour.
-- The front (the side towards the homes) is open for `4 m` in the middle, so there's no doorway to squeeze through.
+- A sorting room about 7 m wide and 4 m deep, with no roof.
+- Low walls on three sides (back and both ends) from hedge pieces: `height = 0.8`, `thickness = 0.3`, in the old post office's wall colour.
+- The front (the side towards the homes) is open across its full width, so there's no doorway to squeeze through; the 4.2 m counter leaves about 1.25 m of walk gap at each side.
 - Inside: the three bins along the back wall, the order board on the back wall above them, the packing table in the middle, and the counter along the open front.
 - In group "post_office" (a Node3D, no longer a GreyboxHome).
 

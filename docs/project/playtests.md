@@ -5,8 +5,6 @@ What playing the game has shown, and what to do about it. Add notes as they come
 ## To act on
 
 - **"Not mine!" isn't really tested yet** (addressed-packages playtest): the board isn't hectic enough to bring a package to the wrong house by accident, and homes are close enough that a customer never gave up mid-carry. Check whether either feels unfair once the game is busier.
-- **The package shelf is fine for now** (same playtest): it isn't crowded, but one long shelf holding every package shouldn't be the long-term answer.
-- **More walking isn't more fun** (board layouts playtest): the creek layout, Split, was the one liked most. Far side and Winding mainly added walking, which made the core loop's thinness obvious and felt frustrating rather than adding choices. The game needs more to do than carry a package to its home. Split is now the default layout, and the other two stay in the cycle for testing (see [decisions](decisions.md)). An idea for the extra work is a packing chain at the post office (see [ideas](ideas.md)); not decided yet.
 - **Addressed packages, known gaps:** the aim assist (soft lock) can still target a house the package isn't for, and a customer who catches throws would catch a package that isn't theirs (off for the board's customers, so only for customers set up to catch).
 
 - **Movement feels too fast.** Maybe the cart shouldn't accelerate at all: keep brake, drop accelerate, lower the cruise speed. The cruise speed has since come down (4.2 m/s, between 2.8 and 6.3); whether to drop accelerate is still open.
@@ -15,6 +13,10 @@ What playing the game has shown, and what to do about it. Add notes as they come
 - **Faces are hidden under the big hats.** From the high three-quarter camera, the mushroom folk's caps from the old version cover their faces. Characters need a redesign that keeps faces visible, with lots of expression, clear emotions and dramatic movement: that's where the charm comes from.
 
 ## Acted on
+
+- **More walking isn't more fun** (board layouts playtest): Far side and Winding mainly added walking, and the game needed more to do than carry a package to its home. Acted on: the packing loop (order, bin, table, counter, delivery) is built on Split and Open, and Far side and Winding are retired (see [mechanics](../built/mechanics.md#the-post-office) and [decisions](decisions.md)).
+
+- **The package shelf is fine for now** (addressed-packages playtest): one long shelf holding every package shouldn't be the long-term answer. Acted on: the shelf is replaced on the board by a four-slot counter that packed boxes go onto, and boxes carry no address, so the counter doesn't hold a package for each customer (see [mechanics](../built/mechanics.md#the-post-office)).
 
 - **Handcart playtest** (December 2026): the handcart was bulky and clunky, got stuck on things, had a bigger hitbox, and no longer fit through fence gaps. With the shelf this close and customers arriving constantly, there was no reason to stock up. What was liked was preparing and planning a route, which is still wanted (see [ideas](ideas.md)). The HUD had a second problem: the strikes covered the shelf packages. Acted on: the handcart is shelved (off the board, code kept, see [decisions](decisions.md)), and the score moved to the left under the day with the strikes smaller and centred under the bar, so the middle of the screen stays clear (see [mechanics](../built/mechanics.md#scoring)).
 

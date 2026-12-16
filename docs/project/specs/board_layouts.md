@@ -16,7 +16,7 @@ The camera stays fixed at today's zoom; the board stays 24 × 18 m and fits one 
 ## Rules
 
 **Walls (hedge and fence run)**
-- Elves can't walk through them. Packages fly over them: they're for throw-over shortcuts. Both are on the fences layer (8), so the board thief hops them like yard fences, and packages can land on top (a package stuck on top counts as lost and returns, as today).
+- Elves can't walk through them. Packages fly over them: they're for throw-over shortcuts. Both are on the fences layer (8), so the board thief hops them like yard fences. Packages don't collide with the fences layer (their landing mask leaves it out, as with yard fences), so they fly over and can't get stuck on top.
 - Hedge: `@export length = 3.0` (m), `height = 0.9` (m), `thickness = 0.6` (m), green.
 - Fence run: same script, `height = 0.45`, `thickness = 0.08`, the yard fence colour.
 
@@ -171,3 +171,4 @@ Its children are the layout's own things: `Paths`, `PostOffice` (a GreyboxHome i
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1. Walls, path strips, gates | implementer | 91k / 30 | None. Found that packages never touch layer 8, so the Rule about packages landing on hedges was corrected. |

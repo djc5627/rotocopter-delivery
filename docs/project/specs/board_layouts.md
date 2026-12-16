@@ -1,5 +1,5 @@
 # Spec: board layouts
-Status: approved. Branch: `feature/board-layouts`.
+Status: built. Branch: `feature/board-layouts`.
 
 ## Goal
 
@@ -176,4 +176,5 @@ Its children are the layout's own things: `Paths`, `PostOffice` (a GreyboxHome i
 | 3. Board split + Open | main session | n/a | The 3 board tests now find the post office, shelf and plan through the layout. All 4 week files were made at once (same calmer week). |
 | 4. Walk distances on F3 | implementer + main session (board node) | 70k / 18 | None. Uses Dijkstra (diagonals cost √2) instead of plain BFS, with no corner-cutting. Open: 6.4 / 11.4 / 6.4 / 11.4 / 8.3 m. |
 | 5. Far side and Winding | main session | n/a | Far side: 6.6 / 9.9 / 21.7 / 25.2 / 18.8 m (one long hedge down the middle). Winding: 6.6 / 17.4 / 22.2 / 10.5 / 31.0 m (two long hedges, a gate and two gaps; throw-overs onto Home2's and Home3's lawns). layouts_test also checks the thieves' ways in don't pass through a building. |
+| 7. Split | main session | n/a | A creek across the middle (z 0 to 1.6) flowing off the right edge, draining at its last piece, with a bridge at x −4. Two homes on the counter's side, three across. Distances (bridge or wading): 6.8 / 13.5 / 6.8 / 13.5 / 9.3 m. |
 | 6. Creek and bridge | implementer | 112k / 28 | None. Packages drift at about 1.37 m/s (ground friction). Thieves on a bridge get no push either. |

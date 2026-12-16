@@ -19,7 +19,7 @@ const ROOF_COLORS: Array[Color] = [
 const BLOCKING_MASK := 1 | (1 << 7)  # world and fences
 const WORLD_MASK := 1
 ## Layouts the board must list, in order.
-const EXPECTED_IDS: Array[String] = ["open", "far_side", "winding"]
+const EXPECTED_IDS: Array[String] = ["open", "far_side", "winding", "split"]
 
 
 func run() -> void:

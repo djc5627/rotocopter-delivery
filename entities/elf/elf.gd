@@ -57,9 +57,11 @@ extends CharacterBody3D
 ## package (package_mailed), with the ring over the mailbox. Lobs and free
 ## throws pass through mailboxes, so a mailbox is only ever a hold.
 ## A package addressed to a home (Package.address) only starts a hold on that
-## home's customer or mailbox; an unaddressed one on anyone's. Pressing in
-## reach of another waiting customer (or their mailbox) starts nothing: that
-## customer shouts one of wrong_shouts (at most once per wrong_shout_cooldown).
+## home's customer or mailbox; a box of an item only on a customer who ordered
+## that item (Character.wanted_item) or anything; a plain unaddressed one on
+## anyone's (see goes_to). Pressing in reach of another waiting customer (or
+## their mailbox) starts nothing: that customer shouts one of wrong_shouts (at
+## most once per wrong_shout_cooldown).
 ## A carried package never counts as loose, so no other elf walks it out of
 ## its arms.
 ## Carrying, with a SoftLock target, a tap
@@ -588,7 +590,7 @@ func _customer_in_reach(wrong: bool = false) -> Character:
 		var distance := _flat(character.global_position - global_position).length()
 		if distance > best_distance:
 			continue
-		if goes_to(package, SoftLock.home_of(character)) == wrong:
+		if goes_to(package, SoftLock.home_of(character), character) == wrong:
 			continue
 		best = character
 		best_distance = distance
@@ -608,7 +610,7 @@ func _mailbox_customer_in_reach(wrong: bool = false) -> Character:
 			continue
 		var home := SoftLock.home_of(character)
 		var mailbox := home.get_mailbox() if home else null
-		if mailbox == null or goes_to(package, home) == wrong:
+		if mailbox == null or goes_to(package, home, character) == wrong:
 			continue
 		var distance := _flat(mailbox.global_position - global_position).length()
 		if distance <= best_distance:
@@ -618,21 +620,40 @@ func _mailbox_customer_in_reach(wrong: bool = false) -> Character:
 
 
 ## The waiting customer (or customer whose mailbox is) in hold reach that the
-## carried package is not for, or null. Only an addressed package has one.
+## carried package is not for (another home's, or another item), or null.
 func _wrong_customer_in_reach() -> Character:
 	var package := carried_package()
-	if package == null or package.address == null:
+	if package == null:
 		return null
 	var wrong := _customer_in_reach(true)
 	return wrong if wrong else _mailbox_customer_in_reach(true)
 
 
-## True if [param package] may be delivered to [param home]'s customer: it's
-## unaddressed (or gone) or addressed to that home.
-static func goes_to(package: Package, home: GreyboxHome) -> bool:
-	if not is_instance_valid(package) or package.address == null:
+## True if [param package] may be delivered to [param home]'s customer. An
+## addressed package (Package.address) goes only to that home. Otherwise an
+## unpacked item never goes; a box goes to a customer who ordered its item
+## (Character.wanted_item), and any packed package to one who ordered nothing.
+## A gone package counts as going anywhere. [param customer] is who it's
+## for, when known; else the home's customer.
+static func goes_to(package: Package, home: GreyboxHome, customer: Character = null) -> bool:
+	if not is_instance_valid(package):
 		return true
-	return package.address == home
+	if package.address != null:
+		return package.address == home
+	if package.item != null and not package.packed:
+		return false
+	if not is_instance_valid(customer) and is_instance_valid(home) and is_instance_valid(home.customer):
+		customer = home.customer
+	var wanted := customer.wanted_item if is_instance_valid(customer) else null
+	return wanted == null or _same_item(package.item, wanted)
+
+
+## True if [param a] and [param b] are the same item (the same resource, or
+## the same id).
+static func _same_item(a: DeliveryItem, b: DeliveryItem) -> bool:
+	if a == null or b == null:
+		return a == b
+	return a == b or (a.id != &"" and a.id == b.id)
 
 
 ## Makes [param customer] shout one of [param shouts] ("Not mine!"), unless it

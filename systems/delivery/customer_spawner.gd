@@ -69,6 +69,10 @@ signal all_done
 @export_range(0.0, 60.0, 0.1) var respawn_delay := 4.0
 ## Seed for picking homes; 0 picks a random one.
 @export var spawn_seed := 0
+## What customers order: each one who comes out wants one of these, picked
+## with equal odds by the spawner's RNG (after their home), and shows it over
+## their head (Character.wanted_item). Empty: they take any package.
+@export var items: Array[DeliveryItem] = []
 ## Whether spawned customers catch packages thrown at them (Character.catches_throws).
 ## Off: a throw at them drops at their feet and counts as lawn; only a
 ## hand-over is caught. Spawned customers always keep their cap on the balloon.
@@ -320,6 +324,8 @@ func _spawn() -> Character:
 	customer.catches_throws = catches_throws
 	customer.balloon_keeps_hat = true
 	customer.show_wanted_icon = false
+	if not items.is_empty():
+		customer.wanted_item = items[_rng.randi_range(0, items.size() - 1)]
 	var parent := get_parent()
 	parent.add_child(customer)
 	var doorstep := home.get_doorstep()

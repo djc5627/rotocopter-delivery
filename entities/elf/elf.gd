@@ -71,6 +71,12 @@ extends CharacterBody3D
 ## (CarryPoint), touching nothing, and the elf walks at carry_speed_scale of
 ## walk_speed.
 ##
+## A big box (Package.is_big) is held a little further out and lower, slows
+## the elf to big_carry_speed_scale, lobs (or free-throws) only
+## big_lob_distance, never locks a mailbox or anything past
+## SoftLock.big_throw_range, and doesn't fit mailboxes: no mailbox hold, and
+## every throw of it falls through mailbox zones. Hand-overs work as usual.
+##
 ## A throw rolls the elf's own RandomNumberGenerator (or uses forced_roll)
 ## against the target's odds: below them it's a hit, aimed at the customer's
 ## chest, the mailbox zone or the bystander; otherwise a miss, aimed at a
@@ -157,8 +163,13 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.0, 5.0, 0.05) var walk_pickup_delay := 0.4
 ## Share of walk_speed it walks at while carrying a package.
 @export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.5
+## Share of walk_speed it walks at while carrying a big box (Package.is_big).
+@export_range(0.1, 1.0, 0.01) var big_carry_speed_scale := 0.3
 ## How far ahead (flat, in m, from the elf) a lob lands on flat ground.
 @export_range(0.1, 10.0, 0.1) var lob_distance := 2.0
+## How far ahead (flat, in m, from the elf) a big box's lob (or free throw)
+## lands on flat ground.
+@export_range(0.1, 10.0, 0.1) var big_lob_distance := 1.0
 ## How far ahead (flat, in m, from the elf) an unpacked item is set down.
 @export_range(0.0, 3.0, 0.05) var set_down_distance := 0.6
 ## How far ahead (flat, in m, from the elf) a throw lands with the soft lock
@@ -334,7 +345,14 @@ func add_push(push: Vector3) -> void:
 func top_speed() -> float:
 	if is_pushing():
 		return walk_speed * push_speed_scale
-	return walk_speed * (carry_speed_scale if is_carrying() else 1.0)
+	if not is_carrying():
+		return walk_speed
+	return walk_speed * (big_carry_speed_scale if _carried.is_big() else carry_speed_scale)
+
+
+## True while the elf carries a big box (Package.is_big).
+func is_carrying_big() -> bool:
+	return is_carrying() and _carried.is_big()
 
 
 ## True while the elf is pushing a handcart.
@@ -604,6 +622,9 @@ func _mailbox_customer_in_reach(wrong: bool = false) -> Character:
 	var best: Character = null
 	var best_distance := mailbox_range
 	var package := carried_package()
+	if package and package.is_big():
+		# A big box doesn't fit any mailbox: no hold, and no "Not mine!" there.
+		return null
 	for node in get_tree().get_nodes_in_group(&"characters"):
 		var character := node as Character
 		if character == null or not character.wants_package():
@@ -774,6 +795,9 @@ func _throw_at(target: Dictionary) -> void:
 	var package := _let_go()
 	if target.kind == SoftLock.Kind.MAILBOX and not goes_to(package, target.node as GreyboxHome):
 		# Another home's mailbox doesn't take it: it lands loose (wrong_house).
+		package.landing_mask &= ~MAILBOX_TARGETS_LAYER
+	if package.is_big():
+		# A big box doesn't fit a mailbox: it falls through the zone and lands.
 		package.landing_mask &= ~MAILBOX_TARGETS_LAYER
 	package.launch(origin, launch)
 	var thrown := target.duplicate()
@@ -1119,6 +1143,11 @@ func _pick_up(package: Package) -> void:
 	package.angular_velocity = Vector3.ZERO
 	_carry_point.add_child(package)
 	package.transform = Transform3D.IDENTITY
+	if package.is_big():
+		# Held further out and lower, so its back and top sit where a small
+		# box's do: clear of the body and the face.
+		var grown := package.box_size() * (1.0 - 1.0 / package.big_box_scale) * 0.5
+		package.position = Vector3(0.0, -grown.y, -grown.z)
 	package.freeze = true
 	_carried_layer = package.collision_layer
 	_carried_mask = package.collision_mask
@@ -1155,12 +1184,15 @@ func drop_carried_silently() -> Package:
 
 
 ## Lobs the carried package so it lands lob_distance ahead of the elf on flat
-## ground (free_throw_distance with the soft lock off), with no carried
+## ground (free_throw_distance with the soft lock off; big_lob_distance either
+## way for a big box), with no carried
 ## velocity, where it lies loose. Landing within cart_throw_assist of a parked
 ## handcart's bed centre (with a free slot), it's aimed at the bed centre
 ## instead and goes into the cart.
 func _lob() -> void:
 	var distance := lob_distance if SoftLock.enabled else free_throw_distance
+	if is_carrying_big():
+		distance = big_lob_distance
 	var origin := _carry_point.global_position
 	var forward := -global_basis.z
 	forward = Vector3(forward.x, 0.0, forward.z).normalized()

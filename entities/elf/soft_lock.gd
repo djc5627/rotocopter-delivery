@@ -11,7 +11,8 @@ extends Node3D
 ## A candidate counts within lock_range (flat) and inside lock_angle either
 ## side of the elf's facing (its -Z). The best has the smallest
 ## distance × (1 + angle / lock_angle), so facing matters more than being
-## slightly closer.
+## slightly closer. While the elf carries a big box, only candidates within
+## big_throw_range count, and mailboxes never do.
 ##
 ## Odds: base(kind, distance) × (1 − moving_penalty × speed / walk_speed),
 ## where base falls linearly from near_odds at near_distance or closer to
@@ -51,6 +52,9 @@ const RING_LIFT := 0.03
 @export_range(0.5, 30.0, 0.1) var lock_range := DEFAULT_LOCK_RANGE
 ## Cone either side of the elf's facing, in degrees.
 @export_range(1.0, 180.0, 1.0) var lock_angle := 50.0
+## While the elf carries a big box (Package.is_big), targets further than this
+## (flat, in m) are ignored, and mailboxes never count.
+@export_range(0.5, 30.0, 0.1) var big_throw_range := 4.0
 ## A mailbox's score is multiplied by this, so walking up to a customer
 ## locks onto them, not the nearer mailbox by the gate: face the mailbox to
 ## pick it.
@@ -184,10 +188,14 @@ func target() -> Dictionary:
 	var best := {}
 	var best_score := INF
 	var best_distance := 0.0
+	var big := elf.is_carrying_big()
+	var reach := minf(lock_range, big_throw_range) if big else lock_range
 	for candidate in _candidates():
+		if big and candidate.kind == Kind.MAILBOX:
+			continue
 		var offset := _flat(candidate.ground - origin)
 		var distance := offset.length()
-		if distance > lock_range:
+		if distance > reach:
 			continue
 		var angle := 0.0
 		if distance > 0.001:

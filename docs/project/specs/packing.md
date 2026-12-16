@@ -270,3 +270,4 @@ Why: in the board-layouts playtest, more walking wasn't more fun. The game needs
 | 2. Counter and bins | godot-implementer | 107k / 38 | none (added a set-down guard so the elf does not walk the item straight back up) |
 | 3. Packing table | godot-implementer | 87k / 25 | none |
 | 4. Orders | godot-implementer | 122k / 38 | none (wanted icon shows for customers with an item even though the spawner hides the plain one) |
+| 5. Big boxes | godot-implementer | 106k / 37 | none (big box also lobs 1 m with the soft lock off; carry pose moved out and down) |

@@ -15,7 +15,8 @@ extends Node
 ##   (or, with the soft lock on, a mailbox caught a throw). The posted
 ##   package is gone, so the customer is given a fresh one of the same item
 ##   (serve_by_mailbox).
-##   A free throw that lands in a mailbox's zone without being caught is lawn.
+##   A free throw that lands in a mailbox's zone without being caught is lawn,
+##   and so is a big box (Package.is_big) landing in one: it doesn't fit.
 ## - "lawn": it landed loose on a waiting customer's lawn or porch (a mailbox
 ##   miss or a lob): they walk out, grumble and pick it up (claim).
 ## - "window": a doorstep miss. The window it was aimed at breaks, the
@@ -240,7 +241,11 @@ func _on_landed(position: Vector3, collider: Object, package: Package, target: D
 		# Elf._throw_at keeps another home's mailbox from catching it, so it lies loose.
 		_wrong(package, customer, home, position)
 		return
-	match grade.tier:
+	var tier: Delivery.Tier = grade.tier
+	if tier == Delivery.Tier.PERFECT and is_instance_valid(package) and package.is_big():
+		# A big box doesn't fit the mailbox: landing in its zone is a lawn landing.
+		tier = Delivery.Tier.SLOPPY
+	match tier:
 		Delivery.Tier.PERFECT when collider is DeliveryZone:
 			customer.serve_by_mailbox(_fresh_package(package))
 			_serve(home)

@@ -371,12 +371,18 @@ func _add_mailbox() -> void:
 
 
 ## Where the mailbox post stands: mailbox_offset, or with a yard, on the fence
-## line beside the gate.
+## line beside the gate. On a narrow home (a cottage) whose front run is
+## shorter than that, it stands in the run's middle instead.
 func _mailbox_position() -> Vector3:
 	if not has_yard:
 		return mailbox_offset
 	var side := -1.0 if mailbox_offset.x <= 0.0 else 1.0
-	return Vector3(side * (gate_width * 0.5 + MAILBOX_GATE_GAP), 0, yard_depth)
+	var half_w := width * 0.5
+	var half_gate := minf(gate_width * 0.5, half_w)
+	var x := half_gate + MAILBOX_GATE_GAP
+	if x + POST_SIZE * 0.5 > half_w:
+		x = (half_gate + half_w) * 0.5
+	return Vector3(side * x, 0, yard_depth)
 
 
 ## A low fence on layer 8: a front run at yard_depth with the gate gap in the
@@ -428,8 +434,12 @@ func _add_fence_part(part_name: String, size: Vector3, pos: Vector3) -> void:
 ## doorstep, and a lawn zone over the front yard (reaching the mailbox too).
 func _add_zones() -> void:
 	var mailbox_pos := _mailbox.position
-	_mailbox_zone = _add_zone("MailboxZone", DeliveryZone.Kind.MAILBOX, MAILBOX_ZONE_SIZE,
-			mailbox_pos + Vector3(0, POST_HEIGHT + MAILBOX_SIZE.y * 0.5, 0))
+	var zone_pos := mailbox_pos + Vector3(0, POST_HEIGHT + MAILBOX_SIZE.y * 0.5, 0)
+	if has_yard:
+		# Pushed outward if need be, so it never reaches into the gate gap.
+		var inner := minf(gate_width * 0.5, width * 0.5) + MAILBOX_ZONE_SIZE.x * 0.5
+		zone_pos.x = signf(mailbox_pos.x) * maxf(absf(mailbox_pos.x), inner)
+	_mailbox_zone = _add_zone("MailboxZone", DeliveryZone.Kind.MAILBOX, MAILBOX_ZONE_SIZE, zone_pos)
 
 	var porch_size := Vector3(door_width + 0.4, PORCH_ZONE_HEIGHT, doorstep_depth)
 	_porch_zone = _add_zone("PorchZone", DeliveryZone.Kind.PORCH, porch_size,

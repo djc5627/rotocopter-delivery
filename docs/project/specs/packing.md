@@ -272,3 +272,4 @@ Why: in the board-layouts playtest, more walking wasn't more fun. The game needs
 | 4. Orders | godot-implementer | 122k / 38 | none (wanted icon shows for customers with an item even though the spawner hides the plain one) |
 | 5. Big boxes | godot-implementer | 106k / 37 | none (big box also lobs 1 m with the soft lock off; carry pose moved out and down) |
 | 6. Thief, lost packages, creek | godot-implementer | 142k / 48 | none (counter first, shelf fallback until the maps are rebuilt; F3 check in tests/packing/counter_point_test.gd) |
+| 8. Cottages | godot-implementer | (parallel with 7) | none (mailbox and its zone moved to fit a cottage fence) |

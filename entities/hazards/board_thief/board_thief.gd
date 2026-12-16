@@ -29,7 +29,9 @@ extends CharacterBody3D
 ##
 ## It moves in straight lines by setting global_position (no collisions, flat,
 ## at the edge's height), steering sideways round Characters and hopping over
-## yard fences. Elves walk through it; packages hit its BonkZone.
+## yard fences. Elves walk through it; packages hit its BonkZone. It wades
+## across a Creek, which pushes it along (add_push) as it goes, with no
+## pathfinding: it keeps heading for where it was going.
 ##
 ## A package it carries is frozen, touches nothing, is out of group "packages"
 ## and has its physics processing off, so it doesn't age away; its lifetime
@@ -146,6 +148,8 @@ var _lurk_point := Vector3.ZERO
 var _lurk_shelf: PackageShelf
 var _lurk_arrived := false
 var _lurked := 0.0
+## The strongest push (add_push) for this physics frame, cleared once used.
+var _push := Vector3.ZERO
 
 @onready var _visual: Node3D = $Visual
 @onready var _held: Node3D = $Visual/HeldPackage
@@ -319,7 +323,18 @@ func _physics_process(delta: float) -> void:
 			if _down_elapsed >= down_time:
 				_state = State.FLEEING
 	if _is_out():
+		global_position += _push * delta
 		_update_visual(delta)
+	_push = Vector3.ZERO
+
+
+## Pushes it by [param push] (world, flat, m/s) on top of its own moving, for
+## this physics frame only (a Creek calls it each frame it's wading). Of
+## several pushes in one frame only the strongest counts.
+func add_push(push: Vector3) -> void:
+	push.y = 0.0
+	if push.length_squared() > _push.length_squared():
+		_push = push
 
 
 ## Goes after the nearest package it can take, or lurks by the shelf if

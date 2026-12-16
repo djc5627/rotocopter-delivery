@@ -75,6 +75,9 @@ extends CharacterBody3D
 ## centre (with a free slot) is aimed at the bed centre instead, and the cart's
 ## catch zone takes it.
 ##
+## In a Creek, the water pushes it along (add_push) on top of its own walking,
+## for that frame's move only, so the push never builds up in its velocity.
+##
 ## Sits on the "players" physics layer (7) and collides with the world,
 ## fences (layer 8), characters and other elves. Characters don't collide with it, so they block
 ## it without being pushed.
@@ -224,6 +227,8 @@ var _greeted: Character
 var _lean_tween: Tween
 ## The cart this elf grabbed (check is_pushing(): the cart may have parked itself).
 var _pushed: Handcart
+## The strongest push (add_push) for this physics frame, cleared once used.
+var _push := Vector3.ZERO
 
 @onready var _visual: Node3D = $Visual
 ## The Visual's upright pose, which a lean starts from and goes back to.
@@ -274,7 +279,26 @@ func _physics_process(delta: float) -> void:
 	if dir.length_squared() > 0.0001:
 		var turn := push_turn_speed if is_pushing() else turn_speed
 		rotation.y = rotate_toward(rotation.y, atan2(-dir.x, -dir.z), turn * delta)
+	if _push == Vector3.ZERO:
+		move_and_slide()
+		return
+	# The push moves it this frame only: the walking velocity is put back
+	# after the slide, so it never builds up.
+	var walk := Vector2(velocity.x, velocity.z)
+	velocity += _push
 	move_and_slide()
+	velocity.x = walk.x
+	velocity.z = walk.y
+	_push = Vector3.ZERO
+
+
+## Pushes the elf by [param push] (world, flat, m/s) on top of its walking,
+## for this physics frame only (a Creek calls it each frame the elf is in the
+## water). Of several pushes in one frame only the strongest counts.
+func add_push(push: Vector3) -> void:
+	push.y = 0.0
+	if push.length_squared() > _push.length_squared():
+		_push = push
 
 
 ## The current top walking speed: slower while pushing a cart or carrying.

@@ -266,3 +266,4 @@ Why: in the board-layouts playtest, more walking wasn't more fun. The game needs
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1. Items and boxes | godot-implementer | 69.5k / 29 | none |

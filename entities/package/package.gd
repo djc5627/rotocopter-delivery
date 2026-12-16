@@ -25,6 +25,12 @@ extends RigidBody3D
 ## A package can be addressed to one GreyboxHome: its box takes that home's
 ## address colour, and only that home's customer takes it. Unaddressed
 ## (address null) packages keep the paper colour and go to anyone.
+##
+## A package can also carry a DeliveryItem. Unpacked (packed false), it's just
+## the item's model, with no box. Packed, it's a paper box with a band in the
+## item's colour and a small copy of the item on the lid; a big item's box is
+## big_box_scale times as large (mesh and collision shape, never the node's
+## scale). With no item it looks and acts as a plain package.
 
 ## Emitted once, where the package first hits something.
 signal landed(position: Vector3, collider: Object)
@@ -48,6 +54,8 @@ signal landed(position: Vector3, collider: Object)
 @export_range(0.5, 20.0, 0.5) var max_flight_time := 6.0
 ## Seconds the package takes to fly back into the cart when picked up.
 @export_range(0.05, 1.0, 0.05) var pickup_time := 0.2
+## How many times larger a big item's box is than a small one.
+@export_range(1.0, 3.0, 0.05) var big_box_scale := 1.6
 
 ## The home this package is for, or null for one any customer takes. Tints
 ## the box to the home's address colour (null restores the paper colour).
@@ -55,7 +63,23 @@ var address: GreyboxHome:
 	set(value):
 		address = value
 		if is_node_ready():
-			_apply_address_tint()
+			_apply_look()
+
+## What's inside, or null for a plain package. Changes the look (see the
+## class docs).
+var item: DeliveryItem:
+	set(value):
+		item = value
+		if is_node_ready():
+			_apply_look()
+
+## False while the item is still unpacked: just the item, no box. Only
+## matters with an item.
+var packed := true:
+	set(value):
+		packed = value
+		if is_node_ready():
+			_apply_look()
 
 ## How far behind the launch point the thrower stands, roughly, in m.
 const THROWER_BACK := 0.5
@@ -77,13 +101,42 @@ var _spent := false
 var _knocked_down := false
 
 @onready var _mesh: Node3D = $Mesh
+@onready var _shape: CollisionShape3D = $Shape
+@onready var _band: MeshInstance3D = $Mesh/Band
+@onready var _lid: Node3D = $Mesh/Lid
+@onready var _item_holder: Node3D = $Mesh/Item
+## The scene's (shared) small box mesh and shape, and per-package big copies.
+@onready var _box_mesh: Mesh = (_mesh as MeshInstance3D).mesh
+@onready var _box_shape: Shape3D = _shape.shape
+var _big_box_mesh: BoxMesh
+var _big_box_shape: BoxShape3D
+## The box dressing's transforms at the small size, scaled up for a big box.
+var _dressing_transforms := {}
 
 
 func _ready() -> void:
 	add_to_group(&"packages")
 	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	freeze = true
-	_apply_address_tint()
+	for node: Node3D in [$Mesh/StringA, $Mesh/StringB, _band, _lid]:
+		_dressing_transforms[node] = node.transform
+	_apply_look()
+
+
+## True for a packed box of a big item.
+func is_big() -> bool:
+	return item != null and item.big and packed
+
+
+## True while it shows the box (not for an unpacked item).
+func shows_box() -> bool:
+	return (_mesh as MeshInstance3D).mesh != null
+
+
+## The box's size (zero while unpacked).
+func box_size() -> Vector3:
+	var box := (_mesh as MeshInstance3D).mesh
+	return box.get_aabb().size if box else Vector3.ZERO
 
 
 ## Starts the flight. Call right after adding the package to the tree.
@@ -190,13 +243,67 @@ func vanish() -> void:
 	tween.tween_callback(queue_free)
 
 
+## Shows the box or the item, sized and dressed for the item, then tints.
+func _apply_look() -> void:
+	var box := _mesh as MeshInstance3D
+	var unpacked := item != null and not packed
+	var big := is_big()
+	if unpacked:
+		box.mesh = null
+	elif big:
+		box.mesh = _big_mesh()
+	else:
+		box.mesh = _box_mesh
+	_shape.shape = _big_shape() if big else _box_shape
+	var scale_by := big_box_scale if big else 1.0
+	for node: Node3D in _dressing_transforms:
+		node.transform = (_dressing_transforms[node] as Transform3D).scaled(Vector3.ONE * scale_by)
+	var plain := item == null
+	$Mesh/StringA.visible = plain
+	$Mesh/StringB.visible = plain
+	_band.visible = not plain and not unpacked
+	if _band.visible:
+		var band_material := _band.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+		band_material.albedo_color = item.color
+		_band.material_override = band_material
+	_set_model(_lid, item.model if not plain and not unpacked else null)
+	_set_model(_item_holder, item.model if unpacked else null)
+	_apply_address_tint()
+
+
+## Puts one copy of [param model] under [param holder], or none for null.
+## Keeps the copy that's there if it's already that model.
+func _set_model(holder: Node3D, model: PackedScene) -> void:
+	for child in holder.get_children():
+		if model and child.scene_file_path == model.resource_path:
+			return
+		holder.remove_child(child)
+		child.queue_free()
+	if model:
+		holder.add_child(model.instantiate())
+
+
+func _big_mesh() -> BoxMesh:
+	if _big_box_mesh == null:
+		_big_box_mesh = _box_mesh.duplicate() as BoxMesh
+		_big_box_mesh.size *= big_box_scale
+	return _big_box_mesh
+
+
+func _big_shape() -> BoxShape3D:
+	if _big_box_shape == null:
+		_big_box_shape = _box_shape.duplicate() as BoxShape3D
+		_big_box_shape.size *= big_box_scale
+	return _big_box_shape
+
+
 ## Box tint: a per-package copy of the box material in the address's colour,
 ## or none (the scene's shared paper material) when unaddressed.
 func _apply_address_tint() -> void:
 	var box := _mesh as MeshInstance3D
 	if box == null:
 		return
-	if address == null:
+	if address == null or box.mesh == null:
 		box.material_override = null
 		return
 	var tinted := box.mesh.surface_get_material(0).duplicate() as StandardMaterial3D

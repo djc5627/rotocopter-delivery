@@ -28,7 +28,8 @@ extends CanvasLayer
 ## last day) or "Three strikes!" (run over); the rows are Day score, Served,
 ## Strikes, Thieves stopped and Run total, plus Days ("3 / 5", days finished
 ## with the bell) and Best (the best run total) when the run ends. The best
-## run total is saved (key "best_run") only when the run ends. The button
+## run total is saved (key "best_run", or "best_run_<id>" on a layout other
+## than Open) only when the run ends. The button
 ## reads "Start Tuesday" between days and "Play again" when the run is over;
 ## its press calls RunState.advance() or RunState.start_new_run() before the
 ## reload.
@@ -168,8 +169,16 @@ func button_text() -> String:
 	return _button.text if visible else ""
 
 
+## With a run on a layout other than Open (a LayoutLoader in group
+## "layout_loaders"), each layout keeps its own best: "best_run_<id>".
 func _best_key() -> String:
-	return BEST_RUN_KEY if run else BEST_KEY
+	if run == null:
+		return BEST_KEY
+	var loader := get_tree().get_first_node_in_group(&"layout_loaders") as LayoutLoader
+	var layout := loader.current() if loader else null
+	if layout and layout.id != "" and layout.id != "open":
+		return BEST_RUN_KEY + "_" + layout.id
+	return BEST_RUN_KEY
 
 
 func _on_day_ended(_out_of_strikes: bool) -> void:

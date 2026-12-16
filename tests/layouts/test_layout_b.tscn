@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/board_layout/board_layout.gd" id="1_layout"]
+[ext_resource type="Script" path="res://systems/run/run_plan.gd" id="2_run_plan"]
+[ext_resource type="Script" path="res://systems/run/day_plan.gd" id="3_day_plan"]
+[ext_resource type="PackedScene" path="res://world/neighbourhood/greybox_home.tscn" id="4_home"]
+[ext_resource type="PackedScene" path="res://entities/package_shelf/package_shelf.tscn" id="5_shelf"]
+
+[sub_resource type="Resource" id="Resource_b_day"]
+script = ExtResource("3_day_plan")
+day_name = "B-day"
+phase_customers = PackedInt32Array(3)
+phase_waiting = PackedInt32Array(2)
+patience_time = 70.0
+thief_first_delay = 45.0
+thief_interval = 45.0
+
+[sub_resource type="Resource" id="Resource_b_plan"]
+script = ExtResource("2_run_plan")
+days = Array[ExtResource("3_day_plan")]([SubResource("Resource_b_day")])
+
+[node name="TestLayoutB" type="Node3D"]
+script = ExtResource("1_layout")
+id = "test_b"
+display_name = "Test B"
+plan = SubResource("Resource_b_plan")
+steal_area = Rect2(-10, -8, 8, 6)
+thief_edges = PackedVector3Array(12, 0, 4)
+thief_gates = PackedVector3Array(9, 0, 4)
+
+[node name="PostOffice" parent="." groups=["post_office"] instance=ExtResource("4_home")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9.5, 0, -6)
+width = 4.8
+depth = 2.0
+has_yard = false
+
+[node name="PackageShelf" parent="." instance=ExtResource("5_shelf")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -8.25, 0, -6)
+
+[node name="Homes" type="Node3D" parent="."]
+
+[node name="Home1" parent="Homes" instance=ExtResource("4_home")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 4, 0, 6.4)
+yard_depth = 4.0
+roof_color = Color(0.2, 0.42, 0.9, 1)
+
+[node name="Home2" parent="Homes" instance=ExtResource("4_home")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9.3, 0, -4)
+yard_depth = 4.0
+roof_color = Color(0.1, 0.66, 0.66, 1)
+
+[node name="ElfSpawn1" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -3)
+
+[node name="ElfSpawn2" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, -3)

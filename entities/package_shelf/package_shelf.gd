@@ -40,7 +40,9 @@ extends Node3D
 @export_range(0.1, 3.0, 0.05) var shelf_height := 0.8
 ## Depth of the table, in m.
 @export_range(0.2, 2.0, 0.05) var shelf_depth := 0.5
-## The spawner whose customers get a package on the shelf.
+## The spawner whose customers get a package on the shelf. Left empty (a
+## shelf in a layout scene), the first in group "customer_spawners" once the
+## board is ready.
 @export var spawner: CustomerSpawner:
 	set(value):
 		if is_instance_valid(spawner) and spawner.customer_spawned.is_connected(_on_customer_spawned):
@@ -70,12 +72,32 @@ func _ready() -> void:
 	_slots.resize(slot_count)
 	_size_table()
 	_fill_from_queue()
-	# Customers who came out before the shelf was ready.
 	if is_instance_valid(spawner):
-		for customer in spawner.waiting_customers():
-			var home := SoftLock.home_of(customer)
-			if home and not _has_order(home):
-				_add_order(home)
+		_add_waiting_orders()
+	else:
+		# In a layout the spawner is in the board scene, maybe not ready yet.
+		_find_spawner.call_deferred()
+
+
+## With no spawner set, takes the first CustomerSpawner in group
+## "customer_spawners".
+func _find_spawner() -> void:
+	if is_instance_valid(spawner) or not is_inside_tree():
+		return
+	for node in get_tree().get_nodes_in_group(&"customer_spawners"):
+		var found := node as CustomerSpawner
+		if found and not found.is_queued_for_deletion():
+			spawner = found
+			_add_waiting_orders()
+			return
+
+
+## Customers who came out before the shelf was wired to the spawner.
+func _add_waiting_orders() -> void:
+	for customer in spawner.waiting_customers():
+		var home := SoftLock.home_of(customer)
+		if home and not _has_order(home):
+			_add_order(home)
 
 
 ## Where (global) the package in slot [param i] rests: its centre, on top of

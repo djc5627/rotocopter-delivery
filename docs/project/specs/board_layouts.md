@@ -172,3 +172,4 @@ Its children are the layout's own things: `Paths`, `PostOffice` (a GreyboxHome i
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1. Walls, path strips, gates | implementer | 91k / 30 | None. Found that packages never touch layer 8, so the Rule about packages landing on hedges was corrected. |
+| 2. Layout loader | implementer | 96k / 54 | None. RunState is a static class, not an autoload. The loader finds elves by class, because they join "players" after its _ready. set_detail replaces, not appends. |

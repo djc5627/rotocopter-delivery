@@ -1,32 +1,30 @@
 extends GameTest
 ## The board thief steals and gets away: it walks in from its edge through its
-## gate, takes the nearest package it may (on a shelf, or loose for
-## loose_delay), carries the real one over its head and is freed with it back
-## at the edge. It leaves alone packages that are too freshly loose, in an
-## elf's arms, claimed by a customer or outside its area, picks another when
-## its target goes while it rummages, and with none left lurks beside the
-## shelf (taking the next one that turns up, leaving after lurk_time, and
-## knocked over there, running off the usual way), or leaves at once with no
-## shelf.
-## Each part builds its own world, as in tests/delivery/shelf_test.gd: a floor,
-## homes facing +Z, a spawner (waiting_count 3, so slots 0 to 2 are filled,
-## patience off), a shelf out in front, and a thief coming in from +X.
+## gate, takes the nearest package it may (a packed box on the counter, or one
+## loose for loose_delay), carries the real one over its head and is freed with
+## it back at the edge. It leaves alone packages that are too freshly loose, in
+## an elf's arms, claimed by a customer, outside its area, or unpacked items,
+## picks another when its target goes while it rummages, and with none left
+## lurks beside the counter (taking the next one that turns up, leaving after
+## lurk_time, and knocked over there, running off the usual way), or leaves at
+## once with no counter.
+## Each part builds its own world: a floor, a PackageCounter out in front
+## facing +Z with packed lamp boxes in slots 0 to 2, and a thief coming in
+## from +X.
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
-const SHELF_SCENE := "res://entities/package_shelf/package_shelf.tscn"
+const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
+const LAMP := "res://data/items/lamp.tres"
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const THIEF_SCENE := "res://entities/hazards/board_thief/board_thief.tscn"
-const SEED := 1234
-const SHELF_AT := Vector3(0, 0, 15)
+const COUNTER_AT := Vector3(0, 0, 15)
 const EDGE := Vector3(9, 0, 18)
 const GATE := Vector3(6, 0, 18)
 const AREA := Rect2(-8, 12, 16, 12)
 
 var world: Node3D
-var shelf: PackageShelf
-var homes: Array = []
+var counter: PackageCounter
 var thief: BoardThief
 var escapes := 0
 var gones := 0
@@ -34,12 +32,12 @@ var gones := 0
 
 func run() -> void:
 	_scene_sets_shared_exports()
-	await _steals_from_the_shelf()
+	await _steals_from_the_counter()
 	await _prefers_a_nearer_loose_package()
 	await _what_is_stealable()
 	await _target_goes_while_rummaging()
 	await _nothing_left()
-	await _lurks_at_the_shelf()
+	await _lurks_at_the_counter()
 	await _lurk_then_steal()
 	await _lurk_then_leave()
 	await _knocked_down_lurking()
@@ -73,14 +71,14 @@ func _scene_sets_shared_exports() -> void:
 			"%d shared, not set in the scene: %s" % [shared, missing])
 
 
-func _steals_from_the_shelf() -> void:
+func _steals_from_the_counter() -> void:
 	await _build_world(true)
-	var packages := shelf.packages()
+	var packages := counter.packages()
 	var nearest := packages[2]
-	check("slots 0 to 2 hold a package", packages[0] != null and packages[1] != null and nearest != null)
-	var address := nearest.address
+	check("slots 0 to 2 hold a box", packages[0] != null and packages[1] != null and nearest != null)
+	var item := nearest.item
 	# One that would age away while carried, were its ageing not paused.
-	shelf.package_lifetime = 0.5
+	counter.package_lifetime = 0.5
 	_start_thief()
 	check("active from the start, at its edge", thief.is_active()
 			and thief.global_position.distance_to(EDGE) < 0.1, "at %s" % thief.global_position)
@@ -88,7 +86,7 @@ func _steals_from_the_shelf() -> void:
 	check("only its BonkZone can be hit", thief.collision_layer == 0
 			and zone.collision_layer == Character.CHARACTER_LAYER and zone.collision_mask == 0
 			and BoardThief.from_collider(zone) == thief and BoardThief.from_collider(thief) == thief
-			and BoardThief.from_collider(shelf.get_node("Body")) == null)
+			and BoardThief.from_collider(counter.get_node("Body")) == null)
 	await wait_seconds(0.5)
 	var walked := EDGE.x - thief.global_position.x
 	check("walks in at walk_speed", absf(walked - thief.walk_speed * 0.5) < 0.1, "%.2f m in 0.5 s" % walked)
@@ -102,13 +100,14 @@ func _steals_from_the_shelf() -> void:
 	await wait_seconds(thief.grab_time * 0.2 + 0.1)
 	check("takes the package nearest to it", thief.carried_package() == nearest,
 			"carrying %s, wanted %s" % [thief.carried_package(), nearest])
-	check("only that slot is empty", shelf.packages()[2] == null and shelf.packages()[0] == packages[0]
-			and shelf.packages()[1] == packages[1])
-	check("it keeps its address", nearest.address == address and address != null)
+	check("only that slot is empty", counter.packages()[2] == null and counter.packages()[0] == packages[0]
+			and counter.packages()[1] == packages[1])
+	check("it's still a packed box of its item, with no address", nearest.item == item and item != null
+			and nearest.packed and nearest.address == null)
 	check("it's out of group packages and touches nothing", not nearest.is_in_group(&"packages")
 			and nearest.collision_layer == 0 and nearest.collision_mask == 0)
 	var lifetime := nearest.lifetime
-	check("its lifetime is left as it was", is_equal_approx(lifetime, shelf.package_lifetime), "%.2f s" % lifetime)
+	check("its lifetime is left as it was", is_equal_approx(lifetime, counter.package_lifetime), "%.2f s" % lifetime)
 
 	# An elf right beside it, raised so the package is within its pickup height.
 	var elf := _add_elf(thief.global_position)
@@ -156,9 +155,9 @@ func _prefers_a_nearer_loose_package() -> void:
 	_start_thief()
 	await wait_seconds(thief.loose_delay)
 	await _until(func() -> bool: return thief.carried_package() != null, 10.0)
-	check("a loose package nearer than the shelf is taken instead", thief.carried_package() == loose,
+	check("a loose package nearer than the counter is taken instead", thief.carried_package() == loose,
 			"carrying %s" % thief.carried_package())
-	check("the shelf keeps its packages", shelf.packages().count(null) == shelf.slot_count - 3)
+	check("the counter keeps its boxes", counter.packages().count(null) == counter.slot_count - 3)
 
 
 func _what_is_stealable() -> void:
@@ -195,17 +194,30 @@ func _what_is_stealable() -> void:
 	check("one in an elf's arms is left alone", elf.carried_package() == loose
 			and loose.loose_time() >= delay and loose.is_in_group(&"packages")
 			and not _stealable(delay).has(loose), "loose_time %.2f s" % loose.loose_time())
+	elf.queue_free()
+	# An item lying loose: only once it's packed may it be taken.
+	var unpacked := _add_loose(Vector3(-5, 0.3, 20))
+	unpacked.item = load(LAMP) as DeliveryItem
+	unpacked.packed = false
+	var boxed := _add_loose(Vector3(5, 0.3, 20))
+	boxed.item = load(LAMP) as DeliveryItem
+	boxed.packed = true
+	await wait_seconds(delay + 0.1)
+	check("a packed box lying loose is stealable", _stealable(delay).has(boxed))
+	check("an unpacked item lying loose is left alone", unpacked.loose_time() >= delay
+			and unpacked.is_in_group(&"packages") and not _stealable(delay).has(unpacked),
+			"loose %.2f s" % unpacked.loose_time())
 
 
 func _target_goes_while_rummaging() -> void:
 	await _build_world(true)
 	_start_thief()
 	await _until(func() -> bool: return thief.state() == BoardThief.State.TAKING, 10.0)
-	var first := shelf.packages()[2]
-	var second := shelf.packages()[1]
-	# Taken off the shelf, as an elf's button press does.
-	var elf := _add_elf(SHELF_AT + Vector3(0, 0, 6))
-	elf._pick_up(shelf.take(first))
+	var first := counter.packages()[2]
+	var second := counter.packages()[1]
+	# Taken off the counter, as an elf's button press does.
+	var elf := _add_elf(COUNTER_AT + Vector3(0, 0, 6))
+	elf._pick_up(counter.take(first))
 	await wait_frames(2)
 	check("its target taken, it stops rummaging or starts on another", thief.carried_package() == null
 			and thief.is_active() and thief.state() != BoardThief.State.FLEEING, "state %d" % thief.state())
@@ -213,14 +225,14 @@ func _target_goes_while_rummaging() -> void:
 	# Freed under its hands.
 	second.free()
 	await wait_frames(2)
-	var third := shelf.packages()[0]
+	var third := counter.packages()[0]
 	await _until(func() -> bool: return thief.carried_package() != null, 10.0)
 	check("it takes the one that's left", third != null and thief.carried_package() == third,
 			"carrying %s" % thief.carried_package())
 	check("the elf keeps the one it took", elf.carried_package() == first)
 
 
-## No shelf: with nothing left it leaves at once.
+## No counter: with nothing left it leaves at once.
 func _nothing_left() -> void:
 	await _build_world(false)
 	var loose := _add_loose(Vector3(0, 0.3, 18))
@@ -237,18 +249,18 @@ func _nothing_left() -> void:
 	check("the empty-handed thief is freed", not is_instance_valid(thief))
 
 
-func _lurks_at_the_shelf() -> void:
+func _lurks_at_the_counter() -> void:
 	await _start_lurking()
 	check("its target taken with nothing else, it lurks rather than leaving",
 			thief.state() == BoardThief.State.LURKING and not _shouted("Drat!"), "state %d" % thief.state())
 	# It comes in from +X, so the +X end; the last slot is the +X one.
-	var expected := shelf.slot_position(shelf.slot_count - 1) + Vector3(thief.lurk_side_offset, 0, thief.shelf_stand_off)
+	var expected := counter.slot_position(counter.slot_count - 1) + Vector3(thief.lurk_side_offset, 0, thief.shelf_stand_off)
 	await _until(func() -> bool: return _flat(expected - thief.global_position).length() < 0.05, 10.0)
 	var off := _flat(expected - thief.global_position).length()
-	check("goes to the lurk point past the near end of the shelf", off < 0.05, "%.2f m off" % off)
+	check("goes to the lurk point past the near end of the counter", off < 0.05, "%.2f m off" % off)
 	var nearest_slot := INF
-	for i in shelf.slot_count:
-		var stand := shelf.slot_position(i) + Vector3(0, 0, thief.shelf_stand_off)
+	for i in counter.slot_count:
+		var stand := counter.slot_position(i) + Vector3(0, 0, thief.shelf_stand_off)
 		nearest_slot = minf(nearest_slot, _flat(stand - thief.global_position).length())
 	check("not in front of any slot", nearest_slot > thief.grab_range, "%.2f m from a slot's stand point" % nearest_slot)
 	await wait_frames(2)
@@ -257,16 +269,16 @@ func _lurks_at_the_shelf() -> void:
 	var facing := -thief.global_basis.z
 	check("still lurking just before lurk_time, not gone", thief.state() == BoardThief.State.LURKING
 			and gones == 0 and _flat(expected - thief.global_position).length() < 0.05, "state %d" % thief.state())
-	check("facing the shelf", facing.dot(Vector3.FORWARD) > 0.9, "facing %s" % facing)
+	check("facing the counter", facing.dot(Vector3.FORWARD) > 0.9, "facing %s" % facing)
 
 
 func _lurk_then_steal() -> void:
 	await _start_lurking()
 	await wait_seconds(2.0)
 	check("lurking", thief.state() == BoardThief.State.LURKING, "state %d" % thief.state())
-	shelf._add_order(homes[0])
-	var appeared: Package = shelf.packages()[0]
-	check("a package appears on the shelf", appeared != null)
+	counter.add_package(_box())
+	var appeared: Package = counter.packages()[0]
+	check("a box appears on the counter", appeared != null)
 	await wait_frames(2)
 	check("it goes for it at once", thief.state() == BoardThief.State.SEEKING
 			or thief.state() == BoardThief.State.TAKING, "state %d" % thief.state())
@@ -316,15 +328,15 @@ func _knocked_down_lurking() -> void:
 			and _flat(last - EDGE).length() < 0.1, "%.2f m from the gate, last at %s" % [by_gate, last])
 
 
-## Builds a world with a shelf, starts the thief and, once it's after a shelf
-## package, takes every package off the shelf (freed, so none lies loose).
+## Builds a world with a counter, starts the thief and, once it's after a
+## counter box, takes every box off the counter (freed, so none lies loose).
 func _start_lurking() -> void:
 	await _build_world(true)
 	_start_thief()
 	await _until(func() -> bool: return thief.state() == BoardThief.State.SEEKING, 10.0)
-	for package in shelf.packages():
+	for package in counter.packages():
 		if package:
-			shelf.take(package).free()
+			counter.take(package).free()
 	await wait_frames(2)
 
 
@@ -379,15 +391,15 @@ func _gets_round_things() -> void:
 	check("and still gets its package", thief.carried_package() == loose)
 
 
-## Clears the last world and builds a new one; without [param with_shelf], just the floor.
-func _build_world(with_shelf: bool) -> void:
+## Clears the last world and builds a new one; with [param with_counter], a
+## counter with packed boxes in slots 0 to 2, else just the floor.
+func _build_world(with_counter: bool) -> void:
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
 	escapes = 0
 	gones = 0
-	homes = []
-	shelf = null
+	counter = null
 	world = Node3D.new()
 	root.add_child(world)
 	var ground := StaticBody3D.new()
@@ -395,22 +407,23 @@ func _build_world(with_shelf: bool) -> void:
 	shape.position = Vector3.DOWN * 0.5
 	ground.add_child(shape)
 	world.add_child(ground)
-	if with_shelf:
-		for i in 4:
-			var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
-			home.position = Vector3(i * 10.0 - 15.0, 0, 0)
-			world.add_child(home)
-			homes.append(home)
-		var spawner := CustomerSpawner.new()
-		spawner.spawn_seed = SEED
-		spawner.waiting_count = 3
-		spawner.patience_enabled = false
-		world.add_child(spawner)
-		shelf = (load(SHELF_SCENE) as PackedScene).instantiate()
-		shelf.spawner = spawner
-		shelf.position = SHELF_AT
-		world.add_child(shelf)
+	if with_counter:
+		counter = (load(COUNTER_SCENE) as PackedScene).instantiate()
+		counter.position = COUNTER_AT
+		world.add_child(counter)
+		# Its _ready (sizing its slots) may wait for the first frame.
+		await wait_frames(1)
+		for i in 3:
+			counter.add_package(_box())
 	await wait_frames(3)
+
+
+## A packed lamp box with no address, not in the tree.
+func _box() -> Package:
+	var box: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
+	box.item = load(LAMP) as DeliveryItem
+	box.packed = true
+	return box
 
 
 func _add_thief() -> void:

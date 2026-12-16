@@ -4,8 +4,10 @@ extends GameTest
 ## push never builds up in their velocity; an elf on a bridge doesn't drift;
 ## loose packages drift (under a bridge too), flying and carried ones don't;
 ## overlapping pieces push at push_speed, not double; the board thief wading
-## across is carried downstream; a drain piece's end sends a loose package's
-## order back to the shelf, while a plain piece's end leaves it be.
+## across is carried downstream; a drain piece's end sends a loose box back to
+## a counter slot and makes a loose unpacked item vanish (with no counter, a
+## package's order goes back to the shelf), while a plain piece's end leaves it
+## be.
 ## Each part builds its own world at the origin: a flat floor and the pieces
 ## it needs. With no camera, an elf's "up" input walks it along -Z, and an
 ## unrotated creek flows along -Z too.
@@ -17,6 +19,8 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const THIEF_SCENE := "res://entities/hazards/board_thief/board_thief.tscn"
 const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
 const SHELF_SCENE := "res://entities/package_shelf/package_shelf.tscn"
+const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
+const LAMP := "res://data/items/lamp.tres"
 
 var world: Node3D
 
@@ -31,6 +35,7 @@ func run() -> void:
 	await _overlap_is_not_double()
 	await _thief_carried_downstream()
 	await _drain()
+	await _drain_without_counter()
 
 
 func _pieces_load() -> void:
@@ -238,10 +243,45 @@ func _thief_carried_downstream() -> void:
 			"out at z %.2f, about %.2f expected" % [exit_z, -expected])
 
 
-## A loose package drifting to a drain piece's end vanishes and its order is
-## back on the shelf while its customer waits; one at a plain piece's end
-## stays.
+## A loose box drifting to a drain piece's end goes back to a counter slot; an
+## unpacked item there just vanishes; a box at a plain piece's end stays.
 func _drain() -> void:
+	await _build_world()
+	var counter: PackageCounter = (load(COUNTER_SCENE) as PackedScene).instantiate()
+	counter.position = Vector3(0, 0, 8)
+	world.add_child(counter)
+	var drain := _add_creek(Vector3(6, 0, 0))
+	drain.drain = true
+	var plain := _add_creek(Vector3(-6, 0, 0))
+	await wait_frames(3)
+
+	var box := _add_package(Vector3(5.7, 0.3, 1.0))
+	box.item = load(LAMP) as DeliveryItem
+	var item := _add_package(Vector3(6.3, 0.3, 1.0))
+	item.item = load(LAMP) as DeliveryItem
+	item.packed = false
+	var other := _add_package(Vector3(-6, 0.3, 1.0))
+	other.item = load(LAMP) as DeliveryItem
+	await wait_seconds(0.5)
+	check("counter: halfway down, the box and the item are still loose", _live(box) and _live(item)
+			and counter.packages().count(null) == counter.slot_count)
+	await wait_seconds(3.5)
+	check("counter: a box reaching a drain's end is back in a counter slot", is_instance_valid(box)
+			and counter.packages().has(box) and not box.is_in_group(&"packages") and not box.is_spent(),
+			"slots %s" % [counter.packages()])
+	check("counter: an unpacked item reaching it vanishes, not onto the counter", not _live(item)
+			and (not is_instance_valid(item) or not counter.packages().has(item))
+			and counter.packages().count(null) == counter.slot_count - 1,
+			"%d free slots" % counter.packages().count(null))
+	check("counter: a box reaching a plain piece's end is left there", _live(other)
+			and other.global_position.z < -plain.length * 0.5 + Creek.DRAIN_RANGE,
+			"at %s" % (other.global_position if is_instance_valid(other) else Vector3.INF))
+
+
+## With no counter (older boards): a loose package drifting to a drain piece's
+## end vanishes and its order is back on the shelf while its customer waits;
+## one at a plain piece's end stays.
+func _drain_without_counter() -> void:
 	await _build_world()
 	var homes: Array[GreyboxHome] = []
 	for i in 4:

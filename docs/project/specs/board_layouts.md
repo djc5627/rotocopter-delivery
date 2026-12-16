@@ -175,4 +175,5 @@ Its children are the layout's own things: `Paths`, `PostOffice` (a GreyboxHome i
 | 2. Layout loader | implementer | 96k / 54 | None. RunState is a static class, not an autoload. The loader finds elves by class, because they join "players" after its _ready. set_detail replaces, not appends. |
 | 3. Board split + Open | main session | n/a | The 3 board tests now find the post office, shelf and plan through the layout. All 4 week files were made at once (same calmer week). |
 | 4. Walk distances on F3 | implementer + main session (board node) | 70k / 18 | None. Uses Dijkstra (diagonals cost √2) instead of plain BFS, with no corner-cutting. Open: 6.4 / 11.4 / 6.4 / 11.4 / 8.3 m. |
+| 5. Far side and Winding | main session | n/a | Far side: 6.6 / 9.9 / 21.7 / 25.2 / 18.8 m (one long hedge down the middle). Winding: 6.6 / 17.4 / 22.2 / 10.5 / 31.0 m (two long hedges, a gate and two gaps; throw-overs onto Home2's and Home3's lawns). layouts_test also checks the thieves' ways in don't pass through a building. |
 | 6. Creek and bridge | implementer | 112k / 28 | None. Packages drift at about 1.37 m/s (ground friction). Thieves on a bridge get no push either. |

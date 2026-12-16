@@ -32,8 +32,11 @@ func run() -> void:
 	check("the board has one BoardRun", runs.size() == 1, "%d found" % runs.size())
 	var board_run := runs.front() as BoardRun if runs.size() > 0 else null
 	if board_run:
-		check("the BoardRun plays the greybox week",
-				board_run.plan != null and board_run.plan.resource_path == "res://data/run/greybox_week.tres"
+		var loader := level.find_children("*", "LayoutLoader", true, false).front() as LayoutLoader
+		var layout_plan: RunPlan = loader.current().plan if loader and loader.current() else null
+		check("the BoardRun plays the layout's week",
+				layout_plan != null and board_run.plan == layout_plan
+				and board_run.plan.resource_path == "res://data/run/layouts/open_week.tres"
 				and board_run.day_count() == 5,
 				"plan %s" % board_run.plan)
 		check("the BoardRun is wired to the day, spawners and deliveries",

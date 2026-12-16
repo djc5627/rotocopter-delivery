@@ -16,8 +16,14 @@ func run() -> void:
 	RunState.reset()
 	var level := load_level(LEVEL)
 	await wait_frames(3)
-	var post_office := level.get_node_or_null("PostOffice") as GreyboxHome
-	var shelf := level.get_node_or_null("PackageShelf") as PackageShelf
+	# The counter and homes are in the layout (Open by default).
+	var loader := level.get_node_or_null("LayoutLoader") as LayoutLoader
+	var layout := loader.current() if loader else null
+	check("the board loads the Open layout", layout != null and layout.id == "open")
+	if layout == null:
+		return
+	var post_office := layout.get_node_or_null("PostOffice") as GreyboxHome
+	var shelf := layout.get_node_or_null("PackageShelf") as PackageShelf
 	check("the board has its post office and shelf", post_office != null and shelf != null)
 	if post_office == null or shelf == null:
 		return

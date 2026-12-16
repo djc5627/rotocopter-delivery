@@ -54,7 +54,7 @@ func run() -> void:
 	var homes: Array[GreyboxHome] = []
 	for node in level.find_children("*", "GreyboxHome", true, false):
 		homes.append(node)
-	var post_office := level.get_node_or_null("PostOffice") as GreyboxHome
+	var post_office := level.get_tree().get_first_node_in_group(&"post_office") as GreyboxHome
 	check("has a post office", post_office != null)
 	check("five homes and a post office", homes.size() == 6, "found %d" % homes.size())
 

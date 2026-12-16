@@ -21,6 +21,7 @@ Good ideas that aren't planned for a version yet. When one is picked up, move it
 - Proper character skeletons with physical-bone ragdolls
 - **Customers come out for their package** (board, to try after the slower-movement playtest): they wait indoors, not on the doorstep, and come out to collect a delivered package. How it was delivered sets how safe it is from the thief while they do: on the lawn they're slow to come out, so the thief has a chance at it; in the mailbox, a thief is less likely to go for it; knocking to hand it over, or leaving it on the doorstep, brings them out faster. Delivering then also means protecting the package until it's collected.
 - **Upgrades for carrying:** walking faster with a package, which matters now that carrying halves your speed (see the handcart in the redesign).
+- **Patience by distance:** patience that grows with a home's walk from the counter, so far homes give more time. The board layouts make walks longer (see [mechanics](../built/mechanics.md#layouts)), but every home has the same patience for now, so this waits for playtests on the longer layouts.
 - **A reason to prep and plan:** the playtest liked the idea of preparing and planning a route, so that's still wanted, but stocking up has to cost something for it to matter. For example, the post office is far away or only open at times, and routes are planned before setting out. The shelved handcart (see [spec](specs/handcart.md)) could come back for this, as the thing you load up and push.
 
 ## Small follow-ups (parked)

@@ -1,0 +1,118 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/board_layout/board_layout.gd" id="1_layout"]
+[ext_resource type="Resource" path="res://data/run/layouts/winding_week.tres" id="2_week"]
+[ext_resource type="PackedScene" path="res://world/neighbourhood/greybox_home.tscn" id="3_home"]
+[ext_resource type="PackedScene" path="res://entities/characters/character.tscn" id="4_character"]
+[ext_resource type="PackedScene" path="res://entities/package_shelf/package_shelf.tscn" id="5_shelf"]
+[ext_resource type="PackedScene" path="res://world/neighbourhood/path_strip.tscn" id="6_path"]
+[ext_resource type="PackedScene" path="res://world/neighbourhood/hedge.tscn" id="7_hedge"]
+[ext_resource type="PackedScene" path="res://world/neighbourhood/gate.tscn" id="8_gate"]
+[ext_resource type="PackedScene" path="res://world/neighbourhood/fence_run.tscn" id="9_fence"]
+[ext_resource type="PackedScene" path="res://world/neighbourhood/creek.tscn" id="10_creek"]
+[ext_resource type="PackedScene" path="res://world/neighbourhood/bridge.tscn" id="11_bridge"]
+
+[node name="Winding" type="Node3D"]
+script = ExtResource("1_layout")
+id = "winding"
+display_name = "Winding"
+plan = ExtResource("2_week")
+steal_area = Rect2(-11, -8.5, 22, 16)
+thief_edges = PackedVector3Array(-12, 0, 1.8, 12, 0, -1, -6, 0, 9, 3, 0, 9)
+thief_gates = PackedVector3Array(-9, 0, 1.8, 9, 0, -1, -6, 0, 7.5, 3, 0, 7)
+
+[node name="Paths" type="Node3D" parent="."]
+
+[node name="Path1" parent="Paths" instance=ExtResource("6_path")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1, 0, -4.6)
+length = 14
+
+[node name="Path2" parent="Paths" instance=ExtResource("6_path")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 6, 0, -0.5)
+length = 10
+
+[node name="Path3" parent="Paths" instance=ExtResource("6_path")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2, 0, 3.3)
+length = 16
+
+[node name="PostOffice" parent="." groups=["post_office"] instance=ExtResource("3_home")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7)
+width = 4.8
+depth = 2.0
+wall_height = 2.0
+roof_height = 1.0
+mailbox_offset = Vector3(-2.9, 0, 0.4)
+has_yard = false
+wall_color = Color(0.78, 0.86, 0.95, 1)
+roof_color = Color(0.42, 0.46, 0.52, 1)
+door_color = Color(0.85, 0.6, 0.2, 1)
+
+[node name="PackageShelf" parent="." instance=ExtResource("5_shelf")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6.75)
+
+[node name="Homes" type="Node3D" parent="."]
+
+[node name="Home1" parent="Homes" instance=ExtResource("3_home")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9.3, 0, -6.5)
+yard_depth = 3
+roof_color = Color(0.82, 0.18, 0.18, 1)
+
+[node name="Home2" parent="Homes" instance=ExtResource("3_home")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2, 0, -0.5)
+yard_depth = 3
+wall_color = Color(0.95, 0.82, 0.74, 1)
+roof_color = Color(0.98, 0.9, 0.15, 1)
+
+[node name="Home3" parent="Homes" instance=ExtResource("3_home")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2, 0, 6.4)
+yard_depth = 2.5
+wall_color = Color(0.9, 0.92, 0.8, 1)
+roof_color = Color(0.22, 0.66, 0.28, 1)
+
+[node name="Home4" parent="Homes" instance=ExtResource("3_home")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9.3, 0, -0.5)
+yard_depth = 3
+roof_color = Color(0.56, 0.28, 0.78, 1)
+
+[node name="Home5" parent="Homes" instance=ExtResource("3_home")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9.3, 0, 6)
+yard_depth = 3
+wall_color = Color(0.86, 0.8, 0.9, 1)
+roof_color = Color(0.1, 0.66, 0.66, 1)
+
+[node name="Bystanders" type="Node3D" parent="."]
+
+[node name="Bystander1" parent="Bystanders" instance=ExtResource("4_character")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5, 0, -0.5)
+routine = 0
+
+[node name="Bystander2" parent="Bystanders" instance=ExtResource("4_character")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -6, 0, 6)
+routine = 0
+
+[node name="Bystander3" parent="Bystanders" instance=ExtResource("4_character")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -6.2)
+routine = 0
+
+[node name="Obstacles" type="Node3D" parent="."]
+
+[node name="Hedge1" parent="Obstacles" instance=ExtResource("7_hedge")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.3, 0, -3.5)
+length = 5.4
+
+[node name="Gate1" parent="Obstacles" instance=ExtResource("8_gate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -3.5)
+
+[node name="Hedge2" parent="Obstacles" instance=ExtResource("7_hedge")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 0, -3.5)
+length = 12.9
+
+[node name="Hedge3" parent="Obstacles" instance=ExtResource("7_hedge")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.25, 0, 2.5)
+length = 19.5
+
+[node name="ElfSpawn1" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -4.7)
+
+[node name="ElfSpawn2" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -4.7)

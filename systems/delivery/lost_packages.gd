@@ -18,7 +18,9 @@ extends Node
 ## Emitted when a lost package is sent back, just before it vanishes.
 signal package_returned(package: Package)
 
-## The shelf lost packages' orders go back to.
+## The shelf lost packages' orders go back to. Left empty (the shelf is in a
+## layout scene), the first in group "package_shelves" once the board is
+## ready.
 @export var shelf: PackageShelf
 ## The board's area on the ground (x, z), in m. A package outside it is lost.
 @export var board_area := Rect2(-12, -9, 24, 18)
@@ -29,6 +31,12 @@ signal package_returned(package: Package)
 
 ## Package → seconds it has been out of reach in a row.
 var _lost_for := {}
+
+
+func _ready() -> void:
+	if not is_instance_valid(shelf):
+		# The shelf joins its group in its own _ready, which may come later.
+		_find_shelf.call_deferred()
 
 
 func _physics_process(delta: float) -> void:
@@ -58,8 +66,20 @@ func is_out_of_reach(point: Vector3) -> bool:
 	return point.y > max_height or not board_area.has_point(Vector2(point.x, point.z))
 
 
+## With no shelf set, takes the first PackageShelf in group "package_shelves".
+func _find_shelf() -> void:
+	if is_instance_valid(shelf) or not is_inside_tree():
+		return
+	for node in get_tree().get_nodes_in_group(&"package_shelves"):
+		var found := node as PackageShelf
+		if found and not found.is_queued_for_deletion():
+			shelf = found
+			return
+
+
 func _return(package: Package) -> void:
 	package_returned.emit(package)
+	_find_shelf()
 	if is_instance_valid(shelf):
 		shelf.return_order(package)
 	else:

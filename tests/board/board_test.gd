@@ -17,6 +17,9 @@ const TV_SIZE := Vector2i(1920, 1080)
 func run() -> void:
 	# A run left over from another test would start the board on a later day.
 	RunState.reset()
+	# The yard, edge and thief checks are tuned to the Open layout, whichever
+	# is the default.
+	LayoutLoader.start_id = "open"
 	var level := load_level(LEVEL)
 	await wait_frames(1)
 	root.size = TV_SIZE
@@ -54,7 +57,7 @@ func run() -> void:
 	var homes: Array[GreyboxHome] = []
 	for node in level.find_children("*", "GreyboxHome", true, false):
 		homes.append(node)
-	var post_office := level.get_node_or_null("PostOffice") as GreyboxHome
+	var post_office := level.get_tree().get_first_node_in_group(&"post_office") as GreyboxHome
 	check("has a post office", post_office != null)
 	check("five homes and a post office", homes.size() == 6, "found %d" % homes.size())
 

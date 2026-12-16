@@ -2,12 +2,9 @@
 
 [ext_resource type="Script" uid="uid://lndt01snmq7m" path="res://world/environment/sun.gd" id="1_sun"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/board_edge.tscn" id="2_edge"]
-[ext_resource type="PackedScene" path="res://world/neighbourhood/greybox_home.tscn" id="3_home"]
-[ext_resource type="PackedScene" path="res://entities/characters/character.tscn" id="4_character"]
 [ext_resource type="PackedScene" path="res://entities/elf/elf.tscn" id="5_elf"]
 [ext_resource type="Script" uid="uid://bw1c4ryklntyn" path="res://systems/players/player_join.gd" id="6_join"]
 [ext_resource type="PackedScene" path="res://camera/board_camera.tscn" id="7_camera"]
-[ext_resource type="PackedScene" path="res://entities/package_shelf/package_shelf.tscn" id="8_shelf"]
 [ext_resource type="Script" uid="uid://ckjpxr8pbk843" path="res://systems/delivery/board_deliveries.gd" id="9_deliveries"]
 [ext_resource type="Script" uid="uid://c48b2wc7e7v11" path="res://systems/delivery/customer_spawner.gd" id="10_spawner"]
 [ext_resource type="Script" uid="uid://diir4wpuep1mi" path="res://ui/board_score/board_score.gd" id="11_score"]
@@ -21,6 +18,12 @@
 [ext_resource type="Resource" path="res://data/run/greybox_week.tres" id="19_week"]
 [ext_resource type="Script" uid="uid://cid4rqnf0m2r6" path="res://systems/run/run_debug_skip.gd" id="20_skip"]
 [ext_resource type="Script" path="res://systems/delivery/lost_packages.gd" id="22_lost"]
+[ext_resource type="Script" path="res://systems/board_layout/layout_loader.gd" id="23_loader"]
+[ext_resource type="Script" path="res://systems/board_layout/distance_debug.gd" id="28_distances"]
+[ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/open.tscn" id="24_open"]
+[ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/far_side.tscn" id="25_far_side"]
+[ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/winding.tscn" id="26_winding"]
+[ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/split.tscn" id="27_split"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -61,18 +64,14 @@ size = Vector2(80, 70)
 [sub_resource type="BoxShape3D" id="Shape_ground"]
 size = Vector3(80, 1, 70)
 
-[sub_resource type="StandardMaterial3D" id="Mat_path"]
-albedo_color = Color(0.86, 0.8, 0.66, 1)
-
-[sub_resource type="PlaneMesh" id="Mesh_path_long"]
-material = SubResource("Mat_path")
-size = Vector2(14, 1.4)
-
-[sub_resource type="PlaneMesh" id="Mesh_path_short"]
-material = SubResource("Mat_path")
-size = Vector2(1.4, 6.6)
-
 [node name="GreyboxBoard" type="Node3D" unique_id=1502715992]
+
+[node name="LayoutLoader" type="Node" parent="." node_paths=PackedStringArray("layout_parent", "run", "thief_spawner")]
+script = ExtResource("23_loader")
+layouts = Array[PackedScene]([ExtResource("27_split"), ExtResource("24_open"), ExtResource("25_far_side"), ExtResource("26_winding")])
+layout_parent = NodePath("../Layout")
+run = NodePath("../BoardRun")
+thief_spawner = NodePath("../ThiefSpawner")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1577104402]
 environment = SubResource("Env_pastel")
@@ -97,85 +96,11 @@ mesh = SubResource("Mesh_outskirts")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("Shape_ground")
 
-[node name="Paths" type="Node3D" parent="." unique_id=1479272599]
-
-[node name="Back" type="MeshInstance3D" parent="Paths" unique_id=1307178464]
-transform = Transform3D(0.66, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -2.6)
-mesh = SubResource("Mesh_path_long")
-
-[node name="Front" type="MeshInstance3D" parent="Paths" unique_id=728795960]
-transform = Transform3D(0.66, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 1.9)
-mesh = SubResource("Mesh_path_long")
-
-[node name="Left" type="MeshInstance3D" parent="Paths" unique_id=387436257]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1.18, -4.6, 0.01, 0)
-mesh = SubResource("Mesh_path_short")
-
-[node name="Right" type="MeshInstance3D" parent="Paths" unique_id=277918636]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1.18, 4.6, 0.01, 0)
-mesh = SubResource("Mesh_path_short")
-
-[node name="ToPostOffice" type="MeshInstance3D" parent="Paths" unique_id=1033964620]
-transform = Transform3D(0.1, 0, 0, 0, 1, 0, 0, 0, 2.2857, 0, 0.012, -4.9)
-mesh = SubResource("Mesh_path_long")
+[node name="Layout" type="Node3D" parent="."]
 
 [node name="BoardEdge" parent="." unique_id=749341884 instance=ExtResource("2_edge")]
 
-[node name="PostOffice" parent="." unique_id=714070995 groups=["post_office"] instance=ExtResource("3_home")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7)
-width = 4.8
-depth = 2.0
-wall_height = 2.0
-roof_height = 1.0
-mailbox_offset = Vector3(-2.9, 0, 0.4)
-has_yard = false
-wall_color = Color(0.78, 0.86, 0.95, 1)
-roof_color = Color(0.42, 0.46, 0.52, 1)
-door_color = Color(0.85, 0.6, 0.2, 1)
-
-[node name="Homes" type="Node3D" parent="." unique_id=1809255634]
-
-[node name="Home1" parent="Homes" unique_id=1932113708 instance=ExtResource("3_home")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9.3, 0, -3.2)
-yard_depth = 4.0
-roof_color = Color(0.82, 0.18, 0.18, 1)
-
-[node name="Home2" parent="Homes" unique_id=320210631 instance=ExtResource("3_home")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9.3, 0, 3.2)
-yard_depth = 4.0
-wall_color = Color(0.95, 0.82, 0.74, 1)
-roof_color = Color(0.98, 0.9, 0.15, 1)
-
-[node name="Home3" parent="Homes" unique_id=2062380149 instance=ExtResource("3_home")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9.3, 0, -3.2)
-yard_depth = 4.0
-wall_color = Color(0.9, 0.92, 0.8, 1)
-roof_color = Color(0.22, 0.66, 0.28, 1)
-
-[node name="Home4" parent="Homes" unique_id=697748059 instance=ExtResource("3_home")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9.3, 0, 3.2)
-yard_depth = 4.0
-roof_color = Color(0.56, 0.28, 0.78, 1)
-
-[node name="Home5" parent="Homes" unique_id=1452805980 instance=ExtResource("3_home")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 6.4)
-yard_depth = 4.0
-wall_color = Color(0.86, 0.8, 0.9, 1)
-roof_color = Color(0.1, 0.66, 0.66, 1)
-
 [node name="Characters" type="Node3D" parent="." unique_id=1045667231]
-
-[node name="Bystander1" parent="Characters" unique_id=1886547265 instance=ExtResource("4_character")]
-transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, -3.5, 0, -1)
-routine = 0
-
-[node name="Bystander2" parent="Characters" unique_id=879445667 instance=ExtResource("4_character")]
-transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 2.5, 0, -1)
-routine = 0
-
-[node name="Bystander3" parent="Characters" unique_id=1343562426 instance=ExtResource("4_character")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -3, 0, 6.5)
-routine = 0
 
 [node name="CustomerSpawner" type="Node" parent="Characters" unique_id=388565182]
 script = ExtResource("10_spawner")
@@ -183,20 +108,14 @@ auto_start = false
 phase_customers = PackedInt32Array(3, 8, 3)
 phase_waiting = PackedInt32Array(1, 3, 2)
 
-[node name="PackageShelf" parent="." unique_id=283885550 node_paths=PackedStringArray("spawner") instance=ExtResource("8_shelf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6.75)
-spawner = NodePath("../Characters/CustomerSpawner")
-
-[node name="LostPackages" type="Node" parent="." node_paths=PackedStringArray("shelf")]
+[node name="LostPackages" type="Node" parent="."]
 script = ExtResource("22_lost")
-shelf = NodePath("../PackageShelf")
 
 [node name="BoardDeliveries" type="Node" parent="." unique_id=1579513359]
 script = ExtResource("9_deliveries")
 
 [node name="ThiefSpawner" type="Node3D" parent="." unique_id=1733904127]
 script = ExtResource("12_thief")
-steal_area = Rect2(-9, -7.5, 18, 13.7)
 
 [node name="BoardDay" type="Node" parent="." unique_id=862310447 node_paths=PackedStringArray("spawner", "thief_spawner", "deliveries")]
 script = ExtResource("13_day")
@@ -255,3 +174,6 @@ run = NodePath("../BoardRun")
 results = NodePath("../DayResults")
 
 [node name="BoardTouchControls" parent="." unique_id=2044718356 instance=ExtResource("17_touch")]
+
+[node name="DistanceDebug" type="Node3D" parent="."]
+script = ExtResource("28_distances")

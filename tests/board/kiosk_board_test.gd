@@ -14,10 +14,17 @@ const BACK_EDGE := -9.0
 
 func run() -> void:
 	RunState.reset()
+	# These checks are about the Open layout's kiosk, whichever is the default.
+	LayoutLoader.start_id = "open"
 	var level := load_level(LEVEL)
 	await wait_frames(3)
-	var post_office := level.get_node_or_null("PostOffice") as GreyboxHome
-	var shelf := level.get_node_or_null("PackageShelf") as PackageShelf
+	var loader := level.get_node_or_null("LayoutLoader") as LayoutLoader
+	var layout := loader.current() if loader else null
+	check("the board loads the Open layout", layout != null and layout.id == "open")
+	if layout == null:
+		return
+	var post_office := layout.get_node_or_null("PostOffice") as GreyboxHome
+	var shelf := layout.get_node_or_null("PackageShelf") as PackageShelf
 	check("the board has its post office and shelf", post_office != null and shelf != null)
 	if post_office == null or shelf == null:
 		return

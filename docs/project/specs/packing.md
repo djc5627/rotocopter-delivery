@@ -274,3 +274,5 @@ Why: in the board-layouts playtest, more walking wasn't more fun. The game needs
 | 6. Thief, lost packages, creek | godot-implementer | 142k / 48 | none (counter first, shelf fallback until the maps are rebuilt; F3 check in tests/packing/counter_point_test.gd) |
 | 7. Order board | godot-implementer | 66k / 15 | none |
 | 8. Cottages | godot-implementer | 65k / 29 | none (mailbox and its zone moved to fit a cottage fence) |
+| 9. Split's post office and cottages | main session (+ godot-implementer for the tests, 106k / 35) | – | one reusable `entities/post_office/post_office.tscn` room instead of per-layout nodes; 7 m wide so the counter leaves 1.25 m walk gaps; table moved to z 0.15 after the reach test; `BoardLayout.items` applied by the loader |
+| 10. Open's post office, retire Far side and Winding | main session | – | committed with step 9 (the layout tests cover both maps) |

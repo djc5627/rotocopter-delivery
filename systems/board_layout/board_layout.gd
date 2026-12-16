@@ -1,14 +1,17 @@
 class_name BoardLayout
 extends Node3D
 ## The root of a layout scene: one arrangement of the board's post office,
-## shelf, homes, bystanders and kit pieces. A LayoutLoader instances it into
-## the board and applies what it exports here: the run's plan, the thief
-## spawner's steal area and ways in, and the elves' spawn points.
+## homes, bystanders and kit pieces. A LayoutLoader instances it into the
+## board and applies what it exports here: the run's plan, what customers
+## order, the thief spawner's steal area and ways in, and the elves' spawn
+## points.
 ##
-## Children are the layout's own things: Paths, PostOffice (a GreyboxHome in
-## group "post_office"), PackageShelf, Homes (5 GreyboxHomes), Bystanders,
-## Obstacles (kit pieces), and two Marker3Ds, ElfSpawn1 and ElfSpawn2, where
-## players 1 and 2 start.
+## Children are the layout's own things: Paths, PostOffice (an instance of
+## entities/post_office/post_office.tscn, group "post_office": a roofless
+## sorting room with item bins, an order board, a packing table and the
+## package counter at its open front), Homes (5 cottage-sized GreyboxHomes),
+## Bystanders, Obstacles (kit pieces), and two Marker3Ds, ElfSpawn1 and
+## ElfSpawn2, where players 1 and 2 start.
 ##
 ## Positions are in board space: the layout and the ThiefSpawner both sit at
 ## the origin.
@@ -19,6 +22,8 @@ extends Node3D
 @export var display_name := "Open"
 ## This layout's week.
 @export var plan: RunPlan
+## What its customers order (CustomerSpawner.items). Empty: any package.
+@export var items: Array[DeliveryItem] = []
 ## Where thieves may steal from (x by z), as ThiefSpawner.steal_area.
 @export var steal_area := Rect2(-9, -5, 18, 11.2)
 ## Where each thief's way in starts, in the trees, as ThiefSpawner.edges.

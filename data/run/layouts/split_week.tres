@@ -8,7 +8,7 @@ script = ExtResource("2_day_plan")
 day_name = "Monday"
 phase_customers = PackedInt32Array(3, 6, 2)
 phase_waiting = PackedInt32Array(1, 1, 2)
-patience_time = 55.0
+patience_time = 70.0
 thief_first_delay = 30.0
 thief_interval = 30.0
 
@@ -17,7 +17,7 @@ script = ExtResource("2_day_plan")
 day_name = "Tuesday"
 phase_customers = PackedInt32Array(3, 8, 3)
 phase_waiting = PackedInt32Array(1, 2, 2)
-patience_time = 50.0
+patience_time = 65.0
 thief_first_delay = 25.0
 thief_interval = 25.0
 
@@ -26,7 +26,7 @@ script = ExtResource("2_day_plan")
 day_name = "Wednesday"
 phase_customers = PackedInt32Array(3, 9, 3)
 phase_waiting = PackedInt32Array(2, 2, 2)
-patience_time = 48.0
+patience_time = 63.0
 thief_first_delay = 23.0
 thief_interval = 23.0
 
@@ -35,7 +35,7 @@ script = ExtResource("2_day_plan")
 day_name = "Thursday"
 phase_customers = PackedInt32Array(4, 10, 3)
 phase_waiting = PackedInt32Array(2, 3, 2)
-patience_time = 46.0
+patience_time = 61.0
 thief_first_delay = 21.0
 thief_interval = 21.0
 
@@ -44,7 +44,7 @@ script = ExtResource("2_day_plan")
 day_name = "Friday"
 phase_customers = PackedInt32Array(4, 12, 4)
 phase_waiting = PackedInt32Array(2, 3, 3)
-patience_time = 44.0
+patience_time = 59.0
 thief_first_delay = 20.0
 thief_interval = 19.0
 

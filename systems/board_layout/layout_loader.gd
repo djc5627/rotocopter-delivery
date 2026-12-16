@@ -7,7 +7,8 @@ extends Node
 ## Being the board's first child, its _ready runs before the systems': it
 ## picks the layout (the saved choice at save_path when use_saved_choice is
 ## on and it names one of layouts, else the first), instances it under
-## layout_parent, and applies it: run.plan, the thief spawner's steal_area,
+## layout_parent, and applies it: run.plan, the board's CustomerSpawners'
+## items (what customers order), the thief spawner's steal_area,
 ## edges and gates, the elves moved to its spawn markers (player n to
 ## ElfSpawn<n>), and the layout's display_name after the BuildStamp autoload's
 ## version (set_detail).
@@ -149,6 +150,10 @@ func _load(index: int) -> void:
 func _apply(layout: BoardLayout) -> void:
 	if run and layout.plan:
 		run.plan = layout.plan
+	# Searched for, not by group: this runs before the spawners' _ready.
+	var board: Node = get_parent() if get_parent() else self
+	for node in board.find_children("*", "CustomerSpawner", true, false):
+		(node as CustomerSpawner).items = layout.items.duplicate()
 	if thief_spawner:
 		thief_spawner.steal_area = layout.steal_area
 		thief_spawner.edges = layout.thief_edges.duplicate()

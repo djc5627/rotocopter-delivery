@@ -4,7 +4,11 @@
 [ext_resource type="Resource" path="res://data/run/layouts/open_week.tres" id="2_week"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/greybox_home.tscn" id="3_home"]
 [ext_resource type="PackedScene" path="res://entities/characters/character.tscn" id="4_character"]
-[ext_resource type="PackedScene" path="res://entities/package_shelf/package_shelf.tscn" id="5_shelf"]
+[ext_resource type="PackedScene" path="res://entities/post_office/post_office.tscn" id="20_post_office"]
+[ext_resource type="Script" path="res://entities/items/delivery_item.gd" id="24_item"]
+[ext_resource type="Resource" path="res://data/items/lamp.tres" id="21_lamp"]
+[ext_resource type="Resource" path="res://data/items/spore_jar.tres" id="22_jar"]
+[ext_resource type="Resource" path="res://data/items/fishbowl.tres" id="23_bowl"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_path"]
 albedo_color = Color(0.86, 0.8, 0.66, 1)
@@ -22,6 +26,7 @@ script = ExtResource("1_layout")
 id = "open"
 display_name = "Open"
 plan = ExtResource("2_week")
+items = Array[ExtResource("24_item")]([ExtResource("21_lamp"), ExtResource("22_jar"), ExtResource("23_bowl")])
 steal_area = Rect2(-9, -7.5, 18, 13.7)
 thief_edges = PackedVector3Array(-12, 0, 0, 12, 0, 0, -5.5, 0, 9, 5.5, 0, 9)
 thief_gates = PackedVector3Array(-9, 0, 0, 9, 0, 0, -5.5, 0, 6.2, 5.5, 0, 6.2)
@@ -45,50 +50,58 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1.18, 4.6, 0.01, 0)
 mesh = SubResource("Mesh_path_short")
 
 [node name="ToPostOffice" type="MeshInstance3D" parent="Paths"]
-transform = Transform3D(0.1, 0, 0, 0, 1, 0, 0, 0, 2.2857, 0, 0.012, -4.9)
+transform = Transform3D(0.1, 0, 0, 0, 1, 0, 0, 0, 1.4643, 0, 0.012, -3.6)
 mesh = SubResource("Mesh_path_long")
 
-[node name="PostOffice" parent="." groups=["post_office"] instance=ExtResource("3_home")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7)
-width = 4.8
-depth = 2.0
-wall_height = 2.0
-roof_height = 1.0
-mailbox_offset = Vector3(-2.9, 0, 0.4)
-has_yard = false
-wall_color = Color(0.78, 0.86, 0.95, 1)
-roof_color = Color(0.42, 0.46, 0.52, 1)
-door_color = Color(0.85, 0.6, 0.2, 1)
-
-[node name="PackageShelf" parent="." instance=ExtResource("5_shelf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6.75)
+[node name="PostOffice" parent="." instance=ExtResource("20_post_office")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6.6)
 
 [node name="Homes" type="Node3D" parent="."]
 
 [node name="Home1" parent="Homes" instance=ExtResource("3_home")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9.3, 0, -3.2)
+width = 1.6
+depth = 1.5
+wall_height = 1.2
+roof_height = 1.4
 yard_depth = 4.0
 roof_color = Color(0.82, 0.18, 0.18, 1)
 
 [node name="Home2" parent="Homes" instance=ExtResource("3_home")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9.3, 0, 3.2)
+width = 1.6
+depth = 1.5
+wall_height = 1.2
+roof_height = 1.4
 yard_depth = 4.0
 wall_color = Color(0.95, 0.82, 0.74, 1)
 roof_color = Color(0.98, 0.9, 0.15, 1)
 
 [node name="Home3" parent="Homes" instance=ExtResource("3_home")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9.3, 0, -3.2)
+width = 1.6
+depth = 1.5
+wall_height = 1.2
+roof_height = 1.4
 yard_depth = 4.0
 wall_color = Color(0.9, 0.92, 0.8, 1)
 roof_color = Color(0.22, 0.66, 0.28, 1)
 
 [node name="Home4" parent="Homes" instance=ExtResource("3_home")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9.3, 0, 3.2)
+width = 1.6
+depth = 1.5
+wall_height = 1.2
+roof_height = 1.4
 yard_depth = 4.0
 roof_color = Color(0.56, 0.28, 0.78, 1)
 
 [node name="Home5" parent="Homes" instance=ExtResource("3_home")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 6.4)
+width = 1.6
+depth = 1.5
+wall_height = 1.2
+roof_height = 1.4
 yard_depth = 4.0
 wall_color = Color(0.86, 0.8, 0.9, 1)
 roof_color = Color(0.1, 0.66, 0.66, 1)
@@ -110,7 +123,7 @@ routine = 0
 [node name="Obstacles" type="Node3D" parent="."]
 
 [node name="ElfSpawn1" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0, -6.4)
 
 [node name="ElfSpawn2" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0, -6.4)

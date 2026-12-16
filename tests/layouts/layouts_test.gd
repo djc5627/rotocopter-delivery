@@ -1,9 +1,11 @@
 extends GameTest
-## Every layout the board's LayoutLoader lists is playable: five homes with
-## the five roof colours, a shelf and a post office, every home's gate
-## reachable on foot from the counter, every shelf slot inside the thieves'
-## steal area, the thieves' ways in clear of buildings, and the elves' spawn
-## points clear of obstacles. It prints each layout's walk distances (the
+## Every layout the board's LayoutLoader lists is playable: five cottages
+## with the five roof colours, a post office room (group "post_office") with
+## a bin for each of the layout's items, a packing table, a counter and an
+## order board, customer spawners ordering the layout's items, every home's
+## gate reachable on foot from the counter, every counter slot inside the
+## thieves' steal area, the thieves' ways in clear of buildings, and the
+## elves' spawn points clear of obstacles. It prints each layout's walk distances (the
 ## same measure as the F3 labels) for the spec's log.
 ##
 ## Layouts are swapped in place (reload_on_switch off), saving the choice to
@@ -18,8 +20,10 @@ const ROOF_COLORS: Array[Color] = [
 ]
 const BLOCKING_MASK := 1 | (1 << 7)  # world and fences
 const WORLD_MASK := 1
+## A cottage's size: width, depth, wall and roof height.
+const COTTAGE := [1.6, 1.5, 1.2, 1.4]
 ## Layouts the board must list, in order.
-const EXPECTED_IDS: Array[String] = ["split", "open", "far_side", "winding"]
+const EXPECTED_IDS: Array[String] = ["split", "open"]
 
 
 func run() -> void:
@@ -56,17 +60,26 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 	var tag := layout.display_name
 	var space: PhysicsDirectSpaceState3D = (level as Node3D).get_world_3d().direct_space_state
 
-	# Homes, shelf and post office.
+	# Homes and the post office room.
 	var homes: Array[GreyboxHome] = []
-	var post_office: GreyboxHome = null
 	for node in layout.find_children("*", "GreyboxHome", true, false):
-		if node.is_in_group(&"post_office"):
+		homes.append(node)
+	var post_office: Node3D = null
+	for node in get_nodes_in_group(&"post_office"):
+		if layout.is_ancestor_of(node) and not node.is_queued_for_deletion():
 			post_office = node
-		else:
-			homes.append(node)
-	var shelves := layout.find_children("*", "PackageShelf", true, false)
-	check("%s: a post office and a shelf" % tag, post_office != null and shelves.size() == 1)
+	check("%s: a post office room (not a GreyboxHome)" % tag,
+			post_office != null and not (post_office is GreyboxHome))
+	check("%s: no PackageShelf" % tag, layout.find_children("*", "PackageShelf", true, false).is_empty())
 	check("%s: five homes" % tag, homes.size() == 5, "found %d" % homes.size())
+	var not_cottages: Array[String] = []
+	for home in homes:
+		var size := [home.width, home.depth, home.wall_height, home.roof_height]
+		for i in size.size():
+			if not is_equal_approx(size[i], COTTAGE[i]):
+				not_cottages.append("%s %s" % [home.name, size])
+				break
+	check("%s: every home is a cottage" % tag, not_cottages.is_empty(), str(not_cottages))
 	var missing: Array[Color] = []
 	for want in ROOF_COLORS:
 		var found := false
@@ -78,9 +91,43 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 	check("%s: the five roof colours" % tag, missing.is_empty(), "missing %s" % [missing])
 	check("%s: the run plays the layout's week" % tag,
 			layout.plan != null and layout.plan.resource_path.ends_with("%s_week.tres" % layout.id))
-	if shelves.is_empty():
+
+	# What customers order: the layout's items, one bin each.
+	var item_ids: Array[String] = []
+	for item in layout.items:
+		if item:
+			item_ids.append(str(item.id))
+	item_ids.sort()
+	check("%s: customers order three items" % tag, item_ids.size() == 3, "%s" % [item_ids])
+	var spawners := level.find_children("*", "CustomerSpawner", true, false)
+	var wrong_spawners: Array[String] = []
+	for node in spawners:
+		var ids: Array[String] = []
+		for item in (node as CustomerSpawner).items:
+			ids.append(str(item.id) if item else "")
+		ids.sort()
+		if ids != item_ids:
+			wrong_spawners.append("%s %s" % [node.name, ids])
+	check("%s: every customer spawner orders the layout's items" % tag,
+			not spawners.is_empty() and wrong_spawners.is_empty(), str(wrong_spawners))
+	if post_office == null:
 		return
-	var shelf := shelves.front() as PackageShelf
+	var bin_ids: Array[String] = []
+	for node in post_office.find_children("*", "ItemBin", true, false):
+		var bin := node as ItemBin
+		bin_ids.append(str(bin.item.id) if bin.item else "")
+	bin_ids.sort()
+	check("%s: a bin for each item, no two alike" % tag, bin_ids == item_ids,
+			"bins %s, items %s" % [bin_ids, item_ids])
+	var tables := post_office.find_children("*", "PackingTable", true, false)
+	var counters := post_office.find_children("*", "PackageCounter", true, false)
+	var boards := post_office.find_children("*", "OrderBoard", true, false)
+	check("%s: a packing table, a counter and an order board" % tag,
+			tables.size() == 1 and counters.size() == 1 and boards.size() == 1,
+			"%d tables, %d counters, %d boards" % [tables.size(), counters.size(), boards.size()])
+	if counters.size() != 1:
+		return
+	var counter := counters.front() as PackageCounter
 
 	# Every home reachable from the counter.
 	var elf := get_first_node_in_group(&"players")
@@ -91,7 +138,7 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 	var gates := PackedVector3Array()
 	for home in homes:
 		gates.append(DistanceDebug.gate_point(home))
-	var distances := WalkDistances.measure(space, DistanceDebug.counter_point(shelf), gates,
+	var distances := WalkDistances.measure(space, DistanceDebug.counter_point(counter), gates,
 			Rect2(-12, -9, 24, 18), radius)
 	var unreachable: Array[String] = []
 	var report: Array[String] = []
@@ -103,15 +150,15 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 	check("%s: every home's gate can be walked to from the counter" % tag, unreachable.is_empty(),
 			"no path to %s" % [unreachable])
 
-	# The shelf within the thieves' reach.
+	# The counter within the thieves' reach.
 	if thieves:
 		var area := thieves.world_steal_area()
 		var outside: Array[int] = []
-		for i in shelf.slot_count:
-			var at := shelf.slot_position(i)
+		for i in counter.slot_count:
+			var at := counter.slot_position(i)
 			if not area.has_point(Vector2(at.x, at.z)):
 				outside.append(i)
-		check("%s: every shelf slot is inside the steal area" % tag, outside.is_empty(),
+		check("%s: every counter slot is inside the steal area" % tag, outside.is_empty(),
 				"outside %s, area %s" % [outside, area])
 		# The thief walks in straight from each edge to its gate, through
 		# fences (it hops) but not through buildings.

@@ -1,17 +1,24 @@
 extends GameTest
 ## The greybox board level: two elves and a PlayerJoin, five homes and a post
-## office, the day started (BoardDay.start_now) and its first customers on doorsteps, yards inside the board, the
-## package shelf by the post office door, five distinct address colours, a
-## pick-up from the shelf and hand-over to that package's customer that brings
-## the next customer out, everything in view of the whole-board camera, the
-## edge stopping an elf, the board as the main scene, and a thief spawner
-## whose ways in are clear, with a thief that steals from the real shelf and
-## gets away, losing that customer. Characters standing outside a chunk must load without script errors
-## (the runner fails on any).
+## office room, the day started (BoardDay.start_now) and its first customers
+## on doorsteps showing the item they want, yards inside the board, five
+## distinct address colours, the whole loop (player 1 takes a waiting
+## customer's item from its bin, puts it on the packing table, holds action
+## until it's packed, takes the box off the counter and hands it over to that
+## customer, which brings the next customer out), everything in view of the
+## whole-board camera, the edge stopping an elf, the board as the main scene,
+## and a thief spawner whose ways in are clear, with a thief that steals a box
+## from the real counter and gets away without losing a customer. Characters
+## standing outside a chunk must load without script errors (the runner fails
+## on any).
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 ## The headless window starts at 64 x 64; frame the board as on a TV.
 const TV_SIZE := Vector2i(1920, 1080)
+const PACKAGE_SCENE := "res://entities/package/package.tscn"
+const BLOCKING_MASK := 1 | (1 << 7)  # world and fences
+## Open ground on the Open layout, where player 1 starts the edge walk.
+const OPEN_GROUND := Vector3(-2, 0, 0)
 
 
 func run() -> void:
@@ -53,13 +60,13 @@ func run() -> void:
 	var joins := level.find_children("*", "PlayerJoin", true, false)
 	check("has a PlayerJoin", joins.size() == 1, "found %d" % joins.size())
 
-	# Five homes and a post office, and three customers on doorsteps.
+	# Five homes and a post office room, and three customers on doorsteps.
 	var homes: Array[GreyboxHome] = []
 	for node in level.find_children("*", "GreyboxHome", true, false):
 		homes.append(node)
-	var post_office := level.get_tree().get_first_node_in_group(&"post_office") as GreyboxHome
-	check("has a post office", post_office != null)
-	check("five homes and a post office", homes.size() == 6, "found %d" % homes.size())
+	var post_office := level.get_tree().get_first_node_in_group(&"post_office") as Node3D
+	check("has a post office room", post_office != null and not (post_office is GreyboxHome))
+	check("five homes", homes.size() == 5, "found %d" % homes.size())
 
 	var customers: Array[Character] = []
 	var bystanders := 0
@@ -75,9 +82,12 @@ func run() -> void:
 	check("has a CustomerSpawner", spawner.size() == 1, "found %d" % spawner.size())
 	# The first phase of the day's waiting count (waiting_count with no phases).
 	var waiting := 3
+	var items: Array[DeliveryItem] = []
 	if spawner.size() == 1:
 		var first: CustomerSpawner = spawner[0]
 		waiting = first.phase_waiting[0] if not first.phase_waiting.is_empty() else first.waiting_count
+		items = first.items
+	check("customers order items", not items.is_empty())
 	check("the spawner brings out %d customers" % waiting, customers.size() == waiting,
 			"found %d" % customers.size())
 	check("three bystanders", bystanders == 3, "found %d" % bystanders)
@@ -90,17 +100,17 @@ func run() -> void:
 			if d < best:
 				best = d
 				nearest = home
-		check("%s shows no package icon (the patience ring says it)" % customer.name,
-				customer.wants_package() and not customer.get_node("Wanted").visible)
+		check("%s shows the item it wants" % customer.name, customer.wants_package()
+				and items.has(customer.wanted_item) and customer.get_node("Wanted").visible,
+				"wants %s" % [customer.wanted_item.id if customer.wanted_item else &"anything"])
 		check("%s stands on a doorstep" % customer.name, best < 0.5,
 				"%.2f m from %s's doorstep" % [best, nearest.name if nearest else "none"])
 		if nearest:
 			used_doorsteps[nearest] = true
 	check("customers are on different doorsteps", used_doorsteps.size() == customers.size(),
 			"%d doorsteps for %d customers" % [used_doorsteps.size(), customers.size()])
-	check("no customer at the post office", not used_doorsteps.has(post_office))
 
-	# Every yard stays inside the board, and the post office has none.
+	# Every yard stays inside the board.
 	var board_edge := level.get_node("BoardEdge") as BoardEdge
 	var half := board_edge.size * 0.5
 	for home in homes:
@@ -114,25 +124,22 @@ func run() -> void:
 			var corner := home.to_global(Vector3(home.width * corner_x, 0, home.yard_depth))
 			check("%s's yard is inside the board" % home.name,
 					absf(corner.x) < half.x - 0.5 and absf(corner.z) < half.y - 0.5, "corner %s" % corner)
-	if post_office:
-		check("the post office has no yard", not post_office.has_yard)
 
-	# The package shelf sits by the post office door, wired to the spawner,
-	# with a package for each waiting customer.
-	var shelves := level.find_children("*", "PackageShelf", true, false)
-	check("has a package shelf", shelves.size() == 1, "found %d" % shelves.size())
+	# The post office room: bins, a packing table and an empty counter, and
+	# no shelf or pile.
+	check("no package shelf", level.find_children("*", "PackageShelf", true, false).is_empty())
 	check("and no package pile", level.find_children("*", "PackagePile", true, false).is_empty())
-	var shelf: PackageShelf = shelves[0] if shelves.size() == 1 else null
-	if shelf and post_office:
-		var door := post_office.get_doorstep().global_position
-		check("the shelf is within 3 m of the post office door", shelf.global_position.distance_to(door) < 3.0,
-				"%.2f m" % shelf.global_position.distance_to(door))
-	if shelf:
-		check("the shelf is wired to the spawner", shelf.spawner != null and spawner.size() == 1
-				and shelf.spawner == spawner[0])
-		var on_shelf := shelf.packages().filter(func(p: Package) -> bool: return p != null)
-		check("a package on the shelf per waiting customer", on_shelf.size() == customers.size(),
-				"%d for %d" % [on_shelf.size(), customers.size()])
+	var counters := level.find_children("*", "PackageCounter", true, false)
+	var tables := level.find_children("*", "PackingTable", true, false)
+	var bins := level.find_children("*", "ItemBin", true, false)
+	check("a counter, a packing table and bins", counters.size() == 1 and tables.size() == 1
+			and bins.size() == items.size(),
+			"%d counters, %d tables, %d bins" % [counters.size(), tables.size(), bins.size()])
+	var counter: PackageCounter = counters[0] if counters.size() == 1 else null
+	var table: PackingTable = tables[0] if tables.size() == 1 else null
+	if counter:
+		var on_counter := counter.packages().filter(func(p: Package) -> bool: return p != null)
+		check("the counter starts empty", on_counter.is_empty(), "%d boxes" % on_counter.size())
 
 	# Five bold, distinct address colours, none an elf's colour.
 	var colors: Array[Color] = []
@@ -159,9 +166,10 @@ func run() -> void:
 				"%s, %s" % [score_display.deliveries, score_display.spawner])
 		check("the score starts at 0", score_display.score_text() == "Score 0", score_display.score_text())
 
-	# Player 1 takes a customer's package off the shelf, hands it over to that
-	# customer, and the next customer comes out after the spawner's delay.
-	if shelf and customers.size() > 0 and deliveries.size() == 1 and spawner.size() == 1:
+	# The whole loop: player 1 takes the item a customer wants from its bin,
+	# packs it at the table, takes the box off the counter, hands it over to
+	# that customer, and the next customer comes out after the spawner's delay.
+	if counter and table and customers.size() > 0 and deliveries.size() == 1 and spawner.size() == 1:
 		var results: Array = []
 		deliveries[0].delivered.connect(func(result: String, _home: Node3D, _at: Vector3) -> void:
 			results.append(result))
@@ -169,20 +177,9 @@ func run() -> void:
 		var home_spot := p1.global_position
 		var customer := customers[0]
 		var their_home := SoftLock.home_of(customer)
-		var theirs: Package = null
-		for package in shelf.packages():
-			if package and package.address == their_home:
-				theirs = package
-		check("the shelf holds the customer's package", theirs != null)
-		if theirs:
-			p1.global_position = Vector3(theirs.global_position.x, 0, shelf.global_position.z + 0.7)
-		await wait_frames(2)
-		_key(KEY_SPACE, true)
-		await wait_frames(2)
-		_key(KEY_SPACE, false)
-		await wait_frames(2)
-		check("player 1 takes the customer's package off the shelf",
-				p1.is_carrying() and p1.carried_package() == theirs)
+		var theirs := await _pack_order(level, p1, customer.wanted_item, bins, table, counter)
+		check("player 1 carries a packed box of the customer's item", theirs != null
+				and p1.carried_package() == theirs and theirs.packed and theirs.item == customer.wanted_item)
 		# Out from the customer's home, so the elf stands in front of them.
 		var out := customer.global_position - their_home.global_position
 		out = Vector3(out.x, 0, out.z).normalized()
@@ -217,7 +214,7 @@ func run() -> void:
 		await wait_frames(2)
 
 	# Whole board: both elves, the post office and every home are in view,
-	# including the post office's roof ridge at the back.
+	# including the post office's back corners and its order board.
 	var rig := level.get_node("BoardCamera") as BoardCamera
 	check("camera starts on the whole board", rig.mode == BoardCamera.Mode.WHOLE_BOARD)
 	var camera := rig.camera
@@ -226,13 +223,20 @@ func run() -> void:
 	for home in homes:
 		check("%s in view" % home.name, camera.is_position_in_frustum(home.global_position))
 	if post_office:
-		var ridge := post_office.to_global(Vector3(0, post_office.wall_height + post_office.roof_height,
-				-post_office.depth * 0.5))
-		check("post office roof in view", camera.is_position_in_frustum(ridge), "ridge at %s" % ridge)
+		for corner_x: float in [-3.5, 3.5]:
+			var corner := post_office.to_global(Vector3(corner_x, 0.8, -2.0))
+			check("post office back corner in view", camera.is_position_in_frustum(corner), "at %s" % corner)
+		var board := post_office.find_children("*", "OrderBoard", true, false)
+		check("the order board is in view", board.size() == 1
+				and camera.is_position_in_frustum((board[0] as Node3D).global_position))
 
-	# Holding A for 8 s takes player 1 to the left edge and no further.
+	# Holding A for 8 s takes player 1 to the left edge and no further, from
+	# open ground (it starts in the post office room, walled on the left).
 	var edge := level.get_node("BoardEdge") as BoardEdge
 	var elf1 := elves[0]
+	elf1.global_position = OPEN_GROUND
+	elf1.rotation = Vector3.ZERO
+	await wait_frames(2)
 	var start := elf1.global_position
 	_key(KEY_A, true)
 	await wait_seconds(8.0)
@@ -242,8 +246,8 @@ func run() -> void:
 			"x %.2f from %.2f (edge at %.1f)" % [x, start.x, -edge.size.x * 0.5])
 	check("player 1 stays on the board", x > -edge.size.x * 0.5, "x %.2f" % x)
 
-	if thief_spawner and shelf and spawner.size() == 1:
-		await _thief_run(level, thief_spawner, shelf, spawner[0], deliveries[0] if deliveries.size() == 1 else null)
+	if thief_spawner and counter and spawner.size() == 1:
+		await _thief_run(level, thief_spawner, counter, spawner[0], deliveries[0] if deliveries.size() == 1 else null)
 
 	# The board is the game's main scene.
 	var main_scene: String = ProjectSettings.get_setting("application/run/main_scene")
@@ -251,9 +255,89 @@ func run() -> void:
 			"main scene %s" % main_scene)
 
 
+## Player 1 fetches [param item] from its bin, puts it on [param table], holds
+## action until it's packed and takes the box off [param counter]. Returns the
+## box in its arms (null if a step failed; each step is checked).
+func _pack_order(level: Node, p1: Elf, item: DeliveryItem, bins: Array, table: PackingTable,
+		counter: PackageCounter) -> Package:
+	var bin: ItemBin = null
+	for node in bins:
+		if (node as ItemBin).item == item:
+			bin = node
+	check("a bin of the customer's item", bin != null, "wants %s" % [item.id if item else &"anything"])
+	if bin == null:
+		return null
+	# In front of the bin, in the room.
+	var at_bin := bin.to_global(Vector3(0, 0, 0.75))
+	check("the spot in front of the %s bin is clear" % item.id, _spot_clear(level, p1, at_bin), "%s" % at_bin)
+	p1.global_position = at_bin
+	await wait_frames(2)
+	await _press()
+	var held := p1.carried_package()
+	check("player 1 takes an unpacked %s from its bin" % item.id,
+			held != null and held.item == item and not held.packed)
+
+	# Beside the table (the gap in front of it is the elf's width).
+	var table_shape := table.get_node("Body/Shape") as CollisionShape3D
+	var half_width := (table_shape.shape as BoxShape3D).size.x * 0.5
+	var at_table := table.to_global(Vector3(-(half_width + 0.45), 0, 0))
+	check("the spot beside the table is clear", _spot_clear(level, p1, at_table), "%s" % at_table)
+	p1.global_position = at_table
+	await wait_frames(2)
+	await _press()
+	check("player 1 puts it on the packing table", not p1.is_carrying() and table.current() == held,
+			"carrying %s" % p1.is_carrying())
+
+	var packed: Array[Package] = []
+	table.item_packed.connect(func(package: Package) -> void: packed.append(package))
+	_key(KEY_SPACE, true)
+	await wait_seconds(table.pack_time * 0.5)
+	check("holding action packs it", packed.is_empty() and table.progress() > 0.3,
+			"progress %.2f" % table.progress())
+	await wait_seconds(table.pack_time * 0.5 + 0.3)
+	_key(KEY_SPACE, false)
+	await wait_frames(2)
+	var box: Package = packed[0] if packed.size() == 1 else null
+	check("it's packed into a box on the counter", box != null and box.packed and box.item == item
+			and counter.packages().has(box), "%d packed" % packed.size())
+	if box == null:
+		return null
+
+	# In front of the counter, outside the room.
+	p1.global_position = Vector3(box.global_position.x, 0, counter.global_position.z + 0.75)
+	await wait_frames(2)
+	await _press()
+	check("player 1 takes the box off the counter", p1.carried_package() == box
+			and not counter.packages().has(box))
+	return p1.carried_package()
+
+
+## A tap of player 1's action key.
+func _press() -> void:
+	_key(KEY_SPACE, true)
+	await wait_frames(2)
+	_key(KEY_SPACE, false)
+	await wait_frames(2)
+
+
+## True if [param elf]'s body fits at [param point] without touching the
+## world or fences.
+func _spot_clear(level: Node, elf: Elf, point: Vector3) -> bool:
+	var debug := DistanceDebug.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = debug.elf_radius(elf)
+	debug.free()
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.shape = sphere
+	params.collision_mask = BLOCKING_MASK
+	params.transform = Transform3D(Basis(), point + Vector3(0, 0.5, 0))
+	return (level as Node3D).get_world_3d().direct_space_state.intersect_shape(params, 1).is_empty()
+
+
 ## The spawner's ways in are clear of the world, and a thief started by hand
-## from its first way in steals from the shelf and gets away with it.
-func _thief_run(level: Node, thieves: ThiefSpawner, shelf: PackageShelf, customers: CustomerSpawner,
+## from its first way in steals a box from the counter and gets away with it,
+## losing no customer (a box has no address).
+func _thief_run(level: Node, thieves: ThiefSpawner, counter: PackageCounter, customers: CustomerSpawner,
 		deliveries: BoardDeliveries) -> void:
 	check("as many edges as gates", thieves.edges.size() == thieves.gates.size() and thieves.edges.size() > 0,
 			"%d edges, %d gates" % [thieves.edges.size(), thieves.gates.size()])
@@ -261,8 +345,8 @@ func _thief_run(level: Node, thieves: ThiefSpawner, shelf: PackageShelf, custome
 	var stand_off := thief_scene.shelf_stand_off
 	thief_scene.free()
 	var stands: Array[Vector3] = []
-	for i in shelf.slot_count:
-		stands.append(shelf.slot_position(i) + shelf.global_basis.z.normalized() * stand_off)
+	for i in counter.slot_count:
+		stands.append(counter.slot_position(i) + counter.global_basis.z.normalized() * stand_off)
 	var area := thieves.world_steal_area()
 	var space := (level as Node3D).get_world_3d().direct_space_state
 	var blocked: Array[String] = []
@@ -279,9 +363,14 @@ func _thief_run(level: Node, thieves: ThiefSpawner, shelf: PackageShelf, custome
 		for j in thieves.gates.size():
 			if j != i and not _clear(space, gate, thieves.to_global(thieves.gates[j])):
 				blocked.append("gate %d to gate %d" % [i, j])
-	check("every way in, to the shelf and between gates is clear", blocked.is_empty(), str(blocked))
+	check("every way in, to the counter and between gates is clear", blocked.is_empty(), str(blocked))
 
-	# Patience off, so only the thief can lose a customer.
+	# A packed box on the counter for it to steal.
+	var box := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
+	box.item = customers.items[0] if not customers.items.is_empty() else null
+	box.packed = true
+	check("a packed box goes on the counter", counter.add_package(box))
+	# Patience off, so only the thief could lose a customer.
 	customers.patience_enabled = false
 	var missed_before := customers.missed
 	var results: Array[String] = []
@@ -299,23 +388,17 @@ func _thief_run(level: Node, thieves: ThiefSpawner, shelf: PackageShelf, custome
 		if stolen:
 			break
 		await wait_frames(1)
-	check("the thief takes a package from the shelf", stolen != null and stolen.address != null)
-	var home: GreyboxHome = stolen.address if stolen else null
-	var victim: Character = null
-	for character in customers.waiting_customers():
-		if SoftLock.home_of(character) == home:
-			victim = character
-	check("its customer is waiting", victim != null)
+	check("the thief takes the box from the counter", stolen != null and stolen == box
+			and not counter.packages().has(box))
 	for i in 30 * FPS:
 		if gone[0]:
 			break
 		await wait_frames(1)
 	await wait_frames(2)
-	check("it gets away", gone[0] and not is_instance_valid(stolen))
-	check("its customer gives up and is missed", customers.missed == missed_before + 1
-			and is_instance_valid(victim) and not victim.wants_package(),
-			"missed %d, was %d" % [customers.missed, missed_before])
+	check("it gets away", gone[0] and not is_instance_valid(box))
 	check("the getaway is graded", results.has("stolen"), str(results))
+	check("no customer is lost for a box", customers.missed == missed_before,
+			"missed %d, was %d" % [customers.missed, missed_before])
 
 
 ## True if nothing on the world layer is between [param from] and [param to], 1 m up.

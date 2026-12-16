@@ -32,10 +32,19 @@ extends CharacterBody3D
 ## ItemBin within pickup_range, whichever is nearer (flat). Shelf and counter
 ## packages aren't picked up by walking past.
 ##
-## Carrying an unpacked item (Package.item set, packed false), the button only
-## sets it down loose set_down_distance ahead, at the elf's feet: it's never
+## Carrying an unpacked item (Package.item set, packed false), the button puts
+## it on the nearest empty PackingTable within pickup_range (flat); with none,
+## it sets it down loose set_down_distance ahead, at the elf's feet: it's never
 ## thrown, lobbed, handed over or posted, and starts no hold. The elf doesn't
 ## walk it back up until it has stepped out of walk_pickup_range of it once.
+##
+## Empty-handed, a PackingTable with an item on it within pickup_range joins
+## the nearest-wins pick-up above (an empty table never does): winning, the
+## press starts packing that item instead of taking anything. While the button
+## stays held, the elf stays empty-handed and in reach, and that same item is
+## still on the table, it adds its share each frame (PackingTable.pack).
+## Placing an item never starts packing, and once the item is packed, holding
+## on does nothing: a new press is needed for the next one.
 ##
 ## Carrying,
 ## within hand_over_range of a waiting customer, a press only starts a hold:
@@ -242,6 +251,10 @@ var _push := Vector3.ZERO
 ## The item this elf just set down: not walked back up until the elf has
 ## been out of walk_pickup_range of it once.
 var _set_down: Package
+## The table this elf is packing at (while the button stays held), or null.
+var _packing_table: PackingTable
+## The item it started packing: the hold only counts while it's on the table.
+var _packing_item: Package
 
 @onready var _visual: Node3D = $Visual
 ## The Visual's upright pose, which a lean starts from and goes back to.
@@ -280,6 +293,7 @@ func _physics_process(delta: float) -> void:
 	if _act_pressed:
 		_handle_act()
 	_update_hand_over(delta)
+	_update_packing(delta)
 	var dir := move_direction()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	flat = flat.move_toward(dir * top_speed(), acceleration * delta)
@@ -399,7 +413,9 @@ func _update_act() -> void:
 ## What the action button does this press, checked in order: park the cart
 ## being pushed; empty-handed, shove a thief, grab a cart's handle, or pick up
 ## the nearest package from a shelf, a counter, a parked cart, a pile or an
-## item bin; carrying an unpacked item, set it down; carrying a package, start
+## item bin, or start packing at a table with an item (nearest wins);
+## carrying an unpacked item, put it on an empty table in reach or set it
+## down; carrying a package, start
 ## a hand-over hold, load a parked cart, shout "Not mine!", throw at the
 ## soft-lock target, or lob.
 func _handle_act() -> void:
@@ -422,13 +438,18 @@ func _handle_act() -> void:
 		var shelf_package := _shelf_package_in_reach()
 		var counter_package := _counter_package_in_reach()
 		var cart_package := _cart_package_in_reach()
+		var table := _table_in_reach(true)
 		var nearest: Node3D = null
-		for candidate: Node3D in [shelf_package, counter_package, cart_package, pile, bin]:
+		for candidate: Node3D in [shelf_package, counter_package, cart_package, pile, bin, table]:
 			if candidate and (nearest == null or _flat_distance(candidate) < _flat_distance(nearest)):
 				nearest = candidate
 		if nearest == null:
 			return
-		if nearest == pile:
+		if nearest == table:
+			# Starts packing: the hold is counted in _update_packing.
+			_packing_table = table
+			_packing_item = table.current()
+		elif nearest == pile:
 			_pick_up(pile.take())
 		elif nearest == bin:
 			_pick_up(bin.take())
@@ -443,6 +464,9 @@ func _handle_act() -> void:
 		return
 	if _carrying_unpacked():
 		# An unpacked item is never thrown, handed over or posted.
+		var free_table := _table_in_reach(false)
+		if free_table and free_table.place(_let_go()):
+			return
 		_set_down_carried()
 		return
 	if _hand_over_customer:
@@ -877,6 +901,44 @@ func _bin_in_reach() -> ItemBin:
 			best = bin
 			best_distance = distance
 	return best
+
+
+## The nearest PackingTable within pickup_range (flat): with
+## [param with_item], one with an item on it; without, an empty one. Or null.
+func _table_in_reach(with_item: bool) -> PackingTable:
+	var best: PackingTable = null
+	var best_distance := pickup_range
+	for node in get_tree().get_nodes_in_group(&"packing_tables"):
+		var table := node as PackingTable
+		if table == null or table.is_empty() == with_item:
+			continue
+		var distance := _flat_distance(table)
+		if distance <= best_distance:
+			best = table
+			best_distance = distance
+	return best
+
+
+## The table this elf is packing at this frame, or null.
+func packing_table() -> PackingTable:
+	return _packing_table if is_instance_valid(_packing_table) else null
+
+
+## Adds this elf's share to the packing it started, while the button stays
+## held, it's empty-handed and in reach, and the same item is on the table.
+## Otherwise (or once the item is packed) it stops until a new press.
+func _update_packing(delta: float) -> void:
+	if _packing_table == null:
+		return
+	if not (is_instance_valid(_packing_table) and act_held() and not is_carrying()
+			and is_instance_valid(_packing_item) and _packing_table.current() == _packing_item
+			and _flat_distance(_packing_table) <= pickup_range):
+		_packing_table = null
+		_packing_item = null
+		return
+	if _packing_table.pack(delta):
+		_packing_table = null
+		_packing_item = null
 
 
 ## True while the elf carries an item that isn't packed yet.

@@ -106,6 +106,30 @@ func run() -> void:
 	if added:
 		InputMap.erase_action(LayoutLoader.ACTION)
 
+	# previous_layout wraps from the first layout to the last, and its hold
+	# works like next_layout's. A third entry (A again) tells previous (to 2)
+	# from next (to 1).
+	loader.layouts.append(load(LAYOUT_A) as PackedScene)
+	loader.previous_layout()
+	await wait_frames(3)
+	check("previous_layout wraps to the last layout", loader.current_index() == 2
+			and loader.current() != null and loader.current().scene_file_path == LAYOUT_A,
+			"index %d" % loader.current_index())
+	var added_previous := not InputMap.has_action(LayoutLoader.PREVIOUS_ACTION)
+	if added_previous:
+		InputMap.add_action(LayoutLoader.PREVIOUS_ACTION)
+	Input.action_press(LayoutLoader.PREVIOUS_ACTION)
+	await wait_seconds(loader.switch_hold * 0.6)
+	check("a short previous hold doesn't switch", loader.current_index() == 2, "index %d" % loader.current_index())
+	await wait_seconds(loader.switch_hold * 0.6)
+	check("a full previous hold goes back one", loader.current_index() == 1, "index %d" % loader.current_index())
+	await wait_seconds(loader.switch_hold * 1.2)
+	check("holding previous on doesn't switch again", loader.current_index() == 1,
+			"index %d" % loader.current_index())
+	Input.action_release(LayoutLoader.PREVIOUS_ACTION)
+	if added_previous:
+		InputMap.erase_action(LayoutLoader.PREVIOUS_ACTION)
+
 	# The saved choice (layout B, from the switches above) is ignored in tests.
 	var config := ConfigFile.new()
 	config.load(SAVE_PATH)

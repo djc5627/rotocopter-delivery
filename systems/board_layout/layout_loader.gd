@@ -1,7 +1,8 @@
 class_name LayoutLoader
 extends Node
 ## Puts one of the board's layouts (BoardLayout scenes) on the board, and
-## switches to the next one on a long press of next_layout.
+## switches to the next or previous one on a long press of next_layout or
+## previous_layout.
 ##
 ## Being the board's first child, its _ready runs before the systems': it
 ## picks the layout (the saved choice at save_path when use_saved_choice is
@@ -11,14 +12,15 @@ extends Node
 ## ElfSpawn<n>), and the layout's display_name after the BuildStamp autoload's
 ## version (set_detail).
 ##
-## Holding next_layout for switch_hold seconds calls next_layout() once (let
-## go to arm it again): it saves the next layout in the list (wrapping) as the
-## choice, starts a new run (RunState.start_new_run with run.new_run_seed) and
+## Holding next_layout (or previous_layout) for switch_hold seconds calls
+## next_layout() (or previous_layout()) once (let go to arm it again): it
+## saves the next (or previous) layout in the list, wrapping, as the choice,
+## starts a new run (RunState.start_new_run with run.new_run_seed) and
 ## reloads the scene, which then loads the saved layout. With
 ## reload_on_switch off (tests), it swaps the layout in place instead; systems
 ## that already found the old layout's nodes (the spawner's homes) aren't
-## refreshed. Without a next_layout action in the input map the hold does
-## nothing.
+## refreshed. An action missing from the input map does nothing. Touch
+## buttons call next_layout() and previous_layout() directly.
 ##
 ## In group "layout_loaders", so the results screen can find it.
 
@@ -30,6 +32,7 @@ const SAVE_SECTION := "board"
 const SAVE_ID_KEY := "layout"
 const SAVE_PATH_KEY := "layout_scene"
 const ACTION := &"next_layout"
+const PREVIOUS_ACTION := &"previous_layout"
 
 ## The layouts in switching order; the first is the default.
 @export var layouts: Array[PackedScene] = []
@@ -42,7 +45,7 @@ const ACTION := &"next_layout"
 ## Moved to the layout's spawn markers. Empty: every Elf under the owner
 ## (or the parent).
 @export var elves: Array[Node3D] = []
-## Seconds next_layout must be held to switch.
+## Seconds next_layout or previous_layout must be held to switch.
 @export_range(0.1, 5.0, 0.05) var switch_hold := 1.0
 ## Where the chosen layout is saved.
 @export var save_path := "user://board_layout.cfg"
@@ -51,10 +54,10 @@ const ACTION := &"next_layout"
 
 var _index := -1
 var _layout: BoardLayout
-## Seconds next_layout has been held.
-var _held := 0.0
-## Whether this hold already switched (let go to switch again).
-var _fired := false
+## Seconds each switch action has been held, by action.
+var _held := {}
+## Actions whose hold already switched (let go to switch again).
+var _fired := {}
 
 
 func _ready() -> void:
@@ -65,14 +68,23 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not InputMap.has_action(ACTION) or not Input.is_action_pressed(ACTION):
-		_held = 0.0
-		_fired = false
-		return
-	_held += delta
-	if _held >= switch_hold and not _fired:
-		_fired = true
+	if _hold(ACTION, delta):
 		next_layout()
+	elif _hold(PREVIOUS_ACTION, delta):
+		previous_layout()
+
+
+## Counts [param action]'s hold; true on the frame it reaches switch_hold.
+func _hold(action: StringName, delta: float) -> bool:
+	if not InputMap.has_action(action) or not Input.is_action_pressed(action):
+		_held[action] = 0.0
+		_fired[action] = false
+		return false
+	_held[action] = float(_held.get(action, 0.0)) + delta
+	if _held[action] >= switch_hold and not _fired.get(action, false):
+		_fired[action] = true
+		return true
+	return false
 
 
 ## The layout on the board, or null.
@@ -85,19 +97,29 @@ func current_index() -> int:
 	return _index
 
 
-## Switches to the next layout in the list (wrapping): saves it as the choice,
-## starts a new run and reloads the board (or, with reload_on_switch off,
-## swaps the layout in place).
+## Switches to the next layout in the list (wrapping). See switch_to().
 func next_layout() -> void:
-	if layouts.is_empty():
+	if not layouts.is_empty():
+		switch_to(posmod(_index + 1, layouts.size()))
+
+
+## Switches to the previous layout in the list (wrapping). See switch_to().
+func previous_layout() -> void:
+	if not layouts.is_empty():
+		switch_to(posmod(_index - 1, layouts.size()))
+
+
+## Saves layout [param index] as the choice, starts a new run and reloads the
+## board (or, with reload_on_switch off, swaps the layout in place).
+func switch_to(index: int) -> void:
+	if index < 0 or index >= layouts.size():
 		return
-	var next := (_index + 1) % layouts.size()
-	_save_choice(next)
+	_save_choice(index)
 	RunState.start_new_run(run.new_run_seed if run else 0)
 	if reload_on_switch and is_inside_tree():
 		get_tree().reload_current_scene()
 		return
-	_load(next)
+	_load(index)
 
 
 func _load(index: int) -> void:

@@ -1,13 +1,15 @@
 class_name DistanceDebug
 extends Node3D
-## F3 debug labels: over each home, the walking distance from the counter to
+## F3 debug view: over each home, the walking distance from the counter to
 ## its gate and the time to carry a package there, e.g. "14.5 m · 9.7 s"
-## ("no path" in red when it can't be reached). Works in every build.
+## ("no path" in red when it can't be reached), and the walk itself as a
+## line along the ground in the home's roof colour. Works in every build.
 ##
-## F3 (a raw key check, not an input action) toggles the labels. They're
-## measured once each time they're shown (WalkDistances, on the next physics
-## frame so the queries run on the physics step), so a layout switch is
-## picked up the next time.
+## The distance_view action (F3, D-pad down) toggles it, as does F3 as a raw
+## key when the action isn't in the input map; touch controls call toggle()
+## (group "distance_debugs"). It's measured once each time it's shown
+## (WalkDistances.routes, on the next physics frame so the queries run on the
+## physics step), so a layout switch is picked up the next time.
 ##
 ## Finds what it measures when shown: the layout through the first node in
 ## group "layout_loaders" (current()), the counter from the first node in
@@ -27,22 +29,39 @@ extends Node3D
 @export_range(0.1, 10.0, 0.1) var fallback_carry_speed := 1.5
 ## Label height (m) above the top of each home's roof.
 @export_range(0.0, 5.0, 0.1) var label_rise := 0.8
-@export_range(8, 128) var font_size := 64
+@export_range(8, 512) var font_size := 160
 @export var text_color := Color(1, 1, 1)
 @export var no_path_color := Color(1, 0.25, 0.2)
+## Width (m) of each walk's line.
+@export_range(0.02, 1.0, 0.01) var path_width := 0.18
+## Height (m) of the lines above the ground (clear of path strips).
+@export_range(0.0, 0.5, 0.01) var path_rise := 0.06
+
+const ACTION := &"distance_view"
 
 ## One per home after a measure: {home: GreyboxHome, distance: float (-1 for
-## no path), time: float (-1 for no path), text: String}.
+## no path), time: float (-1 for no path), text: String, points:
+## PackedVector3Array (the walk on the ground; empty for no path)}.
 var results: Array[Dictionary] = []
 
 var _shown := false
 var _measure_queued := false
 var _labels: Array[Label3D] = []
+var _paths: Array[MeshInstance3D] = []
+
+
+func _ready() -> void:
+	add_to_group(&"distance_debugs")
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	var key := event as InputEventKey
-	if key and key.pressed and not key.echo and key.physical_keycode == KEY_F3:
+	var pressed := false
+	if InputMap.has_action(ACTION):
+		pressed = event.is_action_pressed(ACTION, false, true)
+	else:
+		var key := event as InputEventKey
+		pressed = key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F3
+	if pressed:
 		toggle()
 		get_viewport().set_input_as_handled()
 
@@ -68,6 +87,12 @@ func get_labels() -> Array[Label3D]:
 	return _labels
 
 
+## The walk lines on show, one per reachable home in results order (empty
+## while hidden or not yet measured).
+func get_paths() -> Array[MeshInstance3D]:
+	return _paths
+
+
 func _physics_process(_delta: float) -> void:
 	if _measure_queued:
 		_measure_queued = false
@@ -89,14 +114,17 @@ func measure() -> void:
 	var gates := PackedVector3Array()
 	for home in homes:
 		gates.append(gate_point(home))
-	var distances := WalkDistances.measure(get_world_3d().direct_space_state,
+	var routes := WalkDistances.routes(get_world_3d().direct_space_state,
 			counter_point(shelf), gates, bounds, radius, cell, probe_height)
 	for i in homes.size():
-		var d := distances[i]
+		var d: float = routes[i].distance
+		var points: PackedVector3Array = routes[i].points
 		var time := d / speed if d >= 0.0 else -1.0
 		var text := label_text(d, speed)
-		results.append({home = homes[i], distance = d, time = time, text = text})
+		results.append({home = homes[i], distance = d, time = time, text = text, points = points})
 		_add_label(homes[i], text, d >= 0.0)
+		if points.size() >= 2:
+			_add_path(points, homes[i].roof_color)
 
 
 ## The current layout's homes, without the post office. Falls back to every
@@ -183,11 +211,51 @@ func _add_label(home: GreyboxHome, text: String, reachable: bool) -> void:
 	_labels.append(label)
 
 
+## A flat unshaded ribbon path_width wide along [param points], path_rise
+## above the ground. Each segment runs half a width past its ends so corners
+## close up.
+func _add_path(points: PackedVector3Array, color: Color) -> void:
+	var mesh := ImmediateMesh.new()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half := path_width * 0.5
+	var up := Vector3.UP * path_rise
+	for i in points.size() - 1:
+		var a := points[i]
+		var b := points[i + 1]
+		var along := Vector3(b.x - a.x, 0.0, b.z - a.z)
+		if along.length_squared() < 0.000001:
+			continue
+		along = along.normalized() * half
+		var side := Vector3(-along.z, 0.0, along.x)
+		var p0 := a - along - side + up
+		var p1 := a - along + side + up
+		var p2 := b + along + side + up
+		var p3 := b + along - side + up
+		for p in [p0, p1, p2, p0, p2, p3]:
+			mesh.surface_add_vertex(p)
+	mesh.surface_end()
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_color = color
+	var line := MeshInstance3D.new()
+	line.mesh = mesh
+	line.material_override = material
+	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(line)
+	line.global_transform = Transform3D.IDENTITY
+	_paths.append(line)
+
+
 func _clear_labels() -> void:
 	for label in _labels:
 		if is_instance_valid(label):
 			label.queue_free()
 	_labels.clear()
+	for line in _paths:
+		if is_instance_valid(line):
+			line.queue_free()
+	_paths.clear()
 
 
 func _first_in_group(group: StringName) -> Node:

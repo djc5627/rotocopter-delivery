@@ -18,11 +18,18 @@ extends TouchControls
 ## The fingers are read in _input without handling the events, so buttons
 ## underneath (the results screen's Play again) still take taps.
 ##
-## Debug skip: with an enabled RunDebugSkip on the board (group
-## "run_debug_skips"), a small round button sits in the top-right corner.
-## Holding a finger on it for skip_hold_time fills a ring and calls the
-## skip's skip() once; lifting early cancels. A finger on it never moves or
-## acts the elf.
+## Debug buttons: small round buttons in a row along the top, from the
+## top-right corner leftwards, each shown only when what it drives is on the
+## board:
+## - skip (">>"): an enabled RunDebugSkip (group "run_debug_skips"); holding
+##   it for skip_hold_time calls skip() once;
+## - next map (">") and previous map ("<"): a LayoutLoader (group
+##   "layout_loaders") with more than one layout; holding for
+##   layout_hold_time calls next_layout() or previous_layout() once;
+## - distances ("m"): a DistanceDebug (group "distance_debugs"); a tap
+##   toggles it, and its ring is gold while it shows.
+## While a hold button is held a gold ring fills clockwise; lifting early
+## cancels. A finger on a button never moves or acts the elf.
 
 ## Radius of the joystick's ring, in pixels: the knob at the ring is full tilt.
 @export_range(10.0, 400.0, 1.0) var joystick_radius := 110.0
@@ -37,15 +44,25 @@ extends TouchControls
 @export var knob_color := Color(1, 1, 1, 0.45)
 @export var held_color := Color(1, 0.82, 0.3, 0.6)
 
-@export_group("Debug skip button")
+@export_group("Debug buttons")
 ## Seconds a finger must hold the skip button to skip.
 @export_range(0.1, 5.0, 0.05) var skip_hold_time := 1.0
-## Radius of the skip button, in pixels.
+## Seconds a finger must hold the next or previous map button to switch.
+@export_range(0.1, 5.0, 0.05) var layout_hold_time := 1.0
+## Radius of each debug button, in pixels.
 @export_range(10.0, 120.0, 1.0) var skip_radius := 30.0
-## Gap from the screen's top and right edges to the button, in pixels.
+## Gap from the screen's top and right edges to the first button, in pixels.
 @export_range(0.0, 200.0, 1.0) var skip_margin := 20.0
-## How much bigger than the button a touch still counts (a fingertip's slack).
+## Gap between neighbouring buttons, in pixels.
+@export_range(0.0, 200.0, 1.0) var button_gap := 24.0
+## How much bigger than a button a touch still counts (a fingertip's slack;
+## neighbours split the gap between them).
 @export_range(1.0, 3.0, 0.05) var skip_touch_slack := 1.4
+
+const SKIP := &"skip"
+const NEXT_MAP := &"next_map"
+const PREVIOUS_MAP := &"previous_map"
+const DISTANCES := &"distances"
 
 ## Index of the finger on the joystick, or -1.
 var _move_finger := -1
@@ -57,12 +74,14 @@ var _act_at := Vector2.ZERO
 ## True from an action touch until the next physics frame, so a tap that lifts
 ## before then still presses.
 var _tap_pending := false
-## Index of the finger holding the skip button, or -1.
-var _skip_finger := -1
-## Seconds the skip finger has held.
-var _skip_held := 0.0
-## Whether this hold has already skipped.
-var _skip_fired := false
+## Index of the finger on a debug button, or -1.
+var _button_finger := -1
+## Which button that finger is on.
+var _button_id := &""
+## Seconds the button finger has held.
+var _button_held := 0.0
+## Whether this hold has already fired.
+var _button_fired := false
 ## Left and right edges of the touch area (inside the safe insets), in pixels.
 var _left_edge := 0.0
 var _right_edge := 0.0
@@ -103,9 +122,10 @@ func _input(event: InputEvent) -> void:
 	if touch:
 		if touch.pressed:
 			_finger_down(touch.index, touch.position)
-		elif touch.index == _skip_finger:
-			_skip_finger = -1
-			_skip_held = 0.0
+		elif touch.index == _button_finger:
+			_button_finger = -1
+			_button_id = &""
+			_button_held = 0.0
 			_overlay.queue_redraw()
 		elif touch.index == _move_finger:
 			_move_finger = -1
@@ -125,15 +145,44 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if _skip_finger == -1 or _skip_fired:
+	if _button_finger == -1 or _button_fired:
 		return
-	_skip_held += delta
+	_button_held += delta
 	_overlay.queue_redraw()
-	if _skip_held >= skip_hold_time:
-		_skip_fired = true
-		var skip := debug_skip()
-		if skip:
-			skip.skip()
+	if _button_held >= _hold_time(_button_id):
+		_button_fired = true
+		_fire(_button_id)
+
+
+## Seconds button [param id] must be held (0 for a tap button).
+func _hold_time(id: StringName) -> float:
+	match id:
+		SKIP:
+			return skip_hold_time
+		NEXT_MAP, PREVIOUS_MAP:
+			return layout_hold_time
+	return 0.0
+
+
+func _fire(id: StringName) -> void:
+	match id:
+		SKIP:
+			var skip := debug_skip()
+			if skip:
+				skip.skip()
+		NEXT_MAP:
+			var loader := layout_loader()
+			if loader:
+				loader.next_layout()
+		PREVIOUS_MAP:
+			var loader := layout_loader()
+			if loader:
+				loader.previous_layout()
+		DISTANCES:
+			var debug := distance_debug()
+			if debug:
+				debug.toggle()
+	_overlay.queue_redraw()
 
 
 func _physics_process(_delta: float) -> void:
@@ -177,33 +226,100 @@ func debug_skip() -> RunDebugSkip:
 	return null
 
 
+## The board's LayoutLoader when it has more than one layout, or null.
+func layout_loader() -> LayoutLoader:
+	for node in get_tree().get_nodes_in_group(&"layout_loaders"):
+		var loader := node as LayoutLoader
+		if loader and not loader.is_queued_for_deletion() and loader.layouts.size() > 1:
+			return loader
+	return null
+
+
+## The board's DistanceDebug, or null.
+func distance_debug() -> DistanceDebug:
+	for node in get_tree().get_nodes_in_group(&"distance_debugs"):
+		var debug := node as DistanceDebug
+		if debug and not debug.is_queued_for_deletion():
+			return debug
+	return null
+
+
+## The debug buttons on show, from the top-right corner leftwards (empty
+## while the controls hide).
+func debug_buttons() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	if not are_controls_shown():
+		return ids
+	if debug_skip():
+		ids.append(SKIP)
+	if layout_loader():
+		ids.append(NEXT_MAP)
+		ids.append(PREVIOUS_MAP)
+	if distance_debug():
+		ids.append(DISTANCES)
+	return ids
+
+
+## Whether button [param id] shows.
+func is_button_shown(id: StringName) -> bool:
+	return debug_buttons().has(id)
+
+
+## Button [param id]'s centre in pixels (where it would be first in the row
+## when it isn't shown).
+func button_center(id: StringName) -> Vector2:
+	var slot := maxi(debug_buttons().find(id), 0)
+	var screen := get_viewport().get_visible_rect().size
+	var right := _right_edge if _right_edge > 0.0 else screen.x
+	var x := right - skip_margin - skip_radius - slot * (skip_radius * 2.0 + button_gap)
+	return Vector2(x, skip_margin + skip_radius)
+
+
+## How far button [param id]'s hold has got (0 to 1; 0 when it isn't held).
+func button_progress(id: StringName) -> float:
+	if _button_finger == -1 or _button_id != id:
+		return 0.0
+	return clampf(_button_held / maxf(_hold_time(id), 0.001), 0.0, 1.0)
+
+
 ## Whether the skip button shows: the controls show and there's a skip.
 func is_skip_button_shown() -> bool:
-	return are_controls_shown() and debug_skip() != null
+	return is_button_shown(SKIP)
 
 
 ## The skip button's centre, in pixels.
 func skip_button_center() -> Vector2:
-	var screen := get_viewport().get_visible_rect().size
-	var right := _right_edge if _right_edge > 0.0 else screen.x
-	return Vector2(right - skip_margin - skip_radius, skip_margin + skip_radius)
+	return button_center(SKIP)
 
 
 ## How far the skip button's hold has got (0 to 1).
 func skip_progress() -> float:
-	if _skip_finger == -1:
-		return 0.0
-	return clampf(_skip_held / maxf(skip_hold_time, 0.001), 0.0, 1.0)
+	return button_progress(SKIP)
+
+
+## The shown button under [param at] (with skip_touch_slack, but never past
+## half the gap to a neighbour), or &"".
+func _button_at(at: Vector2) -> StringName:
+	var reach := minf(skip_radius * skip_touch_slack, skip_radius + button_gap * 0.5)
+	for id in debug_buttons():
+		if at.distance_to(button_center(id)) <= reach:
+			return id
+	return &""
 
 
 func _finger_down(index: int, at: Vector2) -> void:
-	if _skip_finger == -1 and is_skip_button_shown() \
-			and at.distance_to(skip_button_center()) <= skip_radius * skip_touch_slack:
-		_skip_finger = index
-		_skip_held = 0.0
-		_skip_fired = false
-		_overlay.queue_redraw()
-		return
+	if _button_finger == -1:
+		var id := _button_at(at)
+		if id != &"":
+			_button_finger = index
+			_button_id = id
+			_button_held = 0.0
+			_button_fired = false
+			if _hold_time(id) <= 0.0:
+				_button_fired = true
+				_fire(id)
+			_overlay.queue_redraw()
+			return
 	var middle := get_viewport().get_visible_rect().size.x * 0.5
 	if at.x < middle:
 		if _move_finger == -1 and at.x >= _left_edge:
@@ -221,8 +337,9 @@ func _finger_down(index: int, at: Vector2) -> void:
 func _lift_all() -> void:
 	_move_finger = -1
 	_act_finger = -1
-	_skip_finger = -1
-	_skip_held = 0.0
+	_button_finger = -1
+	_button_id = &""
+	_button_held = 0.0
 	_tap_pending = false
 	var elf := player_elf() if is_inside_tree() else null
 	if elf:
@@ -252,24 +369,42 @@ func _draw_overlay() -> void:
 	else:
 		_overlay.draw_circle(_act_at, action_ring_radius, Color(held_color, held_color.a * 0.4))
 		_overlay.draw_arc(_act_at, action_ring_radius, 0.0, TAU, 48, held_color, 5.0, true)
-	if is_skip_button_shown():
-		_draw_skip_button()
+	for id in debug_buttons():
+		_draw_button(id)
 
 
-## The skip button: a faint ring with a ">>" mark; while held, a gold ring
-## fills clockwise from the top.
-func _draw_skip_button() -> void:
-	var c := skip_button_center()
+## A debug button: a faint ring with its mark (">>", ">", "<" or "m"); while
+## a hold button is held, a gold ring fills clockwise from the top. The
+## distances ring is gold while the distances show.
+func _draw_button(id: StringName) -> void:
+	var c := button_center(id)
 	var r := skip_radius
-	var held := _skip_finger != -1
+	var held := _button_finger != -1 and _button_id == id
 	_overlay.draw_circle(c, r, Color(ring_color, ring_color.a * (0.8 if held else 0.4)))
-	_overlay.draw_arc(c, r, 0.0, TAU, 40, ring_color, 3.0, true)
-	# Two small triangles: "skip ahead".
+	var on := id == DISTANCES and distance_debug() != null and distance_debug().is_shown()
+	_overlay.draw_arc(c, r, 0.0, TAU, 40, held_color if on else ring_color, 3.0, true)
 	var h := r * 0.32
-	for dx: float in [-h * 0.9, h * 0.5]:
-		var tip := c + Vector2(dx + h, 0.0)
-		_overlay.draw_colored_polygon(PackedVector2Array([
-			tip, tip + Vector2(-h * 1.4, -h), tip + Vector2(-h * 1.4, h)]), knob_color)
-	if held:
-		var end := -PI * 0.5 + TAU * skip_progress()
+	match id:
+		SKIP:
+			for dx: float in [-h * 0.9, h * 0.5]:
+				_draw_triangle(c + Vector2(dx + h, 0.0), h, 1.0)
+		NEXT_MAP:
+			_draw_triangle(c + Vector2(h * 0.7, 0.0), h, 1.0)
+		PREVIOUS_MAP:
+			_draw_triangle(c - Vector2(h * 0.7, 0.0), h, -1.0)
+		DISTANCES:
+			var font := ThemeDB.fallback_font
+			var size := int(r * 0.9)
+			var text_size := font.get_string_size("m", HORIZONTAL_ALIGNMENT_LEFT, -1, size)
+			_overlay.draw_string(font, c + Vector2(-text_size.x * 0.5, size * 0.3), "m",
+					HORIZONTAL_ALIGNMENT_LEFT, -1, size, knob_color)
+	if held and _hold_time(id) > 0.0:
+		var end := -PI * 0.5 + TAU * button_progress(id)
 		_overlay.draw_arc(c, r + 4.0, -PI * 0.5, end, 40, held_color, 6.0, true)
+
+
+## A small filled triangle with its tip at [param tip], pointing right
+## ([param direction] 1) or left (-1).
+func _draw_triangle(tip: Vector2, h: float, direction: float) -> void:
+	_overlay.draw_colored_polygon(PackedVector2Array([
+		tip, tip + Vector2(-h * 1.4 * direction, -h), tip + Vector2(-h * 1.4 * direction, h)]), knob_color)

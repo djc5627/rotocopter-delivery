@@ -20,6 +20,8 @@ extends RefCounted
 ## the nearest free node within SNAP_CELLS cells (a gate's middle sits on
 ## its fence line). Each end adds its distance to its node.
 ##
+## routes() returns the walks themselves, as points on the ground.
+##
 ## Must be called when physics queries are safe (in _physics_process, or
 ## after a physics frame has run for newly added bodies).
 
@@ -37,24 +39,67 @@ const NO_PATH := -1.0
 static func measure(space: PhysicsDirectSpaceState3D, from: Vector3, targets: PackedVector3Array,
 		bounds: Rect2, radius: float, cell: float = 0.25, height: float = 0.5,
 		mask: int = DEFAULT_MASK) -> Array[float]:
+	var result: Array[float] = []
+	for route in routes(space, from, targets, bounds, radius, cell, height, mask):
+		result.append(route.distance)
+	return result
+
+
+## Like measure(), but each target gets {distance: float (-1 for no path),
+## points: PackedVector3Array (empty for no path)}: the walk on the ground
+## (y 0) from [param from] through the grid nodes to the target, with the
+## nodes along each straight run left out.
+static func routes(space: PhysicsDirectSpaceState3D, from: Vector3, targets: PackedVector3Array,
+		bounds: Rect2, radius: float, cell: float = 0.25, height: float = 0.5,
+		mask: int = DEFAULT_MASK) -> Array[Dictionary]:
 	var cols := int(floor(bounds.size.x / cell + 0.001)) + 1
 	var rows := int(floor(bounds.size.y / cell + 0.001)) + 1
 	var blocked := blocked_grid(space, bounds, radius, cell, height, mask)
-	var result: Array[float] = []
-	result.resize(targets.size())
-	result.fill(NO_PATH)
+	var result: Array[Dictionary] = []
+	for i in targets.size():
+		result.append({distance = NO_PATH, points = PackedVector3Array()})
 	var start := _snap(from, bounds, cell, cols, rows, blocked)
 	if start < 0:
 		return result
-	var dist := _search(start, cols, rows, blocked, cell)
+	var parent := PackedInt32Array()
+	var dist := _search(start, cols, rows, blocked, cell, parent)
 	var start_offset := _flat_distance(from, _node_position(start, bounds, cell, cols))
 	for i in targets.size():
 		var goal := _snap(targets[i], bounds, cell, cols, rows, blocked)
 		if goal < 0 or dist[goal] == INF:
 			continue
-		result[i] = dist[goal] + start_offset \
+		result[i].distance = dist[goal] + start_offset \
 				+ _flat_distance(targets[i], _node_position(goal, bounds, cell, cols))
+		result[i].points = _trace(from, targets[i], goal, parent, bounds, cell, cols)
 	return result
+
+
+## The walk from [param from] to [param to] through node [param goal]'s
+## parents, with points in the middle of straight runs dropped.
+static func _trace(from: Vector3, to: Vector3, goal: int, parent: PackedInt32Array,
+		bounds: Rect2, cell: float, cols: int) -> PackedVector3Array:
+	var nodes := PackedInt32Array()
+	var node := goal
+	while node >= 0:
+		nodes.append(node)
+		node = parent[node]
+	nodes.reverse()
+	var raw := PackedVector3Array([Vector3(from.x, 0.0, from.z)])
+	for n in nodes:
+		raw.append(_node_position(n, bounds, cell, cols))
+	raw.append(Vector3(to.x, 0.0, to.z))
+	var points := PackedVector3Array([raw[0]])
+	for i in range(1, raw.size() - 1):
+		var a := raw[i] - points[points.size() - 1]
+		var b := raw[i + 1] - raw[i]
+		if a.length_squared() < 0.000001:
+			continue
+		if b.length_squared() > 0.000001 and absf(a.normalized().dot(b.normalized()) - 1.0) < 0.0001:
+			continue
+		points.append(raw[i])
+	if raw[raw.size() - 1].distance_squared_to(points[points.size() - 1]) > 0.000001:
+		points.append(raw[raw.size() - 1])
+	return points
 
 
 ## One byte per node (row-major, x fastest): 1 if blocked. See the class
@@ -82,13 +127,16 @@ static func blocked_grid(space: PhysicsDirectSpaceState3D, bounds: Rect2, radius
 
 
 ## Dijkstra from node [param start]: the grid distance to every node (INF
-## where unreachable).
+## where unreachable). Fills [param parent] with each node's previous node on
+## its shortest walk (-1 for the start and unreached nodes).
 static func _search(start: int, cols: int, rows: int, blocked: PackedByteArray,
-		cell: float) -> PackedFloat64Array:
+		cell: float, parent: PackedInt32Array) -> PackedFloat64Array:
 	var dist := PackedFloat64Array()
 	dist.resize(cols * rows)
 	dist.fill(INF)
 	dist[start] = 0.0
+	parent.resize(cols * rows)
+	parent.fill(-1)
 	var diagonal := cell * sqrt(2.0)
 	# Binary min-heap of [distance, node].
 	var heap_d := PackedFloat64Array([0.0])
@@ -121,6 +169,7 @@ static func _search(start: int, cols: int, rows: int, blocked: PackedByteArray,
 				var nd := d + step
 				if nd < dist[next]:
 					dist[next] = nd
+					parent[next] = node
 					_heap_push(heap_d, heap_n, nd, next)
 	return dist
 

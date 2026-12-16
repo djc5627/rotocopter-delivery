@@ -4,8 +4,10 @@ extends GameTest
 ## measures about 6 m; a hedge across the way with its end open makes the
 ## walk go round its end; a point boxed in by hedges has no path. On the
 ## greybox board, F3 puts a label over each of the Open layout's homes whose
-## time is the distance at the elf's carrying speed, and F3 again takes them
-## down.
+## time is the distance at the elf's carrying speed and a line in its roof
+## colour along the walk, and F3 (or D-pad down) again takes them down. The
+## walk round a hedge is a line from start to end as long as the distance,
+## round the hedge's open end; a boxed-in point has no line.
 ## The small worlds are a flat floor (top at y 0) and hedges, measured over
 ## BOUNDS.
 
@@ -59,6 +61,25 @@ func _round_a_hedge() -> void:
 			"%.2f m against %.2f m straight" % [got, straight])
 	check("it matches the walk round the hedge's end", absf(got - detour) <= detour * 0.1,
 			"measured %.2f m, detour %.2f m" % [got, detour])
+	var route: Dictionary = WalkDistances.routes(world.get_world_3d().direct_space_state, from,
+			PackedVector3Array([to]), BOUNDS, ELF_RADIUS)[0]
+	var points: PackedVector3Array = route.points
+	check("the route's distance is measure()'s", is_equal_approx(route.distance, got),
+			"%.2f against %.2f" % [route.distance, got])
+	check("the route runs from start to end", points.size() >= 3
+			and _flat(points[0]).distance_to(_flat(from)) < 0.01
+			and _flat(points[points.size() - 1]).distance_to(_flat(to)) < 0.01,
+			"%d points" % points.size())
+	var walked := 0.0
+	var max_x := -INF
+	for i in points.size():
+		max_x = maxf(max_x, points[i].x)
+		if i > 0:
+			walked += points[i - 1].distance_to(points[i])
+	check("the route is as long as the distance", absf(walked - got) < 0.01,
+			"line %.2f m, distance %.2f m" % [walked, got])
+	check("the route goes round the hedge's open end", max_x >= end_x - 0.3,
+			"reaches x %.2f, end at %.2f" % [max_x, end_x])
 
 
 ## A point boxed in by four hedges can't be reached; one outside can.
@@ -74,6 +95,11 @@ func _boxed_in() -> void:
 	var got := _measure(Vector3(-5, 0, -5), PackedVector3Array([Vector3.ZERO, Vector3(5, 0, 5)]))
 	check("a point outside the box is reached", got[1] > 0.0, "%.2f m" % got[1])
 	check("a point boxed in by hedges has no path", got[0] == WalkDistances.NO_PATH, "%.2f m" % got[0])
+	var boxed: Array[Dictionary] = WalkDistances.routes(world.get_world_3d().direct_space_state,
+			Vector3(-5, 0, -5), PackedVector3Array([Vector3.ZERO, Vector3(5, 0, 5)]), BOUNDS, ELF_RADIUS)
+	check("no path has no line, a reached point has one",
+			(boxed[0].points as PackedVector3Array).is_empty() and (boxed[1].points as PackedVector3Array).size() >= 2,
+			"%d and %d points" % [(boxed[0].points as PackedVector3Array).size(), (boxed[1].points as PackedVector3Array).size()])
 
 
 ## F3 on the greybox board: a label per home, time = distance at carrying
@@ -119,10 +145,46 @@ func _f3_labels() -> void:
 				Vector2(home.global_position.x, home.global_position.z)) < 0.01
 				and label.global_position.y > home.wall_height)
 
+	var paths := debug.get_paths()
+	check("F3 draws a line to each home", paths.size() == homes.size(), "%d lines" % paths.size())
+	for i in mini(paths.size(), debug.results.size()):
+		var home := debug.results[i].home as GreyboxHome
+		var material := paths[i].material_override as StandardMaterial3D
+		check("%s's line is its roof colour" % home.name, material != null
+				and material.albedo_color.is_equal_approx(home.roof_color),
+				str(material.albedo_color if material else null))
+		var points: PackedVector3Array = debug.results[i].points
+		check("%s's line ends at its gate" % home.name, points.size() >= 2
+				and _flat(points[points.size() - 1]).distance_to(_flat(DistanceDebug.gate_point(home))) < 0.01)
+
 	_press_f3()
 	await wait_frames(2)
-	check("F3 again hides the labels", not debug.is_shown() and debug.get_labels().is_empty(),
+	check("F3 again hides the labels and lines", not debug.is_shown() and debug.get_labels().is_empty()
+			and debug.get_paths().is_empty(),
+			"%d labels, %d lines" % [debug.get_labels().size(), debug.get_paths().size()])
+
+	_press_pad(JOY_BUTTON_DPAD_DOWN)
+	await wait_frames(3)
+	check("D-pad down shows them", debug.is_shown() and debug.get_labels().size() == homes.size(),
 			"%d labels" % debug.get_labels().size())
+	_press_pad(JOY_BUTTON_DPAD_DOWN)
+	await wait_frames(2)
+	check("D-pad down again hides them", not debug.is_shown())
+
+
+func _press_pad(button: JoyButton) -> void:
+	var joy := InputEventJoypadButton.new()
+	joy.button_index = button
+	joy.device = 0
+	joy.pressed = true
+	root.push_input(joy)
+	var release := joy.duplicate() as InputEventJoypadButton
+	release.pressed = false
+	root.push_input(release)
+
+
+func _flat(point: Vector3) -> Vector2:
+	return Vector2(point.x, point.z)
 
 
 func _press_f3() -> void:

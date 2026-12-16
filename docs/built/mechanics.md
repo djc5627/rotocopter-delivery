@@ -28,18 +28,18 @@ The game starts on the greybox board, the first test of the couch co-op game ([d
 
 ## Layouts
 
-The square, the camera and the screen are the same in every layout. What changes is where the homes, the post office, the shelf, the walls and the water are, so trips are longer and routes matter. The board has four layouts, in switching order:
+The square, the camera and the screen are the same in every layout. What changes is where the homes, the post office, the shelf, the walls and the water are, so trips are longer and routes matter. The board has four layouts, in switching order. Split is the default: a new install, or a game with no saved choice, starts on it.
 
-- **Open** (the first, and the board as it was): a plain square, every home a few steps from the counter.
+- **Split** (the default): two little neighbourhoods across a creek that runs off the right edge, with one bridge across it. Wading the creek is the other way across.
+- **Open:** a plain square, every home a few steps from the counter, as the board was before layouts.
 - **Far side:** the post office in a back corner and the homes spread out, the far ones a long walk from the counter, with one long hedge down the middle.
 - **Winding:** hedge-lined lanes that branch, with a gate and two gaps, and some lawns that a throw over a hedge reaches far more directly than a walk.
-- **Split:** two little neighbourhoods across a creek that runs off the right edge, with one bridge across it. Wading the creek is the other way across.
 
-**Switching:** hold **N** on the keyboard or **D-pad right** on a controller for a second (1 s) to switch to the next layout, or **B** or **D-pad left** for the previous one (both wrap round the list). On a phone, the next and previous map buttons do the same (see [Phone controls](#phone-controls-on-the-board)). That starts a new run on Monday with a score of 0, and reloads the board. The choice is saved, so the next time the game starts on the layout you last picked. The corner stamp (bottom right) shows the build's version, then the layout's name (e.g. `main · ceb8ea9 · Winding`). Holding for less than a second does nothing, so a stray press on the couch doesn't restart the run.
+**Switching:** hold **N** on the keyboard or **D-pad right** on a controller for a second (1 s) to switch to the next layout, or **B** or **D-pad left** for the previous one (both wrap round the list, so Winding's next is Split). On a phone, the next and previous map buttons do the same (see [Phone controls](#phone-controls-on-the-board)). That starts a new run on Monday with a score of 0, and reloads the board. The choice is saved, so the next time the game starts on the layout you last picked. The corner stamp (bottom right) shows the build's version, then the layout's name (e.g. `main · ceb8ea9 · Winding`). Holding for less than a second does nothing, so a stray press on the couch doesn't restart the run.
 
 **Pacing:** each layout has its own week (see [The run on the board](#the-run-on-the-board)). All four are the same for now, the calmer starting week.
 
-**Best run:** each layout keeps its own best run total. Open keeps the old key (`best_run`), so today's best carries over, and the others save as `best_run_<layout>` (e.g. `best_run_winding`).
+**Best run:** each layout keeps its own best run total. Open keeps the old key (`best_run`), so today's best carries over, and the others save as `best_run_<layout>` (e.g. `best_run_split`, `best_run_winding`).
 
 **Walk distances (F3):** press F3 (D-pad down on a controller, or the "m" button on a phone) to show, over each home, the walking distance from the counter (the spot 1 m in front of the shelf's middle) to that home's gate (the middle of its yard's front edge, or 1 m in front of the doorstep for a home without a yard). The label reads e.g. `14.5 m · 9.7 s`: the metres, then the time to carry a package there at carrying speed. Each walk is also drawn as a line along the ground from the counter to the gate, in the home's roof colour. It's worked out around the obstacles once, each time the view is shown. "no path" in red means the home can't be reached on foot (and has no line). F3 works in every build.
 - The walk is measured on a 0.25 m grid over the board. A cell is blocked if an elf's body (its radius, at 0.5 m height) would touch a building or a wall. Diagonal steps count as √2 cells, so the route can't cut corners.

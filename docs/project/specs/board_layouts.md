@@ -36,11 +36,11 @@ The camera stays fixed at today's zoom; the board stays 24 × 18 m and fits one 
 **Bridge:** a plank deck across a creek, flush with the ground (no collision, no ramps). Elves on it get no push; packages under it still float. `@export length = 2.4`, `width = 1.4` (m). Group "bridges", with `covers(point: Vector3) -> bool`.
 
 **Layouts and switching**
-- The layout list order is Open, Far side, Winding, Split. The first run of the game uses Open.
-- Next layout: action `next_layout` (key N, D-pad right; any device), held for `@export switch_hold = 1.0` (s) so a stray press on the couch doesn't restart the run. It saves the choice to `user://board_layout.cfg`, calls `RunState.start_new_run(run.new_run_seed)` (RunState is an autoload and survives a reload) and reloads the board: a new run, Monday, score 0.
+- The layout list order is Split, Open, Far side, Winding. The first run of the game uses Split (the default, changed after playtesting: Split was the one liked most). `LayoutLoader.start_id` (test-only) picks another layout for a test.
+- Next layout: action `next_layout` (key N, D-pad right; any device), held for `@export switch_hold = 1.0` (s) so a stray press on the couch doesn't restart the run. Previous layout: action `previous_layout` (key B, D-pad left), the same hold. Both wrap round the list. It saves the choice to `user://board_layout.cfg`, calls `RunState.start_new_run(run.new_run_seed)` (RunState is an autoload and survives a reload) and reloads the board: a new run, Monday, score 0.
 - The corner stamp reads e.g. `v0.12.0 · abc1234 · Winding`.
 - Best run per layout: the results screen saves under `best_run_<layout id>` (e.g. `best_run_winding`), except Open, which keeps the existing `best_run` key so today's best carries over.
-- Tests never read the saved choice: they always get the board's default (Open).
+- Tests never read the saved choice: they always get the board's default (Split), unless a test sets `LayoutLoader.start_id`.
 
 **Pacing:** each layout has its own week (`data/run/layouts/<id>_week.tres`), all starting as today's greybox week made calmer: every day's peak (middle) `phase_waiting` is 1 lower (at least 1), `patience_time` is 10 s longer, and `thief_first_delay` and `thief_interval` are 5 s longer. Customer counts stay the same. These are starting values for the playtest. Patience is the same for every home (patience that grows with distance is an idea for later).
 

@@ -27,6 +27,9 @@ extends Node
 ## Tests turn this off (tests/test_base.gd) so they never read the player's
 ## saved choice: they always get the first layout.
 static var use_saved_choice := true
+## When set, the layout with this id loads first, ahead of the saved choice
+## and the list's first. Tests set it to check one layout's own geometry.
+static var start_id := ""
 
 const SAVE_SECTION := "board"
 const SAVE_ID_KEY := "layout"
@@ -193,9 +196,14 @@ func _elves() -> Array[Node3D]:
 	return team
 
 
-## The saved layout's index when use_saved_choice is on and it's in the list,
-## else 0.
+## start_id's layout when it's set and in the list; else the saved layout's
+## index when use_saved_choice is on and it's in the list; else 0.
 func _chosen_index() -> int:
+	if start_id != "":
+		var forced := index_of_id(start_id)
+		if forced >= 0:
+			return forced
+		push_warning("LayoutLoader: no layout with id '%s'" % start_id)
 	if not use_saved_choice:
 		return 0
 	var config := ConfigFile.new()
@@ -208,15 +216,21 @@ func _chosen_index() -> int:
 			return i
 	# The scene moved: look for its id.
 	if id != "":
-		for i in layouts.size():
-			if layouts[i] == null:
-				continue
-			var node := layouts[i].instantiate()
-			var match_id := node is BoardLayout and (node as BoardLayout).id == id
-			node.free()
-			if match_id:
-				return i
+		return maxi(index_of_id(id), 0)
 	return 0
+
+
+## Index in layouts of the layout whose id is [param id], or -1.
+func index_of_id(id: String) -> int:
+	for i in layouts.size():
+		if layouts[i] == null:
+			continue
+		var node := layouts[i].instantiate()
+		var match_id := node is BoardLayout and (node as BoardLayout).id == id
+		node.free()
+		if match_id:
+			return i
+	return -1
 
 
 func _save_choice(index: int) -> void:

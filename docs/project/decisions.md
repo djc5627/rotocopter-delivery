@@ -123,6 +123,7 @@
 | Hedges and fence runs are on the fences layer only: elves are blocked, the thief hops them, and packages fly over them | Hedges are for throw-over shortcuts. Packages don't collide with the fences layer, so none get stuck on top. Spec: board layouts |
 | The creek pushes elves and the thief at its push speed (the strongest piece only, never summed), carries loose packages, and a drain piece returns packages leaving the board; a bridge stops the push for walkers | Water that moves things makes routes matter. Spec: board layouts (creek) |
 | Each layout keeps its own best run; Open keeps the old `best_run` key | Layouts differ in length, so one best would mix them up, and today's best carries over. Spec: board layouts |
+| Split is the default layout, first in the list; Far side and Winding stay in the switching cycle for testing | Playtest: Split (the creek) was the one liked most. Far side and Winding mostly added walking, which made the core loop's thinness obvious and felt frustrating rather than adding choices |
 | Walk distances on F3 use Dijkstra on a 0.25 m grid, with diagonal steps | Diagonals cost √2, so diagonal walks aren't undercounted, and paths don't squeeze between two walls that meet at a corner. Spec: board layouts (walk distances) |
 
 ## Open questions

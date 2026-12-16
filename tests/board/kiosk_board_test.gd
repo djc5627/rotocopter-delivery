@@ -14,9 +14,10 @@ const BACK_EDGE := -9.0
 
 func run() -> void:
 	RunState.reset()
+	# These checks are about the Open layout's kiosk, whichever is the default.
+	LayoutLoader.start_id = "open"
 	var level := load_level(LEVEL)
 	await wait_frames(3)
-	# The counter and homes are in the layout (Open by default).
 	var loader := level.get_node_or_null("LayoutLoader") as LayoutLoader
 	var layout := loader.current() if loader else null
 	check("the board loads the Open layout", layout != null and layout.id == "open")

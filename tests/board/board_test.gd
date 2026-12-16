@@ -17,6 +17,9 @@ const TV_SIZE := Vector2i(1920, 1080)
 func run() -> void:
 	# A run left over from another test would start the board on a later day.
 	RunState.reset()
+	# The yard, edge and thief checks are tuned to the Open layout, whichever
+	# is the default.
+	LayoutLoader.start_id = "open"
 	var level := load_level(LEVEL)
 	await wait_frames(1)
 	root.size = TV_SIZE

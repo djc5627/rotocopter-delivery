@@ -36,7 +36,7 @@ func run() -> void:
 		var layout_plan: RunPlan = loader.current().plan if loader and loader.current() else null
 		check("the BoardRun plays the layout's week",
 				layout_plan != null and board_run.plan == layout_plan
-				and board_run.plan.resource_path == "res://data/run/layouts/open_week.tres"
+				and board_run.plan.resource_path == "res://data/run/layouts/%s_week.tres" % loader.current().id
 				and board_run.day_count() == 5,
 				"plan %s" % board_run.plan)
 		check("the BoardRun is wired to the day, spawners and deliveries",

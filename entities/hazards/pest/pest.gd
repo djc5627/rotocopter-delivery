@@ -4,15 +4,25 @@ extends Node3D
 ## after packages, never elves (see docs/project/specs/pests.md).
 ##
 ## start() pops it out of the trees at the edge nearest its route's first
-## point; it walks to its route's nearest point and patrols the loop at
-## patrol_speed. Within spot_range (flat) it picks a target: an elf carrying a
-## package, or a loose package (see loose_packages()), which scores bait_bonus
-## closer than it really is. The lowest score wins; a target inside a safe zone
-## (SafeZones) never counts, and an empty-handed elf is never one. It chases at
-## chase_speed, still picking the best target each frame, and loses track when
-## the target goes beyond lose_range, into a safe zone, or stops being a target
-## (the box delivered, the elf's hands empty). Then it walks back to the
-## nearest point of its route and patrols on from there.
+## point; it walks to its route's nearest point and patrols the route at
+## patrol_speed, point to point in order and round again (two points: back and
+## forth). At each point it stands still for patrol_pause, facing the way it
+## walked in, then walks on to the next.
+##
+## It only sees in front: within spot_range (flat) and inside sight_cone_degrees
+## (full width) round the way it faces (a target right under it counts). There
+## it picks a target: an elf carrying a package, or a loose package (see
+## loose_packages()), which scores bait_bonus closer than it really is. The
+## lowest score wins; a target inside a safe zone (SafeZones) never counts, and
+## an empty-handed elf is never one. On spotting one (ALERTED) it stands still
+## and turns to face it for alert_time, then chases at chase_speed, still
+## picking the best target in its cone each frame (a better one takes over
+## without a new alert). It loses track when the target goes beyond
+## lose_range, into a safe zone, or stops being a target (the box delivered,
+## the elf's hands empty), alerted or chasing; the cone doesn't matter for
+## that. Then it walks back to the nearest point of its route, pauses there,
+## and patrols on from there. Whenever it "picks a target again" below, it
+## goes back to looking as it patrols, so a new target is alerted on too.
 ##
 ## It never steps into a safe zone grown by safe_margin: if its next step would,
 ## it stays put that frame, and if it was chasing it loses track.
@@ -65,6 +75,9 @@ signal gone
 
 ## Speed it patrols its route at (and walks back to it, and leaves), in m/s.
 @export_range(0.0, 20.0, 0.1) var patrol_speed := 1.8
+## Seconds it stands still at each point of its route, facing the way it
+## walked in, before it walks on to the next.
+@export_range(0.0, 30.0, 0.1) var patrol_pause := 2.5
 ## Speed it chases a target at, in m/s.
 @export_range(0.0, 20.0, 0.1) var chase_speed := 2.4
 ## How quickly it turns to face where it's going (higher is snappier).
@@ -73,6 +86,12 @@ signal gone
 @export_group("Spotting")
 ## How far (flat, in m) it looks for a target.
 @export_range(0.0, 30.0, 0.1) var spot_range := 5.0
+## How wide (full width, in degrees, flat) its cone of sight is, round the way
+## it faces: it only spots targets inside it.
+@export_range(0.0, 360.0, 1.0) var sight_cone_degrees := 100.0
+## Seconds it stands still, turning to face a target it has just spotted,
+## before it chases.
+@export_range(0.0, 5.0, 0.05) var alert_time := 0.5
 ## How far (flat, in m) a target may get before it loses track.
 @export_range(0.0, 30.0, 0.1) var lose_range := 8.0
 ## How much closer (in m) a loose package scores than it really is, so bait
@@ -158,7 +177,8 @@ signal gone
 
 enum State {
 	ENTERING,     ## Out of the trees, walking to its route.
-	PATROLLING,   ## Walking its route (or back to it after losing track).
+	PATROLLING,   ## Walking its route (or back to it after losing track), or paused at a point.
+	ALERTED,      ## Just spotted a target: standing still, turning to face it.
 	CHASING,      ## Going after its target.
 	WINDING_UP,   ## Stopped by a carrier, shaking, eyes flashing.
 	LUNGING,      ## Lunging at where the carrier was.
@@ -180,6 +200,8 @@ var _started := false
 ## Its patrol loop (world), and the index of the point it's walking to.
 var _route := PackedVector3Array()
 var _route_index := 0
+## Seconds left standing at the route point it last reached (0 when walking).
+var _pause_left := 0.0
 ## The board's pest edges (world): where it came from and may leave by.
 var _edges := PackedVector3Array()
 ## Where it's leaving to (the nearest edge, once leave() is called).
@@ -277,6 +299,7 @@ func start(route: PackedVector3Array, edges: PackedVector3Array) -> void:
 	_started = true
 	_state = State.ENTERING
 	_target = null
+	_pause_left = 0.0
 	visible = true
 	var from := route[0] if not route.is_empty() else global_position
 	if not edges.is_empty():
@@ -389,6 +412,8 @@ func _physics_process(delta: float) -> void:
 	match _state:
 		State.ENTERING, State.PATROLLING:
 			_update_patrolling(delta)
+		State.ALERTED:
+			_update_alerted(delta)
 		State.CHASING:
 			_update_chasing(delta)
 		State.WINDING_UP:
@@ -417,35 +442,55 @@ func _physics_process(delta: float) -> void:
 	_update_visual(delta)
 
 
-## Walks its route (or to it, entering or after losing track), looking out
-## for a target.
+## Walks its route (or to it, entering or after losing track), standing
+## patrol_pause at each point it reaches (without turning), looking out for a
+## target all the while.
 func _update_patrolling(delta: float) -> void:
 	if _spot():
-		_update_chasing(delta)
 		return
 	if _route.is_empty():
+		return
+	if _pause_left > 0.0:
+		_pause_left = maxf(_pause_left - delta, 0.0)
 		return
 	if _move_to(_route[_route_index], patrol_speed, delta):
 		_state = State.PATROLLING
 		_route_index = (_route_index + 1) % _route.size()
+		_pause_left = patrol_pause
 
 
-## Picks the best target in spot_range and starts chasing it. True if there
-## was one.
+## Picks the best target in its cone and spot_range and is alerted to it
+## (ALERTED). True if there was one.
 func _spot() -> bool:
 	var best := _best_target()
 	if best == null:
 		return false
 	_target = best
-	_state = State.CHASING
+	_pause_left = 0.0
+	_state = State.ALERTED
+	_state_time = 0.0
 	return true
+
+
+## Stands still, turning to face the target it has just spotted, for
+## alert_time; then chases it. If it stops being a target within lose_range
+## meanwhile, it loses track.
+func _update_alerted(delta: float) -> void:
+	if not _is_target(_target, lose_range):
+		_lose_track()
+		return
+	_face(_flat(_target.global_position - global_position), delta)
+	_state_time += delta
+	if _state_time >= alert_time:
+		_state = State.CHASING
+		_state_time = 0.0
 
 
 func _update_chasing(delta: float) -> void:
 	if not _is_target(_target, lose_range):
 		_lose_track()
 		return
-	# A better target in spot_range (bait, say) takes over.
+	# A better target in its cone and spot_range (bait, say) takes over.
 	var best := _best_target()
 	if best and best != _target and _score(best) < _score(_target):
 		_target = best
@@ -600,32 +645,45 @@ func _calm() -> void:
 		_eye_material.emission_energy_multiplier = _eye_energy
 
 
-## Gives up on its target and walks back to the nearest point of its route.
+## Gives up on its target and walks back to the nearest point of its route
+## (where it pauses, as at any point).
 func _lose_track() -> void:
 	_calm()
 	_target = null
+	_pause_left = 0.0
 	_state = State.PATROLLING
 	_route_index = _nearest_index(_route, global_position)
 
 
-## The target in spot_range with the lowest score, or null.
+## The target in spot_range and its cone of sight with the lowest score, or
+## null.
 func _best_target() -> Node3D:
 	var best: Node3D = null
 	var best_score := INF
 	for node in get_tree().get_nodes_in_group(&"players"):
 		var elf := node as Elf
-		if elf and _is_target(elf, spot_range):
+		if elf and _is_target(elf, spot_range) and _in_sight(elf):
 			var score := _score(elf)
 			if score < best_score:
 				best = elf
 				best_score = score
 	for package in loose_packages(get_tree()):
-		if _is_target(package, spot_range):
+		if _is_target(package, spot_range) and _in_sight(package):
 			var score := _score(package)
 			if score < best_score:
 				best = package
 				best_score = score
 	return best
+
+
+## True if [param node] is inside its cone of sight: within half of
+## sight_cone_degrees (flat) of the way it faces, or right under it.
+func _in_sight(node: Node3D) -> bool:
+	var offset := _flat(node.global_position - global_position)
+	if offset.length_squared() < 0.0025:
+		return true
+	var forward := _flat(-global_basis.z).normalized()
+	return forward.dot(offset.normalized()) >= cos(deg_to_rad(sight_cone_degrees * 0.5))
 
 
 ## Its flat distance to [param node], less bait_bonus for a package.

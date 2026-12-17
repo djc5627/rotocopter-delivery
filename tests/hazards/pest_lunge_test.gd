@@ -141,7 +141,7 @@ func _empty_handed_bump() -> void:
 
 ## Puts Elf1 at ELF_AT facing [param facing], with a fresh box when
 ## [param carrying], and a new pest [param gap] m east of it, patrolling a
-## route of just that point.
+## route of just that point, facing the elf (so it's in the pest's cone).
 func _setup(facing: Vector3, carrying := true, gap := PEST_GAP) -> void:
 	if is_instance_valid(pest):
 		pest.free()
@@ -166,6 +166,7 @@ func _setup(facing: Vector3, carrying := true, gap := PEST_GAP) -> void:
 	pest = (load(PEST_SCENE) as PackedScene).instantiate()
 	level.add_child(pest)
 	pest.start(PackedVector3Array([at]), PackedVector3Array())
+	pest.global_rotation = Vector3(0, atan2(-Vector3.LEFT.x, -Vector3.LEFT.z), 0)
 	await wait_frames(1)
 
 

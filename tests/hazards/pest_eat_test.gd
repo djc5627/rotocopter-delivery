@@ -8,7 +8,10 @@ extends GameTest
 ## for down_time, then comes back for the box.
 ##
 ## Each part builds its own bare world (a floor, no safe zones, no customers or
-## thieves), as in board_thief_stop_test.gd, with pests on one-point routes.
+## thieves), as in board_thief_stop_test.gd, with pests on one-point routes,
+## each set facing its box so the box is in its cone of sight. It's ALERTED for
+## alert_time before it goes for the box, so the waits for it to start eating
+## allow for that.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
@@ -47,8 +50,8 @@ func _eats_it() -> void:
 	var box := _add_loose(BOX_AT)
 	var eaten_signals := [0]
 	box.eaten.connect(func() -> void: eaten_signals[0] += 1)
-	var started := await _until(func() -> bool: return pest.eating() == box, 1.0)
-	check("within a second it's eating the box", pest.eating() == box and pest.state() == Pest.State.EATING,
+	var started := await _until(func() -> bool: return pest.eating() == box, 1.0 + pest.alert_time)
+	check("within a second (after its alert) it's eating the box", pest.eating() == box and pest.state() == Pest.State.EATING,
 			"state %d, eating %s" % [pest.state(), pest.eating()])
 	check("the box's health bar shows", _bar_shown(box))
 	check("it's being eaten", box.is_being_eaten())
@@ -76,7 +79,7 @@ func _no_pickup_then_shove_off() -> void:
 	# Loose long enough to be walked up before the pest comes.
 	await wait_seconds(delay + 0.2)
 	var pest := _add_pest(PEST_AT)
-	await _until(func() -> bool: return pest.eating() == box, 1.0)
+	await _until(func() -> bool: return pest.eating() == box, 1.0 + pest.alert_time)
 	var elf := _add_elf(Vector3(box.global_position.x, 0, box.global_position.z))
 	_face(elf, Vector3.RIGHT)
 	await wait_seconds(1.0)
@@ -103,7 +106,7 @@ func _comes_back() -> void:
 	await _build_world()
 	var pest := _add_pest(PEST_AT)
 	var box := _add_loose(BOX_AT)
-	await _until(func() -> bool: return pest.eating() == box, 1.0)
+	await _until(func() -> bool: return pest.eating() == box, 1.0 + pest.alert_time)
 	# On the far side of the pest from the box, facing away from both.
 	var elf := _add_elf(pest.global_position + Vector3.LEFT * 1.2)
 	_face(elf, Vector3.LEFT)
@@ -116,7 +119,7 @@ func _comes_back() -> void:
 	check("tipped over", (pest.get_node("Visual") as Node3D).global_basis.y.dot(Vector3.UP) < 0.2)
 	await wait_seconds(0.3)
 	check("then it's up again", pest.is_active(), "state %d" % pest.state())
-	await _until(func() -> bool: return pest.eating() == box, 1.0)
+	await _until(func() -> bool: return pest.eating() == box, 1.0 + pest.alert_time)
 	check("and goes back to eating the box", pest.eating() == box, "target %s" % pest.target())
 	check("on its feet", (pest.get_node("Visual") as Node3D).global_basis.y.dot(Vector3.UP) > 0.9)
 
@@ -124,9 +127,10 @@ func _comes_back() -> void:
 ## Two pests either side of one box: only one eats it; the other gives up on it.
 func _one_eater() -> void:
 	await _build_world()
-	var a := _add_pest(Vector3(-1.5, 0, 0))
-	var b := _add_pest(Vector3(1.5, 0, 0))
-	var box := _add_loose(Vector3(0, 0.3, 0))
+	var box_at := Vector3(0, 0.3, 0)
+	var a := _add_pest(Vector3(-1.5, 0, 0), box_at)
+	var b := _add_pest(Vector3(1.5, 0, 0), box_at)
+	var box := _add_loose(box_at)
 	var most := 0
 	for i in 2 * FPS:
 		await wait_frames(1)
@@ -145,7 +149,7 @@ func _bumped_off() -> void:
 	await _build_world()
 	var pest := _add_pest(PEST_AT)
 	var box := _add_loose(BOX_AT)
-	await _until(func() -> bool: return pest.eating() == box, 1.0)
+	await _until(func() -> bool: return pest.eating() == box, 1.0 + pest.alert_time)
 	await wait_seconds(0.5)
 	var before := box.eat_progress()
 	var elf := _add_elf(pest.global_position + Vector3.BACK * 0.8)
@@ -163,7 +167,7 @@ func _thrown_off() -> void:
 	await _build_world()
 	var pest := _add_pest(PEST_AT)
 	var box := _add_loose(BOX_AT)
-	await _until(func() -> bool: return pest.eating() == box, 1.0)
+	await _until(func() -> bool: return pest.eating() == box, 1.0 + pest.alert_time)
 	await wait_seconds(0.3)
 	var thrown := _add_package()
 	var hits := []
@@ -186,7 +190,7 @@ func _thrown_off_point_blank() -> void:
 	await _build_world()
 	var pest := _add_pest(PEST_AT)
 	var box := _add_loose(BOX_AT)
-	await _until(func() -> bool: return pest.eating() == box, 1.0)
+	await _until(func() -> bool: return pest.eating() == box, 1.0 + pest.alert_time)
 	await wait_seconds(0.3)
 	var from := pest.global_position + Vector3(0, 0.8, -0.3)
 	var zone := (pest.get_node("BonkZone/Shape") as CollisionShape3D).shape as CapsuleShape3D
@@ -266,13 +270,17 @@ func _build_world(with_counter := false) -> void:
 	await wait_frames(3)
 
 
-## A pest out at [param at], on a route of just that point, with no edges.
-func _add_pest(at: Vector3) -> Pest:
+## A pest out at [param at], on a route of just that point, with no edges,
+## facing [param look_at] (world, flat).
+func _add_pest(at: Vector3, look_at := BOX_AT) -> Pest:
 	var pest: Pest = (load(PEST_SCENE) as PackedScene).instantiate()
 	world.add_child(pest)
 	pest.knocked_down.connect(func(_at: Vector3, by_throw: bool) -> void: knocks.append(by_throw))
 	pest.ate.connect(func(_at: Vector3, package: Package) -> void: meals.append(package))
 	pest.start(PackedVector3Array([Vector3(at.x, 0, at.z)]), PackedVector3Array())
+	var ahead := _flat(look_at - at)
+	if ahead.length_squared() > 0.0001:
+		pest.global_rotation = Vector3(0, atan2(-ahead.x, -ahead.z), 0)
 	return pest
 
 

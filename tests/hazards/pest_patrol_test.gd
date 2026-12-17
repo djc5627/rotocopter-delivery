@@ -1,10 +1,13 @@
 extends GameTest
-## A pest on the greybox board (its first layout, Split): it patrols a square
-## route point by point; spots an elf carrying a package within spot_range but
-## never an empty-handed one; prefers a loose box over a carrier at the same
-## distance (bait_bonus); loses track when its carrier walks into the post
-## office and walks back to its route; and never steps into a safe zone grown
-## by safe_margin, even chasing a carrier whose straight line crosses a yard.
+## A pest on the greybox board (its first layout, Split): it walks a two-point
+## beat back and forth, standing patrol_pause at each point facing the way it
+## walked in; spots only inside its cone of sight (a carrier or a loose box
+## behind it is ignored); spots an elf carrying a package within spot_range but
+## never an empty-handed one, and is ALERTED for alert_time (standing still)
+## before it chases; prefers a loose box over a carrier at the same distance
+## (bait_bonus); loses track when its carrier walks into the post office and
+## walks back to its route; and never steps into a safe zone grown by
+## safe_margin, even chasing a carrier whose straight line crosses a yard.
 ##
 ## The day is held in its countdown (BoardDay off) and the thief spawner is
 ## off, so no customers or thieves come. The board's elves are borrowed: Elf1
@@ -13,13 +16,15 @@ extends GameTest
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-## Open street on Split, between the post office's front and the creeks.
-const SQUARE: Array[Vector3] = [Vector3(-2.5, 0, -2.3), Vector3(1.5, 0, -2.3),
-		Vector3(1.5, 0, -0.6), Vector3(-2.5, 0, -0.6)]
+## A two-point beat on open street on Split, between the post office's front
+## and the creeks.
+const BEAT: Array[Vector3] = [Vector3(-2.5, 0, -2.3), Vector3(1.5, 0, -2.3)]
 ## Inside the post office room.
 const INSIDE := Vector3(0, 0, -6)
 ## The distance, in m, the spotting tests put targets at.
 const NEAR := 4.0
+## The distance, in m, the cone test puts targets at, in front or behind.
+const CONE_GAP := 3.0
 
 var level: Node
 var elf: Elf
@@ -50,6 +55,7 @@ func run() -> void:
 
 	_scene_parts()
 	await _patrol()
+	await _cone()
 	await _empty_hands()
 	await _bait()
 	await _lose_track()
@@ -69,10 +75,11 @@ func _scene_parts() -> void:
 	fresh.free()
 
 
-## Walks the square from its first point: every point is reached, in order,
-## and round again to the first.
+## Walks the beat from its first point: it reaches the second point, stands
+## there about patrol_pause without turning from the way it walked in, then
+## heads back to the first, never stopping between the points.
 func _patrol() -> void:
-	var route := PackedVector3Array(SQUARE)
+	var route := PackedVector3Array(BEAT)
 	for point in route:
 		check("route point %s is clear of safe zones" % point, not SafeZones.contains(self, point, 0.5))
 	_start_pest(route, PackedVector3Array([route[0]]))
@@ -80,44 +87,122 @@ func _patrol() -> void:
 	check("it starts at its edge and patrols", pest.global_position.distance_to(route[0]) < 0.3
 			and pest.is_active() and pest.state() == Pest.State.PATROLLING, "state %d at %s"
 			% [pest.state(), pest.global_position])
+	var leg := route[0].distance_to(route[1])
+	var walk_in := route[1] - route[0]
+	var walk_in_yaw := atan2(-walk_in.x, -walk_in.z)
 	var visits: Array[int] = []
-	var perimeter := 0.0
-	for i in route.size():
-		perimeter += route[i].distance_to(route[(i + 1) % route.size()])
-	# Round once and back to the first point, but not on to the second.
-	var frames := ceili((perimeter / pest.patrol_speed + 1.0) * FPS)
-	var last := pest.global_position
+	# Frames it stood still at the second point, and the most its yaw strayed
+	# from the way it walked in meanwhile.
+	var paused := 0
+	var strayed := 0.0
+	# The longest it stood still anywhere but a point.
 	var still := 0
+	var longest_between := 0
+	var last := pest.global_position
+	# Its pause at the first point, there and back, and a little over.
+	var frames := ceili((2.0 * pest.patrol_pause + 2.0 * leg / pest.patrol_speed + 1.0) * FPS)
 	for i in frames:
 		await wait_frames(1)
+		var at_point := -1
 		for p in route.size():
-			if _flat(pest.global_position - route[p]).length() < 0.05 and (visits.is_empty() or visits[-1] != p):
-				visits.append(p)
-		still = still + 1 if pest.global_position.is_equal_approx(last) else 0
+			if _flat(pest.global_position - route[p]).length() < 0.05:
+				at_point = p
+		if at_point >= 0 and (visits.is_empty() or visits[-1] != at_point):
+			visits.append(at_point)
+		var stood := pest.global_position.is_equal_approx(last)
 		last = pest.global_position
-		if still > 10:
+		if stood and at_point == 1:
+			paused += 1
+			strayed = maxf(strayed, absf(angle_difference(pest.global_rotation.y, walk_in_yaw)))
+		still = still + 1 if stood and at_point < 0 else 0
+		longest_between = maxi(longest_between, still)
+		if visits.size() >= 3:
 			break
-	check("visits every point in order, then the first again", visits == [0, 1, 2, 3, 0]
-			or visits == [1, 2, 3, 0], "visited %s" % [visits])
-	check("never stops on the way", still <= 10, "still for %d frames" % still)
+	check("visits the second point, then the first again", visits == [0, 1, 0], "visited %s" % [visits])
+	var wanted := roundi(pest.patrol_pause * FPS)
+	check("stands at the second point for about patrol_pause", absi(paused - wanted) <= roundi(0.2 * FPS),
+			"%d frames, wanted %d" % [paused, wanted])
+	check("facing the way it walked in all the while", paused > 0 and strayed < 0.05,
+			"strayed %.3f rad over %d frames" % [strayed, paused])
+	check("never stops between the points", longest_between <= 2, "still for %d frames" % longest_between)
 	check("never had a target", pest.target() == null)
 
 
-## An empty-handed elf at NEAR m isn't a target; the same elf carrying is.
+## Paused on a one-point route facing east: a carrier CONE_GAP m behind it is
+## never its target over a second, and the same carrier CONE_GAP m in front is.
+## A loose box behind it is ignored too, and the same box in front isn't.
+func _cone() -> void:
+	var at := Vector3(-0.5, 0, -1.5)
+	var ahead := Vector3.RIGHT
+	_start_pest(PackedVector3Array([at]), PackedVector3Array())
+	await wait_frames(2)
+	_look(ahead)
+	_carry()
+	elf.global_position = at - ahead * CONE_GAP
+	var targeted := 0
+	for i in FPS:
+		await wait_frames(1)
+		if pest.target() != null:
+			targeted += 1
+	var gap := _flat(elf.global_position - pest.global_position).length()
+	check("a carrier behind it, within spot_range and out of safe zones, is never its target",
+			targeted == 0 and gap < pest.spot_range and not SafeZones.contains(self, elf.global_position)
+			and pest.state() == Pest.State.PATROLLING,
+			"targeted %d frames, %.2f m away, state %d" % [targeted, gap, pest.state()])
+	elf.global_position = at + ahead * CONE_GAP
+	await wait_frames(3)
+	check("the same carrier in front is", pest.target() == elf, "target %s" % pest.target())
+
+	_start_pest(PackedVector3Array([at]), PackedVector3Array())
+	await wait_frames(2)
+	_look(ahead)
+	var box_at := at - ahead * CONE_GAP + Vector3.UP * 0.3
+	var loose := _add_loose(box_at)
+	targeted = 0
+	for i in FPS:
+		await wait_frames(1)
+		if pest.target() != null:
+			targeted += 1
+	check("a loose box behind it is never its target", targeted == 0
+			and not SafeZones.contains(self, loose.global_position), "targeted %d frames" % targeted)
+	_look(-ahead)
+	await wait_frames(3)
+	check("the same box in front is", pest.target() == loose, "target %s" % pest.target())
+	loose.free()
+
+
+## An empty-handed elf at NEAR m in front of it isn't a target; the same elf
+## carrying is: it's ALERTED, standing still, for about alert_time, then
+## chases.
 func _empty_hands() -> void:
 	_start_pest(PackedVector3Array([Vector3(1.5, 0, -1.5), Vector3(2.5, 0, -1.5)]), PackedVector3Array())
 	await wait_frames(2)
 	pest.global_position = Vector3(1.5, 0, -1.5)
+	_look(Vector3.LEFT)
 	elf.global_position = Vector3(1.5 - NEAR, 0, -1.5)
 	await wait_frames(5)
 	var gap := _flat(elf.global_position - pest.global_position).length()
-	check("an empty-handed elf within spot_range isn't a target", pest.target() == null
-			and gap < pest.spot_range, "target %s, %.2f m away" % [pest.target(), gap])
+	check("an empty-handed elf within spot_range, in front of it, isn't a target", pest.target() == null
+			and gap < pest.spot_range and gap > pest.lunge_range, "target %s, %.2f m away" % [pest.target(), gap])
 	var box := _add_package()
 	elf._pick_up(box)
-	await wait_frames(3)
-	check("the same elf carrying a box is", pest.target() == elf
-			and pest.state() == Pest.State.CHASING, "target %s, state %d" % [pest.target(), pest.state()])
+	await wait_frames(1)
+	check("the same elf carrying a box is: it's alerted", pest.target() == elf
+			and pest.state() == Pest.State.ALERTED, "target %s, state %d" % [pest.target(), pest.state()])
+	var alert_at := pest.global_position
+	var alerted := 0
+	var drift := 0.0
+	for i in ceili((pest.alert_time + 0.5) * FPS):
+		if pest.state() != Pest.State.ALERTED:
+			break
+		alerted += 1
+		drift = maxf(drift, _flat(pest.global_position - alert_at).length())
+		await wait_frames(1)
+	var wanted := roundi(pest.alert_time * FPS)
+	check("alerted for about alert_time", absi(alerted - wanted) <= 2, "%d frames, wanted %d" % [alerted, wanted])
+	check("standing still meanwhile", drift < 0.001, "moved %.3f m" % drift)
+	check("then it chases", pest.state() == Pest.State.CHASING and pest.target() == elf,
+			"state %d" % pest.state())
 	var before := _flat(elf.global_position - pest.global_position).length()
 	await wait_seconds(0.5)
 	var after := _flat(elf.global_position - pest.global_position).length()
@@ -125,21 +210,30 @@ func _empty_hands() -> void:
 			"%.2f m closer in 0.5 s" % (before - after))
 
 
-## A carrier 0.5 m nearer than NEAR and a loose box 0.5 m farther, on opposite
-## sides: within bait_bonus of each other, so the box wins.
+## A carrier 0.5 m nearer than NEAR and a loose box 0.5 m farther, both in
+## front of it (a little either side of the way it faces, well inside its
+## cone): within bait_bonus of each other, so the box wins.
 func _bait() -> void:
 	_start_pest(PackedVector3Array([Vector3(-0.5, 0, -1.5)]), PackedVector3Array())
 	await wait_frames(2)
 	pest.global_position = Vector3(-0.5, 0, -1.5)
+	var ahead := Vector3.LEFT
+	_look(ahead)
+	# Each a sixth of the cone off its facing, so after turning to the box the
+	# carrier is still a third of the cone off.
+	var off := deg_to_rad(pest.sight_cone_degrees / 6.0)
 	_carry()
-	elf.global_position = pest.global_position + Vector3(NEAR - 0.5, 0, 0)
-	var loose := _add_loose(pest.global_position + Vector3(-NEAR - 0.5, 0.3, 0))
+	elf.global_position = pest.global_position + ahead.rotated(Vector3.UP, off) * (NEAR - 0.5)
+	var box_at := pest.global_position + ahead.rotated(Vector3.UP, -off) * (NEAR + 0.5)
+	check("the carrier and the box stand clear of safe zones", not SafeZones.contains(self, elf.global_position)
+			and not SafeZones.contains(self, box_at), "%s, %s" % [elf.global_position, box_at])
+	var loose := _add_loose(box_at + Vector3.UP * 0.3)
 	await wait_frames(3)
 	check("the carrier would be a target", elf.is_carrying() and elf.carried_package() != loose)
 	check("with a loose box as near, it goes for the box", pest.target() == loose,
 			"target %s" % pest.target())
 	loose.free()
-	await wait_frames(2)
+	await wait_frames(3)
 	check("with the box gone, it goes for the carrier", pest.target() == elf, "target %s" % pest.target())
 
 
@@ -150,9 +244,10 @@ func _lose_track() -> void:
 	var route := PackedVector3Array([Vector3(3.0, 0, -0.8), Vector3(5.0, 0, -0.8)])
 	_start_pest(route, PackedVector3Array())
 	await wait_frames(2)
+	_look(Vector3.LEFT)
 	_carry()
 	elf.global_position = route[0] + Vector3(-NEAR, 0, 0)
-	await wait_frames(3)
+	await wait_seconds(pest.alert_time + 0.1)
 	check("it chases the carrier", pest.target() == elf and pest.state() == Pest.State.CHASING,
 			"state %d" % pest.state())
 	await wait_seconds(0.8)
@@ -192,6 +287,7 @@ func _safe_edge() -> void:
 	check("the pest starts clear of it", not SafeZones.contains(self, pest_at, 0.5), "at %s" % pest_at)
 	_start_pest(PackedVector3Array([pest_at]), PackedVector3Array())
 	await wait_frames(2)
+	_look(-side)
 	_carry()
 	elf.global_position = carrier_at
 	await wait_frames(2)
@@ -227,9 +323,18 @@ func _leave() -> void:
 	_start_pest(PackedVector3Array([Vector3(-0.5, 0, -0.8), Vector3(1.8, 0, -0.8)]), edges)
 	var gones := [0]
 	pest.gone.connect(func() -> void: gones[0] += 1)
-	await wait_seconds(1.5)
-	check("patrolling before it's told to leave", pest.state() == Pest.State.PATROLLING and pest.is_active(),
-			"state %d" % pest.state())
+	# Past its pause at its first point and over halfway to its second, so the
+	# far edge is the nearer one.
+	var midway := (edges[0].x + edges[1].x) * 0.5
+	var waited := 0
+	for i in ceili((pest.patrol_pause + 4.0) * FPS):
+		if pest.global_position.x > midway + 0.3:
+			break
+		waited += 1
+		await wait_frames(1)
+	check("patrolling past halfway before it's told to leave", pest.state() == Pest.State.PATROLLING
+			and pest.is_active() and pest.global_position.x > midway + 0.3,
+			"state %d at %s after %d frames" % [pest.state(), pest.global_position, waited])
 	pest.leave()
 	check("leaving, it isn't active", pest.state() == Pest.State.LEAVING and not pest.is_active())
 	var last := pest.global_position
@@ -252,6 +357,11 @@ func _start_pest(route: PackedVector3Array, edges: PackedVector3Array) -> void:
 	pest = (load(PEST_SCENE) as PackedScene).instantiate()
 	level.add_child(pest)
 	pest.start(route, edges)
+
+
+## Turns the pest to face [param direction] (world, flat).
+func _look(direction: Vector3) -> void:
+	pest.global_rotation = Vector3(0, atan2(-direction.x, -direction.z), 0)
 
 
 ## Gives Elf1 a fresh box (freeing any it had).

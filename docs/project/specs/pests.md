@@ -434,3 +434,4 @@ After the first play: the beetles felt too aggressive. Their loops were big, the
 | 6. The raider | main session | - | ways in at (±12, -7) to gates (±6.5, -7): the spec's z -4.5 ran through Home1/Home3 on Split; old thief tests opt in with takes_loose |
 | 7. Routes and the board | main session | - | route legs checked as well as points; pests also get creek pushes; the board test loads a fresh board for the layout switches |
 | 8. Docs | docs-keeper | 143k / 48 | none |
+| 9. Beats, pauses, cone, alert | godot-implementer | 96k / 21 | none |

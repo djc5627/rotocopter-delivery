@@ -1,5 +1,6 @@
 extends GameTest
-## Pests on the real greybox board. Each layout has 2 or more pest routes, every
+## Pests on the real greybox board. Each layout has 2 or more pest routes, each a
+## two-point beat 4 to 7 m long, every
 ## point on the board and every stretch of every loop (and the walk in from
 ## each edge to each route's first point) clear of the safe zones. Once the
 ## day starts and its first customer is out, a pest comes first_delay later
@@ -9,6 +10,9 @@ extends GameTest
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 ## How far from a safe zone route points must stay (m).
 const POINT_MARGIN := 0.5
+## How long a beat (a two-point route) may be (m).
+const BEAT_MIN := 4.0
+const BEAT_MAX := 7.0
 
 var level: Node
 var loader: LayoutLoader
@@ -55,6 +59,15 @@ func _check_routes(layout: BoardLayout) -> void:
 	check("%s: 2+ routes reach the spawner" % name, routes.size() >= 2 and routes == layout.pest_routes(),
 			"%d routes" % routes.size())
 	check("%s: 2+ pest edges" % name, spawner.edges.size() >= 2, "%d edges" % spawner.edges.size())
+	# Each route is a beat: two points, 4 to 7 m apart, walked back and forth.
+	var bad_beats := []
+	for r in routes.size():
+		var beat := routes[r]
+		var length := Vector2(beat[1].x - beat[0].x, beat[1].z - beat[0].z).length() if beat.size() == 2 else -1.0
+		if length < BEAT_MIN or length > BEAT_MAX:
+			bad_beats.append("route %d: %d points, %.1f m" % [r + 1, beat.size(), length])
+	check("%s: every route is a two-point beat %.0f to %.0f m long" % [name, BEAT_MIN, BEAT_MAX],
+			bad_beats.is_empty(), "%s" % [bad_beats])
 	var margin := (load("res://entities/hazards/pest/pest.tscn") as PackedScene)
 	var probe := margin.instantiate() as Pest
 	var step_margin := probe.safe_margin

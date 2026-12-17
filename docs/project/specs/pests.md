@@ -436,3 +436,5 @@ After the first play: the beetles felt too aggressive. Their loops were big, the
 | 8. Docs | docs-keeper | 143k / 48 | none |
 | 9. Beats, pauses, cone, alert | godot-implementer | 96k / 21 | none |
 | 10. "!" and sight wedge | godot-implementer | 76k / 26 | none (the "!" is the eye yellow-green with a purple outline, so it reads on the dark beetle) |
+| 11. Walk-into knock-over | godot-implementer | 144k / 30 | board_thief.tscn overrode down_time 1.2, set to 4.0; "shove" wording in the score and day comments |
+| 12. Beats on both layouts | main session | - | none |

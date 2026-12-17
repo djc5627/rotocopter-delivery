@@ -1,5 +1,5 @@
 # Spec: pests and the raider
-Status: built. Branch: `feature/pests`.
+Status: built; round 2 approved (see "Round 2" below). Branch: `feature/pests`.
 
 ## Goal
 
@@ -345,6 +345,74 @@ Bumps score nothing. On the results screen, pests knocked over don't count as th
   - README status
 - `docs/design/` is the user's, and isn't edited.
 - **Done when:** the pests, the raider, safe zones and the enemy colour rule are described, and the design decisions are logged.
+
+## Round 2: calmer beetles, walk-into knock-overs
+
+After the first play: the beetles felt too aggressive. Their loops were big, they never stopped, they saw all round, so stepping out of the post office brought them all at once, and their patrols weren't learnable. The auto-bump and the button shove also did different things. Round 2 replaces the rules above where they disagree.
+
+### Rules (round 2)
+
+**Patrol: a beat with pauses**
+- A route is now a beat of two points (any count still works: it walks them in order and loops, so two points means back and forth).
+- At each point it stops for `@export patrol_pause = 2.5` (s), standing still and facing the way it walked in. Then it walks on to the next point.
+- Losing track still sends it to its route's nearest point; it pauses there like any other point.
+
+**Sight: a cone in front**
+- It only spots a target (a carrier or a loose box alike) within `spot_range` (5 m, flat) and inside `@export sight_cone_degrees = 100.0` (full width) around the way it faces (flat). A target right under it counts as in front.
+- While chasing, a better target only takes over if it's also in the cone.
+- Losing track is unchanged: beyond `lose_range`, into a safe zone, or no longer a target. Breaking line of sight doesn't lose it (later, maybe).
+
+**Spotted: "!" and a freeze**
+- On spotting a target from patrol (or after getting up, a rest or eating), it goes to a new state ALERTED: it stands still, turns to face the target, and a "!" (Label3D, enemy-coloured) pops over its head, for `@export alert_time = 0.5` (s). Then it chases. If the target stops being a target within `lose_range` meanwhile, it loses track.
+- A better target taking over mid-chase doesn't alert again.
+
+**Sight wedge**
+- A faint flat wedge on the ground in front of it shows its cone: radius `spot_range`, width `sight_cone_degrees`, a few cm up, unshaded, transparent (`@export sight_wedge_alpha = 0.12`), dark purple, no shadows. It's built in code from those values, so tuning them updates it.
+- It shows while it's looking (ENTERING, PATROLLING) and is hidden otherwise.
+
+**Knocking over: walk into it**
+- One action, automatic, for elves carrying or not, for pests and the raider alike: an elf with an active pest or active raider within `@export knock_range = 1.0` (m, flat) that it faces (`Elf.faces()`, `facing_cone_degrees`) knocks it over (`knock_down`, away from the elf, `by_throw` false), leaning into it. No cooldown: a knocked-over one isn't active, so it can't be knocked again until it's up.
+- The action button no longer shoves: empty-handed it goes straight to grabbing a cart or picking up; carrying it only holds, loads, throws or lobs. `shove_range`, the bump (`bump_range`, `bump_cooldown`, `bump()`, `bump_ready()`, `Pest.bump_back`, BUMPED and its exports) all go.
+- A lunge that reaches a carrier who faces the pest knocks the pest over (through the same knock); otherwise the box is knocked loose as before.
+- Knocked over for longer: `Pest.down_time = 4.0` and `BoardThief.down_time = 4.0` (s).
+- Score unchanged: a pest knock-over is "pest" (+10, "Shoo!"), the raider's is "thief"; thrown boxes still bonk.
+
+**Beats on the boards**
+- Each layout keeps 3 routes, now 2 points each, about 5–6 m apart, along streets, never inside a safe zone (0.5 m margin), and none pointing straight at the post office's door.
+
+### Steps (round 2)
+
+### 9. Beats, pauses, sight cone and alert (implementer) [after: 8]
+- **Files:** `entities/hazards/pest/pest.gd`, `tests/hazards/pest_patrol_test.gd`, and any pest test that breaks from the cone or the alert (`pest_lunge_test`, `pest_eat_test`, `pest_spawner_test`, `pest_board_test`): put the pest facing its target, or wait out `alert_time`, reading values from the node.
+- **Done when:** a pest pauses `patrol_pause` at each route point facing the way it came; it spots only inside its cone; it alerts for `alert_time` before chasing.
+- **Tests (pest_patrol_test):**
+  - **Pause:** with a 2-point route, it stands still at a point for about `patrol_pause` (±0.2 s), facing the way it walked in, then heads to the other point. Fails if it doesn't stop or turns early.
+  - **Cone:** a carrier 3 m directly behind it is never targeted over 1 s while it's paused; the same carrier 3 m in front is. A loose box behind it is ignored too.
+  - **Alert:** after spotting, `state()` is ALERTED and it doesn't move for about `alert_time`, then CHASING.
+  - Existing checks keep passing with the pest set up facing its target.
+
+### 10. "!" and sight wedge (implementer) [after: 9]
+- **Files:** `entities/hazards/pest/pest.gd`, `entities/hazards/pest/pest.tscn`, `tests/hazards/pest_patrol_test.gd`.
+- **Done when:** the "!" shows only while ALERTED; the wedge shows only while ENTERING/PATROLLING, matches `spot_range` and `sight_cone_degrees`, and casts no shadow.
+- **Tests:** the "!" node is visible during ALERTED and hidden otherwise; the wedge is visible while patrolling and hidden while chasing or down; its mesh's farthest vertex is about `spot_range` from the pest.
+
+### 11. Walk-into knock-over (implementer) [after: 10]
+- **Files:** `entities/elf/elf.gd`, `entities/hazards/pest/pest.gd`, `entities/hazards/board_thief/board_thief.gd` (down_time), `entities/hazards/pest/pest.tscn` / thief scene only if they override `down_time`, `tests/hazards/pest_lunge_test.gd`, `tests/hazards/pest_eat_test.gd`, `tests/hazards/board_thief_stop_test.gd`, and any other test using the shove or bump.
+- **Done when:** walking into a pest or raider you face knocks it over, carrying or not; one beside or behind you isn't; the button never shoves; a face-on lunge knocks the pest over; down_time is 4 s on both.
+- **Tests:**
+  - **Pest, carrying and not:** an elf facing a pest at 0.8 m knocks it over (DOWN) whether carrying or not; the carrier keeps its box.
+  - **Not in the cone:** a pest 0.8 m behind the elf isn't knocked over.
+  - **Raider:** the same two checks for a BoardThief; a carrying elf now knocks it over too.
+  - **Button:** an empty-handed elf pressing the button beside a pest or thief doesn't knock it over (with it behind the elf, so walking doesn't either).
+  - **Lunge:** a face-on lunge leaves the pest DOWN and the carrier still carrying; a lunge from behind knocks the box loose.
+  - **Stays down:** it stays DOWN for about `down_time`.
+
+### 12. Beats on both layouts (main session) [after: 11]
+- **Files:** `levels/greybox_board/layouts/split.tscn`, `levels/greybox_board/layouts/open.tscn`, `tests/hazards/pest_board_test.gd`.
+- **Done when:** each layout has 3 two-point beats; the board test's route checks pass (now also: each beat 4–7 m long).
+
+### 13. Docs (docs-keeper) [after: 12]
+- mechanics, decisions (two-point beats, sight cones, one walk-into knock-over, 4 s stun), ideas (a sneak-up-from-behind reward; losing a pest by breaking line of sight).
 
 ## Out of scope / open questions
 

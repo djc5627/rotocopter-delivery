@@ -1,0 +1,522 @@
+class_name Pest
+extends Node3D
+## A pest: a dark beetle that patrols the streets of the greybox board and goes
+## after packages, never elves (see docs/project/specs/pests.md).
+##
+## start() pops it out of the trees at the edge nearest its route's first
+## point; it walks to its route's nearest point and patrols the loop at
+## patrol_speed. Within spot_range (flat) it picks a target: an elf carrying a
+## package, or a loose package (see loose_packages()), which scores bait_bonus
+## closer than it really is. The lowest score wins; a target inside a safe zone
+## (SafeZones) never counts, and an empty-handed elf is never one. It chases at
+## chase_speed, still picking the best target each frame, and loses track when
+## the target goes beyond lose_range, into a safe zone, or stops being a target
+## (the box delivered, the elf's hands empty). Then it walks back to the
+## nearest point of its route and patrols on from there.
+##
+## It never steps into a safe zone grown by safe_margin: if its next step would,
+## it stays put that frame, and if it was chasing it loses track.
+##
+## Chasing stops lunge_range short of a carrier and eat_range short of a box:
+## the lunge (WINDING_UP, LUNGING, RECOVERING, BUMPED) and eating and being
+## knocked over (EATING, DOWN) are later steps; their methods are stubs here.
+##
+## leave() sends it to its nearest edge at patrol_speed, where it's freed
+## (gone).
+##
+## It moves like BoardThief, whose steering, fence hops and pop-out are copied
+## here rather than shared: by setting global_position, flat, with no physics
+## body, steering sideways round Characters and hopping fences ahead. Elves
+## walk through it; packages hit its BonkZone (layer 16). add_push() moves it
+## along on top of its own walking (a Creek's push).
+
+## Emitted when it's knocked over (at its feet). [param by_throw] is true if a
+## thrown package did it, false for a shove.
+signal knocked_down(position: Vector3, by_throw: bool)
+## Emitted when it has eaten [param package] (at the box).
+signal ate(position: Vector3, package: Package)
+## Emitted just before it's freed at an edge.
+signal gone
+
+## Speed it patrols its route at (and walks back to it, and leaves), in m/s.
+@export_range(0.0, 20.0, 0.1) var patrol_speed := 1.8
+## Speed it chases a target at, in m/s.
+@export_range(0.0, 20.0, 0.1) var chase_speed := 2.4
+## How quickly it turns to face where it's going (higher is snappier).
+@export_range(0.1, 40.0, 0.1) var turn_rate := 12.0
+
+@export_group("Spotting")
+## How far (flat, in m) it looks for a target.
+@export_range(0.0, 30.0, 0.1) var spot_range := 5.0
+## How far (flat, in m) a target may get before it loses track.
+@export_range(0.0, 30.0, 0.1) var lose_range := 8.0
+## How much closer (in m) a loose package scores than it really is, so bait
+## wins over a carrier at about the same range.
+@export_range(0.0, 10.0, 0.1) var bait_bonus := 2.0
+## How far (in m) safe zones are grown for its steps: it never steps closer.
+@export_range(0.0, 3.0, 0.05) var safe_margin := 0.3
+## Seconds it keeps sliding the same way along a safe zone's edge after its
+## last blocked step, so it follows the edge round a corner.
+@export_range(0.0, 3.0, 0.05) var slide_memory := 0.75
+## How close (flat, in m) it comes to a carrier before it stops (and, from the
+## lunge step on, winds up).
+@export_range(0.0, 10.0, 0.05) var lunge_range := 2.0
+## How close (flat, in m) it comes to a loose box before it stops (and, from
+## the eating step on, eats it).
+@export_range(0.0, 5.0, 0.05) var eat_range := 0.6
+
+@export_group("Getting round things")
+## Distance (flat, in m) within which it steers round a Character ahead.
+@export_range(0.0, 5.0, 0.05) var avoid_range := 1.0
+## How hard it steers sideways, as a share of its forward speed.
+@export_range(0.0, 10.0, 0.1) var avoid_strength := 2.0
+## How far ahead it looks for a fence to hop, in m.
+@export_range(0.0, 3.0, 0.05) var hop_look_ahead := 0.6
+## Height of the hop over a fence, in m.
+@export_range(0.0, 3.0, 0.05) var hop_height := 0.5
+## Seconds the hop takes.
+@export_range(0.05, 3.0, 0.05) var hop_time := 0.45
+
+@export_group("Look")
+## How far the Visual starts sunk into the ground as it pops out, in m.
+@export_range(0.0, 3.0, 0.05) var hide_depth := 0.9
+## How fast it rises as it pops out, in m/s.
+@export_range(0.1, 20.0, 0.1) var pop_speed := 3.0
+## How far its body bobs up and down as it walks, in m.
+@export_range(0.0, 0.5, 0.005) var walk_bob := 0.03
+## Bobs per second while walking.
+@export_range(0.0, 20.0, 0.1) var walk_bob_rate := 6.0
+@export_group("")
+
+enum State {
+	ENTERING,     ## Out of the trees, walking to its route.
+	PATROLLING,   ## Walking its route (or back to it after losing track).
+	CHASING,      ## Going after its target.
+	WINDING_UP,   ## Lunge step: stopped by a carrier, shaking, eyes flashing.
+	LUNGING,      ## Lunge step: lunging at where the carrier was.
+	RECOVERING,   ## Lunge step: resting after a lunge.
+	BUMPED,       ## Lunge step: sliding back from an elf's bump.
+	DOWN,         ## Eating step: knocked over, lying there.
+	EATING,       ## Eating step: settled on a box, eating it.
+	LEAVING,      ## The day is over: walking off to its nearest edge.
+}
+
+## Physics layer 8, named "fences".
+const FENCES_LAYER := 1 << 7
+## Height the fence ray is cast at, in m: below a yard fence's top.
+const FENCE_RAY_HEIGHT := 0.25
+
+var _state := State.ENTERING
+## True from start() on; before it, it's hidden and does nothing.
+var _started := false
+## Its patrol loop (world), and the index of the point it's walking to.
+var _route := PackedVector3Array()
+var _route_index := 0
+## The board's pest edges (world): where it came from and may leave by.
+var _edges := PackedVector3Array()
+## Where it's leaving to (the nearest edge, once leave() is called).
+var _exit := Vector3.ZERO
+## What it's after: an Elf carrying a package, or a loose Package (may have
+## been freed: check with _is_target).
+var _target: Node3D
+## How far the Visual is still sunk into the ground, in m.
+var _sunk := 0.0
+## Seconds left of the current hop over a fence (0 when not hopping).
+var _hop_left := 0.0
+## Seconds it's been walking, for the walking bob (0 while standing).
+var _walked := 0.0
+## True if it moved this frame.
+var _moved := false
+## The way it last slid along a safe zone's edge (see _slide()), and the
+## seconds left that it keeps to it.
+var _slide_dir := Vector3.ZERO
+var _slide_left := 0.0
+## The strongest push (add_push) for this physics frame, cleared once used.
+var _push := Vector3.ZERO
+## Its own copy of the eye material, so its eyes can flash alone.
+var _eye_material: StandardMaterial3D
+
+@onready var _visual: Node3D = $Visual
+@onready var _bonk_zone: Area3D = $BonkZone
+
+
+## The pest a collider belongs to (itself or its BonkZone), or null for
+## anything else.
+static func from_collider(collider: Object) -> Pest:
+	if collider is Pest:
+		return collider
+	if collider is Area3D:
+		return (collider as Area3D).get_parent() as Pest
+	return null
+
+
+## Every loose package a pest may go for: in group "packages" and lying on the
+## ground (Package.loose_time() not negative, so not flying, held, spent, or
+## claimed by a customer), not in an elf's arms, not an unpacked item, and not
+## being freed. Counter, shelf and cart boxes are out of "packages", so never
+## seen. Safe zones aren't checked here.
+static func loose_packages(tree: SceneTree) -> Array[Package]:
+	var result: Array[Package] = []
+	# A package in an elf's arms keeps the loose_time it had when picked up.
+	var in_arms: Array[Package] = []
+	for node in tree.get_nodes_in_group(&"players"):
+		var elf := node as Elf
+		if elf and elf.is_carrying():
+			in_arms.append(elf.carried_package())
+	for node in tree.get_nodes_in_group(&"packages"):
+		var package := node as Package
+		if package == null or package.is_queued_for_deletion() or package.loose_time() < 0.0 \
+				or in_arms.has(package) or BoardThief.is_unpacked(package):
+			continue
+		result.append(package)
+	return result
+
+
+func _ready() -> void:
+	add_to_group(&"pests")
+	visible = _started
+	var eye := $Visual/EyeLeft as MeshInstance3D
+	_eye_material = (eye.mesh.surface_get_material(0) as StandardMaterial3D).duplicate()
+	eye.material_override = _eye_material
+	($Visual/EyeRight as MeshInstance3D).material_override = _eye_material
+
+
+## Sends it out: it appears at the edge in [param edges] (world) nearest the
+## first point of [param route] (world, a loop), or at that point with no
+## edges, pops out of the ground and walks to the route's nearest point to
+## patrol from there. Call once, after adding it to the tree.
+func start(route: PackedVector3Array, edges: PackedVector3Array) -> void:
+	_route = route
+	_edges = edges
+	_started = true
+	_state = State.ENTERING
+	_target = null
+	visible = true
+	var from := route[0] if not route.is_empty() else global_position
+	if not edges.is_empty():
+		from = _nearest(edges, from)
+	global_position = from
+	_route_index = _nearest_index(route, from)
+	if not route.is_empty():
+		var inward := _flat(route[_route_index] - from)
+		if not inward.is_zero_approx():
+			global_rotation = Vector3(0.0, atan2(-inward.x, -inward.z), 0.0)
+	_sunk = hide_depth
+	_update_visual(0.0)
+
+
+## The state it's in.
+func state() -> State:
+	return _state
+
+
+## True while it's out and can be knocked over or bumped: from start() until
+## it's down or leaving.
+func is_active() -> bool:
+	return _started and _state != State.DOWN and _state != State.LEAVING
+
+
+## What it's after (a carrying Elf or a loose Package), or null.
+func target() -> Node3D:
+	return _target if is_instance_valid(_target) else null
+
+
+## The box it's eating, or null. (Eating comes in a later step.)
+func eating() -> Package:
+	return null
+
+
+## Slides it back away from [param from] (world). (The lunge step fills this
+## in: BUMPED.)
+func bump_back(_from: Vector3) -> void:
+	pass
+
+
+## Knocks it over, tipping towards [param direction]. False, and nothing
+## happens, if it can't be. (The eating step fills this in: DOWN.)
+func knock_down(_direction: Vector3, _by_throw := false) -> bool:
+	return false
+
+
+## The day's over: it drops what it's doing and walks off at patrol_speed to
+## its nearest edge, where it's freed (gone). With no edges it's freed at once.
+func leave() -> void:
+	if not _started or _state == State.LEAVING:
+		return
+	_target = null
+	_state = State.LEAVING
+	# Deferred: this may be called while the physics server is busy.
+	_bonk_zone.set_deferred(&"collision_layer", 0)
+	if _edges.is_empty():
+		_go()
+		return
+	_exit = _nearest(_edges, global_position)
+
+
+## Pushes it by [param push] (world, flat, m/s) on top of its own moving, for
+## this physics frame only (a Creek calls it each frame it's wading). Of
+## several pushes in one frame only the strongest counts.
+func add_push(push: Vector3) -> void:
+	push.y = 0.0
+	if push.length_squared() > _push.length_squared():
+		_push = push
+
+
+func _physics_process(delta: float) -> void:
+	if not _started:
+		return
+	_moved = false
+	match _state:
+		State.ENTERING, State.PATROLLING:
+			_update_patrolling(delta)
+		State.CHASING:
+			_update_chasing(delta)
+		State.WINDING_UP, State.LUNGING, State.RECOVERING, State.BUMPED, State.DOWN, State.EATING:
+			# Later steps. Until then, back to its route.
+			_state = State.PATROLLING
+		State.LEAVING:
+			if _move_to(_exit, patrol_speed, delta):
+				_go()
+				return
+	if _push != Vector3.ZERO:
+		var pushed := global_position + _push * delta
+		if _state == State.LEAVING or not _is_unsafe(pushed):
+			global_position = pushed
+	_push = Vector3.ZERO
+	_update_visual(delta)
+
+
+## Walks its route (or to it, entering or after losing track), looking out
+## for a target.
+func _update_patrolling(delta: float) -> void:
+	if _spot():
+		_update_chasing(delta)
+		return
+	if _route.is_empty():
+		return
+	if _move_to(_route[_route_index], patrol_speed, delta):
+		_state = State.PATROLLING
+		_route_index = (_route_index + 1) % _route.size()
+
+
+## Picks the best target in spot_range and starts chasing it. True if there
+## was one.
+func _spot() -> bool:
+	var best := _best_target()
+	if best == null:
+		return false
+	_target = best
+	_state = State.CHASING
+	return true
+
+
+func _update_chasing(delta: float) -> void:
+	if not _is_target(_target, lose_range):
+		_lose_track()
+		return
+	# A better target in spot_range (bait, say) takes over.
+	var best := _best_target()
+	if best and best != _target and _score(best) < _score(_target):
+		_target = best
+	var offset := _flat(_target.global_position - global_position)
+	var stop := lunge_range if _target is Elf else eat_range
+	if offset.length() <= stop:
+		# Later steps wind up a lunge (carrier) or start eating (box) here.
+		_face(offset, delta)
+		return
+	var goal := _target.global_position - offset.normalized() * stop
+	if not _move_to(goal, chase_speed, delta) and not _moved:
+		# Its step would have gone into a safe zone.
+		_lose_track()
+
+
+## Gives up on its target and walks back to the nearest point of its route.
+func _lose_track() -> void:
+	_target = null
+	_state = State.PATROLLING
+	_route_index = _nearest_index(_route, global_position)
+
+
+## The target in spot_range with the lowest score, or null.
+func _best_target() -> Node3D:
+	var best: Node3D = null
+	var best_score := INF
+	for node in get_tree().get_nodes_in_group(&"players"):
+		var elf := node as Elf
+		if elf and _is_target(elf, spot_range):
+			var score := _score(elf)
+			if score < best_score:
+				best = elf
+				best_score = score
+	for package in loose_packages(get_tree()):
+		if _is_target(package, spot_range):
+			var score := _score(package)
+			if score < best_score:
+				best = package
+				best_score = score
+	return best
+
+
+## Its flat distance to [param node], less bait_bonus for a package.
+func _score(node: Node3D) -> float:
+	var distance := _flat(node.global_position - global_position).length()
+	return distance - bait_bonus if node is Package else distance
+
+
+## True while [param node] (untyped: it may have been freed) is a target
+## within [param reach] (flat, m): an elf carrying a package, or a loose
+## package (loose_packages()), and not in a safe zone.
+func _is_target(node: Variant, reach: float) -> bool:
+	if not is_instance_valid(node):
+		return false
+	var spot := node as Node3D
+	if spot == null or spot.is_queued_for_deletion():
+		return false
+	if spot is Elf:
+		if not (spot as Elf).is_carrying():
+			return false
+	elif spot is Package:
+		if not loose_packages(get_tree()).has(spot):
+			return false
+	else:
+		return false
+	if _flat(spot.global_position - global_position).length() > reach:
+		return false
+	return not SafeZones.contains(get_tree(), spot.global_position)
+
+
+## At its edge: gone for good.
+func _go() -> void:
+	visible = false
+	gone.emit()
+	queue_free()
+
+
+## Steps towards [param goal] (flat) at [param speed], steering round
+## Characters and hopping fences, but never into a safe zone grown by
+## safe_margin (it stays put that frame instead). True once it's there.
+func _move_to(goal: Vector3, speed: float, delta: float) -> bool:
+	var offset := _flat(goal - global_position)
+	var step := speed * delta
+	if offset.length() <= step:
+		if _is_unsafe(global_position + offset):
+			return false
+		global_position += offset
+		_moved = true
+		return true
+	var direction := offset.normalized()
+	direction = (direction + _steer(direction) * avoid_strength).normalized()
+	var next := global_position + direction * step
+	if _is_unsafe(next):
+		direction = _slide(direction)
+		if direction == Vector3.ZERO:
+			return false
+		next = global_position + direction * step
+	else:
+		_slide_left = maxf(_slide_left - delta, 0.0)
+	_hop_if_fenced(direction)
+	global_position = next
+	_moved = true
+	_face(direction, delta)
+	return false
+
+
+## With a step along [param direction] blocked by a safe zone, the way to slide
+## along its edge instead (a flat unit vector along world x or z), or zero if
+## every way is blocked. It keeps the way it last slid while that's still open
+## and not backwards (for slide_memory seconds after its last blocked step), so
+## it follows an edge round a corner instead of dithering at it; otherwise it
+## takes the open axis way that goes most towards [param direction].
+func _slide(direction: Vector3) -> Vector3:
+	var probe := 0.25
+	if _slide_left > 0.0 and _slide_dir != Vector3.ZERO and _slide_dir.dot(direction) > -0.5 \
+			and not _is_unsafe(global_position + _slide_dir * probe):
+		_slide_left = slide_memory
+		return _slide_dir
+	var best := Vector3.ZERO
+	var best_dot := -INF
+	for way in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+		var dot: float = way.dot(direction)
+		if dot > best_dot and dot > -0.5 and not _is_unsafe(global_position + way * probe):
+			best = way
+			best_dot = dot
+	_slide_dir = best
+	_slide_left = slide_memory if best != Vector3.ZERO else 0.0
+	return best
+
+
+## True if [param point] (world) is in a safe zone grown by safe_margin. Never
+## while leaving, so it can't get stuck on its way off the board.
+func _is_unsafe(point: Vector3) -> bool:
+	return _state != State.LEAVING and SafeZones.contains(get_tree(), point, safe_margin)
+
+
+## Which way to sidestep (a flat unit vector, or zero) for the Characters
+## within avoid_range ahead. It's always square to [param direction], so
+## steering never stops it getting closer to where it's going.
+func _steer(direction: Vector3) -> Vector3:
+	var right := direction.cross(Vector3.UP)
+	var push := 0.0
+	for node in get_tree().get_nodes_in_group(&"characters"):
+		var character := node as Character
+		# No collision layer: served and floating off, or down.
+		if character == null or character.collision_layer == 0:
+			continue
+		var offset := _flat(character.global_position - global_position)
+		if offset.length() >= avoid_range or offset.dot(direction) <= 0.0:
+			continue
+		push += -1.0 if offset.dot(right) > 0.0 else 1.0
+	return right * signf(push)
+
+
+## Starts a hop if a fence is just ahead, unless past it is a safe zone (a
+## yard), where it won't go anyway.
+func _hop_if_fenced(direction: Vector3) -> void:
+	if _hop_left > 0.0:
+		return
+	var from := global_position + Vector3.UP * FENCE_RAY_HEIGHT
+	var to := from + direction * hop_look_ahead
+	if _is_unsafe(to):
+		return
+	var query := PhysicsRayQueryParameters3D.create(from, to, FENCES_LAYER)
+	if not get_world_3d().direct_space_state.intersect_ray(query).is_empty():
+		_hop_left = hop_time
+
+
+## Rises out of the ground, hops, and bobs as it walks.
+func _update_visual(delta: float) -> void:
+	_sunk = move_toward(_sunk, 0.0, pop_speed * delta)
+	_hop_left = maxf(_hop_left - delta, 0.0)
+	_walked = _walked + delta if _moved else 0.0
+	var bob := walk_bob * absf(sin(TAU * walk_bob_rate * 0.5 * _walked))
+	_visual.position.y = hop_height * sin(PI * _hop_left / hop_time) - _sunk + bob
+
+
+## Turns (about the vertical) to face [param direction].
+func _face(direction: Vector3, delta: float) -> void:
+	if _flat(direction).length_squared() < 0.0001:
+		return
+	var target_yaw := atan2(-direction.x, -direction.z)
+	global_rotation.y = lerp_angle(global_rotation.y, target_yaw, 1.0 - exp(-turn_rate * delta))
+
+
+## The point in [param points] nearest [param to], flat.
+static func _nearest(points: PackedVector3Array, to: Vector3) -> Vector3:
+	return points[_nearest_index(points, to)] if not points.is_empty() else to
+
+
+## The index of the point in [param points] nearest [param to], flat (0 when
+## empty).
+static func _nearest_index(points: PackedVector3Array, to: Vector3) -> int:
+	var best := 0
+	var best_distance := INF
+	for i in points.size():
+		var distance := _flat(points[i] - to).length()
+		if distance < best_distance:
+			best = i
+			best_distance = distance
+	return best
+
+
+static func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)

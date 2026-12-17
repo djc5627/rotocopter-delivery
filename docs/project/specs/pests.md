@@ -359,3 +359,4 @@ Bumps score nothing. On the results screen, pests knocked over don't count as th
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1. Safe zones | godot-implementer | 59k / 21 | none |
+| 2. Pest body | godot-implementer | 130k / 42 | pests slide along a safe zone edge instead of stalling (slide_memory); test checks it gets round a yard |

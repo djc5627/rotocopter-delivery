@@ -362,3 +362,4 @@ Bumps score nothing. On the results screen, pests knocked over don't count as th
 | 2. Pest body | godot-implementer | 130k / 42 | pests slide along a safe zone edge instead of stalling (slide_memory); test checks it gets round a yard |
 | 3. Lunge and bump | godot-implementer | 109k / 37 | none (added Elf.bump(); box lands 1.5 m from the elf, not the pest, so the elf does not walk it straight back up) |
 | 4. Eating and knocked over | godot-implementer | 145k / 74 | none (a box being eaten does not age; the eaten box vanishes before its customer gives up) |
+| 5. Spawner and score | godot-implementer | see agent / ~ | none (also fixed a throw bouncing off a pest being graded as a landing) |

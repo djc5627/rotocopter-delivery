@@ -37,6 +37,14 @@ extends Node
 ##   "Nice shot!". A package bouncing off one is never graded as a landing.
 ## - "stolen": a board thief got away with a package (its escaped signal). 0
 ##   points, in red: the price is the customer it loses.
+## - "pest": a pest (group "pests", watched like the thieves) was knocked over
+##   by an elf's shove (its knocked_down signal). Popup "Shoo!".
+## - "pest_bonk": a pest was knocked over by a thrown package (knocked_down,
+##   by_throw true): popup "Bonk!". A package bouncing off one is never graded
+##   as a landing.
+## - "eaten": a pest finished eating a box (its ate signal). 0 points, in red.
+##   (Neither pest result counts as a thief stopped: BoardDay only counts
+##   "thief" and "thief_bonk".)
 ## A landing on a home with no waiting customer isn't a delivery: no signal.
 ## A served customer's home gets its windows repaired.
 ## Each result adds its points to the shared team score (never below 0), and
@@ -64,6 +72,9 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"thief": 20,
 	"thief_bonk": 60,
 	"stolen": 0,
+	"pest": 10,
+	"pest_bonk": 30,
+	"eaten": 0,
 }
 ## The popup's word for each result.
 @export var popup_texts := {
@@ -78,6 +89,9 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"thief": "Gotcha!",
 	"thief_bonk": "Nice shot!",
 	"stolen": "Stolen!",
+	"pest": "Shoo!",
+	"pest_bonk": "Bonk!",
+	"eaten": "Eaten!",
 }
 ## The popup's colour for each result.
 @export var popup_colors := {
@@ -92,6 +106,9 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"thief": Color(0.55, 1.0, 0.5),
 	"thief_bonk": Color(0.55, 1.0, 0.5),
 	"stolen": Color(1.0, 0.3, 0.25),
+	"pest": Color(0.55, 1.0, 0.5),
+	"pest_bonk": Color(0.55, 1.0, 0.5),
+	"eaten": Color(1.0, 0.3, 0.25),
 }
 ## What a customer shouts when their window breaks.
 @export var window_shouts: Array[String] = ["My window!", "Oi! My window!", "That's coming out of your pay!"]
@@ -139,13 +156,15 @@ func _physics_process(_delta: float) -> void:
 	_refresh()
 
 
-## Connects to every elf in group "players" and every thief in group
-## "board_thieves" not yet watched.
+## Connects to every elf in group "players", every thief in group
+## "board_thieves" and every pest in group "pests" not yet watched.
 func _refresh() -> void:
 	for node in get_tree().get_nodes_in_group(&"players"):
 		_watch(node)
 	for node in get_tree().get_nodes_in_group(&"board_thieves"):
 		_watch_thief(node)
+	for node in get_tree().get_nodes_in_group(&"pests"):
+		_watch_pest(node)
 
 
 func _watch(node: Node) -> void:
@@ -168,6 +187,24 @@ func _watch_thief(node: Node) -> void:
 		thief.knocked_down.connect(_on_thief_knocked_down)
 	if not thief.escaped.is_connected(_on_thief_escaped):
 		thief.escaped.connect(_on_thief_escaped)
+
+
+func _watch_pest(node: Node) -> void:
+	var pest := node as Pest
+	if pest == null:
+		return
+	if not pest.knocked_down.is_connected(_on_pest_knocked_down):
+		pest.knocked_down.connect(_on_pest_knocked_down)
+	if not pest.ate.is_connected(_on_pest_ate):
+		pest.ate.connect(_on_pest_ate)
+
+
+func _on_pest_knocked_down(position: Vector3, by_throw: bool) -> void:
+	_result("pest_bonk" if by_throw else "pest", null, position)
+
+
+func _on_pest_ate(position: Vector3, _package: Package) -> void:
+	_result("eaten", null, position)
 
 
 func _on_thief_knocked_down(position: Vector3, by_throw: bool) -> void:
@@ -205,8 +242,9 @@ func _on_package_mailed(package: Package, customer: Character) -> void:
 
 
 func _on_landed(position: Vector3, collider: Object, package: Package, target: Dictionary) -> void:
-	# Bounced off a thief: its knocked_down signal scores it, not the landing.
-	if BoardThief.from_collider(collider):
+	# Bounced off a thief or a pest: its knocked_down signal scores it, not
+	# the landing.
+	if BoardThief.from_collider(collider) or Pest.from_collider(collider):
 		return
 	var character := Character.from_collider(collider)
 	if character:

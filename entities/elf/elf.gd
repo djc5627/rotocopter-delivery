@@ -103,6 +103,12 @@ extends CharacterBody3D
 ## centre (with a free slot) is aimed at the bed centre instead, and the cart's
 ## catch zone takes it.
 ##
+## Pests (group "pests"): an elf, carrying or not, with a Pest within
+## bump_range (flat) that it faces (faces(): inside facing_cone_degrees) and its
+## bump ready bumps it back (Pest.bump_back), and the bump cools down for
+## bump_cooldown (bump(), _update_bumps()). A pest's lunge that reaches a
+## carrier who doesn't win that way knocks the box loose (knock_carried_loose).
+##
 ## In a Creek, the water pushes it along (add_push) on top of its own walking,
 ## for that frame's move only, so the push never builds up in its velocity.
 ##
@@ -206,6 +212,10 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.0, 60.0, 1.0) var shove_lean_degrees := 22.0
 ## Seconds the lean takes, there and back.
 @export_range(0.02, 2.0, 0.01) var shove_lean_time := 0.25
+## How close (flat, in m) a pest the elf faces must be to be bumped back.
+@export_range(0.0, 5.0, 0.05) var bump_range := 0.9
+## Seconds after a bump before the elf can bump again.
+@export_range(0.0, 10.0, 0.05) var bump_cooldown := 2.0
 
 @export_group("Handing over")
 ## How close (flat, in m, elf to customer) a hold hands the package over.
@@ -285,6 +295,8 @@ var _set_down: Package
 var _packing_table: PackingTable
 ## The item it started packing: the hold only counts while it's on the table.
 var _packing_item: Package
+## Seconds until the elf can bump a pest again (0 when ready).
+var _bump_left := 0.0
 
 @onready var _visual: Node3D = $Visual
 ## The Visual's upright pose, which a lean starts from and goes back to.
@@ -317,6 +329,7 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_act()
+	_update_bumps(delta)
 	if not is_carrying() and not is_pushing():
 		var loose := _loose_package_in_reach()
 		if loose:
@@ -884,6 +897,80 @@ func _shove(thief: BoardThief) -> void:
 	direction = direction.normalized()
 	if thief.knock_down(direction):
 		_lean(direction)
+
+
+## True when the elf's bump is ready (not cooling down after the last one).
+func bump_ready() -> bool:
+	return _bump_left <= 0.0
+
+
+## True if [param point] (world) is inside facing_cone_degrees around the way
+## the elf faces (flat). A point right under the elf counts as in front.
+func faces(point: Vector3) -> bool:
+	var offset := _flat(point - global_position)
+	var forward := _flat(-global_basis.z)
+	if offset.length() < 0.05 or forward.length_squared() < 0.0001:
+		return true
+	return forward.normalized().angle_to(offset.normalized()) <= deg_to_rad(facing_cone_degrees) * 0.5
+
+
+## Bumps [param pest] back away from the elf (Pest.bump_back), leaning into
+## it, and puts the bump on cooldown. False, and nothing happens, if the bump
+## isn't ready or the pest can't be bumped.
+func bump(pest: Pest) -> bool:
+	if not bump_ready() or not is_instance_valid(pest) or not pest.bump_back(global_position):
+		return false
+	_bump_left = bump_cooldown
+	var toward := _flat(pest.global_position - global_position)
+	if toward.length_squared() > 0.0001:
+		_lean(toward.normalized())
+	return true
+
+
+## Cools the bump down, then, when it's ready, bumps the nearest active pest
+## within bump_range (flat) that the elf faces.
+func _update_bumps(delta: float) -> void:
+	_bump_left = maxf(_bump_left - delta, 0.0)
+	if not bump_ready():
+		return
+	var best: Pest = null
+	var best_distance := bump_range
+	for node in get_tree().get_nodes_in_group(&"pests"):
+		var pest := node as Pest
+		if pest == null or not pest.is_active() or not faces(pest.global_position):
+			continue
+		var distance := _flat_distance(pest)
+		if distance <= best_distance:
+			best = pest
+			best_distance = distance
+	if best:
+		bump(best)
+
+
+## Knocks the carried package out of the elf's arms (a pest's lunge): any hold
+## is cancelled and it's tossed along [param direction] (flat) so it lands
+## loose about [param distance] (flat, in m) from the elf on flat ground. It
+## isn't a throw: package_thrown isn't emitted. Returns it, or null when
+## empty-handed.
+func knock_carried_loose(direction: Vector3, distance: float) -> Package:
+	if not is_carrying():
+		return null
+	var forward := _flat(direction).normalized()
+	if forward == Vector3.ZERO:
+		forward = _flat(-global_basis.z).normalized()
+	_hand_over_armed = false
+	_hand_over_held = 0.0
+	_hand_over_ring.set_progress(0.0)
+	_stop_greeting()
+	var origin := _carry_point.global_position
+	var offset := origin - global_position
+	var ahead := _flat(offset).dot(forward)
+	var velocity := ThrowArc.launch_velocity(forward, maxf(distance - ahead, 0.1), throw_angle,
+			Vector3.ZERO, ThrowArc.default_gravity(), offset.y)
+	var package := _let_go()
+	package.landing_mask &= ~MAILBOX_TARGETS_LAYER
+	package.launch(origin, velocity)
+	return package
 
 
 ## Tips the Visual towards [param direction] (flat, world) and back upright.

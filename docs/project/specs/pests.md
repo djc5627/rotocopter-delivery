@@ -360,3 +360,4 @@ Bumps score nothing. On the results screen, pests knocked over don't count as th
 |---|---|---|---|
 | 1. Safe zones | godot-implementer | 59k / 21 | none |
 | 2. Pest body | godot-implementer | 130k / 42 | pests slide along a safe zone edge instead of stalling (slide_memory); test checks it gets round a yard |
+| 3. Lunge and bump | godot-implementer | 109k / 37 | none (added Elf.bump(); box lands 1.5 m from the elf, not the pest, so the elf does not walk it straight back up) |

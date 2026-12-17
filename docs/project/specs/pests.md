@@ -364,3 +364,4 @@ Bumps score nothing. On the results screen, pests knocked over don't count as th
 | 4. Eating and knocked over | godot-implementer | 145k / 74 | none (a box being eaten does not age; the eaten box vanishes before its customer gives up) |
 | 5. Spawner and score | godot-implementer | 94k / 21 | none (also fixed a throw bouncing off a pest being graded as a landing) |
 | 6. The raider | main session | - | ways in at (±12, -7) to gates (±6.5, -7): the spec's z -4.5 ran through Home1/Home3 on Split; old thief tests opt in with takes_loose |
+| 7. Routes and the board | main session | - | route legs checked as well as points; pests also get creek pushes; the board test loads a fresh board for the layout switches |

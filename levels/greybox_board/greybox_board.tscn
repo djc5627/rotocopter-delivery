@@ -23,6 +23,7 @@
 [ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/open.tscn" id="24_open"]
 [ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/split.tscn" id="27_split"]
 [ext_resource type="Script" path="res://ui/pause/pause_menu.gd" id="29_pause"]
+[ext_resource type="Script" path="res://systems/pests/pest_spawner.gd" id="30_pests"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -65,12 +66,13 @@ size = Vector3(80, 1, 70)
 
 [node name="GreyboxBoard" type="Node3D" unique_id=1502715992]
 
-[node name="LayoutLoader" type="Node" parent="." node_paths=PackedStringArray("layout_parent", "run", "thief_spawner")]
+[node name="LayoutLoader" type="Node" parent="." node_paths=PackedStringArray("layout_parent", "run", "thief_spawner", "pest_spawner")]
 script = ExtResource("23_loader")
 layouts = Array[PackedScene]([ExtResource("27_split"), ExtResource("24_open")])
 layout_parent = NodePath("../Layout")
 run = NodePath("../BoardRun")
 thief_spawner = NodePath("../ThiefSpawner")
+pest_spawner = NodePath("../Characters/PestSpawner")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1577104402]
 environment = SubResource("Env_pastel")
@@ -107,6 +109,10 @@ auto_start = false
 phase_customers = PackedInt32Array(3, 8, 3)
 phase_waiting = PackedInt32Array(1, 3, 2)
 
+[node name="PestSpawner" type="Node3D" parent="Characters" node_paths=PackedStringArray("customer_spawner")]
+script = ExtResource("30_pests")
+customer_spawner = NodePath("../CustomerSpawner")
+
 [node name="LostPackages" type="Node" parent="."]
 script = ExtResource("22_lost")
 
@@ -116,18 +122,20 @@ script = ExtResource("9_deliveries")
 [node name="ThiefSpawner" type="Node3D" parent="." unique_id=1733904127]
 script = ExtResource("12_thief")
 
-[node name="BoardDay" type="Node" parent="." unique_id=862310447 node_paths=PackedStringArray("spawner", "thief_spawner", "deliveries")]
+[node name="BoardDay" type="Node" parent="." unique_id=862310447 node_paths=PackedStringArray("spawner", "thief_spawner", "pest_spawner", "deliveries")]
 script = ExtResource("13_day")
 spawner = NodePath("../Characters/CustomerSpawner")
 thief_spawner = NodePath("../ThiefSpawner")
+pest_spawner = NodePath("../Characters/PestSpawner")
 deliveries = NodePath("../BoardDeliveries")
 
-[node name="BoardRun" type="Node" parent="." unique_id=1873402219 node_paths=PackedStringArray("day", "spawner", "thief_spawner", "deliveries")]
+[node name="BoardRun" type="Node" parent="." unique_id=1873402219 node_paths=PackedStringArray("day", "spawner", "thief_spawner", "pest_spawner", "deliveries")]
 script = ExtResource("18_run")
 plan = ExtResource("19_week")
 day = NodePath("../BoardDay")
 spawner = NodePath("../Characters/CustomerSpawner")
 thief_spawner = NodePath("../ThiefSpawner")
+pest_spawner = NodePath("../Characters/PestSpawner")
 deliveries = NodePath("../BoardDeliveries")
 
 [node name="DaySky" type="Node" parent="." unique_id=1290418833 node_paths=PackedStringArray("day", "sun", "world_environment")]

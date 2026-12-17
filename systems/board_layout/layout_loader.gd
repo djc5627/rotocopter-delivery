@@ -46,6 +46,9 @@ const PREVIOUS_ACTION := &"previous_layout"
 @export var run: BoardRun
 ## Gets the layout's steal area and ways in.
 @export var thief_spawner: ThiefSpawner
+## Gets the layout's pest routes and edges (and its pests are sent off on a
+## switch).
+@export var pest_spawner: PestSpawner
 ## Moved to the layout's spawn markers. Empty: every Elf under the owner
 ## (or the parent).
 @export var elves: Array[Node3D] = []
@@ -158,6 +161,10 @@ func _apply(layout: BoardLayout) -> void:
 		thief_spawner.steal_area = layout.steal_area
 		thief_spawner.edges = layout.thief_edges.duplicate()
 		thief_spawner.gates = layout.thief_gates.duplicate()
+	if pest_spawner:
+		pest_spawner.clear()
+		pest_spawner.routes = layout.pest_routes()
+		pest_spawner.edges = layout.pest_edges.duplicate()
 	_place_elves(layout)
 	var stamp := get_node_or_null(^"/root/BuildStamp")
 	if stamp and stamp.has_method(&"set_detail"):

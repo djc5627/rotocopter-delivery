@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/post_office/package_counter.gd" id="1_counter"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_counter"]
+albedo_color = Color(0.62, 0.45, 0.3, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="Mesh_counter"]
+material = SubResource("Mat_counter")
+size = Vector3(4.2, 0.8, 0.6)
+
+[sub_resource type="BoxShape3D" id="Shape_counter"]
+size = Vector3(4.2, 0.8, 0.6)
+
+[node name="PackageCounter" type="Node3D"]
+script = ExtResource("1_counter")
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+shape = SubResource("Shape_counter")
+
+[node name="Table" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+mesh = SubResource("Mesh_counter")

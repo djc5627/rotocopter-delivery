@@ -13,8 +13,10 @@ extends Node
 ##   dropped at their feet: they pick it up.
 ## - "mailbox": an elf held at a waiting customer's mailbox and posted it
 ##   (or, with the soft lock on, a mailbox caught a throw). The posted
-##   package is gone, so the customer is given a fresh one (serve_by_mailbox).
-##   A free throw that lands in a mailbox's zone without being caught is lawn.
+##   package is gone, so the customer is given a fresh one of the same item
+##   (serve_by_mailbox).
+##   A free throw that lands in a mailbox's zone without being caught is lawn,
+##   and so is a big box (Package.is_big) landing in one: it doesn't fit.
 ## - "lawn": it landed loose on a waiting customer's lawn or porch (a mailbox
 ##   miss or a lob): they walk out, grumble and pick it up (claim).
 ## - "window": a doorstep miss. The window it was aimed at breaks, the
@@ -24,6 +26,10 @@ extends Node
 ##   landed on a waiting customer's lawn or porch, or dropped at their feet.
 ##   It stays loose where it fell; the customer shouts one of wrong_shouts
 ##   ("Not mine!", see Elf.shout_not_mine) and keeps waiting. 0 points.
+## - "wrong_item": an unaddressed package that isn't what a waiting customer
+##   ordered (another item's box, a plain one, or an unpacked item; see
+##   Elf.goes_to) landed on their lawn or porch, or dropped at their feet.
+##   As wrong_house, but the popup says "Wrong item!" in red. 0 points.
 ## - "thief": a board thief (group "board_thieves", watched like the elves)
 ##   was knocked over by an elf's shove (its knocked_down signal).
 ## - "thief_bonk": a board thief was knocked over by a thrown package (its
@@ -54,6 +60,7 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"window": -20,
 	"bonk": 0,
 	"wrong_house": 0,
+	"wrong_item": 0,
 	"thief": 20,
 	"thief_bonk": 60,
 	"stolen": 0,
@@ -67,6 +74,7 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"window": "Window!",
 	"bonk": "Bonk!",
 	"wrong_house": "Not mine!",
+	"wrong_item": "Wrong item!",
 	"thief": "Gotcha!",
 	"thief_bonk": "Nice shot!",
 	"stolen": "Stolen!",
@@ -80,13 +88,15 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"window": Color(1.0, 0.4, 0.3),
 	"bonk": Color(1.0, 0.65, 0.25),
 	"wrong_house": Color(0.7, 0.7, 0.72),
+	"wrong_item": Color(1.0, 0.3, 0.25),
 	"thief": Color(0.55, 1.0, 0.5),
 	"thief_bonk": Color(0.55, 1.0, 0.5),
 	"stolen": Color(1.0, 0.3, 0.25),
 }
 ## What a customer shouts when their window breaks.
 @export var window_shouts: Array[String] = ["My window!", "Oi! My window!", "That's coming out of your pay!"]
-## What a customer shouts when a package for another home lands at theirs.
+## What a customer shouts when a package for another home (or the wrong
+## item) lands at theirs.
 @export var wrong_shouts: Array[String] = ["Not mine!"]
 ## Seconds before the same customer shouts "Not mine!" again.
 @export_range(0.0, 10.0, 0.05) var wrong_shout_cooldown := 1.0
@@ -184,11 +194,11 @@ func _on_package_handed_over(_package: Package, customer: Character) -> void:
 	_result("handed_over", home, customer.global_position)
 
 
-func _on_package_mailed(_package: Package, customer: Character) -> void:
+func _on_package_mailed(package: Package, customer: Character) -> void:
 	var home := SoftLock.home_of(customer)
 	if not is_instance_valid(customer) or not customer.wants_package():
 		return
-	customer.serve_by_mailbox(PACKAGE_SCENE.instantiate())
+	customer.serve_by_mailbox(_fresh_package(package))
 	_serve(home)
 	var mailbox := home.get_mailbox() if home else null
 	_result("mailbox", home, mailbox.global_position if mailbox else customer.global_position)
@@ -206,8 +216,8 @@ func _on_landed(position: Vector3, collider: Object, package: Package, target: D
 			_result("doorstep", home, position)
 		elif is_instance_valid(package) and character.wants_package() and not character.catches_throws:
 			var home := SoftLock.home_of(character)
-			if not Elf.goes_to(package, home):
-				_wrong_house(character, home, position)
+			if not Elf.goes_to(package, home, character):
+				_wrong(package, character, home, position)
 				return
 			character.claim(package)
 			_serve(home)
@@ -227,13 +237,17 @@ func _on_landed(position: Vector3, collider: Object, package: Package, target: D
 	var customer := home.customer
 	if not is_instance_valid(customer) or not customer.wants_package():
 		return
-	if not Elf.goes_to(package, home):
+	if not Elf.goes_to(package, home, customer):
 		# Elf._throw_at keeps another home's mailbox from catching it, so it lies loose.
-		_wrong_house(customer, home, position)
+		_wrong(package, customer, home, position)
 		return
-	match grade.tier:
+	var tier: Delivery.Tier = grade.tier
+	if tier == Delivery.Tier.PERFECT and is_instance_valid(package) and package.is_big():
+		# A big box doesn't fit the mailbox: landing in its zone is a lawn landing.
+		tier = Delivery.Tier.SLOPPY
+	match tier:
 		Delivery.Tier.PERFECT when collider is DeliveryZone:
-			customer.serve_by_mailbox(PACKAGE_SCENE.instantiate())
+			customer.serve_by_mailbox(_fresh_package(package))
 			_serve(home)
 			_result("mailbox", home, position)
 		Delivery.Tier.PERFECT, Delivery.Tier.GOOD, Delivery.Tier.SLOPPY:
@@ -269,11 +283,32 @@ func _break_window(target: Dictionary, position: Vector3) -> void:
 	_result("window", home, position)
 
 
+## A package not for [param customer] landed at theirs: they shout and keep
+## waiting, and the package stays where it fell. "wrong_house" for one
+## addressed to another home, else "wrong_item".
+func _wrong(package: Package, customer: Character, home: GreyboxHome, position: Vector3) -> void:
+	if is_instance_valid(package) and package.address != null:
+		_wrong_house(customer, home, position)
+		return
+	Elf.shout_not_mine(customer, wrong_shouts, wrong_shout_cooldown)
+	_result("wrong_item", home, position)
+
+
 ## A package for another home landed at [param customer]'s: they shout and
 ## keep waiting, and the package stays where it fell.
 func _wrong_house(customer: Character, home: GreyboxHome, position: Vector3) -> void:
 	Elf.shout_not_mine(customer, wrong_shouts, wrong_shout_cooldown)
 	_result("wrong_house", home, position)
+
+
+## A new packed box like [param like] (its item; plain if gone or itemless),
+## for a customer whose mailbox swallowed [param like].
+func _fresh_package(like: Package) -> Package:
+	var fresh := PACKAGE_SCENE.instantiate() as Package
+	if is_instance_valid(like) and like.item != null:
+		fresh.item = like.item
+		fresh.packed = true
+	return fresh
 
 
 ## A home's customer was served: its windows are mended.

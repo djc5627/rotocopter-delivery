@@ -2,17 +2,17 @@ extends GameTest
 ## Stopping the board thief: an empty-handed elf's press within shove_range, or
 ## a thrown package, knocks it over once. What it stole drops loose, still
 ## addressed, for an elf to walk over, and it runs off the way it came without
-## ever sending escaped. At the shelf a press shoves before it takes a package.
+## ever sending escaped. At the counter a press shoves before it takes a box.
 ## Each part builds its own world, as in board_thief_test.gd: a floor, a home
 ## to address packages to, and a thief coming in from +X.
 
 const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
-const SHELF_SCENE := "res://entities/package_shelf/package_shelf.tscn"
+const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
+const LAMP := "res://data/items/lamp.tres"
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const THIEF_SCENE := "res://entities/hazards/board_thief/board_thief.tscn"
-const SEED := 1234
-const SHELF_AT := Vector3(0, 0, 15)
+const COUNTER_AT := Vector3(0, 0, 15)
 const EDGE := Vector3(9, 0, 18)
 const GATE := Vector3(6, 0, 18)
 const AREA := Rect2(-8, 12, 16, 12)
@@ -20,7 +20,7 @@ const AREA := Rect2(-8, 12, 16, 12)
 const MARGIN := 0.15
 
 var world: Node3D
-var shelf: PackageShelf
+var counter: PackageCounter
 var homes: Array[GreyboxHome] = []
 var thief: BoardThief
 var knocks := 0
@@ -31,7 +31,7 @@ var gones := 0
 func run() -> void:
 	await _shove()
 	await _shoves_the_nearest()
-	await _shove_before_the_shelf()
+	await _shove_before_the_counter()
 	await _throw()
 	await _throws_point_blank()
 	await _drops_what_it_stole()
@@ -127,18 +127,18 @@ func _shoves_the_nearest() -> void:
 	check("from the same spot it's shoved the way the elf faces", up.z < -0.95, "its up is %s" % up)
 
 
-func _shove_before_the_shelf() -> void:
+func _shove_before_the_counter() -> void:
 	await _build_world(true)
 	await _start_rummaging()
-	var empty := shelf.packages().count(null)
+	var empty := counter.packages().count(null)
 	var elf := _add_elf(thief.global_position + Vector3(0.3, 0, 0.3))
-	check("there's a shelf package in reach too", elf._shelf_package_in_reach() != null)
+	check("there's a counter box in reach too", elf._counter_package_in_reach() != null)
 	await _press()
-	check("at the shelf, a press with a thief in range shoves and takes nothing", knocks == 1
-			and not elf.is_carrying() and shelf.packages().count(null) == empty, "%d knocks" % knocks)
+	check("at the counter, a press with a thief in range shoves and takes nothing", knocks == 1
+			and not elf.is_carrying() and counter.packages().count(null) == empty, "%d knocks" % knocks)
 	await _press()
-	check("with no thief to shove, it takes a package", knocks == 1 and elf.is_carrying()
-			and not shelf.packages().has(elf.carried_package()))
+	check("with no thief to shove, it takes a box", knocks == 1 and elf.is_carrying()
+			and not counter.packages().has(elf.carried_package()))
 
 
 func _throw() -> void:
@@ -299,9 +299,9 @@ func _shove_range() -> float:
 	return reach
 
 
-## Clears the last world and builds a new one; with [param with_shelf], a shelf
-## kept filled by a spawner.
-func _build_world(with_shelf: bool) -> void:
+## Clears the last world and builds a new one; with [param with_counter], a
+## counter with three packed boxes.
+func _build_world(with_counter: bool) -> void:
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
@@ -309,7 +309,7 @@ func _build_world(with_shelf: bool) -> void:
 	escapes = 0
 	gones = 0
 	homes = []
-	shelf = null
+	counter = null
 	world = Node3D.new()
 	root.add_child(world)
 	var ground := StaticBody3D.new()
@@ -320,21 +320,22 @@ func _build_world(with_shelf: bool) -> void:
 	shape.position = Vector3.DOWN * 0.5
 	ground.add_child(shape)
 	world.add_child(ground)
-	for i in 4 if with_shelf else 1:
+	for i in 1:
 		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
 		home.position = Vector3(i * 10.0 - 15.0, 0, 0)
 		world.add_child(home)
 		homes.append(home)
-	if with_shelf:
-		var spawner := CustomerSpawner.new()
-		spawner.spawn_seed = SEED
-		spawner.waiting_count = 3
-		spawner.patience_enabled = false
-		world.add_child(spawner)
-		shelf = (load(SHELF_SCENE) as PackedScene).instantiate()
-		shelf.spawner = spawner
-		shelf.position = SHELF_AT
-		world.add_child(shelf)
+	if with_counter:
+		counter = (load(COUNTER_SCENE) as PackedScene).instantiate()
+		counter.position = COUNTER_AT
+		world.add_child(counter)
+		# Its _ready (sizing its slots) may wait for the first frame.
+		await wait_frames(1)
+		for i in 3:
+			var boxed: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
+			boxed.item = load(LAMP) as DeliveryItem
+			boxed.packed = true
+			counter.add_package(boxed)
 	await wait_frames(3)
 
 

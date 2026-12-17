@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="DeliveryItem" format=3]
+
+[ext_resource type="Script" path="res://entities/items/delivery_item.gd" id="1_item"]
+[ext_resource type="PackedScene" path="res://entities/items/models/spore_jar.tscn" id="2_model"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"spore_jar"
+display_name = "Spore jar"
+color = Color(0.3, 0.75, 0.3, 1)
+big = false
+model = ExtResource("2_model")

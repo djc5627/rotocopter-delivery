@@ -21,9 +21,8 @@
 [ext_resource type="Script" path="res://systems/board_layout/layout_loader.gd" id="23_loader"]
 [ext_resource type="Script" path="res://systems/board_layout/distance_debug.gd" id="28_distances"]
 [ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/open.tscn" id="24_open"]
-[ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/far_side.tscn" id="25_far_side"]
-[ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/winding.tscn" id="26_winding"]
 [ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/split.tscn" id="27_split"]
+[ext_resource type="Script" path="res://ui/pause/pause_menu.gd" id="29_pause"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -68,7 +67,7 @@ size = Vector3(80, 1, 70)
 
 [node name="LayoutLoader" type="Node" parent="." node_paths=PackedStringArray("layout_parent", "run", "thief_spawner")]
 script = ExtResource("23_loader")
-layouts = Array[PackedScene]([ExtResource("27_split"), ExtResource("24_open"), ExtResource("25_far_side"), ExtResource("26_winding")])
+layouts = Array[PackedScene]([ExtResource("27_split"), ExtResource("24_open")])
 layout_parent = NodePath("../Layout")
 run = NodePath("../BoardRun")
 thief_spawner = NodePath("../ThiefSpawner")
@@ -177,3 +176,6 @@ results = NodePath("../DayResults")
 
 [node name="DistanceDebug" type="Node3D" parent="."]
 script = ExtResource("28_distances")
+
+[node name="PauseMenu" type="CanvasLayer" parent="."]
+script = ExtResource("29_pause")

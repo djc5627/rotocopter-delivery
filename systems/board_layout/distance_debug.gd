@@ -13,7 +13,8 @@ extends Node3D
 ##
 ## Finds what it measures when shown: the layout through the first node in
 ## group "layout_loaders" (current()), the counter from the first node in
-## group "package_shelves" (counter_point), the layout's GreyboxHomes not in
+## group "package_counters", or "package_shelves" on a board with no counter
+## (start_node(), counter_point), the layout's GreyboxHomes not in
 ## group "post_office" (gate_point), and the carrying speed and radius from
 ## the first Elf in group "players" (walk_speed * carry_speed_scale; the
 ## exports below when there's no elf).
@@ -103,10 +104,10 @@ func _physics_process(_delta: float) -> void:
 func measure() -> void:
 	_clear_labels()
 	results.clear()
-	var shelf := _first_in_group(&"package_shelves") as Node3D
+	var start := start_node()
 	var homes := find_homes()
-	if shelf == null or homes.is_empty():
-		push_warning("DistanceDebug: no package shelf or homes to measure")
+	if start == null or homes.is_empty():
+		push_warning("DistanceDebug: no package counter or homes to measure")
 		return
 	var elf := _first_in_group(&"players")
 	var speed := carry_speed(elf)
@@ -115,7 +116,7 @@ func measure() -> void:
 	for home in homes:
 		gates.append(gate_point(home))
 	var routes := WalkDistances.routes(get_world_3d().direct_space_state,
-			counter_point(shelf), gates, bounds, radius, cell, probe_height)
+			counter_point(start), gates, bounds, radius, cell, probe_height)
 	for i in homes.size():
 		var d: float = routes[i].distance
 		var points: PackedVector3Array = routes[i].points
@@ -145,12 +146,21 @@ func find_homes() -> Array[GreyboxHome]:
 	return homes
 
 
-## Where a delivery walk starts: 1 m in front of the shelf's middle (its
-## front faces its local +Z, away from the post office), on the ground.
-static func counter_point(shelf: Node3D) -> Vector3:
-	var front := shelf.global_basis.z
+## What delivery walks start from: the first PackageCounter (group
+## "package_counters"), or the first PackageShelf (group "package_shelves") on
+## a board with no counter, or null.
+func start_node() -> Node3D:
+	var counter := _first_in_group(&"package_counters") as Node3D
+	return counter if counter else _first_in_group(&"package_shelves") as Node3D
+
+
+## Where a delivery walk starts: 1 m in front of the middle of [param counter]
+## (a PackageCounter, or a PackageShelf; its front faces its local +Z, out of
+## the post office), on the ground.
+static func counter_point(counter: Node3D) -> Vector3:
+	var front := counter.global_basis.z
 	front.y = 0.0
-	var point := shelf.global_position + front.normalized()
+	var point := counter.global_position + front.normalized()
 	point.y = 0.0
 	return point
 

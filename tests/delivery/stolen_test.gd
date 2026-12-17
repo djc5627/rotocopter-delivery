@@ -1,9 +1,12 @@
 extends GameTest
-## What the board thief costs. Getting away with home A's package makes A's
-## customer give up at once (CustomerSpawner.lose_customer): missed goes up by
-## exactly 1, the others keep waiting, nothing addressed to A is left, and
-## BoardDeliveries pops "Stolen!" (0 points, red). The same with
-## patience_enabled off. An unaddressed package loses nobody. A giving up while
+## What the board thief costs. On the board it steals packed boxes from the
+## PackageCounter: getting away with one pops "Stolen!" (0 points, red) and
+## loses nobody, since counter boxes have no address. An addressed package
+## (the handcart's shelf) still costs its customer: getting away with home A's
+## makes A's customer give up at once (CustomerSpawner.lose_customer): missed
+## goes up by exactly 1, the others keep waiting, nothing addressed to A is
+## left. The same with patience_enabled off. An unaddressed package loses
+## nobody. A giving up while
 ## the thief runs empties its hands, counted once, and it leaves without
 ## escaped. Knocking a thief over scores once: "thief" for a shove,
 ## "thief_bonk" (3x the points, "Nice shot!") for a throw, and a package
@@ -12,6 +15,9 @@ extends GameTest
 
 const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
 const SHELF_SCENE := "res://entities/package_shelf/package_shelf.tscn"
+const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
+const ITEMS: Array[String] = ["res://data/items/lamp.tres", "res://data/items/spore_jar.tres",
+		"res://data/items/fishbowl.tres"]
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
@@ -42,11 +48,61 @@ var results: Array = []
 
 func run() -> void:
 	SoftLock.enabled = false
+	await _counter_escape()
 	await _escape(true)
 	await _escape(false)
 	await _unaddressed()
 	await _gives_up_mid_flight()
 	await _scores()
+
+
+## Walks to the counter, takes a packed box (no address) and gets away with
+## it: "stolen" once, and every customer keeps waiting.
+func _counter_escape() -> void:
+	await _build_world(false, true, true)
+	var counter: PackageCounter = (load(COUNTER_SCENE) as PackedScene).instantiate()
+	counter.position = SHELF_AT
+	world.add_child(counter)
+	await wait_frames(3)
+	for i in 3:
+		var box: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
+		box.item = load(ITEMS[i]) as DeliveryItem
+		box.packed = true
+		counter.add_package(box)
+	await wait_seconds(0.5)
+	var waiting := spawner.waiting_customers()
+	check("counter: two customers are waiting, each for an item", waiting.size() == 2
+			and waiting.all(func(c: Character) -> bool: return c.wanted_item != null), "%d" % waiting.size())
+	var on_counter := counter.packages()
+	_start_thief()
+	var started_at := Engine.get_physics_frames()
+	var near_counter := INF
+	for i in ceili(15.0 * FPS):
+		if thief.carried_package() != null:
+			break
+		near_counter = minf(near_counter, _flat(thief.global_position - SHELF_AT).length())
+		await wait_frames(1)
+	var stolen := thief.carried_package()
+	check("counter: it walks to the counter and takes a box off it", stolen != null
+			and on_counter.has(stolen) and not counter.packages().has(stolen) and near_counter < 2.5,
+			"carrying %s, came within %.2f m" % [stolen, near_counter])
+	if stolen == null:
+		return
+	check("counter: the box has no address", stolen.address == null and stolen.packed)
+	var score := deliveries.score
+	await _until(func() -> bool: return gones > 0, 20.0)
+	var took := float(Engine.get_physics_frames() - started_at) / FPS
+	check("counter: it got away", gones == 1 and escapes == 1, "%d gone, %d escaped" % [gones, escapes])
+	check("counter: well before anyone's patience ran out", took < spawner.patience_time * 0.5,
+			"%.1f s of %.1f" % [took, spawner.patience_time])
+	check("counter: \"stolen\" pops up once, worth nothing", results == ["stolen"]
+			and deliveries.score == score, "%s, score %d from %d" % [results, deliveries.score, score])
+	var still := 0
+	for customer in waiting:
+		if is_instance_valid(customer) and customer.wants_package() and not customer.gave_up:
+			still += 1
+	check("counter: nobody gives up", spawner.missed == 0 and gave_up.is_empty()
+			and still == waiting.size(), "%d missed, %d of %d waiting" % [spawner.missed, still, waiting.size()])
 
 
 ## Steals home A's package from the shelf and gets away with it.
@@ -263,8 +319,10 @@ func _last_popup() -> Label3D:
 
 ## Clears the last world and builds a new one: a floor, homes, a spawner (no
 ## respawns) and BoardDeliveries; with [param with_shelf], four homes and a
-## shelf kept filled by the spawner, else one.
-func _build_world(with_shelf: bool, patience_on: bool) -> void:
+## shelf kept filled by the spawner (three waiting), else two homes and one
+## waiting. With [param with_items], customers order the three items and both
+## homes' customers wait.
+func _build_world(with_shelf: bool, patience_on: bool, with_items := false) -> void:
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
@@ -293,7 +351,9 @@ func _build_world(with_shelf: bool, patience_on: bool) -> void:
 		homes.append(home)
 	spawner = CustomerSpawner.new()
 	spawner.spawn_seed = SEED
-	spawner.waiting_count = 3 if with_shelf else 1
+	spawner.waiting_count = 3 if with_shelf else (2 if with_items else 1)
+	if with_items:
+		spawner.items.assign(ITEMS.map(func(path: String) -> DeliveryItem: return load(path)))
 	spawner.patience_enabled = patience_on
 	spawner.respawn_delay = 1000.0
 	spawner.customer_gave_up.connect(func(_c: Character, home: GreyboxHome) -> void: gave_up.append(home))
@@ -344,3 +404,7 @@ func _until(done: Callable, seconds: float) -> void:
 		if done.call():
 			return
 		await wait_frames(1)
+
+
+func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0, v.z)

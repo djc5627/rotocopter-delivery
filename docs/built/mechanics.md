@@ -10,13 +10,15 @@ The game starts on the greybox board, the first test of the couch co-op game ([d
 
 - **Two elves:** placeholder bodies (a capsule with a pointy hat and a flat ring under them). Player 1 is orange, player 2 blue.
 - **Keyboard:** player 1 uses W, A, S and D; player 2 uses the arrow keys. Two people can share one keyboard.
+- **Pause:** Start on any controller, or Escape on the keyboard, pauses the whole game and shows "Paused" over a dimmed screen, with "Start / Esc to resume" under it. Press it again to carry on. Big text, so it reads from the couch. Only the board has it (`PauseMenu` in `levels/greybox_board/greybox_board.tscn`).
 - **Controllers join by pressing a face button** (A, B, X or Y). A controller no elf has gives it to the lowest-numbered elf without one, and its left stick drives that elf (stick deadzone 0.2). Pressing a button on a free controller after one disconnects claims the freed elf again.
 - **Walking is relative to the screen:** up is away from the camera. An elf walks at up to 3 m/s, speeding up and slowing down at 30 m/s², and turns to face its way at 12 rad/s. It keeps facing the way it last walked when it stops. A half-tilted stick walks at half speed.
 - **Bumping:** elves are blocked by homes, the post office, the board's edge, the walls of the layout (hedges, fence runs and gate posts; see [Layouts](#layouts)) and each other, and slide along walls. They don't push characters, and characters block them.
 - **The board:** a 24 m by 18 m square of ground. Around its edge are three loose rows of pine trees, 2.2 m apart, placed by a fixed seed so they look the same every time. Invisible walls 3 m high on the edge keep the elves on the board. Trees have no collision of their own.
-- **Homes:** five greybox homes and a post office, built from simple shapes (where they stand depends on the [layout](#layouts)) (walls, a prism roof, a door with a window either side, a doorstep and a mailbox post). A home defaults to 3 m wide, 2.5 m deep, 1.9 m walls and a 1.1 m roof, with a 1.4 m door. The post office is a small kiosk, 4.8 m by 2 m with 2.0 m walls and a 1.0 m roof, and no yard. It stands against the board's back edge, its back wall at z -9 and its front wall at z -7 (so its origin is the middle of the front wall), and its mailbox post stands beside it, 2.9 m to the left and 0.4 m out, at (-2.9, 0, 0.4). The five homes have a fenced front yard 4 m deep (the post office has none): the fence is 0.45 m high with a 1 m gate in the middle, and the mailbox stands on the fence line beside the gate. Without a yard, the mailbox post stands out in front of the wall, at (-1.6, 0, 1.8) from the home's origin (the middle of the front wall). Each of the five homes has its own bold roof colour (red, yellow, green, purple and teal), and the post office roof is slate grey (see [Addressed packages](#addressed-packages)).
+- **Homes:** five greybox homes, built from simple shapes (where they stand depends on the [layout](#layouts)): walls, a prism roof, a door with a window either side, a doorstep and a mailbox post. A home defaults to 3 m wide, 2.5 m deep, 1.9 m walls and a 1.1 m roof, with a 1.4 m door. On Split and Open they're [cottages](#cottages) instead. A home with a yard has a fenced front yard: the fence is 0.45 m high with a 1 m gate in the middle, and the mailbox stands on the fence line beside the gate. Without a yard, the mailbox post stands out in front of the wall, at (-1.6, 0, 1.8) from the home's origin (the middle of the front wall). Each of the five homes has its own bold roof colour (red, yellow, green, purple and teal).
+- **Post office:** a roofless sorting room at the board's back edge, with three low walls and an open front. Its item bins, order board, packing table and package counter are described in [The post office](#the-post-office). It isn't a home, and it has no mailbox.
 - **Mushroom folk:** three bystanders (the same characters as the test ride) stand around the square. Customers aren't placed by hand; they come from the homes (see below).
-- **Package shelf:** a long brown table that's the post office's counter, against the kiosk's front wall and centred on it, with five slots 0.9 m apart and packages resting on top 0.8 m up. It replaces the old package pile, so there's no pile on the board. The shelf holds the packages customers are waiting for (see [Addressed packages](#addressed-packages)).
+- **Package counter:** a brown counter 4.2 m long along the post office's open front, with four slots for packed boxes (see [The post office](#the-post-office)). It replaces the package shelf and the package pile, so there's no pile on the board, and the shelf is off every layout.
 - **No invisible walls:** the post office is at the board's edge, so every spot on the ground is reachable and the old invisible block behind the shelf is gone. A package that still ends up out of reach is returned by the safety net (see [Lost packages](#lost-packages)).
 - **Camera:** a fixed three-quarter view looking down at 55 degrees, with a 40 degree field of view.
   - **Whole board** (the default): the camera frames the whole 24 m by 18 m board with 1 m to spare, and reframes if the window's shape changes.
@@ -28,20 +30,20 @@ The game starts on the greybox board, the first test of the couch co-op game ([d
 
 ## Layouts
 
-The square, the camera and the screen are the same in every layout. What changes is where the homes, the post office, the shelf, the walls and the water are, so trips are longer and routes matter. The board has four layouts, in switching order. Split is the default: a new install, or a game with no saved choice, starts on it.
+The square, the camera and the screen are the same in every layout. What changes is where the homes, the post office, the walls and the water are, so trips are longer and routes matter. The board has two layouts, in switching order. Split is the default: a new install, or a game with no saved choice, starts on it.
 
-- **Split** (the default): two little neighbourhoods across a creek that runs off the right edge, with one bridge across it. Wading the creek is the other way across.
-- **Open:** a plain square, every home a few steps from the counter, as the board was before layouts.
-- **Far side:** the post office in a back corner and the homes spread out, the far ones a long walk from the counter, with one long hedge down the middle.
-- **Winding:** hedge-lined lanes that branch, with a gate and two gaps, and some lawns that a throw over a hedge reaches far more directly than a walk.
+- **Split** (the default): two little neighbourhoods across a creek that runs off the right edge, with one bridge across it. Wading the creek is the other way across. The post office room sits at the back of the board, in the middle.
+- **Open:** a plain square, with the homes around the post office room and paths between them. It has the same post office room and cottages as Split.
 
-**Switching:** hold **N** on the keyboard or **D-pad right** on a controller for a second (1 s) to switch to the next layout, or **B** or **D-pad left** for the previous one (both wrap round the list, so Winding's next is Split). On a phone, the next and previous map buttons do the same (see [Phone controls](#phone-controls-on-the-board)). That starts a new run on Monday with a score of 0, and reloads the board. The choice is saved, so the next time the game starts on the layout you last picked. The corner stamp (bottom right) shows the build's version, then the layout's name (e.g. `main · ceb8ea9 · Winding`). Holding for less than a second does nothing, so a stray press on the couch doesn't restart the run.
+Far side and Winding have been retired (see [decisions](../project/decisions.md)).
 
-**Pacing:** each layout has its own week (see [The run on the board](#the-run-on-the-board)). All four are the same for now, the calmer starting week.
+**Switching:** hold **N** on the keyboard or **D-pad right** on a controller for a second (1 s) to switch to the next layout, or **B** or **D-pad left** for the previous one (both wrap round the list, so Open's next is Split). On a phone, the next and previous map buttons do the same (see [Phone controls](#phone-controls-on-the-board)). That starts a new run on Monday with a score of 0, and reloads the board. The choice is saved, so the next time the game starts on the layout you last picked. The corner stamp (bottom right) shows the build's version, then the layout's name (e.g. `main · ceb8ea9 · Open`). Holding for less than a second does nothing, so a stray press on the couch doesn't restart the run.
 
-**Best run:** each layout keeps its own best run total. Open keeps the old key (`best_run`), so today's best carries over, and the others save as `best_run_<layout>` (e.g. `best_run_split`, `best_run_winding`).
+**Pacing:** each layout has its own week (see [The run on the board](#the-run-on-the-board)). Split and Open have the same customers, waiting counts and thief times, and the same patience (see the table there).
 
-**Walk distances (F3):** press F3 (D-pad down on a controller, or the "m" button on a phone) to show, over each home, the walking distance from the counter (the spot 1 m in front of the shelf's middle) to that home's gate (the middle of its yard's front edge, or 1 m in front of the doorstep for a home without a yard). The label reads e.g. `14.5 m · 9.7 s`: the metres, then the time to carry a package there at carrying speed. Each walk is also drawn as a line along the ground from the counter to the gate, in the home's roof colour. It's worked out around the obstacles once, each time the view is shown. "no path" in red means the home can't be reached on foot (and has no line). F3 works in every build.
+**Best run:** each layout keeps its own best run total. Open keeps the old key (`best_run`), so today's best carries over, and Split saves as `best_run_split`.
+
+**Walk distances (F3):** press F3 (D-pad down on a controller, or the "m" button on a phone) to show, over each home, the walking distance from the counter (the spot 1 m in front of the counter's middle) to that home's gate (the middle of its yard's front edge, or 1 m in front of the doorstep for a home without a yard). The label reads e.g. `14.5 m · 9.7 s`: the metres, then the time to carry a package there at carrying speed. Each walk is also drawn as a line along the ground from the counter to the gate, in the home's roof colour. It's worked out around the obstacles once, each time the view is shown. "no path" in red means the home can't be reached on foot (and has no line). F3 works in every build.
 - The walk is measured on a 0.25 m grid over the board. A cell is blocked if an elf's body (its radius, at 0.5 m height) would touch a building or a wall. Diagonal steps count as √2 cells, so the route can't cut corners.
 - Creeks count as walkable and their push is ignored.
 
@@ -55,10 +57,10 @@ Pieces are placed by hand in a layout's scene, and can be resized in the inspect
 - **Gate:** a gap in a wall, 1.2 m wide, with two posts and a door. The door has no collision: it swings open 90° while an elf is within 1.2 m (`open_range`), and swings shut when no one is near, over 0.25 s (`swing_time`). Gates between two hedges make a walk-through gap.
 - **Creek:** a straight strip of water, 4.0 m long (Split's pieces are 4.2 m) and 1.6 m wide, flowing along its own length. Pieces are placed end to end (a little overlap) for bends. Water is walkable, but:
   - **Elves** in the water are pushed along the flow at 1.5 m/s (`push_speed`), on top of their own walking: faster with the flow, slower against it, and drifting when they cross it. Carrying makes no difference.
-  - **Loose packages** (on the ground or settling, not in the air, in an elf's arms or on the shelf) drift along the flow at the same speed, and can be picked up anywhere along the water.
+  - **Loose packages** (on the ground or settling, not in the air, in an elf's arms or on the counter) drift along the flow at the same speed, and can be picked up anywhere along the water.
   - **The board thief** wades across, and is pushed sideways at the same speed, so a getaway over water is slower. It doesn't steer around the water.
   - Where pieces overlap, a body takes the push of the strongest piece it's in, never the sum of them.
-  - **Drain:** a creek piece set to drain (its last piece) returns a loose package that reaches its downstream end: the package vanishes and its order goes back on the shelf if its customer still waits. Without a drain piece, a package stops against the board's edge wall.
+  - **Drain:** a creek piece set to drain (its last piece) takes a loose package that reaches its downstream end. A packed box goes back on the counter (see [The post office](#the-post-office)), or loose in front of it if the counter is full; an unpacked item just vanishes. Without a drain piece, a package stops against the board's edge wall.
   - An animated stripe shows the flow.
 - **Bridge:** a plank deck across a creek, flush with the ground, 2.4 m long and 1.4 m wide. Elves and the thief on a bridge aren't pushed by the water. Packages under it still drift.
 
@@ -69,15 +71,15 @@ Pieces are placed by hand in a layout's scene, and can be resized in the inspect
 A run is the week the board plays, one day after another. A new run starts on Monday when the board loads with no run going.
 
 - **Five days:** Monday, Tuesday, Wednesday, Thursday and Friday, each a little busier than the one before. There's no Sunday finale or boss yet.
-- **Each day's numbers:** each day plays as described under [The day on the board](#the-day-on-the-board), with its own numbers from the table below. They're starting values in each layout's week (`data/run/layouts/<layout>_week.tres`), to tune in play. The four weeks are the same for now, and they're calmer than the first greybox week (one less waiting at the peak, 10 s more patience, 5 s more before a thief). The thief's delays are the first thief's delay after "Go!", then the gap after each thief is gone.
+- **Each day's numbers:** each day plays as described under [The day on the board](#the-day-on-the-board), with its own numbers from the table below. They're starting values in each layout's week (`data/run/layouts/<layout>_week.tres`), to tune in play. Split and Open have the same days; they're calmer than the first greybox week (`data/run/greybox_week.tres`), and their patience is 15 s longer than before the packing loop (which was 55 s on Monday and 44 s on Friday). The thief's delays are the first thief's delay after "Go!", then the gap after each thief is gone.
 
 | Day | Customers | Phases (customers) | Waiting at once | Patience | Thief: first, then every |
 |---|---|---|---|---|---|
-| Monday | 11 | 3, 6, 2 | 1, 1, 2 | 55 s | 30 s, then 30 s |
-| Tuesday | 14 | 3, 8, 3 | 1, 2, 2 | 50 s | 25 s, then 25 s |
-| Wednesday | 15 | 3, 9, 3 | 2, 2, 2 | 48 s | 23 s, then 23 s |
-| Thursday | 17 | 4, 10, 3 | 2, 3, 2 | 46 s | 21 s, then 21 s |
-| Friday | 20 | 4, 12, 4 | 2, 3, 3 | 44 s | 20 s, then 19 s |
+| Monday | 11 | 3, 6, 2 | 1, 1, 2 | 70 s | 30 s, then 30 s |
+| Tuesday | 14 | 3, 8, 3 | 1, 2, 2 | 65 s | 25 s, then 25 s |
+| Wednesday | 15 | 3, 9, 3 | 2, 2, 2 | 63 s | 23 s, then 23 s |
+| Thursday | 17 | 4, 10, 3 | 2, 3, 2 | 61 s | 21 s, then 21 s |
+| Friday | 20 | 4, 12, 4 | 2, 3, 3 | 59 s | 20 s, then 19 s |
 
 - **Between days:** when a day ends with the bell (not on Friday, and not on three strikes), its results screen shows the day's name and "done", the day's numbers and the run total so far, and a button reading "Start Tuesday" (or the next day's name) starts the next day. That's the only between-day step for now; there are no perk or equipment choices yet.
 - **Strikes reset each morning:** every day starts with none. The third strike in any day ends the run, though (see below).
@@ -95,7 +97,7 @@ A day is one round on the board, and nothing is in play until its countdown ends
 - **Countdown:** the board loads with the elves free to walk, but no customers and no thieves. A big banner counts "3", "2", "1", one number a second, then shows "Go!" for 0.8 s, and the day starts. A smaller line above the count shows the day's name ("Monday"), during the count and "Go!". The morning prep is this plain countdown for now. An untimed prep is an idea for later (see [ideas](../project/ideas.md)).
 - **Customers in phases:** the day has the customers in its row of the [run table](#the-run-on-the-board) (14 on Tuesday). On Tuesday, 3 come out one at a time (at most one waiting). Then 8 come out with up to 2 waiting at once, and the last 3 with up to 2 waiting. The first comes out at "Go!". A new one comes out 4 s after a waiting slot frees, whether it was served or gone. Where a phase allows more customers than are waiting, the extra ones come out 4 s apart.
 - **Thieves:** the first is due the day's first delay after "Go!" (30 s on Monday, 20 s on Friday), and the rest come as described under [Board thief](#board-thief).
-- **Strikes:** each customer who gives up (their patience ran out, or a thief got away with their package) is a strike. The strikes show at the top of the screen (see [Scoring](#scoring)). The third strike ends the day at once, and the run with it: "Three strikes!".
+- **Strikes:** each customer who gives up (their patience ran out) is a strike. A thief that gets away with a box costs no strike, since the box isn't addressed to anyone (see [Board thief](#board-thief)). The strikes show at the top of the screen (see [Scoring](#scoring)). The third strike ends the day at once, and the run with it: "Three strikes!".
 - **The bell:** when the last of the day's customers is served or gone, and none is still waiting, the day is done: "Day done!".
 - **The day bar:** a wide strip across the top of the screen, above the score, fills from left to right with the share of the day's customers that have been served or lost. A "Bell" label sits at its right end. The score sits under the day (see [Scoring](#scoring)). The bar is empty during the countdown. It isn't a timer, and it doesn't count customers down. Left of the bar, mirroring "Bell", the day shows as "Monday · 1/5" (the day's name, then its number out of the run's days).
 - **The sun:** the board's sun follows the day's progress (the day bar), not a clock, and swings steadily across the sky over the day. Sunrise and sunset are short: only the first 16% and the last 16% of the day are warm and low. During the countdown it's 25 degrees up and warm. When the countdown ends, the sun goes straight to where 16% of the day would put it (60 degrees, plain daylight), easing there over a few seconds, and stays there until the day's progress passes 16%; so the sunrise is over as the day starts rather than lasting through the first deliveries. From 84% it sinks back to 25 degrees, warm, at the bell. Between those, most of the day is plain daylight with the sun high (60 degrees). The sun is at full brightness all day, so it never dims, and its colour warms only at the ends. The sky's horizon warms with it at the ends. The sun eases toward the day's progress with a 3 s time constant, so one delivery (an eleventh of a Monday) never snaps the sun across the sky. It never goes dark: there's no night.
@@ -106,16 +108,92 @@ A day is one round on the board, and nothing is in play until its countdown ends
 - **Best run:** kept on the device in `user://board_best.cfg` (key `best_run` on Open, `best_run_<layout>` on the others), and saved only when the run ends (see [The run on the board](#the-run-on-the-board)). Between days, no best shows.
 - **Start or play again:** pressing the button, Enter, or any elf's action button reloads the board: on to the next day between days, or a new run on Monday after the run ends. A press only counts 0.8 s after the results appear, so one already in flight at the bell doesn't skip the screen. Each elf keeps the controller it had, so no one has to press A to join again. A controller that's no longer connected is forgotten.
 
+## Cottages
+
+Split and Open use cottages, not the homes' default size (see [Homes](#the-greybox-board-main-scene)). They free up board space for the post office room.
+
+- **Size:** 1.6 m wide, 1.5 m deep, 1.2 m walls and a 1.4 m roof, tall and in its roof colour. Split's yards are 3 m deep and Open's are 4 m (`levels/greybox_board/layouts/split.tscn` and `open.tscn`).
+- **Parts:** the door, two windows, doorstep, fenced yard and gate all fit. The mailbox stands on the fence line beside the gate: on a cottage, 0.65 m from the middle of the front, which is 0.15 m past the gate's edge, so the post stays clear of the gate path.
+
+## The post office
+
+The post office is one room, the same on Split and Open (`entities/post_office/post_office.tscn`). It's the place the packing loop happens: customers order an item, elves fetch it from its bin, pack it at the table and put the box on the counter, ready to deliver.
+
+- **Room:** a roofless sorting room 9 m wide and 5.3 m deep, at the back of the board. Low walls (hedge pieces, 0.8 m high, 0.3 m thick) run along the back and both sides. The front, towards the homes, is open across its full width. Hedges block elves and let packages fly over, as described under [Layout pieces](#layout-pieces).
+- **Inside:** along the back wall, the lamp, spore jar and fishbowl bins, 1.6 m apart, with the order board above them. About 1.5 m in front of the bins, the packing table stands in the middle of the room. About 1.5 m in front of the table, along the open front, is the package counter, 4.2 m long, so there's about a 2.25 m walk gap at each side.
+- **Group:** `post_office`. It's not a home.
+
+### Items and orders
+
+There are three items, each a small greybox model with a colour:
+
+| Item | Colour | Size |
+|---|---|---|
+| Lamp | yellow | small |
+| Spore jar | green | small |
+| Fishbowl | blue | big |
+
+- **Orders:** each customer who comes out wants one item, picked at random, each equally likely. Their wanted item shows as a copy of its model over their head, at 3 times its size (`wanted_item_scale`, almost twice the old 1.6), standing on their patience ring. The ring is 0.6 m in radius (`patience_ring_radius`), so it circles the item's foot.
+- **Order board:** on the back wall, 1.9 m up, one ticket per waiting customer, oldest on the left, up to five tickets in all. A ticket is a panel 1.2 m wide and 1.4 m tall, 1.3 m from the next, in that customer's roof colour, with a copy of the item on it at 2.4 times its size. A ticket goes when its customer is served or gives up. After the waiting customers' tickets come the next orders (see below).
+- **Next orders:** the spawner picks the next customer's order ahead, as the customer before them comes out (`order_preview` on `CustomerSpawner`, 1 by default). The board shows it after the waiting tickets, in the slots left over, as a grey ticket marked NEXT, so an elf can start packing that item before its customer comes out. When the customer comes out, the ticket turns into a normal one in their roof colour. There are no NEXT tickets once the day's last customer has come out.
+- **Who takes what:** a customer takes only a packed box of the item they ordered. A box of any other item is refused (see [Wrong item](#wrong-item)). A customer who wants any package (for example, on a spawner with no items) takes any box.
+
+### Bins and unpacked items
+
+- **Bins:** one bin per item, showing that item's model on top. An empty-handed elf within 1.4 m takes a new unpacked item with the action button. The bins never run out.
+- **Unpacked items:** an unpacked item is just the item's model, carried in the arms like a package. It can't be thrown, lobbed, handed over or posted, and no customer takes one.
+- **Putting it down:** with an unpacked item in hand, the action button puts it on the packing table if the table is within 1.4 m and empty. Otherwise the elf sets it down loose 0.6 m ahead, with no throw. An elf doesn't walk straight back up to an item it has just set down, until it has stepped away once.
+- **Losing one:** an unpacked item that's lost or drains down the creek just vanishes (see [Lost packages](#lost-packages)).
+
+### Packing table
+
+- **Packing:** an empty-handed elf within 1.4 m holds the action button by the table with an item on it. A ring over the table fills over 1.5 s for one elf. Each extra elf holding at the same time adds the same rate again, so two elves take 0.75 s.
+- **Pausing:** letting go pauses the ring and keeps its progress, and pressing again carries on.
+- **Finished:** the item becomes a packed box of the same item and goes into the counter's first free slot. If the counter is full, the box is dropped loose 0.9 m in front of the table. The table is then free for the next item. Holding on after finishing doesn't start another; the button has to be let go and pressed again.
+- **Nothing to pack:** an empty-handed elf who presses the action button at an empty table does nothing.
+
+### Package counter
+
+- **Slots:** four, 1.05 m apart, for packed boxes. Boxes on the counter sit still, touch nothing and don't age.
+- **Taking:** an empty-handed elf takes the box that a press picks (see [Deliveries on the board](#deliveries-on-the-board)).
+- **Returning:** a box that's lost or drained from the creek goes back into a free slot. With none free, it's dropped loose in front of the counter.
+- **Thieves:** a board thief steals from the counter (see [Board thief](#board-thief)).
+
+### Packed boxes
+
+- **Look:** a paper box, 0.6 m wide, 0.42 m tall and 0.48 m deep, with a band in the item's colour and a small copy of the item on the lid, so it reads at a glance.
+- **Address:** none. A packed box goes to any customer who ordered its item.
+- **Mailbox:** a mailbox post hands the customer a fresh box of the same item.
+
+### Big boxes
+
+The fishbowl packs into a big box, 1.6 times as large (`big_box_scale`). It's slow to carry, short to throw and too big for a mailbox:
+
+- **Carrying:** at half of walk speed (1.5 m/s), against 0.75 (2.25 m/s) for a small box.
+- **Soft lock:** it only locks targets within 4 m (flat, `big_throw_range`), so a big box only throws up close. It never locks a mailbox.
+- **Lob:** a lob or free throw goes 1.0 m ahead, with the aim assist on or off (`big_lob_distance`). A small box lobs 2.0 m ahead with the aim assist on, and free-throws 3.5 m with it off.
+- **Mailbox:** no mailbox hold, and a big box that lands in a mailbox zone counts as a lawn landing.
+- **Hand-overs:** at the door, as for a small box.
+
+### Wrong item
+
+- **Thrown:** a box for an item the customer didn't order, landing on their lawn or porch or dropped at their feet, scores 0 and pops up "Wrong item!" in red. The customer shouts "Not mine!", and the box stays where it fell for anyone to pick up.
+- **Carried:** an elf holding the wrong box at a customer gets "Not mine!" with no hold, as with the wrong house. The box stays in the elf's hands.
+- **Unpacked item:** it's never thrown, handed over or posted, and it never serves a customer (see [Bins and unpacked items](#bins-and-unpacked-items)).
+- **Stays in play:** a customer who gives up never takes their box with them. It stays for the next customer who wants that item.
+
 ## Deliveries on the board
 
 Each elf has one action button: A on a controller, or Space for player 1.
 
-- **Getting a package:** empty-handed within 1.4 m (flat) of a package on the shelf, a press takes the nearest one (unless a board thief is within 1.5 m, in which case the press shoves it instead; see [Board thief](#board-thief)). Walking past a shelf package doesn't take it. An empty-handed elf also picks up a loose package just by walking over it, once it has lain on the ground for 0.4 s, within 0.8 m, unless another elf is carrying it. An elf carries one package at a time, and walks at half its walk speed while carrying (1.5 m/s).
-- **Handing over:** walk within 1.3 m of the waiting customer the package is addressed to and hold the button for 2.5 s. The customer turns to face the elf and bobs to greet them while a ring fills over their head. Then the package goes straight into their arms. Letting go, or walking out of reach, cancels. A press near a customer starts this hold rather than a throw, so a quick tap there does nothing.
-- **Posting at a mailbox:** within 1.2 m of the mailbox of the waiting customer the package is addressed to, with no customer in reach, hold the button for 1 s. The package shrinks into the box and is gone, and the ring fills over the mailbox. With the aim assist off, thrown packages and lobs pass through mailboxes, so the mailbox is otherwise only ever a hold; with the aim assist on, a throw aimed at the right customer's mailbox can land in it and post the package (see Aim assist). A throw into another home's mailbox passes through it and lies loose.
-- **Throwing:** with the aim assist off (the default), a tap throws the package 3.5 m straight ahead on a 50 degree arc, and it's graded where it lands. A package that hits a waiting customer drops at their feet, unbonked, and counts as lawn. With the aim assist on (L, or L3 on a controller), a tap throws at the target the elf is facing, and with no target it lobs the package 2.0 m ahead.
-- **Aim assist (off by default):** when on, an elf picks a waiting customer or mailbox within 8 m and 50 degrees of where it faces, and a ring on the ground shows the odds of a hit while it carries a package. Close up the odds are 0.9 for a doorstep, 0.98 for a mailbox and 0.9 for a bystander, dropping further out to 0.25, 0.6 and 0.4. The odds are cut by up to 30% at full walking speed, so by up to 15% while carrying, since a carried package halves the top speed. A miss lands at a window, the lawn or the ground beside the target. The aim assist doesn't yet skip houses the package isn't for, so it can aim at the wrong one.
-- **Landing:** a thrown package that lands loose lies for 4 s, then shrinks away.
+- **Getting a package:** empty-handed within 1.4 m (flat) of a counter box, an item bin or a packing table with an item on it, a press takes the one that's in front (see **What a press picks** below); unless a board thief is within 1.5 m, in which case the press shoves it instead (see [Board thief](#board-thief)). Walking past a counter box doesn't take it.
+- **What a press picks:** when more than one thing is in reach, the elf takes what's in front of it. A cone 120 degrees wide, 60 degrees either side of the way the elf faces (`facing_cone_degrees` on `Elf`), counts as the front. Anything in the cone beats anything outside it, and the nearest wins within each group. Something behind or to the side is only taken when nothing in front is in reach. Something right under the elf counts as in front. Picking covers counter boxes, shelf and cart packages, bins and packing tables.
+- **Target marker:** a small cone in the elf's colour floats over whatever a press would take now: a package, a bin, or the empty table in reach when the elf carries an unpacked item. It sits 0.6 m above a package, 2.1 m above a packing table and 1.4 m above anything else, bobbing 0.06 m. It's hidden when nothing is in reach, or when the elf carries a packed box. An empty-handed elf also picks up a loose package just by walking over it, once it has lain on the ground for 0.4 s, within 0.8 m, unless another elf is carrying it. An elf carries one package at a time, and walks at 0.75 of its walk speed while carrying (2.25 m/s), or at half its walk speed with a big box (1.5 m/s).
+- **Handing over:** walk within 1.3 m of a waiting customer who ordered the box's item (or any customer who wants any package) and hold the button for 2.5 s. The customer turns to face the elf and bobs to greet them while a ring fills over their head. Then the package goes straight into their arms. Letting go, or walking out of reach, cancels. A press near a customer starts this hold rather than a throw, so a quick tap there does nothing.
+- **Posting at a mailbox:** within 1.2 m of the mailbox of a waiting customer who ordered the box's item, with no customer in reach, hold the button for 1 s. A big box doesn't fit a mailbox, so there's no mailbox hold for it. The package shrinks into the box and is gone, and the ring fills over the mailbox. With the aim assist off, thrown packages and lobs pass through mailboxes, so the mailbox is otherwise only ever a hold; with the aim assist on, a throw aimed at the right customer's mailbox can land in it and post the package (see Aim assist). A throw into another home's mailbox passes through it and lies loose.
+- **Throwing:** with the aim assist off (the default), a tap throws the package 3.5 m straight ahead on a 50 degree arc, and it's graded where it lands. A package that hits a waiting customer drops at their feet, unbonked, and counts as lawn. With the aim assist on (L, or L3 on a controller), a tap throws at the target the elf is facing, and with no target it lobs the package 2.0 m ahead. A big box (the fishbowl) lobs only 1.0 m ahead, with the aim assist on or off (see [Big boxes](#big-boxes)).
+- **Aim assist (off by default):** when on, an elf picks a waiting customer or mailbox within 8 m and 50 degrees of where it faces, and a ring on the ground shows the odds of a hit while it carries a package. Close up the odds are 0.9 for a doorstep, 0.98 for a mailbox and 0.9 for a bystander, dropping further out to 0.25, 0.6 and 0.4. The odds are cut by up to 30% at full walking speed, so by up to about 22% while carrying, since a carried package cuts the top speed to 0.75 (a big box to half). A miss lands at a window, the lawn or the ground beside the target. A big box locks only targets within 4 m, and never a mailbox. The aim assist doesn't yet skip customers who ordered a different item, so it can aim at the wrong one.
+- **Landing:** a thrown package that lands loose lies for 4 s, then shrinks away. Boxes from the post office (the counter, the packing table, and any box dropped in front of them) never age on the board: one that lands loose stays until someone picks it up.
 - **Thieves:** a thrown package that hits a board thief knocks it over and bounces off, still loose. It never counts as a lawn or wrong-house landing (see [Board thief](#board-thief)).
 
 ### Scoring
@@ -127,29 +205,29 @@ The elves share one score, shown at the top of the screen. It starts at 0 on Mon
 - Mailbox (posted): +60.
 - Lawn (a package landing on the customer's lawn or porch, or a throw that hits them and drops at their feet): +30.
 - Window (a miss at a doorstep, with the aim assist on, that breaks the window it was aimed at; the customer shouts and keeps waiting): −20.
-- Wrong house (a package landing on another waiting customer's lawn or porch, or dropped at their feet): 0. Popup "Not mine!" in grey.
+- Wrong house (a package addressed to another home landing on a waiting customer's lawn or porch, or dropped at their feet): 0. Popup "Not mine!" in grey.
+- Wrong item (a box landing on a waiting customer's lawn or porch, or dropped at their feet, for an item they didn't order): 0. Popup "Wrong item!" in red, and the customer shouts "Not mine!". The box stays where it fell.
 - Bonk (any other hit, such as a bystander): 0.
 - Gotcha (a board thief knocked over by a shove): +20.
 - Nice shot (a board thief knocked over by a thrown package): +60, three times the shove.
-- Stolen (a board thief gets away with a package): 0, popup "Stolen!" in red. The price is the customer it costs (see [Board thief](#board-thief)).
+- Stolen (a board thief gets away with a package): 0, popup "Stolen!" in red. An unaddressed box costs only the work of packing it again; an addressed package also costs its customer (see [Board thief](#board-thief)).
 
 Each delivery pops up its word, with the points under it in bigger gold text (red when lost). A "Missed" count sits under the score, shown only once it's above 0. On the board, which has a day, the score moves off to the left: it sits under the day ("Monday · 1/5"), right-aligned to the bar's left end, so the middle of the screen (the post office counter) stays clear. The strikes take the Missed count's place: three X marks, 36 px, centred right under the bar, struck ones red and the rest dim grey, with the newest popping when it's struck (see [The day on the board](#the-day-on-the-board)).
 
 ### Addressed packages
 
-Each package a customer waits for belongs to that customer.
+On the board, packages aren't addressed to a home. A packed box goes to any customer who ordered its item (see [The post office](#the-post-office)). The address rules below still apply to a package with an address, which only the shelved handcart and the tests make.
 
-- **Colours:** the five board homes have bold roof colours: red, yellow, green, purple and teal. Each package takes its home's roof colour on its box, which is 0.6 m wide, 0.42 m tall and 0.48 m deep. No roof uses an elf's colour (orange or blue).
-- **The shelf:** when a customer comes out, a package addressed to them goes on the shelf at the post office, in the first of its five slots that's free. If every slot is full, the order waits in a queue and goes on the shelf when a slot frees. Shelf packages sit still, touch nothing, and aren't picked up by walking past (see Getting a package above).
-- **Right house only:** a carried package starts a hand-over or a mailbox hold only at its own customer (or their mailbox). Pressing at a different waiting customer, or their mailbox, within reach starts nothing: that customer shouts "Not mine!" (at most once a second per customer), and the elf keeps the package.
-- **Wrong house, thrown:** a throw that lands on another waiting customer's lawn or porch, or hits them and drops at their feet, scores nothing. The customer shouts "Not mine!" and the package stays where it fell, for anyone to pick up. A throw onto the right home's lawn or porch is a lawn delivery as before.
-- **A customer gives up:** the package addressed to their home vanishes wherever it is: from the shelf (its slot frees for a queued order), from an elf's hands (the elf lets go), from a board thief's hands (it runs on) or from the ground. It shrinks away over 0.4 s. A thief that gets away with a package costs that customer this way (see [Board thief](#board-thief)). A package already delivered isn't affected.
+- **Colours:** a home's roof colour is its address colour. An addressed package takes that colour on its box, which is 0.6 m wide, 0.42 m tall and 0.48 m deep. Boxes on the board take their item's band instead. No roof uses an elf's colour (orange or blue).
+- **Right house only:** a carried addressed package starts a hand-over or a mailbox hold only at its own customer (or their mailbox). Pressing at a different waiting customer, or their mailbox, within reach starts nothing: that customer shouts "Not mine!" (at most once a second per customer), and the elf keeps the package.
+- **Wrong house, thrown:** a throw of an addressed package that lands on another waiting customer's lawn or porch, or hits them and drops at their feet, scores nothing. The customer shouts "Not mine!" and the package stays where it fell, for anyone to pick up. A throw onto the right home's lawn or porch is a lawn delivery as before.
+- **A customer gives up:** an addressed package for their home vanishes wherever it is: from an elf's hands (the elf lets go), from a board thief's hands (it runs on) or from the ground. It shrinks away over 0.4 s. A package already delivered isn't affected. A box of the item they ordered is never removed this way; it stays for the next customer who wants that item.
 
 ### Customers and patience
 
-- Customers wait each at their own home. On the board the day's phases set how many wait at once (see [The day on the board](#the-day-on-the-board)). A new one comes out at a random free home 4 s after a waiting slot frees, whether served or gone. Served customers' windows are mended. Board customers show no package icon over their head.
-- Each waiting customer has a patience ring over their head, starting at the day's patience time (55 s on Monday, 44 s on Friday; see [The run on the board](#the-run-on-the-board)). It's green, turning yellow below half left and red below a quarter left. It pauses while an elf is handing over to that customer, and while patience is switched off.
-- At zero the customer gives up: they go inside after a 1.5 s linger, shrink away over 0.4 s, and count as missed on the score (a strike on the board). Their package vanishes too (see [Addressed packages](#addressed-packages)).
+- Customers wait each at their own home. On the board the day's phases set how many wait at once (see [The day on the board](#the-day-on-the-board)). A new one comes out at a random free home 4 s after a waiting slot frees, whether served or gone. Served customers' windows are mended. Each board customer shows the item they ordered over their head, as a copy of its model (see [The post office](#the-post-office)).
+- Each waiting customer has a patience ring over their head, starting at the day's patience time (70 s on Monday, 59 s on Friday on Split and Open; see [The run on the board](#the-run-on-the-board)). It's green, turning yellow below half left and red below a quarter left. It pauses while an elf is handing over to that customer, and while patience is switched off.
+- At zero the customer gives up: they go inside after a 1.5 s linger, shrink away over 0.4 s, and count as missed on the score (a strike on the board). An addressed package for them vanishes too; a box of their item stays where it is (see [Addressed packages](#addressed-packages)).
 - **Served customers leave on a balloon.** After a hand-over, a mailbox post or a lawn pick-up (where they grumble first), the customer shouts about their new job ("Promoted!", "A new job!", and so on). A Hollow Post balloon pops out of the package, and the customer strains on tiptoe before it lifts them off, drifting towards the Old Clock. They keep their cap on. Their ragdoll is removed once they're high up.
 - **Patience toggle:** P, or D-pad up on a controller, switches patience off for every customer. Off, the countdown stops and the rings are hidden; on again, it resumes from where it stopped. With patience off on the board, only thieves can cause strikes. It's on by default.
 
@@ -159,16 +237,16 @@ A hooded thief sneaks in at the board's edge, steals a package and runs off with
 
 - **Coming in:** one thief at a time, from one of four points at the board's edge: in Open, the middle of the left or right side, or front left or front right (each layout has its own four points). When one is due, it picks its way in away from the elves. It picks at random among the points whose gate is at least 4 m from every elf (flat); if every gate is within 4 m of an elf, it takes the one farthest from its nearest elf. A big orange-red "!" bobs over that gate for 1.2 s as a warning, then the thief pops out of the trees, shouts "Hehe!" and walks in at 2.2 m/s (an elf walks at 3 m/s). It can be stopped from the moment it appears.
 - **How often:** the first is due the day's first delay after "Go!", and the next is due the day's interval after the last one is gone (both per day, in the [run table](#the-run-on-the-board); on Tuesday, 25 s and 25 s). The warning shows when a thief is due, so it comes in 1.2 s after that. If there's nothing to steal when its turn comes, it waits until there is, and no warning shows until then.
-- **What it's after:** the package nearest to it (flat) out of those on the shelf and those lying loose on the ground, as long as a loose one has lain for at least 1 s. Only packages inside its steal area count: in Open, the board from 9 m either side of the middle and from 7.5 m behind the middle to 6.2 m in front of it (Far side and Winding are wider: 11 m either side, 8.5 m behind and 7.5 m in front). It never goes for a package in an elf's arms, one in the air, or one a customer has claimed. If its target is taken or vanishes, it picks another at once. With nothing left, it lurks (see below).
-- **Lurking:** with nothing to steal, it walks at 2.2 m/s to a spot by the nearest shelf: just past the end of the shelf's slots, on the end nearer it (0.8 m past the last slot), and 0.7 m out in front, so never in front of a slot. It shouts "Hmm…" on arrival and waits there, facing the shelf. The moment a package is stealable it goes for it. It waits up to 15 s, counted from arriving; then it shouts "Drat!" and leaves empty-handed. With no shelf on the board, it leaves at once with "Drat!". A thief that's knocked over while lurking runs off as usual.
-- **Taking it:** it walks to within 0.5 m of the package (in front of the shelf slot, or right at a loose one) and rummages for 1 s, rocking from side to side. Then the real package goes over its head, in its house colour, and it shouts "Mine!". If that package goes while it's rummaging, it picks another.
-- **Getting away:** it runs back the way it came, at 2.8 m/s, so players can see where it's headed. At the edge it's gone with the package, and that customer gives up at once and counts as missed (a strike on the board), even with patience switched off. An address-less package just disappears. If the customer has already gone, nothing more happens. Once the day has ended, a thief getting away changes nothing.
+- **What it's after:** the package nearest to it (flat) out of those on the counter and those lying loose on the ground, as long as a loose one has lain for at least 1 s. Only packages inside its steal area count: on Split and Open alike, the board from 9 m either side of the middle and from 7.5 m behind the middle to 6.2 m in front of it. It never goes for a package in an elf's arms, one in the air, or one a customer has claimed. It never goes for anything in a bin, on the packing table, or an unpacked item. If its target is taken or vanishes, it picks another at once. With nothing left, it lurks (see below).
+- **Lurking:** with nothing to steal, it walks at 2.2 m/s to a spot by the counter: just past the end of its slots, on the end nearer it (0.8 m past the last slot), and 0.7 m out in front, so never in front of a slot. It shouts "Hmm…" on arrival and waits there, facing the counter. The moment a package is stealable it goes for it. It waits up to 15 s, counted from arriving; then it shouts "Drat!" and leaves empty-handed. With no counter on the board, it leaves at once with "Drat!". A thief that's knocked over while lurking runs off as usual.
+- **Taking it:** it walks to within 0.5 m of the package (in front of the counter slot, or right at a loose one) and rummages for 1 s, rocking from side to side. Then the real package goes over its head, in its house colour, and it shouts "Mine!". If that package goes while it's rummaging, it picks another.
+- **Getting away:** it runs back the way it came, at 2.8 m/s, so players can see where it's headed. At the edge it's gone with the package. An addressed package makes its customer give up at once, a strike on the board, even with patience switched off. An unaddressed box (every box on the board) just disappears, and no customer is lost: its cost is the work of packing it again. If the customer has already gone, nothing more happens. Once the day has ended, a thief getting away changes nothing.
 - **Guarding doesn't scare it:** it comes whether or not an elf is near the post office. Elves walk through it; it steers round characters within 1 m, hops over yard fences, and hops over hedges and fence runs too (see [Layout pieces](#layout-pieces)). It wades across creeks, which push it (see [Layout pieces](#layout-pieces)).
-- **Shove:** an elf with empty hands who presses the action button with the thief within 1.5 m (flat) knocks it over, away from the elf, whichever way the elf faces. The shove comes before picking up from the shelf, so a press at the post office with a thief in reach shoves and takes nothing. The elf leans into it for a quarter of a second.
+- **Shove:** an elf with empty hands who presses the action button with the thief within 1.5 m (flat) knocks it over, away from the elf, whichever way the elf faces. The shove comes before picking up from the counter, a bin or the table, so a press at the post office with a thief in reach shoves and takes nothing. The elf leans into it for a quarter of a second.
 - **Throw:** a package that hits the thief knocks it over the same way, and the package bounces off, still loose, so it can be picked up and delivered. This works point blank too.
-- **Knocked over:** it tips over in 0.2 s and lies there for 1.2 s. A package it's carrying drops loose where it stood, still addressed, and is picked up by walking over it. Then it gets up and runs off the way it came, empty-handed. It can't be hit or steal again.
+- **Knocked over:** it tips over in 0.2 s and lies there for 1.2 s. A package it's carrying drops loose where it stood, and is picked up by walking over it. Then it gets up and runs off the way it came, empty-handed. It can't be hit or steal again.
 - **Score:** knocking it over with a shove is "Gotcha!", +20. Knocking it over with a thrown package is "Nice shot!", +60, three times the shove. Both count as a thief stopped on the results screen. Getting away with a package is "Stolen!", 0 points, in red.
-- **Its customer's package:** if the customer gives up while the thief has their package, it vanishes from the thief's hands and the thief runs on. Patience keeps running while the thief has the package.
+- **Its customer's package:** if an addressed package's customer gives up while the thief has it, the package vanishes from the thief's hands and the thief runs on. Patience keeps running while the thief has the package.
 
 ## The handcart (shelved)
 
@@ -178,8 +256,8 @@ The handcart is in the code but off the board. Its scene (`entities/handcart/han
 
 A safety net for packages no one can reach, so a bad throw costs only time.
 
-- **What counts:** a package lying loose (not flying, not in an elf's hands or a thief's, and not claimed or delivered), whose centre is more than 1.0 m above the ground (on a roof or the kiosk), or outside the board (x from -12 to 12 and z from -9 to 9), for 3 s.
-- **What happens:** the package vanishes. If its customer is still waiting, the order goes back on the shelf for the same home (or into the queue if the shelf is full). If the customer is gone, the package just vanishes.
+- **What counts:** a package lying loose (not flying, not in an elf's hands or a thief's, and not claimed or delivered), whose centre is more than 1.0 m above the ground (on a roof), or outside the board (x from -12 to 12 and z from -9 to 9), for 3 s.
+- **What happens:** a box goes back on the package counter: into a free slot, or loose in front of the counter if all four are full. An unpacked item just vanishes, as the bins never run out.
 - **The timer:** it starts over if the package comes back within reach, or an elf picks it up.
 
 ## Phone controls on the board
@@ -187,7 +265,7 @@ A safety net for packages no one can reach, so a bad throw costs only time.
 On a phone, the board shows on-screen controls for player 1's elf only (player 2 has no touch controls yet). They're the same device rules as the cart's controls: shown in the web build on iOS or Android, once the screen has been touched, or with `?touch` in the page address (a mouse acts as a finger). They hide while a controller is in use and come back on touch. Held upright, the "turn your phone sideways" prompt shows and pauses the game, as on the cart.
 
 - **Left half: a joystick.** Touch anywhere on the left half and a ring appears under the thumb, with a knob that follows the finger and stops at the ring's edge (110 px radius). Tilting it walks the elf that way. A small tilt (under 15% of the ring) doesn't move it. Lifting the finger stops the elf.
-- **Right half: the action button.** Any touch on the right half holds the elf's action button for as long as the finger stays down. A quick tap is a press, and a hold covers hand-overs and mailbox posts. A ring (70 px radius) sits under the finger, gold while held. The debug buttons along the top right (below) take touches on them, so a touch there doesn't act the elf.
+- **Right half: the action button.** Any touch on the right half holds the elf's action button for as long as the finger stays down. A quick tap is a press, and a hold covers hand-overs, mailbox posts and packing at the table. A ring (70 px radius) sits under the finger, gold while held. The debug buttons along the top right (below) take touches on them, so a touch there doesn't act the elf.
 - **Debug buttons (for playtesting):** small round buttons (30 px radius) in a row along the top, starting 20 px from the top and right edges and running leftwards 24 px apart. Each shows with the other phone controls only when what it drives is on the board, and the row closes up around a missing one:
   - **Skip (">>")**, whenever the debug skip is on (see [The day on the board](#the-day-on-the-board)). Hold a finger on it for 1 s: a gold ring fills clockwise, and at 1 s the day skips, once, as the debug skip does on a keyboard.
   - **Next map (">")** and **previous map ("<")**, when the board has more than one layout. Hold for 1 s, with the same filling ring, to switch layout as holding N or B does.

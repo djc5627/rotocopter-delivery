@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/post_office/order_board.gd" id="1_board"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_cork"]
+albedo_color = Color(0.68, 0.52, 0.34, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="Mesh_board"]
+material = SubResource("Mat_cork")
+size = Vector3(3.7, 0.8, 0.05)
+
+[node name="OrderBoard" type="Node3D"]
+script = ExtResource("1_board")
+
+[node name="Backing" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.025)
+mesh = SubResource("Mesh_board")
+
+[node name="Tickets" type="Node3D" parent="."]

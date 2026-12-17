@@ -14,7 +14,8 @@ extends CharacterBody3D
 ## walks back to its beat.
 ##
 ## A customer (is_customer) waves both fists over its head with a package
-## icon bobbing above it until it gets its package. Hitting a waiting
+## icon bobbing above it until it gets its package (the wanted_item's model
+## instead, when it ordered one). Hitting a waiting
 ## customer delivers it: unlike anyone else they aren't knocked back. They
 ## stand their ground, catch the package with a squash, turn to the thrower
 ## and shout about their new job as a Hollow Post balloon (Balloon) pops
@@ -142,6 +143,20 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 @export var show_wanted_icon := true:
 	set(value):
 		show_wanted_icon = value
+		_update_wanted()
+## How much larger than the item itself the wanted icon shows its model.
+@export_range(0.5, 10.0, 0.05) var wanted_item_scale := 3.0
+## How far below the icon's middle the wanted item stands, in m: the default
+## stands it on the patience ring (ProgressRing.height), which circles its foot.
+@export_range(0.0, 2.0, 0.05) var wanted_item_drop := 0.45
+
+## The item this customer ordered (set by the CustomerSpawner), or null for
+## one who takes any package. With one, the icon overhead is a copy of the
+## item's model instead of the package, and it shows while they wait even
+## with show_wanted_icon off.
+var wanted_item: DeliveryItem:
+	set(value):
+		wanted_item = value
 		_update_wanted()
 
 ## A waiting customer catches a package thrown at them. Off (the greybox
@@ -928,9 +943,36 @@ func _apply_build() -> void:
 func _update_wanted() -> void:
 	if not is_node_ready():
 		return
-	_wanted.visible = wants_package() and show_wanted_icon
+	_wanted.visible = wants_package() and (show_wanted_icon or wanted_item != null)
+	_update_wanted_model()
 	if not wants_package():
 		_rest_fists()
+
+
+## The icon shows the package box, or one copy of the wanted item's model in
+## its place (scaled by wanted_item_scale, standing wanted_item_drop below
+## the icon's middle).
+func _update_wanted_model() -> void:
+	var box := _wanted.get_node_or_null("Box") as Node3D
+	if box:
+		box.visible = wanted_item == null
+	var model := wanted_item.model if wanted_item else null
+	var kept := false
+	for child in _wanted.get_children():
+		if child == box:
+			continue
+		if model and not kept and child.scene_file_path == model.resource_path:
+			kept = true
+			continue
+		_wanted.remove_child(child)
+		child.queue_free()
+	if model and not kept:
+		var copy := model.instantiate() as Node3D
+		copy.name = "Item"
+		copy.scale = Vector3.ONE * wanted_item_scale
+		# Models stand on their origin: stand it on the patience ring.
+		copy.position = Vector3.DOWN * wanted_item_drop
+		_wanted.add_child(copy)
 
 
 ## Bobs and spins the package icon.

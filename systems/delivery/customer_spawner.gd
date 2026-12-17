@@ -69,6 +69,15 @@ signal all_done
 @export_range(0.0, 60.0, 0.1) var respawn_delay := 4.0
 ## Seed for picking homes; 0 picks a random one.
 @export var spawn_seed := 0
+## What customers order: each one who comes out wants one of these, picked
+## with equal odds by the spawner's RNG (after their home), and shows it over
+## their head (Character.wanted_item). Empty: they take any package.
+@export var items: Array[DeliveryItem] = []
+## How many customers' orders are picked ahead of them coming out, shown on
+## the OrderBoard as "next" tickets (upcoming_orders()), so an elf can pack
+## ahead. Each order is picked when it joins this queue, not when its customer
+## comes out; customers take them in order.
+@export_range(0, 10) var order_preview := 1
 ## Whether spawned customers catch packages thrown at them (Character.catches_throws).
 ## Off: a throw at them drops at their feet and counts as lawn; only a
 ## hand-over is caught. Spawned customers always keep their cap on the balloon.
@@ -86,6 +95,9 @@ signal all_done
 @export var patience_green_color := Color(0.3, 0.9, 0.35)
 @export var patience_yellow_color := Color(1.0, 0.85, 0.2)
 @export var patience_red_color := Color(1.0, 0.25, 0.2)
+## Radius of the patience ring, in m: wide enough to circle the foot of the
+## ordered item standing on it (Character.wanted_item_drop).
+@export_range(0.1, 2.0, 0.05) var patience_ring_radius := 0.6
 ## Seconds a customer who gave up stays, complaining, before going inside.
 @export_range(0.0, 10.0, 0.1) var give_up_linger := 1.5
 ## Seconds a customer who gave up takes to shrink away.
@@ -115,6 +127,8 @@ var _patience := {}
 var _rings := {}
 ## Customers who gave up, each [customer, seconds since].
 var _giving_up: Array[Array] = []
+## Orders picked ahead for the next customers to come out, first next.
+var _upcoming: Array[DeliveryItem] = []
 
 
 func _ready() -> void:
@@ -159,6 +173,22 @@ func patience_left(customer: Character) -> float:
 func patience_ring(customer: Character) -> ProgressRing:
 	var home := _home_of(customer)
 	return _rings.get(home) if home else null
+
+
+## The orders of the next customers to come out, first next: up to
+## order_preview, fewer when the day has fewer customers left to come out, and
+## none with no items or after stop().
+func upcoming_orders() -> Array[DeliveryItem]:
+	var shown: Array[DeliveryItem] = []
+	if _stopped or items.is_empty():
+		return shown
+	var count := order_preview
+	if not phase_customers.is_empty():
+		count = mini(count, day_customers() - spawned_count)
+	_fill_upcoming()
+	for i in mini(count, _upcoming.size()):
+		shown.append(_upcoming[i])
+	return shown
 
 
 ## How many respawns are counting down.
@@ -320,6 +350,10 @@ func _spawn() -> Character:
 	customer.catches_throws = catches_throws
 	customer.balloon_keeps_hat = true
 	customer.show_wanted_icon = false
+	if not items.is_empty():
+		_fill_upcoming()
+		customer.wanted_item = _upcoming.pop_front()
+		_fill_upcoming()
 	var parent := get_parent()
 	parent.add_child(customer)
 	var doorstep := home.get_doorstep()
@@ -329,12 +363,22 @@ func _spawn() -> Character:
 	spawned_count += 1
 	var ring := ProgressRing.new()
 	ring.name = "PatienceRing"
+	ring.radius = patience_ring_radius
 	add_child(ring)
 	_rings[home] = ring
 	_patience[home] = patience_time
 	_show_patience(home, customer)
 	customer_spawned.emit(customer, home)
 	return customer
+
+
+## Picks orders (with the spawner's RNG) until order_preview are queued, and
+## at least one for the next customer.
+func _fill_upcoming() -> void:
+	if items.is_empty():
+		return
+	while _upcoming.size() < maxi(order_preview, 1):
+		_upcoming.append(items[_rng.randi_range(0, items.size() - 1)])
 
 
 func _free_homes() -> Array[GreyboxHome]:

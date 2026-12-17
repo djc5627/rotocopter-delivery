@@ -25,12 +25,16 @@ extends Area3D
 ## - The board thief (group "board_thieves") gets BoardThief.add_push(), unless
 ##   on a bridge.
 ## - Loose packages (group "packages": loose_time() >= 0, not frozen, not in an
-##   elf's arms, not on a shelf) drift: their flat velocity is set to the push.
-##   Bridges don't stop that; packages float under them.
-## - A loose package within DRAIN_RANGE of a drain piece's downstream end goes
-##   back to the shelf (PackageShelf.return_order on the first in group
-##   "package_shelves": it vanishes and its order returns if its customer still
-##   waits), or just vanishes with no shelf.
+##   elf's arms, not on a counter or shelf) drift: their flat velocity is set
+##   to the push. Bridges don't stop that; packages float under them.
+## - A loose package within DRAIN_RANGE of a drain piece's downstream end is
+##   drained: an unpacked item (an item with no box yet) just vanishes (the
+##   bins never run out); anything else goes back on the counter
+##   (PackageCounter.return_package on the first in group "package_counters":
+##   a free slot, or loose in front when it's full). With no counter (older
+##   boards), it goes back to the shelf (PackageShelf.return_order on the
+##   first in group "package_shelves": it vanishes and its order returns if
+##   its customer still waits), or just vanishes with neither.
 ## In the editor: no groups and no pushing.
 
 ## Length of the piece along the flow, in m.
@@ -48,8 +52,8 @@ extends Area3D
 	set(value):
 		push_speed = value
 		_update_material()
-## The creek's last piece: loose packages reaching its downstream end vanish
-## and their orders go back to the shelf.
+## The creek's last piece: loose boxes reaching its downstream end go back to
+## the counter (unpacked items vanish).
 @export var drain := false
 
 ## Height of the water surface above the origin, in m (above a path strip's).
@@ -152,6 +156,12 @@ static func _handle_all(tree: SceneTree) -> void:
 		if thief_push != Vector3.ZERO and not _on_bridge(bridges, thief.global_position):
 			thief.add_push(thief_push)
 
+	var counter: PackageCounter = null
+	for node in tree.get_nodes_in_group(&"package_counters"):
+		var found := node as PackageCounter
+		if found and not found.is_queued_for_deletion():
+			counter = found
+			break
 	var shelved: Array[Package] = []
 	var shelf: PackageShelf = null
 	for node in tree.get_nodes_in_group(&"package_shelves"):
@@ -167,7 +177,11 @@ static func _handle_all(tree: SceneTree) -> void:
 				or package.freeze or in_arms.has(package) or shelved.has(package):
 			continue
 		if _drains(creeks, package.global_position):
-			if is_instance_valid(shelf):
+			if package.item != null and not package.packed:
+				package.vanish()
+			elif is_instance_valid(counter):
+				counter.return_package(package)
+			elif is_instance_valid(shelf):
 				shelf.return_order(package)
 			else:
 				package.vanish()

@@ -224,6 +224,7 @@ func _thief_carried_downstream() -> void:
 	creek.length = 20.0
 	await wait_frames(2)
 	var thief: BoardThief = (load(THIEF_SCENE) as PackedScene).instantiate()
+	thief.takes_loose = true  # Steals loose boxes as before the raider.
 	world.add_child(thief)
 	# Edge to gate along -X, square across the flow (-Z).
 	thief.start(Vector3(6, 0, 0), Vector3(-6, 0, 0), Rect2(-20, -20, 1, 1))

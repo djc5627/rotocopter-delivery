@@ -23,8 +23,8 @@ display_name = "Split"
 plan = ExtResource("2_week")
 items = Array[ExtResource("24_item")]([ExtResource("21_lamp"), ExtResource("22_jar"), ExtResource("23_bowl")])
 steal_area = Rect2(-9, -7.5, 18, 13.7)
-thief_edges = PackedVector3Array(-12, 0, -1, 12, 0, -1.2, -4, 0, 9, 4, 0, 9)
-thief_gates = PackedVector3Array(-9, 0, -1, 9, 0, -1.2, -4, 0, 7, 4, 0, 7)
+thief_edges = PackedVector3Array(-12, 0, -7, 12, 0, -7)
+thief_gates = PackedVector3Array(-6.5, 0, -7, 6.5, 0, -7)
 
 [node name="Paths" type="Node3D" parent="."]
 

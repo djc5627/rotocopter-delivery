@@ -341,6 +341,7 @@ func _build_world(with_counter: bool) -> void:
 
 func _start_thief() -> void:
 	thief = (load(THIEF_SCENE) as PackedScene).instantiate()
+	thief.takes_loose = true  # Steals loose boxes as before the raider.
 	world.add_child(thief)
 	thief.knocked_down.connect(func(_at: Vector3, _by_throw: bool) -> void: knocks += 1)
 	thief.escaped.connect(func(_at: Vector3) -> void: escapes += 1)

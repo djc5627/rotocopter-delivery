@@ -11,10 +11,10 @@ extends Node3D
 ## gates[i] inside, paired by index.
 ##
 ## When one is due, the spawner picks its way in, away from the elves (group
-## "players"): at random (its own RandomNumberGenerator, seeded from
-## spawn_seed, 0 = random) among the ways whose gate is at least
-## safe_distance (x/z) from every elf, or, if none is, the way whose gate is
-## farthest from its nearest elf. With no elves, any way can be picked. Then a
+## "players"): the way whose gate is farthest (x/z) from its nearest elf, ties
+## (and any way, with no elves) broken at random by its own
+## RandomNumberGenerator, seeded from spawn_seed (0 = random). The layouts put
+## the ways in on the post office's side of the board. Then a
 ## big bobbing "!" shows above that gate for warn_time seconds, and only then
 ## is the thief sent from its edge (so it comes warn_time after it was due).
 ## The warning counts as the thief being on its way: no other is due during it.
@@ -45,8 +45,9 @@ const WARNING_COLOR := Color(1.0, 0.42, 0.12)
 @export_range(0.0, 600.0, 0.1) var interval := 20.0
 ## Seed for picking ways in; 0 picks a random one.
 @export var spawn_seed := 0
-## A way in whose gate is at least this far (m, x/z) from every elf is safe.
-@export_range(0.0, 50.0, 0.1) var safe_distance := 4.0
+## Thieves it sends also take packages lying loose (BoardThief.takes_loose).
+## Off: the raider only raids the counter.
+@export var steals_loose := false
 ## Seconds the warning shows at the gate before the thief is sent.
 @export_range(0.0, 10.0, 0.05) var warn_time := 1.2
 ## How high above the gate the warning floats (m).
@@ -141,9 +142,8 @@ func world_steal_area() -> Rect2:
 	return Rect2(steal_area.position + Vector2(global_position.x, global_position.z), steal_area.size)
 
 
-## The way in a thief due now would take: a random safe one (gate at least
-## safe_distance from every elf), else the one whose gate is farthest from its
-## nearest elf; -1 with no ways in. Uses the spawner's RNG.
+## The way in a thief due now would take: the one whose gate is farthest from
+## its nearest elf, ties at random; -1 with no ways in. Uses the spawner's RNG.
 func pick_way() -> int:
 	var ways := mini(edges.size(), gates.size())
 	if ways == 0:
@@ -153,22 +153,19 @@ func pick_way() -> int:
 		var elf := node as Node3D
 		if elf and elf.is_inside_tree() and not elf.is_queued_for_deletion():
 			elves.append(Vector2(elf.global_position.x, elf.global_position.z))
-	var safe: Array[int] = []
-	var farthest := 0
-	var farthest_distance := -1.0
+	var best: Array[int] = []
+	var best_distance := -1.0
 	for i in ways:
 		var gate := to_global(gates[i])
 		var nearest := INF
 		for elf in elves:
 			nearest = minf(nearest, elf.distance_to(Vector2(gate.x, gate.z)))
-		if nearest >= safe_distance:
-			safe.append(i)
-		if nearest > farthest_distance:
-			farthest_distance = nearest
-			farthest = i
-	if safe.is_empty():
-		return farthest
-	return safe[_rng.randi_range(0, safe.size() - 1)]
+		if is_equal_approx(nearest, best_distance) or (is_inf(nearest) and is_inf(best_distance)):
+			best.append(i)
+		elif nearest > best_distance:
+			best_distance = nearest
+			best = [i]
+	return best[_rng.randi_range(0, best.size() - 1)]
 
 
 func _physics_process(delta: float) -> void:
@@ -188,7 +185,8 @@ func _physics_process(delta: float) -> void:
 	_wait = maxf(_wait - delta, 0.0)
 	if _wait > 0.0:
 		return
-	if BoardThief.stealable(get_tree(), world_steal_area(), _thief_loose_delay()).is_empty():
+	var min_loose := _thief_loose_delay() if steals_loose else -1.0
+	if BoardThief.stealable(get_tree(), world_steal_area(), min_loose).is_empty():
 		return
 	if thief_scene == null:
 		return
@@ -247,6 +245,7 @@ func _send_thief(way: int) -> void:
 		return
 	_thief = thief
 	_out = true
+	thief.takes_loose = steals_loose
 	add_child(thief)
 	thief.gone.connect(_on_thief_gone)
 	thief.start(to_global(edges[way]), to_global(gates[way]), world_steal_area())

@@ -209,6 +209,7 @@ func _add_cart(at: Vector3) -> Handcart:
 
 func _start_thief() -> void:
 	thief = (load(THIEF_SCENE) as PackedScene).instantiate()
+	thief.takes_loose = true  # Steals loose boxes as before the raider.
 	world.add_child(thief)
 	thief.escaped.connect(func(_at: Vector3) -> void: escapes += 1)
 	thief.gone.connect(func() -> void: gones += 1)

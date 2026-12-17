@@ -358,3 +358,4 @@ Bumps score nothing. On the results screen, pests knocked over don't count as th
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1. Safe zones | godot-implementer | 59k / 21 | none |

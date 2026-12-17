@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://data/items/lamp.tres" id="6_lamp"]
 [ext_resource type="Resource" path="res://data/items/spore_jar.tres" id="7_jar"]
 [ext_resource type="Resource" path="res://data/items/fishbowl.tres" id="8_bowl"]
+[ext_resource type="Script" path="res://common/components/safe_zone.gd" id="9_safe"]
 
 [node name="PostOffice" type="Node3D" groups=["post_office"]]
 
@@ -52,3 +53,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.15)
 
 [node name="PackageCounter" parent="." instance=ExtResource("4_counter")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.35)
+
+[node name="SafeZone" type="Node3D" parent="."]
+script = ExtResource("9_safe")

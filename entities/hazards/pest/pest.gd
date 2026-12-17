@@ -33,8 +33,18 @@ extends Node3D
 ## over bump_back_time (BUMPED), stopping at a safe zone's edge, ending any
 ## wind-up or lunge; then it picks a target again.
 ##
-## Chasing stops eat_range short of a box: eating and being knocked over
-## (EATING, DOWN) are a later step; their methods are stubs here.
+## Within eat_range of a loose box it's chasing, it stops on the spot and eats
+## it (EATING): it faces the box and bobs its head at chew_rate while the box
+## drains over eat_time (Package.start_eating, Package.eat), its health bar
+## showing. A box being eaten is no other pest's target (loose_packages()).
+## When the box is all eaten it's gone (ate), and the pest stays and picks a
+## target again. If the box is moved off it (more than eat_slip past eat_range)
+## or stops being loose, it stops; a bump, a knock-over or leave() stops it too.
+## Stopping always makes the box whole again (Package.stop_eating).
+##
+## knock_down() (an elf's shove, or a thrown package on its BonkZone) tips it
+## over in fall_time; it lies there (DOWN, its BonkZone off) for down_time,
+## then gets up and picks a target again, or goes back to its route.
 ##
 ## leave() sends it to its nearest edge at patrol_speed, where it's freed
 ## (gone).
@@ -76,9 +86,25 @@ signal gone
 ## How close (flat, in m) it comes to a carrier before it stops (and, from the
 ## lunge step on, winds up).
 @export_range(0.0, 10.0, 0.05) var lunge_range := 2.0
-## How close (flat, in m) it comes to a loose box before it stops (and, from
-## the eating step on, eats it).
+## How close (flat, in m) it comes to a loose box before it stops and eats it.
 @export_range(0.0, 5.0, 0.05) var eat_range := 0.6
+
+@export_group("Eating")
+## Seconds it takes to eat a whole box.
+@export_range(0.1, 60.0, 0.1) var eat_time := 6.0
+## How far (flat, in m) past eat_range its box may be moved before it stops
+## eating it.
+@export_range(0.0, 3.0, 0.05) var eat_slip := 0.4
+## Head bobs a second while eating.
+@export_range(0.0, 20.0, 0.1) var chew_rate := 5.0
+## How far its front dips at the bottom of each bob, in degrees.
+@export_range(0.0, 45.0, 0.5) var chew_dip_degrees := 12.0
+
+@export_group("Knocked over")
+## Seconds it takes to tip over, and to get back up at the end of down_time.
+@export_range(0.01, 2.0, 0.01) var fall_time := 0.2
+## Seconds it lies knocked over.
+@export_range(0.0, 10.0, 0.05) var down_time := 1.5
 
 @export_group("Lunge")
 ## Seconds it stands winding up before it lunges.
@@ -138,8 +164,8 @@ enum State {
 	LUNGING,      ## Lunging at where the carrier was.
 	RECOVERING,   ## Resting after a lunge.
 	BUMPED,       ## Sliding back from an elf's bump.
-	DOWN,         ## Eating step: knocked over, lying there.
-	EATING,       ## Eating step: settled on a box, eating it.
+	DOWN,         ## Knocked over, lying there.
+	EATING,       ## Settled on a box, eating it.
 	LEAVING,      ## The day is over: walking off to its nearest edge.
 }
 
@@ -184,9 +210,13 @@ var _state_time := 0.0
 ## The way (flat, unit) it's lunging or sliding back, and the m left to go.
 var _dash_dir := Vector3.ZERO
 var _dash_left := 0.0
+## The axis (in its own frame) it tips over about while down.
+var _fall_axis := Vector3.RIGHT
 
 @onready var _visual: Node3D = $Visual
 @onready var _bonk_zone: Area3D = $BonkZone
+## The BonkZone's layer, put back when it gets up.
+@onready var _bonk_layer := _bonk_zone.collision_layer
 
 
 ## The pest a collider belongs to (itself or its BonkZone), or null for
@@ -201,9 +231,10 @@ static func from_collider(collider: Object) -> Pest:
 
 ## Every loose package a pest may go for: in group "packages" and lying on the
 ## ground (Package.loose_time() not negative, so not flying, held, spent, or
-## claimed by a customer), not in an elf's arms, not an unpacked item, and not
-## being freed. Counter, shelf and cart boxes are out of "packages", so never
-## seen. Safe zones aren't checked here.
+## claimed by a customer), not in an elf's arms, not an unpacked item, not
+## being eaten (one eater per box), and not being freed. Counter, shelf and
+## cart boxes are out of "packages", so never seen. Safe zones aren't checked
+## here.
 static func loose_packages(tree: SceneTree) -> Array[Package]:
 	var result: Array[Package] = []
 	# A package in an elf's arms keeps the loose_time it had when picked up.
@@ -215,7 +246,7 @@ static func loose_packages(tree: SceneTree) -> Array[Package]:
 	for node in tree.get_nodes_in_group(&"packages"):
 		var package := node as Package
 		if package == null or package.is_queued_for_deletion() or package.loose_time() < 0.0 \
-				or in_arms.has(package) or BoardThief.is_unpacked(package):
+				or in_arms.has(package) or BoardThief.is_unpacked(package) or package.is_being_eaten():
 			continue
 		result.append(package)
 	return result
@@ -229,6 +260,11 @@ func _ready() -> void:
 	eye.material_override = _eye_material
 	_eye_energy = _eye_material.emission_energy_multiplier
 	($Visual/EyeRight as MeshInstance3D).material_override = _eye_material
+
+
+func _exit_tree() -> void:
+	# Freed (or taken out) mid-meal: the box is whole again.
+	_stop_eating()
 
 
 ## Sends it out: it appears at the edge in [param edges] (world) nearest the
@@ -271,18 +307,21 @@ func target() -> Node3D:
 	return _target if is_instance_valid(_target) else null
 
 
-## The box it's eating, or null. (Eating comes in a later step.)
+## The box it's eating, or null.
 func eating() -> Package:
-	return null
+	if _state != State.EATING or not is_instance_valid(_target):
+		return null
+	return _target as Package
 
 
 ## Slides it bump_back_distance away from [param from] (world, flat) over
-## bump_back_time (BUMPED), stopping any wind-up or lunge; it doesn't go over.
-## True if it was bumped; false, and nothing happens, while it's not active or
-## already sliding back.
+## bump_back_time (BUMPED), stopping any wind-up, lunge or eating (the box is
+## whole again); it doesn't go over. True if it was bumped; false, and nothing
+## happens, while it's not active or already sliding back.
 func bump_back(from: Vector3) -> bool:
 	if not is_active() or _state == State.BUMPED:
 		return false
+	_stop_eating()
 	var away := _flat(global_position - from)
 	if away.length_squared() < 0.0001:
 		away = _flat(global_basis.z)
@@ -294,10 +333,27 @@ func bump_back(from: Vector3) -> bool:
 	return true
 
 
-## Knocks it over, tipping towards [param direction]. False, and nothing
-## happens, if it can't be. (The eating step fills this in: DOWN.)
-func knock_down(_direction: Vector3, _by_throw := false) -> bool:
-	return false
+## Knocks it over, tipping towards [param direction] (world; flattened): it
+## stops whatever it was doing (a box it was eating is whole again), lies there
+## for down_time with its BonkZone off, then gets up and picks a target again.
+## [param by_throw] is true when a thrown package hit it (passed on by
+## knocked_down). False, and nothing happens, if it isn't active.
+func knock_down(direction: Vector3, by_throw := false) -> bool:
+	if not is_active():
+		return false
+	_stop_eating()
+	_calm()
+	_target = null
+	_state = State.DOWN
+	_state_time = 0.0
+	_dash_left = 0.0
+	# Deferred: this may be called while the physics server is busy.
+	_bonk_zone.set_deferred(&"collision_layer", 0)
+	var away := _flat(global_basis.inverse() * _flat(direction))
+	away = away.normalized() if away.length_squared() > 0.0001 else Vector3.BACK
+	_fall_axis = Vector3.UP.cross(away).normalized()
+	knocked_down.emit(global_position, by_throw)
+	return true
 
 
 ## The day's over: it drops what it's doing and walks off at patrol_speed to
@@ -305,6 +361,7 @@ func knock_down(_direction: Vector3, _by_throw := false) -> bool:
 func leave() -> void:
 	if not _started or _state == State.LEAVING:
 		return
+	_stop_eating()
 	_target = null
 	_state = State.LEAVING
 	_calm()
@@ -344,9 +401,10 @@ func _physics_process(delta: float) -> void:
 				_lose_track()
 		State.BUMPED:
 			_update_bumped(delta)
-		State.DOWN, State.EATING:
-			# A later step. Until then, back to its route.
-			_state = State.PATROLLING
+		State.DOWN:
+			_update_down(delta)
+		State.EATING:
+			_update_eating(delta)
 		State.LEAVING:
 			if _move_to(_exit, patrol_speed, delta):
 				_go()
@@ -393,12 +451,15 @@ func _update_chasing(delta: float) -> void:
 		_target = best
 	var offset := _flat(_target.global_position - global_position)
 	var stop := lunge_range if _target is Elf else eat_range
-	if offset.length() <= stop:
+	# A hair of slack: it walks to exactly stop short, give or take rounding.
+	if offset.length() <= stop + 0.01:
 		_face(offset, delta)
 		if _target is Elf:
 			_state = State.WINDING_UP
 			_state_time = 0.0
-		# A later step starts eating (box) here.
+		elif (_target as Package).start_eating(self):
+			_state = State.EATING
+			_state_time = 0.0
 		return
 	var goal := _target.global_position - offset.normalized() * stop
 	if not _move_to(goal, chase_speed, delta) and not _moved:
@@ -451,6 +512,46 @@ func _hit(elf: Elf) -> void:
 	elf.knock_carried_loose(_dash_dir, knock_loose_distance)
 	# The box is flying now: once it lands, _spot() after the rest finds it.
 	_recover()
+
+
+## Eats its box, facing it: once it's all eaten (gone), ate fires and it picks
+## a target again. If the box is moved more than eat_slip past eat_range, or
+## stops being loose, it stops eating (the box is whole again) and picks a
+## target again.
+func _update_eating(delta: float) -> void:
+	var box := eating()
+	if box == null or box.is_queued_for_deletion() or not box.is_in_group(&"packages") \
+			or box.loose_time() < 0.0 \
+			or _flat(box.global_position - global_position).length() > eat_range + eat_slip:
+		_stop_eating()
+		_lose_track()
+		return
+	_face(_flat(box.global_position - global_position), delta)
+	_state_time += delta
+	if box.eat(delta, eat_time):
+		var at := box.global_position
+		_target = null
+		_lose_track()
+		ate.emit(at, box)
+
+
+## Lets go of the box it's eating, if any: whole again, its bar hidden.
+func _stop_eating() -> void:
+	if _state != State.EATING:
+		return
+	var box := eating()
+	if box and box.is_being_eaten():
+		box.stop_eating()
+
+
+## Lies knocked over for down_time, then gets up (its BonkZone back on) and
+## picks a target again, or goes back to its route.
+func _update_down(delta: float) -> void:
+	_state_time += delta
+	if _state_time < down_time:
+		return
+	_bonk_zone.set_deferred(&"collision_layer", _bonk_layer)
+	_lose_track()
 
 
 ## Rests after a lunge, then picks a target again.
@@ -653,8 +754,16 @@ func _hop_if_fenced(direction: Vector3) -> void:
 		_hop_left = hop_time
 
 
-## Rises out of the ground, hops, and bobs as it walks.
+## Rises out of the ground, hops, bobs as it walks, dips its head as it eats,
+## and tips over while down.
 func _update_visual(delta: float) -> void:
+	if _state == State.DOWN:
+		_visual.basis = Basis(_fall_axis, PI * 0.5 * _tipped())
+	elif _state == State.EATING:
+		var dip := 0.5 - 0.5 * cos(TAU * chew_rate * _state_time)
+		_visual.basis = Basis(Vector3.RIGHT, -deg_to_rad(chew_dip_degrees) * dip)
+	else:
+		_visual.basis = Basis.IDENTITY
 	_sunk = move_toward(_sunk, 0.0, pop_speed * delta)
 	_hop_left = maxf(_hop_left - delta, 0.0)
 	_walked = _walked + delta if _moved else 0.0
@@ -665,6 +774,13 @@ func _update_visual(delta: float) -> void:
 		_visual.position.x = windup_shake * sin(TAU * windup_shake_rate * _state_time)
 		var flash := 0.5 - 0.5 * cos(TAU * windup_flash_rate * _state_time)
 		_eye_material.emission_energy_multiplier = _eye_energy * lerpf(1.0, windup_eye_flash, flash)
+
+
+## How far over it is while down, 0 (upright) to 1 (on its side): tips over in
+## fall_time, and is back up as down_time ends.
+func _tipped() -> float:
+	var t := clampf(minf(_state_time, down_time - _state_time) / maxf(fall_time, 0.001), 0.0, 1.0)
+	return 1.0 - (1.0 - t) * (1.0 - t)
 
 
 ## Turns (about the vertical) to face [param direction].

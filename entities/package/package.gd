@@ -31,9 +31,21 @@ extends RigidBody3D
 ## item's colour and a small copy of the item on the lid; a big item's box is
 ## big_box_scale times as large (mesh and collision shape, never the node's
 ## scale). With no item it looks and acts as a plain package.
+##
+## A Pest can eat a loose package: start_eating() settles one eater on it (only
+## one at a time), eat() drains it over the eater's eat_time, and a health bar
+## (HealthBar, two billboarded quads built in code: green above half, yellow
+## above a quarter, red below) floats over it meanwhile. A box being eaten
+## doesn't age away and isn't picked up by walking over it (Elf). stop_eating()
+## makes it whole again and hides the bar. Fully eaten, it emits eaten, an
+## addressed package's customer gives up at once (as when a BoardThief gets
+## away with it), and it vanishes. A thrown package hitting a Pest's BonkZone
+## knocks it over and bounces off, still loose.
 
 ## Emitted once, where the package first hits something.
 signal landed(position: Vector3, collider: Object)
+## Emitted when a pest has finished eating it, just before it vanishes.
+signal eaten
 
 ## Physics layers the package hits: "world" (1), mailbox "targets" (4) and
 ## "characters" (5).
@@ -56,6 +68,21 @@ signal landed(position: Vector3, collider: Object)
 @export_range(0.05, 1.0, 0.05) var pickup_time := 0.2
 ## How many times larger a big item's box is than a small one.
 @export_range(1.0, 3.0, 0.05) var big_box_scale := 1.6
+
+@export_group("Health bar")
+## Width of the health bar shown while a pest eats it, in m.
+@export_range(0.05, 3.0, 0.01) var health_bar_width := 0.7
+## Height of the health bar, in m.
+@export_range(0.01, 1.0, 0.01) var health_bar_height := 0.1
+## How high over the box's centre the health bar floats, in m.
+@export_range(0.0, 3.0, 0.05) var health_bar_rise := 0.7
+## The bar's colour above half health, above a quarter, and below.
+@export var health_green := Color(0.35, 0.85, 0.3)
+@export var health_yellow := Color(0.95, 0.8, 0.2)
+@export var health_red := Color(0.95, 0.25, 0.2)
+## The colour of the empty part of the bar.
+@export var health_back := Color(0.08, 0.06, 0.1, 0.85)
+@export_group("")
 
 ## The home this package is for, or null for one any customer takes. Tints
 ## the box to the home's address colour (null restores the paper colour).
@@ -99,6 +126,15 @@ var _spent := false
 ## True if it knocked a character down (not one already down), a mushroom
 ## bird out of the air or a thief over.
 var _knocked_down := false
+## The pest eating it (untyped: it may have been freed), and how far it's been
+## eaten, 0 (whole) to 1 (eaten).
+var _eater: Variant = null
+var _eaten := 0.0
+## The health bar over it (built the first time it's eaten), and its fill.
+var _health_bar: Node3D
+var _health_fill: MeshInstance3D
+var _health_fill_mesh: QuadMesh
+var _health_fill_material: StandardMaterial3D
 
 @onready var _mesh: Node3D = $Mesh
 @onready var _shape: CollisionShape3D = $Shape
@@ -178,6 +214,125 @@ func loose_time() -> float:
 	if _flying or _held or _spent:
 		return -1.0
 	return _age_after_landing
+
+
+## How far a pest has eaten it: 0 (whole) to 1 (eaten).
+func eat_progress() -> float:
+	return _eaten
+
+
+## True while a pest (still in the tree) is eating it.
+func is_being_eaten() -> bool:
+	return is_instance_valid(_eater) and (_eater as Node).is_inside_tree()
+
+
+## [param by] (a Pest) settles on it to eat it, and its health bar shows.
+## False, and nothing happens, if another pest is already eating it.
+func start_eating(by: Node) -> bool:
+	if is_being_eaten() and _eater != by:
+		return false
+	_eater = by
+	_show_health()
+	return true
+
+
+## Eats [param delta] seconds' worth of it, all of it taking
+## [param eat_time] seconds. Fully eaten, it's gone (see _get_eaten) and this
+## returns true.
+func eat(delta: float, eat_time: float) -> bool:
+	if not is_being_eaten():
+		return false
+	_eaten = 1.0 if eat_time <= 0.0 else minf(_eaten + delta / eat_time, 1.0)
+	_show_health()
+	if _eaten < 1.0:
+		return false
+	_get_eaten()
+	return true
+
+
+## Its eater is off it: whole again, the bar hidden.
+func stop_eating() -> void:
+	_eater = null
+	_eaten = 0.0
+	if _health_bar:
+		_health_bar.visible = false
+
+
+## Fully eaten: emits eaten, vanishes, and makes an addressed package's
+## customer give up at once (CustomerSpawner.lose_customer on every spawner in
+## group "customer_spawners", as when a BoardThief gets away with it). It
+## vanishes first, so the give-up's sweep of that home's packages (PackageShelf)
+## no longer finds it.
+func _get_eaten() -> void:
+	_eater = null
+	if _health_bar:
+		_health_bar.visible = false
+	eaten.emit()
+	vanish()
+	# Untyped: the home may have been freed.
+	var home: Variant = address
+	if is_instance_valid(home):
+		for node in get_tree().get_nodes_in_group(&"customer_spawners"):
+			var spawner := node as CustomerSpawner
+			if spawner:
+				spawner.lose_customer(home as GreyboxHome)
+
+
+## Shows the health bar over the box, filled to the health left and coloured
+## by it.
+func _show_health() -> void:
+	if _health_bar == null:
+		_make_health_bar()
+	var health := 1.0 - _eaten
+	_health_bar.visible = true
+	_health_bar.global_position = global_position + Vector3.UP * health_bar_rise
+	# Left-anchored: the fill shrinks towards the bar's left end.
+	_health_fill_mesh.size = Vector2(maxf(health_bar_width * health, 0.001), health_bar_height)
+	_health_fill_mesh.center_offset = Vector3(-health_bar_width * (1.0 - health) * 0.5, 0.0, 0.0)
+	var color := health_green
+	if health <= 0.25:
+		color = health_red
+	elif health <= 0.5:
+		color = health_yellow
+	_health_fill_material.albedo_color = color
+
+
+## Builds the health bar: a top-level node (so it stays upright over a
+## tumbled box) with two billboarded quads, the back and the fill drawn over it.
+func _make_health_bar() -> void:
+	_health_bar = Node3D.new()
+	_health_bar.name = "HealthBar"
+	_health_bar.top_level = true
+	add_child(_health_bar)
+	var back := MeshInstance3D.new()
+	back.name = "Back"
+	var back_mesh := QuadMesh.new()
+	back_mesh.size = Vector2(health_bar_width, health_bar_height) + Vector2.ONE * 0.03
+	back.mesh = back_mesh
+	back.material_override = _bar_material(health_back, 0)
+	back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_health_bar.add_child(back)
+	_health_fill = MeshInstance3D.new()
+	_health_fill.name = "Fill"
+	_health_fill_mesh = QuadMesh.new()
+	_health_fill.mesh = _health_fill_mesh
+	_health_fill_material = _bar_material(health_green, 1)
+	_health_fill.material_override = _health_fill_material
+	_health_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_health_bar.add_child(_health_fill)
+
+
+## An unshaded, billboarded, always-on-top material in [param color], drawn in
+## [param priority] order.
+func _bar_material(color: Color, priority: int) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.no_depth_test = true
+	material.albedo_color = color
+	material.render_priority = priority
+	return material
 
 
 ## Taken back by the cart: flies into it, shrinking, and disappears.
@@ -321,6 +476,13 @@ func release() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _eater != null and not is_being_eaten():
+		# Its eater was freed or left the tree without letting go.
+		stop_eating()
+	if is_being_eaten():
+		# Doesn't age away while eaten; the bar follows the box.
+		_health_bar.global_position = global_position + Vector3.UP * health_bar_rise
+		return
 	if _flying:
 		_fly(delta)
 	elif not _held:
@@ -333,6 +495,10 @@ func _fly(delta: float) -> void:
 		var thief := _thief_thrown_into(from)
 		if thief:
 			_bonk_board_thief(from, thief)
+			return
+		var pest := _pest_thrown_into(from)
+		if pest:
+			_bonk_pest(from, pest)
 			return
 	_flight_time += delta
 	var to := ThrowArc.position_at(_origin, _velocity, _flight_time, _gravity)
@@ -358,6 +524,8 @@ func _fly(delta: float) -> void:
 			_bonk_bird(hit.position, hit.collider)
 		elif BoardThief.from_collider(hit.collider):
 			_bonk_board_thief(hit.position, hit.collider)
+		elif Pest.from_collider(hit.collider):
+			_bonk_pest(hit.position, hit.collider)
 		elif Thief.from_collider(hit.collider):
 			_bonk_thief(hit.position, hit.collider)
 		elif Character.from_collider(hit.collider):
@@ -461,6 +629,35 @@ func _bonk_board_thief(point: Vector3, collider: Object) -> void:
 	var thief := BoardThief.from_collider(collider)
 	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
 	_knocked_down = thief.knock_down(hit_velocity, true)
+	_bounce_off(point, collider, hit_velocity)
+
+
+## The pest this was thrown at from so close that it starts inside its
+## BonkZone (a ray from in there wouldn't hit), or null. Not one behind the
+## thrower.
+func _pest_thrown_into(from: Vector3) -> Pest:
+	var query := PhysicsPointQueryParameters3D.new()
+	query.position = from
+	query.collision_mask = landing_mask
+	query.collide_with_areas = true
+	for hit in get_world_3d().direct_space_state.intersect_point(query):
+		var pest := Pest.from_collider(hit.collider)
+		if pest == null:
+			continue
+		# From about where the thrower stands, half a metre back along the throw.
+		var flat := Vector3(_velocity.x, 0.0, _velocity.z).normalized()
+		var towards := pest.global_position - (from - flat * THROWER_BACK)
+		if towards.dot(flat) >= 0.0:
+			return pest
+	return null
+
+
+## Hit a pest: knock it over (off any box it's eating) and bounce back off,
+## still loose. The landing is reported on its BonkZone.
+func _bonk_pest(point: Vector3, collider: Object) -> void:
+	var pest := Pest.from_collider(collider)
+	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
+	_knocked_down = pest.knock_down(hit_velocity, true)
 	_bounce_off(point, collider, hit_velocity)
 
 

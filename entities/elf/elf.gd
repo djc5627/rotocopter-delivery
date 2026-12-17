@@ -21,12 +21,13 @@ extends CharacterBody3D
 ## count: the button is ignored until it's been released once.
 ##
 ## Empty-handed, walking over a loose package (group "packages": landed,
-## not held, spent or flying, loose for walk_pickup_delay) within
-## walk_pickup_range picks it up, no button needed.
+## not held, spent or flying, loose for walk_pickup_delay, and not being eaten
+## by a Pest) within walk_pickup_range picks it up, no button needed.
 ##
 ## The button does one thing a frame, picked by _handle_act(): empty-handed
-## with a BoardThief within shove_range (whichever way the elf faces), it
-## knocks the thief over, away from the elf, which leans into it. Otherwise
+## with a BoardThief or an active Pest within shove_range (whichever way the
+## elf faces; the nearer of the two), it knocks it over, away from the elf,
+## which leans into it. Otherwise
 ## it takes a PackageShelf package or PackageCounter box, a package from a
 ## PackagePile or a new unpacked item from an ItemBin, within pickup_range
 ## (flat), picked by facing: anything inside facing_cone_degrees ahead beats
@@ -464,7 +465,8 @@ func _update_act() -> void:
 
 
 ## What the action button does this press, checked in order: park the cart
-## being pushed; empty-handed, shove a thief, grab a cart's handle, or pick up
+## being pushed; empty-handed, shove the nearer of a thief and a pest, grab a
+## cart's handle, or pick up
 ## a package from a shelf, a counter, a parked cart, a pile or an item bin, or
 ## start packing at a table with an item (the _pick_target, facing first);
 ## carrying an unpacked item, put it on an empty table in reach or set it
@@ -479,6 +481,10 @@ func _handle_act() -> void:
 		return
 	if not is_carrying():
 		var thief := _thief_in_reach()
+		var pest := _pest_in_reach()
+		if pest and (thief == null or _flat_distance(pest) < _flat_distance(thief)):
+			_shove_pest(pest)
+			return
 		if thief:
 			_shove(thief)
 			return
@@ -899,6 +905,32 @@ func _shove(thief: BoardThief) -> void:
 		_lean(direction)
 
 
+## The nearest active pest within shove_range (flat), or null.
+func _pest_in_reach() -> Pest:
+	var best: Pest = null
+	var best_distance := shove_range
+	for node in get_tree().get_nodes_in_group(&"pests"):
+		var pest := node as Pest
+		if pest == null or not pest.is_active():
+			continue
+		var distance := _flat_distance(pest)
+		if distance <= best_distance:
+			best = pest
+			best_distance = distance
+	return best
+
+
+## Knocks [param pest] over, away from the elf (the way the elf faces if
+## they're on the same spot), and leans into it.
+func _shove_pest(pest: Pest) -> void:
+	var direction := _flat(pest.global_position - global_position)
+	if direction.length_squared() < 0.0001:
+		direction = _flat(-global_basis.z)
+	direction = direction.normalized()
+	if pest.knock_down(direction):
+		_lean(direction)
+
+
 ## True when the elf's bump is ready (not cooling down after the last one).
 func bump_ready() -> bool:
 	return _bump_left <= 0.0
@@ -1058,12 +1090,15 @@ func action_target() -> Node3D:
 
 
 ## The node among [param nodes] (nulls and freed ones skipped) within
-## [param reach] (flat) with the lowest _reach_score, or null.
+## [param reach] (flat) with the lowest _reach_score, or null. A package a pest
+## is eating is never picked.
 func _best_in_reach(nodes: Array, reach: float) -> Node3D:
 	var best: Node3D = null
 	var best_score := INF
 	for node: Variant in nodes:
 		if not is_instance_valid(node) or not node is Node3D:
+			continue
+		if node is Package and (node as Package).is_being_eaten():
 			continue
 		var each := node as Node3D
 		if _flat_distance(each) > reach:
@@ -1279,7 +1314,8 @@ func _loose_package_in_reach() -> Package:
 		_set_down = null
 	for node in get_tree().get_nodes_in_group(&"packages"):
 		var package := node as Package
-		if package == null or package.loose_time() < walk_pickup_delay or carried.has(package):
+		if package == null or package.loose_time() < walk_pickup_delay or carried.has(package) \
+				or package.is_being_eaten():
 			continue
 		if package == _set_down:
 			continue

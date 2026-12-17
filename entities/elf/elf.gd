@@ -24,10 +24,8 @@ extends CharacterBody3D
 ## not held, spent or flying, loose for walk_pickup_delay, and not being eaten
 ## by a Pest) within walk_pickup_range picks it up, no button needed.
 ##
-## The button does one thing a frame, picked by _handle_act(): empty-handed
-## with a BoardThief or an active Pest within shove_range (whichever way the
-## elf faces; the nearer of the two), it knocks it over, away from the elf,
-## which leans into it. Otherwise
+## The button does one thing a frame, picked by _handle_act(). It never knocks
+## anything over (see Knocking over below). Empty-handed,
 ## it takes a PackageShelf package or PackageCounter box, a package from a
 ## PackagePile or a new unpacked item from an ItemBin, within pickup_range
 ## (flat), picked by facing: anything inside facing_cone_degrees ahead beats
@@ -91,8 +89,7 @@ extends CharacterBody3D
 ## No carried velocity is added (moving already lowers the odds).
 ##
 ## Handcarts (group "handcarts"): empty-handed within handle_range (flat) of a
-## parked cart's grip, a press grabs it (after shoving a thief, before taking
-## anything). While pushing, the elf walks at push_speed_scale of walk_speed,
+## parked cart's grip, a press grabs it (before taking anything). While pushing, the elf walks at push_speed_scale of walk_speed,
 ## turns at push_turn_speed, picks nothing up by walking over it, and a press
 ## only parks the cart where it is. The cart's body shape rides on the elf
 ## (Handcart.grab), so whatever blocks the elf blocks the cart. Carrying, with
@@ -104,11 +101,15 @@ extends CharacterBody3D
 ## centre (with a free slot) is aimed at the bed centre instead, and the cart's
 ## catch zone takes it.
 ##
-## Pests (group "pests"): an elf, carrying or not, with a Pest within
-## bump_range (flat) that it faces (faces(): inside facing_cone_degrees) and its
-## bump ready bumps it back (Pest.bump_back), and the bump cools down for
-## bump_cooldown (bump(), _update_bumps()). A pest's lunge that reaches a
-## carrier who doesn't win that way knocks the box loose (knock_carried_loose).
+## Knocking over, with no button: each physics frame an elf, carrying or not
+## (pushing a cart too), with an active Pest (group "pests") or an active
+## BoardThief (group "board_thieves") within knock_range (flat) that it faces
+## (faces(): inside facing_cone_degrees) knocks the nearest such one over, away
+## from the elf, and leans into it (knock(), _update_knocks()). There's no
+## cooldown: one that's down isn't active, so it can't be knocked again until
+## it's up. A pest's lunge that reaches a carrier who faces it knocks the pest
+## over the same way (knock()); otherwise it knocks the box loose
+## (knock_carried_loose).
 ##
 ## In a Creek, the water pushes it along (add_push) on top of its own walking,
 ## for that frame's move only, so the push never builds up in its velocity.
@@ -206,17 +207,14 @@ signal package_mailed(package: Package, customer: Character)
 ## Seed for the throw rolls; 0 picks a random one.
 @export var throw_seed := 0
 
-@export_group("Shoving")
-## How close (flat, in m) an empty-handed elf must be to a thief to shove it over.
-@export_range(0.0, 5.0, 0.05) var shove_range := 1.5
-## How far the elf leans into a shove, in degrees.
-@export_range(0.0, 60.0, 1.0) var shove_lean_degrees := 22.0
+@export_group("Knocking over")
+## How close (flat, in m) a pest or thief the elf faces must be to be knocked
+## over by walking into it.
+@export_range(0.0, 5.0, 0.05) var knock_range := 1.0
+## How far the elf leans into a knock-over, in degrees.
+@export_range(0.0, 60.0, 1.0) var knock_lean_degrees := 22.0
 ## Seconds the lean takes, there and back.
-@export_range(0.02, 2.0, 0.01) var shove_lean_time := 0.25
-## How close (flat, in m) a pest the elf faces must be to be bumped back.
-@export_range(0.0, 5.0, 0.05) var bump_range := 0.9
-## Seconds after a bump before the elf can bump again.
-@export_range(0.0, 10.0, 0.05) var bump_cooldown := 2.0
+@export_range(0.02, 2.0, 0.01) var knock_lean_time := 0.25
 
 @export_group("Handing over")
 ## How close (flat, in m, elf to customer) a hold hands the package over.
@@ -296,8 +294,6 @@ var _set_down: Package
 var _packing_table: PackingTable
 ## The item it started packing: the hold only counts while it's on the table.
 var _packing_item: Package
-## Seconds until the elf can bump a pest again (0 when ready).
-var _bump_left := 0.0
 
 @onready var _visual: Node3D = $Visual
 ## The Visual's upright pose, which a lean starts from and goes back to.
@@ -330,7 +326,7 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_act()
-	_update_bumps(delta)
+	_update_knocks()
 	if not is_carrying() and not is_pushing():
 		var loose := _loose_package_in_reach()
 		if loose:
@@ -465,8 +461,7 @@ func _update_act() -> void:
 
 
 ## What the action button does this press, checked in order: park the cart
-## being pushed; empty-handed, shove the nearer of a thief and a pest, grab a
-## cart's handle, or pick up
+## being pushed; empty-handed, grab a cart's handle, or pick up
 ## a package from a shelf, a counter, a parked cart, a pile or an item bin, or
 ## start packing at a table with an item (the _pick_target, facing first);
 ## carrying an unpacked item, put it on an empty table in reach or set it
@@ -480,14 +475,6 @@ func _handle_act() -> void:
 		_pushed = null
 		return
 	if not is_carrying():
-		var thief := _thief_in_reach()
-		var pest := _pest_in_reach()
-		if pest and (thief == null or _flat_distance(pest) < _flat_distance(thief)):
-			_shove_pest(pest)
-			return
-		if thief:
-			_shove(thief)
-			return
 		var handle := _handle_in_reach()
 		if handle and handle.grab(self):
 			_pushed = handle
@@ -879,61 +866,26 @@ func _launch_velocity(origin: Vector3, aim: Vector3, angle: float) -> Vector3:
 			ThrowArc.default_gravity(), -offset.y)
 
 
-## The nearest thief that can be knocked over within shove_range (flat), or null.
-func _thief_in_reach() -> BoardThief:
-	var best: BoardThief = null
-	var best_distance := shove_range
-	for node in get_tree().get_nodes_in_group(&"board_thieves"):
-		var thief := node as BoardThief
-		if thief == null or not thief.is_active():
-			continue
-		var distance := _flat_distance(thief)
-		if distance <= best_distance:
-			best = thief
-			best_distance = distance
-	return best
-
-
-## Knocks [param thief] over, away from the elf (the way the elf faces if
-## they're on the same spot), and leans into it.
-func _shove(thief: BoardThief) -> void:
-	var direction := _flat(thief.global_position - global_position)
+## Knocks [param target] (a Pest or a BoardThief) over, away from the elf (the
+## way the elf faces if they're on the same spot), by_throw false, and leans
+## into it. True if it went over; false, and nothing happens, if it isn't
+## either or isn't active. Used by walking into it (_update_knocks) and by a
+## pest's lunge reaching a carrier who faces it (Pest._hit).
+func knock(target: Node3D) -> bool:
+	if not is_instance_valid(target) or not (target is Pest or target is BoardThief):
+		return false
+	var direction := _flat(target.global_position - global_position)
 	if direction.length_squared() < 0.0001:
 		direction = _flat(-global_basis.z)
 	direction = direction.normalized()
-	if thief.knock_down(direction):
+	var knocked := false
+	if target is Pest:
+		knocked = (target as Pest).knock_down(direction, false)
+	else:
+		knocked = (target as BoardThief).knock_down(direction, false)
+	if knocked:
 		_lean(direction)
-
-
-## The nearest active pest within shove_range (flat), or null.
-func _pest_in_reach() -> Pest:
-	var best: Pest = null
-	var best_distance := shove_range
-	for node in get_tree().get_nodes_in_group(&"pests"):
-		var pest := node as Pest
-		if pest == null or not pest.is_active():
-			continue
-		var distance := _flat_distance(pest)
-		if distance <= best_distance:
-			best = pest
-			best_distance = distance
-	return best
-
-
-## Knocks [param pest] over, away from the elf (the way the elf faces if
-## they're on the same spot), and leans into it.
-func _shove_pest(pest: Pest) -> void:
-	var direction := _flat(pest.global_position - global_position)
-	if direction.length_squared() < 0.0001:
-		direction = _flat(-global_basis.z)
-	direction = direction.normalized()
-	if pest.knock_down(direction):
-		_lean(direction)
-
-
-## True when the elf's bump is ready (not cooling down after the last one).
-func bump_ready() -> bool:
-	return _bump_left <= 0.0
+	return knocked
 
 
 ## True if [param point] (world) is inside facing_cone_degrees around the way
@@ -946,37 +898,27 @@ func faces(point: Vector3) -> bool:
 	return forward.normalized().angle_to(offset.normalized()) <= deg_to_rad(facing_cone_degrees) * 0.5
 
 
-## Bumps [param pest] back away from the elf (Pest.bump_back), leaning into
-## it, and puts the bump on cooldown. False, and nothing happens, if the bump
-## isn't ready or the pest can't be bumped.
-func bump(pest: Pest) -> bool:
-	if not bump_ready() or not is_instance_valid(pest) or not pest.bump_back(global_position):
-		return false
-	_bump_left = bump_cooldown
-	var toward := _flat(pest.global_position - global_position)
-	if toward.length_squared() > 0.0001:
-		_lean(toward.normalized())
-	return true
-
-
-## Cools the bump down, then, when it's ready, bumps the nearest active pest
-## within bump_range (flat) that the elf faces.
-func _update_bumps(delta: float) -> void:
-	_bump_left = maxf(_bump_left - delta, 0.0)
-	if not bump_ready():
-		return
-	var best: Pest = null
-	var best_distance := bump_range
-	for node in get_tree().get_nodes_in_group(&"pests"):
-		var pest := node as Pest
-		if pest == null or not pest.is_active() or not faces(pest.global_position):
+## Knocks over the nearest active pest or board thief within knock_range
+## (flat) that the elf faces, if any (knock()).
+func _update_knocks() -> void:
+	var best: Node3D = null
+	var best_distance := knock_range
+	var found: Array = get_tree().get_nodes_in_group(&"pests")
+	found.append_array(get_tree().get_nodes_in_group(&"board_thieves"))
+	for node: Node in found:
+		var active := false
+		if node is Pest:
+			active = (node as Pest).is_active()
+		elif node is BoardThief:
+			active = (node as BoardThief).is_active()
+		if not active or not faces((node as Node3D).global_position):
 			continue
-		var distance := _flat_distance(pest)
+		var distance := _flat_distance(node as Node3D)
 		if distance <= best_distance:
-			best = pest
+			best = node as Node3D
 			best_distance = distance
 	if best:
-		bump(best)
+		knock(best)
 
 
 ## Knocks the carried package out of the elf's arms (a pest's lunge): any hold
@@ -1011,11 +953,11 @@ func _lean(direction: Vector3) -> void:
 		_lean_tween.kill()
 	_visual.quaternion = _visual_rest
 	var axis := Vector3.UP.cross((global_basis.inverse() * direction).normalized()).normalized()
-	var leaning := Quaternion(axis, deg_to_rad(shove_lean_degrees)) * _visual_rest
+	var leaning := Quaternion(axis, deg_to_rad(knock_lean_degrees)) * _visual_rest
 	_lean_tween = create_tween()
-	_lean_tween.tween_property(_visual, "quaternion", leaning, shove_lean_time * 0.4) \
+	_lean_tween.tween_property(_visual, "quaternion", leaning, knock_lean_time * 0.4) \
 			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	_lean_tween.tween_property(_visual, "quaternion", _visual_rest, shove_lean_time * 0.6) \
+	_lean_tween.tween_property(_visual, "quaternion", _visual_rest, knock_lean_time * 0.6) \
 			.set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_QUAD)
 
 

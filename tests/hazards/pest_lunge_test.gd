@@ -1,11 +1,11 @@
 extends GameTest
 ## A pest's lunge at a carrier on the greybox board (its first layout, Split),
-## and the elf's auto-bump: within lunge_range it winds up for windup_time,
-## then lunges; a carrier facing away loses the box, which lands loose
-## knock_loose_distance along the lunge; a carrier facing it with its bump
-## ready bumps it back and the bump cools down, so a second lunge within
-## bump_cooldown knocks the box loose; and an empty-handed elf facing a pest up
-## close bumps it back, but not facing it does nothing.
+## and the elf's walk-into knock-over: within lunge_range it winds up for
+## windup_time, then lunges; a carrier facing away loses the box, which lands
+## loose knock_loose_distance along the lunge; a carrier facing it knocks it
+## over (DOWN for about down_time) and keeps the box, by walking into it or by
+## the lunge's hit itself; and an elf, carrying or not, facing a pest 0.8 m away
+## knocks it over, but not with it 0.8 m behind, nor by pressing the button.
 ##
 ## The day is held in its countdown (BoardDay off) and the thief spawner is
 ## off, so no customers or thieves come. The board's elves are borrowed: Elf1
@@ -49,8 +49,11 @@ func run() -> void:
 	other_elf.global_position = INSIDE + Vector3(2, 0, 0)
 
 	await _wind_up_and_knock_loose()
-	await _facing_wins_then_cooldown()
-	await _empty_handed_bump()
+	await _facing_lunge_knocks_it_over()
+	await _lunge_hit_knocks_it_over()
+	await _walk_into(true)
+	await _walk_into(false)
+	await _button_does_nothing()
 
 
 ## A carrier facing away: the pest winds up for windup_time, lunges, and the
@@ -85,58 +88,90 @@ func _wind_up_and_knock_loose() -> void:
 	check("it lands loose about knock_loose_distance along the lunge", landed and off < 0.5,
 			"%.2f m from %s, loose %s" % [off, expected, landed])
 	check("the elf stays empty-handed", not elf.is_carrying())
+	# Out of the pest's way to the box, so it doesn't walk into the elf.
+	elf.global_position = ELF_AT + Vector3.BACK * 3.0
 	await wait_seconds(pest.lunge_recover_time)
-	check("after its rest the pest goes for the box", pest.target() == box, "target %s" % pest.target())
+	check("after its rest the pest goes for the box", pest.target() == box, "target %s, state %d" % [pest.target(), pest.state()])
 
 
-## A carrier facing the pest with its bump ready bumps the lunge back and keeps
-## the box; the bump then cools down, so the next lunge, within bump_cooldown,
-## knocks the box loose.
-func _facing_wins_then_cooldown() -> void:
+## A carrier facing the pest: the pest winds up and lunges, and ends DOWN,
+## the carrier still carrying; it stays down for about down_time, then is up.
+func _facing_lunge_knocks_it_over() -> void:
 	await _setup(Vector3.RIGHT)
-	check("the carrier faces the pest, bump ready", elf.faces(pest.global_position) and elf.bump_ready())
-	var bumped := false
-	for i in 2 * FPS:
-		await wait_frames(1)
-		if pest.state() == Pest.State.BUMPED:
-			bumped = true
-			break
-	check("the lunge is bumped back", bumped, "state %d" % pest.state())
-	await wait_seconds(pest.bump_back_time + 0.05)
-	var gap := _flat(pest.global_position - elf.global_position).length()
-	check("the carrier keeps the box", elf.is_carrying())
-	check("the pest ends more than 2 m away", gap > 2.0, "%.2f m" % gap)
-	check("and the bump is cooling down", not elf.bump_ready())
-	# Straight back in for a second lunge, well within bump_cooldown.
-	pest.global_position = elf.global_position + Vector3.RIGHT * PEST_GAP
-	var lunging_ready := true
+	check("the carrier faces the pest from outside knock_range", elf.faces(pest.global_position)
+			and PEST_GAP > elf.knock_range, "knock_range %.2f" % elf.knock_range)
 	var lunged := false
-	for i in 2 * FPS:
+	var down_at := -1
+	for i in 3 * FPS:
 		await wait_frames(1)
-		if pest.state() == Pest.State.LUNGING and not lunged:
+		if pest.state() == Pest.State.LUNGING:
 			lunged = true
-			lunging_ready = elf.bump_ready()
-		if not elf.is_carrying():
+		if pest.state() == Pest.State.DOWN:
+			down_at = i
 			break
-	check("it lunges again while the bump is cooling down", lunged and not lunging_ready,
-			"lunged %s, bump ready %s" % [lunged, lunging_ready])
-	check("still facing it, the elf loses the box", elf.faces(pest.global_position) and not elf.is_carrying(),
-			"carrying %s" % elf.is_carrying())
+	check("it lunges and is knocked over", lunged and down_at >= 0, "state %d" % pest.state())
+	check("the carrier keeps the box", elf.is_carrying())
+	var down := 0
+	for i in ceili((pest.down_time + 1.0) * FPS):
+		if pest.state() != Pest.State.DOWN:
+			break
+		down += 1
+		await wait_frames(1)
+	var wanted := roundi(pest.down_time * FPS)
+	check("it stays DOWN for about down_time", absi(down - wanted) <= 3,
+			"%d frames, wanted %d" % [down, wanted])
+	check("then it's up again", pest.is_active(), "state %d" % pest.state())
 
 
-## An empty-handed elf 0.8 m from a pest: facing away, nothing happens; facing
-## it (bump ready), it bumps the pest back.
-func _empty_handed_bump() -> void:
-	await _setup(Vector3.LEFT, false, 0.8)
-	check("the bump is ready", elf.bump_ready())
-	await wait_seconds(0.5)
-	var gap := _flat(pest.global_position - elf.global_position).length()
-	check("facing away, the pest isn't bumped", gap < 1.0 and pest.state() == Pest.State.PATROLLING,
-			"%.2f m, state %d" % [gap, pest.state()])
+## With the carrier's knock_range at 0 so walking into it can't do it, the
+## lunge's hit on a carrier facing it knocks it over all the same.
+func _lunge_hit_knocks_it_over() -> void:
+	await _setup(Vector3.RIGHT)
+	var reach := elf.knock_range
+	elf.knock_range = 0.0
+	var knocks: Array[bool] = []
+	pest.knocked_down.connect(func(_at: Vector3, by_throw: bool) -> void: knocks.append(by_throw))
+	var lunged := false
+	for i in 3 * FPS:
+		await wait_frames(1)
+		if pest.state() == Pest.State.LUNGING:
+			lunged = true
+		if pest.state() == Pest.State.DOWN or not elf.is_carrying():
+			break
+	elf.knock_range = reach
+	check("the lunge's hit knocks it over, not by throw", lunged and pest.state() == Pest.State.DOWN
+			and knocks == [false], "state %d, knocks %s" % [pest.state(), knocks])
+	check("and the carrier keeps the box", elf.is_carrying())
+
+
+## An elf, [param carrying] or not, with a pest 0.8 m behind it: nothing
+## happens; turned to face it, the pest goes down and a carrier keeps its box.
+func _walk_into(carrying: bool) -> void:
+	await _setup(Vector3.LEFT, carrying, 0.8)
+	var what := "carrying" if carrying else "empty-handed"
+	check("0.8 m is inside knock_range", 0.8 < elf.knock_range, "knock_range %.2f" % elf.knock_range)
+	# Shorter than the pest's alert and wind-up, so a carrier isn't lunged at yet.
+	await wait_seconds(minf(0.5, pest.alert_time + pest.windup_time - 0.1))
+	check("%s, a pest 0.8 m behind isn't knocked over" % what, pest.is_active()
+			and pest.state() != Pest.State.DOWN, "state %d" % pest.state())
 	_face(Vector3.RIGHT)
-	await wait_seconds(pest.bump_back_time + 0.1)
-	gap = _flat(pest.global_position - elf.global_position).length()
-	check("facing it, the elf bumps it back", gap > 2.0 and not elf.bump_ready(), "%.2f m" % gap)
+	await wait_frames(2)
+	check("%s, facing it 0.8 m away knocks it over" % what, pest.state() == Pest.State.DOWN,
+			"state %d" % pest.state())
+	check("%s, and keeps what it had" % what, elf.is_carrying() == carrying)
+
+
+## An empty-handed elf pressing the button with a pest 0.8 m behind it: the
+## press counts, and nothing is knocked over.
+func _button_does_nothing() -> void:
+	await _setup(Vector3.LEFT, false, 0.8)
+	var presses := elf.act_presses
+	Input.action_press("p1_act")
+	await wait_frames(2)
+	Input.action_release("p1_act")
+	await wait_frames(2)
+	check("pressing the button beside a pest behind knocks nothing over", elf.act_presses == presses + 1
+			and pest.is_active(), "%d presses, state %d" % [elf.act_presses - presses, pest.state()])
 
 
 ## Puts Elf1 at ELF_AT facing [param facing], with a fresh box when
@@ -152,11 +187,6 @@ func _setup(facing: Vector3, carrying := true, gap := PEST_GAP) -> void:
 	elf.global_position = ELF_AT
 	elf.velocity = Vector3.ZERO
 	_face(facing)
-	# A pest walking past it earlier may have used its bump: let it cool down.
-	for i in ceili((elf.bump_cooldown + 0.1) * FPS):
-		if elf.bump_ready():
-			break
-		await wait_frames(1)
 	if carrying:
 		var package: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
 		package.lifetime = 0.0

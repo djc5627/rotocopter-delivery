@@ -16,7 +16,7 @@ extends Node
 ## (strike_added); the max_strikes-th ends the day (out of strikes). The
 ## spawner's all_done (the bell) ends it too. BoardDeliveries' results count
 ## as served ("handed_over", "doorstep", "mailbox", "lawn") or thieves
-## stopped ("thief", a shove, or "thief_bonk", a throw).
+## stopped ("thief", walked into, or "thief_bonk", a throw).
 ##
 ## end_day() (once): OVER, the spawner stops (no more customers, patience
 ## stops), the thief spawner turns off, day_ended is emitted, and

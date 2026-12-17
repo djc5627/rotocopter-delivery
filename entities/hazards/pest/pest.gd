@@ -36,17 +36,14 @@ extends Node3D
 ## windup_time (WINDING_UP: it shakes side to side and its eyes flash), then
 ## lunges straight at where the carrier is then, lunge_distance at lunge_speed
 ## (LUNGING), stopping at a safe zone's edge. A lunge that comes within
-## hit_range (flat) of the carrier hits once: if the elf faces the pest with
-## its bump ready (Elf.faces, Elf.bump_ready), the elf bumps it back (Elf.bump);
-## otherwise the box is knocked loose, landing knock_loose_distance from the
-## elf along the lunge (Elf.knock_carried_loose). Hit or miss, it rests for
+## hit_range (flat) of the carrier hits once: if the elf faces the pest
+## (Elf.faces), the elf knocks it over (Elf.knock, as walking into it does) and
+## keeps its box; otherwise the box is knocked loose, landing
+## knock_loose_distance from the elf along the lunge (Elf.knock_carried_loose).
+## Hit or miss (and not knocked over), it rests for
 ## lunge_recover_time (RECOVERING), then picks a target again (the loose box,
 ## usually). If the carrier stops being a target during the wind-up, it loses
 ## track instead.
-##
-## bump_back() (an elf's bump) slides it bump_back_distance away from the elf
-## over bump_back_time (BUMPED), stopping at a safe zone's edge, ending any
-## wind-up or lunge; then it picks a target again.
 ##
 ## Within eat_range of a loose box it's chasing, it stops on the spot and eats
 ## it (EATING): it faces the box and bobs its head at chew_rate while the box
@@ -54,11 +51,12 @@ extends Node3D
 ## showing. A box being eaten is no other pest's target (loose_packages()).
 ## When the box is all eaten it's gone (ate), and the pest stays and picks a
 ## target again. If the box is moved off it (more than eat_slip past eat_range)
-## or stops being loose, it stops; a bump, a knock-over or leave() stops it too.
+## or stops being loose, it stops; a knock-over or leave() stops it too.
 ## Stopping always makes the box whole again (Package.stop_eating).
 ##
-## knock_down() (an elf's shove, or a thrown package on its BonkZone) tips it
-## over in fall_time; it lies there (DOWN, its BonkZone off) for down_time,
+## knock_down() (an elf walking into it while facing it, see Elf.knock, or a
+## thrown package on its BonkZone) tips it over in fall_time, ending any
+## wind-up, lunge or meal; it lies there (DOWN, its BonkZone off) for down_time,
 ## then gets up and picks a target again, or goes back to its route.
 ##
 ## leave() sends it to its nearest edge at patrol_speed, where it's freed
@@ -71,7 +69,8 @@ extends Node3D
 ## along on top of its own walking (a Creek's push).
 
 ## Emitted when it's knocked over (at its feet). [param by_throw] is true if a
-## thrown package did it, false for a shove.
+## thrown package did it, false for an elf (walking into it, or its lunge
+## meeting a carrier who faces it).
 signal knocked_down(position: Vector3, by_throw: bool)
 ## Emitted when it has eaten [param package] (at the box).
 signal ate(position: Vector3, package: Package)
@@ -134,7 +133,7 @@ signal gone
 ## Seconds it takes to tip over, and to get back up at the end of down_time.
 @export_range(0.01, 2.0, 0.01) var fall_time := 0.2
 ## Seconds it lies knocked over.
-@export_range(0.0, 10.0, 0.05) var down_time := 1.5
+@export_range(0.0, 10.0, 0.05) var down_time := 4.0
 
 @export_group("Lunge")
 ## Seconds it stands winding up before it lunges.
@@ -150,10 +149,6 @@ signal gone
 @export_range(0.0, 10.0, 0.05) var knock_loose_distance := 1.5
 ## Seconds it rests after a lunge, hit or miss.
 @export_range(0.0, 5.0, 0.05) var lunge_recover_time := 0.8
-## How far (flat, in m) an elf's bump slides it back.
-@export_range(0.0, 10.0, 0.05) var bump_back_distance := 2.5
-## Seconds the bump's slide takes.
-@export_range(0.05, 3.0, 0.05) var bump_back_time := 0.3
 
 @export_group("Getting round things")
 ## Distance (flat, in m) within which it steers round a Character ahead.
@@ -205,7 +200,6 @@ enum State {
 	WINDING_UP,   ## Stopped by a carrier, shaking, eyes flashing.
 	LUNGING,      ## Lunging at where the carrier was.
 	RECOVERING,   ## Resting after a lunge.
-	BUMPED,       ## Sliding back from an elf's bump.
 	DOWN,         ## Knocked over, lying there.
 	EATING,       ## Settled on a box, eating it.
 	LEAVING,      ## The day is over: walking off to its nearest edge.
@@ -249,9 +243,9 @@ var _push := Vector3.ZERO
 ## eyes' resting emission energy.
 var _eye_material: StandardMaterial3D
 var _eye_energy := 1.0
-## Seconds in the current wind-up, lunge, rest or bump slide.
+## Seconds in the current alert, wind-up, lunge, rest, meal or time down.
 var _state_time := 0.0
-## The way (flat, unit) it's lunging or sliding back, and the m left to go.
+## The way (flat, unit) it's lunging, and the m left to go.
 var _dash_dir := Vector3.ZERO
 var _dash_left := 0.0
 ## The axis (in its own frame) it tips over about while down.
@@ -359,8 +353,8 @@ func state() -> State:
 	return _state
 
 
-## True while it's out and can be knocked over or bumped: from start() until
-## it's down or leaving.
+## True while it's out and can be knocked over: from start() until it's down
+## or leaving.
 func is_active() -> bool:
 	return _started and _state != State.DOWN and _state != State.LEAVING
 
@@ -375,25 +369,6 @@ func eating() -> Package:
 	if _state != State.EATING or not is_instance_valid(_target):
 		return null
 	return _target as Package
-
-
-## Slides it bump_back_distance away from [param from] (world, flat) over
-## bump_back_time (BUMPED), stopping any wind-up, lunge or eating (the box is
-## whole again); it doesn't go over. True if it was bumped; false, and nothing
-## happens, while it's not active or already sliding back.
-func bump_back(from: Vector3) -> bool:
-	if not is_active() or _state == State.BUMPED:
-		return false
-	_stop_eating()
-	var away := _flat(global_position - from)
-	if away.length_squared() < 0.0001:
-		away = _flat(global_basis.z)
-	_dash_dir = away.normalized()
-	_dash_left = bump_back_distance
-	_state = State.BUMPED
-	_state_time = 0.0
-	_calm()
-	return true
 
 
 ## Knocks it over, tipping towards [param direction] (world; flattened): it
@@ -466,8 +441,6 @@ func _physics_process(delta: float) -> void:
 			_state_time += delta
 			if _state_time >= lunge_recover_time:
 				_lose_track()
-		State.BUMPED:
-			_update_bumped(delta)
 		State.DOWN:
 			_update_down(delta)
 		State.EATING:
@@ -590,11 +563,11 @@ func _update_lunging(delta: float) -> void:
 		_recover()
 
 
-## The lunge reaches [param elf]: facing it with its bump ready, the elf
-## bumps it back; otherwise the box is knocked loose along the lunge and it
+## The lunge reaches [param elf]: facing it, the elf knocks it over (Elf.knock)
+## and keeps its box; otherwise the box is knocked loose along the lunge and it
 ## rests.
 func _hit(elf: Elf) -> void:
-	if elf.faces(global_position) and elf.bump_ready() and elf.bump(self):
+	if elf.faces(global_position) and elf.knock(self):
 		return
 	elf.knock_carried_loose(_dash_dir, knock_loose_distance)
 	# The box is flying now: once it lands, _spot() after the rest finds it.
@@ -645,20 +618,6 @@ func _update_down(delta: float) -> void:
 func _recover() -> void:
 	_state = State.RECOVERING
 	_state_time = 0.0
-
-
-## Slides back from a bump (bump_back), easing out over bump_back_time and
-## stopping at a safe zone's edge; then picks a target again.
-func _update_bumped(delta: float) -> void:
-	_state_time += delta
-	var t := clampf(_state_time / bump_back_time, 0.0, 1.0)
-	# Ease out: the distance it should have slid by now, less what it has.
-	var should := bump_back_distance * (1.0 - (1.0 - t) * (1.0 - t))
-	var step := should - (bump_back_distance - _dash_left)
-	if step > 0.0:
-		_dash(step)
-	if t >= 1.0:
-		_lose_track()
 
 
 ## Moves [param step] m (flat) along _dash_dir, at most _dash_left, hopping a

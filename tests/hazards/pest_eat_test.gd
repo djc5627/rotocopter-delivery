@@ -2,10 +2,11 @@ extends GameTest
 ## A pest eating a loose box, and being knocked off it: it settles on a box in
 ## reach and the box's health bar drains over eat_time until the box is gone
 ## (ate) while the pest stays; a box being eaten can't be walked up and no
-## second pest goes for it; a shove, a thrown package (from afar or point
-## blank) or a bump knocks it off, and the box is whole again and can be
-## picked up; a shove beats taking a counter box; a knocked-over pest lies down
-## for down_time, then comes back for the box.
+## second pest goes for it; the button doesn't knock it off, but an elf
+## facing it up close (walking into it) or a thrown package (from afar or point
+## blank) does, and the box is whole again and can be picked up; with a pest
+## behind it, a press takes a counter box and knocks nothing over; a
+## knocked-over pest lies down for down_time, then comes back for the box.
 ##
 ## Each part builds its own bare world (a floor, no safe zones, no customers or
 ## thieves), as in board_thief_stop_test.gd, with pests on one-point routes,
@@ -32,13 +33,13 @@ var meals: Array[Package] = []
 
 func run() -> void:
 	await _eats_it()
-	await _no_pickup_then_shove_off()
+	await _no_pickup_then_knock_off()
 	await _comes_back()
 	await _one_eater()
-	await _bumped_off()
+	await _walked_into()
 	await _thrown_off()
 	await _thrown_off_point_blank()
-	await _shove_before_the_counter()
+	await _counter_with_a_pest_behind()
 
 
 ## A loose box 1 m away: within a second it's eating it, the bar shows and is
@@ -68,9 +69,10 @@ func _eats_it() -> void:
 
 
 ## An empty-handed elf standing on the box (facing away from the pest, so it
-## doesn't bump it) doesn't pick it up while it's eaten. Its press shoves the
-## pest over: the box is whole again, the bar hides, and the elf picks it up.
-func _no_pickup_then_shove_off() -> void:
+## doesn't knock it over) doesn't pick it up while it's eaten, and its press
+## does nothing to the pest. Turned to face it, it knocks the pest over: the
+## box is whole again, the bar hides, and the elf picks it up.
+func _no_pickup_then_knock_off() -> void:
 	await _build_world()
 	var box := _add_loose(BOX_AT)
 	var elf_scene := (load(ELF_SCENE) as PackedScene).instantiate() as Elf
@@ -88,30 +90,32 @@ func _no_pickup_then_shove_off() -> void:
 			"carrying %s, state %d, loose %.2f s" % [elf.is_carrying(), pest.state(), box.loose_time()])
 	var before := box.eat_progress()
 	check("it's partway eaten", before > 0.1, "%.2f" % before)
-	Input.action_press("p1_act")
+	await _press()
+	check("the button doesn't knock it off", elf.act_presses == 1 and pest.eating() == box
+			and knocks.is_empty(), "%d presses, state %d, knocks %s" % [elf.act_presses, pest.state(), knocks])
+	_face(elf, Vector3.LEFT)
 	await wait_frames(1)
-	check("the press shoves the pest over", pest.state() == Pest.State.DOWN and knocks == [false],
+	check("facing it, the elf knocks the pest over", pest.state() == Pest.State.DOWN and knocks == [false],
 			"state %d, knocks %s" % [pest.state(), knocks])
 	check("the box is whole again", box.eat_progress() == 0.0 and not box.is_being_eaten(),
 			"%.2f" % box.eat_progress())
 	check("the bar is hidden", not _bar_shown(box))
-	Input.action_release("p1_act")
 	await _until(func() -> bool: return elf.is_carrying(), 1.0)
 	check("then the elf picks it up", elf.carried_package() == box, "carrying %s" % elf.carried_package())
 
 
-## Shoved off its box, it lies down for down_time, then gets up and goes back
+## Knocked off its box, it lies down for down_time, then gets up and goes back
 ## for the box.
 func _comes_back() -> void:
 	await _build_world()
 	var pest := _add_pest(PEST_AT)
 	var box := _add_loose(BOX_AT)
 	await _until(func() -> bool: return pest.eating() == box, 1.0 + pest.alert_time)
-	# On the far side of the pest from the box, facing away from both.
-	var elf := _add_elf(pest.global_position + Vector3.LEFT * 1.2)
-	_face(elf, Vector3.LEFT)
-	await _press()
-	check("shoved over", pest.state() == Pest.State.DOWN and not pest.is_active() and pest.eating() == null,
+	# On the far side of the pest from the box, facing it.
+	var elf := _add_elf(pest.global_position + Vector3.LEFT * 0.8)
+	_face(elf, Vector3.RIGHT)
+	await wait_frames(2)
+	check("knocked over", pest.state() == Pest.State.DOWN and not pest.is_active() and pest.eating() == null,
 			"state %d" % pest.state())
 	elf.global_position = Vector3(-6, 0, 0)
 	await wait_seconds(pest.down_time - 0.2)
@@ -143,9 +147,9 @@ func _one_eater() -> void:
 			"target %s" % other.target())
 
 
-## An empty-handed elf facing an eating pest up close bumps it off: the box is
-## whole again.
-func _bumped_off() -> void:
+## An empty-handed elf facing an eating pest 0.8 m away knocks it off: the box
+## is whole again.
+func _walked_into() -> void:
 	await _build_world()
 	var pest := _add_pest(PEST_AT)
 	var box := _add_loose(BOX_AT)
@@ -155,8 +159,8 @@ func _bumped_off() -> void:
 	var elf := _add_elf(pest.global_position + Vector3.BACK * 0.8)
 	_face(elf, Vector3.FORWARD)
 	await wait_frames(2)
-	check("the bump knocks it off", pest.state() == Pest.State.BUMPED and pest.eating() == null,
-			"state %d" % pest.state())
+	check("walking into it knocks it off", pest.state() == Pest.State.DOWN and pest.eating() == null
+			and knocks == [false], "state %d, knocks %s" % [pest.state(), knocks])
 	check("and the box is whole again", before > 0.0 and box.eat_progress() == 0.0 and not _bar_shown(box),
 			"%.2f before, %.2f after" % [before, box.eat_progress()])
 
@@ -203,26 +207,26 @@ func _thrown_off_point_blank() -> void:
 	check("and it stops eating", pest.eating() == null and box.eat_progress() == 0.0 and not box.is_being_eaten())
 
 
-## A pest and a counter box both in reach: the press shoves the pest and takes
-## nothing; the next press, with the pest down, takes the box.
-func _shove_before_the_counter() -> void:
+## A pest within knock_range behind the elf and a counter box in reach: the
+## press takes the box and knocks nothing over.
+func _counter_with_a_pest_behind() -> void:
 	await _build_world(true)
 	var slot := counter.packages().filter(func(p: Variant) -> bool: return p != null)[0] as Package
 	var at := _flat(slot.global_position) + _flat(counter.global_basis.z).normalized() * 0.8
 	var pest := _add_pest(at)
 	await wait_frames(2)
-	# Facing away from the pest (so no bump), the counter box behind it too.
+	# Facing away from the pest (so walking doesn't knock it over), the counter box behind it too.
 	var elf := _add_elf(at + Vector3(0.3, 0, 0.3))
 	_face(elf, Vector3.BACK)
 	await wait_frames(2)
 	var empty := counter.packages().count(null)
-	check("a counter box and the pest are both in reach", elf._counter_package_in_reach() != null
-			and pest.is_active() and _flat(pest.global_position - elf.global_position).length() <= elf.shove_range)
+	check("a counter box and the pest (behind, within knock_range) are both in reach",
+			elf._counter_package_in_reach() != null and pest.is_active() and not elf.faces(pest.global_position)
+			and _flat(pest.global_position - elf.global_position).length() <= elf.knock_range)
 	await _press()
-	check("the press shoves the pest and takes nothing", knocks == [false] and not elf.is_carrying()
-			and counter.packages().count(null) == empty, "knocks %s, carrying %s" % [knocks, elf.is_carrying()])
-	await _press()
-	check("with the pest down, the next press takes a box", elf.is_carrying() and knocks.size() == 1)
+	check("the press takes a box and knocks nothing over", knocks.is_empty() and pest.is_active()
+			and elf.is_carrying() and counter.packages().count(null) == empty + 1,
+			"knocks %s, carrying %s" % [knocks, elf.is_carrying()])
 
 
 func _bar_shown(box: Package) -> bool:

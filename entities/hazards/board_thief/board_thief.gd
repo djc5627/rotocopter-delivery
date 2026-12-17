@@ -30,11 +30,12 @@ extends CharacterBody3D
 ## cost is packing it again. If an addressed package's customer gives up
 ## first, PackageShelf takes the package out of its hands.
 ##
-## knock_down() (an elf's shove, or a thrown package, which passes by_throw
-## true) tips it over, once, lurking or not: the package it was carrying drops
-## loose, it lies there for down_time, then runs off empty-handed and can't be
-## hit or steal again. knocked_down says which it was (BoardDeliveries scores a
-## throw as "thief_bonk", a shove as "thief").
+## knock_down() (an elf walking into it while facing it, carrying or not, see
+## Elf.knock; or a thrown package, which passes by_throw true) tips it over,
+## once, lurking or not: the package it was carrying drops loose, it lies there
+## for down_time, then runs off empty-handed and can't be hit or steal again.
+## knocked_down says which it was (BoardDeliveries scores a throw as
+## "thief_bonk", an elf's knock-over as "thief").
 ##
 ## It moves in straight lines by setting global_position (no collisions, flat,
 ## at the edge's height), steering sideways round Characters and hopping over
@@ -51,7 +52,7 @@ extends CharacterBody3D
 ## Thief's must be set in board_thief.tscn, or Thief's default wins.
 
 ## Emitted when it's knocked over (at its feet), after its package has dropped.
-## [param by_throw] is true if a thrown package did it, false for a shove.
+## [param by_throw] is true if a thrown package did it, false for an elf.
 signal knocked_down(position: Vector3, by_throw: bool)
 ## Emitted when it reaches the edge with a package (already being freed).
 signal escaped(position: Vector3)
@@ -86,7 +87,7 @@ signal gone
 
 @export_group("Knocked over")
 ## Seconds it's down for, from the hit until it's up and running off.
-@export_range(0.0, 10.0, 0.05) var down_time := 1.2
+@export_range(0.0, 10.0, 0.05) var down_time := 4.0
 ## Seconds it takes to tip over, and to get back up at the end of down_time.
 @export_range(0.01, 2.0, 0.01) var fall_time := 0.2
 

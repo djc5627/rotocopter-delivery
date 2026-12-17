@@ -186,7 +186,7 @@ The fishbowl packs into a big box, 1.6 times as large (`big_box_scale`). It's sl
 
 Each elf has one action button: A on a controller, or Space for player 1.
 
-- **Getting a package:** empty-handed within 1.4 m (flat) of a counter box, an item bin or a packing table with an item on it, a press takes the one that's in front (see **What a press picks** below); unless a board thief or a pest is within 1.5 m, in which case the press shoves the nearer one instead (see [Board thief](#board-thief) and [Pests](#pests)). Walking past a counter box doesn't take it.
+- **Getting a package:** empty-handed within 1.4 m (flat) of a counter box, an item bin or a packing table with an item on it, a press takes the one that's in front (see **What a press picks** below). Walking past a counter box doesn't take it.
 - **What a press picks:** when more than one thing is in reach, the elf takes what's in front of it. A cone 120 degrees wide, 60 degrees either side of the way the elf faces (`facing_cone_degrees` on `Elf`), counts as the front. Anything in the cone beats anything outside it, and the nearest wins within each group. Something behind or to the side is only taken when nothing in front is in reach. Something right under the elf counts as in front. Picking covers counter boxes, shelf and cart packages, bins and packing tables.
 - **Target marker:** a small cone in the elf's colour floats over whatever a press would take now: a package, a bin, or the empty table in reach when the elf carries an unpacked item. It sits 0.6 m above a package, 2.1 m above a packing table and 1.4 m above anything else, bobbing 0.06 m. It's hidden when nothing is in reach, or when the elf carries a packed box. An empty-handed elf also picks up a loose package just by walking over it, once it has lain on the ground for 0.4 s, within 0.8 m, unless another elf is carrying it or a pest is eating it. An elf carries one package at a time, and walks at 0.75 of its walk speed while carrying (2.25 m/s), or at half its walk speed with a big box (1.5 m/s).
 - **Handing over:** walk within 1.3 m of a waiting customer who ordered the box's item (or any customer who wants any package) and hold the button for 2.5 s. The customer turns to face the elf and bobs to greet them while a ring fills over their head. Then the package goes straight into their arms. Letting go, or walking out of reach, cancels. A press near a customer starts this hold rather than a throw, so a quick tap there does nothing.
@@ -208,10 +208,10 @@ The elves share one score, shown at the top of the screen. It starts at 0 on Mon
 - Wrong house (a package addressed to another home landing on a waiting customer's lawn or porch, or dropped at their feet): 0. Popup "Not mine!" in grey.
 - Wrong item (a box landing on a waiting customer's lawn or porch, or dropped at their feet, for an item they didn't order): 0. Popup "Wrong item!" in red, and the customer shouts "Not mine!". The box stays where it fell.
 - Bonk (any other hit, such as a bystander): 0.
-- Gotcha (a board thief knocked over by a shove): +20.
-- Nice shot (a board thief knocked over by a thrown package): +60, three times the shove.
+- Gotcha (a board thief knocked over by an elf walking into it): +20.
+- Nice shot (a board thief knocked over by a thrown package): +60, three times a walk-into knock-over.
 - Stolen (a board thief gets away with a package): 0, popup "Stolen!" in red. An unaddressed box costs only the work of packing it again; an addressed package also costs its customer (see [Board thief](#board-thief)).
-- Shoo! (a pest knocked over by a shove): +10, in green.
+- Shoo! (a pest knocked over by an elf walking into it): +10, in green.
 - Bonk! (a pest knocked over by a thrown package): +30, in green. It's the same word as a bystander bonk, which scores 0.
 - Eaten! (a pest finishes a box): 0, in red. An addressed box also costs its customer (see [Pests](#pests)).
 
@@ -245,36 +245,38 @@ A hooded thief, the raider, sneaks in at the board's edge, steals a package from
 - **Taking it:** it walks to within 0.5 m of the package (in front of the counter slot, or right at a loose one) and rummages for 1 s, rocking from side to side. Then the real package goes over its head, in its house colour, and it shouts "Mine!". If that package goes while it's rummaging, it picks another.
 - **Getting away:** it runs back the way it came, at 2.8 m/s, so players can see where it's headed. At the edge it's gone with the package. An addressed package makes its customer give up at once, a strike on the board, even with patience switched off. An unaddressed box (every box on the board) just disappears, and no customer is lost: its cost is the work of packing it again. If the customer has already gone, nothing more happens. Once the day has ended, a thief getting away changes nothing.
 - **Guarding doesn't scare it:** it comes whether or not an elf is near the post office. Elves walk through it; it steers round characters within 1 m, hops over yard fences, and hops over hedges and fence runs too (see [Layout pieces](#layout-pieces)). It wades across creeks, which push it (see [Layout pieces](#layout-pieces)).
-- **Shove:** an elf with empty hands who presses the action button with the thief within 1.5 m (flat) knocks it over, away from the elf, whichever way the elf faces. The shove comes before picking up from the counter, a bin or the table, so a press at the post office with a thief in reach shoves and takes nothing. The elf leans into it for a quarter of a second. If a pest is in reach as well, the nearer one is shoved (see [Pests](#pests)).
+- **Walk into it:** an elf that walks into the raider and faces it, within 1.0 m (flat) and inside its 120 degree facing cone, knocks it over, away from the elf. It works whether the elf is carrying a package or not, and there's no button: the action button never shoves. The elf leans into it for a quarter of a second. There's no cooldown. If a pest is in reach as well, the nearer one goes down (see [Pests](#pests)).
 - **Throw:** a package that hits the thief knocks it over the same way, and the package bounces off, still loose, so it can be picked up and delivered. This works point blank too.
-- **Knocked over:** it tips over in 0.2 s and lies there for 1.2 s. A package it's carrying drops loose where it stood, and is picked up by walking over it. Then it gets up and runs off the way it came, empty-handed. It can't be hit or steal again.
-- **Score:** knocking it over with a shove is "Gotcha!", +20. Knocking it over with a thrown package is "Nice shot!", +60, three times the shove. Both count as a thief stopped on the results screen. Getting away with a package is "Stolen!", 0 points, in red.
+- **Knocked over:** it tips over in 0.2 s and lies there for 4 s (its `down_time`, set in `board_thief.tscn`). A package it's carrying drops loose where it stood, and is picked up by walking over it. Then it gets up and runs off the way it came, empty-handed. It can't be hit or steal again.
+- **Score:** knocking it over by walking into it is "Gotcha!", +20. Knocking it over with a thrown package is "Nice shot!", +60, three times a walk-into knock-over. Both count as a thief stopped on the results screen. Getting away with a package is "Stolen!", 0 points, in red.
 - **Its customer's package:** if an addressed package's customer gives up while the thief has it, the package vanishes from the thief's hands and the thief runs on. Patience keeps running while the thief has the package.
 
 ## Pests
 
-Pests are dark beetles that patrol the streets and go after packages, never after elves. They have no health and can't die. The worst a pest does is eat a box lying loose on the ground, or knock a carried box out of an elf's hands. Elves fend them off by facing them. Safe zones (see below) are the places a pest never steps.
+Pests are dark beetles that patrol the streets and go after packages, never after elves. They have no health and can't die. The worst a pest does is eat a box lying loose on the ground, or knock a carried box out of an elf's hands. Elves fend them off by walking into them while facing them. Safe zones (see below) are the places a pest never steps.
 
 - **Look:** a dark purple-black beetle about 0.9 m long and 0.7 m tall, with six legs, a head and two glowing eyes. Dark colours are for enemies from now on.
-- **Patrol:** it walks a route, a loop of points, at 1.8 m/s. Each layout has three routes of four points, along the streets and clear of the yards and the post office. It moves like the board thief: it steers round characters, hops fences and hedges, and is pushed along by creeks.
-- **Targets:** within 5 m (flat) it goes for either:
+- **Patrol:** it walks a beat of two points at 1.8 m/s, to one, then to the other, and back again. At each point it stands still for 2.5 s (`patrol_pause`), facing the way it walked in, before walking on. Each layout has three beats, along the streets and clear of the yards and the post office. It moves like the board thief: it steers round characters, hops fences and hedges, and is pushed along by creeks.
+- **Sight:** it only spots what's in front of it: within 5 m (flat, `spot_range`) and inside a 100 degree cone (`sight_cone_degrees`) centred on the way it faces. Something behind it, or off to the side, is safe, so an elf can get round the back. A target right under it counts. A faint flat wedge on the ground shows the cone while it's patrolling.
+- **Alert:** when it spots a target, a "!" pops over its head and it stands still for 0.5 s (`alert_time`), turning to face the target, then it chases.
+- **Targets:** once in its sight (see above), it goes for either:
   - an elf carrying a package; or
   - a loose package, lying on the ground and not in the air, in an elf's arms or claimed by a customer.
 
   A loose package counts 2 m closer than its real distance, so a box dropped on purpose draws pests over a carrier at the same range. An empty-handed elf is never a target, and a target inside a safe zone doesn't count. It goes for the nearest one.
 - **Chasing:** it walks to its target at 2.4 m/s, a little faster than a carrier with a small box (2.25 m/s). It loses track when the target gets more than 8 m away, walks into a safe zone, or stops being a target (the box is delivered, or the elf has put it down). It then walks back to the nearest point of its route at patrol speed.
 - **Lunge:** within 2 m of the carrier it's chasing, it stops and winds up for 0.6 s. It shakes side to side and its eyes flash brighter. That's the warning. Then it lunges 2.2 m at 7 m/s, straight at where the carrier is at that moment. If the lunge comes within 0.8 m of the carrier:
-  - if the elf faces the pest and its bump is ready, the elf bumps it back (see Auto-bump);
+  - if the elf faces the pest, the lunge knocks it over (see Walk-into knock-over), and the carrier keeps the box;
   - otherwise the box is knocked loose and lands 1.5 m from the elf, along the lunge and not next to the pest, so the elf doesn't walk straight back over it. The pest then goes for that box.
 
   Either way it rests for 0.8 s before it picks a target again.
-- **Auto-bump:** an elf, carrying or not, bumps a pest back when the pest is within 0.9 m (flat) and in the elf's 120 degree facing cone, and the bump is ready. The pest slides 2.5 m away from the elf over 0.3 s, without going over the elf. The bump then cools down for 2 s. A bump scores nothing. A pest that touches an elf who isn't facing it does nothing.
-- **Knocked over:** a shove knocks it over (an empty-handed elf presses the action button with a pest within 1.5 m), and so does a thrown package hitting it. It tips over in 0.2 s and lies there for 1.5 s. Then it gets up and goes back to a target or its route. It always comes back.
+- **Walk-into knock-over:** an elf that walks into a pest and faces it knocks it over, carrying a package or not. The pest must be active (not already down, and not leaving), within 1.0 m (flat) and inside the elf's 120 degree facing cone. If more than one is in reach, the nearest goes down. It's away from the elf, with no button and no cooldown, and it's the same whether or not the elf holds a box. A pest that touches an elf who isn't facing it does nothing.
+- **Knocked over:** a walk-into knock-over knocks it over, and so does a thrown package hitting it. It tips over in 0.2 s and lies there for 4 s (its `down_time`). Then it gets up and goes back to a target or its route. It always comes back.
 - **Eating:** within 0.6 m of a loose box it's going for, it stops on the spot and eats it. It faces the box and bobs its head five times a second. A health bar, 0.7 m wide, floats over the box and drains over 6 s. It's green above half, yellow above a quarter, and red below. The bar shows only while the box is being eaten.
   - The box stays where it lies. Nobody can pick it up while it's being eaten, by a press or by walking over it, and no second pest goes for it.
-  - **Getting it off:** a shove, a thrown package or a bump knocks the pest off the box, and so does moving the box more than 0.4 m past its 0.6 m eating range. The box is then whole again: its health is full, the bar hides, and it can be picked up at once. For now the health resets to full rather than being kept.
+  - **Getting it off:** a walk-into knock-over or a thrown package knocks the pest off the box, and so does moving the box more than 0.4 m past its 0.6 m eating range. The box is then whole again: its health is full, the bar hides, and it can be picked up at once. For now the health resets to full rather than being kept.
   - **Eaten:** when the bar empties, the box shrinks away and is gone. An addressed package makes its customer give up, as a thief getting away does (a strike on the board). An unaddressed box, which is every box on the counter, costs only the work of packing it again. The pest stays on the board and goes for another target.
-- **When the day ends:** every pest stops what it's doing (a box it was eating is whole again) and walks at patrol speed to its nearest edge, where it's freed. It can't lunge or be bumped on the way.
+- **When the day ends:** every pest stops what it's doing (a box it was eating is whole again) and walks at patrol speed to its nearest edge, where it's freed. It can't lunge or be knocked over on the way.
 
 ### Pest numbers
 
@@ -282,7 +284,7 @@ Pests are dark beetles that patrol the streets and go after packages, never afte
 - **When:** none come during the countdown. The first comes 5 s after the day's first customer, then one more every 6 s until the day's number is out. The pests switch on at "Go!" and are sent off at the bell.
 - **Where:** each new pest takes the route with the fewest pests on it (ties are random), and comes out of the trees at the edge nearest that route's first point. It pops out of the trees the way the thief does, but with no "!" warning first.
 - **Layouts:** switching layouts clears every pest.
-- **Score:** a shove knocks a pest over for +10, "Shoo!" in green. A thrown package bonks it for +30, "Bonk!" in green. A pest that finishes a box scores 0, "Eaten!" in red. Bumps score nothing. Pests knocked over don't count as thieves stopped on the results screen.
+- **Score:** walking into a pest and knocking it over is +10, "Shoo!" in green. A thrown package bonks it for +30, "Bonk!" in green. A pest that finishes a box scores 0, "Eaten!" in red. Pests knocked over don't count as thieves stopped on the results screen.
 
 ## Safe zones
 

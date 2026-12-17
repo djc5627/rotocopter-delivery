@@ -1,5 +1,5 @@
 # Spec: pests and the raider
-Status: built; round 2 approved (see "Round 2" below). Branch: `feature/pests`.
+Status: built (round 2 too). Branch: `feature/pests`.
 
 ## Goal
 
@@ -421,7 +421,7 @@ After the first play: the beetles felt too aggressive. Their loops were big, the
 - Tips for bonks, and upgrades (broom, stun bell, decoy boxes, sturdier boxes), which come with between-day choices.
 - Navigation round walls: pests move in straight lines with fence hops, as the thief does. If routes or chases get stuck on a layout's walls, revisit.
 - Whether pests should thin out late in the day, or come in waves. Tune after the first playtest.
-- Touch controls need nothing new: bumps are automatic, and the shove is the action button.
+- Touch controls need nothing new: knock-overs are automatic (an elf walks into the pest or the raider), so there's no button to add.
 
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
@@ -438,3 +438,4 @@ After the first play: the beetles felt too aggressive. Their loops were big, the
 | 10. "!" and sight wedge | godot-implementer | 76k / 26 | none (the "!" is the eye yellow-green with a purple outline, so it reads on the dark beetle) |
 | 11. Walk-into knock-over | godot-implementer | 144k / 30 | board_thief.tscn overrode down_time 1.2, set to 4.0; "shove" wording in the score and day comments |
 | 12. Beats on both layouts | main session | - | none |
+| 13. Docs | docs-keeper | - | none |

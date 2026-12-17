@@ -176,10 +176,12 @@ func _xs(board: OrderBoard) -> String:
 
 
 ## Ticket nodes under the board's Tickets holder not queued for deletion.
+## Live waiting-ticket nodes under the board ("next" tickets not counted).
 func _live_children(board: OrderBoard) -> int:
 	var count := 0
+	var next := board.next_tickets()
 	for child in board.get_node("Tickets").get_children():
-		if not child.is_queued_for_deletion():
+		if not child.is_queued_for_deletion() and not next.has(child):
 			count += 1
 	return count
 

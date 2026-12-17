@@ -22,6 +22,7 @@
 [ext_resource type="Script" path="res://systems/board_layout/distance_debug.gd" id="28_distances"]
 [ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/open.tscn" id="24_open"]
 [ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/split.tscn" id="27_split"]
+[ext_resource type="Script" path="res://ui/pause/pause_menu.gd" id="29_pause"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -175,3 +176,6 @@ results = NodePath("../DayResults")
 
 [node name="DistanceDebug" type="Node3D" parent="."]
 script = ExtResource("28_distances")
+
+[node name="PauseMenu" type="CanvasLayer" parent="."]
+script = ExtResource("29_pause")

@@ -145,7 +145,10 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 		show_wanted_icon = value
 		_update_wanted()
 ## How much larger than the item itself the wanted icon shows its model.
-@export_range(0.5, 5.0, 0.05) var wanted_item_scale := 1.6
+@export_range(0.5, 10.0, 0.05) var wanted_item_scale := 3.0
+## How far below the icon's middle the wanted item stands, in m: the default
+## stands it on the patience ring (ProgressRing.height), which circles its foot.
+@export_range(0.0, 2.0, 0.05) var wanted_item_drop := 0.45
 
 ## The item this customer ordered (set by the CustomerSpawner), or null for
 ## one who takes any package. With one, the icon overhead is a copy of the
@@ -947,7 +950,8 @@ func _update_wanted() -> void:
 
 
 ## The icon shows the package box, or one copy of the wanted item's model in
-## its place (scaled by wanted_item_scale, middled on the icon).
+## its place (scaled by wanted_item_scale, standing wanted_item_drop below
+## the icon's middle).
 func _update_wanted_model() -> void:
 	var box := _wanted.get_node_or_null("Box") as Node3D
 	if box:
@@ -966,8 +970,8 @@ func _update_wanted_model() -> void:
 		var copy := model.instantiate() as Node3D
 		copy.name = "Item"
 		copy.scale = Vector3.ONE * wanted_item_scale
-		# Models stand on their origin; lower it so the icon's middle is the item's.
-		copy.position = Vector3.DOWN * 0.25 * wanted_item_scale
+		# Models stand on their origin: stand it on the patience ring.
+		copy.position = Vector3.DOWN * wanted_item_drop
 		_wanted.add_child(copy)
 
 

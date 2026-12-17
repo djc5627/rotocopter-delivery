@@ -12,43 +12,43 @@
 [node name="PostOffice" type="Node3D" groups=["post_office"]]
 
 [node name="BackWall" parent="." instance=ExtResource("1_wall")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
-length = 7.3
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.6)
+length = 9.3
 height = 0.8
 thickness = 0.3
 color = Color(0.78, 0.86, 0.95, 1)
 
 [node name="LeftWall" parent="." instance=ExtResource("1_wall")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.5, 0, 0)
-length = 4.0
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.5, 0, 0)
+length = 5.3
 height = 0.8
 thickness = 0.3
 color = Color(0.78, 0.86, 0.95, 1)
 
 [node name="RightWall" parent="." instance=ExtResource("1_wall")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.5, 0, 0)
-length = 4.0
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 4.5, 0, 0)
+length = 5.3
 height = 0.8
 thickness = 0.3
 color = Color(0.78, 0.86, 0.95, 1)
 
 [node name="LampBin" parent="." instance=ExtResource("2_bin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0, -1.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, -2)
 item = ExtResource("6_lamp")
 
 [node name="SporeJarBin" parent="." instance=ExtResource("2_bin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
 item = ExtResource("7_jar")
 
 [node name="FishbowlBin" parent="." instance=ExtResource("2_bin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0, -1.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0, -2)
 item = ExtResource("8_bowl")
 
 [node name="OrderBoard" parent="." instance=ExtResource("5_board")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -1.84)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, -2.44)
 
 [node name="PackingTable" parent="." instance=ExtResource("3_table")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.15)
 
 [node name="PackageCounter" parent="." instance=ExtResource("4_counter")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.65)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.35)

@@ -50,11 +50,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1.18, 4.6, 0.01, 0)
 mesh = SubResource("Mesh_path_short")
 
 [node name="ToPostOffice" type="MeshInstance3D" parent="Paths"]
-transform = Transform3D(0.1, 0, 0, 0, 1, 0, 0, 0, 1.4643, 0, 0.012, -3.6)
+transform = Transform3D(0.1, 0, 0, 0, 1, 0, 0, 0, 0.5536, 0, 0.012, -2.9625)
 mesh = SubResource("Mesh_path_long")
 
 [node name="PostOffice" parent="." instance=ExtResource("20_post_office")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6)
 
 [node name="Homes" type="Node3D" parent="."]
 
@@ -123,7 +123,7 @@ routine = 0
 [node name="Obstacles" type="Node3D" parent="."]
 
 [node name="ElfSpawn1" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0, -6.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0, -4.8)
 
 [node name="ElfSpawn2" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0, -6.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0, -4.8)

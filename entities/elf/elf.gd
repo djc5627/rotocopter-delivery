@@ -27,19 +27,22 @@ extends CharacterBody3D
 ## The button does one thing a frame, picked by _handle_act(): empty-handed
 ## with a BoardThief within shove_range (whichever way the elf faces), it
 ## knocks the thief over, away from the elf, which leans into it. Otherwise
-## it takes the nearest PackageShelf package or PackageCounter box within
-## pickup_range, a package from a PackagePile or a new unpacked item from an
-## ItemBin within pickup_range, whichever is nearer (flat). Shelf and counter
-## packages aren't picked up by walking past.
+## it takes a PackageShelf package or PackageCounter box, a package from a
+## PackagePile or a new unpacked item from an ItemBin, within pickup_range
+## (flat), picked by facing: anything inside facing_cone_degrees ahead beats
+## anything outside it, and the nearest wins within each (_reach_score). A
+## small cone in the elf's colour floats over what a press would take
+## (action_target()). Shelf and counter packages aren't picked up by walking
+## past.
 ##
 ## Carrying an unpacked item (Package.item set, packed false), the button puts
-## it on the nearest empty PackingTable within pickup_range (flat); with none,
+## it on an empty PackingTable within pickup_range (flat; facing first); with none,
 ## it sets it down loose set_down_distance ahead, at the elf's feet: it's never
 ## thrown, lobbed, handed over or posted, and starts no hold. The elf doesn't
 ## walk it back up until it has stepped out of walk_pickup_range of it once.
 ##
 ## Empty-handed, a PackingTable with an item on it within pickup_range joins
-## the nearest-wins pick-up above (an empty table never does): winning, the
+## the facing-first pick-up above (an empty table never does): winning, the
 ## press starts packing that item instead of taking anything. While the button
 ## stays held, the elf stays empty-handed and in reach, and that same item is
 ## still on the table, it adds its share each frame (PackingTable.pack).
@@ -127,6 +130,9 @@ const MAILBOX_TARGETS_LAYER := 1 << 3
 const WINDOW_EDGE_SHIFT := 0.25
 ## Metadata on a customer: when (game seconds) it last shouted "Not mine!".
 const NOT_MINE_META := &"not_mine_at"
+## Added to the pick score of anything outside the facing cone, so anything in
+## front always beats anything behind (see _reach_score).
+const BEHIND_PENALTY := 100.0
 
 ## Thrown at a soft-lock target (or lobbed). [param target] is the soft-lock
 ## target ({kind, node, point, odds}) plus hit (bool), aim (Vector3) and, for
@@ -157,14 +163,25 @@ signal package_mailed(package: Package, customer: Character)
 ## How close (flat, in m) an empty-handed elf must be to a package pile, or a
 ## package on a shelf, to pick up.
 @export_range(0.0, 5.0, 0.05) var pickup_range := 1.4
+## Width of the cone in front of the elf, in degrees, inside which the action
+## picks things: in reach, anything in it beats anything outside it (behind or
+## to the side), and the nearest wins among each. Outside it only counts when
+## nothing in it is in reach.
+@export_range(0.0, 360.0, 1.0) var facing_cone_degrees := 120.0
+## Height of the target marker over a picked package, and over anything else
+## (bins, piles), in m above its origin; over a packing table it floats
+## target_marker_table_height up, clear of the packing ring.
+@export_range(0.0, 3.0, 0.05) var target_marker_package_height := 0.6
+@export_range(0.0, 3.0, 0.05) var target_marker_height := 1.4
+@export_range(0.0, 4.0, 0.05) var target_marker_table_height := 2.1
 ## How close (flat, in m) an empty-handed elf picks up a loose package by walking over it.
 @export_range(0.0, 3.0, 0.05) var walk_pickup_range := 0.8
 ## Seconds a package must have lain loose before walking over it picks it up.
 @export_range(0.0, 5.0, 0.05) var walk_pickup_delay := 0.4
 ## Share of walk_speed it walks at while carrying a package.
-@export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.5
+@export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.75
 ## Share of walk_speed it walks at while carrying a big box (Package.is_big).
-@export_range(0.1, 1.0, 0.01) var big_carry_speed_scale := 0.3
+@export_range(0.1, 1.0, 0.01) var big_carry_speed_scale := 0.5
 ## How far ahead (flat, in m, from the elf) a lob lands on flat ground.
 @export_range(0.1, 10.0, 0.1) var lob_distance := 2.0
 ## How far ahead (flat, in m, from the elf) a big box's lob (or free throw)
@@ -276,6 +293,7 @@ var _packing_item: Package
 @onready var _ring: MeshInstance3D = $Visual/Ring
 @onready var _carry_point: Marker3D = $CarryPoint
 @onready var _soft_lock: SoftLock = get_node_or_null("SoftLock") as SoftLock
+var _target_marker: MeshInstance3D
 
 
 func _ready() -> void:
@@ -289,6 +307,7 @@ func _ready() -> void:
 	_hand_over_ring = ProgressRing.new()
 	_hand_over_ring.name = "HandOverRing"
 	add_child(_hand_over_ring)
+	_make_target_marker()
 	_apply_color()
 
 
@@ -307,6 +326,7 @@ func _physics_process(delta: float) -> void:
 		_handle_act()
 	_update_hand_over(delta)
 	_update_packing(delta)
+	_update_target_marker()
 	var dir := move_direction()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	flat = flat.move_toward(dir * top_speed(), acceleration * delta)
@@ -432,8 +452,8 @@ func _update_act() -> void:
 
 ## What the action button does this press, checked in order: park the cart
 ## being pushed; empty-handed, shove a thief, grab a cart's handle, or pick up
-## the nearest package from a shelf, a counter, a parked cart, a pile or an
-## item bin, or start packing at a table with an item (nearest wins);
+## a package from a shelf, a counter, a parked cart, a pile or an item bin, or
+## start packing at a table with an item (the _pick_target, facing first);
 ## carrying an unpacked item, put it on an empty table in reach or set it
 ## down; carrying a package, start
 ## a hand-over hold, load a parked cart, shout "Not mine!", throw at the
@@ -453,34 +473,23 @@ func _handle_act() -> void:
 		if handle and handle.grab(self):
 			_pushed = handle
 			return
-		var pile := _pile_in_reach()
-		var bin := _bin_in_reach()
-		var shelf_package := _shelf_package_in_reach()
-		var counter_package := _counter_package_in_reach()
-		var cart_package := _cart_package_in_reach()
-		var table := _table_in_reach(true)
-		var nearest: Node3D = null
-		for candidate: Node3D in [shelf_package, counter_package, cart_package, pile, bin, table]:
-			if candidate and (nearest == null or _flat_distance(candidate) < _flat_distance(nearest)):
-				nearest = candidate
-		if nearest == null:
+		var target := _pick_target()
+		if target == null:
 			return
-		if nearest == table:
+		if target is PackingTable:
 			# Starts packing: the hold is counted in _update_packing.
-			_packing_table = table
-			_packing_item = table.current()
-		elif nearest == pile:
-			_pick_up(pile.take())
-		elif nearest == bin:
-			_pick_up(bin.take())
-		elif nearest == shelf_package:
-			var shelf := shelf_package.get_parent() as PackageShelf
-			_pick_up(shelf.take(shelf_package))
-		elif nearest == counter_package:
-			var counter := counter_package.get_parent() as PackageCounter
-			_pick_up(counter.take(counter_package))
+			_packing_table = target as PackingTable
+			_packing_item = _packing_table.current()
+		elif target is PackagePile:
+			_pick_up((target as PackagePile).take())
+		elif target is ItemBin:
+			_pick_up((target as ItemBin).take())
+		elif target.get_parent() is PackageShelf:
+			_pick_up((target.get_parent() as PackageShelf).take(target as Package))
+		elif target.get_parent() is PackageCounter:
+			_pick_up((target.get_parent() as PackageCounter).take(target as Package))
 		else:
-			_pick_up(_cart_of(cart_package).take(cart_package))
+			_pick_up(_cart_of(target as Package).take(target as Package))
 		return
 	if _carrying_unpacked():
 		# An unpacked item is never thrown, handed over or posted.
@@ -891,77 +900,145 @@ func _lean(direction: Vector3) -> void:
 			.set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_QUAD)
 
 
-## The nearest package pile within pickup_range (flat), or null.
+## The package pile within pickup_range (flat) that the elf would pick
+## (_reach_score), or null.
 func _pile_in_reach() -> PackagePile:
-	var best: PackagePile = null
-	var best_distance := pickup_range
-	for node in get_tree().get_nodes_in_group("package_piles"):
-		var pile := node as PackagePile
-		if pile == null:
-			continue
-		var offset := pile.global_position - global_position
-		var distance := Vector2(offset.x, offset.z).length()
-		if distance <= best_distance:
-			best = pile
-			best_distance = distance
-	return best
+	return _best_in_reach(get_tree().get_nodes_in_group(&"package_piles"), pickup_range) as PackagePile
 
 
-## The nearest package on a PackageShelf within pickup_range (flat), or null.
+## The package on a PackageShelf within pickup_range (flat) that the elf would
+## pick, or null.
 func _shelf_package_in_reach() -> Package:
-	var best: Package = null
+	var found: Array = []
 	for node in get_tree().get_nodes_in_group(&"package_shelves"):
-		var shelf := node as PackageShelf
-		if shelf == null:
-			continue
-		var package := shelf.nearest_in_reach(global_position, pickup_range)
-		if package and (best == null or _flat_distance(package) < _flat_distance(best)):
-			best = package
-	return best
+		if node is PackageShelf:
+			found.append_array((node as PackageShelf).packages())
+	return _best_in_reach(found, pickup_range) as Package
 
 
-## The nearest box on a PackageCounter within pickup_range (flat), or null.
+## The box on a PackageCounter within pickup_range (flat) that the elf would
+## pick, or null.
 func _counter_package_in_reach() -> Package:
-	var best: Package = null
+	var found: Array = []
 	for node in get_tree().get_nodes_in_group(&"package_counters"):
-		var counter := node as PackageCounter
-		if counter == null:
-			continue
-		var package := counter.nearest_in_reach(global_position, pickup_range)
-		if package and (best == null or _flat_distance(package) < _flat_distance(best)):
-			best = package
-	return best
+		if node is PackageCounter:
+			found.append_array((node as PackageCounter).packages())
+	return _best_in_reach(found, pickup_range) as Package
 
 
-## The nearest ItemBin (with an item) within pickup_range (flat), or null.
+## The ItemBin (with an item) within pickup_range (flat) that the elf would
+## pick, or null.
 func _bin_in_reach() -> ItemBin:
-	var best: ItemBin = null
-	var best_distance := pickup_range
+	var found: Array = []
 	for node in get_tree().get_nodes_in_group(&"item_bins"):
-		var bin := node as ItemBin
-		if bin == null or bin.item == null:
-			continue
-		var distance := _flat_distance(bin)
-		if distance <= best_distance:
-			best = bin
-			best_distance = distance
-	return best
+		if node is ItemBin and (node as ItemBin).item != null:
+			found.append(node)
+	return _best_in_reach(found, pickup_range) as ItemBin
 
 
-## The nearest PackingTable within pickup_range (flat): with
+## The PackingTable within pickup_range (flat) that the elf would pick: with
 ## [param with_item], one with an item on it; without, an empty one. Or null.
 func _table_in_reach(with_item: bool) -> PackingTable:
-	var best: PackingTable = null
-	var best_distance := pickup_range
+	var found: Array = []
 	for node in get_tree().get_nodes_in_group(&"packing_tables"):
-		var table := node as PackingTable
-		if table == null or table.is_empty() == with_item:
+		if node is PackingTable and (node as PackingTable).is_empty() != with_item:
+			found.append(node)
+	return _best_in_reach(found, pickup_range) as PackingTable
+
+
+## What an empty-handed press would take: a package on a shelf, counter or
+## parked cart, a pile, an item bin, or a table with an item to pack. The one
+## with the lowest _reach_score in pickup_range: in front first, then nearest.
+## Null if none.
+func _pick_target() -> Node3D:
+	return _best_in_reach([_shelf_package_in_reach(), _counter_package_in_reach(),
+			_cart_package_in_reach(), _pile_in_reach(), _bin_in_reach(),
+			_table_in_reach(true)], pickup_range)
+
+
+## What a press now would pick up, pack at or put an item on (see
+## _pick_target; carrying an unpacked item, the empty table in reach), shown by
+## the target marker. Null while pushing, carrying a packed box, or with
+## nothing in reach.
+func action_target() -> Node3D:
+	if is_pushing():
+		return null
+	if not is_carrying():
+		return _pick_target()
+	if _carrying_unpacked():
+		return _table_in_reach(false)
+	return null
+
+
+## The node among [param nodes] (nulls and freed ones skipped) within
+## [param reach] (flat) with the lowest _reach_score, or null.
+func _best_in_reach(nodes: Array, reach: float) -> Node3D:
+	var best: Node3D = null
+	var best_score := INF
+	for node: Variant in nodes:
+		if not is_instance_valid(node) or not node is Node3D:
 			continue
-		var distance := _flat_distance(table)
-		if distance <= best_distance:
-			best = table
-			best_distance = distance
+		var each := node as Node3D
+		if _flat_distance(each) > reach:
+			continue
+		var score := _reach_score(each)
+		if score < best_score:
+			best = each
+			best_score = score
 	return best
+
+
+## How the action ranks [param node] (lower wins): its flat distance, plus
+## BEHIND_PENALTY when it's outside facing_cone_degrees around the way the elf
+## faces. Something right under the elf counts as in front.
+func _reach_score(node: Node3D) -> float:
+	var offset := _flat(node.global_position - global_position)
+	var distance := offset.length()
+	var forward := _flat(-global_basis.z)
+	if distance < 0.05 or forward.length_squared() < 0.0001:
+		return distance
+	var angle := forward.normalized().angle_to(offset / distance)
+	if angle > deg_to_rad(facing_cone_degrees) * 0.5:
+		return distance + BEHIND_PENALTY
+	return distance
+
+
+## The marker over the action_target: a small downward cone in the elf's
+## colour, top_level, hidden until there's a target.
+func _make_target_marker() -> void:
+	_target_marker = MeshInstance3D.new()
+	_target_marker.name = "TargetMarker"
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.14
+	cone.bottom_radius = 0.0
+	cone.height = 0.28
+	cone.radial_segments = 12
+	_target_marker.mesh = cone
+	_target_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_target_marker.top_level = true
+	_target_marker.visible = false
+	add_child(_target_marker)
+
+
+## Puts the target marker over this frame's action_target, bobbing, or hides it.
+func _update_target_marker() -> void:
+	var target := action_target()
+	_target_marker.visible = target != null
+	if target == null:
+		return
+	var height := target_marker_height
+	if target is Package:
+		height = target_marker_package_height
+	elif target is PackingTable:
+		height = target_marker_table_height
+	var bob := sin(Time.get_ticks_msec() * 0.006) * 0.06
+	_target_marker.global_transform = Transform3D(Basis.IDENTITY,
+			target.global_position + Vector3.UP * (height + bob))
+
+
+## The node the target marker is over now, or null if hidden.
+func target_marker_target() -> Node3D:
+	return action_target() if _target_marker and _target_marker.visible else null
 
 
 ## The table this elf is packing at this frame, or null.
@@ -1031,17 +1108,15 @@ func _handle_in_reach() -> Handcart:
 	return best
 
 
-## The nearest package in a parked handcart within pickup_range (flat), or null.
+## The package in a parked handcart within pickup_range (flat) that the elf
+## would pick, or null.
 func _cart_package_in_reach() -> Package:
-	var best: Package = null
+	var found: Array = []
 	for node in get_tree().get_nodes_in_group(&"handcarts"):
 		var cart := node as Handcart
-		if cart == null or not cart.is_parked():
-			continue
-		var package := cart.nearest_in_reach(global_position, pickup_range)
-		if package and (best == null or _flat_distance(package) < _flat_distance(best)):
-			best = package
-	return best
+		if cart and cart.is_parked():
+			found.append_array(cart.packages())
+	return _best_in_reach(found, pickup_range) as Package
 
 
 ## The handcart [param package] sits in, or null.
@@ -1229,7 +1304,9 @@ func _read_stick() -> Vector2:
 
 
 func _apply_color() -> void:
-	for mesh: MeshInstance3D in [_hat, _ring]:
+	for mesh: MeshInstance3D in [_hat, _ring, _target_marker]:
+		if mesh == null:
+			continue
 		var material := StandardMaterial3D.new()
 		material.albedo_color = color
 		material.roughness = 0.8

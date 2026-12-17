@@ -78,6 +78,8 @@ func run() -> void:
 	var wanted := shelf.packages()[1]
 	var slot1 := shelf.slot_position(1)
 	elf.global_position = Vector3(slot1.x, SHELF_AT.y, SHELF_AT.z + IN_FRONT)
+	# Facing the shelf (-Z): the action picks what the elf faces first.
+	elf.rotation.y = 0.0
 	await wait_frames(2)
 	var neighbour := _flat(shelf.slot_position(0) - elf.global_position).length()
 	check("slot 0's package is in pickup_range too", neighbour <= elf.pickup_range,

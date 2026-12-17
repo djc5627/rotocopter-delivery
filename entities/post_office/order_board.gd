@@ -17,25 +17,35 @@ extends Node3D
 ## "customer_spawners". Each physics frame it adds the spawners' waiting
 ## customers it hasn't seen (in the order they came out) and drops the ones no
 ## longer waiting. The backing board is sized from max_tickets in _ready.
+##
+## After the waiting customers' tickets, in the slots left, come "next"
+## tickets: the spawners' upcoming_orders() (orders picked for customers yet
+## to come out), each a grey panel marked NEXT with the item on it, so an elf
+## can pack ahead. When that customer comes out, theirs becomes a normal
+## ticket in their roof colour.
 
 ## The spawner whose customers it shows. Empty: every spawner in group
 ## "customer_spawners".
 @export var spawner: CustomerSpawner
 ## How many tickets fit on the board; the oldest waiting customers are shown.
-@export_range(1, 20) var max_tickets := 6
+@export_range(1, 20) var max_tickets := 5
 ## Width and height of a ticket panel, in m.
-@export var ticket_size := Vector2(0.5, 0.6)
+@export var ticket_size := Vector2(1.2, 1.4)
 ## Distance between neighbouring tickets' middles, in m.
-@export_range(0.1, 3.0, 0.05) var ticket_spacing := 0.6
+@export_range(0.1, 3.0, 0.05) var ticket_spacing := 1.3
 ## Scale of the item model on a ticket (the models are up to about 0.5 m tall).
-@export_range(0.1, 3.0, 0.05) var model_scale := 0.8
+@export_range(0.1, 6.0, 0.05) var model_scale := 2.4
 ## Margin of backing board around the row of tickets, in m.
 @export_range(0.0, 1.0, 0.01) var board_margin := 0.1
+## Panel colour of a "next" ticket (an order whose customer hasn't come out).
+@export var next_color := Color(0.62, 0.62, 0.66)
 
 ## The customers it knows are waiting, oldest first: each [customer, home].
 var _entries: Array[Array] = []
 ## Customer → their ticket (only for the shown ones).
 var _tickets := {}
+## The "next" tickets shown after the waiting ones, first next.
+var _next_tickets: Array[Node3D] = []
 
 @onready var _ticket_holder: Node3D = $Tickets
 @onready var _backing: MeshInstance3D = $Backing
@@ -59,6 +69,11 @@ func ticket_customers() -> Array[Character]:
 	for i in mini(_entries.size(), max_tickets):
 		shown.append(_entries[i][0] as Character)
 	return shown
+
+
+## The "next" tickets on the board now (upcoming orders), left to right.
+func next_tickets() -> Array[Node3D]:
+	return _next_tickets.duplicate()
 
 
 ## The roof colour on [param ticket]'s panel.
@@ -137,6 +152,38 @@ func _update_tickets() -> void:
 			_ticket_holder.add_child(ticket)
 		_show_item(ticket, customer.wanted_item)
 		ticket.position = Vector3(_slot_x(i), 0.0, 0.0)
+	_update_next_tickets(shown.size())
+
+
+## Shows the spawners' upcoming orders as "next" tickets in the slots after
+## the [param used] waiting ones.
+func _update_next_tickets(used: int) -> void:
+	var upcoming: Array[DeliveryItem] = []
+	for found in _spawners():
+		upcoming.append_array(found.upcoming_orders())
+	var count := clampi(max_tickets - used, 0, upcoming.size())
+	while _next_tickets.size() > count:
+		var old: Node3D = _next_tickets.pop_back()
+		_ticket_holder.remove_child(old)
+		old.queue_free()
+	while _next_tickets.size() < count:
+		var ticket := _make_ticket(null)
+		ticket.name = "NextTicket"
+		((ticket.get_node("Panel") as MeshInstance3D).material_override as StandardMaterial3D) \
+				.albedo_color = next_color
+		var label := Label3D.new()
+		label.name = "Next"
+		label.text = "NEXT"
+		label.font_size = 64
+		label.outline_size = 16
+		# Just above the panel, clear of a tall item.
+		label.position = Vector3(0.0, ticket_size.y * 0.5 + 0.12, 0.04)
+		ticket.add_child(label)
+		_ticket_holder.add_child(ticket)
+		_next_tickets.append(ticket)
+	for i in count:
+		_show_item(_next_tickets[i], upcoming[i])
+		_next_tickets[i].position = Vector3(_slot_x(used + i), 0.0, 0.0)
 
 
 ## Local x of ticket slot [param i] (slot 0 at the left end).
@@ -179,7 +226,7 @@ func _show_item(ticket: Node3D, item: DeliveryItem) -> void:
 		copy.name = "Item"
 		copy.scale = Vector3.ONE * model_scale
 		# Models stand on their origin: stand it on the panel's lower part, in front.
-		copy.position = Vector3(0.0, -ticket_size.y * 0.3, 0.12)
+		copy.position = Vector3(0.0, -ticket_size.y * 0.42, 0.12)
 		ticket.add_child(copy)
 
 

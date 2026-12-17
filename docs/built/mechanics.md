@@ -10,6 +10,7 @@ The game starts on the greybox board, the first test of the couch co-op game ([d
 
 - **Two elves:** placeholder bodies (a capsule with a pointy hat and a flat ring under them). Player 1 is orange, player 2 blue.
 - **Keyboard:** player 1 uses W, A, S and D; player 2 uses the arrow keys. Two people can share one keyboard.
+- **Pause:** Start on any controller, or Escape on the keyboard, pauses the whole game and shows "Paused" over a dimmed screen, with "Start / Esc to resume" under it. Press it again to carry on. Big text, so it reads from the couch. Only the board has it (`PauseMenu` in `levels/greybox_board/greybox_board.tscn`).
 - **Controllers join by pressing a face button** (A, B, X or Y). A controller no elf has gives it to the lowest-numbered elf without one, and its left stick drives that elf (stick deadzone 0.2). Pressing a button on a free controller after one disconnects claims the freed elf again.
 - **Walking is relative to the screen:** up is away from the camera. An elf walks at up to 3 m/s, speeding up and slowing down at 30 m/s², and turns to face its way at 12 rad/s. It keeps facing the way it last walked when it stops. A half-tilted stick walks at half speed.
 - **Bumping:** elves are blocked by homes, the post office, the board's edge, the walls of the layout (hedges, fence runs and gate posts; see [Layouts](#layouts)) and each other, and slide along walls. They don't push characters, and characters block them.
@@ -118,8 +119,8 @@ Split and Open use cottages, not the homes' default size (see [Homes](#the-greyb
 
 The post office is one room, the same on Split and Open (`entities/post_office/post_office.tscn`). It's the place the packing loop happens: customers order an item, elves fetch it from its bin, pack it at the table and put the box on the counter, ready to deliver.
 
-- **Room:** a roofless sorting room about 7 m wide and 4 m deep, at the back of the board. Low walls (hedge pieces, 0.8 m high, 0.3 m thick) run along the back and both sides. The front, towards the homes, is open across its full width. Hedges block elves and let packages fly over, as described under [Layout pieces](#layout-pieces).
-- **Inside:** along the back wall, the lamp, spore jar and fishbowl bins, with the order board above them. In the middle of the room, the packing table. Along the open front, the package counter, 4.2 m long, so there's about a 1.25 m walk gap at each side.
+- **Room:** a roofless sorting room 9 m wide and 5.3 m deep, at the back of the board. Low walls (hedge pieces, 0.8 m high, 0.3 m thick) run along the back and both sides. The front, towards the homes, is open across its full width. Hedges block elves and let packages fly over, as described under [Layout pieces](#layout-pieces).
+- **Inside:** along the back wall, the lamp, spore jar and fishbowl bins, 1.6 m apart, with the order board above them. About 1.5 m in front of the bins, the packing table stands in the middle of the room. About 1.5 m in front of the table, along the open front, is the package counter, 4.2 m long, so there's about a 2.25 m walk gap at each side.
 - **Group:** `post_office`. It's not a home.
 
 ### Items and orders
@@ -132,8 +133,9 @@ There are three items, each a small greybox model with a colour:
 | Spore jar | green | small |
 | Fishbowl | blue | big |
 
-- **Orders:** each customer who comes out wants one item, picked at random, each equally likely. Their wanted item shows as a copy of its model over their head, at 1.6 times its size.
-- **Order board:** on the back wall, one ticket per waiting customer, up to six, oldest on the left. A ticket is a small panel in that customer's roof colour, with a copy of the item on it. A ticket goes when its customer is served or gives up.
+- **Orders:** each customer who comes out wants one item, picked at random, each equally likely. Their wanted item shows as a copy of its model over their head, at 3 times its size (`wanted_item_scale`, almost twice the old 1.6), standing on their patience ring. The ring is 0.6 m in radius (`patience_ring_radius`), so it circles the item's foot.
+- **Order board:** on the back wall, 1.9 m up, one ticket per waiting customer, oldest on the left, up to five tickets in all. A ticket is a panel 1.2 m wide and 1.4 m tall, 1.3 m from the next, in that customer's roof colour, with a copy of the item on it at 2.4 times its size. A ticket goes when its customer is served or gives up. After the waiting customers' tickets come the next orders (see below).
+- **Next orders:** the spawner picks the next customer's order ahead, as the customer before them comes out (`order_preview` on `CustomerSpawner`, 1 by default). The board shows it after the waiting tickets, in the slots left over, as a grey ticket marked NEXT, so an elf can start packing that item before its customer comes out. When the customer comes out, the ticket turns into a normal one in their roof colour. There are no NEXT tickets once the day's last customer has come out.
 - **Who takes what:** a customer takes only a packed box of the item they ordered. A box of any other item is refused (see [Wrong item](#wrong-item)). A customer who wants any package (for example, on a spawner with no items) takes any box.
 
 ### Bins and unpacked items
@@ -153,7 +155,7 @@ There are three items, each a small greybox model with a colour:
 ### Package counter
 
 - **Slots:** four, 1.05 m apart, for packed boxes. Boxes on the counter sit still, touch nothing and don't age.
-- **Taking:** an empty-handed elf takes the nearest box in reach with the action button.
+- **Taking:** an empty-handed elf takes the box that a press picks (see [Deliveries on the board](#deliveries-on-the-board)).
 - **Returning:** a box that's lost or drained from the creek goes back into a free slot. With none free, it's dropped loose in front of the counter.
 - **Thieves:** a board thief steals from the counter (see [Board thief](#board-thief)).
 
@@ -167,7 +169,7 @@ There are three items, each a small greybox model with a colour:
 
 The fishbowl packs into a big box, 1.6 times as large (`big_box_scale`). It's slow to carry, short to throw and too big for a mailbox:
 
-- **Carrying:** at 0.3 of walk speed (0.9 m/s), against 0.5 (1.5 m/s) for a small box.
+- **Carrying:** at half of walk speed (1.5 m/s), against 0.75 (2.25 m/s) for a small box.
 - **Soft lock:** it only locks targets within 4 m (flat, `big_throw_range`), so a big box only throws up close. It never locks a mailbox.
 - **Lob:** a lob or free throw goes 1.0 m ahead, with the aim assist on or off (`big_lob_distance`). A small box lobs 2.0 m ahead with the aim assist on, and free-throws 3.5 m with it off.
 - **Mailbox:** no mailbox hold, and a big box that lands in a mailbox zone counts as a lawn landing.
@@ -184,11 +186,13 @@ The fishbowl packs into a big box, 1.6 times as large (`big_box_scale`). It's sl
 
 Each elf has one action button: A on a controller, or Space for player 1.
 
-- **Getting a package:** empty-handed within 1.4 m (flat) of a counter box, an item bin or a packing table with an item on it, a press takes the nearest one (unless a board thief is within 1.5 m, in which case the press shoves it instead; see [Board thief](#board-thief)). Walking past a counter box doesn't take it. An empty-handed elf also picks up a loose package just by walking over it, once it has lain on the ground for 0.4 s, within 0.8 m, unless another elf is carrying it. An elf carries one package at a time, and walks at half its walk speed while carrying (1.5 m/s), or at 0.3 of its walk speed with a big box (0.9 m/s).
+- **Getting a package:** empty-handed within 1.4 m (flat) of a counter box, an item bin or a packing table with an item on it, a press takes the one that's in front (see **What a press picks** below); unless a board thief is within 1.5 m, in which case the press shoves it instead (see [Board thief](#board-thief)). Walking past a counter box doesn't take it.
+- **What a press picks:** when more than one thing is in reach, the elf takes what's in front of it. A cone 120 degrees wide, 60 degrees either side of the way the elf faces (`facing_cone_degrees` on `Elf`), counts as the front. Anything in the cone beats anything outside it, and the nearest wins within each group. Something behind or to the side is only taken when nothing in front is in reach. Something right under the elf counts as in front. Picking covers counter boxes, shelf and cart packages, bins and packing tables.
+- **Target marker:** a small cone in the elf's colour floats over whatever a press would take now: a package, a bin, or the empty table in reach when the elf carries an unpacked item. It sits 0.6 m above a package, 2.1 m above a packing table and 1.4 m above anything else, bobbing 0.06 m. It's hidden when nothing is in reach, or when the elf carries a packed box. An empty-handed elf also picks up a loose package just by walking over it, once it has lain on the ground for 0.4 s, within 0.8 m, unless another elf is carrying it. An elf carries one package at a time, and walks at 0.75 of its walk speed while carrying (2.25 m/s), or at half its walk speed with a big box (1.5 m/s).
 - **Handing over:** walk within 1.3 m of a waiting customer who ordered the box's item (or any customer who wants any package) and hold the button for 2.5 s. The customer turns to face the elf and bobs to greet them while a ring fills over their head. Then the package goes straight into their arms. Letting go, or walking out of reach, cancels. A press near a customer starts this hold rather than a throw, so a quick tap there does nothing.
 - **Posting at a mailbox:** within 1.2 m of the mailbox of a waiting customer who ordered the box's item, with no customer in reach, hold the button for 1 s. A big box doesn't fit a mailbox, so there's no mailbox hold for it. The package shrinks into the box and is gone, and the ring fills over the mailbox. With the aim assist off, thrown packages and lobs pass through mailboxes, so the mailbox is otherwise only ever a hold; with the aim assist on, a throw aimed at the right customer's mailbox can land in it and post the package (see Aim assist). A throw into another home's mailbox passes through it and lies loose.
 - **Throwing:** with the aim assist off (the default), a tap throws the package 3.5 m straight ahead on a 50 degree arc, and it's graded where it lands. A package that hits a waiting customer drops at their feet, unbonked, and counts as lawn. With the aim assist on (L, or L3 on a controller), a tap throws at the target the elf is facing, and with no target it lobs the package 2.0 m ahead. A big box (the fishbowl) lobs only 1.0 m ahead, with the aim assist on or off (see [Big boxes](#big-boxes)).
-- **Aim assist (off by default):** when on, an elf picks a waiting customer or mailbox within 8 m and 50 degrees of where it faces, and a ring on the ground shows the odds of a hit while it carries a package. Close up the odds are 0.9 for a doorstep, 0.98 for a mailbox and 0.9 for a bystander, dropping further out to 0.25, 0.6 and 0.4. The odds are cut by up to 30% at full walking speed, so by up to 15% while carrying, since a carried package halves the top speed. A miss lands at a window, the lawn or the ground beside the target. A big box locks only targets within 4 m, and never a mailbox. The aim assist doesn't yet skip customers who ordered a different item, so it can aim at the wrong one.
+- **Aim assist (off by default):** when on, an elf picks a waiting customer or mailbox within 8 m and 50 degrees of where it faces, and a ring on the ground shows the odds of a hit while it carries a package. Close up the odds are 0.9 for a doorstep, 0.98 for a mailbox and 0.9 for a bystander, dropping further out to 0.25, 0.6 and 0.4. The odds are cut by up to 30% at full walking speed, so by up to about 22% while carrying, since a carried package cuts the top speed to 0.75 (a big box to half). A miss lands at a window, the lawn or the ground beside the target. A big box locks only targets within 4 m, and never a mailbox. The aim assist doesn't yet skip customers who ordered a different item, so it can aim at the wrong one.
 - **Landing:** a thrown package that lands loose lies for 4 s, then shrinks away. Boxes from the post office (the counter, the packing table, and any box dropped in front of them) never age on the board: one that lands loose stays until someone picks it up.
 - **Thieves:** a thrown package that hits a board thief knocks it over and bounces off, still loose. It never counts as a lawn or wrong-house landing (see [Board thief](#board-thief)).
 

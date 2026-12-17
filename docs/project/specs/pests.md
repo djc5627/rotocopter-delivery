@@ -435,3 +435,4 @@ After the first play: the beetles felt too aggressive. Their loops were big, the
 | 7. Routes and the board | main session | - | route legs checked as well as points; pests also get creek pushes; the board test loads a fresh board for the layout switches |
 | 8. Docs | docs-keeper | 143k / 48 | none |
 | 9. Beats, pauses, cone, alert | godot-implementer | 96k / 21 | none |
+| 10. "!" and sight wedge | godot-implementer | 76k / 26 | none (the "!" is the eye yellow-green with a purple outline, so it reads on the dark beetle) |

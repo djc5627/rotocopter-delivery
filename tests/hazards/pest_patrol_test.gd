@@ -8,6 +8,9 @@ extends GameTest
 ## (bait_bonus); loses track when its carrier walks into the post office and
 ## walks back to its route; and never steps into a safe zone grown by
 ## safe_margin, even chasing a carrier whose straight line crosses a yard.
+## Its cues: the "!" shows only while ALERTED; the sight wedge shows while it
+## patrols (not chasing or down), stays flat, and matches spot_range and
+## sight_cone_degrees, following them when they change.
 ##
 ## The day is held in its countdown (BoardDay off) and the thief spawner is
 ## off, so no customers or thieves come. The board's elves are borrowed: Elf1
@@ -72,6 +75,11 @@ func _scene_parts() -> void:
 			and Pest.from_collider(fresh) == fresh and Pest.from_collider(elf) == null)
 	check("it has the parts the later steps use", fresh.get_node_or_null("Visual/HeldPackage") != null
 			and fresh.get_node_or_null("Shout") is Label3D and fresh.get_node_or_null("Visual/EyeLeft") != null)
+	var wedge := fresh.get_node_or_null("SightWedge") as MeshInstance3D
+	check("it has an Alert label and a SightWedge on its root", fresh.get_node_or_null("Alert") is Label3D
+			and wedge != null and wedge.get_parent() == fresh)
+	check("the wedge casts no shadow", wedge != null
+			and wedge.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	fresh.free()
 
 
@@ -126,6 +134,60 @@ func _patrol() -> void:
 			"strayed %.3f rad over %d frames" % [strayed, paused])
 	check("never stops between the points", longest_between <= 2, "still for %d frames" % longest_between)
 	check("never had a target", pest.target() == null)
+	await _wedge_shape()
+
+
+## While patrolling: the wedge shows and the "!" doesn't; the wedge's mesh is
+## flat, reaches spot_range and spans sight_cone_degrees, and follows a change
+## to either.
+func _wedge_shape() -> void:
+	var wedge := pest.get_node("SightWedge") as MeshInstance3D
+	var alert := pest.get_node("Alert") as Label3D
+	check("patrolling, the wedge shows and the \"!\" doesn't", pest.state() == Pest.State.PATROLLING
+			and wedge.visible and not alert.visible, "state %d, wedge %s, alert %s"
+			% [pest.state(), wedge.visible, alert.visible])
+	var shape := _wedge_reach(wedge)
+	check("its farthest vertex is spot_range away", absf(shape.x - pest.spot_range) < 0.01,
+			"%.3f m, spot_range %.2f" % [shape.x, pest.spot_range])
+	check("its widest vertex is half sight_cone_degrees off its facing",
+			absf(shape.y - pest.sight_cone_degrees * 0.5) < 0.5,
+			"%.1f deg, cone %.1f" % [shape.y, pest.sight_cone_degrees])
+	check("it lies flat a few cm up", shape.z >= 0.0 and shape.z < 0.002
+			and wedge.global_position.y - pest.global_position.y > 0.005
+			and wedge.global_position.y - pest.global_position.y < 0.1,
+			"y spread %.4f, %.3f m up" % [shape.z, wedge.global_position.y - pest.global_position.y])
+	var old_range := pest.spot_range
+	var old_cone := pest.sight_cone_degrees
+	pest.spot_range = 3.0
+	pest.sight_cone_degrees = 60.0
+	shape = _wedge_reach(wedge)
+	check("it follows a new spot_range and sight_cone_degrees", absf(shape.x - 3.0) < 0.01
+			and absf(shape.y - 30.0) < 0.5, "%.3f m, %.1f deg" % [shape.x, shape.y])
+	pest.spot_range = old_range
+	pest.sight_cone_degrees = old_cone
+
+
+## The wedge's farthest vertex from the pest (flat, m), its widest angle off
+## the pest's facing (degrees), and the spread of its vertices' heights (m),
+## all in world space.
+func _wedge_reach(wedge: MeshInstance3D) -> Vector3:
+	if wedge.mesh == null or wedge.mesh.get_surface_count() < 1:
+		return Vector3(-1, -1, -1)
+	var vertices: PackedVector3Array = wedge.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var forward := _flat(-pest.global_basis.z).normalized()
+	var farthest := 0.0
+	var widest := 0.0
+	var low := INF
+	var high := -INF
+	for vertex in vertices:
+		var world := wedge.global_transform * vertex
+		var offset := _flat(world - pest.global_position)
+		farthest = maxf(farthest, offset.length())
+		if offset.length() > 0.01:
+			widest = maxf(widest, rad_to_deg(forward.angle_to(offset)))
+		low = minf(low, world.y)
+		high = maxf(high, world.y)
+	return Vector3(farthest, widest, high - low)
 
 
 ## Paused on a one-point route facing east: a carrier CONE_GAP m behind it is
@@ -184,11 +246,17 @@ func _empty_hands() -> void:
 	var gap := _flat(elf.global_position - pest.global_position).length()
 	check("an empty-handed elf within spot_range, in front of it, isn't a target", pest.target() == null
 			and gap < pest.spot_range and gap > pest.lunge_range, "target %s, %.2f m away" % [pest.target(), gap])
+	var alert := pest.get_node("Alert") as Label3D
+	var wedge := pest.get_node("SightWedge") as MeshInstance3D
+	check("no \"!\" while it patrols", pest.state() == Pest.State.PATROLLING and not alert.visible,
+			"state %d, alert %s" % [pest.state(), alert.visible])
 	var box := _add_package()
 	elf._pick_up(box)
 	await wait_frames(1)
 	check("the same elf carrying a box is: it's alerted", pest.target() == elf
 			and pest.state() == Pest.State.ALERTED, "target %s, state %d" % [pest.target(), pest.state()])
+	check("alerted, the \"!\" shows and the wedge doesn't", alert.visible and not wedge.visible,
+			"alert %s, wedge %s" % [alert.visible, wedge.visible])
 	var alert_at := pest.global_position
 	var alerted := 0
 	var drift := 0.0
@@ -208,6 +276,16 @@ func _empty_hands() -> void:
 	var after := _flat(elf.global_position - pest.global_position).length()
 	check("and it goes after it at chase_speed", absf(before - after - pest.chase_speed * 0.5) < 0.15,
 			"%.2f m closer in 0.5 s" % (before - after))
+	check("chasing, neither the \"!\" nor the wedge shows", pest.state() == Pest.State.CHASING
+			and not alert.visible and not wedge.visible, "state %d, alert %s, wedge %s"
+			% [pest.state(), alert.visible, wedge.visible])
+	pest.knock_down(Vector3.RIGHT)
+	await wait_seconds(pest.fall_time + 0.1)
+	check("down, the wedge is hidden", pest.state() == Pest.State.DOWN and not wedge.visible
+			and not alert.visible, "state %d, wedge %s" % [pest.state(), wedge.visible])
+	check("and stays flat while it lies tipped over", wedge.global_basis.y.dot(Vector3.UP) > 0.999
+			and (pest.get_node("Visual") as Node3D).global_basis.y.dot(Vector3.UP) < 0.5,
+			"wedge up %s" % wedge.global_basis.y)
 
 
 ## A carrier 0.5 m nearer than NEAR and a loose box 0.5 m farther, both in

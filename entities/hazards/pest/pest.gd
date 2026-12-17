@@ -24,6 +24,11 @@ extends Node3D
 ## and patrols on from there. Whenever it "picks a target again" below, it
 ## goes back to looking as it patrols, so a new target is alerted on too.
 ##
+## Its cues: a "!" (Alert) shows over its head only while ALERTED, and a faint
+## flat wedge (SightWedge, built in code from spot_range and sight_cone_degrees,
+## rebuilt when they change) shows its cone on the ground only while it's
+## looking (ENTERING, PATROLLING).
+##
 ## It never steps into a safe zone grown by safe_margin: if its next step would,
 ## it stays put that frame, and if it was chasing it loses track.
 ##
@@ -85,10 +90,16 @@ signal gone
 
 @export_group("Spotting")
 ## How far (flat, in m) it looks for a target.
-@export_range(0.0, 30.0, 0.1) var spot_range := 5.0
+@export_range(0.0, 30.0, 0.1) var spot_range := 5.0:
+	set(value):
+		spot_range = value
+		_build_wedge()
 ## How wide (full width, in degrees, flat) its cone of sight is, round the way
 ## it faces: it only spots targets inside it.
-@export_range(0.0, 360.0, 1.0) var sight_cone_degrees := 100.0
+@export_range(0.0, 360.0, 1.0) var sight_cone_degrees := 100.0:
+	set(value):
+		sight_cone_degrees = value
+		_build_wedge()
 ## Seconds it stands still, turning to face a target it has just spotted,
 ## before it chases.
 @export_range(0.0, 5.0, 0.05) var alert_time := 0.5
@@ -173,7 +184,18 @@ signal gone
 @export_range(1.0, 20.0, 0.1) var windup_eye_flash := 4.0
 ## Eye flashes per second while winding up.
 @export_range(0.0, 20.0, 0.1) var windup_flash_rate := 5.0
+## How opaque the sight wedge on the ground in front of it is (0 to 1).
+@export_range(0.0, 1.0, 0.01) var sight_wedge_alpha := 0.12:
+	set(value):
+		sight_wedge_alpha = value
+		if _wedge_material:
+			_wedge_material.albedo_color.a = value
 @export_group("")
+
+## The sight wedge's colour (its alpha is sight_wedge_alpha).
+const SIGHT_WEDGE_COLOR := Color(0.3, 0.08, 0.42)
+## Arc segments in the sight wedge.
+const SIGHT_WEDGE_SEGMENTS := 16
 
 enum State {
 	ENTERING,     ## Out of the trees, walking to its route.
@@ -235,8 +257,17 @@ var _dash_left := 0.0
 ## The axis (in its own frame) it tips over about while down.
 var _fall_axis := Vector3.RIGHT
 
+## The sight wedge's material (built in _ready).
+var _wedge_material: StandardMaterial3D
+
 @onready var _visual: Node3D = $Visual
 @onready var _bonk_zone: Area3D = $BonkZone
+## The "!" over its head while ALERTED.
+@onready var _alert: Label3D = $Alert
+## The faint flat wedge on the ground showing its cone of sight, while it's
+## looking (ENTERING, PATROLLING). On the root, not the Visual, so it stays
+## flat when it tips over.
+@onready var _wedge: MeshInstance3D = $SightWedge
 ## The BonkZone's layer, put back when it gets up.
 @onready var _bonk_layer := _bonk_zone.collision_layer
 
@@ -282,6 +313,15 @@ func _ready() -> void:
 	eye.material_override = _eye_material
 	_eye_energy = _eye_material.emission_energy_multiplier
 	($Visual/EyeRight as MeshInstance3D).material_override = _eye_material
+	_wedge_material = StandardMaterial3D.new()
+	_wedge_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_wedge_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_wedge_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_wedge_material.albedo_color = Color(SIGHT_WEDGE_COLOR, sight_wedge_alpha)
+	_wedge.material_override = _wedge_material
+	_wedge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_build_wedge()
+	_update_cues()
 
 
 func _exit_tree() -> void:
@@ -375,6 +415,7 @@ func knock_down(direction: Vector3, by_throw := false) -> bool:
 	var away := _flat(global_basis.inverse() * _flat(direction))
 	away = away.normalized() if away.length_squared() > 0.0001 else Vector3.BACK
 	_fall_axis = Vector3.UP.cross(away).normalized()
+	_update_cues()
 	knocked_down.emit(global_position, by_throw)
 	return true
 
@@ -390,6 +431,7 @@ func leave() -> void:
 	_calm()
 	# Deferred: this may be called while the physics server is busy.
 	_bonk_zone.set_deferred(&"collision_layer", 0)
+	_update_cues()
 	if _edges.is_empty():
 		_go()
 		return
@@ -832,6 +874,39 @@ func _update_visual(delta: float) -> void:
 		_visual.position.x = windup_shake * sin(TAU * windup_shake_rate * _state_time)
 		var flash := 0.5 - 0.5 * cos(TAU * windup_flash_rate * _state_time)
 		_eye_material.emission_energy_multiplier = _eye_energy * lerpf(1.0, windup_eye_flash, flash)
+	_update_cues()
+
+
+## Shows the "!" only while ALERTED, and the sight wedge only while it's
+## looking (ENTERING, PATROLLING) once started.
+func _update_cues() -> void:
+	if _alert:
+		_alert.visible = _started and _state == State.ALERTED
+	if _wedge:
+		_wedge.visible = _started and (_state == State.ENTERING or _state == State.PATROLLING)
+
+
+## (Re)builds the sight wedge's mesh: a flat fan of SIGHT_WEDGE_SEGMENTS
+## triangles, radius spot_range, sight_cone_degrees wide round its forward
+## (-z), in the SightWedge's own plane. Empty with no range or width.
+func _build_wedge() -> void:
+	if _wedge == null:
+		return
+	var mesh := ArrayMesh.new()
+	var width := deg_to_rad(clampf(sight_cone_degrees, 0.0, 360.0))
+	if spot_range > 0.0 and width > 0.0:
+		var vertices := PackedVector3Array()
+		for i in SIGHT_WEDGE_SEGMENTS:
+			var a := width * (float(i) / SIGHT_WEDGE_SEGMENTS - 0.5)
+			var b := width * (float(i + 1) / SIGHT_WEDGE_SEGMENTS - 0.5)
+			vertices.append(Vector3.ZERO)
+			vertices.append(Vector3(-sin(a), 0.0, -cos(a)) * spot_range)
+			vertices.append(Vector3(-sin(b), 0.0, -cos(b)) * spot_range)
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_wedge.mesh = mesh
 
 
 ## How far over it is while down, 0 (upright) to 1 (on its side): tips over in

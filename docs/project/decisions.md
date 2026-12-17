@@ -68,7 +68,7 @@
 | Five bold roof colours (red, yellow, green, purple, teal), none an elf colour; the post office roof is slate grey | The roof colour is the address, so the colours must read apart from each other and from the elves. Home4's orange roof changed. Spec: addressed packages |
 | Patience stays on for now, with its toggle (P / D-pad up) kept | Playtest: even with addressed packages, there isn't enough pressure to deliver without it |
 | Packages are 1.5 times bigger (0.6 x 0.42 x 0.48 m) | Playtest: the small ones were hard to keep track of; bigger ones show which house they're for and whether you're holding one |
-| The board thief comes one at a time, from one of four points at the board's edge: first after 20 s, then 20 s after the last one is gone. It waits if there's nothing to steal | Spec: board thief |
+| The board thief comes one at a time, from one of four points at the board's edge: first after 20 s, then 20 s after the last one is gone. It waits if there's nothing to steal | Spec: board thief. *Superseded by the raider row below: two ways in, on the post office's side.* |
 | The board thief targets the nearest shelf package, or one lying loose on the ground for at least 1 s, inside the steal area; never one in an elf's arms, in the air, or claimed by a customer | Spec: board thief *Superseded by the packing rows below: the thief steals from the counter, and an unaddressed box costs no customer.* |
 | The board thief is stopped by an empty-handed shove (action button within 1.5 m, before taking from the shelf) or a thrown package (also point blank); guarding doesn't scare it | Spec: board thief |
 | If the board thief gets away, that customer gives up at once and counts as missed, even with patience off. Chosen over a replacement package after about 12 s, so defending matters | Spec: board thief. Open: check it's not too harsh for a casual player |
@@ -92,7 +92,7 @@
 | Play again keeps each elf's controller | No one has to press A to join again. Spec: day loop |
 | Customers still waiting at the third strike stay on their doorsteps | Spec: day loop |
 | The sun follows the day's progress, not a clock, eased so it never jumps, and stops short of night | Shows the day passing without a clock; never dark, so the board stays readable on a TV. Spec: day follow-ups |
-| A thief picks at random among the ways in with no elf within 4 m of the gate, else the farthest one, rather than always the farthest | Always the farthest would be a safe spot players could learn. Spec: day follow-ups |
+| A thief picks at random among the ways in with no elf within 4 m of the gate, else the farthest one, rather than always the farthest | Always the farthest would be a safe spot players could learn. Spec: day follow-ups. *Superseded by the raider row below: it always takes the gate farthest from its nearest elf.* |
 | A short "!" warning at the gate before a thief comes out | A thief appearing next to an elf is a fair reaction moment, not a surprise knockdown. Spec: day follow-ups |
 | The time of day is carried by a colour grade over the whole picture, not only the light | The web build has no shadows, so the light alone didn't show the sun moving. Spec: day follow-ups |
 | A thief with nothing to steal lurks by the shelf for up to 15 s before it leaves, instead of leaving at once | Keeps the guard role alive: an elf can wait by the shelf and catch it. Spec: day follow-ups *Superseded by the packing rows below: it lurks by the counter.* |
@@ -140,6 +140,15 @@
 | Start on a controller (and Escape on the keyboard) pauses the board, with a big "Paused" screen | Couch play needs a pause. User's call, 2026-12-16 |
 | Carrying walks at 0.75 of walk speed (from half), and a big box at half (from 0.3) | Playtest (packing build): the walk to the customer was tedious, and a big box couldn't even be thrown ahead to go faster. A stopgap until the walk gets a real fix (waves and stacks are next). User tested it, 2026-12-17 |
 | The item over a customer's head is 3 times its size and the patience ring 0.6 m in radius | User's own tuning in play, from the first try's 4.8 and 0.9, 2026-12-17 |
+| Pests (dark beetles) go after packages, never elves: no health and no dying. A pest eats a loose box on the spot under a health bar that drains over 6 s, instead of carrying it off. A shove, a thrown box or an auto-bump knocks it off, and the box's health resets to full (for now). An eaten box is gone; an addressed one costs its customer | Spec: pests and the raider. Troublemakers go for the packages, not the players (cast.md) |
+| Pests always come back after being knocked over, and stay out all day (no respawn) | Spec: pests and the raider |
+| Carrier defence is auto-bump by facing: an elf facing a pest with its bump ready (2 s cooldown) always wins. Only a pest's telegraphed lunge (0.6 s wind-up: shake and eye flash) can knock a box loose, and the box lands about 1.5 m from the elf along the lunge, not from the pest | Spec: pests and the raider. The elf doesn't walk straight back over its own box |
+| Safe zones are the post office room and every fenced yard. Pests never step into one (0.3 m margin), lose track of a target that goes in, and slide along its edge rather than stalling | Spec: pests and the raider |
+| Loose boxes are bait: they score 2 m closer than carriers, so dropping a box draws pests | Spec: pests and the raider |
+| Dark colours are reserved for enemies from now on | Spec: pests and the raider. The colour says "enemy" |
+| The thief is now the raider. It only steals from the post office counter, and only comes in on the post office's side: at x ±12, z -7, through gates at x ±6.5, z -7, on both layouts (the spec's z -4.5 ran through Home1 and Home3 on Split). It always takes the gate farthest from its nearest elf, and the 4 m safe rule is gone. Old tests opt back into loose stealing with `BoardThief.takes_loose` and `ThiefSpawner.steals_loose` | Spec: pests and the raider. Loose boxes are the pests' job now |
+| Pests: up to 2, 2, 3, 3 and 4 at once, Monday to Friday; the first 5 s after the day's first customer, then one every 6 s; three patrol routes per layout; sent off at the bell | Spec: pests and the raider |
+| Pest score: a shove +10 ("Shoo!"), a thrown package +30 ("Bonk!"), a box eaten 0 ("Eaten!", red). Bumps score nothing | Spec: pests and the raider |
 
 ## Open questions
 

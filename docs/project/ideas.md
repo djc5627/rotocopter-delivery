@@ -19,6 +19,12 @@ Good ideas that aren't planned for a version yet. When one is picked up, move it
 - Story packages, trick throws, bank shots
 - A perk or skill that lets you throw into the mailbox (on the board, a mailbox is only a walk-up hold for now)
 - Proper character skeletons with physical-bone ragdolls
+- **More pest types** (snatchers, nibblers, blockers), one at a time later. Pests are the first troublemaker after the raider (see [mechanics](../built/mechanics.md#pests))
+- **Pests that go after customers** (pests only go after packages for now)
+- **Tips for bonks, and upgrades** (broom, stun bell, decoy boxes, sturdier boxes), which come with between-day choices
+- **Pests going round walls:** pests move in straight lines with fence hops, as the thief does. If routes or chases get stuck on a layout's walls, revisit
+- **Late-day pests:** whether pests should thin out late in the day, or come in waves. Tune after the first playtest
+- **Keep a box's health when a pest is knocked off:** for now a box's health resets to full (see [mechanics](../built/mechanics.md#pests))
 - **Customers come out for their package** (board, to try after the slower-movement playtest): they wait indoors, not on the doorstep, and come out to collect a delivered package. How it was delivered sets how safe it is from the thief while they do: on the lawn they're slow to come out, so the thief has a chance at it; in the mailbox, a thief is less likely to go for it; knocking to hand it over, or leaving it on the doorstep, brings them out faster. Delivering then also means protecting the package until it's collected.
 - **A packing chain at the post office:** **built** on `feature/packing` (see [mechanics](../built/mechanics.md#the-post-office)): customers order a lamp, a spore jar or a fishbowl, the elf fetches the item from its bin, packs it at a table with a hold, and the box goes to a counter. The big fishbowl box carries slowly and throws short. Still only an idea: fragile items that can't be thrown.
 - **Carry a stack for route planning** (packing playtest, to spec): an elf carries up to 3 boxes at once, so a route can take several homes in one trip instead of a walk back to the counter after each delivery. The walk from the post office to the customer was the least interesting part of the playtest, so this is the idea to spec first.

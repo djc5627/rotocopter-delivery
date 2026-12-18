@@ -116,7 +116,11 @@ func run() -> void:
 	for home in homes:
 		if not home.has_yard:
 			continue
-		check("%s has a deep yard" % home.name, home.yard_depth >= 3.5, "%.2f m" % home.yard_depth)
+		# Home5, at the bottom of the screen, has a shorter yard so the closer
+		# camera shows the whole house (the user's call, 2026-12-18).
+		var min_yard := 2.0 if home.name == "Home5" else 3.5
+		check("%s has a deep yard" % home.name, home.yard_depth >= min_yard,
+				"%.2f m, at least %.1f" % [home.yard_depth, min_yard])
 		for corner_x: float in [-0.5, 0.5]:
 			var back := home.to_global(Vector3(home.width * corner_x, 0, -home.depth))
 			check("%s's back wall is on the board" % home.name,

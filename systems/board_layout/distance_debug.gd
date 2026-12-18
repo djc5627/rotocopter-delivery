@@ -22,7 +22,7 @@ extends Node3D
 ## Grid spacing (m).
 @export_range(0.05, 1.0, 0.05) var cell := 0.25
 ## The area searched (board x by z).
-@export var bounds := Rect2(-12, -9, 24, 18)
+@export var bounds := Rect2(-12, -9, 24, 15.2)
 ## Height (m) of the blocking sphere's centre.
 @export_range(0.1, 2.0, 0.05) var probe_height := 0.5
 ## Used when there's no elf to read the radius and speed from.

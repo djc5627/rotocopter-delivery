@@ -153,6 +153,7 @@
 | Pests walk two-point beats and stand still 2.5 s at each point, facing the way they came, so their patrols can be learned. Their big loops never stopped | User's call, 2026-12-17. Spec: pests, round 2 |
 | Pests only see what's in front of them: within 5 m and a 100 degree cone, for carriers and loose boxes alike, so an elf can get behind one. They all swarmed the post office door before | User's call, 2026-12-17. Spec: pests, round 2 |
 | Pests and the raider stay down for 4 s, up from 1.5 s and 1.2 s. The stun was too short | User's call, 2026-12-17. Spec: pests, round 2 |
+| The board camera looks down at 65 degrees (from 55), 1.19 times closer than the whole-board framing and aimed 1.5 m up the board, staying perspective. The board's front edge moves 2.8 m in, and the bottom house 1.6 m up with a shorter yard (2.4 m on Open), so nothing is cut off | User's call from screenshots, 2026-12-18: everything bigger and easier to read; orthographic was looked at and turned down |
 
 ## Open questions
 

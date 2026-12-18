@@ -33,7 +33,7 @@ signal package_returned(package: Package)
 ## empty, the first in group "package_shelves" once the board is ready.
 @export var shelf: PackageShelf
 ## The board's area on the ground (x, z), in m. A package outside it is lost.
-@export var board_area := Rect2(-12, -9, 24, 18)
+@export var board_area := Rect2(-12, -9, 24, 15.2)
 ## A package resting more than this above the ground (m) is lost.
 @export_range(0.2, 10.0, 0.1) var max_height := 1.0
 ## Seconds a package has to be out of reach before it's sent back.

@@ -52,7 +52,7 @@ albedo_color = Color(0.55, 0.74, 0.5, 1)
 
 [sub_resource type="PlaneMesh" id="Mesh_board"]
 material = SubResource("Mat_board")
-size = Vector2(24, 18)
+size = Vector2(24, 15.2)
 
 [sub_resource type="StandardMaterial3D" id="Mat_outskirts"]
 albedo_color = Color(0.45, 0.64, 0.42, 1)
@@ -87,6 +87,7 @@ script = ExtResource("1_sun")
 collision_mask = 0
 
 [node name="Board" type="MeshInstance3D" parent="Ground" unique_id=1858073858]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.4)
 mesh = SubResource("Mesh_board")
 
 [node name="Outskirts" type="MeshInstance3D" parent="Ground" unique_id=444575520]
@@ -100,6 +101,8 @@ shape = SubResource("Shape_ground")
 [node name="Layout" type="Node3D" parent="."]
 
 [node name="BoardEdge" parent="." unique_id=749341884 instance=ExtResource("2_edge")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.4)
+size = Vector2(24, 15.2)
 
 [node name="Characters" type="Node3D" parent="." unique_id=1045667231]
 

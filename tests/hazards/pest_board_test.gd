@@ -78,7 +78,7 @@ func _check_routes(layout: BoardLayout) -> void:
 		var route := routes[r]
 		for k in route.size():
 			var point := route[k]
-			if SafeZones.contains(self, point, POINT_MARGIN) or absf(point.x) >= 11.5 or absf(point.z) >= 8.5:
+			if SafeZones.contains(self, point, POINT_MARGIN) or absf(point.x) >= 11.5 or point.z <= -8.5 or point.z >= 5.7:
 				bad_points.append("route %d point %d %s" % [r + 1, k + 1, point])
 			var next := route[(k + 1) % route.size()]
 			if _leg_crosses(point, next, step_margin):

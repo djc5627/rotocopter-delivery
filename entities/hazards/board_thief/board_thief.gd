@@ -30,7 +30,7 @@ extends CharacterBody3D
 ## cost is packing it again. If an addressed package's customer gives up
 ## first, PackageShelf takes the package out of its hands.
 ##
-## knock_down() (an elf walking into it while facing it, carrying or not, see
+## knock_down() (an empty-handed elf walking into it while facing it, see
 ## Elf.knock; or a thrown package, which passes by_throw true) tips it over,
 ## once, lurking or not: the package it was carrying drops loose, it lies there
 ## for down_time, then runs off empty-handed and can't be hit or steal again.

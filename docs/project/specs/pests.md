@@ -414,6 +414,10 @@ After the first play: the beetles felt too aggressive. Their loops were big, the
 ### 13. Docs (docs-keeper) [after: 12]
 - mechanics, decisions (two-point beats, sight cones, one walk-into knock-over, 4 s stun), ideas (a sneak-up-from-behind reward; losing a pest by breaking line of sight).
 
+### Round 3 (tuning, main session)
+
+To try in play (2026-12-18): only an empty-handed elf knocks a pest or the raider over. Carrying, a pest's touch (`Pest._touch_carriers`, within `hit_range`) or lunge knocks the box loose whichever way the elf faces. Lunge `lunge_distance = 2.53`, `lunge_speed = 5.95` (15% further, 15% slower). Tests: `pest_lunge_test` (a face-on lunge knocks the box loose, then the empty-handed elf knocks the pest over; a touch knocks it loose; a carrier facing a pest in knock_range can't), `pest_eat_test`, `board_thief_stop_test`.
+
 ## Out of scope / open questions
 
 - More pest types (snatchers, nibblers, blockers), one at a time later.

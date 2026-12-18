@@ -101,15 +101,15 @@ extends CharacterBody3D
 ## centre (with a free slot) is aimed at the bed centre instead, and the cart's
 ## catch zone takes it.
 ##
-## Knocking over, with no button: each physics frame an elf, carrying or not
+## Knocking over, with no button: each physics frame an empty-handed elf
 ## (pushing a cart too), with an active Pest (group "pests") or an active
 ## BoardThief (group "board_thieves") within knock_range (flat) that it faces
 ## (faces(): inside facing_cone_degrees) knocks the nearest such one over, away
 ## from the elf, and leans into it (knock(), _update_knocks()). There's no
 ## cooldown: one that's down isn't active, so it can't be knocked again until
-## it's up. A pest's lunge that reaches a carrier who faces it knocks the pest
-## over the same way (knock()); otherwise it knocks the box loose
-## (knock_carried_loose).
+## it's up. A carrier can't knock anything over: a pest that touches it (its
+## lunge, or just being within its hit_range) knocks the box loose
+## (knock_carried_loose), whichever way the elf faces.
 ##
 ## In a Creek, the water pushes it along (add_push) on top of its own walking,
 ## for that frame's move only, so the push never builds up in its velocity.
@@ -869,8 +869,8 @@ func _launch_velocity(origin: Vector3, aim: Vector3, angle: float) -> Vector3:
 ## Knocks [param target] (a Pest or a BoardThief) over, away from the elf (the
 ## way the elf faces if they're on the same spot), by_throw false, and leans
 ## into it. True if it went over; false, and nothing happens, if it isn't
-## either or isn't active. Used by walking into it (_update_knocks) and by a
-## pest's lunge reaching a carrier who faces it (Pest._hit).
+## either or isn't active. Used by walking into it empty-handed
+## (_update_knocks).
 func knock(target: Node3D) -> bool:
 	if not is_instance_valid(target) or not (target is Pest or target is BoardThief):
 		return false
@@ -898,9 +898,12 @@ func faces(point: Vector3) -> bool:
 	return forward.normalized().angle_to(offset.normalized()) <= deg_to_rad(facing_cone_degrees) * 0.5
 
 
-## Knocks over the nearest active pest or board thief within knock_range
-## (flat) that the elf faces, if any (knock()).
+## Empty-handed, knocks over the nearest active pest or board thief within
+## knock_range (flat) that the elf faces, if any (knock()). Carrying, nothing.
 func _update_knocks() -> void:
+	# Carrying, an elf can't knock anything over: it has to drop the box first.
+	if is_carrying():
+		return
 	var best: Node3D = null
 	var best_distance := knock_range
 	var found: Array = get_tree().get_nodes_in_group(&"pests")

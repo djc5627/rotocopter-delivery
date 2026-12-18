@@ -208,7 +208,8 @@ func _thrown_off_point_blank() -> void:
 
 
 ## A pest within knock_range behind the elf and a counter box in reach: the
-## press takes the box and knocks nothing over.
+## press takes the box and knocks nothing over, and the pest, touching the
+## elf, knocks the box straight out of its arms.
 func _counter_with_a_pest_behind() -> void:
 	await _build_world(true)
 	var slot := counter.packages().filter(func(p: Variant) -> bool: return p != null)[0] as Package
@@ -225,8 +226,11 @@ func _counter_with_a_pest_behind() -> void:
 			and _flat(pest.global_position - elf.global_position).length() <= elf.knock_range)
 	await _press()
 	check("the press takes a box and knocks nothing over", knocks.is_empty() and pest.is_active()
-			and elf.is_carrying() and counter.packages().count(null) == empty + 1,
-			"knocks %s, carrying %s" % [knocks, elf.is_carrying()])
+			and counter.packages().count(null) == empty + 1,
+			"knocks %s, %d empty slots (was %d)" % [knocks, counter.packages().count(null), empty])
+	check("and the pest's touch knocks the box out of its arms", not elf.is_carrying()
+			and _flat(pest.global_position - elf.global_position).length() <= pest.hit_range,
+			"carrying %s" % elf.is_carrying())
 
 
 func _bar_shown(box: Package) -> bool:

@@ -36,11 +36,12 @@ extends Node3D
 ## windup_time (WINDING_UP: it shakes side to side and its eyes flash), then
 ## lunges straight at where the carrier is then, lunge_distance at lunge_speed
 ## (LUNGING), stopping at a safe zone's edge. A lunge that comes within
-## hit_range (flat) of the carrier hits once: if the elf faces the pest
-## (Elf.faces), the elf knocks it over (Elf.knock, as walking into it does) and
-## keeps its box; otherwise the box is knocked loose, landing
-## knock_loose_distance from the elf along the lunge (Elf.knock_carried_loose).
-## Hit or miss (and not knocked over), it rests for
+## hit_range (flat) of the carrier hits once: the box is knocked loose,
+## whichever way the elf faces, landing knock_loose_distance from the elf along
+## the lunge (Elf.knock_carried_loose). Any other touch does the same: while
+## it's active (and not entering or lunging), every carrier within hit_range,
+## outside a safe zone, loses its box, tossed away from the pest
+## (_touch_carriers). Hit or miss, it rests for
 ## lunge_recover_time (RECOVERING), then picks a target again (the loose box,
 ## usually). If the carrier stops being a target during the wind-up, it loses
 ## track instead.
@@ -69,8 +70,7 @@ extends Node3D
 ## along on top of its own walking (a Creek's push).
 
 ## Emitted when it's knocked over (at its feet). [param by_throw] is true if a
-## thrown package did it, false for an elf (walking into it, or its lunge
-## meeting a carrier who faces it).
+## thrown package did it, false for an empty-handed elf walking into it.
 signal knocked_down(position: Vector3, by_throw: bool)
 ## Emitted when it has eaten [param package] (at the box).
 signal ate(position: Vector3, package: Package)
@@ -139,9 +139,9 @@ signal gone
 ## Seconds it stands winding up before it lunges.
 @export_range(0.0, 5.0, 0.05) var windup_time := 0.6
 ## How far it lunges, in m.
-@export_range(0.0, 10.0, 0.05) var lunge_distance := 2.2
+@export_range(0.0, 10.0, 0.05) var lunge_distance := 2.53
 ## How fast it lunges, in m/s.
-@export_range(0.1, 30.0, 0.1) var lunge_speed := 7.0
+@export_range(0.1, 30.0, 0.1) var lunge_speed := 5.95
 ## How close (flat, in m) a lunge must come to the carrier to hit.
 @export_range(0.0, 5.0, 0.05) var hit_range := 0.8
 ## How far (flat, in m) a knocked-loose box lands from the carrier, along the
@@ -426,6 +426,7 @@ func _physics_process(delta: float) -> void:
 	if not _started:
 		return
 	_moved = false
+	_touch_carriers()
 	match _state:
 		State.ENTERING, State.PATROLLING:
 			_update_patrolling(delta)
@@ -563,15 +564,32 @@ func _update_lunging(delta: float) -> void:
 		_recover()
 
 
-## The lunge reaches [param elf]: facing it, the elf knocks it over (Elf.knock)
-## and keeps its box; otherwise the box is knocked loose along the lunge and it
+## The lunge reaches [param elf]: its box is knocked loose along the lunge,
+## whichever way the elf faces (a carrier can't knock a pest over), and it
 ## rests.
 func _hit(elf: Elf) -> void:
-	if elf.faces(global_position) and elf.knock(self):
-		return
 	elf.knock_carried_loose(_dash_dir, knock_loose_distance)
 	# The box is flying now: once it lands, _spot() after the rest finds it.
 	_recover()
+
+
+## Touching a carrier knocks its box loose: any elf carrying a package within
+## hit_range (flat), outside a safe zone, loses it, tossed away from the pest
+## to land knock_loose_distance from the elf (Elf.knock_carried_loose). Only
+## while it's active and not lunging (a lunge hits through _hit).
+func _touch_carriers() -> void:
+	if not is_active() or _state == State.LUNGING or _state == State.ENTERING:
+		return
+	for node in get_tree().get_nodes_in_group(&"players"):
+		var elf := node as Elf
+		if elf == null or not elf.is_carrying():
+			continue
+		var away := _flat(elf.global_position - global_position)
+		if away.length() > hit_range or SafeZones.contains(get_tree(), elf.global_position):
+			continue
+		if away.length_squared() < 0.0001:
+			away = _flat(-global_basis.z)
+		elf.knock_carried_loose(away.normalized(), knock_loose_distance)
 
 
 ## Eats its box, facing it: once it's all eaten (gone), ate fires and it picks

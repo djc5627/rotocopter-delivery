@@ -98,8 +98,9 @@ func _walk_into() -> void:
 	check("back on its feet", (thief.get_node("Visual") as Node3D).basis.is_equal_approx(Basis.IDENTITY))
 
 
-## A carrying elf: with the thief NEAR behind, nothing; turned to face it, it
-## goes down and the elf keeps its box.
+## A carrying elf can't knock it over: with the thief NEAR behind, nothing;
+## turned to face it, still nothing; once the box is gone, facing it knocks it
+## over.
 func _carrier_walks_into() -> void:
 	await _build_world(false)
 	_add_loose(Vector3(2, 0.3, 18))
@@ -113,9 +114,14 @@ func _carrier_walks_into() -> void:
 			"%d knocks" % knocks)
 	elf.rotation.y = 0.0
 	await wait_frames(1)
-	check("carrying and facing it, the elf knocks it over", knocks == 1
-			and thief.state() == BoardThief.State.DOWN, "%d knocks, state %d" % [knocks, thief.state()])
+	await wait_seconds(0.3)
+	check("carrying and facing it, the elf still doesn't knock it over", knocks == 0 and thief.is_active(),
+			"%d knocks, state %d" % [knocks, thief.state()])
 	check("and keeps its box", elf.carried_package() == carried)
+	elf.knock_carried_loose(Vector3.RIGHT, 2.0)
+	await wait_frames(2)
+	check("empty-handed and facing it, the elf knocks it over", knocks == 1
+			and thief.state() == BoardThief.State.DOWN, "%d knocks, state %d" % [knocks, thief.state()])
 
 
 ## Two thieves in front, held still, the nearer one second in the group: it

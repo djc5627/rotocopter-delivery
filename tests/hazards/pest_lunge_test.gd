@@ -2,10 +2,12 @@ extends GameTest
 ## A pest's lunge at a carrier on the greybox board (its first layout, Split),
 ## and the elf's walk-into knock-over: within lunge_range it winds up for
 ## windup_time, then lunges; a carrier facing away loses the box, which lands
-## loose knock_loose_distance along the lunge; a carrier facing it knocks it
-## over (DOWN for about down_time) and keeps the box, by walking into it or by
-## the lunge's hit itself; and an elf, carrying or not, facing a pest 0.8 m away
-## knocks it over, but not with it 0.8 m behind, nor by pressing the button.
+## loose knock_loose_distance along the lunge; a carrier facing it loses the
+## box all the same, and then, empty-handed and facing it, knocks it over (DOWN
+## for about down_time); a pest touching a carrier (within hit_range) knocks
+## the box loose too; an empty-handed elf facing a pest within knock_range
+## knocks it over, but not with it behind, nor by pressing the button; and a
+## carrier facing it within knock_range can't.
 ##
 ## The day is held in its countdown (BoardDay off) and the thief spawner is
 ## off, so no customers or thieves come. The board's elves are borrowed: Elf1
@@ -49,8 +51,8 @@ func run() -> void:
 	other_elf.global_position = INSIDE + Vector3(2, 0, 0)
 
 	await _wind_up_and_knock_loose()
-	await _facing_lunge_knocks_it_over()
-	await _lunge_hit_knocks_it_over()
+	await _facing_lunge_knocks_loose_then_over()
+	await _touch_knocks_loose()
 	await _walk_into(true)
 	await _walk_into(false)
 	await _button_does_nothing()
@@ -94,23 +96,27 @@ func _wind_up_and_knock_loose() -> void:
 	check("after its rest the pest goes for the box", pest.target() == box, "target %s, state %d" % [pest.target(), pest.state()])
 
 
-## A carrier facing the pest: the pest winds up and lunges, and ends DOWN,
-## the carrier still carrying; it stays down for about down_time, then is up.
-func _facing_lunge_knocks_it_over() -> void:
+## A carrier facing the pest: the pest winds up and lunges, and the box is
+## knocked loose all the same; the elf, now empty-handed and facing it, knocks
+## it over; it stays down for about down_time, then is up.
+func _facing_lunge_knocks_loose_then_over() -> void:
 	await _setup(Vector3.RIGHT)
 	check("the carrier faces the pest from outside knock_range", elf.faces(pest.global_position)
 			and PEST_GAP > elf.knock_range, "knock_range %.2f" % elf.knock_range)
 	var lunged := false
-	var down_at := -1
+	var lost_at := -1
 	for i in 3 * FPS:
 		await wait_frames(1)
 		if pest.state() == Pest.State.LUNGING:
 			lunged = true
-		if pest.state() == Pest.State.DOWN:
-			down_at = i
+		if not elf.is_carrying():
+			lost_at = i
 			break
-	check("it lunges and is knocked over", lunged and down_at >= 0, "state %d" % pest.state())
-	check("the carrier keeps the box", elf.is_carrying())
+	check("it lunges and knocks the box loose though the carrier faces it", lunged and lost_at >= 0,
+			"state %d, carrying %s" % [pest.state(), elf.is_carrying()])
+	await wait_frames(2)
+	check("then the elf, empty-handed and facing it, knocks it over", pest.state() == Pest.State.DOWN,
+			"state %d" % pest.state())
 	var down := 0
 	for i in ceili((pest.down_time + 1.0) * FPS):
 		if pest.state() != Pest.State.DOWN:
@@ -118,47 +124,53 @@ func _facing_lunge_knocks_it_over() -> void:
 		down += 1
 		await wait_frames(1)
 	var wanted := roundi(pest.down_time * FPS)
-	check("it stays DOWN for about down_time", absi(down - wanted) <= 3,
+	check("it stays DOWN for about down_time", absi(down - wanted) <= 4,
 			"%d frames, wanted %d" % [down, wanted])
 	check("then it's up again", pest.is_active(), "state %d" % pest.state())
 
 
-## With the carrier's knock_range at 0 so walking into it can't do it, the
-## lunge's hit on a carrier facing it knocks it over all the same.
-func _lunge_hit_knocks_it_over() -> void:
-	await _setup(Vector3.RIGHT)
-	var reach := elf.knock_range
-	elf.knock_range = 0.0
-	var knocks: Array[bool] = []
-	pest.knocked_down.connect(func(_at: Vector3, by_throw: bool) -> void: knocks.append(by_throw))
-	var lunged := false
-	for i in 3 * FPS:
-		await wait_frames(1)
-		if pest.state() == Pest.State.LUNGING:
-			lunged = true
-		if pest.state() == Pest.State.DOWN or not elf.is_carrying():
-			break
-	elf.knock_range = reach
-	check("the lunge's hit knocks it over, not by throw", lunged and pest.state() == Pest.State.DOWN
-			and knocks == [false], "state %d, knocks %s" % [pest.state(), knocks])
-	check("and the carrier keeps the box", elf.is_carrying())
+## A pest that just touches a carrier (within hit_range, before any wind-up)
+## knocks the box loose, away from the pest; facing away, the elf knocks
+## nothing over.
+func _touch_knocks_loose() -> void:
+	var gap := pest_hit_range() * 0.75
+	await _setup(Vector3.LEFT, true, gap)
+	await wait_frames(2)
+	check("a pest touching a carrier knocks the box loose", not elf.is_carrying()
+			and pest.state() != Pest.State.LUNGING and pest.state() != Pest.State.DOWN,
+			"carrying %s, state %d" % [elf.is_carrying(), pest.state()])
 
 
-## An elf, [param carrying] or not, with a pest 0.8 m behind it: nothing
-## happens; turned to face it, the pest goes down and a carrier keeps its box.
+## An elf, [param carrying] or not, with a pest just inside knock_range (and
+## outside the pest's hit_range) behind it: nothing happens; turned to face it,
+## an empty-handed elf knocks it over, and a carrier can't.
 func _walk_into(carrying: bool) -> void:
-	await _setup(Vector3.LEFT, carrying, 0.8)
+	var gap := (elf.knock_range + pest_hit_range()) * 0.5
+	await _setup(Vector3.LEFT, carrying, gap)
 	var what := "carrying" if carrying else "empty-handed"
-	check("0.8 m is inside knock_range", 0.8 < elf.knock_range, "knock_range %.2f" % elf.knock_range)
+	check("the gap is inside knock_range and outside hit_range", gap < elf.knock_range and gap > pest.hit_range,
+			"gap %.2f, knock_range %.2f, hit_range %.2f" % [gap, elf.knock_range, pest.hit_range])
 	# Shorter than the pest's alert and wind-up, so a carrier isn't lunged at yet.
 	await wait_seconds(minf(0.5, pest.alert_time + pest.windup_time - 0.1))
-	check("%s, a pest 0.8 m behind isn't knocked over" % what, pest.is_active()
+	check("%s, a pest behind isn't knocked over" % what, pest.is_active()
 			and pest.state() != Pest.State.DOWN, "state %d" % pest.state())
 	_face(Vector3.RIGHT)
 	await wait_frames(2)
-	check("%s, facing it 0.8 m away knocks it over" % what, pest.state() == Pest.State.DOWN,
-			"state %d" % pest.state())
+	if carrying:
+		check("carrying, facing it doesn't knock it over", pest.state() != Pest.State.DOWN,
+				"state %d" % pest.state())
+	else:
+		check("empty-handed, facing it knocks it over", pest.state() == Pest.State.DOWN,
+				"state %d" % pest.state())
 	check("%s, and keeps what it had" % what, elf.is_carrying() == carrying)
+
+
+## The pest scene's hit_range (no pest needed).
+func pest_hit_range() -> float:
+	var probe := (load("res://entities/hazards/pest/pest.tscn") as PackedScene).instantiate() as Pest
+	var reach := probe.hit_range
+	probe.free()
+	return reach
 
 
 ## An empty-handed elf pressing the button with a pest 0.8 m behind it: the

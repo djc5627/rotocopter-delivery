@@ -110,8 +110,22 @@ func take() -> Package:
 		_stock -= 1
 		_show_stock()
 		stock_changed.emit(_stock)
-	var package := package_scene.instantiate() as Package
-	package.lifetime = package_lifetime
+	return make_item(item, package_scene, package_lifetime)
+
+
+## A new unpacked Package of [param item] made from [param scene], with
+## Package.lifetime [param lifetime] (0: it lies loose until picked up), not
+## yet in the tree. Null with no item or scene, or if the scene isn't a
+## Package. Bins (take()) and pests' drops (Pest.drop_item) use it.
+static func make_item(item: DeliveryItem, scene: PackedScene, lifetime: float) -> Package:
+	if item == null or scene == null:
+		return null
+	var node := scene.instantiate()
+	var package := node as Package
+	if package == null:
+		node.free()
+		return null
+	package.lifetime = lifetime
 	package.item = item
 	package.packed = false
 	return package

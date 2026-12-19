@@ -5,8 +5,10 @@ extends Node3D
 ## It waits for the day's first customer (customer_spawner's customer_spawned):
 ## the first pest comes first_delay seconds after that, then one more every
 ## spawn_interval seconds while fewer than max_for_day() are out. Pests leaving
-## (Pest.State.LEAVING) don't count. Pests don't leave during the day, so
-## there's nothing to replace.
+## (Pest.State.LEAVING) don't count, so one that flees after dropping its item
+## (Pest.drop_item) is replaced spawn_interval after it starts to flee.
+##
+## Each pest it sends gets its drop_item (null: they drop nothing).
 ##
 ## Each new pest takes the route (routes) with the fewest pests on it, ties
 ## picked by the spawner's own RandomNumberGenerator (seeded from spawn_seed,
@@ -36,6 +38,9 @@ signal pest_came(pest: Pest)
 @export_range(0.0, 600.0, 0.1) var spawn_interval := 6.0
 ## Seed for picking routes; 0 picks a random one.
 @export var spawn_seed := 0
+## What each pest it sends drops when knocked over (Pest.drop_item); null
+## for none. LayoutLoader sets it from the layout's pest_drop.
+@export var drop_item: DeliveryItem
 ## Its customers: the first one out starts the countdown.
 @export var customer_spawner: CustomerSpawner:
 	set(value):
@@ -191,6 +196,7 @@ func _send(out: Array[int]) -> bool:
 	if pest == null:
 		node.free()
 		return false
+	pest.drop_item = drop_item
 	add_child(pest)
 	_route_of[pest] = route
 	pest.start(routes[route], edges)

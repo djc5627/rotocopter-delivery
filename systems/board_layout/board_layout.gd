@@ -4,7 +4,7 @@ extends Node3D
 ## homes, bystanders and kit pieces. A LayoutLoader instances it into the
 ## board and applies what it exports here: the run's plan, what customers
 ## order, the thief spawner's steal area and ways in, and the elves' spawn
-## points.
+## points, and what its pests drop (pest_drop).
 ##
 ## Children are the layout's own things: Paths, PostOffice (an instance of
 ## entities/post_office/post_office.tscn, group "post_office": a roofless
@@ -39,6 +39,9 @@ extends Node3D
 ## Where pests come out of the trees and go back to, as PestSpawner.edges: at
 ## the sides and front, away from the post office.
 @export var pest_edges := PackedVector3Array()
+## What its pests drop when an elf knocks one over (then it flees), as
+## PestSpawner.drop_item. Null: they drop nothing.
+@export var pest_drop: DeliveryItem
 
 
 ## The pest routes, as PestSpawner.routes: each child of PestRoutes in order,

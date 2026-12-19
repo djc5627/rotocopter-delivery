@@ -170,3 +170,4 @@ Every number is a starting value to tune in play.
 | 1. Bins that switch off and run out | godot-implementer | 63k / 22 | none (patch collider made 0.6 m tall so elves walk round it; regrow keeps running while a bin is off) |
 | 2. Wild layout | main session | - | Wild first made every board test load it: GameTest now sets `LayoutLoader.start_id = "split"`; layouts, post office and safe zone tests allow 4 homes, an off bin and a safe village |
 | 3. The whack | godot-implementer | 137k / 37 | cooldown blocks only whacks and swings, not picking up (carry_test pressed twice quickly); comments rewrapped; also updated `stolen_test` |
+| 4. Beetles drop items and flee | godot-implementer | 132k / 37 | none (comment rewrap); tests split in three files; toss distance and flee beat are constants |

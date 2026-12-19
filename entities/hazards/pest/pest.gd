@@ -63,7 +63,7 @@ extends Node3D
 ## leave() sends it to its nearest edge at patrol_speed, where it's freed
 ## (gone).
 ##
-## It moves like BoardThief, whose steering, fence hops and pop-out are copied
+## It moves like Thief, whose steering, fence hops and pop-out are copied
 ## here rather than shared: by setting global_position, flat, with no physics
 ## body, steering sideways round Characters and hopping fences ahead. Elves
 ## walk through it; packages hit its BonkZone (layer 16), a column far taller
@@ -294,7 +294,7 @@ static func loose_packages(tree: SceneTree) -> Array[Package]:
 	for node in tree.get_nodes_in_group(&"packages"):
 		var package := node as Package
 		if package == null or package.is_queued_for_deletion() or package.loose_time() < 0.0 \
-				or in_arms.has(package) or BoardThief.is_unpacked(package) or package.is_being_eaten():
+				or in_arms.has(package) or Thief.is_unpacked(package) or package.is_being_eaten():
 			continue
 		result.append(package)
 	return result

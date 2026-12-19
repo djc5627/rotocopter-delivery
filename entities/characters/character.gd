@@ -139,7 +139,7 @@ var wanted_item: DeliveryItem:
 
 ## A waiting customer catches a package thrown at them. Off (the greybox
 ## board), it drops at their feet instead and they pick it up (Package and
-## BoardDeliveries handle that); only a hand-over puts it in their arms.
+## Deliveries handle that); only a hand-over puts it in their arms.
 @export var catches_throws := true
 ## Keeps the cap on when the balloon lifts them away, instead of popping it
 ## off to stay behind on the ground.

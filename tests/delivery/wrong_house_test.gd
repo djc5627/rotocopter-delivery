@@ -10,17 +10,17 @@ extends GameTest
 ## throw straight ahead).
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 
 var world: Node3D
 var elf: Elf
-var home_a: GreyboxHome
-var home_b: GreyboxHome
+var home_a: Home
+var home_b: Home
 var customer_a: Character
 var customer_b: Character
-var deliveries: BoardDeliveries
+var deliveries: Deliveries
 var results: Array[String] = []
 var landed := {}
 
@@ -29,7 +29,7 @@ func run() -> void:
 	SoftLock.enabled = false
 	_build_houses()
 	await wait_frames(3)
-	deliveries.delivered.connect(func(result: String, _h: GreyboxHome, _at: Vector3) -> void:
+	deliveries.delivered.connect(func(result: String, _h: Home, _at: Vector3) -> void:
 		results.append(result))
 	elf.package_thrown.connect(func(package: Package, _t: Dictionary) -> void:
 		package.landed.connect(func(at: Vector3, collider: Object) -> void:
@@ -198,7 +198,7 @@ func _lob_onto(package: Package, at: Vector3) -> bool:
 
 
 ## A spot on [param home]'s lawn, on the side away from its mailbox.
-func _lawn_point(home: GreyboxHome) -> Vector3:
+func _lawn_point(home: Home) -> Vector3:
 	var side := signf(home.get_mailbox().global_position.x - home.global_position.x)
 	if side == 0.0:
 		side = 1.0
@@ -215,7 +215,7 @@ func _shouts(character: Character) -> int:
 	return count
 
 
-func _package(address: GreyboxHome) -> Package:
+func _package(address: Home) -> Package:
 	var package := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
 	package.lifetime = 0.0
 	package.address = address
@@ -228,7 +228,7 @@ func _give(package: Package) -> void:
 	elf._pick_up(package)
 
 
-func _new_customer(home: GreyboxHome) -> Character:
+func _new_customer(home: Home) -> Character:
 	var customer: Character = (load(CHARACTER_SCENE) as PackedScene).instantiate()
 	customer.is_customer = true
 	customer.routine = Character.Routine.STAND
@@ -240,7 +240,7 @@ func _new_customer(home: GreyboxHome) -> Character:
 
 
 ## A floor, homes A and B side by side facing +Z (4 m yards) with a customer
-## each, BoardDeliveries and an elf.
+## each, Deliveries and an elf.
 func _build_houses() -> void:
 	world = Node3D.new()
 	root.add_child(world)
@@ -249,7 +249,7 @@ func _build_houses() -> void:
 	home_b = _home(Vector3(8, 0, 0), "HomeB")
 	world.add_child(home_a)
 	world.add_child(home_b)
-	deliveries = BoardDeliveries.new()
+	deliveries = Deliveries.new()
 	world.add_child(deliveries)
 	elf = (load(ELF_SCENE) as PackedScene).instantiate()
 	elf.position = Vector3(0, 0, 14)
@@ -258,8 +258,8 @@ func _build_houses() -> void:
 	customer_b = _new_customer(home_b)
 
 
-func _home(at: Vector3, home_name: String) -> GreyboxHome:
-	var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+func _home(at: Vector3, home_name: String) -> Home:
+	var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 	home.name = home_name
 	home.has_yard = true
 	home.yard_depth = 4.0

@@ -11,12 +11,12 @@ extends GameTest
 ## the thief standing STAND_OFF out from it so no elf near the thief has the
 ## box in reach.
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
 const LAMP := "res://data/items/lamp.tres"
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-const THIEF_SCENE := "res://entities/hazards/board_thief/board_thief.tscn"
+const THIEF_SCENE := "res://entities/hazards/thief/thief.tscn"
 const COUNTER_AT := Vector3(0, 0, 15)
 const EDGE := Vector3(9, 0, 18)
 const GATE := Vector3(6, 0, 18)
@@ -33,8 +33,8 @@ const STAND_OFF := 2.0
 
 var world: Node3D
 var counter: PackageCounter
-var homes: Array[GreyboxHome] = []
-var thief: BoardThief
+var homes: Array[Home] = []
+var thief: Thief
 var knocks := 0
 ## by_throw of every knocked_down.
 var throws: Array[bool] = []
@@ -84,7 +84,7 @@ func _walk_into() -> void:
 	elf.rotation.y = 0.0
 	await wait_frames(1)
 	check("turned to face it, it's knocked over", knocks == 1 and not thief.is_active()
-			and thief.state() == BoardThief.State.DOWN, "%d knocks, state %d" % [knocks, thief.state()])
+			and thief.state() == Thief.State.DOWN, "%d knocks, state %d" % [knocks, thief.state()])
 	var leaned := 0.0
 	var lean_towards := Vector3.ZERO
 	for i in ceili(elf.knock_lean_time * FPS) + 3:
@@ -101,10 +101,10 @@ func _walk_into() -> void:
 	check("still facing it, it's knocked over once", knocks == 1)
 	var down_for := ceili(thief.down_time * FPS) - ceili(elf.knock_lean_time * FPS) - 4
 	await wait_frames(down_for - 4)
-	check("it stays down for down_time", thief.state() == BoardThief.State.DOWN
+	check("it stays down for down_time", thief.state() == Thief.State.DOWN
 			and thief.global_position.is_equal_approx(at))
 	await wait_frames(10)
-	check("then runs off", thief.state() == BoardThief.State.FLEEING
+	check("then runs off", thief.state() == Thief.State.FLEEING
 			and not thief.global_position.is_equal_approx(at), "state %d" % thief.state())
 	check("back on its feet", (thief.get_node("Visual") as Node3D).basis.is_equal_approx(Basis.IDENTITY))
 
@@ -201,7 +201,7 @@ func _throw() -> void:
 	_throw_at_thief(package)
 	await _until(func() -> bool: return not hits.is_empty(), 2.0)
 	check("a thrown package hits it and knocks it over", hits.size() == 1
-			and BoardThief.from_collider(hits[0]) == thief and knocks == 1 and not thief.is_active(),
+			and Thief.from_collider(hits[0]) == thief and knocks == 1 and not thief.is_active(),
 			"hit %s, %d knocks" % [hits, knocks])
 	check("the package knows it knocked someone down", package.knocked_someone_down())
 	check("it bounces back off", package.linear_velocity.z > 0.5 and not package.is_flying(),
@@ -217,7 +217,7 @@ func _throw() -> void:
 	_throw_at_thief(second)
 	await _until(func() -> bool: return not second_hits.is_empty(), 2.0)
 	check("a second throw doesn't hit it", second_hits.size() == 1
-			and BoardThief.from_collider(second_hits[0]) == null and knocks == 1
+			and Thief.from_collider(second_hits[0]) == null and knocks == 1
 			and not second.knocked_someone_down(), "hit %s" % [second_hits])
 
 	await wait_seconds(1.0)
@@ -297,7 +297,7 @@ func _knocked_on_the_way_in() -> void:
 	_add_target()
 	_start_thief()
 	await wait_frames(2)
-	check("can be hit as it pops out, before the gate", thief.state() == BoardThief.State.ENTERING
+	check("can be hit as it pops out, before the gate", thief.state() == Thief.State.ENTERING
 			and thief.is_active())
 	await _until(func() -> bool: return thief.global_position.x < EDGE.x - 1.0, 5.0)
 	var from_gate := _flat(thief.global_position - GATE).length()
@@ -376,7 +376,7 @@ func _build_world(with_counter: bool) -> void:
 	ground.add_child(shape)
 	world.add_child(ground)
 	for i in 1:
-		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+		var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 		home.position = Vector3(i * 10.0 - 15.0, 0, 0)
 		world.add_child(home)
 		homes.append(home)
@@ -411,8 +411,8 @@ func _start_thief() -> void:
 func _start_rummaging() -> void:
 	_start_thief()
 	thief.grab_time = 1000.0
-	await _until(func() -> bool: return thief.state() == BoardThief.State.TAKING, 10.0)
-	check("it's rummaging", thief.state() == BoardThief.State.TAKING, "state %d" % thief.state())
+	await _until(func() -> bool: return thief.state() == Thief.State.TAKING, 10.0)
+	check("it's rummaging", thief.state() == Thief.State.TAKING, "state %d" % thief.state())
 
 
 func _add_package() -> Package:

@@ -119,21 +119,21 @@ static func odds_for(kind: Kind, distance: float, speed: float, walk_speed: floa
 	return odds
 
 
-## The GreyboxHome a customer waits at: the one whose customer slot holds it,
+## The Home a customer waits at: the one whose customer slot holds it,
 ## or else the nearest home whose doorstep is within DOORSTEP_REACH (flat).
 ## Null if neither.
-static func home_of(character: Character) -> GreyboxHome:
+static func home_of(character: Character) -> Home:
 	if character == null or not character.is_inside_tree():
 		return null
-	var homes := character.get_tree().root.find_children("*", "GreyboxHome", true, false)
+	var homes := character.get_tree().root.find_children("*", "Home", true, false)
 	for node in homes:
-		var home := node as GreyboxHome
+		var home := node as Home
 		if home and home.customer == character:
 			return home
-	var best: GreyboxHome = null
+	var best: Home = null
 	var best_distance := DOORSTEP_REACH
 	for node in homes:
-		var home := node as GreyboxHome
+		var home := node as Home
 		var doorstep := home.get_doorstep() if home else null
 		if doorstep == null:
 			continue
@@ -175,7 +175,7 @@ func _physics_process(_delta: float) -> void:
 
 
 ## The best target now: {kind, node, point, odds}, or {} if there's none.
-## node is the Character (DOORSTEP, BYSTANDER) or the GreyboxHome (MAILBOX);
+## node is the Character (DOORSTEP, BYSTANDER) or the Home (MAILBOX);
 ## point is where a hit should land (chest, or the mailbox zone).
 func target() -> Dictionary:
 	var elf := _elf()
@@ -243,7 +243,7 @@ func _update_ring() -> void:
 	var at: Vector3
 	var radius := character_ring_radius
 	if current.kind == Kind.MAILBOX:
-		var mailbox := (current.node as GreyboxHome).get_mailbox()
+		var mailbox := (current.node as Home).get_mailbox()
 		at = mailbox.global_position if mailbox else current.point
 		radius = mailbox_ring_radius
 	else:

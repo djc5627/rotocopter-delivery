@@ -52,8 +52,8 @@ func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 	for node in get_nodes_in_group(&"post_office"):
 		if layout.is_ancestor_of(node) and not node.is_queued_for_deletion():
 			post_office = node
-	check("%s: a post office room (not a GreyboxHome)" % tag,
-			post_office != null and not (post_office is GreyboxHome))
+	check("%s: a post office room (not a Home)" % tag,
+			post_office != null and not (post_office is Home))
 	if post_office == null:
 		return
 	var bins: Array[ItemBin] = []
@@ -79,8 +79,8 @@ func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 
 	# Open at the front: out from the counter to every gate, and from inside
 	# the room (beside the table) out to the counter point.
-	var homes: Array[GreyboxHome] = []
-	for node in layout.find_children("*", "GreyboxHome", true, false):
+	var homes: Array[Home] = []
+	for node in layout.find_children("*", "Home", true, false):
 		homes.append(node)
 	var gates := PackedVector3Array()
 	for home in homes:

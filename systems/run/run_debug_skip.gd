@@ -4,14 +4,14 @@ extends Node
 ##
 ## Inputs: F2 on the keyboard, or both sticks pressed in together (L3 + R3)
 ## on any controller, firing when the second stick goes down while the first
-## is still held on the same controller. (BoardCamera ignores the second
+## is still held on the same controller. (CameraRig ignores the second
 ## stick's press and undoes the first's toggle, so the chord leaves aim
-## assist and tilt-shift as they were.) Read in _input, as BoardCamera marks
+## assist and tilt-shift as they were.) Read in _input, as CameraRig marks
 ## stick presses handled.
 ##
 ## What it does:
 ## - during a day (countdown or running) that isn't the last: the day ends
-##   as if the bell rang (BoardDay.end_day(false), so BoardRun records it
+##   as if the bell rang (Day.end_day(false), so Run records it
 ##   with the numbers so far, no strikes added), its results screen is
 ##   dropped, RunState.advance() moves to the next day, skipped is emitted
 ##   and (with reload_on_skip) the scene reloads;
@@ -20,7 +20,7 @@ extends Node
 ##   after its arm_delay);
 ## - between the day's end and the results screen: nothing.
 ##
-## Group "run_debug_skips", so on-screen controls (BoardTouchControls' hold
+## Group "run_debug_skips", so on-screen controls (TouchControls' hold
 ## button) can find it and call skip().
 ##
 ## On web, `?day=N` in the page's address starts a new run on day N
@@ -31,7 +31,7 @@ extends Node
 signal skipped
 
 ## The board's run (its day and plan).
-@export var run: BoardRun
+@export var run: Run
 ## The board's results screen.
 @export var results: DayResults
 ## Whether the skip works at all. On in every build while playtesting.
@@ -47,7 +47,7 @@ var _skipped := false
 
 func _enter_tree() -> void:
 	add_to_group(&"run_debug_skips")
-	# Before BoardRun's _ready starts a run on day 0.
+	# Before Run's _ready starts a run on day 0.
 	if enabled and OS.has_feature("web") and not RunState.running:
 		var query = JavaScriptBridge.eval("window.location.search", true)
 		if query is String:
@@ -84,7 +84,7 @@ func skip() -> void:
 		# DayResults emits play_again and reloads by itself.
 		results._play_again_now()
 		return
-	if day == null or day.state == BoardDay.State.OVER or _skipped:
+	if day == null or day.state == Day.State.OVER or _skipped:
 		return
 	_skipped = true
 	if run.is_last_day():

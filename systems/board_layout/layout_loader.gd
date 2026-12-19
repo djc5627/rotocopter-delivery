@@ -43,7 +43,7 @@ const PREVIOUS_ACTION := &"previous_layout"
 ## Where the layout is instanced.
 @export var layout_parent: Node3D
 ## Gets the layout's plan.
-@export var run: BoardRun
+@export var run: Run
 ## Gets the layout's steal area and ways in.
 @export var thief_spawner: ThiefSpawner
 ## Gets the layout's pest routes and edges (and its pests are sent off on a

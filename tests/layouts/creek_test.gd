@@ -15,7 +15,7 @@ const CREEK_SCENE := "res://world/neighbourhood/creek.tscn"
 const BRIDGE_SCENE := "res://world/neighbourhood/bridge.tscn"
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-const THIEF_SCENE := "res://entities/hazards/board_thief/board_thief.tscn"
+const THIEF_SCENE := "res://entities/hazards/thief/thief.tscn"
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
 const LAMP := "res://data/items/lamp.tres"
 
@@ -220,7 +220,7 @@ func _thief_carried_downstream() -> void:
 	var creek := _add_creek(Vector3.ZERO)
 	creek.length = 20.0
 	await wait_frames(2)
-	var thief: BoardThief = (load(THIEF_SCENE) as PackedScene).instantiate()
+	var thief: Thief = (load(THIEF_SCENE) as PackedScene).instantiate()
 	world.add_child(thief)
 	# Edge to gate along -X, square across the flow (-Z).
 	thief.start(Vector3(6, 0, 0), Vector3(-6, 0, 0), Rect2(-20, -20, 1, 1))

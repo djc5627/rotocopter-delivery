@@ -1,17 +1,17 @@
-class_name BoardRun
+class_name Run
 extends Node
 ## Plays today's day of the run (RunState) on the board.
 ##
 ## In _ready it starts a new run if none is going (or today is past the
-## plan's end), then applies today's DayPlan before BoardDay starts the day:
+## plan's end), then applies today's DayPlan before Day starts the day:
 ## the CustomerSpawner's phase_customers, phase_waiting, patience_time and
 ## seed (RunState.day_seed()), the ThiefSpawner's first_delay and interval
-## (set_delays) and seed (today's seed + 1), and BoardDeliveries' score,
+## (set_delays) and seed (today's seed + 1), and Deliveries' score,
 ## which starts at the run total before today so everything reading
 ## deliveries.score shows the run total. The spawners may already be ready,
 ## so their RNGs are re-seeded too.
 ##
-## When BoardDay ends, the day is recorded in RunState (finish_day). The
+## When Day ends, the day is recorded in RunState (finish_day). The
 ## third strike ends the run (is_run_over(), run_ended(false)); the bell on
 ## the plan's last day wins it (is_week_done(), run_ended(true)); the bell on
 ## any other day lets the run go on (the results screen advances RunState).
@@ -23,7 +23,7 @@ signal run_ended(won: bool)
 ## The run's days, in order.
 @export var plan: RunPlan
 ## The board's day; its end is recorded.
-@export var day: BoardDay
+@export var day: Day
 ## The board's customers: today's phases, patience and seed.
 @export var spawner: CustomerSpawner
 ## The board's thieves: today's delays and seed.
@@ -31,7 +31,7 @@ signal run_ended(won: bool)
 ## Gets the day (how many pests) and a seed for its routes.
 @export var pest_spawner: PestSpawner
 ## The board's score: starts at the run total before today.
-@export var deliveries: BoardDeliveries
+@export var deliveries: Deliveries
 ## Seed for a run this node starts (0 = random). For tests.
 @export var new_run_seed := 0
 
@@ -119,7 +119,7 @@ func _apply_day() -> void:
 	_start_score = RunState.run_total
 	if deliveries:
 		deliveries.score = _start_score
-		# BoardScore may have read the score already.
+		# Hud may have read the score already.
 		deliveries.score_changed.emit(_start_score)
 
 

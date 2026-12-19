@@ -1,12 +1,12 @@
 class_name ThiefSpawner
 extends Node3D
-## Sends board thieves (BoardThief) onto the board, one at a time, each after
+## Sends board thieves (Thief) onto the board, one at a time, each after
 ## a short warning where it will come out.
 ##
 ## The first is due first_delay seconds after it's ready, then each next one
 ## interval seconds after the last is gone (sent gone, or freed some other
 ## way). When one is due but there's nothing to steal in steal_area
-## (BoardThief.stealable()), it waits until there is. Each comes in by one of the ways in: edges[i] in the trees and
+## (Thief.stealable()), it waits until there is. Each comes in by one of the ways in: edges[i] in the trees and
 ## gates[i] inside, paired by index.
 ##
 ## When one is due, the spawner picks its way in, away from the elves (group
@@ -30,14 +30,14 @@ extends Node3D
 ## thief already out carries on.
 
 ## Emitted when a thief comes in (after the warning), after start().
-signal thief_came(thief: BoardThief)
+signal thief_came(thief: Thief)
 
 const WARNING_COLOR := Color(1.0, 0.42, 0.12)
 
 ## Off: no thieves come (the countdown pauses).
 @export var enabled := true
 ## The thief sent in each time.
-@export var thief_scene: PackedScene = preload("res://entities/hazards/board_thief/board_thief.tscn")
+@export var thief_scene: PackedScene = preload("res://entities/hazards/thief/thief.tscn")
 ## Seconds after it's ready before the first thief is due (its warning shows).
 @export_range(0.0, 600.0, 0.1) var first_delay := 20.0
 ## Seconds after a thief is gone before the next one is due (its warning shows).
@@ -66,7 +66,7 @@ const WARNING_COLOR := Color(1.0, 0.42, 0.12)
 
 var _rng := RandomNumberGenerator.new()
 ## The thief out now (may have been freed: use current_thief()).
-var _thief: BoardThief
+var _thief: Thief
 ## True from sending a thief until it's gone or freed (a freed _thief may
 ## not read as null, so this says whether one is out).
 var _out := false
@@ -113,7 +113,7 @@ func time_until_due() -> float:
 
 
 ## The thief out now, or null.
-func current_thief() -> BoardThief:
+func current_thief() -> Thief:
 	if _thief_out():
 		return _thief
 	return null
@@ -179,7 +179,7 @@ func _physics_process(delta: float) -> void:
 	_wait = maxf(_wait - delta, 0.0)
 	if _wait > 0.0:
 		return
-	if BoardThief.stealable(get_tree(), world_steal_area()).is_empty():
+	if Thief.stealable(get_tree(), world_steal_area()).is_empty():
 		return
 	if thief_scene == null:
 		return
@@ -232,7 +232,7 @@ func _send_thief(way: int) -> void:
 	if way < 0 or way >= mini(edges.size(), gates.size()) or thief_scene == null:
 		return
 	var node := thief_scene.instantiate()
-	var thief := node as BoardThief
+	var thief := node as Thief
 	if thief == null:
 		node.free()
 		return

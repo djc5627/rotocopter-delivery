@@ -1,5 +1,5 @@
 extends GameTest
-## The results screen with a BoardRun (DayResults.run): the bell on a day
+## The results screen with a Run (DayResults.run): the bell on a day
 ## that isn't the last reads "<day> done!" with Day score and Run total rows,
 ## no Days or Best row, saves no best, and its "Start <next day>" button
 ## advances RunState without starting a new run. The bell on the last day
@@ -8,20 +8,20 @@ extends GameTest
 ## "Three strikes!" with Days "0 / 2"; the run total is saved as best only
 ## when it beats the old one.
 ## Builds its own worlds like tests/ui/day_results_test.gd (a floor, an Elf,
-## a CustomerSpawner never started, BoardDeliveries, BoardDay) plus a
-## BoardRun with a two-day plan made in code, added before the DayResults.
+## a CustomerSpawner never started, Deliveries, Day) plus a
+## Run with a two-day plan made in code, added before the DayResults.
 ## The best is kept in a test-only file, deleted at the start and end.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const BEST_PATH := "user://run_results_test_best.cfg"
-## The run's seed, and the seed BoardRun gives a run it starts.
+## The run's seed, and the seed Run gives a run it starts.
 const SEED := 1357
 const NEW_RUN_SEED := 9753
 
 var world: Node3D
-var day: BoardDay
-var deliveries: BoardDeliveries
-var board_run: BoardRun
+var day: Day
+var deliveries: Deliveries
+var board_run: Run
 var results: DayResults
 var elf: Elf
 var plan: RunPlan
@@ -164,7 +164,7 @@ func _make_plan() -> RunPlan:
 
 
 ## Clears the last world and builds a new one: a floor, an elf, a spawner
-## (no homes, never started), deliveries, the day, the BoardRun and the
+## (no homes, never started), deliveries, the day, the Run and the
 ## results screen.
 func _build_world() -> void:
 	if is_instance_valid(world):
@@ -186,13 +186,13 @@ func _build_world() -> void:
 	var spawner := CustomerSpawner.new()
 	spawner.auto_start = false
 	world.add_child(spawner)
-	deliveries = BoardDeliveries.new()
+	deliveries = Deliveries.new()
 	world.add_child(deliveries)
-	day = BoardDay.new()
+	day = Day.new()
 	day.spawner = spawner
 	day.deliveries = deliveries
 	world.add_child(day)
-	board_run = BoardRun.new()
+	board_run = Run.new()
 	board_run.plan = plan
 	board_run.day = day
 	board_run.spawner = spawner

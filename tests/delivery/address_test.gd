@@ -1,12 +1,12 @@
 extends GameTest
-## Addressed packages: setting a package's address to a GreyboxHome tints its
+## Addressed packages: setting a package's address to a Home tints its
 ## box to the home's address_color() (its roof colour) on a copy of the
 ## material, so other packages keep their colour; address null restores the
 ## paper colour. vanish() takes the package out of group "packages" at once,
 ## shrinks it away over shrink_time and frees it. Builds its own world: two
-## GreyboxHomes with different roofs and two loose packages.
+## Homes with different roofs and two loose packages.
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 
 
@@ -67,8 +67,8 @@ func run() -> void:
 	check("the other packages are untouched", is_instance_valid(first) and first.is_in_group(&"packages"))
 
 
-func _add_home(pos: Vector3, roof: Color) -> GreyboxHome:
-	var home := (load(HOME_SCENE) as PackedScene).instantiate() as GreyboxHome
+func _add_home(pos: Vector3, roof: Color) -> Home:
+	var home := (load(HOME_SCENE) as PackedScene).instantiate() as Home
 	home.position = pos
 	home.roof_color = roof
 	root.add_child(home)

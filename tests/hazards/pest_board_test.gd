@@ -17,14 +17,14 @@ const BEAT_MAX := 7.0
 var level: Node
 var loader: LayoutLoader
 var spawner: PestSpawner
-var day: BoardDay
+var day: Day
 
 
 func run() -> void:
 	await _load_board()
 	check("the board has a PestSpawner wired to the loader, day and run", spawner != null
 			and loader.pest_spawner == spawner and day.pest_spawner == spawner
-			and (level.get_node("BoardRun") as BoardRun).pest_spawner == spawner
+			and (level.get_node("Run") as Run).pest_spawner == spawner
 			and spawner.customer_spawner == level.get_node("Characters/CustomerSpawner"))
 	if spawner == null:
 		return
@@ -50,7 +50,7 @@ func _load_board() -> void:
 	await wait_frames(3)
 	loader = level.get_node("LayoutLoader") as LayoutLoader
 	spawner = level.get_node("Characters/PestSpawner") as PestSpawner
-	day = level.get_node("BoardDay") as BoardDay
+	day = level.get_node("Day") as Day
 
 
 func _check_routes(layout: BoardLayout) -> void:

@@ -1,15 +1,15 @@
 extends GameTest
-## BoardTouchControls' debug button row: skip, next map, previous map and
+## TouchControls' debug button row: skip, next map, previous map and
 ## distances, from the top-right corner leftwards, each shown only when what
 ## it drives is on the board. Holding next or previous for layout_hold_time
 ## switches once (lifting early cancels); a tap on distances toggles the
 ## DistanceDebug; no button acts the elf.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
-const CONTROLS_SCENE := "res://ui/touch_controls/board_touch_controls.tscn"
+const CONTROLS_SCENE := "res://ui/touch_controls/touch_controls.tscn"
 
 var elf: Elf
-var touch: BoardTouchControls
+var touch: TouchControls
 var world: Node3D
 
 
@@ -26,16 +26,16 @@ func run() -> void:
 	var debug := _fake(DistanceDebug, "func measure() -> void:\n\tpass\n") as DistanceDebug
 	world.add_child(debug)
 	await wait_frames(2)
-	check("one layout: no map buttons", not touch.is_button_shown(BoardTouchControls.NEXT_MAP)
-			and not touch.is_button_shown(BoardTouchControls.PREVIOUS_MAP), str(touch.debug_buttons()))
+	check("one layout: no map buttons", not touch.is_button_shown(TouchControls.NEXT_MAP)
+			and not touch.is_button_shown(TouchControls.PREVIOUS_MAP), str(touch.debug_buttons()))
 	loader.layouts = [PackedScene.new(), PackedScene.new()] as Array[PackedScene]
 	var skip := _fake(RunDebugSkip, "func skip() -> void:\n\tpass\n")
 	world.add_child(skip)
 	await wait_frames(2)
 
 	var ids := touch.debug_buttons()
-	var expected: Array[StringName] = [BoardTouchControls.SKIP, BoardTouchControls.NEXT_MAP,
-			BoardTouchControls.PREVIOUS_MAP, BoardTouchControls.DISTANCES]
+	var expected: Array[StringName] = [TouchControls.SKIP, TouchControls.NEXT_MAP,
+			TouchControls.PREVIOUS_MAP, TouchControls.DISTANCES]
 	check("all four buttons show, skip first", ids == expected, str(ids))
 	var screen := root.get_visible_rect().size
 	var ok := true
@@ -51,7 +51,7 @@ func run() -> void:
 
 	var presses := elf.act_presses
 	# Distances: a tap toggles.
-	var at_distances := touch.button_center(BoardTouchControls.DISTANCES)
+	var at_distances := touch.button_center(TouchControls.DISTANCES)
 	await _touch(0, at_distances, true)
 	await _touch(0, at_distances, false)
 	check("a tap on distances shows them", debug.is_shown())
@@ -60,11 +60,11 @@ func run() -> void:
 	check("another tap hides them", not debug.is_shown())
 
 	# Previous: half a hold does nothing, a full hold switches back once.
-	var at_previous := touch.button_center(BoardTouchControls.PREVIOUS_MAP)
+	var at_previous := touch.button_center(TouchControls.PREVIOUS_MAP)
 	await _touch(0, at_previous, true)
 	await wait_seconds(touch.layout_hold_time * 0.5)
 	check("half a hold fills about half the ring",
-			touch.button_progress(BoardTouchControls.PREVIOUS_MAP) > 0.3, "%.2f" % touch.button_progress(BoardTouchControls.PREVIOUS_MAP))
+			touch.button_progress(TouchControls.PREVIOUS_MAP) > 0.3, "%.2f" % touch.button_progress(TouchControls.PREVIOUS_MAP))
 	await _touch(0, at_previous, false)
 	await wait_seconds(touch.layout_hold_time)
 	check("lifting early never switches", loader.get("previouses") == 0 and loader.get("nexts") == 0)
@@ -75,7 +75,7 @@ func run() -> void:
 			"%d previous, %d next" % [loader.get("previouses"), loader.get("nexts")])
 
 	# Next: a full hold goes forward once.
-	var at_next := touch.button_center(BoardTouchControls.NEXT_MAP)
+	var at_next := touch.button_center(TouchControls.NEXT_MAP)
 	await _touch(0, at_next, true)
 	await wait_seconds(touch.layout_hold_time + 0.2)
 	await _touch(0, at_next, false)
@@ -87,8 +87,8 @@ func run() -> void:
 	skip.queue_free()
 	await wait_frames(2)
 	check("without a skip, next map is in the corner",
-			touch.debug_buttons().front() == BoardTouchControls.NEXT_MAP
-			and touch.button_center(BoardTouchControls.NEXT_MAP).x > screen.x * 0.85,
+			touch.debug_buttons().front() == TouchControls.NEXT_MAP
+			and touch.button_center(TouchControls.NEXT_MAP).x > screen.x * 0.85,
 			str(touch.debug_buttons()))
 
 

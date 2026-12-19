@@ -63,7 +63,7 @@ func load_level(path: String = DEFAULT_LEVEL) -> Node:
 
 ## Turns every PestSpawner off for good and frees any pests out, for board
 ## tests that aren't about pests (a pest can knock or eat a test's box). Call
-## once the level is in the tree. A BoardDay switches its spawner on at "Go!",
+## once the level is in the tree. A Day switches its spawner on at "Go!",
 ## so this also unhooks it from the day.
 func disable_pests() -> void:
 	for node: Node in root.find_children("*", "PestSpawner", true, false):
@@ -72,8 +72,8 @@ func disable_pests() -> void:
 		spawner.set_physics_process(false)
 		for pest in spawner.pests():
 			pest.free()
-	for node: Node in root.find_children("*", "BoardDay", true, false):
-		(node as BoardDay).pest_spawner = null
+	for node: Node in root.find_children("*", "Day", true, false):
+		(node as Day).pest_spawner = null
 	for node: Node in get_nodes_in_group(&"pests"):
 		node.free()
 

@@ -7,7 +7,7 @@ extends GameTest
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
 const LAMP := "res://data/items/lamp.tres"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-const THIEF_SCENE := "res://entities/hazards/board_thief/board_thief.tscn"
+const THIEF_SCENE := "res://entities/hazards/thief/thief.tscn"
 const LAYOUTS := ["res://levels/greybox_board/layouts/split.tscn",
 		"res://levels/greybox_board/layouts/open.tscn"]
 const COUNTER_AT := Vector3(0, 0, 15)
@@ -33,7 +33,7 @@ func _ignores_loose() -> void:
 	counter.add_package(_box())
 	await wait_frames(2)
 	var on_counter := counter.packages()[0]
-	var thief: BoardThief = (load(THIEF_SCENE) as PackedScene).instantiate()
+	var thief: Thief = (load(THIEF_SCENE) as PackedScene).instantiate()
 	world.add_child(thief)
 	# A loose box right by where it comes in, loose for a while.
 	var loose := _box()
@@ -42,7 +42,7 @@ func _ignores_loose() -> void:
 	loose.global_position = GATE + Vector3(-1, 0.3, 0)
 	loose.release()
 	await wait_seconds(1.2)
-	var listed := BoardThief.stealable(self, AREA)
+	var listed := Thief.stealable(self, AREA)
 	check("stealable() lists the counter box, not the loose one", loose.loose_time() >= 1.0
 			and listed.has(on_counter) and not listed.has(loose), "%d listed" % listed.size())
 	thief.start(EDGE, GATE, AREA)

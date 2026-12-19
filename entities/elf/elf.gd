@@ -11,7 +11,7 @@ extends CharacterBody3D
 ##
 ## Keyboard: the "p<player_index>_left/right/up/down" actions. Controller:
 ## joypad_id (-1 for none, given out by PlayerJoin), read directly so no
-## device number is baked into the input map. On a phone, BoardTouchControls
+## device number is baked into the input map. On a phone, TouchControls
 ## drives player 1's elf through touch_move (added to the move input) and
 ## touch_act (holds the action button).
 ##
@@ -89,7 +89,7 @@ extends CharacterBody3D
 ##
 ## Knocking over, with no button: each physics frame an empty-handed elf,
 ## with an active Pest (group "pests") or an active
-## BoardThief (group "board_thieves") within knock_range (flat) that it faces
+## Thief (group "thieves") within knock_range (flat) that it faces
 ## (faces(): inside facing_cone_degrees) knocks the nearest such one over, away
 ## from the elf, and leans into it (knock(), _update_knocks()). There's no
 ## cooldown: one that's down isn't active, so it can't be knocked again until
@@ -235,10 +235,10 @@ var joypad_id := -1:
 		_joy_swallowed = value >= 0
 ## How many times the action button has gone down (tests count presses).
 var act_presses := 0
-## Move input from the on-screen joystick (BoardTouchControls), length 0 to
+## Move input from the on-screen joystick (TouchControls), length 0 to
 ## 1, up is negative y. Added to the keyboard and stick before the length limit.
 var touch_move := Vector2.ZERO
-## True while a finger holds the on-screen action button (BoardTouchControls).
+## True while a finger holds the on-screen action button (TouchControls).
 var touch_act := false
 
 var _act_held := false
@@ -620,7 +620,7 @@ func _wrong_customer_in_reach() -> Character:
 ## (Character.wanted_item), and any packed package to one who ordered nothing.
 ## A gone package counts as going anywhere. [param customer] is who it's
 ## for, when known; else the home's customer.
-static func goes_to(package: Package, home: GreyboxHome, customer: Character = null) -> bool:
+static func goes_to(package: Package, home: Home, customer: Character = null) -> bool:
 	if not is_instance_valid(package):
 		return true
 	if package.address != null:
@@ -731,7 +731,7 @@ func _throw_at(target: Dictionary) -> void:
 				elif order.is_empty():
 					aim = target.point
 		SoftLock.Kind.MAILBOX:
-			var home := target.node as GreyboxHome
+			var home := target.node as Home
 			var zone := home.get_mailbox_zone()
 			if hit:
 				aim = target.point
@@ -757,7 +757,7 @@ func _throw_at(target: Dictionary) -> void:
 				plan = _plan_throw(origin, aim, _lands_at(aim))
 	var launch: Vector3 = plan.get("velocity", _launch_velocity(origin, aim, throw_angle))
 	var package := _let_go()
-	if target.kind == SoftLock.Kind.MAILBOX and not goes_to(package, target.node as GreyboxHome):
+	if target.kind == SoftLock.Kind.MAILBOX and not goes_to(package, target.node as Home):
 		# Another home's mailbox doesn't take it: it lands loose (wrong_house).
 		package.landing_mask &= ~MAILBOX_TARGETS_LAYER
 	if package.is_big():
@@ -815,13 +815,13 @@ func _launch_velocity(origin: Vector3, aim: Vector3, angle: float) -> Vector3:
 			ThrowArc.default_gravity(), -offset.y)
 
 
-## Knocks [param target] (a Pest or a BoardThief) over, away from the elf (the
+## Knocks [param target] (a Pest or a Thief) over, away from the elf (the
 ## way the elf faces if they're on the same spot), by_throw false, and leans
 ## into it. True if it went over; false, and nothing happens, if it isn't
 ## either or isn't active. Used by walking into it empty-handed
 ## (_update_knocks).
 func knock(target: Node3D) -> bool:
-	if not is_instance_valid(target) or not (target is Pest or target is BoardThief):
+	if not is_instance_valid(target) or not (target is Pest or target is Thief):
 		return false
 	var direction := _flat(target.global_position - global_position)
 	if direction.length_squared() < 0.0001:
@@ -831,7 +831,7 @@ func knock(target: Node3D) -> bool:
 	if target is Pest:
 		knocked = (target as Pest).knock_down(direction, false)
 	else:
-		knocked = (target as BoardThief).knock_down(direction, false)
+		knocked = (target as Thief).knock_down(direction, false)
 	if knocked:
 		_lean(direction)
 	return knocked
@@ -859,13 +859,13 @@ func _update_knocks() -> void:
 	var best: Node3D = null
 	var best_distance := knock_range
 	var found: Array = get_tree().get_nodes_in_group(&"pests")
-	found.append_array(get_tree().get_nodes_in_group(&"board_thieves"))
+	found.append_array(get_tree().get_nodes_in_group(&"thieves"))
 	for node: Node in found:
 		var active := false
 		if node is Pest:
 			active = (node as Pest).is_active()
-		elif node is BoardThief:
-			active = (node as BoardThief).is_active()
+		elif node is Thief:
+			active = (node as Thief).is_active()
 		if not active or not faces((node as Node3D).global_position):
 			continue
 		var distance := _flat_distance(node as Node3D)

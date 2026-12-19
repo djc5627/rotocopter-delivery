@@ -1,6 +1,6 @@
 class_name DayResults
 extends CanvasLayer
-## The results screen at the end of a BoardDay, shown on results_due: the
+## The results screen at the end of a Day, shown on results_due: the
 ## title ("Day done!" warm, or "Three strikes!" red), then big rows: Score,
 ## Served ("11 / 14"), Strikes ("2 / 3"), Thieves stopped and Best (the best
 ## score on this device), with "New best!" when this day's score beats it,
@@ -23,7 +23,7 @@ extends CanvasLayer
 ## rect by hand (no CenterContainer), so the whole scaled panel stays on
 ## screen at any size.
 ##
-## With a BoardRun (run) the screen follows the run instead: the title is
+## With a Run (run) the screen follows the run instead: the title is
 ## "Monday done!" (the bell, not the last day), "Week done!" (the bell on the
 ## last day) or "Three strikes!" (run over); the rows are Day score, Served,
 ## Strikes, Thieves stopped and Run total, plus Days ("3 / 5", days finished
@@ -39,14 +39,14 @@ signal play_again
 
 const BEST_SECTION := "board"
 const BEST_KEY := "best"
-## The best run total's key (with a BoardRun).
+## The best run total's key (with a Run).
 const BEST_RUN_KEY := "best_run"
 
-@export var day: BoardDay
+@export var day: Day
 ## The board's run; with none the screen is the single day's.
-@export var run: BoardRun
+@export var run: Run
 ## The board's team score.
-@export var deliveries: BoardDeliveries
+@export var deliveries: Deliveries
 ## Seconds after the screen appears before Play again can be pressed.
 @export_range(0.0, 5.0, 0.05) var arm_delay := 0.8
 ## Where the best score is kept.

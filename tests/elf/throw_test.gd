@@ -7,11 +7,11 @@ extends GameTest
 ## beside them. Each is thrown standing still and walking at full speed (no
 ## carried velocity), and the doorstep throws cross the yard fence. Also
 ## checks package_thrown and Character.serve_by_mailbox(). Builds its own
-## scene: a floor, a GreyboxHome facing +Z with a yard, a customer on its
+## scene: a floor, a Home facing +Z with a yard, a customer on its
 ## doorstep, a bystander and an elf (no camera, so W walks toward -Z).
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const BYSTANDER_AT := Vector3(8, 0, 6)
@@ -20,7 +20,7 @@ const MISS := 0.99
 
 var world: Node3D
 var elf: Elf
-var home: GreyboxHome
+var home: Home
 var customer: Character
 var bystander: Character
 var thrown: Array = []

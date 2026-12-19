@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://camera/board_camera.gd" id="1_board"]
+[ext_resource type="Script" path="res://camera/camera_rig.gd" id="1_board"]
 
-[node name="BoardCamera" type="Node3D"]
+[node name="CameraRig" type="Node3D"]
 script = ExtResource("1_board")
 
 [node name="Camera3D" type="Camera3D" parent="."]

@@ -14,11 +14,11 @@ extends GameTest
 ## The sun keeps full energy at the ends by default. Warmth is 1 at t = 0 and
 ## 1, 0 between dawn_length and 1 - dusk_length, and between the two halfway
 ## through the dawn; elevation is noon elevation in plain daylight (t 0.3,
-## 0.5). Builds its own worlds: a floor, a row of GreyboxHomes, a
-## CustomerSpawner (auto_start off), a BoardDeliveries and a BoardDay, plus a
+## 0.5). Builds its own worlds: a floor, a row of Homes, a
+## CustomerSpawner (auto_start off), a Deliveries and a Day, plus a
 ## sun, a WorldEnvironment with a ProceduralSkyMaterial sky and the DaySky.
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const HOME_COUNT := 4
 const SEED := 2468
 const START_HORIZON := Color(0.98, 0.86, 0.82)
@@ -27,9 +27,9 @@ const SETTLE_EASES := 6.0
 const ANGLE_TOLERANCE := 1.5
 
 var world: Node3D
-var day: BoardDay
+var day: Day
 var spawner: CustomerSpawner
-var deliveries: BoardDeliveries
+var deliveries: Deliveries
 var sun: DirectionalLight3D
 var world_env: WorldEnvironment
 var sky: DaySky
@@ -51,7 +51,7 @@ func run() -> void:
 func _test_through_the_day() -> void:
 	await _build_world([4], [4])
 	await wait_frames(3)
-	check("countdown: state COUNTDOWN", day.state == BoardDay.State.COUNTDOWN, "state %d" % day.state)
+	check("countdown: state COUNTDOWN", day.state == Day.State.COUNTDOWN, "state %d" % day.state)
 	check("countdown: sun at sunrise elevation", _near(_elevation(), sky.sunrise_elevation),
 			"%.2f, want %.2f" % [_elevation(), sky.sunrise_elevation])
 	check("countdown: sun at sunrise yaw", _near(_yaw(), sky.sunrise_yaw),
@@ -261,7 +261,7 @@ func _build_world(customers: Array, waiting: Array) -> void:
 	ground.add_child(shape)
 	world.add_child(ground)
 	for i in HOME_COUNT:
-		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+		var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 		home.name = "Home%d" % i
 		home.position = Vector3(i * 10.0 - 15.0, 0, 0)
 		world.add_child(home)
@@ -272,9 +272,9 @@ func _build_world(customers: Array, waiting: Array) -> void:
 	spawner.phase_customers = PackedInt32Array(customers)
 	spawner.phase_waiting = PackedInt32Array(waiting)
 	world.add_child(spawner)
-	deliveries = BoardDeliveries.new()
+	deliveries = Deliveries.new()
 	world.add_child(deliveries)
-	day = BoardDay.new()
+	day = Day.new()
 	day.spawner = spawner
 	day.deliveries = deliveries
 	world.add_child(day)

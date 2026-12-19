@@ -7,7 +7,7 @@ extends GameTest
 ## DistanceDebug.
 
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const COUNTER_AT := Vector3(-4, 0, 3)
 
 
@@ -22,7 +22,7 @@ func run() -> void:
 	shape.position = Vector3.DOWN * 0.5
 	ground.add_child(shape)
 	world.add_child(ground)
-	var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+	var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 	home.position = Vector3(0, 0, -6)
 	world.add_child(home)
 	var debug := DistanceDebug.new()

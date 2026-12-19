@@ -1,17 +1,17 @@
 extends GameTest
-## BoardDeliveries: each way a package reaches a customer has its result,
+## Deliveries: each way a package reaches a customer has its result,
 ## emitted once through delivered with a popup. A doorstep miss breaks the
 ## window and the customer keeps waiting ("window"); handing over then serves
 ## them and mends it ("handed_over"); a doorstep hit ("doorstep"); a mailbox
 ## catch ("mailbox", given a fresh package); a mailbox miss on the lawn
 ## ("lawn", they walk out and pick it up); a bystander hit ("bonk"). Lobs onto
 ## the lawn and into the mailbox of a home with no waiting customer aren't
-## deliveries. Builds its own scene: a floor, a GreyboxHome facing +Z with a
+## deliveries. Builds its own scene: a floor, a Home facing +Z with a
 ## yard, a customer on its doorstep, a bystander, an elf (no camera, so W
-## walks toward -Z) and the BoardDeliveries node, added before the elf.
+## walks toward -Z) and the Deliveries node, added before the elf.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const BYSTANDER_AT := Vector3(8, 0, 6)
@@ -20,10 +20,10 @@ const MISS := 0.99
 
 var world: Node3D
 var elf: Elf
-var home: GreyboxHome
+var home: Home
 var customer: Character
 var bystander: Character
-var deliveries: BoardDeliveries
+var deliveries: Deliveries
 var results: Array = []
 var thrown: Array = []
 var landed := {}
@@ -34,7 +34,7 @@ func run() -> void:
 	SoftLock.enabled = true
 	_build_scene()
 	await wait_frames(3)
-	deliveries.delivered.connect(func(result: String, at_home: GreyboxHome, at: Vector3) -> void:
+	deliveries.delivered.connect(func(result: String, at_home: Home, at: Vector3) -> void:
 		results.append({result = result, home = at_home, position = at}))
 	elf.package_thrown.connect(func(package: Package, target: Dictionary) -> void:
 		thrown.append([package, target])
@@ -177,13 +177,13 @@ func _no_customer() -> void:
 				str(results))
 
 
-## A BoardDeliveries made after the elf is in the tree still watches it.
+## A Deliveries made after the elf is in the tree still watches it.
 func _elf_already_there() -> void:
 	deliveries.queue_free()
 	await wait_frames(1)
-	deliveries = BoardDeliveries.new()
+	deliveries = Deliveries.new()
 	world.add_child(deliveries)
-	deliveries.delivered.connect(func(result: String, at_home: GreyboxHome, at: Vector3) -> void:
+	deliveries.delivered.connect(func(result: String, at_home: Home, at: Vector3) -> void:
 		results.append({result = result, home = at_home, position = at}))
 	await wait_frames(2)
 	_new_customer()
@@ -196,11 +196,11 @@ func _elf_already_there() -> void:
 	await wait_seconds(elf.hand_over_time + 0.2)
 	await _key(KEY_SPACE, false)
 	await wait_seconds(1.0)
-	check("a later BoardDeliveries: the elf is watched", customer.has_package
+	check("a later Deliveries: the elf is watched", customer.has_package
 			and results.map(func(r: Dictionary) -> String: return r.result) == ["handed_over"], str(results))
 
 
-## An elf added after BoardDeliveries has been running (a player joining)
+## An elf added after Deliveries has been running (a player joining)
 ## is watched too: its hand-over is a delivery.
 func _late_elf() -> void:
 	await wait_seconds(0.5)
@@ -237,7 +237,7 @@ func _check_once(result: String, text: String) -> void:
 
 func _has_popup(text: String) -> bool:
 	for child in deliveries.get_children():
-		if child is Label3D and BoardDeliveries.shown_popup_text(child as Label3D) == text:
+		if child is Label3D and Deliveries.shown_popup_text(child as Label3D) == text:
 			var label := child as Label3D
 			return label.billboard == BaseMaterial3D.BILLBOARD_ENABLED and label.outline_size > 0
 	return false
@@ -329,7 +329,7 @@ func _build_scene() -> void:
 	home = (load(HOME_SCENE) as PackedScene).instantiate()
 	home.has_yard = true
 	world.add_child(home)
-	deliveries = BoardDeliveries.new()
+	deliveries = Deliveries.new()
 	world.add_child(deliveries)
 	elf = (load(ELF_SCENE) as PackedScene).instantiate()
 	elf.position = Vector3(10, 0, 12)

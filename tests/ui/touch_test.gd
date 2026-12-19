@@ -1,15 +1,15 @@
 extends GameTest
-## BoardTouchControls: a drag on the left half walks player 1's elf (with a
+## TouchControls: a drag on the left half walks player 1's elf (with a
 ## deadzone), a touch on the right half holds its action button, one finger
 ## on each half works at once, player 2's elf is untouched, and a controller
 ## hides the controls and clears the elf's touch input.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
-const CONTROLS_SCENE := "res://ui/touch_controls/board_touch_controls.tscn"
+const CONTROLS_SCENE := "res://ui/touch_controls/touch_controls.tscn"
 
 var elf1: Elf
 var elf2: Elf
-var touch: BoardTouchControls
+var touch: TouchControls
 
 
 func run() -> void:

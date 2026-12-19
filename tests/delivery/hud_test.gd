@@ -1,18 +1,18 @@
 extends GameTest
-## BoardDeliveries keeps the team score: each result adds its points (read
+## Deliveries keeps the team score: each result adds its points (read
 ## from points), the score never goes below 0, score_changed fires with the
 ## new value, and the popup shows the points after the word ("+N" / "−N",
 ## nothing for a result worth 0). Drives the private _result() on a
-## BoardDeliveries alone, with no home.
+## Deliveries alone, with no home.
 
 const MINUS := "−"
 
-var deliveries: BoardDeliveries
+var deliveries: Deliveries
 var changes: Array[int] = []
 
 
 func run() -> void:
-	deliveries = BoardDeliveries.new()
+	deliveries = Deliveries.new()
 	root.add_child(deliveries)
 	await wait_frames(2)
 	deliveries.score_changed.connect(func(value: int) -> void: changes.append(value))
@@ -82,6 +82,6 @@ func _last_popup() -> Label3D:
 
 func _has_label(text: String) -> bool:
 	for child in deliveries.get_children():
-		if child is Label3D and BoardDeliveries.shown_popup_text(child as Label3D) == text:
+		if child is Label3D and Deliveries.shown_popup_text(child as Label3D) == text:
 			return true
 	return false

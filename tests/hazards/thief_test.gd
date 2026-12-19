@@ -16,7 +16,7 @@ const LAMP := "res://data/items/lamp.tres"
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
-const THIEF_SCENE := "res://entities/hazards/board_thief/board_thief.tscn"
+const THIEF_SCENE := "res://entities/hazards/thief/thief.tscn"
 const COUNTER_AT := Vector3(0, 0, 15)
 const EDGE := Vector3(9, 0, 18)
 const GATE := Vector3(6, 0, 18)
@@ -24,7 +24,7 @@ const AREA := Rect2(-8, 12, 16, 12)
 
 var world: Node3D
 var counter: PackageCounter
-var thief: BoardThief
+var thief: Thief
 var escapes := 0
 var gones := 0
 
@@ -57,17 +57,17 @@ func _steals_from_the_counter() -> void:
 	var zone := thief.get_node("BonkZone") as Area3D
 	check("only its BonkZone can be hit", thief.collision_layer == 0
 			and zone.collision_layer == Character.CHARACTER_LAYER and zone.collision_mask == 0
-			and BoardThief.from_collider(zone) == thief and BoardThief.from_collider(thief) == thief
-			and BoardThief.from_collider(counter.get_node("Body")) == null)
+			and Thief.from_collider(zone) == thief and Thief.from_collider(thief) == thief
+			and Thief.from_collider(counter.get_node("Body")) == null)
 	await wait_seconds(0.5)
 	var walked := EDGE.x - thief.global_position.x
 	check("walks in at walk_speed", absf(walked - thief.walk_speed * 0.5) < 0.1, "%.2f m in 0.5 s" % walked)
-	await _until(func() -> bool: return thief.state() == BoardThief.State.TAKING, 10.0)
+	await _until(func() -> bool: return thief.state() == Thief.State.TAKING, 10.0)
 	var stand := nearest.global_position + Vector3(0, 0, thief.shelf_stand_off)
 	var off := _flat(stand - thief.global_position).length()
 	check("stops within grab_range of in front of the nearest slot", off <= thief.grab_range, "%.2f m off" % off)
 	await wait_seconds(thief.grab_time * 0.8)
-	check("still rummaging just before grab_time", thief.state() == BoardThief.State.TAKING
+	check("still rummaging just before grab_time", thief.state() == Thief.State.TAKING
 			and thief.carried_package() == null)
 	await wait_seconds(thief.grab_time * 0.2 + 0.1)
 	check("takes the package nearest to it", thief.carried_package() == nearest,
@@ -170,7 +170,7 @@ func _what_is_stealable() -> void:
 func _target_goes_while_rummaging() -> void:
 	await _build_world(true)
 	_start_thief()
-	await _until(func() -> bool: return thief.state() == BoardThief.State.TAKING, 10.0)
+	await _until(func() -> bool: return thief.state() == Thief.State.TAKING, 10.0)
 	var first := counter.packages()[2]
 	var second := counter.packages()[1]
 	# Taken off the counter, as an elf's button press does.
@@ -178,8 +178,8 @@ func _target_goes_while_rummaging() -> void:
 	elf._pick_up(counter.take(first))
 	await wait_frames(2)
 	check("its target taken, it stops rummaging or starts on another", thief.carried_package() == null
-			and thief.is_active() and thief.state() != BoardThief.State.FLEEING, "state %d" % thief.state())
-	await _until(func() -> bool: return thief.state() == BoardThief.State.TAKING, 10.0)
+			and thief.is_active() and thief.state() != Thief.State.FLEEING, "state %d" % thief.state())
+	await _until(func() -> bool: return thief.state() == Thief.State.TAKING, 10.0)
 	# Freed under its hands.
 	second.free()
 	await wait_frames(2)
@@ -195,12 +195,12 @@ func _target_goes_while_rummaging() -> void:
 func _nothing_left() -> void:
 	await _build_world(true)
 	_start_thief()
-	await _until(func() -> bool: return thief.state() == BoardThief.State.SEEKING, 10.0)
-	check("goes for a counter box", thief.state() == BoardThief.State.SEEKING)
+	await _until(func() -> bool: return thief.state() == Thief.State.SEEKING, 10.0)
+	check("goes for a counter box", thief.state() == Thief.State.SEEKING)
 	# The counter goes, with its boxes.
 	counter.free()
 	await wait_frames(2)
-	check("with nothing left it leaves", thief.state() == BoardThief.State.FLEEING)
+	check("with nothing left it leaves", thief.state() == Thief.State.FLEEING)
 	check("shouting Drat!", _shouted("Drat!"))
 	await _until(func() -> bool: return gones > 0, 10.0)
 	await wait_frames(3)
@@ -211,7 +211,7 @@ func _nothing_left() -> void:
 func _lurks_at_the_counter() -> void:
 	await _start_lurking()
 	check("its target taken with nothing else, it lurks rather than leaving",
-			thief.state() == BoardThief.State.LURKING and not _shouted("Drat!"), "state %d" % thief.state())
+			thief.state() == Thief.State.LURKING and not _shouted("Drat!"), "state %d" % thief.state())
 	# It comes in from +X, so the +X end; the last slot is the +X one.
 	var expected := counter.slot_position(counter.slot_count - 1) + Vector3(thief.lurk_side_offset, 0, thief.shelf_stand_off)
 	await _until(func() -> bool: return _flat(expected - thief.global_position).length() < 0.05, 10.0)
@@ -226,7 +226,7 @@ func _lurks_at_the_counter() -> void:
 	check("shouting Hmm… when it gets there", _shouted("Hmm…"))
 	await wait_seconds(thief.lurk_time * 0.9)
 	var facing := -thief.global_basis.z
-	check("still lurking just before lurk_time, not gone", thief.state() == BoardThief.State.LURKING
+	check("still lurking just before lurk_time, not gone", thief.state() == Thief.State.LURKING
 			and gones == 0 and _flat(expected - thief.global_position).length() < 0.05, "state %d" % thief.state())
 	check("facing the counter", facing.dot(Vector3.FORWARD) > 0.9, "facing %s" % facing)
 
@@ -234,13 +234,13 @@ func _lurks_at_the_counter() -> void:
 func _lurk_then_steal() -> void:
 	await _start_lurking()
 	await wait_seconds(2.0)
-	check("lurking", thief.state() == BoardThief.State.LURKING, "state %d" % thief.state())
+	check("lurking", thief.state() == Thief.State.LURKING, "state %d" % thief.state())
 	counter.add_package(_box())
 	var appeared: Package = counter.packages()[0]
 	check("a box appears on the counter", appeared != null)
 	await wait_frames(2)
-	check("it goes for it at once", thief.state() == BoardThief.State.SEEKING
-			or thief.state() == BoardThief.State.TAKING, "state %d" % thief.state())
+	check("it goes for it at once", thief.state() == Thief.State.SEEKING
+			or thief.state() == Thief.State.TAKING, "state %d" % thief.state())
 	await _until(func() -> bool: return thief.carried_package() != null, 10.0)
 	check("and steals it", appeared != null and thief.carried_package() == appeared,
 			"carrying %s" % thief.carried_package())
@@ -257,11 +257,11 @@ func _lurk_then_leave() -> void:
 			break
 		was = thief.global_position
 	var waited := 1.0 / FPS
-	while is_instance_valid(thief) and thief.state() == BoardThief.State.LURKING and waited < lurk_time + 10.0:
+	while is_instance_valid(thief) and thief.state() == Thief.State.LURKING and waited < lurk_time + 10.0:
 		await wait_frames(1)
 		waited += 1.0 / FPS
 	check("leaves once it's lurked lurk_time there", absf(waited - lurk_time) < 0.1
-			and is_instance_valid(thief) and thief.state() == BoardThief.State.FLEEING,
+			and is_instance_valid(thief) and thief.state() == Thief.State.FLEEING,
 			"left after %.2f s, lurk_time %.2f s" % [waited, lurk_time])
 	check("shouting Drat!", _shouted("Drat!"))
 	await _until(func() -> bool: return gones > 0, 20.0)
@@ -272,9 +272,9 @@ func _lurk_then_leave() -> void:
 func _knocked_down_lurking() -> void:
 	await _start_lurking()
 	await wait_seconds(3.0)
-	check("lurking when hit", thief.state() == BoardThief.State.LURKING, "state %d" % thief.state())
+	check("lurking when hit", thief.state() == Thief.State.LURKING, "state %d" % thief.state())
 	check("it can be knocked over while lurking", thief.knock_down(Vector3.LEFT)
-			and thief.state() == BoardThief.State.DOWN, "state %d" % thief.state())
+			and thief.state() == Thief.State.DOWN, "state %d" % thief.state())
 	var by_gate := INF
 	var last := thief.global_position
 	for i in 1200:
@@ -292,7 +292,7 @@ func _knocked_down_lurking() -> void:
 func _start_lurking() -> void:
 	await _build_world(true)
 	_start_thief()
-	await _until(func() -> bool: return thief.state() == BoardThief.State.SEEKING, 10.0)
+	await _until(func() -> bool: return thief.state() == Thief.State.SEEKING, 10.0)
 	for package in counter.packages():
 		if package:
 			counter.take(package).free()
@@ -312,7 +312,7 @@ func _package_freed_while_carried() -> void:
 		stolen.free()
 	await wait_frames(2)
 	check("its package freed, it runs on with its hands down", thief.carried_package() == null
-			and thief.state() == BoardThief.State.FLEEING and hands.visible)
+			and thief.state() == Thief.State.FLEEING and hands.visible)
 	await _until(func() -> bool: return gones > 0, 10.0)
 	check("gone once, without escaped, with the package freed on the way", gones == 1 and escapes == 0,
 			"%d gone, %d escaped" % [gones, escapes])
@@ -328,7 +328,7 @@ func _gets_round_things() -> void:
 	small.add_package(target)
 	var bystander := _add_character(Vector3(1, 0, 18))
 	var fence := StaticBody3D.new()
-	fence.collision_layer = BoardThief.FENCES_LAYER
+	fence.collision_layer = Thief.FENCES_LAYER
 	fence.add_child(_box_shape(Vector3(0.08, 0.45, 4)))
 	world.add_child(fence)
 	fence.position = Vector3(7.5, 0.225, 18)
@@ -444,7 +444,7 @@ func _box_shape(size: Vector3) -> CollisionShape3D:
 
 
 func _stealable() -> Array[Package]:
-	return BoardThief.stealable(self, AREA)
+	return Thief.stealable(self, AREA)
 
 
 func _shouted(text: String) -> bool:

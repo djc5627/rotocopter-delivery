@@ -1,16 +1,16 @@
 extends GameTest
-## BoardDay: during the countdown no customer comes and the thief spawner is
+## Day: during the countdown no customer comes and the thief spawner is
 ## off; after countdown_time the spawner starts, the thief spawner is on and
 ## day_started fires. Each give-up is a strike (strike_added); the third ends
 ## the day (day_ended(true)): the spawner stops and the thief spawner turns
 ## off, and later give-ups don't count. Serving everyone rings the bell
-## (day_ended(false)). BoardDeliveries' results count as served or thieves
+## (day_ended(false)). Deliveries' results count as served or thieves
 ## stopped, only while the day runs. results_due fires once, results_delay
-## after the end. Builds its own worlds: a floor, a row of GreyboxHomes, a
-## CustomerSpawner (auto_start off), a ThiefSpawner, a BoardDeliveries and a
-## BoardDay wired to them.
+## after the end. Builds its own worlds: a floor, a row of Homes, a
+## CustomerSpawner (auto_start off), a ThiefSpawner, a Deliveries and a
+## Day wired to them.
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const HOME_COUNT := 6
 const SEED := 1357
@@ -18,10 +18,10 @@ const RESPAWN := 1.0
 const PATIENCE := 300.0
 
 var world: Node3D
-var day: BoardDay
+var day: Day
 var spawner: CustomerSpawner
 var thieves: ThiefSpawner
-var deliveries: BoardDeliveries
+var deliveries: Deliveries
 ## Signals seen from the day: name → array of argument lists.
 var seen := {}
 
@@ -40,7 +40,7 @@ func _test_strikes() -> void:
 	check("countdown: no customers", _wanting().is_empty() and spawner.spawned_count == 0,
 			"%d waiting" % _wanting().size())
 	check("countdown: thief spawner off", not thieves.enabled)
-	check("countdown: state COUNTDOWN", day.state == BoardDay.State.COUNTDOWN, "state %d" % day.state)
+	check("countdown: state COUNTDOWN", day.state == Day.State.COUNTDOWN, "state %d" % day.state)
 	check("countdown: time left counts down", day.countdown_left() > 0.0 and day.countdown_left() < 0.5,
 			"%.2f s left" % day.countdown_left())
 	check("countdown: day_started not yet", _count("day_started") == 0)
@@ -49,7 +49,7 @@ func _test_strikes() -> void:
 	check("after the countdown: the first phase's customers wait",
 			_wanting().size() == spawner.phase_waiting[0], "%d waiting" % _wanting().size())
 	check("after the countdown: thief spawner on", thieves.enabled)
-	check("after the countdown: state RUNNING", day.state == BoardDay.State.RUNNING, "state %d" % day.state)
+	check("after the countdown: state RUNNING", day.state == Day.State.RUNNING, "state %d" % day.state)
 	check("after the countdown: day_started fired once", _count("day_started") == 1,
 			"%d times" % _count("day_started"))
 	check("customers_to_go is the day's total at the start",
@@ -71,16 +71,16 @@ func _test_strikes() -> void:
 	check("strike_added(1) fired", seen.get("strike_added", []) == [[1]], "%s" % [seen.get("strike_added")])
 	check("customers_to_go goes down by one for a strike", day.customers_to_go() == to_go - 1,
 			"%d, was %d" % [day.customers_to_go(), to_go])
-	check("one strike doesn't end the day", day.state == BoardDay.State.RUNNING)
+	check("one strike doesn't end the day", day.state == Day.State.RUNNING)
 
 	# Second and third: the day ends at once.
 	spawner.lose_customer(_home_of(customers[1]))
-	check("two strikes: still running", day.state == BoardDay.State.RUNNING and _count("day_ended") == 0)
+	check("two strikes: still running", day.state == Day.State.RUNNING and _count("day_ended") == 0)
 	spawner.lose_customer(_home_of(customers[2]))
 	var ended_frame := Engine.get_physics_frames()
 	check("the third strike ends the day: day_ended(true)", seen.get("day_ended", []) == [[true]],
 			"%s" % [seen.get("day_ended")])
-	check("the third strike: state OVER", day.state == BoardDay.State.OVER, "state %d" % day.state)
+	check("the third strike: state OVER", day.state == Day.State.OVER, "state %d" % day.state)
 	check("the third strike: spawner stopped", spawner.is_stopped())
 	check("the third strike: thief spawner off", not thieves.enabled)
 	var spawned := spawner.spawned_count
@@ -116,7 +116,7 @@ func _test_bell() -> void:
 	await _build_world([3], [3])
 	day.start_now()
 	await wait_frames(2)
-	check("start_now: running with the customers out", day.state == BoardDay.State.RUNNING
+	check("start_now: running with the customers out", day.state == Day.State.RUNNING
 			and _wanting().size() == 3 and _count("day_started") == 1, "%d waiting" % _wanting().size())
 	var customers := _wanting()
 	spawner.lose_customer(_home_of(customers[0]))
@@ -126,12 +126,12 @@ func _test_bell() -> void:
 	check("customers_to_go goes down by one for a serve", day.customers_to_go() == to_go - 1,
 			"%d, was %d" % [day.customers_to_go(), to_go])
 	await wait_frames(5)
-	check("not over with one still waiting", day.state == BoardDay.State.RUNNING and _count("day_ended") == 0)
+	check("not over with one still waiting", day.state == Day.State.RUNNING and _count("day_ended") == 0)
 	_serve(customers[2])
 	await wait_frames(5)
 	check("the bell ends the day: day_ended(false)", seen.get("day_ended", []) == [[false]],
 			"%s" % [seen.get("day_ended")])
-	check("the bell: state OVER, spawner stopped", day.state == BoardDay.State.OVER and spawner.is_stopped())
+	check("the bell: state OVER, spawner stopped", day.state == Day.State.OVER and spawner.is_stopped())
 	check("served counts both", day.served == 2 and day.strikes == 1,
 			"%d served, %d strikes" % [day.served, day.strikes])
 	check("at the bell: none to go, progress 1", day.customers_to_go() == 0 and day.day_progress() == 1.0,
@@ -141,7 +141,7 @@ func _test_bell() -> void:
 	check("a serve after the end isn't counted", day.served == 2, "%d served" % day.served)
 
 
-## Serves [param customer] by mailbox and reports it through BoardDeliveries,
+## Serves [param customer] by mailbox and reports it through Deliveries,
 ## as an elf's posting would.
 func _serve(customer: Character) -> void:
 	var home := _home_of(customer)
@@ -159,9 +159,9 @@ func _record(signal_name: String, args: Array) -> void:
 	seen[signal_name].append(args)
 
 
-func _home_of(customer: Character) -> GreyboxHome:
+func _home_of(customer: Character) -> Home:
 	for node in world.get_children():
-		var home := node as GreyboxHome
+		var home := node as Home
 		if home and home.customer == customer:
 			return home
 	return null
@@ -185,7 +185,7 @@ func _build_world(customers: Array, waiting: Array) -> void:
 	ground.add_child(shape)
 	world.add_child(ground)
 	for i in HOME_COUNT:
-		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+		var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 		home.name = "Home%d" % i
 		home.position = Vector3(i * 10.0 - 25.0, 0, 0)
 		world.add_child(home)
@@ -201,9 +201,9 @@ func _build_world(customers: Array, waiting: Array) -> void:
 	thieves.spawn_seed = SEED
 	thieves.position = Vector3(0, 0, 15)
 	world.add_child(thieves)
-	deliveries = BoardDeliveries.new()
+	deliveries = Deliveries.new()
 	world.add_child(deliveries)
-	day = BoardDay.new()
+	day = Day.new()
 	day.spawner = spawner
 	day.thief_spawner = thieves
 	day.deliveries = deliveries

@@ -1,5 +1,5 @@
 @tool
-class_name GreyboxHome
+class_name Home
 extends Node3D
 ## A placeholder home built from simple shapes: a box of walls, a prism roof,
 ## a door with a window either side, a doorstep and a mailbox post.

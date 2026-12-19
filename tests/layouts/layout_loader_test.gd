@@ -1,6 +1,6 @@
 extends GameTest
 ## LayoutLoader on a board built in code (the loader first, a floor, an empty
-## Layout node, a CustomerSpawner, LostPackages, a ThiefSpawner, a BoardRun,
+## Layout node, a CustomerSpawner, LostPackages, a ThiefSpawner, a Run,
 ## DayResults and two elves) with two test layouts. It loads the first: the
 ## spawner's homes are that layout's (not its post office), the run plays its
 ## plan, the thief spawner steals in its area, the elves stand on its markers,
@@ -21,7 +21,7 @@ var loader: LayoutLoader
 var spawner: CustomerSpawner
 var lost: LostPackages
 var thief_spawner: ThiefSpawner
-var run_node: BoardRun
+var run_node: Run
 var results: DayResults
 var elves: Array[Elf] = []
 
@@ -169,7 +169,7 @@ func run() -> void:
 func _check_layout(layout: BoardLayout, stamp: Node) -> void:
 	var name := layout.display_name
 	var homes := spawner.get_homes()
-	var post_office := layout.get_node("PostOffice") as GreyboxHome
+	var post_office := layout.get_node("PostOffice") as Home
 	var expected := layout.get_node("Homes").get_children()
 	var all_in := homes.size() == expected.size()
 	for home in homes:
@@ -240,7 +240,7 @@ func _build_board(customers := true, list_elves := true) -> void:
 	thief_spawner.enabled = false
 	board.add_child(thief_spawner)
 	loader.thief_spawner = thief_spawner
-	run_node = BoardRun.new()
+	run_node = Run.new()
 	run_node.new_run_seed = TEST_SEED
 	run_node.spawner = spawner
 	run_node.thief_spawner = thief_spawner

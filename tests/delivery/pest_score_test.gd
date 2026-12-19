@@ -1,20 +1,20 @@
 extends GameTest
-## BoardDeliveries scores the pests (group "pests", watched like the thieves):
+## Deliveries scores the pests (group "pests", watched like the thieves):
 ## a shove (knocked_down, by_throw false) is "pest", "Shoo! +10" in the
 ## thief's green; a throw (by_throw true) is "pest_bonk", "Bonk! +30", green
 ## too; a box eaten (ate) is "eaten", 0 points, "Eaten!" in the stolen red.
 ## A package bouncing off a pest's BonkZone on a waiting customer's lawn is
-## never graded as a landing (BoardDeliveries._on_landed), while the same
+## never graded as a landing (Deliveries._on_landed), while the same
 ## landing with no pest in the way is "lawn". Builds a small world: a floor,
-## one home with a customer on its doorstep, a BoardDeliveries and a pest.
+## one home with a customer on its doorstep, a Deliveries and a pest.
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
 
 var world: Node3D
-var deliveries: BoardDeliveries
+var deliveries: Deliveries
 var results: Array[String] = []
 
 
@@ -65,7 +65,7 @@ func _scores() -> void:
 ## A package for the home lands on its lawn: through a pest's BonkZone it's
 ## nothing; with no pest in the way it's "lawn" (so the first check can fail).
 func _bounce_off() -> void:
-	var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+	var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 	world.add_child(home)
 	var customer: Character = (load(CHARACTER_SCENE) as PackedScene).instantiate()
 	customer.is_customer = true
@@ -97,7 +97,7 @@ func _bounce_off() -> void:
 	check("the same landing with no pest is \"lawn\"", results == ["lawn"], "%s" % [results])
 
 
-func _package(home: GreyboxHome, at: Vector3) -> Package:
+func _package(home: Home, at: Vector3) -> Package:
 	var package: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
 	package.lifetime = 0.0
 	package.address = home
@@ -118,8 +118,8 @@ func _build_world() -> void:
 	shape.position = Vector3.DOWN * 0.5
 	ground.add_child(shape)
 	world.add_child(ground)
-	deliveries = BoardDeliveries.new()
-	deliveries.delivered.connect(func(result: String, _h: GreyboxHome, _at: Vector3) -> void:
+	deliveries = Deliveries.new()
+	deliveries.delivered.connect(func(result: String, _h: Home, _at: Vector3) -> void:
 		results.append(result))
 	world.add_child(deliveries)
 	await wait_frames(3)

@@ -11,7 +11,7 @@ extends GameTest
 
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
-const THIEF_SCENE := "res://entities/hazards/board_thief/board_thief.tscn"
+const THIEF_SCENE := "res://entities/hazards/thief/thief.tscn"
 const SPAWNER_AT := Vector3(0, 0, 30)
 const EDGES := [Vector3(4, 0, 0), Vector3(-4, 0, 0), Vector3(0, 0, 4), Vector3(0, 0, -4)]
 const GATES := [Vector3(2, 0, 0), Vector3(-2, 0, 0), Vector3(0, 0, 2), Vector3(0, 0, -2)]
@@ -39,7 +39,7 @@ func _timings() -> void:
 	_add_spawner(4321, 1.0, 1.5)
 	# Where the first one starts, before it walks.
 	var came_at := []
-	spawner.thief_came.connect(func(t: BoardThief) -> void: came_at.append(_way_of(t)))
+	spawner.thief_came.connect(func(t: Thief) -> void: came_at.append(_way_of(t)))
 	await wait_seconds(spawner.first_delay + spawner.warn_time - 0.1)
 	check("none before first_delay + warn_time", spawner.current_thief() == null and _thieves() == 0,
 			"%d thieves" % _thieves())
@@ -153,7 +153,7 @@ func _warning() -> void:
 	await wait_frames(2)
 	_add_spawner(4321, 0.2, 100.0)
 	var came := []
-	spawner.thief_came.connect(func(t: BoardThief) -> void: came.append(_way_of(t)))
+	spawner.thief_came.connect(func(t: Thief) -> void: came.append(_way_of(t)))
 	await wait_seconds(spawner.first_delay + spawner.warn_time * 0.5)
 	var warning := spawner.current_warning()
 	var way := spawner.warning_way()
@@ -193,7 +193,7 @@ func _ways_in(spawn_seed: int, count: int, elves := []) -> Array:
 		elf.global_position = SPAWNER_AT + at
 	_add_spawner(spawn_seed, 0.1, 0.1)
 	var ways := []
-	spawner.thief_came.connect(func(thief: BoardThief) -> void:
+	spawner.thief_came.connect(func(thief: Thief) -> void:
 		ways.append(_way_of(thief))
 		thief.queue_free())
 	for i in ceili((count * (0.1 + spawner.warn_time) + 5.0) * FPS):
@@ -249,12 +249,12 @@ func _add_box(at: Vector3) -> Package:
 
 ## Board thieves out now (not on their way to being freed).
 func _thieves() -> int:
-	return get_nodes_in_group(&"board_thieves").filter(
+	return get_nodes_in_group(&"thieves").filter(
 			func(n: Node) -> bool: return not n.is_queued_for_deletion()).size()
 
 
 ## Which of EDGES (in the spawner's space) [param thief] stands at, or -1.
-func _way_of(thief: BoardThief) -> int:
+func _way_of(thief: Thief) -> int:
 	for i in EDGES.size():
 		if thief.global_position.distance_to(spawner.to_global(EDGES[i])) < 0.01:
 			return i
@@ -262,7 +262,7 @@ func _way_of(thief: BoardThief) -> int:
 
 
 ## Waits for the spawner's next thief, up to [param seconds]; null if none came.
-func _until_thief(seconds: float) -> BoardThief:
+func _until_thief(seconds: float) -> Thief:
 	for i in ceili(seconds * FPS):
 		var thief := spawner.current_thief()
 		if thief:

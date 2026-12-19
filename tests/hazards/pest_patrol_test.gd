@@ -12,7 +12,7 @@ extends GameTest
 ## patrols (not chasing or down), stays flat, and matches spot_range and
 ## sight_cone_degrees, following them when they change.
 ##
-## The day is held in its countdown (BoardDay off) and the thief spawner is
+## The day is held in its countdown (Day off) and the thief spawner is
 ## off, so no customers or thieves come. The board's elves are borrowed: Elf1
 ## as the carrier, Elf2 left empty-handed in the post office.
 
@@ -39,7 +39,7 @@ func run() -> void:
 	RunState.reset()
 	level = load_level(LEVEL)
 	await wait_frames(3)
-	for node in level.find_children("*", "BoardDay", true, false):
+	for node in level.find_children("*", "Day", true, false):
 		node.process_mode = Node.PROCESS_MODE_DISABLED
 	for node in level.find_children("*", "ThiefSpawner", true, false):
 		(node as ThiefSpawner).enabled = false
@@ -343,7 +343,7 @@ func _lose_track() -> void:
 ## A carrier beside a yard, the pest on the other side of it: the straight line
 ## crosses the yard, so it presses up against the yard's edge and never in.
 func _safe_edge() -> void:
-	var home := level.find_child("Home1", true, false) as GreyboxHome
+	var home := level.find_child("Home1", true, false) as Home
 	check("Split has Home1 with a yard", home != null and home.has_yard)
 	if home == null:
 		return

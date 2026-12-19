@@ -1,13 +1,13 @@
 extends GameTest
-## BoardTouchControls' debug skip button: shown in the top-right corner only
+## TouchControls' debug skip button: shown in the top-right corner only
 ## with an enabled RunDebugSkip; holding it for skip_hold_time calls skip()
 ## once, lifting early cancels, and a finger on it never acts the elf.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
-const CONTROLS_SCENE := "res://ui/touch_controls/board_touch_controls.tscn"
+const CONTROLS_SCENE := "res://ui/touch_controls/touch_controls.tscn"
 
 var elf: Elf
-var touch: BoardTouchControls
+var touch: TouchControls
 var world: Node3D
 
 

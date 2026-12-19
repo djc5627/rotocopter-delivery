@@ -15,7 +15,7 @@ var route: RouteRun
 
 
 func run() -> void:
-	level = load_level()
+	level = load_level("res://levels/test_ride.tscn")
 	await wait_frames(3)
 	cart = level.get_node("Cart")
 	chunk = level.get_node("TestChunk")

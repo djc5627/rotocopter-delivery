@@ -2,9 +2,12 @@ extends GameTest
 ## A package hitting a waiting customer is caught: jointed to the ragdoll's
 ## chest, it rises with them on the balloon, and the icon goes away.
 
+const CHARACTER := "res://entities/characters/character.tscn"
+
 var frame := 0
-var level: Node3D
+var world: Node3D
 var folk: Character
+var bystander: Character
 var package: Package
 var caught_frame := -1
 var max_gap := 0.0
@@ -16,8 +19,9 @@ var bystander_package: Package
 
 
 func run() -> void:
-	level = load("res://levels/test_ride.tscn").instantiate()
-	root.add_child(level)
+	world = make_world()
+	folk = _add_folk("Folk1", Vector3(-4, 0, 0), true)
+	bystander = _add_folk("Folk2", Vector3(4, 0, 0), false)
 	await completed
 
 
@@ -26,12 +30,10 @@ func _physics_process(_delta: float) -> bool:
 	if frame < 5:
 		return false
 	if frame == 5:
-		level.get_node("Cart").process_mode = Node.PROCESS_MODE_DISABLED
-		folk = level.get_node("TestChunk/Characters/Folk1")
 		folk.caught.connect(func(_p: Package, _pt: Vector3) -> void: caught_frame = frame)
 		package = _throw_at(folk)
 		# A bystander gets bonked, not a catch.
-		bystander_package = _throw_at(level.get_node("TestChunk/Characters/Folk2"))
+		bystander_package = _throw_at(bystander)
 		return false
 	if caught_frame > 0 and folk._ragdoll and folk._ragdoll.torso and folk._ragdoll.held:
 		held_frames += 1
@@ -55,18 +57,17 @@ func _physics_process(_delta: float) -> bool:
 	return false
 
 
+func _add_folk(folk_name: String, at: Vector3, customer: bool) -> Character:
+	var c: Character = (load(CHARACTER) as PackedScene).instantiate()
+	c.name = folk_name
+	c.is_customer = customer
+	c.routine = Character.Routine.STAND
+	c.position = at
+	world.add_child(c)
+	return c
+
+
+## Throws a package at [param target_folk] from 6 m in front of them.
 func _throw_at(target_folk: Character) -> Package:
-	var thrower: Thrower = level.get_node("Cart/Thrower")
-	var p: Package = thrower.package_scene.instantiate()
-	level.add_child(p)
-	thrower.thrown.emit(p)
 	var target := target_folk.global_position + Vector3.UP
-	var across := -target_folk.global_basis.z
-	across.y = 0.0
-	across = across.normalized()
-	var origin := target + across * 6.0
-	var flight := 0.4
-	p.launch(origin, (target - origin) / flight + Vector3.UP * 0.5 * ThrowArc.default_gravity() * flight)
-	return p
-
-
+	return launch_package_at(target, target - target_folk.global_basis.z * 6.0, 45.0, world)

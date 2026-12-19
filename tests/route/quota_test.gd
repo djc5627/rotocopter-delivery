@@ -4,7 +4,7 @@ extends GameTest
 ## falling short is "Fired!" (see results_test).
 
 func run() -> void:
-	var level := load_level()
+	var level := load_level("res://levels/test_ride.tscn")
 	await wait_frames(3)
 	var route: RouteRun = level.get_node("RouteRun")
 	var tracker: DeliveryTracker = level.get_node("DeliveryTracker")

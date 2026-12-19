@@ -12,7 +12,7 @@ var scored: Array[int] = []
 
 
 func run() -> void:
-	level = load_level()
+	level = load_level("res://levels/test_ride.tscn")
 	await wait_frames(5)
 	thrower = level.get_node("Cart/Thrower")
 	tracker = level.get_node("DeliveryTracker")

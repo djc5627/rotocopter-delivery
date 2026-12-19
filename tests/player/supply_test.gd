@@ -14,7 +14,7 @@ var thrown := 0
 
 
 func run() -> void:
-	level = load_level()
+	level = load_level("res://levels/test_ride.tscn")
 	cart = level.get_node("Cart")
 	thrower = cart.get_node("Thrower")
 	hud = level.get_node("Hud")

@@ -2,10 +2,11 @@ extends GameTest
 ## After a bonk: down, pop up facing the thrower, shout and shake a fist, fetch
 ## the cap, return to the beat and carry on walking.
 
+const CHARACTER := "res://entities/characters/character.tscn"
+
 var frame := 0
-var level: Node3D
+var world: Node3D
 var folk: Character
-var thrower: Thrower
 var visited: Array[String] = []
 var shouted := ""
 var saw_fist := false
@@ -15,8 +16,13 @@ var hat_back_frame := -1
 
 
 func run() -> void:
-	level = load("res://levels/test_ride.tscn").instantiate()
-	root.add_child(level)
+	world = make_world()
+	folk = (load(CHARACTER) as PackedScene).instantiate()
+	folk.name = "Folk3"  # not a customer
+	folk.routine = Character.Routine.PACE_ALONG
+	world.add_child(folk)
+	# Paces along x, the line the package comes in on, so it can't walk out of the way.
+	folk.set_beat(folk.global_transform, Vector3.RIGHT)
 	await completed
 
 
@@ -25,16 +31,9 @@ func _physics_process(_delta: float) -> bool:
 	if frame < 5:
 		return false
 	if frame == 5:
-		thrower = level.get_node("Cart/Thrower")
-		folk = level.get_node("TestChunk/Characters/Folk3")  # not a customer
-		level.get_node("Cart").process_mode = Node.PROCESS_MODE_DISABLED
-		var package: Package = thrower.package_scene.instantiate()
-		level.add_child(package)
-		thrower.thrown.emit(package)
+		# A low, quick throw from -X, so the walking folk is still there when it lands.
 		var target := folk.global_position + Vector3.UP
-		var origin := target + Vector3(-6, 0, 0)
-		var flight := 0.4
-		package.launch(origin, (target - origin) / flight + Vector3.UP * 0.5 * ThrowArc.default_gravity() * flight)
+		launch_package_at(target, target + Vector3(-6, 0, 0), 10.0, world)
 		return false
 	var s: String = Character.State.keys()[folk.state]
 	if visited.is_empty() or visited.back() != s:
@@ -66,5 +65,3 @@ func _physics_process(_delta: float) -> bool:
 	check("back on its beat (%.2f m off)" % off, off < 0.3)
 	complete()
 	return false
-
-

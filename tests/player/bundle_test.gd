@@ -12,7 +12,7 @@ var gained: Array[int] = []
 
 
 func run() -> void:
-	level = load_level()
+	level = load_level("res://levels/test_ride.tscn")
 	await wait_frames(5)
 	cart = level.get_node("Cart")
 	thrower = cart.get_node("Thrower")

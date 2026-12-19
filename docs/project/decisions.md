@@ -161,6 +161,7 @@
 | The raider's loose-package stealing mode is deleted: it only steals from the counter | It was off in every scene. User's call, 2026-12-19 |
 | The board camera's unused zoom-to-fit toggle stays for now | Kept rather than removed in the cleanup, to decide later. User's call, 2026-12-19 |
 | The Board/Greybox prefixes that only told the board apart from the street prototype are dropped: BoardThief→Thief, GreyboxHome→Home, BoardDeliveries→Deliveries, BoardTouchControls→TouchControls, BoardScore→Hud, BoardDay→Day, BoardRun→Run, BoardCamera→CameraRig. BoardLayout, BoardEdge and the greybox_board level keep theirs, since "board" is the game's word for the map | Rename only, nothing plays differently. 2026-12-19 |
+| The elf is split into child nodes like SoftLock (ElfReach, ElfHandOver, ElfThrow) plus a static DeliveryRules; tuning exports stay on Elf so they stay in one inspector, and Elf keeps thin forwards for what tests call | Refactor, 2026-12-19. elf.gd had grown to ~1,400 lines doing seven jobs; no state machine, since its modes come from what it holds |
 
 ## Open questions
 

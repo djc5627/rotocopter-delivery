@@ -29,9 +29,9 @@ extends CharacterBody3D
 ## it takes a PackageCounter box or a new unpacked item from an ItemBin,
 ## within pickup_range (flat), picked by facing: anything inside
 ## facing_cone_degrees ahead beats anything outside it, and the nearest wins
-## within each (_reach_score). A small cone in the elf's colour floats over
-## what a press would take (action_target()). Counter boxes aren't picked up
-## by walking past.
+## within each (ElfReach, the "Reach" child). A small cone in the elf's colour
+## floats over what a press would take (action_target()). Counter boxes aren't
+## picked up by walking past.
 ##
 ## Carrying an unpacked item (Package.item set, packed false), the button puts
 ## it on an empty PackingTable within pickup_range (flat; facing first); with none,
@@ -52,17 +52,18 @@ extends CharacterBody3D
 ## held for hand_over_time it hands the package over (Character.catch, no
 ## flight), with a ProgressRing filling over the customer, who greets the
 ## elf meanwhile (Character.greet); letting go or walking out of range
-## cancels, and the customer stops greeting. Carrying, within mailbox_range
-## of a waiting customer's mailbox (and no customer in reach), a press starts
-## a shorter hold the same way: held for mailbox_hold_time it posts the
-## package (package_mailed), with the ring over the mailbox. Lobs and free
+## cancels, and the customer stops greeting (ElfHandOver, the "HandOver"
+## child). Carrying, within mailbox_range of a waiting customer's mailbox
+## (and no customer in reach), a press starts a shorter hold the same way:
+## held for mailbox_hold_time it posts the package (package_mailed), with
+## the ring over the mailbox. Lobs and free
 ## throws pass through mailboxes, so a mailbox is only ever a hold.
 ## A package addressed to a home (Package.address) only starts a hold on that
 ## home's customer or mailbox; a box of an item only on a customer who ordered
 ## that item (Character.wanted_item) or anything; a plain unaddressed one on
-## anyone's (see goes_to). Pressing in reach of another waiting customer (or
-## their mailbox) starts nothing: that customer shouts one of wrong_shouts (at
-## most once per wrong_shout_cooldown).
+## anyone's (see DeliveryRules.goes_to). Pressing in reach of another waiting
+## customer (or their mailbox) starts nothing: that customer shouts one of
+## wrong_shouts (at most once per wrong_shout_cooldown).
 ## A carried package never counts as loose, so no other elf walks it out of
 ## its arms.
 ## Carrying, with a SoftLock target, a tap
@@ -78,14 +79,9 @@ extends CharacterBody3D
 ## SoftLock.big_throw_range, and doesn't fit mailboxes: no mailbox hold, and
 ## every throw of it falls through mailbox zones. Hand-overs work as usual.
 ##
-## A throw rolls the elf's own RandomNumberGenerator (or uses forced_roll)
-## against the target's odds: below them it's a hit, aimed at the customer's
-## chest, the mailbox zone or the bystander; otherwise a miss, aimed at a
-## window of the customer's home, the lawn miss_scatter in from the mailbox,
-## or the ground miss_scatter beside the bystander. The flight only shows the
-## result: each throw is traced first, and the angle raised (and for a window,
-## the other window tried) until the first thing it hits is the intended one.
-## No carried velocity is added (moving already lowers the odds).
+## A throw rolls against the target's odds (or uses forced_roll) and is traced
+## so the flight shows the hit or miss (ElfThrow, the "Throw" child). No
+## carried velocity is added (moving already lowers the odds).
 ##
 ## Knocking over, with no button: each physics frame an empty-handed elf,
 ## with an active Pest (group "pests") or an active
@@ -112,23 +108,6 @@ const PLAYERS_LAYER := 1 << 6
 const WORLD_LAYER := 1
 ## Physics layer 8, named "fences": yard fences block walkers, not packages.
 const FENCES_LAYER := 1 << 7
-## How far (in m) a traced throw may first hit from its aim and still count
-## as landing there.
-const AIM_TOLERANCE := 0.4
-## Steps (in degrees) the throw angle is raised by when the traced arc would
-## first hit something else, up to MAX_THROW_ANGLE.
-const ANGLE_STEP := 8.0
-const MAX_THROW_ANGLE := 82.0
-## Physics layer 4 ("targets"), where mailbox zones catch packages.
-const MAILBOX_TARGETS_LAYER := 1 << 3
-## How far (in m) a window miss may aim off the window's middle, outward, when
-## the customer is in the way of the middle.
-const WINDOW_EDGE_SHIFT := 0.25
-## Metadata on a customer: when (game seconds) it last shouted "Not mine!".
-const NOT_MINE_META := &"not_mine_at"
-## Added to the pick score of anything outside the facing cone, so anything in
-## front always beats anything behind (see _reach_score).
-const BEHIND_PENALTY := 100.0
 
 ## Thrown at a soft-lock target (or lobbed). [param target] is the soft-lock
 ## target ({kind, node, point, odds}) plus hit (bool), aim (Vector3) and, for
@@ -248,28 +227,11 @@ var _carried: Package
 ## The carried package's own collision layers, put back when it's let go.
 var _carried_layer := 0
 var _carried_mask := 0
-var _rng := RandomNumberGenerator.new()
-## The waiting customer in hand-over range this frame, or null.
-var _hand_over_customer: Character
-## True when the hold in reach is at _hand_over_customer's mailbox, not them.
-var _at_mailbox := false
-## Whether the hold in progress started at a mailbox; switching cancels it.
-var _armed_at_mailbox := false
-## Seconds the current hold has lasted.
-var _hand_over_held := 0.0
-## True while a hold that started with a press in hand-over range goes on.
-var _hand_over_armed := false
-var _hand_over_ring: ProgressRing
-## The customer greeting this elf during its hold, or null.
-var _greeted: Character
 var _lean_tween: Tween
 ## Seconds left before it can knock anything over again (knock_loose_grace).
 var _knock_grace_left := 0.0
 ## The strongest push (add_push) for this physics frame, cleared once used.
 var _push := Vector3.ZERO
-## The item this elf just set down: not walked back up until the elf has
-## been out of walk_pickup_range of it once.
-var _set_down: Package
 ## The table this elf is packing at (while the button stays held), or null.
 var _packing_table: PackingTable
 ## The item it started packing: the hold only counts while it's on the table.
@@ -282,26 +244,16 @@ var _packing_item: Package
 @onready var _ring: MeshInstance3D = $Visual/Ring
 @onready var _carry_point: Marker3D = $CarryPoint
 @onready var _soft_lock: SoftLock = get_node_or_null("SoftLock") as SoftLock
-var _target_marker: MeshInstance3D
+@onready var _reach: ElfReach = $Reach
+@onready var _hand_over: ElfHandOver = $HandOver
+@onready var _throw: ElfThrow = $Throw
 
 
 func _ready() -> void:
 	add_to_group("players")
 	collision_layer = PLAYERS_LAYER
 	collision_mask = WORLD_LAYER | FENCES_LAYER | Character.CHARACTER_LAYER | PLAYERS_LAYER
-	if throw_seed != 0:
-		_rng.seed = throw_seed
-	else:
-		_rng.randomize()
-	_hand_over_ring = ProgressRing.new()
-	_hand_over_ring.name = "HandOverRing"
-	add_child(_hand_over_ring)
-	_make_target_marker()
 	_apply_color()
-
-
-func _exit_tree() -> void:
-	_stop_greeting()
 
 
 func _physics_process(delta: float) -> void:
@@ -309,15 +261,15 @@ func _physics_process(delta: float) -> void:
 	_knock_grace_left = maxf(_knock_grace_left - delta, 0.0)
 	_update_knocks()
 	if not is_carrying():
-		var loose := _loose_package_in_reach()
+		var loose := _reach.loose_package_in_reach()
 		if loose:
 			_pick_up(loose)
-	_find_hold_target()
+	_hand_over.find_target()
 	if _act_pressed:
 		_handle_act()
-	_update_hand_over(delta)
+	_hand_over.update(delta)
 	_update_packing(delta)
-	_update_target_marker()
+	_reach.update_target_marker()
 	var dir := move_direction()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	flat = flat.move_toward(dir * top_speed(), acceleration * delta)
@@ -430,13 +382,13 @@ func _update_act() -> void:
 
 ## What the action button does this press, checked in order: empty-handed,
 ## pick up a box from a counter or an item from a bin, or start packing at a
-## table with an item (the _pick_target, facing first); carrying an unpacked
+## table with an item (ElfReach.pick_target, facing first); carrying an unpacked
 ## item, put it on an empty table in reach or set it down; carrying a
 ## package, start a hand-over hold, shout "Not mine!", throw at the
 ## soft-lock target, or lob.
 func _handle_act() -> void:
 	if not is_carrying():
-		var target := _pick_target()
+		var target := _reach.pick_target()
 		if target == null:
 			return
 		if target is PackingTable:
@@ -448,371 +400,66 @@ func _handle_act() -> void:
 		elif target.get_parent() is PackageCounter:
 			_pick_up((target.get_parent() as PackageCounter).take(target as Package))
 		return
-	if _carrying_unpacked():
+	if is_carrying_unpacked():
 		# An unpacked item is never thrown, handed over or posted.
-		var free_table := _table_in_reach(false)
+		var free_table := _reach.table_in_reach(false)
 		if free_table and free_table.place(_let_go()):
 			return
 		_set_down_carried()
 		return
-	if _hand_over_customer:
-		# Up close the button only hands over: the hold is timed in _update_hand_over.
-		_hand_over_armed = true
-		_armed_at_mailbox = is_at_mailbox()
-		_hand_over_held = 0.0
+	if _hand_over.has_target():
+		# Up close the button only hands over: the hold is timed by ElfHandOver.
+		_hand_over.arm()
 		return
-	var wrong := _wrong_customer_in_reach()
+	var wrong := _hand_over.wrong_customer_in_reach()
 	if wrong:
 		# The package is for another home: no hold, no throw, just a complaint.
-		shout_not_mine(wrong, wrong_shouts, wrong_shout_cooldown)
+		DeliveryRules.shout_not_mine(wrong, wrong_shouts, wrong_shout_cooldown)
 		return
 	var target := _soft_lock.target() if _soft_lock else {}
 	if not target.is_empty():
 		_throw_at(target)
 		return
-	_lob()
+	_throw.lob()
 
 
 ## How far through the current hand-over or mailbox hold (0 to 1), 0 when
-## not holding.
+## not holding (ElfHandOver.progress).
 func hand_over_progress() -> float:
-	var needed := _hold_time()
-	return clampf(_hand_over_held / needed, 0.0, 1.0) if needed > 0.0 else 0.0
+	return _hand_over.progress()
 
 
-## True when the hold in reach is at a mailbox (see mailbox_hold_time).
+## True when the hold in reach is at a mailbox (ElfHandOver.is_at_mailbox).
 func is_at_mailbox() -> bool:
-	return _at_mailbox and _hand_over_customer != null
-
-
-func _hold_time() -> float:
-	return mailbox_hold_time if is_at_mailbox() else hand_over_time
-
-
-## Picks what a hold would be for: a waiting customer in reach, else a
-## waiting customer's mailbox in reach, else nothing.
-func _find_hold_target() -> void:
-	_hand_over_customer = null
-	_at_mailbox = false
-	if not is_carrying() or _carrying_unpacked():
-		return
-	_hand_over_customer = _customer_in_reach()
-	if _hand_over_customer:
-		return
-	_hand_over_customer = _mailbox_customer_in_reach()
-	_at_mailbox = _hand_over_customer != null
+	return _hand_over.is_at_mailbox()
 
 
 ## The customer of the hand-over (or mailbox) hold in progress, or null when
-## not holding.
+## not holding (ElfHandOver.target).
 func hand_over_target() -> Character:
-	if _hand_over_armed and act_held() and is_carrying() and is_instance_valid(_hand_over_customer):
-		return _hand_over_customer
-	return null
+	return _hand_over.target()
 
 
-## The hand-over progress ring (top_level, hidden when not holding).
+## The hand-over progress ring (ElfHandOver.ring).
 func get_hand_over_ring() -> ProgressRing:
-	return _hand_over_ring
+	return _hand_over.ring()
 
 
-## Times a hold at the customer (or their mailbox) in reach; hands over when
-## it lasts hand_over_time (posts it after mailbox_hold_time). Letting go, or
-## leaving range, cancels it.
-func _update_hand_over(delta: float) -> void:
-	if not (_hand_over_armed and act_held() and _hand_over_customer and is_carrying()
-			and is_at_mailbox() == _armed_at_mailbox):
-		_hand_over_armed = false
-		_hand_over_held = 0.0
-		_hand_over_ring.set_progress(0.0)
-		_stop_greeting()
-		return
-	_hand_over_held += delta
-	if _hand_over_held >= _hold_time():
-		var customer := _hand_over_customer
-		var mailbox := is_at_mailbox()
-		_hand_over_armed = false
-		_hand_over_held = 0.0
-		_hand_over_ring.set_progress(0.0)
-		_stop_greeting()
-		if mailbox:
-			_post(customer)
-		else:
-			_hand_over(customer)
-		return
-	if is_at_mailbox():
-		_hand_over_ring.set_progress(hand_over_progress(), SoftLock.home_of(_hand_over_customer).get_mailbox())
-		_stop_greeting()
-		return
-	_hand_over_ring.set_progress(hand_over_progress(), _hand_over_customer)
-	if _greeted != _hand_over_customer:
-		_stop_greeting()
-		_greeted = _hand_over_customer
-	_greeted.greet(global_position)
-
-
-## Tells the customer greeting this elf's hold, if any, to stop.
-func _stop_greeting() -> void:
-	if is_instance_valid(_greeted):
-		_greeted.stop_greeting()
-	_greeted = null
-
-
-## The nearest waiting customer within hand_over_range (flat) that the
-## carried package is for, or null. With [param wrong], the nearest it isn't
-## for instead.
-func _customer_in_reach(wrong: bool = false) -> Character:
-	var best: Character = null
-	var best_distance := hand_over_range
-	var package := carried_package()
-	for node in get_tree().get_nodes_in_group(&"characters"):
-		var character := node as Character
-		if character == null or not character.wants_package() or not SoftLock.is_standing(character):
-			continue
-		var distance := _flat(character.global_position - global_position).length()
-		if distance > best_distance:
-			continue
-		if goes_to(package, SoftLock.home_of(character), character) == wrong:
-			continue
-		best = character
-		best_distance = distance
-	return best
-
-
-## The waiting customer whose mailbox is nearest, within mailbox_range
-## (flat, elf to post), that the carried package is for, or null. With
-## [param wrong], the nearest it isn't for instead.
+## The waiting customer whose mailbox is in reach (ElfHandOver; tests call it).
 func _mailbox_customer_in_reach(wrong: bool = false) -> Character:
-	var best: Character = null
-	var best_distance := mailbox_range
-	var package := carried_package()
-	if package and package.is_big():
-		# A big box doesn't fit any mailbox: no hold, and no "Not mine!" there.
-		return null
-	for node in get_tree().get_nodes_in_group(&"characters"):
-		var character := node as Character
-		if character == null or not character.wants_package():
-			continue
-		var home := SoftLock.home_of(character)
-		var mailbox := home.get_mailbox() if home else null
-		if mailbox == null or goes_to(package, home, character) == wrong:
-			continue
-		var distance := _flat(mailbox.global_position - global_position).length()
-		if distance <= best_distance:
-			best = character
-			best_distance = distance
-	return best
+	return _hand_over.mailbox_customer_in_reach(wrong)
 
 
-## The waiting customer (or customer whose mailbox is) in hold reach that the
-## carried package is not for (another home's, or another item), or null.
+## The waiting customer in hold reach the package isn't for (ElfHandOver;
+## tests call it).
 func _wrong_customer_in_reach() -> Character:
-	var package := carried_package()
-	if package == null:
-		return null
-	var wrong := _customer_in_reach(true)
-	return wrong if wrong else _mailbox_customer_in_reach(true)
+	return _hand_over.wrong_customer_in_reach()
 
 
-## True if [param package] may be delivered to [param home]'s customer. An
-## addressed package (Package.address) goes only to that home. Otherwise an
-## unpacked item never goes; a box goes to a customer who ordered its item
-## (Character.wanted_item), and any packed package to one who ordered nothing.
-## A gone package counts as going anywhere. [param customer] is who it's
-## for, when known; else the home's customer.
-static func goes_to(package: Package, home: Home, customer: Character = null) -> bool:
-	if not is_instance_valid(package):
-		return true
-	if package.address != null:
-		return package.address == home
-	if package.item != null and not package.packed:
-		return false
-	if not is_instance_valid(customer) and is_instance_valid(home) and is_instance_valid(home.customer):
-		customer = home.customer
-	var wanted := customer.wanted_item if is_instance_valid(customer) else null
-	return wanted == null or _same_item(package.item, wanted)
-
-
-## True if [param a] and [param b] are the same item (the same resource, or
-## the same id).
-static func _same_item(a: DeliveryItem, b: DeliveryItem) -> bool:
-	if a == null or b == null:
-		return a == b
-	return a == b or (a.id != &"" and a.id == b.id)
-
-
-## Makes [param customer] shout one of [param shouts] ("Not mine!"), unless it
-## already did within [param cooldown] seconds (game time, physics frames).
-## Returns true if it shouted.
-static func shout_not_mine(customer: Character, shouts: Array[String], cooldown: float) -> bool:
-	if not is_instance_valid(customer):
-		return false
-	var now := float(Engine.get_physics_frames()) / Engine.physics_ticks_per_second
-	if customer.has_meta(NOT_MINE_META) and now - float(customer.get_meta(NOT_MINE_META)) < cooldown:
-		return false
-	customer.set_meta(NOT_MINE_META, now)
-	customer.shout_angrily(shouts.pick_random() if not shouts.is_empty() else "Not mine!")
-	return true
-
-
-## Posts the carried package in [param customer]'s mailbox: it shrinks into
-## the box and is gone.
-func _post(customer: Character) -> void:
-	var package := _let_go()
-	var home := SoftLock.home_of(customer)
-	var mailbox := home.get_mailbox() if home else null
-	package.freeze = true
-	package.set_physics_process(false)
-	package.collision_layer = 0
-	package.collision_mask = 0
-	package.remove_from_group(&"packages")
-	var into := mailbox.global_position + Vector3.UP * 1.1 if mailbox else package.global_position
-	var tween := package.create_tween().set_parallel()
-	tween.tween_property(package, "global_position", into, 0.15)
-	var mesh := package.get_node_or_null("Mesh") as Node3D
-	if mesh:
-		tween.tween_property(mesh, "scale", Vector3.ONE * 0.01, 0.15)
-	tween.chain().tween_callback(package.queue_free)
-	package_mailed.emit(package, customer)
-
-
-## Gives the carried package straight to [param customer]: they catch it
-## where it is, facing the elf, with no flight.
-func _hand_over(customer: Character) -> void:
-	var package := _let_go()
-	var toward := _flat(customer.global_position - global_position)
-	if toward.length_squared() < 0.0001:
-		toward = -global_basis.z
-	customer.catch(package, package.global_position, toward.normalized())
-	package_handed_over.emit(package, customer)
-
-
-## Throws the carried package at [param target] (a SoftLock target): rolls
-## against its odds, aims at the hit or miss point, and launches along an
-## arc traced to land there first.
+## Throws the carried package at [param target] (a SoftLock target)
+## (ElfThrow.throw_at; tests call it).
 func _throw_at(target: Dictionary) -> void:
-	var roll := forced_roll if forced_roll >= 0.0 else _rng.randf()
-	var odds: float = target.odds
-	var hit := roll < odds
-	var origin := _carry_point.global_position
-	var aim := Vector3.ZERO
-	var plan := {}
-	var window := -1
-	match target.kind:
-		SoftLock.Kind.DOORSTEP:
-			var customer := target.node as Character
-			if hit:
-				aim = target.point
-				plan = _plan_throw(origin, aim, func(c: Object, _at: Vector3) -> bool:
-					return Character.from_collider(c) == customer)
-			else:
-				var home := SoftLock.home_of(customer)
-				var points: Array[Vector3] = []
-				if home:
-					points = home.get_window_points()
-				# The nearer window first; the other if a customer or post is in the way.
-				var order := range(points.size())
-				order.sort_custom(func(a: int, b: int) -> bool:
-					return origin.distance_squared_to(points[a]) < origin.distance_squared_to(points[b]))
-				for i: int in order:
-					# The window's middle, then its outer side (further from the door).
-					var outward := _flat(points[i] - home.global_position).normalized()
-					for point: Vector3 in [points[i], points[i] + outward * WINDOW_EDGE_SHIFT]:
-						plan = _plan_throw(origin, point, _lands_at(point), false)
-						if not plan.is_empty():
-							window = i
-							aim = point
-							break
-					if not plan.is_empty():
-						break
-				if plan.is_empty() and not order.is_empty():
-					window = order[0]
-					aim = points[window]
-				elif order.is_empty():
-					aim = target.point
-		SoftLock.Kind.MAILBOX:
-			var home := target.node as Home
-			var zone := home.get_mailbox_zone()
-			if hit:
-				aim = target.point
-				plan = _plan_throw(origin, aim, func(c: Object, _at: Vector3) -> bool: return c == zone)
-			else:
-				var inward := _flat(-home.global_basis.z).normalized()
-				aim = home.get_mailbox().global_position + inward * miss_scatter
-				plan = _plan_throw(origin, aim, _lands_at(aim))
-		_:
-			var bystander := target.node as Character
-			if hit:
-				aim = target.point
-				plan = _plan_throw(origin, aim, func(c: Object, _at: Vector3) -> bool:
-					return Character.from_collider(c) == bystander)
-			else:
-				var away := _flat(bystander.global_position - origin).normalized()
-				var beside := away.cross(Vector3.UP).normalized()
-				if beside == Vector3.ZERO:
-					beside = global_basis.x
-				if _rng.randf() < 0.5:
-					beside = -beside
-				aim = bystander.global_position + beside * miss_scatter
-				plan = _plan_throw(origin, aim, _lands_at(aim))
-	var launch: Vector3 = plan.get("velocity", _launch_velocity(origin, aim, throw_angle))
-	var package := _let_go()
-	if target.kind == SoftLock.Kind.MAILBOX and not goes_to(package, target.node as Home):
-		# Another home's mailbox doesn't take it: it lands loose (wrong_house).
-		package.landing_mask &= ~MAILBOX_TARGETS_LAYER
-	if package.is_big():
-		# A big box doesn't fit a mailbox: it falls through the zone and lands.
-		package.landing_mask &= ~MAILBOX_TARGETS_LAYER
-	package.launch(origin, launch)
-	var thrown := target.duplicate()
-	thrown.hit = hit
-	thrown.aim = aim
-	thrown.roll = roll
-	if window >= 0:
-		thrown.window = window
-	package_thrown.emit(package, thrown)
-
-
-## A miss's check: the first thing hit is no character, no delivery zone,
-## and within AIM_TOLERANCE of [param aim].
-func _lands_at(aim: Vector3) -> Callable:
-	return func(c: Object, at: Vector3) -> bool:
-		return Character.from_collider(c) == null and not c is DeliveryZone \
-				and at.distance_to(aim) <= AIM_TOLERANCE
-
-
-## Finds a launch from [param origin] to [param aim] whose traced arc first
-## hits something [param accepts] (collider, hit point) takes, starting at
-## throw_angle and raising it by ANGLE_STEP. Returns {velocity, angle}, or
-## with [param fallback] the throw_angle launch if none works ({} without).
-func _plan_throw(origin: Vector3, aim: Vector3, accepts: Callable, fallback: bool = true) -> Dictionary:
-	var mask := 0
-	var flight_time := 6.0
-	var package := carried_package()
-	if package:
-		mask = package.landing_mask
-		flight_time = package.max_flight_time
-	var space := get_world_3d().direct_space_state
-	var step := 1.0 / Engine.physics_ticks_per_second
-	var angle := throw_angle
-	while angle <= MAX_THROW_ANGLE + 0.01:
-		var launch := _launch_velocity(origin, aim, angle)
-		var hit := ThrowArc.trace(space, origin, launch, ThrowArc.default_gravity(), mask, [],
-				flight_time, step)
-		if not hit.is_empty() and accepts.call(hit.collider, hit.position):
-			return {velocity = launch, angle = angle}
-		angle += ANGLE_STEP
-	return {velocity = _launch_velocity(origin, aim, throw_angle), angle = throw_angle} if fallback else {}
-
-
-## The launch velocity from [param origin] that comes down through [param aim]
-## at [param angle] degrees, with no carried velocity.
-func _launch_velocity(origin: Vector3, aim: Vector3, angle: float) -> Vector3:
-	var offset := aim - origin
-	var flat := _flat(offset)
-	var side := flat.normalized() if flat.length_squared() > 0.0001 else _flat(-global_basis.z).normalized()
-	return ThrowArc.launch_velocity(side, flat.length(), angle, Vector3.ZERO,
-			ThrowArc.default_gravity(), -offset.y)
+	_throw.throw_at(target)
 
 
 ## Knocks [param target] (a Pest or a Thief) over, away from the elf (the
@@ -887,17 +534,14 @@ func knock_carried_loose(direction: Vector3, distance: float) -> Package:
 	var forward := _flat(direction).normalized()
 	if forward == Vector3.ZERO:
 		forward = _flat(-global_basis.z).normalized()
-	_hand_over_armed = false
-	_hand_over_held = 0.0
-	_hand_over_ring.set_progress(0.0)
-	_stop_greeting()
+	_hand_over.cancel()
 	var origin := _carry_point.global_position
 	var offset := origin - global_position
 	var ahead := _flat(offset).dot(forward)
 	var velocity := ThrowArc.launch_velocity(forward, maxf(distance - ahead, 0.1), throw_angle,
 			Vector3.ZERO, ThrowArc.default_gravity(), offset.y)
 	var package := _let_go()
-	package.landing_mask &= ~MAILBOX_TARGETS_LAYER
+	package.landing_mask &= ~ElfThrow.MAILBOX_TARGETS_LAYER
 	package.launch(origin, velocity)
 	package.knocked_loose = true
 	_knock_grace_left = knock_loose_grace
@@ -918,128 +562,21 @@ func _lean(direction: Vector3) -> void:
 			.set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_QUAD)
 
 
-## The box on a PackageCounter within pickup_range (flat) that the elf would
-## pick, or null.
-func _counter_package_in_reach() -> Package:
-	var found: Array = []
-	for node in get_tree().get_nodes_in_group(&"package_counters"):
-		if node is PackageCounter:
-			found.append_array((node as PackageCounter).packages())
-	return _best_in_reach(found, pickup_range) as Package
-
-
-## The ItemBin (with an item) within pickup_range (flat) that the elf would
-## pick, or null.
-func _bin_in_reach() -> ItemBin:
-	var found: Array = []
-	for node in get_tree().get_nodes_in_group(&"item_bins"):
-		if node is ItemBin and (node as ItemBin).item != null:
-			found.append(node)
-	return _best_in_reach(found, pickup_range) as ItemBin
-
-
-## The PackingTable within pickup_range (flat) that the elf would pick: with
-## [param with_item], one with an item on it; without, an empty one. Or null.
-func _table_in_reach(with_item: bool) -> PackingTable:
-	var found: Array = []
-	for node in get_tree().get_nodes_in_group(&"packing_tables"):
-		if node is PackingTable and (node as PackingTable).is_empty() != with_item:
-			found.append(node)
-	return _best_in_reach(found, pickup_range) as PackingTable
-
-
-## What an empty-handed press would take: a box on a counter, an item bin, or
-## a table with an item to pack. The one with the lowest _reach_score in
-## pickup_range: in front first, then nearest. Null if none.
-func _pick_target() -> Node3D:
-	return _best_in_reach([_counter_package_in_reach(), _bin_in_reach(),
-			_table_in_reach(true)], pickup_range)
-
-
-## What a press now would pick up, pack at or put an item on (see
-## _pick_target; carrying an unpacked item, the empty table in reach), shown by
-## the target marker. Null while carrying a packed box, or with nothing in
-## reach.
+## What a press now would pick up, pack at or put an item on, or null
+## (ElfReach.action_target).
 func action_target() -> Node3D:
-	if not is_carrying():
-		return _pick_target()
-	if _carrying_unpacked():
-		return _table_in_reach(false)
-	return null
+	return _reach.action_target()
 
 
-## The node among [param nodes] (nulls and freed ones skipped) within
-## [param reach] (flat) with the lowest _reach_score, or null. A package a pest
-## is eating is never picked.
-func _best_in_reach(nodes: Array, reach: float) -> Node3D:
-	var best: Node3D = null
-	var best_score := INF
-	for node: Variant in nodes:
-		if not is_instance_valid(node) or not node is Node3D:
-			continue
-		if node is Package and (node as Package).is_being_eaten():
-			continue
-		var each := node as Node3D
-		if _flat_distance(each) > reach:
-			continue
-		var score := _reach_score(each)
-		if score < best_score:
-			best = each
-			best_score = score
-	return best
-
-
-## How the action ranks [param node] (lower wins): its flat distance, plus
-## BEHIND_PENALTY when it's outside facing_cone_degrees around the way the elf
-## faces. Something right under the elf counts as in front.
-func _reach_score(node: Node3D) -> float:
-	var offset := _flat(node.global_position - global_position)
-	var distance := offset.length()
-	var forward := _flat(-global_basis.z)
-	if distance < 0.05 or forward.length_squared() < 0.0001:
-		return distance
-	var angle := forward.normalized().angle_to(offset / distance)
-	if angle > deg_to_rad(facing_cone_degrees) * 0.5:
-		return distance + BEHIND_PENALTY
-	return distance
-
-
-## The marker over the action_target: a small downward cone in the elf's
-## colour, top_level, hidden until there's a target.
-func _make_target_marker() -> void:
-	_target_marker = MeshInstance3D.new()
-	_target_marker.name = "TargetMarker"
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.14
-	cone.bottom_radius = 0.0
-	cone.height = 0.28
-	cone.radial_segments = 12
-	_target_marker.mesh = cone
-	_target_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_target_marker.top_level = true
-	_target_marker.visible = false
-	add_child(_target_marker)
-
-
-## Puts the target marker over this frame's action_target, bobbing, or hides it.
-func _update_target_marker() -> void:
-	var target := action_target()
-	_target_marker.visible = target != null
-	if target == null:
-		return
-	var height := target_marker_height
-	if target is Package:
-		height = target_marker_package_height
-	elif target is PackingTable:
-		height = target_marker_table_height
-	var bob := sin(Time.get_ticks_msec() * 0.006) * 0.06
-	_target_marker.global_transform = Transform3D(Basis.IDENTITY,
-			target.global_position + Vector3.UP * (height + bob))
-
-
-## The node the target marker is over now, or null if hidden.
+## The node the target marker is over now, or null if hidden
+## (ElfReach.target_marker_target).
 func target_marker_target() -> Node3D:
-	return action_target() if _target_marker and _target_marker.visible else null
+	return _reach.target_marker_target()
+
+
+## The counter box a press would take, or null (ElfReach; tests call it).
+func _counter_package_in_reach() -> Package:
+	return _reach.counter_package_in_reach()
 
 
 ## The table this elf is packing at this frame, or null.
@@ -1065,7 +602,7 @@ func _update_packing(delta: float) -> void:
 
 
 ## True while the elf carries an item that isn't packed yet.
-func _carrying_unpacked() -> bool:
+func is_carrying_unpacked() -> bool:
 	var package := carried_package()
 	return package != null and package.item != null and not package.packed
 
@@ -1091,42 +628,12 @@ func _set_down_carried() -> void:
 	package.release()
 	package.collision_layer = _carried_layer
 	package.collision_mask = _carried_mask
-	_set_down = package
+	_reach.note_set_down(package)
 
 
 ## Flat distance from the elf to [param node].
 func _flat_distance(node: Node3D) -> float:
 	return _flat(node.global_position - global_position).length()
-
-
-## The nearest loose package within walk_pickup_range (flat, and not far
-## above or below), or null. A package in any elf's arms isn't loose: it
-## keeps the loose_time it had when picked up, so it's skipped by name.
-func _loose_package_in_reach() -> Package:
-	var best: Package = null
-	var best_distance := walk_pickup_range
-	var carried := []
-	for node in get_tree().get_nodes_in_group(&"players"):
-		var elf := node as Elf
-		if elf and elf.is_carrying():
-			carried.append(elf.carried_package())
-	if not is_instance_valid(_set_down) or _flat_distance(_set_down) > walk_pickup_range:
-		_set_down = null
-	for node in get_tree().get_nodes_in_group(&"packages"):
-		var package := node as Package
-		if package == null or package.loose_time() < walk_pickup_delay or carried.has(package) \
-				or package.is_being_eaten():
-			continue
-		if package == _set_down:
-			continue
-		var offset := package.global_position - global_position
-		if absf(offset.y) > 1.5:
-			continue
-		var distance := Vector2(offset.x, offset.z).length()
-		if distance <= best_distance:
-			best = package
-			best_distance = distance
-	return best
 
 
 ## Takes [param package] into the elf's arms: frozen, touching nothing and not
@@ -1165,28 +672,6 @@ func _let_go() -> Package:
 	return package
 
 
-## Lobs the carried package so it lands lob_distance ahead of the elf on flat
-## ground (free_throw_distance with the soft lock off; big_lob_distance either
-## way for a big box), with no carried velocity, where it lies loose.
-func _lob() -> void:
-	var distance := lob_distance if SoftLock.enabled else free_throw_distance
-	if is_carrying_big():
-		distance = big_lob_distance
-	var origin := _carry_point.global_position
-	var forward := -global_basis.z
-	forward = Vector3(forward.x, 0.0, forward.z).normalized()
-	var aim := global_position + forward * distance
-	var offset := origin - global_position
-	var ahead := Vector3(offset.x, 0.0, offset.z).dot(forward)
-	var velocity := ThrowArc.launch_velocity(forward, distance - ahead, throw_angle,
-			Vector3.ZERO, ThrowArc.default_gravity(), offset.y)
-	var package := _let_go()
-	# Mailboxes don't catch it: posting is a hold at the mailbox.
-	package.landing_mask &= ~MAILBOX_TARGETS_LAYER
-	package.launch(origin, velocity)
-	package_thrown.emit(package, {aim = aim})
-
-
 static func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
 
@@ -1198,7 +683,7 @@ func _read_stick() -> Vector2:
 
 
 func _apply_color() -> void:
-	for mesh: MeshInstance3D in [_hat, _ring, _target_marker]:
+	for mesh: MeshInstance3D in [_hat, _ring]:
 		if mesh == null:
 			continue
 		var material := StandardMaterial3D.new()

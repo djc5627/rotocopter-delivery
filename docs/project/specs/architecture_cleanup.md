@@ -106,7 +106,7 @@ The pattern is `SoftLock`: a child node of the elf (in `elf.tscn`) with a `class
 
 ### C4. ElfThrow (implementer) [after: C3]
 - Files: new `entities/elf/elf_throw.gd` (`class_name ElfThrow extends Node`), child `Throw` in `elf.tscn`, `elf.gd`. It moves: `_throw_at`, `_lands_at`, `_plan_throw`, `_launch_velocity`, `_lob`, the RNG, `AIM_TOLERANCE`, `ANGLE_STEP`, `MAX_THROW_ANGLE`, `WINDOW_EDGE_SHIFT`, `MAILBOX_TARGETS_LAYER`. `forced_roll` and `throw_seed` stay on `Elf` (tests set them), and the piece reads them. `package_thrown` stays on `Elf`.
-- Done when: `elf.gd` keeps movement, input, the act dispatch, carrying, knocks, packing and colour (about 600 lines or fewer); all tests pass.
+- Done when: `elf.gd` keeps movement, input, the act dispatch, carrying, knocks, packing and colour (built: 692 lines, most of the rest is its header doc and exports); all tests pass.
 
 ---
 
@@ -135,3 +135,7 @@ docs-keeper on each branch before it merges into `architecture` (A7 covers Part 
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| C1. DeliveryRules | godot-implementer | - | none |
+| C2. ElfReach | godot-implementer | - | none |
+| C3. ElfHandOver | godot-implementer | - | none |
+| C4. ElfThrow | godot-implementer | - | stale comment in deliveries.gd |

@@ -27,6 +27,8 @@ var elves: Array[Elf] = []
 
 
 func run() -> void:
+	# Its own test layouts: the list's first, not GameTest's Split.
+	LayoutLoader.start_id = ""
 	RunState.reset()
 	_delete_save()
 	var stamp := root.get_node_or_null(^"BuildStamp")

@@ -1,8 +1,9 @@
 extends GameTest
 ## Every layout the board's LayoutLoader lists is playable: five cottages
-## with the five roof colours, a post office room (group "post_office") with
+## with the five roof colours (Wild: four, Home5's teal gone), a post office room (group "post_office") with
 ## a bin for each of the layout's items, a packing table, a counter and an
-## order board, customer spawners ordering the layout's items, every home's
+## order board, an active bin for each of the layout's items (in the post
+## office, or Wild's spore patch), customer spawners ordering the layout's items, every home's
 ## gate reachable on foot from the counter, every counter slot inside the
 ## thieves' steal area, the thieves' ways in clear of buildings, and the
 ## elves' spawn points clear of obstacles. It prints each layout's walk distances (the
@@ -23,11 +24,17 @@ const WORLD_MASK := 1
 ## A cottage's size: width, depth, wall and roof height.
 const COTTAGE := [1.6, 1.5, 1.2, 1.4]
 ## Layouts the board must list, in order.
-const EXPECTED_IDS: Array[String] = ["split", "open"]
+const EXPECTED_IDS: Array[String] = ["wild", "split", "open"]
+## Layouts with fewer than five homes (Wild has no Home5).
+const HOME_COUNTS := {"wild": 4}
+## Layouts that borrow another layout's week (Wild plays Split's for now).
+const WEEKS := {"wild": "split"}
 
 
 func run() -> void:
 	RunState.reset()
+	# The list's first, so the loop below sees every layout in order.
+	LayoutLoader.start_id = ""
 	var level := load_level(LEVEL)
 	await wait_frames(3)
 	var loader := level.get_node_or_null("LayoutLoader") as LayoutLoader
@@ -69,7 +76,8 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 			post_office = node
 	check("%s: a post office room (not a Home)" % tag,
 			post_office != null and not (post_office is Home))
-	check("%s: five homes" % tag, homes.size() == 5, "found %d" % homes.size())
+	var home_count: int = HOME_COUNTS.get(layout.id, 5)
+	check("%s: %d homes" % [tag, home_count], homes.size() == home_count, "found %d" % homes.size())
 	var not_cottages: Array[String] = []
 	for home in homes:
 		var size := [home.width, home.depth, home.wall_height, home.roof_height]
@@ -79,16 +87,18 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 				break
 	check("%s: every home is a cottage" % tag, not_cottages.is_empty(), str(not_cottages))
 	var missing: Array[Color] = []
-	for want in ROOF_COLORS:
+	for want in ROOF_COLORS.slice(0, home_count):
 		var found := false
 		for home in homes:
 			if home.roof_color.is_equal_approx(want):
 				found = true
 		if not found:
 			missing.append(want)
-	check("%s: the five roof colours" % tag, missing.is_empty(), "missing %s" % [missing])
-	check("%s: the run plays the layout's week" % tag,
-			layout.plan != null and layout.plan.resource_path.ends_with("%s_week.tres" % layout.id))
+	check("%s: the first %d roof colours" % [tag, home_count], missing.is_empty(),
+			"missing %s" % [missing])
+	var week: String = WEEKS.get(layout.id, layout.id)
+	check("%s: the run plays the %s week" % [tag, week],
+			layout.plan != null and layout.plan.resource_path.ends_with("%s_week.tres" % week))
 
 	# What customers order: the layout's items, one bin each.
 	var item_ids: Array[String] = []
@@ -111,11 +121,12 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 	if post_office == null:
 		return
 	var bin_ids: Array[String] = []
-	for node in post_office.find_children("*", "ItemBin", true, false):
+	for node in layout.find_children("*", "ItemBin", true, false):
 		var bin := node as ItemBin
-		bin_ids.append(str(bin.item.id) if bin.item else "")
+		if bin.active:
+			bin_ids.append(str(bin.item.id) if bin.item else "")
 	bin_ids.sort()
-	check("%s: a bin for each item, no two alike" % tag, bin_ids == item_ids,
+	check("%s: an active bin for each item, no two alike" % tag, bin_ids == item_ids,
 			"bins %s, items %s" % [bin_ids, item_ids])
 	var tables := post_office.find_children("*", "PackingTable", true, false)
 	var counters := post_office.find_children("*", "PackageCounter", true, false)

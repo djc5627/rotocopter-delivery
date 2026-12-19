@@ -4,8 +4,7 @@ extends GameTest
 ## counter out to every home's gate and from inside the room out past the
 ## counter. Each bin, the packing table and every counter slot can be reached
 ## from a clear spot inside the room where it's the nearest thing the elf's
-## action button would pick. LostPackages sends boxes back to its counter, and
-## the board has no handcart and no PackageShelf.
+## action button would pick. LostPackages sends boxes back to its counter.
 ##
 ## Layouts are swapped in place (reload_on_switch off), saving the choice to a
 ## temporary file that's deleted afterwards.
@@ -33,9 +32,6 @@ func run() -> void:
 	loader.reload_on_switch = false
 	loader.save_path = SAVE_PATH
 
-	# The handcart is shelved after its playtest, and the shelf is retired.
-	check("no handcart on the board", level.find_children("*", "Handcart", true, false).is_empty())
-
 	for i in loader.layouts.size():
 		if i > 0:
 			loader.next_layout()
@@ -52,8 +48,6 @@ func run() -> void:
 
 func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 	var tag := layout.display_name
-	check("%s: no PackageShelf" % tag, layout.find_children("*", "PackageShelf", true, false).is_empty()
-			and level.find_children("*", "PackageShelf", true, false).is_empty())
 	var post_office: Node3D = null
 	for node in get_nodes_in_group(&"post_office"):
 		if layout.is_ancestor_of(node) and not node.is_queued_for_deletion():

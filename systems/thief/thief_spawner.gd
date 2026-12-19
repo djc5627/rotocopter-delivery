@@ -6,8 +6,7 @@ extends Node3D
 ## The first is due first_delay seconds after it's ready, then each next one
 ## interval seconds after the last is gone (sent gone, or freed some other
 ## way). When one is due but there's nothing to steal in steal_area
-## (BoardThief.stealable(), with the thief scene's loose_delay), it waits until
-## there is. Each comes in by one of the ways in: edges[i] in the trees and
+## (BoardThief.stealable()), it waits until there is. Each comes in by one of the ways in: edges[i] in the trees and
 ## gates[i] inside, paired by index.
 ##
 ## When one is due, the spawner picks its way in, away from the elves (group
@@ -45,9 +44,6 @@ const WARNING_COLOR := Color(1.0, 0.42, 0.12)
 @export_range(0.0, 600.0, 0.1) var interval := 20.0
 ## Seed for picking ways in; 0 picks a random one.
 @export var spawn_seed := 0
-## Thieves it sends also take packages lying loose (BoardThief.takes_loose).
-## Off: the raider only raids the counter.
-@export var steals_loose := false
 ## Seconds the warning shows at the gate before the thief is sent.
 @export_range(0.0, 10.0, 0.05) var warn_time := 1.2
 ## How high above the gate the warning floats (m).
@@ -78,8 +74,6 @@ var _out := false
 var _wait := 0.0
 ## Whether a thief has come (or been warned of) yet.
 var _any_came := false
-## The thief scene's loose_delay, read once (negative until then).
-var _loose_delay := -1.0
 ## The warning showing now, or null.
 var _warning: Label3D
 ## The way in the warned thief will take (-1 with no warning).
@@ -185,8 +179,7 @@ func _physics_process(delta: float) -> void:
 	_wait = maxf(_wait - delta, 0.0)
 	if _wait > 0.0:
 		return
-	var min_loose := _thief_loose_delay() if steals_loose else -1.0
-	if BoardThief.stealable(get_tree(), world_steal_area(), min_loose).is_empty():
+	if BoardThief.stealable(get_tree(), world_steal_area()).is_empty():
 		return
 	if thief_scene == null:
 		return
@@ -245,7 +238,6 @@ func _send_thief(way: int) -> void:
 		return
 	_thief = thief
 	_out = true
-	thief.takes_loose = steals_loose
 	add_child(thief)
 	thief.gone.connect(_on_thief_gone)
 	thief.start(to_global(edges[way]), to_global(gates[way]), world_steal_area())
@@ -259,15 +251,3 @@ func _on_thief_gone() -> void:
 	_out = false
 	_thief = null
 	_wait = interval
-
-
-## How long a package must lie loose before the thief scene's thieves take it.
-func _thief_loose_delay() -> float:
-	if _loose_delay < 0.0:
-		_loose_delay = 0.0
-		if thief_scene:
-			var node := thief_scene.instantiate()
-			if node is BoardThief:
-				_loose_delay = (node as BoardThief).loose_delay
-			node.free()
-	return _loose_delay

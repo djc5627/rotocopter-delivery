@@ -6,8 +6,7 @@ extends Node3D
 ## slot_count slots in a row along its local X axis, slot_spacing apart and
 ## centred on the counter, with boxes resting on top at counter_height. The
 ## table (a StaticBody3D on the world layer) is sized from the slots in _ready.
-## Its slot code is PackageShelf's, but it makes no orders of its own: boxes
-## come from the packing table (add_package) and from lost or drained boxes
+## It makes no orders of its own: boxes come from the packing table (add_package) and from lost or drained boxes
 ## coming back (return_package).
 ##
 ## Counter boxes are frozen, collide with nothing, don't age away and are not

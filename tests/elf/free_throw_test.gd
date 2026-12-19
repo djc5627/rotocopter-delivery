@@ -7,8 +7,7 @@ extends GameTest
 ## and picks it up ("lawn"); at a customer with catches_throws they catch it
 ## ("doorstep"); at a board customer (catches_throws off) it drops at their
 ## feet, unbonked, graded "lawn", and they float off with their cap on
-## (balloon_keeps_hat). Walking over a loose package picks it up, and a
-## PackagePile's packages never age away.
+## (balloon_keeps_hat). Walking over a loose package picks it up.
 ## Builds its own scene: a floor, a GreyboxHome facing +Z with a yard, a
 ## customer on its doorstep, an elf and BoardDeliveries.
 
@@ -88,11 +87,10 @@ func run() -> void:
 	check("they keep their cap on the balloon", customer._ragdoll != null and customer._ragdoll.hat == null
 			and _has_cap(customer))
 
-	# Walking over a loose package picks it up; a pile's packages stay loose.
-	var pile := PackagePile.new()
-	world.add_child(pile)
-	var loose := pile.take()
-	check("a pile's packages stay until picked up", loose.lifetime == 0.0, "lifetime %.1f" % loose.lifetime)
+	# Walking over a loose package picks it up.
+	var loose: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
+	# It stays until picked up.
+	loose.lifetime = 0.0
 	world.add_child(loose)
 	loose.global_position = Vector3(12, 0.3, 12)
 	loose.release()

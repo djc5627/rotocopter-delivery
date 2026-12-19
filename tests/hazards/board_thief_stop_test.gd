@@ -6,7 +6,10 @@ extends GameTest
 ## came without ever sending escaped. At the counter, with the thief behind
 ## the elf, a press takes a box and knocks nothing over.
 ## Each part builds its own world, as in board_thief_test.gd: a floor, a home
-## to address packages to, and a thief coming in from +X.
+## to address packages to, and a thief coming in from +X. Its target is
+## usually a box on a one-slot counter whose stand point is at (2, 0, 18), with
+## the thief standing STAND_OFF out from it so no elf near the thief has the
+## box in reach.
 
 const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
@@ -22,6 +25,11 @@ const AREA := Rect2(-8, 12, 16, 12)
 const MARGIN := 0.15
 ## How far from the thief an elf stands for the walk-into checks, in m.
 const NEAR := 0.8
+## Where the thief stands to take its target box.
+const TARGET_STAND := Vector3(2, 0, 18)
+## The thieves' shelf_stand_off here: far enough that the box stays out of
+## the elves' pickup_range.
+const STAND_OFF := 2.0
 
 var world: Node3D
 var counter: PackageCounter
@@ -32,6 +40,9 @@ var knocks := 0
 var throws: Array[bool] = []
 var escapes := 0
 var gones := 0
+## True once _add_target has built this world's target: thieves stand
+## STAND_OFF out from it.
+var far_target := false
 
 
 func run() -> void:
@@ -50,7 +61,7 @@ func run() -> void:
 ## into it, and it stays down for down_time, then runs off.
 func _walk_into() -> void:
 	await _build_world(false)
-	_add_loose(Vector3(2, 0.3, 18))
+	_add_target()
 	await _start_rummaging()
 	# On its +Z side; rotation 0 faces -Z, at the thief.
 	var elf := _add_elf(thief.global_position + Vector3(0, 0, _knock_range() + MARGIN))
@@ -103,7 +114,7 @@ func _walk_into() -> void:
 ## still nothing (Elf.knock_loose_grace).
 func _carrier_walks_into() -> void:
 	await _build_world(false)
-	_add_loose(Vector3(2, 0.3, 18))
+	_add_target()
 	await _start_rummaging()
 	var elf := _add_elf(thief.global_position + Vector3(0, 0, NEAR))
 	elf.rotation.y = PI
@@ -181,7 +192,7 @@ func _counter_with_a_thief_behind() -> void:
 
 func _throw() -> void:
 	await _build_world(false)
-	_add_loose(Vector3(2, 0.3, 18))
+	_add_target()
 	await _start_rummaging()
 	var package := _add_package()
 	package.address = homes[0]
@@ -218,7 +229,7 @@ func _throw() -> void:
 ## A carrying elf right up against the thief throws from inside its BonkZone.
 func _throws_point_blank() -> void:
 	await _build_world(false)
-	_add_loose(Vector3(2, 0.3, 18))
+	_add_target()
 	await _start_rummaging()
 	# Held still away from its package, so the elf can't walk over that instead.
 	thief.set_physics_process(false)
@@ -251,7 +262,7 @@ func _throws_point_blank() -> void:
 
 func _drops_what_it_stole() -> void:
 	await _build_world(false)
-	var stolen := _add_loose(Vector3(2, 0.3, 18))
+	var stolen := _add_target()
 	stolen.address = homes[0]
 	await _start_rummaging()
 	thief.grab_time = 0.5
@@ -283,7 +294,7 @@ func _drops_what_it_stole() -> void:
 
 func _knocked_on_the_way_in() -> void:
 	await _build_world(false)
-	_add_loose(Vector3(2, 0.3, 18))
+	_add_target()
 	_start_thief()
 	await wait_frames(2)
 	check("can be hit as it pops out, before the gate", thief.state() == BoardThief.State.ENTERING
@@ -353,6 +364,7 @@ func _build_world(with_counter: bool) -> void:
 	gones = 0
 	homes = []
 	counter = null
+	far_target = false
 	world = Node3D.new()
 	root.add_child(world)
 	var ground := StaticBody3D.new()
@@ -384,7 +396,8 @@ func _build_world(with_counter: bool) -> void:
 
 func _start_thief() -> void:
 	thief = (load(THIEF_SCENE) as PackedScene).instantiate()
-	thief.takes_loose = true  # Steals loose boxes as before the raider.
+	if far_target:
+		thief.shelf_stand_off = STAND_OFF
 	world.add_child(thief)
 	thief.knocked_down.connect(func(_at: Vector3, by_throw: bool) -> void:
 		knocks += 1
@@ -409,11 +422,17 @@ func _add_package() -> Package:
 	return package
 
 
-## A package let go at [param at], as if it had just landed there.
-func _add_loose(at: Vector3) -> Package:
-	var package := _add_package()
-	package.global_position = at
-	package.release()
+## The thief's target: a box on a one-slot counter facing +Z, placed so the
+## thief stands at TARGET_STAND to take it.
+func _add_target() -> Package:
+	far_target = true
+	var small: PackageCounter = (load(COUNTER_SCENE) as PackedScene).instantiate()
+	small.slot_count = 1
+	world.add_child(small)
+	small.global_position = TARGET_STAND - Vector3(0, 0, STAND_OFF)
+	var package: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
+	package.lifetime = 0.0
+	small.add_package(package)
 	return package
 
 

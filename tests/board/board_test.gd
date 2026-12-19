@@ -129,10 +129,7 @@ func run() -> void:
 			check("%s's yard is inside the board" % home.name,
 					absf(corner.x) < half.x - 0.5 and absf(corner.z) < half.y - 0.5, "corner %s" % corner)
 
-	# The post office room: bins, a packing table and an empty counter, and
-	# no shelf or pile.
-	check("no package shelf", level.find_children("*", "PackageShelf", true, false).is_empty())
-	check("and no package pile", level.find_children("*", "PackagePile", true, false).is_empty())
+	# The post office room: bins, a packing table and an empty counter.
 	var counters := level.find_children("*", "PackageCounter", true, false)
 	var tables := level.find_children("*", "PackingTable", true, false)
 	var bins := level.find_children("*", "ItemBin", true, false)

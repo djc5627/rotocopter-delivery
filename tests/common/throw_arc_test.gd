@@ -53,7 +53,7 @@ func _physics_process(_delta: float) -> bool:
 	var vt := ThrowArc.launch_velocity(Vector3(1, 0.5, 0), 6.0, 35.0, Vector3.ZERO, g)
 	check("tilted side flattened", vt.is_equal_approx(v), "%s vs %s" % [vt, v])
 
-	# 5. Raised launch (cart height 1.2) lands a little farther.
+	# 5. Raised launch (a carry height of 1.2) lands a little farther.
 	var hr := ThrowArc.trace(space, Vector3(0, 1.2, 0), v, g)
 	check("raised launch lands farther than 6", hr.position.x > 6.2 and hr.position.x < 8.0, "%s" % hr.position)
 

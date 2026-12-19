@@ -4,24 +4,17 @@ extends GameTest
 ## the PackageCounter (PackageCounter.return_package): into a free slot, or,
 ## with the counter full, loose in front of it. An unpacked item that's lost
 ## just vanishes. One on the ground, or in an elf's arms, stays.
-## With no counter (older boards and the handcart), it vanishes and its order
-## goes back on the shelf if its customer is still waiting (into the queue
-## when the shelf is full).
+## With no counter, a lost box just vanishes.
 ## Builds its own worlds at the origin (LostPackages works in global
 ## coordinates), one at a time: a floor, a 2 m block, an elf (off the board
-## while it carries), a LostPackages, and either a counter (found through its
-## group) or a row of GreyboxHomes, a spawner (two waiting, patience off) and a
-## one-slot shelf wired to the LostPackages.
+## while it carries), a LostPackages, and a counter (found through its group)
+## or none.
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
-const SHELF_SCENE := "res://entities/package_shelf/package_shelf.tscn"
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const LAMP := "res://data/items/lamp.tres"
-const HOME_COUNT := 4
-const SEED := 1234
-const SHELF_AT := Vector3(0, 0, 5)
+const COUNTER_AT := Vector3(0, 0, 5)
 ## The block's centre on the ground; it is BLOCK_SIZE on each side.
 const BLOCK_AT := Vector3(5, 0, 0)
 const BLOCK_SIZE := 2.0
@@ -31,7 +24,7 @@ var returned: Array = []
 
 func run() -> void:
 	await _to_the_counter()
-	await _to_the_shelf()
+	await _no_counter()
 
 
 ## With a counter: lost boxes go into its slots (or in front of it when full),
@@ -105,46 +98,29 @@ func _to_the_counter() -> void:
 	await wait_frames(3)
 
 
-## With no counter: one slot, two customers: one order on the shelf, one
-## queued. Taking the shelf's frees the slot for the queued one, so the shelf
-## is full again when the taken one comes back: its order is queued.
-func _to_the_shelf() -> void:
+## With no counter: a lost box vanishes (package_returned is still sent).
+func _no_counter() -> void:
 	var b := _build_world(false)
 	await wait_frames(3)
-	var small: PackageShelf = b.shelf
-	var small_lost: LostPackages = b.lost
-	check("no counter: a one-slot shelf, one on it, one queued", _on_shelf(small).size() == 1
-			and small.queued_count() == 1,
-			"%d on the shelf, %d queued" % [_on_shelf(small).size(), small.queued_count()])
-	var first := small.packages()[0]
-	var first_home := first.address if first else null
-	var taken := small.take(first)
-	check("taking it fills the slot from the queue", taken != null and small.packages()[0] != null
-			and small.packages()[0] != taken and small.queued_count() == 0,
-			"%d queued" % small.queued_count())
-	if taken == null:
-		return
-	_place(taken, b.world, BLOCK_AT + Vector3(0, BLOCK_SIZE + 0.3, 0))
-	await wait_seconds(small_lost.return_delay + 0.3)
-	check("with the shelf full, the returned order goes into the queue", not _live(taken)
-			and small.queued_count() == 1, "%d queued" % small.queued_count())
-	# Taking the shelf's package again puts the returned order on the slot.
-	var second := small.take(small.packages()[0])
-	check("the queued order is for the lost package's home", second != null
-			and small.packages()[0] != null and small.packages()[0].address == first_home,
-			"slot 0 for %s, want %s" % [small.packages()[0].address.name if small.packages()[0] else "none",
-				first_home.name if first_home else "none"])
-	b.world.queue_free()
+	var lost: LostPackages = b.lost
+	var world: Node3D = b.world
+	returned.clear()
+	lost.package_returned.connect(func(p: Package) -> void: returned.append(p))
+	var box := _new_package(world, true)
+	_place(box, world, BLOCK_AT + Vector3(0, BLOCK_SIZE + 0.3, 0))
+	await wait_seconds(lost.return_delay - 0.2)
+	check("no counter: just before return_delay, the lost box is still loose", _live(box)
+			and returned.is_empty(), "%d returned" % returned.size())
+	await wait_seconds(0.5)
+	check("no counter: a lost box vanishes", not _live(box) and returned.has(box),
+			"%d returned" % returned.size())
+	world.queue_free()
 	await wait_frames(3)
 
 
 ## True while [param p] exists and is still a loose package (not vanishing).
 func _live(p: Package) -> bool:
 	return is_instance_valid(p) and p.is_in_group(&"packages")
-
-
-func _on_shelf(shelf: PackageShelf) -> Array:
-	return shelf.packages().filter(func(p: Package) -> bool: return p != null)
 
 
 func _on_counter(counter: PackageCounter) -> Array:
@@ -172,10 +148,8 @@ func _place(p: Package, world: Node3D, at: Vector3) -> void:
 
 
 ## A world at the origin: a floor, a 2 m block at BLOCK_AT, an elf and a
-## LostPackages. With [param with_counter], a counter at SHELF_AT that the
-## LostPackages finds through its group; else HOME_COUNT homes in a row behind
-## the board, a spawner (two waiting, patience off) and a one-slot shelf at
-## SHELF_AT wired to it and to the LostPackages.
+## LostPackages. With [param with_counter], a counter at COUNTER_AT that the
+## LostPackages finds through its group.
 func _build_world(with_counter: bool) -> Dictionary:
 	var world := Node3D.new()
 	root.add_child(world)
@@ -185,29 +159,9 @@ func _build_world(with_counter: bool) -> Dictionary:
 	var result := {world = world, lost = lost}
 	if with_counter:
 		var counter: PackageCounter = (load(COUNTER_SCENE) as PackedScene).instantiate()
-		counter.position = SHELF_AT
+		counter.position = COUNTER_AT
 		world.add_child(counter)
 		result.counter = counter
-	else:
-		var homes: Array = []
-		for i in HOME_COUNT:
-			var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
-			home.name = "Home%d" % i
-			home.position = Vector3(i * 10.0 - 15.0, 0, -25)
-			world.add_child(home)
-			homes.append(home)
-		var spawner := CustomerSpawner.new()
-		spawner.spawn_seed = SEED
-		spawner.waiting_count = 2
-		spawner.patience_enabled = false
-		world.add_child(spawner)
-		var shelf: PackageShelf = (load(SHELF_SCENE) as PackedScene).instantiate()
-		shelf.slot_count = 1
-		shelf.spawner = spawner
-		shelf.position = SHELF_AT
-		world.add_child(shelf)
-		lost.shelf = shelf
-		result.shelf = shelf
 	var elf: Elf = (load(ELF_SCENE) as PackedScene).instantiate()
 	elf.position = Vector3(-8, 0, 6)
 	world.add_child(elf)

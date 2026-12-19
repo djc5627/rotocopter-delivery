@@ -112,7 +112,6 @@ func _thief_hops_a_hedge() -> void:
 	hedge.rotation.y = PI * 0.5  # across the thief's way in, along -X
 	await wait_frames(2)
 	var thief: BoardThief = (load(THIEF_SCENE) as PackedScene).instantiate()
-	thief.takes_loose = true  # Steals loose boxes as before the raider.
 	world.add_child(thief)
 	thief.start(Vector3(9, 0, 0), Vector3(1, 0, 0), Rect2(-4, -4, 8, 8))
 	var visual := thief.get_node(^"Visual") as Node3D

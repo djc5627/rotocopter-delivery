@@ -1,7 +1,18 @@
 class_name BoardTouchControls
-extends TouchControls
+extends CanvasLayer
 ## On-screen controls for player 1's elf on the greybox board (the Elf in
 ## group "players" with player_index 1), for playing the web build on a phone.
+##
+## Only for the web build on a phone or tablet: on iOS/Android (the web_ios /
+## web_android features), or once the screen is touched (iPadOS Safari
+## passes itself off as a Mac). Adding ?touch to the page URL forces them on
+## and lets the mouse drive them, for testing on a computer.
+##
+## On such a device:
+## - Using a controller hides the touch controls; touching the screen brings
+##   them back.
+## - Holding it upright shows a "turn your phone sideways" prompt
+##   (RotatePrompt) and pauses the game until it's turned.
 ##
 ## Left half of the screen: a joystick that appears where the thumb lands (a
 ## ring of joystick_radius with a knob clamped inside it). Its vector (length
@@ -13,8 +24,7 @@ extends TouchControls
 ## every physics frame (before the elves read them) and cleared when no
 ## finger is down or the controls hide.
 ##
-## When it shows, the controller hiding it and the portrait prompt all come
-## from TouchControls. Idle, a faint joystick and action ring mark each half.
+## Idle, a faint joystick and action ring mark each half.
 ## The fingers are read in _input without handling the events, so buttons
 ## underneath (the results screen's Play again) still take taps.
 ##
@@ -31,6 +41,11 @@ extends TouchControls
 ## While a hold button is held a gold ring fills clockwise; lifting early
 ## cancels. A finger on a button never moves or acts the elf.
 
+## Treat this as a phone everywhere, even off the web (for trying layouts).
+@export var always_show := false
+## How far a stick must be pushed to count as using the controller (ignores
+## stick drift).
+@export_range(0.1, 1.0, 0.05) var gamepad_stick_threshold := 0.5
 ## Radius of the joystick's ring, in pixels: the knob at the ring is full tilt.
 @export_range(10.0, 400.0, 1.0) var joystick_radius := 110.0
 ## Joystick tilt (0 to 1) below which the elf doesn't move.
@@ -64,6 +79,14 @@ const NEXT_MAP := &"next_map"
 const PREVIOUS_MAP := &"previous_map"
 const DISTANCES := &"distances"
 
+## True on a touch device we're playing on: the controls and prompt apply.
+var _phone := false
+## True after controller input, until the screen is touched again.
+var _using_gamepad := false
+## True while this paused the game for the portrait prompt.
+var _paused_for_portrait := false
+## True while the touch controls themselves are showing.
+var _controls_shown := false
 ## Index of the finger on the joystick, or -1.
 var _move_finger := -1
 var _move_origin := Vector2.ZERO
@@ -87,6 +110,7 @@ var _left_edge := 0.0
 var _right_edge := 0.0
 
 @onready var _overlay: Control = $Overlay
+@onready var _rotate_prompt: Control = $RotatePrompt
 
 
 func _ready() -> void:
@@ -94,13 +118,65 @@ func _ready() -> void:
 	process_physics_priority = -10
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.draw.connect(_draw_overlay)
-	super()
+	# Keep running while the portrait prompt pauses the game, to unpause it.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var forced := always_show or _url_has_touch_flag()
+	if forced:
+		# Let the mouse act as a finger, for testing on a computer.
+		Input.emulate_touch_from_mouse = true
+	_phone = forced or OS.has_feature("web_ios") or OS.has_feature("web_android")
+	print("Touch controls: ", "on" if _phone else "off", " (forced=%s ios=%s android=%s web=%s)" % [
+			forced, OS.has_feature("web_ios"), OS.has_feature("web_android"), OS.has_feature("web")])
+	# Off the web nothing can change, unless forced on.
+	set_process_input(OS.has_feature("web") or forced)
+	get_viewport().size_changed.connect(_refresh)
+	_refresh()
 
 
-func _touch_controls() -> Array[Control]:
-	return [_overlay]
+func _exit_tree() -> void:
+	_set_paused(false)
 
 
+func is_using_gamepad() -> bool:
+	return _using_gamepad
+
+
+func is_showing_rotate_prompt() -> bool:
+	return _rotate_prompt.visible
+
+
+## True while the touch controls are showing (a phone, held sideways, with
+## no controller in use).
+func are_controls_shown() -> bool:
+	return _controls_shown
+
+
+## Shows the touch controls, the rotate prompt or neither, and lays them out.
+func _refresh() -> void:
+	var screen := get_viewport().get_visible_rect().size
+	var portrait := _phone and screen.y > screen.x
+	visible = _phone
+	_rotate_prompt.visible = portrait
+	var show_controls := _phone and not portrait and not _using_gamepad
+	_controls_shown = show_controls
+	_overlay.visible = show_controls
+	_set_paused(portrait)
+	if show_controls:
+		_layout(screen)
+	else:
+		_lift_all()
+
+
+func _set_paused(on: bool) -> void:
+	if on and not get_tree().paused:
+		get_tree().paused = true
+		_paused_for_portrait = true
+	elif not on and _paused_for_portrait:
+		get_tree().paused = false
+		_paused_for_portrait = false
+
+
+## Keeps the touch area inside the notch and home-bar insets.
 func _layout(screen: Vector2) -> void:
 	var inset := _safe_insets(screen)
 	_left_edge = inset.x
@@ -108,14 +184,44 @@ func _layout(screen: Vector2) -> void:
 	_overlay.queue_redraw()
 
 
-func _refresh() -> void:
-	super()
-	if not are_controls_shown():
-		_lift_all()
+## Left, right and bottom safe-area insets of the page, in viewport units.
+func _safe_insets(screen: Vector2) -> Vector3:
+	if not OS.has_feature("web"):
+		return Vector3.ZERO
+	var js := """(() => {
+		const d = document.createElement('div');
+		d.style.cssText = 'position:fixed;visibility:hidden;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+		document.body.appendChild(d);
+		const s = getComputedStyle(d);
+		const r = [parseFloat(s.paddingLeft), parseFloat(s.paddingRight), parseFloat(s.paddingBottom), window.innerWidth].join(',');
+		d.remove();
+		return r;
+	})()"""
+	var parts := str(JavaScriptBridge.eval(js, true)).split(",")
+	if parts.size() != 4 or parts[3].to_float() <= 0.0:
+		return Vector3.ZERO
+	var scale := screen.x / parts[3].to_float()
+	return Vector3(parts[0].to_float(), parts[1].to_float(), parts[2].to_float()) * scale
+
+
+func _url_has_touch_flag() -> bool:
+	if not OS.has_feature("web"):
+		return false
+	var js := "new URLSearchParams(window.location.search).has('touch') ? 'yes' : 'no'"
+	return str(JavaScriptBridge.eval(js, true)) == "yes"
 
 
 func _input(event: InputEvent) -> void:
-	super(event)
+	if event is InputEventScreenTouch:
+		# A touch on a web page we didn't recognise as a phone (e.g. iPad), or
+		# the player putting the controller down.
+		if not _phone or _using_gamepad:
+			_phone = true
+			_using_gamepad = false
+			_refresh()
+	elif _phone and not _using_gamepad and _is_gamepad_use(event):
+		_using_gamepad = true
+		_refresh()
 	if not are_controls_shown():
 		return
 	var touch := event as InputEventScreenTouch
@@ -142,6 +248,15 @@ func _input(event: InputEvent) -> void:
 		elif drag.index == _act_finger:
 			_act_at = drag.position
 			_overlay.queue_redraw()
+
+
+## True when this is the player using a controller (not stick drift).
+func _is_gamepad_use(event: InputEvent) -> bool:
+	if event is InputEventJoypadButton:
+		return (event as InputEventJoypadButton).pressed
+	if event is InputEventJoypadMotion:
+		return absf((event as InputEventJoypadMotion).axis_value) >= gamepad_stick_threshold
+	return false
 
 
 func _process(delta: float) -> void:

@@ -11,6 +11,12 @@
 # `godot --headless --import` once first on a fresh checkout. TEST_JOBS sets
 # how many tests run at once (default: the CPU count, at most 12; 1 runs them
 # one at a time). Exits 1 if any test fails.
+#
+# Keeping it fast: each background job judges its own test, and the summary
+# loop at the end uses only bash builtins plus grep for failures. Starting a
+# process costs about 0.1 s in Git Bash on Windows, so a few extra commands
+# per test there added 20+ s to the run. Rules for writing parallel-safe
+# tests are in tests/CLAUDE.md.
 set -u
 
 QUIET=0

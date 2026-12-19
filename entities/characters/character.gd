@@ -720,24 +720,7 @@ func shout_angrily(text: String = "") -> void:
 
 ## Floats a rising line of text over the character's head.
 func _shout(text: String, color: Color = ANGRY_COLOR) -> void:
-	var label := Label3D.new()
-	label.text = text
-	label.font_size = shout_font_size
-	label.outline_size = maxi(shout_font_size / 5, 4)
-	label.modulate = color
-	label.outline_modulate = Color(0.15, 0.12, 0.18)
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.pixel_size = 0.01
-	label.top_level = true
-	add_child(label)
-	label.global_position = global_position + Vector3.UP * 2.2
-	var tween := label.create_tween().set_parallel()
-	tween.tween_property(label, "global_position", label.global_position + Vector3.UP * 0.6, 1.0) \
-			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	tween.tween_property(label, "modulate:a", 0.0, 0.4).set_delay(0.6)
-	tween.tween_property(label, "outline_modulate:a", 0.0, 0.4).set_delay(0.6)
-	tween.chain().tween_callback(label.queue_free)
+	FloatingText.spawn(self, text, global_position + Vector3.UP * 2.2, color, shout_font_size)
 
 
 func _update_walking(delta: float) -> void:

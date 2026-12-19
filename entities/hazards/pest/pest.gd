@@ -1,5 +1,5 @@
 class_name Pest
-extends Node3D
+extends Hazard
 ## A pest: a dark beetle that patrols the streets of the greybox board and goes
 ## after packages, never elves (see docs/project/specs/pests.md).
 ##
@@ -63,20 +63,17 @@ extends Node3D
 ## leave() sends it to its nearest edge at patrol_speed, where it's freed
 ## (gone).
 ##
-## It moves like Thief, whose steering, fence hops and pop-out are copied
-## here rather than shared: by setting global_position, flat, with no physics
-## body, steering sideways round Characters and hopping fences ahead. Elves
-## walk through it; packages hit its BonkZone (layer 16), a column far taller
-## than any throw goes, so a throw can't arc over it. add_push() moves it along
-## on top of its own walking (a Creek's push).
+## It moves like Thief, through what they share in Hazard: by setting
+## global_position, flat, with no physics body, steering sideways round
+## Characters and hopping fences ahead. Its safe zones are Hazard's blocked
+## points (_is_blocked), which it slides round (_slide). Elves walk through it;
+## packages hit its BonkZone (layer 16), a column far taller than any throw
+## goes, so a throw can't arc over it. add_push() moves it along on top of its
+## own walking (a Creek's push), never into a safe zone.
 
-## Emitted when it's knocked over (at its feet). [param by_throw] is true if a
-## thrown package did it, false for an empty-handed elf walking into it.
-signal knocked_down(position: Vector3, by_throw: bool)
-## Emitted when it has eaten [param package] (at the box).
+## Emitted when it has eaten [param package] (at the box). (knocked_down,
+## for an empty-handed elf walking into it or a throw, and gone, are Hazard's.)
 signal ate(position: Vector3, package: Package)
-## Emitted just before it's freed at an edge.
-signal gone
 
 ## Speed it patrols its route at (and walks back to it, and leaves), in m/s.
 @export_range(0.0, 20.0, 0.1) var patrol_speed := 1.8
@@ -85,8 +82,6 @@ signal gone
 @export_range(0.0, 30.0, 0.1) var patrol_pause := 2.5
 ## Speed it chases a target at, in m/s.
 @export_range(0.0, 20.0, 0.1) var chase_speed := 2.4
-## How quickly it turns to face where it's going (higher is snappier).
-@export_range(0.1, 40.0, 0.1) var turn_rate := 12.0
 
 @export_group("Spotting")
 ## How far (flat, in m) it looks for a target.
@@ -130,12 +125,6 @@ signal gone
 ## How far its front dips at the bottom of each bob, in degrees.
 @export_range(0.0, 45.0, 0.5) var chew_dip_degrees := 12.0
 
-@export_group("Knocked over")
-## Seconds it takes to tip over, and to get back up at the end of down_time.
-@export_range(0.01, 2.0, 0.01) var fall_time := 0.2
-## Seconds it lies knocked over.
-@export_range(0.0, 10.0, 0.05) var down_time := 4.0
-
 @export_group("Lunge")
 ## Seconds it stands winding up before it lunges.
 @export_range(0.0, 5.0, 0.05) var windup_time := 0.6
@@ -152,12 +141,6 @@ signal gone
 @export_range(0.0, 5.0, 0.05) var lunge_recover_time := 0.8
 
 @export_group("Getting round things")
-## Distance (flat, in m) within which it steers round a Character ahead.
-@export_range(0.0, 5.0, 0.05) var avoid_range := 1.0
-## How hard it steers sideways, as a share of its forward speed.
-@export_range(0.0, 10.0, 0.1) var avoid_strength := 2.0
-## How far ahead it looks for a fence to hop, in m.
-@export_range(0.0, 3.0, 0.05) var hop_look_ahead := 0.6
 ## Height of the hop over a fence, in m.
 @export_range(0.0, 3.0, 0.05) var hop_height := 0.5
 ## Seconds the hop takes.
@@ -206,11 +189,6 @@ enum State {
 	LEAVING,      ## The day is over: walking off to its nearest edge.
 }
 
-## Physics layer 8, named "fences".
-const FENCES_LAYER := 1 << 7
-## Height the fence ray is cast at, in m: below a yard fence's top.
-const FENCE_RAY_HEIGHT := 0.25
-
 var _state := State.ENTERING
 ## True from start() on; before it, it's hidden and does nothing.
 var _started := false
@@ -226,10 +204,6 @@ var _exit := Vector3.ZERO
 ## What it's after: an Elf carrying a package, or a loose Package (may have
 ## been freed: check with _is_target).
 var _target: Node3D
-## How far the Visual is still sunk into the ground, in m.
-var _sunk := 0.0
-## Seconds left of the current hop over a fence (0 when not hopping).
-var _hop_left := 0.0
 ## Seconds it's been walking, for the walking bob (0 while standing).
 var _walked := 0.0
 ## True if it moved this frame.
@@ -238,8 +212,6 @@ var _moved := false
 ## seconds left that it keeps to it.
 var _slide_dir := Vector3.ZERO
 var _slide_left := 0.0
-## The strongest push (add_push) for this physics frame, cleared once used.
-var _push := Vector3.ZERO
 ## Its own copy of the eye material, so its eyes can flash alone, and the
 ## eyes' resting emission energy.
 var _eye_material: StandardMaterial3D
@@ -268,13 +240,9 @@ var _wedge_material: StandardMaterial3D
 
 
 ## The pest a collider belongs to (itself or its BonkZone), or null for
-## anything else.
+## anything else (a thief too).
 static func from_collider(collider: Object) -> Pest:
-	if collider is Pest:
-		return collider
-	if collider is Area3D:
-		return (collider as Area3D).get_parent() as Pest
-	return null
+	return Hazard.from_collider(collider) as Pest
 
 
 ## Every loose package a pest may go for: in group "packages" and lying on the
@@ -414,15 +382,6 @@ func leave() -> void:
 	_exit = _nearest(_edges, global_position)
 
 
-## Pushes it by [param push] (world, flat, m/s) on top of its own moving, for
-## this physics frame only (a Creek calls it each frame it's wading). Of
-## several pushes in one frame only the strongest counts.
-func add_push(push: Vector3) -> void:
-	push.y = 0.0
-	if push.length_squared() > _push.length_squared():
-		_push = push
-
-
 func _physics_process(delta: float) -> void:
 	if not _started:
 		return
@@ -451,11 +410,8 @@ func _physics_process(delta: float) -> void:
 			if _move_to(_exit, patrol_speed, delta):
 				_go()
 				return
-	if _push != Vector3.ZERO:
-		var pushed := global_position + _push * delta
-		if _state == State.LEAVING or not _is_unsafe(pushed):
-			global_position = pushed
-	_push = Vector3.ZERO
+	# Never pushed into a safe zone (_is_blocked), except while leaving.
+	_apply_push(delta)
 	_update_visual(delta)
 
 
@@ -647,7 +603,7 @@ func _dash(step: float) -> bool:
 	if step <= 0.0:
 		return false
 	var next := global_position + _dash_dir * step
-	if _is_unsafe(next):
+	if _is_blocked(next):
 		_dash_left = 0.0
 		return false
 	_hop_if_fenced(_dash_dir)
@@ -741,33 +697,14 @@ func _go() -> void:
 	queue_free()
 
 
-## Steps towards [param goal] (flat) at [param speed], steering round
-## Characters and hopping fences, but never into a safe zone grown by
-## safe_margin (it stays put that frame instead). True once it's there.
-func _move_to(goal: Vector3, speed: float, delta: float) -> bool:
-	var offset := _flat(goal - global_position)
-	var step := speed * delta
-	if offset.length() <= step:
-		if _is_unsafe(global_position + offset):
-			return false
-		global_position += offset
-		_moved = true
-		return true
-	var direction := offset.normalized()
-	direction = (direction + _steer(direction) * avoid_strength).normalized()
-	var next := global_position + direction * step
-	if _is_unsafe(next):
-		direction = _slide(direction)
-		if direction == Vector3.ZERO:
-			return false
-		next = global_position + direction * step
-	else:
-		_slide_left = maxf(_slide_left - delta, 0.0)
-	_hop_if_fenced(direction)
-	global_position = next
+## Its steps (Hazard._move_to) count as moving this frame (_moved).
+func _stepped() -> void:
 	_moved = true
-	_face(direction, delta)
-	return false
+
+
+## A step nothing blocked counts down how long it keeps to its last slide.
+func _unblocked_step(delta: float) -> void:
+	_slide_left = maxf(_slide_left - delta, 0.0)
 
 
 ## With a step along [param direction] blocked by a safe zone, the way to slide
@@ -779,14 +716,14 @@ func _move_to(goal: Vector3, speed: float, delta: float) -> bool:
 func _slide(direction: Vector3) -> Vector3:
 	var probe := 0.25
 	if _slide_left > 0.0 and _slide_dir != Vector3.ZERO and _slide_dir.dot(direction) > -0.5 \
-			and not _is_unsafe(global_position + _slide_dir * probe):
+			and not _is_blocked(global_position + _slide_dir * probe):
 		_slide_left = slide_memory
 		return _slide_dir
 	var best := Vector3.ZERO
 	var best_dot := -INF
 	for way in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
 		var dot: float = way.dot(direction)
-		if dot > best_dot and dot > -0.5 and not _is_unsafe(global_position + way * probe):
+		if dot > best_dot and dot > -0.5 and not _is_blocked(global_position + way * probe):
 			best = way
 			best_dot = dot
 	_slide_dir = best
@@ -796,57 +733,29 @@ func _slide(direction: Vector3) -> Vector3:
 
 ## True if [param point] (world) is in a safe zone grown by safe_margin. Never
 ## while leaving, so it can't get stuck on its way off the board.
-func _is_unsafe(point: Vector3) -> bool:
+func _is_blocked(point: Vector3) -> bool:
 	return _state != State.LEAVING and SafeZones.contains(get_tree(), point, safe_margin)
 
 
-## Which way to sidestep (a flat unit vector, or zero) for the Characters
-## within avoid_range ahead. It's always square to [param direction], so
-## steering never stops it getting closer to where it's going.
-func _steer(direction: Vector3) -> Vector3:
-	var right := direction.cross(Vector3.UP)
-	var push := 0.0
-	for node in get_tree().get_nodes_in_group(&"characters"):
-		var character := node as Character
-		# No collision layer: served and floating off, or down.
-		if character == null or character.collision_layer == 0:
-			continue
-		var offset := _flat(character.global_position - global_position)
-		if offset.length() >= avoid_range or offset.dot(direction) <= 0.0:
-			continue
-		push += -1.0 if offset.dot(right) > 0.0 else 1.0
-	return right * signf(push)
-
-
-## Starts a hop if a fence is just ahead, unless past it is a safe zone (a
-## yard), where it won't go anyway.
-func _hop_if_fenced(direction: Vector3) -> void:
-	if _hop_left > 0.0:
-		return
-	var from := global_position + Vector3.UP * FENCE_RAY_HEIGHT
-	var to := from + direction * hop_look_ahead
-	if _is_unsafe(to):
-		return
-	var query := PhysicsRayQueryParameters3D.create(from, to, FENCES_LAYER)
-	if not get_world_3d().direct_space_state.intersect_ray(query).is_empty():
-		_hop_left = hop_time
+## Its hop over a fence takes hop_time (see Hazard._hop_if_fenced).
+func _hop_duration() -> float:
+	return hop_time
 
 
 ## Rises out of the ground, hops, bobs as it walks, dips its head as it eats,
 ## and tips over while down.
 func _update_visual(delta: float) -> void:
 	if _state == State.DOWN:
-		_visual.basis = Basis(_fall_axis, PI * 0.5 * _tipped())
+		_visual.basis = Basis(_fall_axis, PI * 0.5 * _tipped(_state_time))
 	elif _state == State.EATING:
 		var dip := 0.5 - 0.5 * cos(TAU * chew_rate * _state_time)
 		_visual.basis = Basis(Vector3.RIGHT, -deg_to_rad(chew_dip_degrees) * dip)
 	else:
 		_visual.basis = Basis.IDENTITY
-	_sunk = move_toward(_sunk, 0.0, pop_speed * delta)
-	_hop_left = maxf(_hop_left - delta, 0.0)
+	var rise := _rise_and_hop(delta, pop_speed, hop_height)
 	_walked = _walked + delta if _moved else 0.0
 	var bob := walk_bob * absf(sin(TAU * walk_bob_rate * 0.5 * _walked))
-	_visual.position.y = hop_height * sin(PI * _hop_left / hop_time) - _sunk + bob
+	_visual.position.y = rise + bob
 	if _state == State.WINDING_UP:
 		# The telegraph: a side-to-side shake (in its own frame) and flashing eyes.
 		_visual.position.x = windup_shake * sin(TAU * windup_shake_rate * _state_time)
@@ -887,21 +796,6 @@ func _build_wedge() -> void:
 	_wedge.mesh = mesh
 
 
-## How far over it is while down, 0 (upright) to 1 (on its side): tips over in
-## fall_time, and is back up as down_time ends.
-func _tipped() -> float:
-	var t := clampf(minf(_state_time, down_time - _state_time) / maxf(fall_time, 0.001), 0.0, 1.0)
-	return 1.0 - (1.0 - t) * (1.0 - t)
-
-
-## Turns (about the vertical) to face [param direction].
-func _face(direction: Vector3, delta: float) -> void:
-	if _flat(direction).length_squared() < 0.0001:
-		return
-	var target_yaw := atan2(-direction.x, -direction.z)
-	global_rotation.y = lerp_angle(global_rotation.y, target_yaw, 1.0 - exp(-turn_rate * delta))
-
-
 ## The point in [param points] nearest [param to], flat.
 static func _nearest(points: PackedVector3Array, to: Vector3) -> Vector3:
 	return points[_nearest_index(points, to)] if not points.is_empty() else to
@@ -918,7 +812,3 @@ static func _nearest_index(points: PackedVector3Array, to: Vector3) -> int:
 			best = i
 			best_distance = distance
 	return best
-
-
-static func _flat(v: Vector3) -> Vector3:
-	return Vector3(v.x, 0.0, v.z)

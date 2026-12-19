@@ -1,5 +1,5 @@
 class_name Thief
-extends CharacterBody3D
+extends Hazard
 ## The raider: the thief on the greybox board, the one troublemaker that gets
 ## into the post office. It pops out of the trees at the board's edge
 ## ("Hehe!"), walks in and steals a package, then runs off the way it came
@@ -41,20 +41,15 @@ extends CharacterBody3D
 ## and has its physics processing off, so it doesn't age away; its lifetime
 ## and address are left alone.
 
-## Emitted when it's knocked over (at its feet), after its package has dropped.
-## [param by_throw] is true if a thrown package did it, false for an elf.
-signal knocked_down(position: Vector3, by_throw: bool)
 ## Emitted when it reaches the edge with a package (already being freed).
+## (knocked_down, after its package has dropped, and gone, with or without a
+## package, are Hazard's.)
 signal escaped(position: Vector3)
-## Emitted just before it's freed, with or without a package.
-signal gone
 
 ## Speed it walks in at, in m/s.
 @export_range(0.0, 20.0, 0.1) var walk_speed := 2.2
 ## Speed it runs off at, in m/s.
 @export_range(0.0, 20.0, 0.1) var flee_speed := 2.8
-## How quickly it turns to face where it's going (higher is snappier).
-@export_range(0.1, 40.0, 0.1) var turn_rate := 12.0
 
 @export_group("Stealing")
 ## How close (flat, in m) it must be to where it stands to take a package.
@@ -70,19 +65,7 @@ signal gone
 ## How far past the counter's last slot (along the counter) it lurks, in m.
 @export_range(0.0, 5.0, 0.05) var lurk_side_offset := 0.8
 
-@export_group("Knocked over")
-## Seconds it's down for, from the hit until it's up and running off.
-@export_range(0.0, 10.0, 0.05) var down_time := 4.0
-## Seconds it takes to tip over, and to get back up at the end of down_time.
-@export_range(0.01, 2.0, 0.01) var fall_time := 0.2
-
 @export_group("Getting round things")
-## Distance (flat, in m) within which it steers round a Character ahead.
-@export_range(0.0, 5.0, 0.05) var avoid_range := 1.0
-## How hard it steers sideways, as a share of its forward speed.
-@export_range(0.0, 10.0, 0.1) var avoid_strength := 2.0
-## How far ahead it looks for a fence to hop, in m.
-@export_range(0.0, 3.0, 0.05) var hop_look_ahead := 0.6
 ## Height of the hop over a fence, in m.
 @export_range(0.0, 3.0, 0.05) var hop_height := 0.6
 ## Seconds the hop takes.
@@ -113,10 +96,6 @@ enum State {
 }
 
 const SHOUT_COLOR := Color(0.85, 0.6, 1.0)
-## Physics layer 8, named "fences".
-const FENCES_LAYER := 1 << 7
-## Height the fence ray is cast at, in m: below a yard fence's top.
-const FENCE_RAY_HEIGHT := 0.25
 
 var _state := State.WAITING
 var _edge := Vector3.ZERO
@@ -130,10 +109,6 @@ var _target: Package
 var _carried: Package
 ## Seconds of rummaging so far.
 var _rummaged := 0.0
-## How far the Visual is still sunk into the ground, in m.
-var _sunk := 0.0
-## Seconds left of the current hop over a fence (0 when not hopping).
-var _hop_left := 0.0
 ## True from the moment it's knocked over: it can't be hit again.
 var _knocked := false
 ## While down: the axis (in its own space) it tips over about, and seconds
@@ -146,8 +121,6 @@ var _lurk_point := Vector3.ZERO
 var _lurk_counter: PackageCounter
 var _lurk_arrived := false
 var _lurked := 0.0
-## The strongest push (add_push) for this physics frame, cleared once used.
-var _push := Vector3.ZERO
 
 @onready var _visual: Node3D = $Visual
 @onready var _held: Node3D = $Visual/HeldPackage
@@ -155,13 +128,9 @@ var _push := Vector3.ZERO
 
 
 ## The board thief a collider belongs to (its body or its BonkZone), or null
-## for anything else.
+## for anything else (a pest too).
 static func from_collider(collider: Object) -> Thief:
-	if collider is Thief:
-		return collider
-	if collider is Area3D:
-		return (collider as Area3D).get_parent() as Thief
-	return null
+	return Hazard.from_collider(collider) as Thief
 
 
 ## Every package a thief may take inside [param area] (world x by z): the
@@ -306,18 +275,9 @@ func _physics_process(delta: float) -> void:
 			if _down_elapsed >= down_time:
 				_state = State.FLEEING
 	if _is_out():
-		global_position += _push * delta
+		_apply_push(delta)
 		_update_visual(delta)
 	_push = Vector3.ZERO
-
-
-## Pushes it by [param push] (world, flat, m/s) on top of its own moving, for
-## this physics frame only (a Creek calls it each frame it's wading). Of
-## several pushes in one frame only the strongest counts.
-func add_push(push: Vector3) -> void:
-	push.y = 0.0
-	if push.length_squared() > _push.length_squared():
-		_push = push
 
 
 ## Goes after the nearest package it can take, or lurks by the counter if
@@ -505,69 +465,21 @@ func _leave() -> void:
 	queue_free()
 
 
-## Steps towards [param goal] (flat) at [param speed], steering round
-## Characters and hopping fences. True once it's there.
-func _move_to(goal: Vector3, speed: float, delta: float) -> bool:
-	var offset := _flat(goal - global_position)
-	var step := speed * delta
-	if offset.length() <= step:
-		global_position += offset
-		return true
-	var direction := offset.normalized()
-	direction = (direction + _steer(direction) * avoid_strength).normalized()
-	_hop_if_fenced(direction)
-	global_position += direction * step
-	_face(direction, delta)
-	return false
-
-
-## Which way to sidestep (a flat unit vector, or zero) for the Characters
-## within avoid_range ahead. It's always square to [param direction], so
-## steering never stops it getting closer to where it's going.
-func _steer(direction: Vector3) -> Vector3:
-	var right := direction.cross(Vector3.UP)
-	var push := 0.0
-	for node in get_tree().get_nodes_in_group(&"characters"):
-		var character := node as Character
-		# No collision layer: served and floating off, or down.
-		if character == null or character.collision_layer == 0:
-			continue
-		var offset := _flat(character.global_position - global_position)
-		if offset.length() >= avoid_range or offset.dot(direction) <= 0.0:
-			continue
-		push += -1.0 if offset.dot(right) > 0.0 else 1.0
-	return right * signf(push)
-
-
-## Starts a hop if a yard fence is just ahead.
-func _hop_if_fenced(direction: Vector3) -> void:
-	if _hop_left > 0.0:
-		return
-	var from := global_position + Vector3.UP * FENCE_RAY_HEIGHT
-	var query := PhysicsRayQueryParameters3D.create(from, from + direction * hop_look_ahead, FENCES_LAYER)
-	if not get_world_3d().direct_space_state.intersect_ray(query).is_empty():
-		_hop_left = hop_time
+## Its hop over a fence takes hop_time (see Hazard._hop_if_fenced).
+func _hop_duration() -> float:
+	return hop_time
 
 
 ## Rises out of the ground, hops, rocks while rummaging, tips over while down,
 ## and shows the hands up only while there's a package in them.
 func _update_visual(delta: float) -> void:
-	_sunk = move_toward(_sunk, 0.0, pop_speed * delta)
-	_hop_left = maxf(_hop_left - delta, 0.0)
-	_visual.position.y = hop_height * sin(PI * _hop_left / hop_time) - _sunk
+	_visual.position.y = _rise_and_hop(delta, pop_speed, hop_height)
 	if _state == State.DOWN:
-		_visual.basis = Basis(_fall_axis, PI * 0.5 * _tipped())
+		_visual.basis = Basis(_fall_axis, PI * 0.5 * _tipped(_down_elapsed))
 	else:
 		_visual.rotation = Vector3(0.0, 0.0, deg_to_rad(rummage_degrees) * sin(TAU * rummage_rate * _rummaged) \
 				if _state == State.TAKING else 0.0)
 	_show_held(carried_package() != null)
-
-
-## How far over it is while down, 0 (upright) to 1 (flat): tips over in
-## fall_time, and is back up as down_time ends.
-func _tipped() -> float:
-	var t := clampf(minf(_down_elapsed, down_time - _down_elapsed) / maxf(fall_time, 0.001), 0.0, 1.0)
-	return 1.0 - (1.0 - t) * (1.0 - t)
 
 
 ## Shows its hands up holding a package, or down at its sides.
@@ -575,14 +487,6 @@ func _show_held(on: bool) -> void:
 	_held.visible = on
 	_visual.get_node(^"HandLeft").visible = not on
 	_visual.get_node(^"HandRight").visible = not on
-
-
-## Turns (about the vertical) to face [param direction].
-func _face(direction: Vector3, delta: float) -> void:
-	if _flat(direction).length_squared() < 0.0001:
-		return
-	var target_yaw := atan2(-direction.x, -direction.z)
-	global_rotation.y = lerp_angle(global_rotation.y, target_yaw, 1.0 - exp(-turn_rate * delta))
 
 
 ## Pops [param text] up above it, rising and fading. The label goes on the
@@ -593,7 +497,3 @@ func _shout(text: String) -> void:
 		return
 	FloatingText.spawn(holder, text, global_position + Vector3.UP * 2.4, SHOUT_COLOR, shout_font_size,
 			FloatingText.OUTLINE_COLOR, 28)
-
-
-static func _flat(v: Vector3) -> Vector3:
-	return Vector3(v.x, 0.0, v.z)

@@ -16,3 +16,12 @@ Rules for `tests/**/*_test.gd`. The basics (where tests go, fixed 60 fps and see
 - The runner fails a test on any `SCRIPT ERROR`, even if every check passed, because a script error abandons the rest of `run()`.
 - After adding a script with a new `class_name`, run `"$GODOT" --headless --path . --import` before the tests, or they fail with a parse error about an unknown type. A fresh worktree needs this once too.
 - Simulate walking with key events, not injected `p1_left`/`p1_up`/... actions: in the editor, the user's plugged-in controller sends stick noise that releases injected actions. Button actions (`p1_act`) are fine to inject.
+
+## Tests run in parallel
+
+`run_tests.sh` runs each test in its own Godot process, up to `TEST_JOBS` at a time (default: the CPU count, at most 12), in no fixed order. The full suite takes about 20 s. Keep it that way:
+
+- **Independent:** a test must not depend on another test having run, or on its state or files.
+- **Own files only:** a file a test writes gets a name unique to that test under `user://` (e.g. `user://<test_name>_choice.cfg`), deleted at the start and the end of the test. Never use the game's real save path (such as `LayoutLoader`'s `user://board_layout.cfg`): point the node's `save_path` export at the test's own file. `GameTest` already turns off `LayoutLoader.use_saved_choice`.
+- **Never write under `res://` or `.godot/`**, and use no fixed network ports or other machine-wide state: two tests running at once would collide.
+- **Short:** the suite ends when its slowest test does, and none takes more than about 2 s today. Split a test that needs much longer rather than growing one.

@@ -25,8 +25,9 @@ Start by reading `docs/README.md`, which says what each doc is for.
 
 1. **`docs/built/mechanics.md`**: how the game works now, with numbers.
    - A number comes from the scene that uses the node if it overrides the value
-     (e.g. `cruise_speed = 4.2` in `entities/player/cart.tscn` or
-     `levels/test_ride.tscn`), otherwise from the script's `@export` default.
+     (e.g. `flee_speed = 2.8` in
+     `entities/hazards/board_thief/board_thief.tscn`, or a value set in
+     `levels/greybox_board/greybox_board.tscn`), otherwise from the script's `@export` default.
      Check both before writing a number, and never guess one.
    - Describe what the player sees and does, in plain words, matching the
      style of the existing sections. Add a section for a new mechanic; change

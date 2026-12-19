@@ -28,15 +28,14 @@ Good ideas that aren't planned for a version yet. When one is picked up, move it
 - **Customers come out for their package** (board, to try after the slower-movement playtest): they wait indoors, not on the doorstep, and come out to collect a delivered package. How it was delivered sets how safe it is from the thief while they do: on the lawn they're slow to come out, so the thief has a chance at it; in the mailbox, a thief is less likely to go for it; knocking to hand it over, or leaving it on the doorstep, brings them out faster. Delivering then also means protecting the package until it's collected.
 - **A packing chain at the post office:** **built** on `feature/packing` (see [mechanics](../built/mechanics.md#the-post-office)): customers order a lamp, a spore jar or a fishbowl, the elf fetches the item from its bin, packs it at a table with a hold, and the box goes to a counter. The big fishbowl box carries slowly and throws short. Still only an idea: fragile items that can't be thrown.
 - **Carry a stack for route planning** (packing playtest, to spec): an elf carries up to 3 boxes at once, so a route can take several homes in one trip instead of a walk back to the counter after each delivery. The walk from the post office to the customer was the least interesting part of the playtest, so this is the idea to spec first.
-- **Upgrades for carrying:** walking faster with a package, which matters now that carrying halves your speed (see the handcart in the redesign).
+- **Upgrades for carrying:** walking faster with a package, which matters now that carrying slows an elf (see [mechanics](../built/mechanics.md#deliveries-on-the-board)).
 - **Patience by distance:** patience that grows with a home's walk from the counter, so far homes give more time. The board layouts make walks longer (see [mechanics](../built/mechanics.md#layouts)), but every home has the same patience for now, so this waits for playtests on the longer layouts.
-- **A reason to prep and plan:** the playtest liked the idea of preparing and planning a route, so that's still wanted, but stocking up has to cost something for it to matter. For example, the post office is far away or only open at times, and routes are planned before setting out. The shelved handcart (see [spec](specs/handcart.md)) could come back for this, as the thing you load up and push.
+- **A reason to prep and plan:** the playtest liked the idea of preparing and planning a route, so that's still wanted, but stocking up has to cost something for it to matter. For example, the post office is far away or only open at times, and routes are planned before setting out. The handcart was deleted after the playtest (its [spec](specs/handcart.md) is kept), but it was the thing you loaded up and pushed, so it could be a starting point.
 
 ## Small follow-ups (parked)
 
 Smaller things set aside while building, to pick up any time:
 
-- **Brake / accelerate:** decide whether the cart keeps an accelerate input (see [playtests.md](playtests.md)).
 - **Combo HUD:** show the current combo on screen.
 - **Custom app icon** for the desktop and web builds.
 - **Reward for sneaking up behind a pest:** a longer stun, or more points, when an elf knocks over a pest it came up on from behind (see [mechanics](../built/mechanics.md#pests)). Pests only see in front of them, so this is the payoff for going round.
@@ -48,19 +47,9 @@ Smaller things set aside while building, to pick up any time:
 
 Development-only tools that would make tuning easier. Pick one up when tuning starts to feel slow.
 
-### Tuning while the game runs
-
-Today's no-code way to tune:
-
-1. Turn on **Debug → Synchronize Scene Changes** in the editor.
-2. Run the game from the editor.
-3. Edit **Cart**, **CameraRig** or **TestChunk** in the **Local** scene tree (not the Remote tab).
-4. Changes reach the running game live.
-5. Save with Ctrl+S to keep them in `levels/test_ride.tscn`.
-
-Edits made in the **Remote** tab only change the running copy and are lost when the game stops.
-
 ### In-game tuning panel + `CartTuning` resource
+
+_The cart these tune was deleted with the street prototype, so they'd need a board target (such as an elf) to come back._
 
 - Move the cart's feel values (speed, steering, look) into a `CartTuning` Resource saved as `data/cart_tuning.tres`. The cart reads its numbers from it.
 - An F4 debug panel would show a slider for each value, and a **Save** button would write the file with `ResourceSaver.save()`. `res://` is writable when you run from the editor.

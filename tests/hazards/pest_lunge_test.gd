@@ -32,7 +32,6 @@ var pest: Pest
 func run() -> void:
 	RunState.reset()
 	level = load_level(LEVEL)
-	remove_thieves()
 	await wait_frames(3)
 	for node in level.find_children("*", "BoardDay", true, false):
 		node.process_mode = Node.PROCESS_MODE_DISABLED

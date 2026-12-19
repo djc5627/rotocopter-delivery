@@ -2,33 +2,27 @@ extends GameTest
 ## Ragdoll: a hit knocks the folk down and flings the cap, a second hit while
 ## down still counts, and the folk gets back up on the ground afterwards.
 
+const CHARACTER := "res://entities/characters/character.tscn"
+const PACKAGE := "res://entities/package/package.tscn"
+
 var frame := 0
-var level: Node3D
+var world: Node3D
 var folk: Character
-var thrower: Thrower
-var tracker: DeliveryTracker
+var bonks := 0
 var max_tilt := 0.0
 var max_hat_gap := 0.0
 var down_frame := -1
 var up_frame := -1
 var rebonked := false
-var log_lines: Array[String] = []
 
 
 func run() -> void:
-	level = load("res://levels/test_ride.tscn").instantiate()
-	root.add_child(level)
+	world = make_world()
+	folk = (load(CHARACTER) as PackedScene).instantiate()
+	folk.name = "Folk5"
+	folk.routine = Character.Routine.STAND
+	world.add_child(folk)
 	await completed
-
-
-func _throw_at(target: Vector3, from_offset: Vector3, flight: float = 0.4) -> void:
-	var package: Package = thrower.package_scene.instantiate()
-	level.add_child(package)
-	thrower.thrown.emit(package)
-	var origin := target + from_offset
-	var g := ThrowArc.default_gravity()
-	var v := (target - origin) / flight + Vector3.UP * 0.5 * g * flight
-	package.launch(origin, v)
 
 
 func _physics_process(_delta: float) -> bool:
@@ -36,11 +30,9 @@ func _physics_process(_delta: float) -> bool:
 	if frame < 5:
 		return false
 	if frame == 5:
-		thrower = level.get_node("Cart/Thrower")
-		tracker = level.get_node("DeliveryTracker")
-		folk = level.get_node("TestChunk/Characters/Folk5")  # stands on Home5's lawn
-		level.get_node("Cart").process_mode = Node.PROCESS_MODE_DISABLED
-		_throw_at(folk.global_position + Vector3.UP * 1.0, Vector3(-6, 0, 0))
+		folk.bonked.connect(func(_p: Package, _pt: Vector3, _v: Vector3) -> void: bonks += 1)
+		var target := folk.global_position + Vector3.UP
+		launch_package_at(target, target + Vector3(-6, 0, 0), 45.0, world)
 		return false
 	if folk.state == Character.State.DOWN:
 		if down_frame < 0:
@@ -51,7 +43,7 @@ func _physics_process(_delta: float) -> bool:
 			max_hat_gap = maxf(max_hat_gap, folk._ragdoll.hat.global_position.distance_to(torso.global_position))
 		if frame - down_frame == 20 and not rebonked:
 			rebonked = true
-			_throw_at(torso.global_position + torso.linear_velocity * 0.15, Vector3(0, 0.3, 2.5), 0.15)
+			_throw_quick(torso.global_position + torso.linear_velocity * 0.15, Vector3(0, 0.3, 2.5), 0.15)
 	elif down_frame >= 0 and up_frame < 0:
 		up_frame = frame
 	if up_frame < 0 and frame < 600:
@@ -59,7 +51,7 @@ func _physics_process(_delta: float) -> bool:
 	check("knocked down (frame %d)" % down_frame, down_frame > 0)
 	check("tumbled (max tilt %.0f deg)" % max_tilt, max_tilt > 60.0)
 	check("cap flew off (max gap %.2f m)" % max_hat_gap, max_hat_gap > 0.8)
-	check("second hit while down counted (bonks %d)" % tracker.bonks, tracker.bonks == 2)
+	check("second hit while down counted (bonks %d)" % bonks, bonks == 2)
 	var down_s := (up_frame - down_frame) / 60.0
 	check("got up after %.2f s" % down_s, up_frame > 0 and down_s >= folk.min_down_time and down_s <= folk.max_down_time + 1.6)
 	if up_frame > 0:
@@ -74,3 +66,11 @@ func _physics_process(_delta: float) -> bool:
 	return false
 
 
+## A quick, nearly straight throw that reaches [param target] after
+## [param flight] seconds, from [param from_offset] away: fast enough to hit
+## the tumbling ragdoll where it's led to be.
+func _throw_quick(target: Vector3, from_offset: Vector3, flight: float) -> void:
+	var origin := target + from_offset
+	var package := add_scene(PACKAGE, origin, world) as Package
+	var g := ThrowArc.default_gravity()
+	package.launch(origin, (target - origin) / flight + Vector3.UP * 0.5 * g * flight)

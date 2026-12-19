@@ -4,18 +4,20 @@ extends GameTest
 ## cone), the odds a throw lands (SoftLock.odds_for), and the ring coloured
 ## by those odds, shown only while the elf carries a package. Builds its own
 ## scene: a floor, a GreyboxHome facing +Z with a customer on its doorstep, a
-## bystander, a package pile and two elves (no camera).
+## bystander, a counter with a box and two elves (no camera).
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
-const PILE_SCENE := "res://entities/package_pile/package_pile.tscn"
+const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
+const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const BYSTANDER_AT := Vector3(6, 0, 4)
-const PILE_AT := Vector3(-8, 0, 10)
+const COUNTER_AT := Vector3(-8, 0, 10)
 
 var elf: Elf
 var other: Elf
 var lock: SoftLock
+var counter: PackageCounter
 var home: GreyboxHome
 var customer: Character
 var bystander: Character
@@ -26,6 +28,8 @@ func run() -> void:
 	SoftLock.enabled = true
 	_build_scene()
 	await wait_frames(3)
+	# A box on the counter, once its _ready has sized its slots.
+	counter.add_package((load(PACKAGE_SCENE) as PackedScene).instantiate())
 	lock = elf.get_node("SoftLock") as SoftLock
 	check("the elf has a SoftLock child", lock != null)
 	if lock == null:
@@ -161,8 +165,9 @@ func _check_ring() -> void:
 	check("empty-handed, there's still a target", lock.target().get("node") == customer, _describe(lock.target()))
 	check("no ring while empty-handed", not ring.visible)
 
-	# Pick up a package at the pile.
-	_place(elf, PILE_AT + Vector3(1, 0, 0), Vector3.FORWARD)
+	# Pick up a box at the counter.
+	var slot := counter.slot_position(0)
+	_place(elf, Vector3(slot.x + 1.0, 0, slot.z), Vector3.FORWARD)
 	await wait_frames(2)
 	await _key(KEY_SPACE, true)
 	await _key(KEY_SPACE, false)
@@ -227,7 +232,10 @@ func _check_never_targets() -> void:
 	await wait_frames(2)
 	check("before the knock, the bystander is the target", lock.target().get("node") == bystander,
 			_describe(lock.target()))
-	bystander.ram(Vector3(0, 2, -1))
+	# A package from the far side (away from the elf) knocks them down.
+	launch_package_at(BYSTANDER_AT + Vector3(0, 0.8, 0), BYSTANDER_AT + Vector3(-3, 1, 0), 20.0,
+			bystander.get_parent())
+	await until(func() -> bool: return bystander.state == Character.State.DOWN, 2.0)
 	await wait_frames(2)
 	check("the bystander is down", bystander.state == Character.State.DOWN, "state %d" % bystander.state)
 	check("a downed bystander isn't a target", lock.target().get("node") != bystander, _describe(lock.target()))
@@ -281,9 +289,11 @@ func _build_scene() -> void:
 	bystander.position = BYSTANDER_AT
 	world.add_child(bystander)
 
-	var pile: PackagePile = (load(PILE_SCENE) as PackedScene).instantiate()
-	pile.position = PILE_AT
-	world.add_child(pile)
+	counter = (load(COUNTER_SCENE) as PackedScene).instantiate()
+	counter.position = COUNTER_AT
+	# Its front (+Z) faces +X.
+	counter.rotation.y = PI / 2
+	world.add_child(counter)
 
 	elf = (load(ELF_SCENE) as PackedScene).instantiate()
 	elf.position = Vector3(2, 0, 4)

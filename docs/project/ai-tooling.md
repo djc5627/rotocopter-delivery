@@ -44,7 +44,7 @@ without asking.
   context; reviewing a step someone else built costs 5–15k.
 - **Use:** one step of an approved spec, by spec path and step number. It
   touches only the step's files, never shared scenes (`levels/`,
-  `cart.tscn`) or `project.godot`, runs the tests, breaks each new test once
+  `elf.tscn`) or `project.godot`, runs the tests, breaks each new test once
   to see it fail, and reports in 12 lines. Can work in a git worktree.
 - **Notes:** trialled against Sonnet on the mushroom birds (see the Log in
   `docs/project/specs/mushroom_birds.md` on `feature/mushroom-birds`, and branch `trial/birds-sonnet`).

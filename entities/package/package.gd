@@ -8,19 +8,14 @@ extends RigidBody3D
 ## character it hits gets bonked, and the package bounces back off them. A
 ## customer waiting for a package catches it instead: the package is held
 ## (jointed to their ragdoll) and doesn't age while they hold it. A
-## mushroom bird it hits gets knocked out of the air, and a thief it hits gets
-## knocked over; the package bounces off either the same way. Bouncing off a
-## BoardThief leaves it loose, not spent, to be picked up and delivered.
+## BoardThief it hits gets knocked over and the package bounces off it, loose,
+## not spent, to be picked up and delivered.
 ##
 ## A customer with catches_throws off doesn't catch it: it drops at their
 ## feet (no bonk) and lands loose there.
 ##
-## Coming down into a parked Handcart's catch zone, it goes into the cart's
-## nearest free slot (Handcart.catch); a full cart bounces it off.
-##
-## A package that lands loose can be picked back up by the cart (see
-## Thrower) or an elf walking over it; one a customer or mailbox has taken
-## is spent and never can. Every package is in group "packages".
+## A package that lands loose can be picked back up by an elf walking over
+## it; one a customer or mailbox has taken is spent and never can. Every package is in group "packages".
 ##
 ## A package can be addressed to one GreyboxHome: its box takes that home's
 ## address colour, and only that home's customer takes it. Unaddressed
@@ -49,7 +44,7 @@ signal eaten
 
 ## Physics layers the package hits: "world" (1), mailbox "targets" (4) and
 ## "characters" (5).
-@export_flags_3d_physics var landing_mask := 1 | 8 | 16 | 256
+@export_flags_3d_physics var landing_mask := 1 | 8 | 16
 ## Seconds the package stays around after landing; 0 keeps it until picked up.
 @export_range(0.0, 30.0, 0.1) var lifetime := 4.0
 ## Seconds spent shrinking away at the end of its lifetime.
@@ -64,8 +59,6 @@ signal eaten
 @export_range(0.0, 5.0, 0.1) var flight_spin := 1.2
 ## Removed if it never hits anything for this long.
 @export_range(0.5, 20.0, 0.5) var max_flight_time := 6.0
-## Seconds the package takes to fly back into the cart when picked up.
-@export_range(0.05, 1.0, 0.05) var pickup_time := 0.2
 ## How many times larger a big item's box is than a small one.
 @export_range(1.0, 3.0, 0.05) var big_box_scale := 1.6
 
@@ -126,11 +119,10 @@ var _age_after_landing := 0.0
 var _spin_axis := Vector3.RIGHT
 ## True while a customer is holding the package.
 var _held := false
-## True once a customer, a mailbox or the cart has taken it, or it knocked a
-## thief over (and was refunded).
+## True once a customer or a mailbox has taken it.
 var _spent := false
-## True if it knocked a character down (not one already down), a mushroom
-## bird out of the air or a thief over.
+## True if it knocked a character down (not one already down), a thief or a
+## pest over.
 var _knocked_down := false
 ## The pest eating it (untyped: it may have been freed), and how far it's been
 ## eaten, 0 (whole) to 1 (eaten).
@@ -202,15 +194,14 @@ func is_held() -> bool:
 	return _held
 
 
-## True once a customer, a mailbox or the cart has taken the package, or it
-## knocked a thief over (and was refunded): it can no longer be picked up.
+## True once a customer or a mailbox has taken the package: it can
+## no longer be picked up.
 func is_spent() -> bool:
 	return _spent
 
 
 ## True if the package knocked a standing character down (hitting one who
-## was already down doesn't count), a mushroom bird out of the air or a
-## thief over.
+## was already down doesn't count), or a thief or a pest over.
 func knocked_someone_down() -> bool:
 	return _knocked_down
 
@@ -266,9 +257,7 @@ func stop_eating() -> void:
 
 ## Fully eaten: emits eaten, vanishes, and makes an addressed package's
 ## customer give up at once (CustomerSpawner.lose_customer on every spawner in
-## group "customer_spawners", as when a BoardThief gets away with it). It
-## vanishes first, so the give-up's sweep of that home's packages (PackageShelf)
-## no longer finds it.
+## group "customer_spawners", as when a BoardThief gets away with it).
 func _get_eaten() -> void:
 	_eater = null
 	if _health_bar:
@@ -339,25 +328,6 @@ func _bar_material(color: Color, priority: int) -> StandardMaterial3D:
 	material.albedo_color = color
 	material.render_priority = priority
 	return material
-
-
-## Taken back by the cart: flies into it, shrinking, and disappears.
-func pick_up(cart: Node3D) -> void:
-	_spent = true
-	_flying = false
-	# Held by the cart now: stops ageing away mid-flight.
-	_held = true
-	freeze = true
-	collision_layer = 0
-	collision_mask = 0
-	var start := global_position
-	var tween := create_tween().set_parallel()
-	tween.tween_method(func(t: float) -> void:
-		if is_instance_valid(cart):
-			global_position = start.lerp(cart.global_position + Vector3.UP * 0.8, t),
-		0.0, 1.0, pickup_time).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tween.tween_property(_mesh, "scale", Vector3.ONE * 0.3, pickup_time)
-	tween.chain().tween_callback(queue_free)
 
 
 ## Taken by a customer: becomes a free body (the customer joints it to
@@ -514,28 +484,13 @@ func _fly(delta: float) -> void:
 	query.from = from
 	query.to = to
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
-	# Only a package coming down goes into a handcart; on the way up it passes
-	# through the catch zone.
-	while not hit.is_empty() and hit.collider is Area3D and Handcart.from_collider(hit.collider) \
-			and hit_velocity.y >= 0.0:
-		var exclude := query.exclude
-		exclude.append(hit.rid)
-		query.exclude = exclude
-		hit = get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
 		if hit.collider is DeliveryZone:
 			_catch(hit.position, hit.collider)
-		elif hit.collider is Area3D and Handcart.from_collider(hit.collider):
-			_into_handcart(hit.position, hit.collider, hit_velocity)
-		elif MushroomBird.from_collider(hit.collider):
-			_bonk_bird(hit.position, hit.collider)
 		elif BoardThief.from_collider(hit.collider):
 			_bonk_board_thief(hit.position, hit.collider)
 		elif Pest.from_collider(hit.collider):
 			_bonk_pest(hit.position, hit.collider)
-		elif Thief.from_collider(hit.collider):
-			_bonk_thief(hit.position, hit.collider)
 		elif Character.from_collider(hit.collider):
 			var character := Character.from_collider(hit.collider)
 			if character.wants_package() and character.catches_throws:
@@ -589,26 +544,6 @@ func _drop_at(point: Vector3, collider: Object) -> void:
 	angular_velocity = _spin_axis * TAU * flight_spin
 	_squash()
 	landed.emit(point, collider)
-
-
-## Hit a mushroom bird: knock it out of the air and bounce back off.
-func _bonk_bird(point: Vector3, collider: Object) -> void:
-	var bird := MushroomBird.from_collider(collider)
-	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
-	_knocked_down = bird.bonk(self, point, hit_velocity)
-	_bounce_off(point, collider, hit_velocity)
-
-
-## Hit a thief: knock it over and bounce back off.
-func _bonk_thief(point: Vector3, collider: Object) -> void:
-	var thief := Thief.from_collider(collider)
-	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
-	_knocked_down = thief.bonk(self, point, hit_velocity)
-	# Knocking a thief over refunds this package (DeliveryTracker), so it
-	# can't be picked up again as well.
-	if _knocked_down:
-		_spent = true
-	_bounce_off(point, collider, hit_velocity)
 
 
 ## The board's thief this was thrown at from so close that it starts inside
@@ -699,23 +634,6 @@ func _squash() -> void:
 	_mesh.scale = Vector3(1.5, 0.55, 1.5)
 	var tween := create_tween()
 	tween.tween_property(_mesh, "scale", Vector3.ONE, 0.2) 			.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-
-
-## Came down into a handcart's catch zone: goes into its free slot nearest
-## [param point] and stops flying, or bounces off as off a wall if it's full.
-## A package that goes in reports no landing (it didn't land anywhere a
-## delivery is graded), and its pending landing listeners are dropped so they
-## don't fire on a later throw with this one's target.
-func _into_handcart(point: Vector3, zone: Object, hit_velocity: Vector3) -> void:
-	var cart := Handcart.from_collider(zone)
-	if not cart.catch(self, point):
-		_bounce_off(point, zone, hit_velocity)
-		return
-	_flying = false
-	_mesh.basis = Basis.IDENTITY
-	_mesh.scale = Vector3.ONE
-	for connection: Dictionary in landed.get_connections():
-		landed.disconnect(connection.callable)
 
 
 ## Caught by a mailbox: shrink into it and disappear.

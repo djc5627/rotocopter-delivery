@@ -4,31 +4,25 @@ extends CharacterBody3D
 ## into the post office. It pops out of the trees at the board's edge
 ## ("Hehe!"), walks in and steals a package, then runs off the way it came
 ## with the real package held over its head ("Mine!"), so its house colour
-## shows whose it is. Looks like the cart game's Thief but shares none of its
-## logic.
+## shows whose it is.
 ##
 ## start() sends it in: edge to gate, then to the nearest package it can take
-## (see stealable(): a packed box on a PackageCounter, one on a PackageShelf or
-## in a parked Handcart inside the steal area; never an unpacked item, nor
-## anything in a bin or on a packing table). It leaves loose packages to the
-## pests, unless takes_loose is on (old layouts and tests): then one lying
-## loose for loose_delay counts too.
+## (see stealable(): a packed box on a PackageCounter inside the steal area;
+## never an unpacked item, nor anything in a bin or on a packing table). It
+## leaves loose packages to the pests.
 ## Within grab_range of where it stands to take it, it rummages for grab_time
-## and has it. If its target is taken or vanishes first, or its cart is
-## grabbed, it picks again at once. With nothing left (and nothing in its
-## hands) it lurks by the nearest PackageCounter (group "package_counters"),
-## or, with no counter, the nearest PackageShelf (group "package_shelves"): it
-## walks to a lurk point just past the end of the counter's (or shelf's)
-## slots, on the end nearer it (lurk_side_offset past the last slot,
-## shelf_stand_off in front, so never in front of a slot), shouts "Hmm…" there
-## and waits facing it. The moment something is stealable it goes for it;
-## after lurk_time there with nothing, or at once with neither, it leaves
-## empty-handed ("Drat!").
+## and has it. If its target is taken or vanishes first, it picks again at
+## once. With nothing left (and nothing in its hands) it lurks by the nearest
+## PackageCounter (group "package_counters"): it walks to a lurk point just
+## past the end of the counter's slots, on the end nearer it
+## (lurk_side_offset past the last slot, shelf_stand_off in front, so never in
+## front of a slot), shouts "Hmm…" there and waits facing it. The moment
+## something is stealable it goes for it; after lurk_time there with nothing,
+## or at once with no counter, it leaves empty-handed ("Drat!").
 ## Back at the edge it's freed, along with the package it took. An addressed
 ## package's customer gives up at once (counted as missed); a box with no
 ## address (Package.address null, as every counter box) loses no customer: its
-## cost is packing it again. If an addressed package's customer gives up
-## first, PackageShelf takes the package out of its hands.
+## cost is packing it again.
 ##
 ## knock_down() (an empty-handed elf walking into it while facing it, see
 ## Elf.knock; or a thrown package, which passes by_throw true) tips it over,
@@ -46,10 +40,6 @@ extends CharacterBody3D
 ## A package it carries is frozen, touches nothing, is out of group "packages"
 ## and has its physics processing off, so it doesn't age away; its lifetime
 ## and address are left alone.
-##
-## board_thief.tscn inherits thief.tscn, and Godot carries the old script's
-## values over to exports of the same name: one whose default differs from
-## Thief's must be set in board_thief.tscn, or Thief's default wins.
 
 ## Emitted when it's knocked over (at its feet), after its package has dropped.
 ## [param by_throw] is true if a thrown package did it, false for an elf.
@@ -67,16 +57,11 @@ signal gone
 @export_range(0.1, 40.0, 0.1) var turn_rate := 12.0
 
 @export_group("Stealing")
-## Also steal packages lying loose (for loose_delay). Off for the raider, which
-## only raids the counter; on for old tests.
-@export var takes_loose := false
-## Seconds a package must have lain loose on the ground before it's stolen.
-@export_range(0.0, 30.0, 0.1) var loose_delay := 1.0
 ## How close (flat, in m) it must be to where it stands to take a package.
 @export_range(0.05, 5.0, 0.05) var grab_range := 0.5
 ## Seconds it rummages before it has the package.
 @export_range(0.0, 10.0, 0.1) var grab_time := 1.0
-## How far out from a counter or shelf slot it stands, along its +Z, in m.
+## How far out from a counter slot it stands, along the counter's +Z, in m.
 @export_range(0.0, 3.0, 0.05) var shelf_stand_off := 0.7
 
 @export_group("Lurking")
@@ -155,10 +140,10 @@ var _knocked := false
 ## since the hit.
 var _fall_axis := Vector3.RIGHT
 var _down_elapsed := 0.0
-## While lurking: where it waits (world), the counter or shelf it waits by,
+## While lurking: where it waits (world), the counter it waits by,
 ## whether it has got there yet, and seconds waited there.
 var _lurk_point := Vector3.ZERO
-var _lurk_shelf: Node3D
+var _lurk_counter: PackageCounter
 var _lurk_arrived := false
 var _lurked := 0.0
 ## The strongest push (add_push) for this physics frame, cleared once used.
@@ -179,14 +164,11 @@ static func from_collider(collider: Object) -> BoardThief:
 	return null
 
 
-## Every package a thief may take inside [param area] (world x by z): those on
-## a counter or a shelf, those in a parked handcart (group "handcarts"; not one
-## being pushed), and, only when [param min_loose] isn't negative, those that
-## have lain loose for at least [param min_loose] seconds. Not an unpacked item (is_unpacked()), nor one in an elf's arms, in
-## the air, or that a customer has claimed or been given
-## (Package.loose_time() is negative for those). Items in a bin or on a packing
-## table are out of group "packages", so never seen.
-static func stealable(tree: SceneTree, area: Rect2, min_loose: float) -> Array[Package]:
+## Every package a thief may take inside [param area] (world x by z): the
+## packed boxes on a PackageCounter (group "package_counters"). Not an
+## unpacked item (is_unpacked()), nor anything lying loose, in an elf's arms
+## or in the air. Items in a bin or on a packing table are never seen.
+static func stealable(tree: SceneTree, area: Rect2) -> Array[Package]:
 	var result: Array[Package] = []
 	for node in tree.get_nodes_in_group(&"package_counters"):
 		var counter := node as PackageCounter
@@ -195,42 +177,7 @@ static func stealable(tree: SceneTree, area: Rect2, min_loose: float) -> Array[P
 		for package in counter.packages():
 			if package and not is_unpacked(package) and _is_inside(package, area):
 				result.append(package)
-	for node in tree.get_nodes_in_group(&"package_shelves"):
-		var shelf := node as PackageShelf
-		if shelf == null:
-			continue
-		for package in shelf.packages():
-			if package and _is_inside(package, area):
-				result.append(package)
-	for node in tree.get_nodes_in_group(&"handcarts"):
-		var cart := node as Handcart
-		if cart == null or cart.is_queued_for_deletion() or not cart.is_parked():
-			continue
-		for package in cart.packages():
-			if package and _is_inside(package, area):
-				result.append(package)
-	if min_loose < 0.0:
-		return result
-	# A package in an elf's arms keeps the loose_time it had when picked up.
-	var in_arms: Array[Package] = []
-	for node in tree.get_nodes_in_group(&"players"):
-		var elf := node as Elf
-		if elf and elf.is_carrying():
-			in_arms.append(elf.carried_package())
-	for node in tree.get_nodes_in_group(&"packages"):
-		var package := node as Package
-		if package == null or package.loose_time() < min_loose or in_arms.has(package) \
-				or is_unpacked(package):
-			continue
-		if _is_inside(package, area):
-			result.append(package)
 	return result
-
-
-## The min_loose it passes to stealable(): loose_delay, or -1 (no loose
-## packages) unless takes_loose.
-func _loose_min() -> float:
-	return loose_delay if takes_loose else -1.0
 
 
 ## True for an unpacked item (an item, no box yet): the thief never takes one.
@@ -373,13 +320,13 @@ func add_push(push: Vector3) -> void:
 		_push = push
 
 
-## Goes after the nearest package it can take, or lurks by the counter (or
-## shelf) if there's none (leaves if there's neither).
+## Goes after the nearest package it can take, or lurks by the counter if
+## there's none (leaves if there's no counter either).
 func _seek() -> void:
 	_target = null
 	_rummaged = 0.0
 	var best := INF
-	for package in stealable(get_tree(), _steal_area, _loose_min()):
+	for package in stealable(get_tree(), _steal_area):
 		var distance := _flat(package.global_position - global_position).length()
 		if distance < best:
 			best = distance
@@ -414,16 +361,16 @@ func _update_taking(delta: float) -> void:
 		_take(_target)
 
 
-## Heads for the lurk point by the nearest counter (or, with no counter, the
-## nearest shelf), or leaves ("Drat!") if there's neither.
+## Heads for the lurk point by the nearest counter, or leaves ("Drat!") if
+## there's none.
 func _start_lurking() -> void:
-	_lurk_shelf = _nearest_lurk_spot()
-	if _lurk_shelf == null:
+	_lurk_counter = _nearest_counter()
+	if _lurk_counter == null:
 		_shout("Drat!")
 		_flee()
 		return
 	_state = State.LURKING
-	_lurk_point = _lurk_point_by(_lurk_shelf)
+	_lurk_point = _lurk_point_by(_lurk_counter)
 	_lurk_arrived = false
 	_lurked = 0.0
 
@@ -438,42 +385,35 @@ func _update_lurking(delta: float) -> void:
 		_lurk_arrived = true
 		_shout("Hmm…")
 		return
-	if is_instance_valid(_lurk_shelf):
-		_face(-_flat(_lurk_shelf.global_basis.z), delta)
+	if is_instance_valid(_lurk_counter):
+		_face(-_flat(_lurk_counter.global_basis.z), delta)
 	_lurked += delta
 	if _lurked >= lurk_time:
 		_shout("Drat!")
 		_flee()
 
 
-## The counter (group "package_counters") nearest it, flat; with no counter,
-## the nearest shelf (group "package_shelves"); or null.
-func _nearest_lurk_spot() -> Node3D:
-	var counter := _nearest_in_group(&"package_counters")
-	return counter if counter else _nearest_in_group(&"package_shelves")
-
-
-## The PackageCounter or PackageShelf in [param group] nearest it, flat, or null.
-func _nearest_in_group(group: StringName) -> Node3D:
-	var best: Node3D = null
+## The PackageCounter (group "package_counters") nearest it, flat, or null.
+func _nearest_counter() -> PackageCounter:
+	var best: PackageCounter = null
 	var best_distance := INF
-	for node in get_tree().get_nodes_in_group(group):
-		var spot := node as Node3D
-		if not (spot is PackageCounter or spot is PackageShelf) or spot.is_queued_for_deletion():
+	for node in get_tree().get_nodes_in_group(&"package_counters"):
+		var counter := node as PackageCounter
+		if counter == null or counter.is_queued_for_deletion():
 			continue
-		var distance := _flat(spot.global_position - global_position).length()
+		var distance := _flat(counter.global_position - global_position).length()
 		if distance < best_distance:
-			best = spot
+			best = counter
 			best_distance = distance
 	return best
 
 
-## Where it lurks by [param spot] (a PackageCounter or PackageShelf; world):
-## lurk_side_offset past its last slot along its length, on the end nearer the
-## thief, and shelf_stand_off out in front.
-func _lurk_point_by(spot: Node3D) -> Vector3:
-	var slot_count: int = spot.slot_count
-	var slot_spacing: float = spot.slot_spacing
+## Where it lurks by [param spot] (a PackageCounter; world): lurk_side_offset
+## past its last slot along its length, on the end nearer the thief, and
+## shelf_stand_off out in front.
+func _lurk_point_by(spot: PackageCounter) -> Vector3:
+	var slot_count := spot.slot_count
+	var slot_spacing := spot.slot_spacing
 	var side := 1.0 if spot.to_local(global_position).x >= 0.0 else -1.0
 	var x := side * ((slot_count - 1) * 0.5 * slot_spacing + lurk_side_offset)
 	var point := spot.to_global(Vector3(x, 0.0, 0.0))
@@ -484,25 +424,15 @@ func _lurk_point_by(spot: Node3D) -> Vector3:
 ## stolen.
 func _can_take(package: Variant) -> bool:
 	return is_instance_valid(package) \
-			and stealable(get_tree(), _steal_area, _loose_min()).has(package)
+			and stealable(get_tree(), _steal_area).has(package)
 
 
-## Where it stands to take [param package]: in front of its counter or shelf
-## slot, shelf_stand_off out from its cart slot on that slot's side (outward
-## from the bed centre through the slot), or right at it on the ground.
+## Where it stands to take [param package]: shelf_stand_off in front of its
+## counter slot, or right at it if it's on no counter.
 func _stand_point(package: Package) -> Vector3:
 	var counter := _counter_of(package)
 	if counter:
 		return package.global_position + _flat(counter.global_basis.z).normalized() * shelf_stand_off
-	var shelf := _shelf_of(package)
-	if shelf:
-		return package.global_position + _flat(shelf.global_basis.z).normalized() * shelf_stand_off
-	var cart := _cart_of(package)
-	if cart:
-		var outward := _flat(package.global_position - cart.bed_center())
-		if outward.length_squared() < 0.0001:
-			outward = _flat(cart.global_basis.z)
-		return package.global_position + outward.normalized() * shelf_stand_off
 	return package.global_position
 
 
@@ -515,36 +445,11 @@ func _counter_of(package: Package) -> PackageCounter:
 	return null
 
 
-## The shelf [param package] is on, or null.
-func _shelf_of(package: Package) -> PackageShelf:
-	for node in get_tree().get_nodes_in_group(&"package_shelves"):
-		var shelf := node as PackageShelf
-		if shelf and shelf.packages().has(package):
-			return shelf
-	return null
-
-
-## The handcart (group "handcarts") [param package] is in, or null.
-func _cart_of(package: Package) -> Handcart:
-	for node in get_tree().get_nodes_in_group(&"handcarts"):
-		var cart := node as Handcart
-		if cart and cart.packages().has(package):
-			return cart
-	return null
-
-
 ## Puts [param package] over its head and runs off with it.
 func _take(package: Package) -> void:
 	var counter := _counter_of(package)
-	var shelf := _shelf_of(package)
 	if counter:
 		counter.take(package)
-	elif shelf:
-		shelf.take(package)
-	else:
-		var cart := _cart_of(package)
-		if cart:
-			cart.take(package)
 	_target = null
 	_carried = package
 	package.remove_from_group(&"packages")
@@ -680,7 +585,7 @@ func _face(direction: Vector3, delta: float) -> void:
 	global_rotation.y = lerp_angle(global_rotation.y, target_yaw, 1.0 - exp(-turn_rate * delta))
 
 
-## Pops [param text] up above it, like Thief's shouts. The label goes on the
+## Pops [param text] up above it, rising and fading. The label goes on the
 ## thief's parent so it outlives the thief.
 func _shout(text: String) -> void:
 	var holder := get_parent()

@@ -29,18 +29,10 @@ func _ready() -> void:
 	_apply_layer()
 
 
-## The Home this zone belongs to, if any.
-func get_home() -> Home:
-	var node := get_parent()
-	while node and not node is Home:
-		node = node.get_parent()
-	return node as Home
-
-
-## The home this zone belongs to: a Home or a GreyboxHome, or null.
+## The GreyboxHome this zone belongs to, or null.
 func get_lot() -> Node3D:
 	var node := get_parent()
-	while node and not (node is Home or _is_greybox_home(node)):
+	while node and not _is_greybox_home(node):
 		node = node.get_parent()
 	return node as Node3D
 

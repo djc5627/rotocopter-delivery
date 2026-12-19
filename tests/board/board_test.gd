@@ -9,8 +9,8 @@ extends GameTest
 ## whole-board camera, the edge stopping an elf, the board as the main scene,
 ## and a thief spawner whose ways in are clear, with a thief that steals a box
 ## from the real counter and gets away without losing a customer. Characters
-## standing outside a chunk must load without script errors (the runner fails
-## on any).
+## placed straight in a layout must load without script errors (the runner
+## fails on any).
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 ## The headless window starts at 64 x 64; frame the board as on a TV.
@@ -129,10 +129,7 @@ func run() -> void:
 			check("%s's yard is inside the board" % home.name,
 					absf(corner.x) < half.x - 0.5 and absf(corner.z) < half.y - 0.5, "corner %s" % corner)
 
-	# The post office room: bins, a packing table and an empty counter, and
-	# no shelf or pile.
-	check("no package shelf", level.find_children("*", "PackageShelf", true, false).is_empty())
-	check("and no package pile", level.find_children("*", "PackagePile", true, false).is_empty())
+	# The post office room: bins, a packing table and an empty counter.
 	var counters := level.find_children("*", "PackageCounter", true, false)
 	var tables := level.find_children("*", "PackingTable", true, false)
 	var bins := level.find_children("*", "ItemBin", true, false)

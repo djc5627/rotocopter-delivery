@@ -29,7 +29,6 @@ const EXPECTED_IDS: Array[String] = ["split", "open"]
 func run() -> void:
 	RunState.reset()
 	var level := load_level(LEVEL)
-	remove_thieves()
 	await wait_frames(3)
 	var loader := level.get_node_or_null("LayoutLoader") as LayoutLoader
 	check("the board has a LayoutLoader", loader != null)
@@ -70,7 +69,6 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 			post_office = node
 	check("%s: a post office room (not a GreyboxHome)" % tag,
 			post_office != null and not (post_office is GreyboxHome))
-	check("%s: no PackageShelf" % tag, layout.find_children("*", "PackageShelf", true, false).is_empty())
 	check("%s: five homes" % tag, homes.size() == 5, "found %d" % homes.size())
 	var not_cottages: Array[String] = []
 	for home in homes:

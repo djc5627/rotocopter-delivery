@@ -2,8 +2,10 @@ extends GameTest
 ## A waiting customer hit by a package isn't knocked back: it stays on its
 ## feet, faces the thrower, hugs the package and says thanks.
 
+const CHARACTER := "res://entities/characters/character.tscn"
+
 var frame := 0
-var level: Node3D
+var world: Node3D
 var folk: Character
 var package: Package
 var start := Vector3.ZERO
@@ -18,8 +20,14 @@ var layer_while_receiving := -1
 
 
 func run() -> void:
-	level = load("res://levels/test_ride.tscn").instantiate()
-	root.add_child(level)
+	world = make_world()
+	folk = (load(CHARACTER) as PackedScene).instantiate()
+	folk.name = "Folk1"
+	folk.is_customer = true
+	folk.routine = Character.Routine.STAND
+	# Turned side-on, so facing the thrower takes a turn.
+	folk.rotation.y = PI / 2
+	world.add_child(folk)
 	await completed
 
 
@@ -28,15 +36,14 @@ func _physics_process(_delta: float) -> bool:
 	if frame < 5:
 		return false
 	if frame == 5:
-		level.get_node("Cart").process_mode = Node.PROCESS_MODE_DISABLED
-		folk = level.get_node("TestChunk/Characters/Folk1")
-		folk.routine = Character.Routine.STAND
 		folk.caught.connect(func(_p: Package, _pt: Vector3) -> void:
 			caught_frame = frame
 			start = folk.global_position)
 		folk.child_entered_tree.connect(func(n: Node) -> void:
 			if n is Label3D: shouts.append((n as Label3D).text))
-		package = _throw_at(folk)
+		var target := folk.global_position + Vector3.UP
+		throw_origin = target + Vector3(0, 0, -6)
+		package = launch_package_at(target, throw_origin, 45.0, world)
 		return false
 	if caught_frame > 0 and frame - caught_frame < 40:
 		var d := folk.global_position - start
@@ -62,20 +69,3 @@ func _physics_process(_delta: float) -> bool:
 	check("packages pass through now", layer_while_receiving == 0)
 	complete()
 	return false
-
-
-func _throw_at(target_folk: Character) -> Package:
-	var thrower: Thrower = level.get_node("Cart/Thrower")
-	var p: Package = thrower.package_scene.instantiate()
-	level.add_child(p)
-	thrower.thrown.emit(p)
-	var target := target_folk.global_position + Vector3.UP
-	var across := -target_folk.global_basis.z
-	across.y = 0.0
-	across = across.normalized()
-	throw_origin = target + across * 6.0
-	var flight := 0.4
-	p.launch(throw_origin, (target - throw_origin) / flight + Vector3.UP * 0.5 * ThrowArc.default_gravity() * flight)
-	return p
-
-

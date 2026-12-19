@@ -21,7 +21,6 @@ const MARGIN := 0.3
 func run() -> void:
 	RunState.reset()
 	var level := load_level(LEVEL)
-	remove_thieves()
 	await wait_frames(3)
 	var loader := level.get_node_or_null("LayoutLoader") as LayoutLoader
 	check("the board has a LayoutLoader", loader != null)

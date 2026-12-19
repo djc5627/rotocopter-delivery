@@ -1,10 +1,13 @@
 extends GameTest
-## A side-on hit sends the folk mostly forward along the road, and it is back
-## on its feet quickly.
+## A hit sends the folk flying along the throw, and it is back on its feet
+## quickly.
+
+const CHARACTER := "res://entities/characters/character.tscn"
 
 var frame := 0
-var level: Node3D
+var world: Node3D
 var folks: Array[Character] = []
+var throw_dir := {}
 var hit_frame := {}
 var start_pos := {}
 var land_pos := {}
@@ -12,8 +15,16 @@ var up_frame := {}
 
 
 func run() -> void:
-	level = load("res://levels/test_ride.tscn").instantiate()
-	root.add_child(level)
+	world = make_world()
+	# Two standing bystanders, thrown at from opposite sides.
+	for spec: Array in [["Folk2", Vector3(-5, 0, 0), 0.0], ["Folk5", Vector3(5, 0, 0), PI]]:
+		var folk: Character = (load(CHARACTER) as PackedScene).instantiate()
+		folk.name = spec[0]
+		folk.routine = Character.Routine.STAND
+		folk.position = spec[1]
+		folk.rotation.y = spec[2]
+		world.add_child(folk)
+		folks.append(folk)
 	await completed
 
 
@@ -22,21 +33,14 @@ func _physics_process(_delta: float) -> bool:
 	if frame < 5:
 		return false
 	if frame == 5:
-		level.get_node("Cart").process_mode = Node.PROCESS_MODE_DISABLED
-		var thrower: Thrower = level.get_node("Cart/Thrower")
-		for n: String in ["Folk2", "Folk5"]:  # one each side, both standing
-			var folk: Character = level.get_node("TestChunk/Characters/" + n)
-			folks.append(folk)
+		for folk: Character in folks:
+			var n := String(folk.name)
 			start_pos[n] = folk.global_position
-			var package: Package = thrower.package_scene.instantiate()
-			level.add_child(package)
-			thrower.thrown.emit(package)
-			# Throw straight across from the road side.
+			# Throw at them from in front.
 			var target := folk.global_position + Vector3.UP
-			var across := -folk.global_basis.z  # faces the road
-			var origin := target + across * 6.0
-			var flight := 0.4
-			package.launch(origin, (target - origin) / flight + Vector3.UP * 0.5 * ThrowArc.default_gravity() * flight)
+			var origin := target - folk.global_basis.z * 6.0
+			throw_dir[n] = flat(target - origin).normalized()
+			launch_package_at(target, origin, 45.0, world)
 		return false
 	for folk: Character in folks:
 		var n := String(folk.name)
@@ -54,12 +58,10 @@ func _physics_process(_delta: float) -> bool:
 			check("%s got up" % n, false)
 			continue
 		var moved: Vector3 = land_pos[n] - start_pos[n]
-		var forward := moved.dot(folk.road_forward)
-		var side := absf(moved.dot(folk.road_forward.cross(Vector3.UP)))
+		var along: float = moved.dot(throw_dir[n])
+		var side := absf(moved.dot((throw_dir[n] as Vector3).cross(Vector3.UP)))
 		var secs: float = (up_frame[n] - hit_frame[n]) / 60.0
-		check("%s flew %.1f m forward, %.1f m sideways" % [n, forward, side], forward > side and forward > 1.5)
+		check("%s flew %.1f m along the throw, %.1f m sideways" % [n, along, side], along > side and along > 1.5)
 		check("%s up and shouting %.2f s after the hit" % [n, secs], secs < 2.2)
 	complete()
 	return false
-
-

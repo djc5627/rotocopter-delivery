@@ -13,8 +13,7 @@ extends Node3D
 ##
 ## Finds what it measures when shown: the layout through the first node in
 ## group "layout_loaders" (current()), the counter from the first node in
-## group "package_counters", or "package_shelves" on a board with no counter
-## (start_node(), counter_point), the layout's GreyboxHomes not in
+## group "package_counters" (start_node(), counter_point), the layout's GreyboxHomes not in
 ## group "post_office" (gate_point), and the carrying speed and radius from
 ## the first Elf in group "players" (walk_speed * carry_speed_scale; the
 ## exports below when there's no elf).
@@ -147,16 +146,14 @@ func find_homes() -> Array[GreyboxHome]:
 
 
 ## What delivery walks start from: the first PackageCounter (group
-## "package_counters"), or the first PackageShelf (group "package_shelves") on
-## a board with no counter, or null.
+## "package_counters"), or null.
 func start_node() -> Node3D:
-	var counter := _first_in_group(&"package_counters") as Node3D
-	return counter if counter else _first_in_group(&"package_shelves") as Node3D
+	return _first_in_group(&"package_counters") as Node3D
 
 
 ## Where a delivery walk starts: 1 m in front of the middle of [param counter]
-## (a PackageCounter, or a PackageShelf; its front faces its local +Z, out of
-## the post office), on the ground.
+## (a PackageCounter; its front faces its local +Z, out of the post office),
+## on the ground.
 static func counter_point(counter: Node3D) -> Vector3:
 	var front := counter.global_basis.z
 	front.y = 0.0

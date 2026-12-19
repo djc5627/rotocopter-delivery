@@ -6,7 +6,7 @@ extends Node3D
 ##
 ## In group "item_bins", so elves can find it. An empty-handed elf within its
 ## pickup_range of the bin takes an unpacked item with its action button
-## (Elf._handle_act), nearest wins against counters, shelves, carts and piles.
+## (Elf._handle_act), facing first, then nearest, against counters and tables.
 
 ## The item this bin hands out (and shows on top).
 @export var item: DeliveryItem:

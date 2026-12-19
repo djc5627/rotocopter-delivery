@@ -462,23 +462,19 @@ func _throw_at(target: Dictionary) -> void:
 	_throw.throw_at(target)
 
 
-## Knocks [param target] (a Pest or a Thief) over, away from the elf (the
-## way the elf faces if they're on the same spot), by_throw false, and leans
-## into it. True if it went over; false, and nothing happens, if it isn't
-## either or isn't active. Used by walking into it empty-handed
+## Knocks [param target] (a Hazard: a Pest or a Thief) over, away from the
+## elf (the way the elf faces if they're on the same spot), by_throw false,
+## and leans into it. True if it went over; false, and nothing happens, if
+## it's gone or isn't active. Used by walking into it empty-handed
 ## (_update_knocks).
-func knock(target: Node3D) -> bool:
-	if not is_instance_valid(target) or not (target is Pest or target is Thief):
+func knock(target: Hazard) -> bool:
+	if not is_instance_valid(target):
 		return false
 	var direction := _flat(target.global_position - global_position)
 	if direction.length_squared() < 0.0001:
 		direction = _flat(-global_basis.z)
 	direction = direction.normalized()
-	var knocked := false
-	if target is Pest:
-		knocked = (target as Pest).knock_down(direction, false)
-	else:
-		knocked = (target as Thief).knock_down(direction, false)
+	var knocked := target.knock_down(direction, false)
 	if knocked:
 		_lean(direction)
 	return knocked
@@ -503,21 +499,17 @@ func _update_knocks() -> void:
 	# Carrying, an elf can't knock anything over: it has to drop the box first.
 	if is_carrying():
 		return
-	var best: Node3D = null
+	var best: Hazard = null
 	var best_distance := knock_range
 	var found: Array = get_tree().get_nodes_in_group(&"pests")
 	found.append_array(get_tree().get_nodes_in_group(&"thieves"))
 	for node: Node in found:
-		var active := false
-		if node is Pest:
-			active = (node as Pest).is_active()
-		elif node is Thief:
-			active = (node as Thief).is_active()
-		if not active or not faces((node as Node3D).global_position):
+		var hazard := node as Hazard
+		if hazard == null or not hazard.is_active() or not faces(hazard.global_position):
 			continue
-		var distance := _flat_distance(node as Node3D)
+		var distance := _flat_distance(hazard)
 		if distance <= best_distance:
-			best = node as Node3D
+			best = hazard
 			best_distance = distance
 	if best:
 		knock(best)

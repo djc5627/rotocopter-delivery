@@ -470,13 +470,9 @@ func _fly(delta: float) -> void:
 	if _flight_time == 0.0 and knocked_loose:
 		knocked_loose = false
 	elif _flight_time == 0.0:
-		var thief := _thief_thrown_into(from)
-		if thief:
-			_bonk_thief(from, thief)
-			return
-		var pest := _pest_thrown_into(from)
-		if pest:
-			_bonk_pest(from, pest)
+		var hazard := _hazard_thrown_into(from)
+		if hazard:
+			_bonk_hazard(from, hazard)
 			return
 	_flight_time += delta
 	var to := ThrowArc.position_at(_origin, _velocity, _flight_time, _gravity)
@@ -487,10 +483,8 @@ func _fly(delta: float) -> void:
 	if not hit.is_empty():
 		if hit.collider is DeliveryZone:
 			_catch(hit.position, hit.collider)
-		elif Thief.from_collider(hit.collider):
-			_bonk_thief(hit.position, hit.collider)
-		elif Pest.from_collider(hit.collider):
-			_bonk_pest(hit.position, hit.collider)
+		elif Hazard.from_collider(hit.collider):
+			_bonk_hazard(hit.position, hit.collider)
 		elif Character.from_collider(hit.collider):
 			var character := Character.from_collider(hit.collider)
 			if character.wants_package() and character.catches_throws:
@@ -546,61 +540,39 @@ func _drop_at(point: Vector3, collider: Object) -> void:
 	landed.emit(point, collider)
 
 
-## The board's thief this was thrown at from so close that it starts inside
-## them (a ray from in there wouldn't hit), or null. Not one behind the
-## thrower.
-func _thief_thrown_into(from: Vector3) -> Thief:
+## The hazard (a Pest or the board's Thief) this was thrown at from so close
+## that it starts inside its BonkZone (a ray from in there wouldn't hit), or
+## null. Not one behind the thrower.
+func _hazard_thrown_into(from: Vector3) -> Hazard:
 	var query := PhysicsPointQueryParameters3D.new()
 	query.position = from
 	query.collision_mask = landing_mask
 	query.collide_with_areas = true
+	# A thief wins over a pest when the throw starts inside both.
+	var found: Hazard = null
 	for hit in get_world_3d().direct_space_state.intersect_point(query):
-		var thief := Thief.from_collider(hit.collider)
-		if thief == null:
+		var hazard := Hazard.from_collider(hit.collider)
+		if hazard == null:
 			continue
 		# From about where the thrower stands, half a metre back along the throw.
 		var flat := Vector3(_velocity.x, 0.0, _velocity.z).normalized()
-		var towards := thief.global_position - (from - flat * THROWER_BACK)
-		if towards.dot(flat) >= 0.0:
-			return thief
-	return null
-
-
-## Hit the board's thief: knock it over and bounce back off, still loose. The
-## landing is reported on its BonkZone (see Thief.from_collider()).
-func _bonk_thief(point: Vector3, collider: Object) -> void:
-	var thief := Thief.from_collider(collider)
-	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
-	_knocked_down = thief.knock_down(hit_velocity, true)
-	_bounce_off(point, collider, hit_velocity)
-
-
-## The pest this was thrown at from so close that it starts inside its
-## BonkZone (a ray from in there wouldn't hit), or null. Not one behind the
-## thrower.
-func _pest_thrown_into(from: Vector3) -> Pest:
-	var query := PhysicsPointQueryParameters3D.new()
-	query.position = from
-	query.collision_mask = landing_mask
-	query.collide_with_areas = true
-	for hit in get_world_3d().direct_space_state.intersect_point(query):
-		var pest := Pest.from_collider(hit.collider)
-		if pest == null:
+		var towards := hazard.global_position - (from - flat * THROWER_BACK)
+		if towards.dot(flat) < 0.0:
 			continue
-		# From about where the thrower stands, half a metre back along the throw.
-		var flat := Vector3(_velocity.x, 0.0, _velocity.z).normalized()
-		var towards := pest.global_position - (from - flat * THROWER_BACK)
-		if towards.dot(flat) >= 0.0:
-			return pest
-	return null
+		if hazard is Thief:
+			return hazard
+		if found == null:
+			found = hazard
+	return found
 
 
-## Hit a pest: knock it over (off any box it's eating) and bounce back off,
-## still loose. The landing is reported on its BonkZone.
-func _bonk_pest(point: Vector3, collider: Object) -> void:
-	var pest := Pest.from_collider(collider)
+## Hit a hazard (a Pest or the board's Thief): knock it over (a pest off any
+## box it's eating) and bounce back off, still loose. The landing is reported
+## on its BonkZone (see Hazard.from_collider()).
+func _bonk_hazard(point: Vector3, collider: Object) -> void:
+	var hazard := Hazard.from_collider(collider)
 	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
-	_knocked_down = pest.knock_down(hit_velocity, true)
+	_knocked_down = hazard.knock_down(hit_velocity, true)
 	_bounce_off(point, collider, hit_velocity)
 
 

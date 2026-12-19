@@ -183,8 +183,7 @@ func _watch_thief(node: Node) -> void:
 	var thief := node as Thief
 	if thief == null:
 		return
-	if not thief.knocked_down.is_connected(_on_thief_knocked_down):
-		thief.knocked_down.connect(_on_thief_knocked_down)
+	_watch_hazard(thief, _on_thief_knocked_down)
 	if not thief.escaped.is_connected(_on_thief_escaped):
 		thief.escaped.connect(_on_thief_escaped)
 
@@ -193,10 +192,16 @@ func _watch_pest(node: Node) -> void:
 	var pest := node as Pest
 	if pest == null:
 		return
-	if not pest.knocked_down.is_connected(_on_pest_knocked_down):
-		pest.knocked_down.connect(_on_pest_knocked_down)
+	_watch_hazard(pest, _on_pest_knocked_down)
 	if not pest.ate.is_connected(_on_pest_ate):
 		pest.ate.connect(_on_pest_ate)
+
+
+## Scores [param hazard]'s knock-overs with [param on_knocked_down] (each kind
+## has its own results), once.
+func _watch_hazard(hazard: Hazard, on_knocked_down: Callable) -> void:
+	if not hazard.knocked_down.is_connected(on_knocked_down):
+		hazard.knocked_down.connect(on_knocked_down)
 
 
 func _on_pest_knocked_down(position: Vector3, by_throw: bool) -> void:
@@ -242,9 +247,9 @@ func _on_package_mailed(package: Package, customer: Character) -> void:
 
 
 func _on_landed(position: Vector3, collider: Object, package: Package, target: Dictionary) -> void:
-	# Bounced off a thief or a pest: its knocked_down signal scores it, not
-	# the landing.
-	if Thief.from_collider(collider) or Pest.from_collider(collider):
+	# Bounced off a hazard (a thief or a pest): its knocked_down signal scores
+	# it, not the landing.
+	if Hazard.from_collider(collider):
 		return
 	var character := Character.from_collider(collider)
 	if character:

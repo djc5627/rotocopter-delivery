@@ -171,3 +171,4 @@ Every number is a starting value to tune in play.
 | 2. Wild layout | main session | - | Wild first made every board test load it: GameTest now sets `LayoutLoader.start_id = "split"`; layouts, post office and safe zone tests allow 4 homes, an off bin and a safe village |
 | 3. The whack | godot-implementer | 137k / 37 | cooldown blocks only whacks and swings, not picking up (carry_test pressed twice quickly); comments rewrapped; also updated `stolen_test` |
 | 4. Beetles drop items and flee | godot-implementer | 132k / 37 | none (comment rewrap); tests split in three files; toss distance and flee beat are constants |
+| 5. Wild without the lamp bin | main session | - | layouts test counts a layout's pest drop as covering its item |

@@ -3,7 +3,7 @@ extends GameTest
 ## with the five roof colours (Wild: four, Home5's teal gone), a post office room (group "post_office") with
 ## a bin for each of the layout's items, a packing table, a counter and an
 ## order board, an active bin for each of the layout's items (in the post
-## office, or Wild's spore patch), customer spawners ordering the layout's items, every home's
+## office, or Wild's spore patch) or its pests dropping it (Wild's lamps), customer spawners ordering the layout's items, every home's
 ## gate reachable on foot from the counter, every counter slot inside the
 ## thieves' steal area, the thieves' ways in clear of buildings, and the
 ## elves' spawn points clear of obstacles. It prints each layout's walk distances (the
@@ -125,9 +125,12 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 		var bin := node as ItemBin
 		if bin.active:
 			bin_ids.append(str(bin.item.id) if bin.item else "")
+	# An item its pests drop needs no bin.
+	if layout.pest_drop:
+		bin_ids.append(str(layout.pest_drop.id))
 	bin_ids.sort()
-	check("%s: an active bin for each item, no two alike" % tag, bin_ids == item_ids,
-			"bins %s, items %s" % [bin_ids, item_ids])
+	check("%s: an active bin (or a pest drop) for each item, no two alike" % tag,
+			bin_ids == item_ids, "bins %s, items %s" % [bin_ids, item_ids])
 	var tables := post_office.find_children("*", "PackingTable", true, false)
 	var counters := post_office.find_children("*", "PackageCounter", true, false)
 	var boards := post_office.find_children("*", "OrderBoard", true, false)

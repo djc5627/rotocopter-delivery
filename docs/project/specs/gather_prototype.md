@@ -59,7 +59,7 @@ Every number is a starting value to tune in play.
 - **Priority:** a target to whack beats anything to pick up or pack (bin, patch, counter, table, loose box). The target marker shows over the beetle or raider when a press would whack it (`action_target()` returns it).
 - **What it does:** `knock()` on the target (knocks it over away from the elf, `by_throw = false`, and leans into it), so the score is the same as today ("Shoo!" +10 for a beetle; the raider's as now).
 - **Swing:** every whack, and a press with nothing to whack or pick up, is a visible swing: the elf leans forward (`_lean`) and hops about `@export whack_hop = 0.3` (m) forward over about 0.1 s, blocked by walls like normal walking.
-- **Cooldown:** `@export whack_cooldown = 0.4` (s) after any swing, during which an empty-handed press does nothing.
+- **Cooldown:** `@export whack_cooldown = 0.4` (s) after any swing, during which a press can't whack or swing again. Picking up and packing still work (changed while building: blocking every press broke a quick pick-up right after a miss).
 - **Carrying:** a press never whacks. A carrier fights by throwing the box (a thrown box still bonks beetles and the raider) or by setting it down. A beetle's touch or lunge still knocks a carried box loose.
 - **Phone:** nothing new: the touch action button is the same press.
 
@@ -169,3 +169,4 @@ Every number is a starting value to tune in play.
 |---|---|---|---|
 | 1. Bins that switch off and run out | godot-implementer | 63k / 22 | none (patch collider made 0.6 m tall so elves walk round it; regrow keeps running while a bin is off) |
 | 2. Wild layout | main session | - | Wild first made every board test load it: GameTest now sets `LayoutLoader.start_id = "split"`; layouts, post office and safe zone tests allow 4 homes, an off bin and a safe village |
+| 3. The whack | godot-implementer | 137k / 37 | cooldown blocks only whacks and swings, not picking up (carry_test pressed twice quickly); comments rewrapped; also updated `stolen_test` |

@@ -7,7 +7,7 @@ extends GameTest
 ## (CustomerSpawner.lose_customer): missed goes up by exactly 1, the others
 ## keep waiting, nothing addressed to A is left. The same with
 ## patience_enabled off. An unaddressed box loses nobody. Knocking a thief
-## over scores once: "thief" for walking into it, "thief_bonk" (3x the
+## over scores once: "thief" for a whack (a press), "thief_bonk" (3x the
 ## points, "Nice shot!") for a throw, and a package bouncing off one on a
 ## waiting customer's lawn is never "lawn". Each part builds its own world, as
 ## in board_thief_test.gd: a floor, homes facing +Z, and a thief coming in
@@ -179,7 +179,7 @@ func _unaddressed() -> void:
 			% [spawner.missed, still, waiting.size()])
 
 
-## Walking into it (an elf facing it 0.8 m away, no button) scores "thief"
+## A whack (an empty-handed elf facing it 0.8 m away presses) scores "thief"
 ## once and a throw "thief_bonk" once; the throw
 ## bounces off a thief standing on a waiting customer's lawn, with a package
 ## for that home.
@@ -201,15 +201,16 @@ func _scores() -> void:
 			and deliveries.popup_colors.thief_bonk == deliveries.popup_colors.thief,
 			"%d vs %d" % [bonk_points, thief_points])
 
-	# Walking into it, out on the road: the new elf faces -Z, at the thief.
+	# A whack, out on the road: the new elf faces -Z, at the thief.
 	_start_thief()
 	thief.set_physics_process(false)
 	thief.global_position = Vector3(8, 0, 10)
 	var elf := _add_elf(thief.global_position + Vector3(0, 0, 0.8))
 	await wait_frames(2)
+	await _press()
 	await wait_seconds(1.0)
-	check("walking into it knocks it over", not thief.is_active())
-	check("walking into it scores \"thief\" once", results == ["thief"] and deliveries.score == thief_points,
+	check("a whack knocks it over", not thief.is_active())
+	check("a whack scores \"thief\" once", results == ["thief"] and deliveries.score == thief_points,
 			"%s, score %d" % [results, deliveries.score])
 	check("the popup says \"Gotcha! +%d\"" % thief_points, deliveries.last_popup_text
 			== "Gotcha! +%d" % thief_points, deliveries.last_popup_text)

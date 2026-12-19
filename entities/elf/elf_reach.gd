@@ -1,13 +1,15 @@
 class_name ElfReach
 extends Node
-## What the elf can reach: the thing an empty-handed press would take (a
+## What the elf can reach: the pest or thief an empty-handed press would
+## whack, the thing it would take otherwise (a
 ## PackageCounter box, an ItemBin, a PackingTable with an item), the empty
 ## table a carried unpacked item would go on, and the loose package it walks
 ## up. Also draws the target marker over what a press would use.
 ##
 ## A child of the Elf (node "Reach"). The tuning (pickup_range,
 ## facing_cone_degrees, walk_pickup_range, walk_pickup_delay and the
-## target_marker_* heights) stays on the Elf and is read from it.
+## target_marker_* heights, whack_range, whack_cone_degrees) stays on the
+## Elf and is read from it.
 ##
 ## Picking is facing first: anything inside facing_cone_degrees ahead beats
 ## anything outside it, and the nearest wins within each (_reach_score). A
@@ -75,13 +77,44 @@ func pick_target() -> Node3D:
 			table_in_reach(true)], _elf().pickup_range)
 
 
-## What a press now would pick up, pack at or put an item on (see
-## pick_target; carrying an unpacked item, the empty table in reach), shown by
-## the target marker. Null while carrying a packed box, or with nothing in
-## reach.
+## The pest or thief an empty-handed press would whack: the nearest active
+## Hazard (groups "pests" and "thieves") within whack_range (flat) and inside
+## whack_cone_degrees around the way the elf faces. One right under the elf
+## counts as in front. Null if none.
+func whack_target() -> Hazard:
+	var elf := _elf()
+	var forward := _flat(-elf.global_basis.z)
+	var half_cone := deg_to_rad(elf.whack_cone_degrees) * 0.5
+	var best: Hazard = null
+	var best_distance := elf.whack_range
+	var found: Array = get_tree().get_nodes_in_group(&"pests")
+	found.append_array(get_tree().get_nodes_in_group(&"thieves"))
+	for node: Node in found:
+		var hazard := node as Hazard
+		if hazard == null or not hazard.is_active():
+			continue
+		var offset := _flat(hazard.global_position - elf.global_position)
+		var distance := offset.length()
+		if distance > best_distance:
+			continue
+		if distance >= 0.05 and forward.length_squared() > 0.0001 \
+				and forward.normalized().angle_to(offset / distance) > half_cone:
+			continue
+		best = hazard
+		best_distance = distance
+	return best
+
+
+## What a press now would whack, pick up, pack at or put an item on (see
+## whack_target and pick_target; carrying an unpacked item, the empty table in
+## reach), shown by the target marker. Null while carrying a packed box, or
+## with nothing in reach.
 func action_target() -> Node3D:
 	var elf := _elf()
 	if not elf.is_carrying():
+		var hazard := whack_target()
+		if hazard:
+			return hazard
 		return pick_target()
 	if elf.is_carrying_unpacked():
 		return table_in_reach(false)

@@ -167,3 +167,4 @@ Every number is a starting value to tune in play.
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1. Bins that switch off and run out | godot-implementer | 63k / 22 | none (patch collider made 0.6 m tall so elves walk round it; regrow keeps running while a bin is off) |

@@ -44,13 +44,14 @@ func counter_package_in_reach() -> Package:
 	return _best_in_reach(found, elf.pickup_range) as Package
 
 
-## The ItemBin (with an item) within pickup_range (flat) that the elf would
-## pick, or null.
+## The ItemBin within pickup_range (flat) that the elf would pick, or null.
+## Only bins that can_take() count, so an empty or switched-off one never
+## wins the pick or shows the marker.
 func bin_in_reach() -> ItemBin:
 	var elf := _elf()
 	var found: Array = []
 	for node in get_tree().get_nodes_in_group(&"item_bins"):
-		if node is ItemBin and (node as ItemBin).item != null:
+		if node is ItemBin and (node as ItemBin).can_take():
 			found.append(node)
 	return _best_in_reach(found, elf.pickup_range) as ItemBin
 

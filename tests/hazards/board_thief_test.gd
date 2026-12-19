@@ -31,7 +31,6 @@ var gones := 0
 
 
 func run() -> void:
-	_scene_sets_shared_exports()
 	await _steals_from_the_counter()
 	await _prefers_a_nearer_loose_package()
 	await _what_is_stealable()
@@ -43,32 +42,6 @@ func run() -> void:
 	await _knocked_down_lurking()
 	await _package_freed_while_carried()
 	await _gets_round_things()
-
-
-## Exports named as in Thief keep Thief's default unless the scene sets them
-## (the scene inherits thief.tscn), so any with another default must be set.
-func _scene_sets_shared_exports() -> void:
-	var scene := load(THIEF_SCENE) as PackedScene
-	var state := scene.get_state()
-	var set_here := []
-	for i in state.get_node_property_count(0):
-		set_here.append(String(state.get_node_property_name(0, i)))
-	var fresh := scene.instantiate()
-	var mine := fresh.get_script() as Script
-	fresh.free()
-	var old := load("res://entities/hazards/thief/thief.gd") as Script
-	var old_names := old.get_script_property_list().map(func(p: Dictionary) -> String: return p.name)
-	var shared := 0
-	var missing := []
-	for property in mine.get_script_property_list():
-		if not (property.usage & PROPERTY_USAGE_EDITOR) or not old_names.has(property.name):
-			continue
-		shared += 1
-		if mine.get_property_default_value(property.name) != old.get_property_default_value(property.name) \
-				and not set_here.has(property.name):
-			missing.append(property.name)
-	check("exports shared with Thief don't take its defaults", shared > 0 and missing.is_empty(),
-			"%d shared, not set in the scene: %s" % [shared, missing])
 
 
 func _steals_from_the_counter() -> void:

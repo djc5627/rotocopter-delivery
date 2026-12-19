@@ -227,7 +227,10 @@ func _check_never_targets() -> void:
 	await wait_frames(2)
 	check("before the knock, the bystander is the target", lock.target().get("node") == bystander,
 			_describe(lock.target()))
-	bystander.ram(Vector3(0, 2, -1))
+	# A package from the far side (away from the elf) knocks them down.
+	launch_package_at(BYSTANDER_AT + Vector3(0, 0.8, 0), BYSTANDER_AT + Vector3(-3, 1, 0), 20.0,
+			bystander.get_parent())
+	await until(func() -> bool: return bystander.state == Character.State.DOWN, 2.0)
 	await wait_frames(2)
 	check("the bystander is down", bystander.state == Character.State.DOWN, "state %d" % bystander.state)
 	check("a downed bystander isn't a target", lock.target().get("node") != bystander, _describe(lock.target()))

@@ -61,15 +61,6 @@ func load_level(path: String = DEFAULT_LEVEL) -> Node:
 	return level
 
 
-## Removes the thieves a level placed by the road, for tests that need a
-## clear road (a thief grabbing knocks the elf off and stops the cart). Call
-## once the level is in the tree, before adding a test's own thief.
-func remove_thieves() -> void:
-	for thief: Node in root.find_children("*", "Thief", true, false):
-		thief.get_parent().remove_child(thief)
-		thief.queue_free()
-
-
 ## Turns every PestSpawner off for good and frees any pests out, for board
 ## tests that aren't about pests (a pest can knock or eat a test's box). Call
 ## once the level is in the tree. A BoardDay switches its spawner on at "Go!",

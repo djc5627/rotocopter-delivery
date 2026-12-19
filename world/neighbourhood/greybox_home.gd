@@ -10,8 +10,6 @@ extends Node3D
 ## nodes are internal and ownerless, so they're never saved into the scene.
 ## The Doorstep marker is a real child, moved to the doorstep's middle on each
 ## rebuild, for a customer to stand on.
-##
-## Not in the "homes" group: that belongs to the test ride's delivery code.
 
 @export_group("Size")
 @export_range(0.5, 20.0, 0.05) var width := 3.0:

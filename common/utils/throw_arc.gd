@@ -14,9 +14,8 @@ static func default_gravity() -> float:
 ## Launch velocity for a throw that would land [param distance] metres out
 ## along [param side] on flat ground [param drop_height] metres below the
 ## launch point, thrown at [param angle_degrees] above horizontal.
-## [param carried_velocity] (the cart's own velocity) is added on top, so the
-## package keeps moving forward with the cart and the player has to lead the
-## target.
+## [param carried_velocity] (the thrower's own velocity) is added on top, so
+## the package keeps moving with the thrower.
 static func launch_velocity(side: Vector3, distance: float, angle_degrees: float,
 		carried_velocity: Vector3, gravity: float, drop_height: float = 0.0) -> Vector3:
 	var flat_side := Vector3(side.x, 0.0, side.z).normalized()

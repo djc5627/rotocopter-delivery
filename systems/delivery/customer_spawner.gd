@@ -111,9 +111,9 @@ var spawned_count := 0
 
 var _rng := RandomNumberGenerator.new()
 var _homes: Array[GreyboxHome] = []
-## Home → the customer waiting there.
+## GreyboxHome → the customer waiting there.
 var _waiting := {}
-## Home → its last customer, still floating off (until freed).
+## GreyboxHome → its last customer, still floating off (until freed).
 var _leaving := {}
 ## Seconds left on each pending respawn.
 var _pending: Array[float] = []
@@ -121,9 +121,9 @@ var _started := false
 var _homes_found := false
 var _stopped := false
 var _all_done_sent := false
-## Home → seconds of patience left for its waiting customer.
+## GreyboxHome → seconds of patience left for its waiting customer.
 var _patience := {}
-## Home → the patience ring over its waiting customer.
+## GreyboxHome → the patience ring over its waiting customer.
 var _rings := {}
 ## Customers who gave up, each [customer, seconds since].
 var _giving_up: Array[Array] = []

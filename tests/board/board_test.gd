@@ -9,8 +9,8 @@ extends GameTest
 ## whole-board camera, the edge stopping an elf, the board as the main scene,
 ## and a thief spawner whose ways in are clear, with a thief that steals a box
 ## from the real counter and gets away without losing a customer. Characters
-## standing outside a chunk must load without script errors (the runner fails
-## on any).
+## placed straight in a layout must load without script errors (the runner
+## fails on any).
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 ## The headless window starts at 64 x 64; frame the board as on a TV.

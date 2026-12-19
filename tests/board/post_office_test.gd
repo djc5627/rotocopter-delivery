@@ -24,7 +24,6 @@ const PROBE_HEIGHT := 0.5
 func run() -> void:
 	RunState.reset()
 	var level := load_level(LEVEL)
-	remove_thieves()
 	await wait_frames(3)
 	await physics_frame
 	var loader := level.get_node_or_null("LayoutLoader") as LayoutLoader

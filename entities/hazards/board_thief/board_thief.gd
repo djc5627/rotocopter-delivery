@@ -4,8 +4,7 @@ extends CharacterBody3D
 ## into the post office. It pops out of the trees at the board's edge
 ## ("Hehe!"), walks in and steals a package, then runs off the way it came
 ## with the real package held over its head ("Mine!"), so its house colour
-## shows whose it is. Looks like the cart game's Thief but shares none of its
-## logic.
+## shows whose it is.
 ##
 ## start() sends it in: edge to gate, then to the nearest package it can take
 ## (see stealable(): a packed box on a PackageCounter, one on a PackageShelf or
@@ -46,10 +45,6 @@ extends CharacterBody3D
 ## A package it carries is frozen, touches nothing, is out of group "packages"
 ## and has its physics processing off, so it doesn't age away; its lifetime
 ## and address are left alone.
-##
-## board_thief.tscn inherits thief.tscn, and Godot carries the old script's
-## values over to exports of the same name: one whose default differs from
-## Thief's must be set in board_thief.tscn, or Thief's default wins.
 
 ## Emitted when it's knocked over (at its feet), after its package has dropped.
 ## [param by_throw] is true if a thrown package did it, false for an elf.
@@ -680,7 +675,7 @@ func _face(direction: Vector3, delta: float) -> void:
 	global_rotation.y = lerp_angle(global_rotation.y, target_yaw, 1.0 - exp(-turn_rate * delta))
 
 
-## Pops [param text] up above it, like Thief's shouts. The label goes on the
+## Pops [param text] up above it, rising and fading. The label goes on the
 ## thief's parent so it outlives the thief.
 func _shout(text: String) -> void:
 	var holder := get_parent()

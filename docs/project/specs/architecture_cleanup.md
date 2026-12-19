@@ -1,5 +1,5 @@
 # Spec: architecture cleanup
-Status: approved (the user approved the plan from the architecture review on 2026-12-19, and asked for all four branches to be built before one playtest at the end). Integration branch: `architecture`, off `main` after v0.14.0. Each part is its own branch off `architecture`, merged back into it when done; `architecture` goes to `main` after the playtest.
+Status: built. Approved 2026-12-19 (the user approved the plan from the architecture review, and asked for all four parts to be built before one playtest at the end). Integration branch: `architecture`, off `main` after v0.14.0. Each part is its own branch off `architecture`, merged back into it when done; `architecture` goes to `main` after the playtest.
 
 ## Goal
 Make the game easier to work on without changing how it plays. Remove the street prototype (cart, road, chunks) and the shelved handcart, shelf and pile. Drop the `Board`/`Greybox` prefixes that only told the board apart from the prototype. Split the elf into a few child nodes. Give the pest and the raider one shared base class.
@@ -117,7 +117,7 @@ The pattern is `SoftLock`: a child node of the elf (in `elf.tscn`) with a `class
 - Done when: those shouts go through `FloatingText`; all tests pass.
 
 ### D2. Hazard base (implementer) [after: D1]
-- Files: new `common/base/hazard.gd` (`class_name Hazard extends CharacterBody3D`), `entities/hazards/pest/pest.gd`, `entities/hazards/thief/thief.gd`. Into the base go the code the two share: `add_push` and the creek push, `_move_to`, `_steer`, `_hop_if_fenced`, `_face`, `_tipped`, the pop-out-of-the-ground and hop offsets, `_flat`, `static from_collider(collider) -> Hazard` (BonkZone), the virtual `is_active()` and `knock_down(direction, by_throw := false) -> bool`, the `knocked_down` and `gone` signals, and the exports they read (same names and defaults). A virtual `_is_blocked(point) -> bool` (false in the base) carries the pest's safe-zone check; the pest keeps `_slide` and its safe-zone logic. Where the two copies differ, keep each one's behaviour (a hook or a parameter), not one of them.
+- Files: new `common/base/hazard.gd` (`class_name Hazard extends Node3D`; built so, since the pest's root is a Node3D), `entities/hazards/pest/pest.gd`, `entities/hazards/thief/thief.gd`. Into the base go the code the two share: `add_push` and the creek push, `_move_to`, `_steer`, `_hop_if_fenced`, `_face`, `_tipped`, the pop-out-of-the-ground and hop offsets, `_flat`, `static from_collider(collider) -> Hazard` (BonkZone), the virtual `is_active()` and `knock_down(direction, by_throw := false) -> bool`, the `knocked_down` and `gone` signals, and the exports they read (same names and defaults). A virtual `_is_blocked(point) -> bool` (false in the base) carries the pest's safe-zone check; the pest keeps `_slide` and its safe-zone logic. Where the two copies differ, keep each one's behaviour (a hook or a parameter), not one of them.
 - Exports keep their names, so the values set in `pest.tscn` and `thief.tscn` still apply. Check this with a before/after dump of both scenes' exports.
 - Done when: the shared code lives only in `Hazard`; all tests pass unchanged.
 
@@ -139,3 +139,6 @@ docs-keeper on each branch before it merges into `architecture` (A7 covers Part 
 | C2. ElfReach | godot-implementer | - | none |
 | C3. ElfHandOver | godot-implementer | - | none |
 | C4. ElfThrow | godot-implementer | - | stale comment in deliveries.gd |
+| D1. FloatingText | godot-implementer | - | none |
+| D2. Hazard base | godot-implementer | - | none |
+| D3. Use the base | godot-implementer | - | restored the thief-first order for a throw starting inside both |

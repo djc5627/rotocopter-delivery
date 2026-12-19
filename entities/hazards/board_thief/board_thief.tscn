@@ -1,27 +1,134 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://entities/hazards/thief/thief.tscn" id="1_thief"]
-[ext_resource type="Script" path="res://entities/hazards/board_thief/board_thief.gd" id="2_board_thief"]
+[ext_resource type="Script" path="res://entities/hazards/board_thief/board_thief.gd" id="1_board_thief"]
+
+[sub_resource type="CapsuleShape3D" id="Shape_thief"]
+radius = 0.77
+height = 1.98
+
+[sub_resource type="StandardMaterial3D" id="Mat_cloak"]
+albedo_color = Color(0.3, 0.14, 0.4, 1)
+roughness = 0.85
+
+[sub_resource type="CapsuleMesh" id="Mesh_body"]
+material = SubResource("Mat_cloak")
+radius = 0.528
+height = 1.1
+radial_segments = 16
+rings = 6
+
+[sub_resource type="CylinderMesh" id="Mesh_hood"]
+material = SubResource("Mat_cloak")
+top_radius = 0.0
+bottom_radius = 0.572
+height = 0.836
+radial_segments = 16
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Mat_face"]
+albedo_color = Color(0.06, 0.04, 0.08, 1)
+
+[sub_resource type="SphereMesh" id="Mesh_face"]
+material = SubResource("Mat_face")
+radius = 0.286
+height = 0.572
+radial_segments = 12
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="Mat_eye"]
+shading_mode = 0
+albedo_color = Color(1, 0.88, 0.2, 1)
+
+[sub_resource type="SphereMesh" id="Mesh_eye"]
+material = SubResource("Mat_eye")
+radius = 0.066
+height = 0.132
+radial_segments = 8
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="Mat_hand"]
+albedo_color = Color(0.93, 0.86, 0.78, 1)
+roughness = 0.7
+
+[sub_resource type="SphereMesh" id="Mesh_hand"]
+material = SubResource("Mat_hand")
+radius = 0.132
+height = 0.264
+radial_segments = 8
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="Mat_sack"]
+albedo_color = Color(0.45, 0.3, 0.16, 1)
+roughness = 0.95
+
+[sub_resource type="SphereMesh" id="Mesh_sack"]
+material = SubResource("Mat_sack")
+radius = 0.396
+height = 0.704
+radial_segments = 12
+rings = 6
 
 [sub_resource type="CapsuleShape3D" id="Shape_bonk"]
 radius = 0.9
 height = 2.0
 
-[node name="BoardThief" instance=ExtResource("1_thief")]
+[node name="BoardThief" type="CharacterBody3D"]
 collision_layer = 0
-script = ExtResource("2_board_thief")
+collision_mask = 0
+script = ExtResource("1_board_thief")
 flee_speed = 2.8
 grab_range = 0.5
 down_time = 4.0
 
-[node name="HeldPackage" parent="Visual"]
-mesh = null
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.99, 0)
+shape = SubResource("Shape_thief")
 
-[node name="HandLeft" parent="Visual/HeldPackage"]
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("Mesh_body")
+
+[node name="Hood" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.342, 0)
+mesh = SubResource("Mesh_hood")
+
+[node name="Face" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -0.286)
+mesh = SubResource("Mesh_face")
+
+[node name="EyeLeft" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11, 1.144, -0.55)
+mesh = SubResource("Mesh_eye")
+
+[node name="EyeRight" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.11, 1.144, -0.55)
+mesh = SubResource("Mesh_eye")
+
+[node name="HandLeft" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.572, 0.616, -0.264)
+mesh = SubResource("Mesh_hand")
+
+[node name="HandRight" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.572, 0.616, -0.264)
+mesh = SubResource("Mesh_hand")
+
+[node name="Sack" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.748, 0.528)
+mesh = SubResource("Mesh_sack")
+
+[node name="HeldPackage" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.98, 0)
+visible = false
+
+[node name="HandLeft" type="MeshInstance3D" parent="Visual/HeldPackage"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.34, -0.03, 0)
+mesh = SubResource("Mesh_hand")
 
-[node name="HandRight" parent="Visual/HeldPackage"]
+[node name="HandRight" type="MeshInstance3D" parent="Visual/HeldPackage"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.34, -0.03, 0)
+mesh = SubResource("Mesh_hand")
 
 [node name="BonkZone" type="Area3D" parent="."]
 collision_layer = 16

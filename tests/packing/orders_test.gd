@@ -130,9 +130,9 @@ func _no_items() -> void:
 	var plain := _package(null, true)
 	var boxed := _package(lamp, true)
 	var unpacked := _package(lamp, false)
-	check("no items: a plain package goes to them", Elf.goes_to(plain, home))
-	check("no items: a lamp box goes to them", Elf.goes_to(boxed, home))
-	check("no items: an unpacked lamp doesn't", not Elf.goes_to(unpacked, home))
+	check("no items: a plain package goes to them", DeliveryRules.goes_to(plain, home))
+	check("no items: a lamp box goes to them", DeliveryRules.goes_to(boxed, home))
+	check("no items: an unpacked lamp doesn't", not DeliveryRules.goes_to(unpacked, home))
 	for package in [plain, boxed, unpacked]:
 		package.free()
 	w.queue_free()
@@ -198,7 +198,7 @@ func _unpacked() -> void:
 	var item := _package(lamp, false)
 	_give(item)
 	check("unpacked: an unpacked lamp doesn't go to a lamp customer",
-			not Elf.goes_to(item, homes[1], customer))
+			not DeliveryRules.goes_to(item, homes[1], customer))
 	await _hold_beside(customer, elf.hand_over_time + 0.2)
 	await wait_seconds(0.3)
 	check("unpacked: no hand-over, still waiting", results.is_empty() and customer.wants_package()

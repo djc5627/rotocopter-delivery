@@ -25,10 +25,10 @@ extends Node
 ## - "wrong_house": a package addressed to another home (Package.address)
 ##   landed on a waiting customer's lawn or porch, or dropped at their feet.
 ##   It stays loose where it fell; the customer shouts one of wrong_shouts
-##   ("Not mine!", see Elf.shout_not_mine) and keeps waiting. 0 points.
+##   ("Not mine!", see DeliveryRules.shout_not_mine) and keeps waiting. 0 points.
 ## - "wrong_item": an unaddressed package that isn't what a waiting customer
 ##   ordered (another item's box, a plain one, or an unpacked item; see
-##   Elf.goes_to) landed on their lawn or porch, or dropped at their feet.
+##   DeliveryRules.goes_to) landed on their lawn or porch, or dropped at their feet.
 ##   As wrong_house, but the popup says "Wrong item!" in red. 0 points.
 ## - "thief": a board thief (group "thieves", watched like the elves)
 ##   was knocked over by an elf walking into it (its knocked_down signal).
@@ -254,7 +254,7 @@ func _on_landed(position: Vector3, collider: Object, package: Package, target: D
 			_result("doorstep", home, position)
 		elif is_instance_valid(package) and character.wants_package() and not character.catches_throws:
 			var home := SoftLock.home_of(character)
-			if not Elf.goes_to(package, home, character):
+			if not DeliveryRules.goes_to(package, home, character):
 				_wrong(package, character, home, position)
 				return
 			character.claim(package)
@@ -275,7 +275,7 @@ func _on_landed(position: Vector3, collider: Object, package: Package, target: D
 	var customer := home.customer
 	if not is_instance_valid(customer) or not customer.wants_package():
 		return
-	if not Elf.goes_to(package, home, customer):
+	if not DeliveryRules.goes_to(package, home, customer):
 		# Elf._throw_at keeps another home's mailbox from catching it, so it lies loose.
 		_wrong(package, customer, home, position)
 		return
@@ -328,14 +328,14 @@ func _wrong(package: Package, customer: Character, home: Home, position: Vector3
 	if is_instance_valid(package) and package.address != null:
 		_wrong_house(customer, home, position)
 		return
-	Elf.shout_not_mine(customer, wrong_shouts, wrong_shout_cooldown)
+	DeliveryRules.shout_not_mine(customer, wrong_shouts, wrong_shout_cooldown)
 	_result("wrong_item", home, position)
 
 
 ## A package for another home landed at [param customer]'s: they shout and
 ## keep waiting, and the package stays where it fell.
 func _wrong_house(customer: Character, home: Home, position: Vector3) -> void:
-	Elf.shout_not_mine(customer, wrong_shouts, wrong_shout_cooldown)
+	DeliveryRules.shout_not_mine(customer, wrong_shouts, wrong_shout_cooldown)
 	_result("wrong_house", home, position)
 
 

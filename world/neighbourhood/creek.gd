@@ -156,6 +156,14 @@ static func _handle_all(tree: SceneTree) -> void:
 		if thief_push != Vector3.ZERO and not _on_bridge(bridges, thief.global_position):
 			thief.add_push(thief_push)
 
+	for node in tree.get_nodes_in_group(&"pests"):
+		var pest := node as Pest
+		if pest == null:
+			continue
+		var pest_push := _strongest(creeks, pest.global_position)
+		if pest_push != Vector3.ZERO and not _on_bridge(bridges, pest.global_position):
+			pest.add_push(pest_push)
+
 	var counter: PackageCounter = null
 	for node in tree.get_nodes_in_group(&"package_counters"):
 		var found := node as PackageCounter

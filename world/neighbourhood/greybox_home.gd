@@ -58,6 +58,7 @@ extends Node3D
 @export var has_yard := true:
 	set(value):
 		has_yard = value
+		_update_yard_group()
 		_queue_rebuild()
 ## How far the fence's front run stands out from the front wall.
 @export_range(0.5, 10.0, 0.05) var yard_depth := 2.2:
@@ -125,7 +126,31 @@ var _rebuild_queued := false
 
 
 func _ready() -> void:
+	_update_yard_group()
 	_rebuild()
+
+
+## True when [param point] (world space) is over this home's yard: local x
+## within ±width/2 and local z from 0 (the front wall) to yard_depth (the
+## front fence), each grown by [param margin] (m). Height is ignored. Always
+## false without a yard. Pests read it through SafeZones.
+func yard_contains(point: Vector3, margin := 0.0) -> bool:
+	if not has_yard:
+		return false
+	var local := to_local(point)
+	return absf(local.x) <= width * 0.5 + margin \
+			and local.z >= -margin and local.z <= yard_depth + margin
+
+
+## In group "yards" while it has a yard, at runtime only (never in the editor,
+## per the @tool rule).
+func _update_yard_group() -> void:
+	if not is_inside_tree() or Engine.is_editor_hint():
+		return
+	if has_yard:
+		add_to_group("yards")
+	elif is_in_group("yards"):
+		remove_from_group("yards")
 
 
 ## The colour packages addressed to this home take: its roof colour.

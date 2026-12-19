@@ -16,7 +16,7 @@ extends Node
 ## (strike_added); the max_strikes-th ends the day (out of strikes). The
 ## spawner's all_done (the bell) ends it too. BoardDeliveries' results count
 ## as served ("handed_over", "doorstep", "mailbox", "lawn") or thieves
-## stopped ("thief", a shove, or "thief_bonk", a throw).
+## stopped ("thief", walked into, or "thief_bonk", a throw).
 ##
 ## end_day() (once): OVER, the spawner stops (no more customers, patience
 ## stops), the thief spawner turns off, day_ended is emitted, and
@@ -40,6 +40,9 @@ const SERVED_RESULTS: Array[String] = ["handed_over", "doorstep", "mailbox", "la
 @export var spawner: CustomerSpawner
 ## The board's thieves: off until the day starts, and again after it ends.
 @export var thief_spawner: ThiefSpawner
+## Pests come out once the day starts (after its first customer), and are
+## sent off at the bell.
+@export var pest_spawner: PestSpawner
 ## The board's delivery results (served, thieves stopped).
 @export var deliveries: BoardDeliveries
 ## Seconds of countdown ("3, 2, 1") before the day starts.
@@ -70,6 +73,8 @@ func _ready() -> void:
 	_countdown = countdown_time
 	if thief_spawner:
 		thief_spawner.enabled = false
+	if pest_spawner:
+		pest_spawner.enabled = false
 	if spawner:
 		spawner.customer_gave_up.connect(_on_customer_gave_up)
 		spawner.all_done.connect(_on_all_done)
@@ -116,6 +121,9 @@ func end_day(out_of_strikes_now: bool) -> void:
 		spawner.stop()
 	if thief_spawner:
 		thief_spawner.enabled = false
+	if pest_spawner:
+		pest_spawner.enabled = false
+		pest_spawner.clear()
 	_results_wait = results_delay
 	day_ended.emit(out_of_strikes_now)
 	if results_delay <= 0.0:
@@ -149,6 +157,8 @@ func _start_day() -> void:
 		spawner.start()
 	if thief_spawner:
 		thief_spawner.enabled = true
+	if pest_spawner:
+		pest_spawner.enabled = true
 	day_started.emit()
 
 

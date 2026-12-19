@@ -19,7 +19,11 @@ What playing the game has shown, and what to do about it. Add notes as they come
 - **Trees hide things ahead.** Keep trees back from where characters stand, and check the camera height.
 - **Faces are hidden under the big hats.** From the high three-quarter camera, the mushroom folk's caps from the old version cover their faces. Characters need a redesign that keeps faces visible, with lots of expression, clear emotions and dramatic movement: that's where the charm comes from.
 
+- **Pests and packages, thinking out loud** (December 2026, the pests build, not urgent): the beetles are a good extra layer, and a box as a weapon against them is liked. Four thoughts for later. (1) Walking a box up to the customer gives little over throwing it onto the lawn, so the hand-over could go, which would also speed up the game. (2) The houses take a lot of the small zoomed-in screen for what they are, a place to throw into, so fences and yards could be smaller or other shapes. (3) Packages are unlimited, so they're not interesting to keep: limited stock, or gathering or buying them between rounds. (4) Stock should never run out, since running out would be a dumb way to lose.
+
 ## Acted on
+
+- **Pests playtest** (December 2026, `feature/pests`): a thrown box had no effect on a beetle, a box that landed inside one didn't bonk it, lobs sailed over its head, and a face-on lunge still knocked the pest over. Acted on: the bonk zone is a 20 m column that sits on the pest (a cached shape had left it floating, see the scene fix), so throws hit it, and an elf can't knock anything over for 1 s after its box is knocked loose (see [mechanics](../built/mechanics.md#pests)). Fine after a reload in the user's test, still to confirm on the TV.
 
 - **More walking isn't more fun** (board layouts playtest): Far side and Winding mainly added walking, and the game needed more to do than carry a package to its home. Acted on: the packing loop (order, bin, table, counter, delivery) is built on Split and Open, and Far side and Winding are retired (see [mechanics](../built/mechanics.md#the-post-office) and [decisions](decisions.md)).
 

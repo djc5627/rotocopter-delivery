@@ -21,6 +21,8 @@ const SIZE_4_3 := Vector2i(1600, 1200)
 var rig: BoardCamera
 var p1: Node3D
 var p2: Node3D
+var default_zoom := 1.0
+var default_focus := Vector2.ZERO
 
 
 func run() -> void:
@@ -61,6 +63,7 @@ func run() -> void:
 			absf(camera.global_position.distance_to(rig.look_point()) - distance_16_9) < 0.01,
 			"%.2f m" % camera.global_position.distance_to(rig.look_point()))
 	_check_corners_in("whole board back at 16:9")
+	await _check_zoom_and_focus()
 
 	# Whole board doesn't move when the players do.
 	var before := camera.global_transform
@@ -120,6 +123,12 @@ func _build_scene() -> void:
 	var world := Node3D.new()
 	root.add_child(world)
 	rig = (load(CAMERA_SCENE) as PackedScene).instantiate()
+	# The framing checks use the plain whole-board framing; the game's own zoom
+	# and focus are checked on their own (_check_zoom_and_focus).
+	default_zoom = rig.zoom
+	default_focus = rig.focus
+	rig.zoom = 1.0
+	rig.focus = Vector2.ZERO
 	world.add_child(rig)
 	p1 = Node3D.new()
 	p1.position = Vector3(-1, 0, 0)
@@ -147,6 +156,24 @@ func _corners_outside() -> int:
 		if not rig.camera.is_position_in_frustum(c):
 			count += 1
 	return count
+
+
+## With the scene's own zoom and focus, the whole-board camera looks at focus
+## from whole_board_distance() / zoom; then they go back to 1 and the centre.
+func _check_zoom_and_focus() -> void:
+	rig.zoom = default_zoom
+	rig.focus = default_focus
+	await wait_frames(2)
+	var want := rig.whole_board_distance() / default_zoom
+	var distance := rig.camera.global_position.distance_to(rig.look_point())
+	check("the scene zooms in past the whole board", default_zoom > 1.0, "zoom %.2f" % default_zoom)
+	check("zoomed, it sits at whole_board_distance() / zoom", absf(distance - want) < 0.01,
+			"%.2f m, want %.2f m" % [distance, want])
+	check("zoomed, it looks at focus", rig.look_point().distance_to(Vector3(default_focus.x, 0, default_focus.y)) < 0.01,
+			"%s" % rig.look_point())
+	rig.zoom = 1.0
+	rig.focus = Vector2.ZERO
+	await wait_frames(2)
 
 
 func _check_corners_in(label: String) -> void:

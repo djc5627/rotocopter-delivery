@@ -8,7 +8,7 @@ extends GameTest
 ## left. The same with patience_enabled off. An unaddressed package loses
 ## nobody. A giving up while
 ## the thief runs empties its hands, counted once, and it leaves without
-## escaped. Knocking a thief over scores once: "thief" for a shove,
+## escaped. Knocking a thief over scores once: "thief" for walking into it,
 ## "thief_bonk" (3x the points, "Nice shot!") for a throw, and a package
 ## bouncing off one on a waiting customer's lawn is never "lawn". Each part builds its own world, as in board_thief_test.gd: a floor,
 ## homes facing +Z, and a thief coming in from +X.
@@ -211,7 +211,8 @@ func _gives_up_mid_flight() -> void:
 			"%d" % _addressed_to(home_a))
 
 
-## A shove scores "thief" once and a throw "thief_bonk" once; the throw
+## Walking into it (an elf facing it 0.8 m away, no button) scores "thief"
+## once and a throw "thief_bonk" once; the throw
 ## bounces off a thief standing on a waiting customer's lawn, with a package
 ## for that home.
 func _scores() -> void:
@@ -232,16 +233,15 @@ func _scores() -> void:
 			and deliveries.popup_colors.thief_bonk == deliveries.popup_colors.thief,
 			"%d vs %d" % [bonk_points, thief_points])
 
-	# A shove, out on the road.
+	# Walking into it, out on the road: the new elf faces -Z, at the thief.
 	_start_thief()
 	thief.set_physics_process(false)
 	thief.global_position = Vector3(8, 0, 10)
-	var elf := _add_elf(thief.global_position + Vector3(0, 0, 1.0))
+	var elf := _add_elf(thief.global_position + Vector3(0, 0, 0.8))
 	await wait_frames(2)
-	await _press()
 	await wait_seconds(1.0)
-	check("a shove knocks it over", not thief.is_active())
-	check("a shove scores \"thief\" once", results == ["thief"] and deliveries.score == thief_points,
+	check("walking into it knocks it over", not thief.is_active())
+	check("walking into it scores \"thief\" once", results == ["thief"] and deliveries.score == thief_points,
 			"%s, score %d" % [results, deliveries.score])
 	check("the popup says \"Gotcha! +%d\"" % thief_points, deliveries.last_popup_text
 			== "Gotcha! +%d" % thief_points, deliveries.last_popup_text)
@@ -372,6 +372,7 @@ func _build_world(with_shelf: bool, patience_on: bool, with_items := false) -> v
 
 func _start_thief() -> void:
 	thief = (load(THIEF_SCENE) as PackedScene).instantiate()
+	thief.takes_loose = true  # Steals loose boxes as before the raider.
 	world.add_child(thief)
 	thief.grab_time = GRAB_TIME
 	thief.escaped.connect(func(_at: Vector3) -> void: escapes += 1)

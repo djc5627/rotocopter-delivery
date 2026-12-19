@@ -4,9 +4,9 @@ extends GameTest
 ## (or freed), and only while there's something to steal; each comes warn_time
 ## after it was due, once a warning has shown at its gate. enabled off sends
 ## none, and the same spawn_seed picks the same ways in. Ways in are picked
-## away from the elves: never one whose gate an elf stands on, and the
-## farthest when every gate has an elf near it. Each part builds its own small
-## world: a floor and loose packages, with the spawner away from the origin so
+## away from the elves: always the one whose gate is farthest from its nearest
+## elf. Each part builds its own small world: a floor and loose packages (its
+## thieves take loose ones, steals_loose), with the spawner away from the origin so
 ## its local edges, gates and steal_area must be turned into world ones.
 
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
@@ -133,27 +133,22 @@ func _same_seed() -> void:
 
 
 func _away_from_elf() -> void:
-	# An elf on gate 0; with a smaller safe_distance the other three are safe.
-	var ways := await _ways_in(4321, 20, [GATES[0]], 2.5)
-	var used := {}
-	for way: int in ways:
-		used[way] = true
-	check("an elf on a gate: that way is never picked", ways.size() == 20 and not used.has(0) and not used.has(-1),
-			"%s" % [ways])
-	check("an elf on a gate: the other safe ways are still picked at random", used.size() > 1, "%s" % [ways])
+	# An elf on gate 0: gate 1, across from it, is the farthest; and the reverse.
+	var ways := await _ways_in(4321, 6, [GATES[0]])
+	check("an elf on gate 0: the way across (1) every time", ways.size() == 6
+			and ways.all(func(w: int) -> bool: return w == 1), "%s" % [ways])
+	ways = await _ways_in(4321, 6, [GATES[1]])
+	check("an elf on gate 1: the way across (0) every time", ways.size() == 6
+			and ways.all(func(w: int) -> bool: return w == 0), "%s" % [ways])
 
 
 func _farthest() -> void:
-	# One elf near the middle: every gate is closer than safe_distance, and
-	# gate 1 is the farthest from it.
+	# One elf near the middle: gate 1 is the farthest from it.
 	var elf_at := Vector3(0.5, 0, 0)
 	var ways := await _ways_in(4321, 6, [elf_at])
 	var distances := []
 	for gate: Vector3 in GATES:
 		distances.append(snappedf(Vector2(gate.x - elf_at.x, gate.z - elf_at.z).length(), 0.01))
-	check("an elf near every gate (none is safe)", distances.all(
-			func(d: float) -> bool: return d < spawner.safe_distance),
-			"distances %s, safe_distance %.1f" % [distances, spawner.safe_distance])
 	check("the farthest way is picked every time", ways.size() == 6 and ways.all(func(w: int) -> bool: return w == 1),
 			"%s, distances %s" % [ways, distances])
 
@@ -192,8 +187,8 @@ func _warning() -> void:
 ## The ways in (indices into EDGES) of the first [param count] thieves from a
 ## spawner seeded with [param spawn_seed], each freed as soon as it comes.
 ## [param elves] are stand-in elves (in group "players") at those spawner-local
-## spots; [param safe_distance] above 0 overrides the spawner's.
-func _ways_in(spawn_seed: int, count: int, elves := [], safe_distance := 0.0) -> Array:
+## spots.
+func _ways_in(spawn_seed: int, count: int, elves := []) -> Array:
 	await _build_world()
 	_add_loose(SPAWNER_AT + Vector3(0, 0.3, 1))
 	await wait_seconds(loose_delay + 0.1)
@@ -203,8 +198,6 @@ func _ways_in(spawn_seed: int, count: int, elves := [], safe_distance := 0.0) ->
 		world.add_child(elf)
 		elf.global_position = SPAWNER_AT + at
 	_add_spawner(spawn_seed, 0.1, 0.1)
-	if safe_distance > 0.0:
-		spawner.safe_distance = safe_distance
 	var ways := []
 	spawner.thief_came.connect(func(thief: BoardThief) -> void:
 		ways.append(_way_of(thief))
@@ -244,6 +237,7 @@ func _add_spawner(spawn_seed: int, first_delay: float, interval: float, enabled 
 	spawner.edges = PackedVector3Array(EDGES)
 	spawner.gates = PackedVector3Array(GATES)
 	spawner.steal_area = AREA
+	spawner.steals_loose = true
 	spawner.position = SPAWNER_AT
 	world.add_child(spawner)
 

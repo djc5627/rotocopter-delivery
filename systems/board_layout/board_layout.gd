@@ -10,8 +10,10 @@ extends Node3D
 ## entities/post_office/post_office.tscn, group "post_office": a roofless
 ## sorting room with item bins, an order board, a packing table and the
 ## package counter at its open front), Homes (5 cottage-sized GreyboxHomes),
-## Bystanders, Obstacles (kit pieces), and two Marker3Ds, ElfSpawn1 and
-## ElfSpawn2, where players 1 and 2 start.
+## Bystanders, Obstacles (kit pieces), two Marker3Ds, ElfSpawn1 and
+## ElfSpawn2, where players 1 and 2 start, and PestRoutes: one Node3D per pest
+## route (Route1, Route2, ...), each holding the Marker3Ds of its loop in
+## order, along the streets and clear of the yards and the post office.
 ##
 ## Positions are in board space: the layout and the ThiefSpawner both sit at
 ## the origin.
@@ -34,6 +36,28 @@ extends Node3D
 @export var thief_gates := PackedVector3Array([
 	Vector3(-9, 0, 0), Vector3(9, 0, 0), Vector3(-5.5, 0, 6.2), Vector3(5.5, 0, 6.2),
 ])
+## Where pests come out of the trees and go back to, as PestSpawner.edges: at
+## the sides and front, away from the post office.
+@export var pest_edges := PackedVector3Array()
+
+
+## The pest routes, as PestSpawner.routes: each child of PestRoutes in order,
+## as the positions of its Marker3Ds in order (board space: the layout sits at
+## the origin). Empty with no PestRoutes.
+func pest_routes() -> Array[PackedVector3Array]:
+	var result: Array[PackedVector3Array] = []
+	var holder := get_node_or_null("PestRoutes")
+	if holder == null:
+		return result
+	for route in holder.get_children():
+		var points := PackedVector3Array()
+		for child in route.get_children():
+			var marker := child as Marker3D
+			if marker:
+				points.append(transform * (route as Node3D).transform * marker.position)
+		if points.size() >= 2:
+			result.append(points)
+	return result
 
 
 ## The spawn markers in player order (ElfSpawn1, ElfSpawn2, ...; stops at the

@@ -6,12 +6,12 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 
 **Only goal:** find out whether delivering together on one screen is fun, played on the TV with a casual player.
 
-- [x] The greybox board: one screen, a fixed three-quarter camera that shows it all, five homes with fenced yards and a post office, trees around the edge
+- [x] The greybox board: one screen, a fixed, close three-quarter camera (its edges are cropped a little), five homes with fenced yards and a post office, trees around the edge
 - [x] Two elves on one keyboard or controllers (press a button to join), a stick and one action button
 - [x] A post office packing loop: customers order a lamp, a spore jar or a fishbowl; elves fetch the item from its bin, pack it at a table, and the box waits at the counter for any customer who ordered that item
 - [x] Delivery tiers: hand it over (a hold with a greeting), the mailbox (a walk-up hold), the lawn (a throw); "Not mine!" for the wrong item; one shared team score
 - [x] Customers come out at random homes with a patience ring, and giving up counts as missed
-- [x] The board thief: steals from the counter or the ground; shove it or throw at it
+- [x] The board thief (now the raider): steals from the post office counter only, and comes in on the post office's side; walk into it or throw at it
 - [x] Slow, deliberate movement: carrying slows you (to 0.75 of walk speed, half with a big box)
 - [x] A day: a 3-2-1 countdown as the morning prep (an untimed prep waits for a reason to prep, see [ideas](ideas.md)), customers in a trickle → peak → last-few rhythm, a bell, and a results screen with "play again"
 - [x] Strikes: each customer lost is a strike, and the third ends the day

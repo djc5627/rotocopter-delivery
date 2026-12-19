@@ -4,8 +4,9 @@ extends Node3D
 ##
 ## Its own origin is the board's centre, and it stays put: only the Camera3D
 ## child moves. Two modes, switched with the camera_mode action:
-## WHOLE_BOARD frames the whole board rectangle as tightly as the viewport's
-## aspect ratio allows (worked out again when the window is resized);
+## WHOLE_BOARD looks at focus, zoom times closer than the distance that frames
+## the whole board_size rectangle at the viewport's aspect ratio (worked out
+## again when the window is resized), so above 1 the board's edges are cropped;
 ## ZOOM_TO_FIT follows the middle of the elves (group "players") and moves
 ## in or out to keep them all on screen.
 ##
@@ -26,7 +27,7 @@ enum Mode { WHOLE_BOARD, ZOOM_TO_FIT }
 
 @export_group("Angle")
 ## Degrees down from horizontal.
-@export_range(5.0, 90.0, 0.5) var pitch := 55.0
+@export_range(5.0, 90.0, 0.5) var pitch := 65.0
 ## Degrees; 0 looks along -Z, from the near side.
 @export_range(-180.0, 180.0, 0.5) var yaw := 0.0
 ## Vertical field of view, in degrees.
@@ -35,6 +36,12 @@ enum Mode { WHOLE_BOARD, ZOOM_TO_FIT }
 @export_group("Whole board")
 ## Room left around the board rectangle, in metres.
 @export_range(0.0, 10.0, 0.1) var margin := 1.0
+## How much closer than the whole-board framing it sits: 1 frames the whole
+## board_size rectangle; above 1 everything is bigger and the edges are cropped.
+@export_range(0.5, 3.0, 0.01) var zoom := 1.19
+## Where on the board (x, z, in metres from its centre) the whole-board view
+## looks; negative z moves the view up the board, towards the far side.
+@export var focus := Vector2(0, -1.5)
 
 @export_group("Zoom to fit")
 ## Room kept around each elf, in metres.
@@ -183,8 +190,8 @@ func view_distance() -> float:
 func _update(delta: float) -> void:
 	camera.fov = fov
 	var whole := whole_board_distance()
-	var want_look := Vector3.ZERO
-	var want_distance := whole
+	var want_look := Vector3(focus.x, 0.0, focus.y)
+	var want_distance := whole / maxf(zoom, 0.01)
 	if mode == Mode.ZOOM_TO_FIT:
 		var players := _player_points()
 		if not players.is_empty():

@@ -28,6 +28,8 @@ signal run_ended(won: bool)
 @export var spawner: CustomerSpawner
 ## The board's thieves: today's delays and seed.
 @export var thief_spawner: ThiefSpawner
+## Gets the day (how many pests) and a seed for its routes.
+@export var pest_spawner: PestSpawner
 ## The board's score: starts at the run total before today.
 @export var deliveries: BoardDeliveries
 ## Seed for a run this node starts (0 = random). For tests.
@@ -110,6 +112,10 @@ func _apply_day() -> void:
 		thief_spawner.set_delays(today.thief_first_delay, today.thief_interval)
 		var thief_seed := today_seed + 1
 		thief_spawner.set_seed(thief_seed if thief_seed != 0 else 1)
+	if pest_spawner:
+		pest_spawner.set_day(RunState.day_index)
+		var pest_seed := today_seed + 2
+		pest_spawner.set_seed(pest_seed if pest_seed != 0 else 1)
 	_start_score = RunState.run_total
 	if deliveries:
 		deliveries.score = _start_score

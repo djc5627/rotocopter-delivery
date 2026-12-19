@@ -1,6 +1,7 @@
 class_name BoardThief
 extends CharacterBody3D
-## The thief on the greybox board: pops out of the trees at the board's edge
+## The raider: the thief on the greybox board, the one troublemaker that gets
+## into the post office. It pops out of the trees at the board's edge
 ## ("Hehe!"), walks in and steals a package, then runs off the way it came
 ## with the real package held over its head ("Mine!"), so its house colour
 ## shows whose it is. Looks like the cart game's Thief but shares none of its
@@ -8,8 +9,10 @@ extends CharacterBody3D
 ##
 ## start() sends it in: edge to gate, then to the nearest package it can take
 ## (see stealable(): a packed box on a PackageCounter, one on a PackageShelf or
-## in a parked Handcart, or one lying loose for loose_delay, inside the steal
-## area; never an unpacked item, nor anything in a bin or on a packing table).
+## in a parked Handcart inside the steal area; never an unpacked item, nor
+## anything in a bin or on a packing table). It leaves loose packages to the
+## pests, unless takes_loose is on (old layouts and tests): then one lying
+## loose for loose_delay counts too.
 ## Within grab_range of where it stands to take it, it rummages for grab_time
 ## and has it. If its target is taken or vanishes first, or its cart is
 ## grabbed, it picks again at once. With nothing left (and nothing in its
@@ -27,11 +30,12 @@ extends CharacterBody3D
 ## cost is packing it again. If an addressed package's customer gives up
 ## first, PackageShelf takes the package out of its hands.
 ##
-## knock_down() (an elf's shove, or a thrown package, which passes by_throw
-## true) tips it over, once, lurking or not: the package it was carrying drops
-## loose, it lies there for down_time, then runs off empty-handed and can't be
-## hit or steal again. knocked_down says which it was (BoardDeliveries scores a
-## throw as "thief_bonk", a shove as "thief").
+## knock_down() (an empty-handed elf walking into it while facing it, see
+## Elf.knock; or a thrown package, which passes by_throw true) tips it over,
+## once, lurking or not: the package it was carrying drops loose, it lies there
+## for down_time, then runs off empty-handed and can't be hit or steal again.
+## knocked_down says which it was (BoardDeliveries scores a throw as
+## "thief_bonk", an elf's knock-over as "thief").
 ##
 ## It moves in straight lines by setting global_position (no collisions, flat,
 ## at the edge's height), steering sideways round Characters and hopping over
@@ -48,7 +52,7 @@ extends CharacterBody3D
 ## Thief's must be set in board_thief.tscn, or Thief's default wins.
 
 ## Emitted when it's knocked over (at its feet), after its package has dropped.
-## [param by_throw] is true if a thrown package did it, false for a shove.
+## [param by_throw] is true if a thrown package did it, false for an elf.
 signal knocked_down(position: Vector3, by_throw: bool)
 ## Emitted when it reaches the edge with a package (already being freed).
 signal escaped(position: Vector3)
@@ -63,6 +67,9 @@ signal gone
 @export_range(0.1, 40.0, 0.1) var turn_rate := 12.0
 
 @export_group("Stealing")
+## Also steal packages lying loose (for loose_delay). Off for the raider, which
+## only raids the counter; on for old tests.
+@export var takes_loose := false
 ## Seconds a package must have lain loose on the ground before it's stolen.
 @export_range(0.0, 30.0, 0.1) var loose_delay := 1.0
 ## How close (flat, in m) it must be to where it stands to take a package.
@@ -80,7 +87,7 @@ signal gone
 
 @export_group("Knocked over")
 ## Seconds it's down for, from the hit until it's up and running off.
-@export_range(0.0, 10.0, 0.05) var down_time := 1.2
+@export_range(0.0, 10.0, 0.05) var down_time := 4.0
 ## Seconds it takes to tip over, and to get back up at the end of down_time.
 @export_range(0.01, 2.0, 0.01) var fall_time := 0.2
 
@@ -174,8 +181,8 @@ static func from_collider(collider: Object) -> BoardThief:
 
 ## Every package a thief may take inside [param area] (world x by z): those on
 ## a counter or a shelf, those in a parked handcart (group "handcarts"; not one
-## being pushed), and those that have lain loose for at least [param min_loose]
-## seconds. Not an unpacked item (is_unpacked()), nor one in an elf's arms, in
+## being pushed), and, only when [param min_loose] isn't negative, those that
+## have lain loose for at least [param min_loose] seconds. Not an unpacked item (is_unpacked()), nor one in an elf's arms, in
 ## the air, or that a customer has claimed or been given
 ## (Package.loose_time() is negative for those). Items in a bin or on a packing
 ## table are out of group "packages", so never seen.
@@ -202,6 +209,8 @@ static func stealable(tree: SceneTree, area: Rect2, min_loose: float) -> Array[P
 		for package in cart.packages():
 			if package and _is_inside(package, area):
 				result.append(package)
+	if min_loose < 0.0:
+		return result
 	# A package in an elf's arms keeps the loose_time it had when picked up.
 	var in_arms: Array[Package] = []
 	for node in tree.get_nodes_in_group(&"players"):
@@ -210,12 +219,18 @@ static func stealable(tree: SceneTree, area: Rect2, min_loose: float) -> Array[P
 			in_arms.append(elf.carried_package())
 	for node in tree.get_nodes_in_group(&"packages"):
 		var package := node as Package
-		if package == null or package.loose_time() < maxf(min_loose, 0.0) or in_arms.has(package) \
+		if package == null or package.loose_time() < min_loose or in_arms.has(package) \
 				or is_unpacked(package):
 			continue
 		if _is_inside(package, area):
 			result.append(package)
 	return result
+
+
+## The min_loose it passes to stealable(): loose_delay, or -1 (no loose
+## packages) unless takes_loose.
+func _loose_min() -> float:
+	return loose_delay if takes_loose else -1.0
 
 
 ## True for an unpacked item (an item, no box yet): the thief never takes one.
@@ -364,7 +379,7 @@ func _seek() -> void:
 	_target = null
 	_rummaged = 0.0
 	var best := INF
-	for package in stealable(get_tree(), _steal_area, loose_delay):
+	for package in stealable(get_tree(), _steal_area, _loose_min()):
 		var distance := _flat(package.global_position - global_position).length()
 		if distance < best:
 			best = distance
@@ -469,7 +484,7 @@ func _lurk_point_by(spot: Node3D) -> Vector3:
 ## stolen.
 func _can_take(package: Variant) -> bool:
 	return is_instance_valid(package) \
-			and stealable(get_tree(), _steal_area, loose_delay).has(package)
+			and stealable(get_tree(), _steal_area, _loose_min()).has(package)
 
 
 ## Where it stands to take [param package]: in front of its counter or shelf

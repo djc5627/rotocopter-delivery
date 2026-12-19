@@ -14,7 +14,7 @@ const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const SAVE_PATH := "user://post_office_test_choice.cfg"
 const BLOCKING_MASK := 1 | (1 << 7)  # world and fences
 ## The board's ground (x by z), for the walk grid.
-const BOUNDS := Rect2(-12, -9, 24, 18)
+const BOUNDS := Rect2(-12, -9, 24, 15.2)
 ## The walk grid's cell, as WalkDistances' default.
 const CELL := 0.25
 ## Height of the walker's probe sphere, as WalkDistances' default.

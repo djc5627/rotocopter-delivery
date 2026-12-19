@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## Perfect: caught by a mailbox. Good: landed on a porch. Sloppy: landed on a
 ## lawn. Miss: anywhere else. Whether the home wanted a package is decided by
-## the DeliveryTracker, not here.
+## BoardDeliveries, not here.
 
 enum Tier { PERFECT, GOOD, SLOPPY, MISS }
 
@@ -16,7 +16,7 @@ static func tier_name(tier: Tier) -> String:
 
 ## Grades a landing at [param point] on [param collider] (what the package
 ## hit). Returns a Dictionary with [code]tier[/code] (a Tier) and
-## [code]home[/code] (the Home or GreyboxHome it landed on, or null).
+## [code]home[/code] (the GreyboxHome it landed on, or null).
 static func grade(space: PhysicsDirectSpaceState3D, point: Vector3, collider: Object) -> Dictionary:
 	var mailbox := collider as DeliveryZone
 	if mailbox and mailbox.kind == DeliveryZone.Kind.MAILBOX:

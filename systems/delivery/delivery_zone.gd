@@ -29,7 +29,7 @@ func _ready() -> void:
 	_apply_layer()
 
 
-## The Home this zone belongs to, if any.
+# Only the old street prototype calls this; it goes when the prototype does.
 func get_home() -> Home:
 	var node := get_parent()
 	while node and not node is Home:
@@ -37,9 +37,10 @@ func get_home() -> Home:
 	return node as Home
 
 
-## The home this zone belongs to: a Home or a GreyboxHome, or null.
+## The GreyboxHome this zone belongs to, or null.
 func get_lot() -> Node3D:
 	var node := get_parent()
+	# The Home check is for the old street prototype; it goes when the prototype does.
 	while node and not (node is Home or _is_greybox_home(node)):
 		node = node.get_parent()
 	return node as Node3D

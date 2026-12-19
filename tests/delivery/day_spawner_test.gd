@@ -8,9 +8,9 @@ extends GameTest
 ## customers, stops the waiting ones' patience and hides their rings, and
 ## all_done never fires after it. With no phases it still replaces a served
 ## customer, endlessly. Builds its own worlds: a floor and a row of
-## GreyboxHomes facing +Z with a spawner added after them.
+## Homes facing +Z with a spawner added after them.
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const HOME_COUNT := 6
 const SEED := 2468
@@ -165,9 +165,9 @@ func _serve(customer: Character) -> void:
 	customer.serve_by_mailbox((load(PACKAGE_SCENE) as PackedScene).instantiate())
 
 
-func _home_of(customer: Character) -> GreyboxHome:
+func _home_of(customer: Character) -> Home:
 	for node in customer.get_parent().get_children():
-		var home := node as GreyboxHome
+		var home := node as Home
 		if home and home.customer == customer:
 			return home
 	return null
@@ -188,7 +188,7 @@ func _build_world(offset: Vector3, auto_start: bool, customers: Array, waiting: 
 	floor.add_child(shape)
 	world.add_child(floor)
 	for i in HOME_COUNT:
-		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+		var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 		home.name = "Home%d" % i
 		home.position = Vector3(i * 10.0 - 25.0, 0, 0)
 		world.add_child(home)

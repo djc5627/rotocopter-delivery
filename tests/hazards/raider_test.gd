@@ -1,13 +1,13 @@
 extends GameTest
-## The raider: the board thief only raids the counter (plus shelves and parked
-## carts), never a box lying loose, which it leaves to the pests. Both layouts
+## The raider: the board thief only raids the counter, never a box lying
+## loose, which it leaves to the pests. Both layouts
 ## send it in on the post office's side of the board, and its spawner always
 ## picks the way in whose gate is farthest from the elves.
 
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
 const LAMP := "res://data/items/lamp.tres"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-const THIEF_SCENE := "res://entities/hazards/board_thief/board_thief.tscn"
+const THIEF_SCENE := "res://entities/hazards/thief/thief.tscn"
 const LAYOUTS := ["res://levels/greybox_board/layouts/split.tscn",
 		"res://levels/greybox_board/layouts/open.tscn"]
 const COUNTER_AT := Vector3(0, 0, 15)
@@ -33,21 +33,18 @@ func _ignores_loose() -> void:
 	counter.add_package(_box())
 	await wait_frames(2)
 	var on_counter := counter.packages()[0]
-	var thief: BoardThief = (load(THIEF_SCENE) as PackedScene).instantiate()
+	var thief: Thief = (load(THIEF_SCENE) as PackedScene).instantiate()
 	world.add_child(thief)
-	check("the raider doesn't take loose boxes by default", not thief.takes_loose)
-	# A loose box right by where it comes in, long loose enough.
+	# A loose box right by where it comes in, loose for a while.
 	var loose := _box()
 	loose.lifetime = 0.0
 	world.add_child(loose)
 	loose.global_position = GATE + Vector3(-1, 0.3, 0)
 	loose.release()
-	await wait_seconds(thief.loose_delay + 0.2)
-	var listed := BoardThief.stealable(self, AREA, -1.0)
-	check("stealable() with no loose time lists the counter box, not the loose one",
-			listed.has(on_counter) and not listed.has(loose), "%d listed" % listed.size())
-	check("with a loose time it lists the loose one too (old layouts)",
-			BoardThief.stealable(self, AREA, thief.loose_delay).has(loose))
+	await wait_seconds(1.2)
+	var listed := Thief.stealable(self, AREA)
+	check("stealable() lists the counter box, not the loose one", loose.loose_time() >= 1.0
+			and listed.has(on_counter) and not listed.has(loose), "%d listed" % listed.size())
 	thief.start(EDGE, GATE, AREA)
 	for i in 15 * FPS:
 		if thief.carried_package() != null:

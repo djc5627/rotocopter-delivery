@@ -6,8 +6,7 @@ extends GameTest
 ## overlapping pieces push at push_speed, not double; the board thief wading
 ## across is carried downstream; a drain piece's end sends a loose box back to
 ## a counter slot and makes a loose unpacked item vanish (with no counter, a
-## package's order goes back to the shelf), while a plain piece's end leaves it
-## be.
+## box vanishes too), while a plain piece's end leaves it be.
 ## Each part builds its own world at the origin: a flat floor and the pieces
 ## it needs. With no camera, an elf's "up" input walks it along -Z, and an
 ## unrotated creek flows along -Z too.
@@ -16,9 +15,7 @@ const CREEK_SCENE := "res://world/neighbourhood/creek.tscn"
 const BRIDGE_SCENE := "res://world/neighbourhood/bridge.tscn"
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-const THIEF_SCENE := "res://entities/hazards/board_thief/board_thief.tscn"
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
-const SHELF_SCENE := "res://entities/package_shelf/package_shelf.tscn"
+const THIEF_SCENE := "res://entities/hazards/thief/thief.tscn"
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
 const LAMP := "res://data/items/lamp.tres"
 
@@ -223,8 +220,7 @@ func _thief_carried_downstream() -> void:
 	var creek := _add_creek(Vector3.ZERO)
 	creek.length = 20.0
 	await wait_frames(2)
-	var thief: BoardThief = (load(THIEF_SCENE) as PackedScene).instantiate()
-	thief.takes_loose = true  # Steals loose boxes as before the raider.
+	var thief: Thief = (load(THIEF_SCENE) as PackedScene).instantiate()
 	world.add_child(thief)
 	# Edge to gate along -X, square across the flow (-Z).
 	thief.start(Vector3(6, 0, 0), Vector3(-6, 0, 0), Rect2(-20, -20, 1, 1))
@@ -279,64 +275,23 @@ func _drain() -> void:
 			"at %s" % (other.global_position if is_instance_valid(other) else Vector3.INF))
 
 
-## With no counter (older boards): a loose package drifting to a drain piece's
-## end vanishes and its order is back on the shelf while its customer waits;
-## one at a plain piece's end stays.
+## With no counter: a loose box drifting to a drain piece's end vanishes; one
+## at a plain piece's end stays.
 func _drain_without_counter() -> void:
 	await _build_world()
-	var homes: Array[GreyboxHome] = []
-	for i in 4:
-		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
-		home.name = "Home%d" % i
-		home.position = Vector3(i * 10.0 - 15.0, 0, -25)
-		world.add_child(home)
-		homes.append(home)
-	var spawner := CustomerSpawner.new()
-	spawner.spawn_seed = 1234
-	spawner.waiting_count = 2
-	spawner.patience_enabled = false
-	world.add_child(spawner)
-	var shelf: PackageShelf = (load(SHELF_SCENE) as PackedScene).instantiate()
-	shelf.spawner = spawner
-	shelf.position = Vector3(0, 0, 8)
-	world.add_child(shelf)
 	var drain := _add_creek(Vector3(6, 0, 0))
 	drain.drain = true
 	var plain := _add_creek(Vector3(-6, 0, 0))
 	await wait_frames(3)
-
-	var home: GreyboxHome = null
-	for h in homes:
-		if is_instance_valid(h.customer) and h.customer.wants_package():
-			home = h
-			break
-	check("a customer is waiting", home != null)
-	if home == null:
-		return
-	var mine: Package = null
-	for p in shelf.packages():
-		if p and p.address == home:
-			mine = shelf.take(p)
-			break
-	check("its package came off the shelf", mine != null and _count_for(shelf, home) == 0,
-			"%d for it on the shelf" % _count_for(shelf, home))
-	if mine == null:
-		return
-	_place(mine, Vector3(6, 0.3, 1.0))
+	var mine := _add_package(Vector3(6, 0.3, 1.0))
 	var other := _add_package(Vector3(-6, 0.3, 1.0))
 	await wait_seconds(0.5)
-	check("halfway down, it's still there", _live(mine) and _count_for(shelf, home) == 0)
+	check("halfway down, it's still there", _live(mine))
 	await wait_seconds(3.5)
-	check("a loose package reaching a drain's end vanishes", not _live(mine))
-	check("its order is back on the shelf", _count_for(shelf, home) == 1,
-			"%d for it on the shelf" % _count_for(shelf, home))
+	check("a loose box reaching a drain's end vanishes", not _live(mine))
 	check("one reaching a plain piece's end is left there", _live(other)
 			and other.global_position.z < -plain.length * 0.5 + Creek.DRAIN_RANGE,
 			"at %s" % (other.global_position if is_instance_valid(other) else Vector3.INF))
-
-
-func _count_for(shelf: PackageShelf, home: GreyboxHome) -> int:
-	return shelf.packages().filter(func(p: Package) -> bool: return p != null and p.address == home).size()
 
 
 ## True while [param p] exists and is still a loose package (not vanishing).

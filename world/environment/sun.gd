@@ -3,7 +3,7 @@ extends DirectionalLight3D
 ## The level's sun.
 ##
 ## On the Compatibility renderer (the web build) a shadow-casting sun lights
-## everything far too brightly, washing the ground and road out to white
+## everything far too brightly, washing the ground out to white
 ## (seen in Godot 4.7.2; lowering the sun or ambient energy doesn't help).
 ## So there the sun drops its shadows unless shadows_on_compatibility is set.
 

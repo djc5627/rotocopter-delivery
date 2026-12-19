@@ -4,13 +4,13 @@ extends GameTest
 ## mailbox on the fence beside the gate, and its zones, with nothing
 ## overlapping. A default-size home beside it is unchanged.
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const FENCE_LAYER := 1 << 7
 const WORLD_LAYER := 1
 
-var cottage: GreyboxHome
-var standard: GreyboxHome
+var cottage: Home
+var standard: Home
 
 
 func run() -> void:
@@ -78,7 +78,7 @@ func _check_gate() -> void:
 
 func _check_mailbox() -> void:
 	var m := cottage.get_mailbox().position
-	var half_post := GreyboxHome.POST_SIZE * 0.5
+	var half_post := Home.POST_SIZE * 0.5
 	check("mailbox on the fence line", absf(m.z - cottage.yard_depth) < 0.05,
 			"z %.2f, yard_depth %.2f" % [m.z, cottage.yard_depth])
 	check("mailbox clear of the gate gap", absf(m.x) - half_post > cottage.gate_width * 0.5,
@@ -104,7 +104,7 @@ func _check_zones() -> void:
 	check("mailbox zone kept off the gate path", inner >= cottage.gate_width * 0.5 - 0.001,
 			"inner edge %.3f, gate half %.3f" % [inner, cottage.gate_width * 0.5])
 	var post_x := absf(cottage.get_mailbox().position.x)
-	check("mailbox zone covers the box", absf(post_x - absf(mailbox_zone.position.x)) + GreyboxHome.MAILBOX_SIZE.x * 0.5 <= size.x * 0.5 + 0.001,
+	check("mailbox zone covers the box", absf(post_x - absf(mailbox_zone.position.x)) + Home.MAILBOX_SIZE.x * 0.5 <= size.x * 0.5 + 0.001,
 			"post x %.3f, zone x %.3f, zone width %.3f" % [post_x, mailbox_zone.position.x, size.x])
 	if lawn:
 		var lawn_size := _zone_size(lawn)
@@ -161,25 +161,25 @@ func _check_customer() -> void:
 
 func _check_default() -> void:
 	# The defaults, read from a fresh script instance so tuning them is fine.
-	var fresh := GreyboxHome.new()
+	var fresh := Home.new()
 	check("default home keeps its size",
 			is_equal_approx(standard.width, fresh.width) and is_equal_approx(standard.depth, fresh.depth)
 			and is_equal_approx(standard.wall_height, fresh.wall_height),
 			"%.2f x %.2f x %.2f" % [standard.width, standard.depth, standard.wall_height])
-	var expected := Vector3(-(standard.gate_width * 0.5 + GreyboxHome.MAILBOX_GATE_GAP), 0, standard.yard_depth)
+	var expected := Vector3(-(standard.gate_width * 0.5 + Home.MAILBOX_GATE_GAP), 0, standard.yard_depth)
 	check("default home's mailbox is where it was", standard.get_mailbox().position.is_equal_approx(expected),
 			"at %s, expected %s" % [standard.get_mailbox().position, expected])
 	var zone := standard.get_mailbox_zone()
-	var zone_expected := expected + Vector3(0, GreyboxHome.POST_HEIGHT + GreyboxHome.MAILBOX_SIZE.y * 0.5, 0)
+	var zone_expected := expected + Vector3(0, Home.POST_HEIGHT + Home.MAILBOX_SIZE.y * 0.5, 0)
 	check("default home's mailbox zone is where it was", zone.position.is_equal_approx(zone_expected),
 			"at %s, expected %s" % [zone.position, zone_expected])
-	check("default home's mailbox zone size unchanged", _zone_size(zone).is_equal_approx(GreyboxHome.MAILBOX_ZONE_SIZE),
+	check("default home's mailbox zone size unchanged", _zone_size(zone).is_equal_approx(Home.MAILBOX_ZONE_SIZE),
 			"%s" % _zone_size(zone))
 	check("default home has two windows", standard.get_windows().size() == 2, "%d" % standard.get_windows().size())
 	fresh.free()
 
 
-func _part(home: GreyboxHome, part_name: String) -> MeshInstance3D:
+func _part(home: Home, part_name: String) -> MeshInstance3D:
 	for child in home.get_children(true):
 		if child.name == "Generated":
 			return child.get_node_or_null(part_name) as MeshInstance3D
@@ -190,6 +190,6 @@ func _zone_size(zone: DeliveryZone) -> Vector3:
 	return ((zone.get_node("Shape") as CollisionShape3D).shape as BoxShape3D).size
 
 
-func _ray(h: GreyboxHome, from: Vector3, to: Vector3, mask: int) -> Dictionary:
+func _ray(h: Home, from: Vector3, to: Vector3, mask: int) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(h.to_global(from), h.to_global(to), mask)
 	return h.get_world_3d().direct_space_state.intersect_ray(query)

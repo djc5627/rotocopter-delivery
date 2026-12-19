@@ -6,7 +6,7 @@ Numbers are the defaults in the inspector (the scene's values where it overrides
 
 ## The greybox board (main scene)
 
-The game starts on the greybox board, the first test of the couch co-op game ([design](../design/gameplay.md)). It's a placeholder neighbourhood on one screen. Customers wait at the homes and elves deliver to them for a shared team score (see [Deliveries on the board](#deliveries-on-the-board)). The board plays a run: five days, Monday to Friday, one after another (see [The run on the board](#the-run-on-the-board)). Each day is a countdown, then the day's customers, ending on the bell or on the third strike (see [The day on the board](#the-day-on-the-board)). The test ride (the cart sections below) still runs from `levels/test_ride.tscn`, but it's no longer the main scene.
+The game starts on the greybox board, the first test of the couch co-op game ([design](../design/gameplay.md)). It's a placeholder neighbourhood on one screen. Customers wait at the homes and elves deliver to them for a shared team score (see [Deliveries on the board](#deliveries-on-the-board)). The board plays a run: five days, Monday to Friday, one after another (see [The run on the board](#the-run-on-the-board)). Each day is a countdown, then the day's customers, ending on the bell or on the third strike (see [The day on the board](#the-day-on-the-board)).
 
 - **Two elves:** placeholder bodies (a capsule with a pointy hat and a flat ring under them). Player 1 is orange, player 2 blue.
 - **Keyboard:** player 1 uses W, A, S and D; player 2 uses the arrow keys. Two people can share one keyboard.
@@ -17,9 +17,9 @@ The game starts on the greybox board, the first test of the couch co-op game ([d
 - **The board:** a 24 m by 15.2 m rectangle of ground, from z -9 at the back to z 6.2 at the front (its front edge was moved 2.8 m in so the closer camera shows it). Around its edge are three loose rows of pine trees, 2.2 m apart, placed by a fixed seed so they look the same every time. Invisible walls 3 m high on the edge keep the elves on the board. Trees have no collision of their own.
 - **Homes:** five greybox homes, built from simple shapes (where they stand depends on the [layout](#layouts)): walls, a prism roof, a door with a window either side, a doorstep and a mailbox post. A home defaults to 3 m wide, 2.5 m deep, 1.9 m walls and a 1.1 m roof, with a 1.4 m door. On Split and Open they're [cottages](#cottages) instead. A home with a yard has a fenced front yard: the fence is 0.45 m high with a 1 m gate in the middle, and the mailbox stands on the fence line beside the gate. Without a yard, the mailbox post stands out in front of the wall, at (-1.6, 0, 1.8) from the home's origin (the middle of the front wall). Each of the five homes has its own bold roof colour (red, yellow, green, purple and teal).
 - **Post office:** a roofless sorting room at the board's back edge, with three low walls and an open front. Its item bins, order board, packing table and package counter are described in [The post office](#the-post-office). It isn't a home, and it has no mailbox.
-- **Mushroom folk:** three bystanders (the same characters as the test ride) stand around the square. Customers aren't placed by hand; they come from the homes (see below).
-- **Package counter:** a brown counter 4.2 m long along the post office's open front, with four slots for packed boxes (see [The post office](#the-post-office)). It replaces the package shelf and the package pile, so there's no pile on the board, and the shelf is off every layout.
-- **No invisible walls:** the post office is at the board's edge, so every spot on the ground is reachable and the old invisible block behind the shelf is gone. A package that still ends up out of reach is returned by the safety net (see [Lost packages](#lost-packages)).
+- **Bystanders:** three mushroom folk stand around the square, placed by each layout. Customers aren't placed by hand; they come from the homes (see below).
+- **Package counter:** a brown counter 4.2 m long along the post office's open front, with four slots for packed boxes (see [The post office](#the-post-office)). Packages wait there; there's no package shelf or pile on the board.
+- **No corner blocks:** the post office is at the board's edge, so every spot on the ground is reachable. A package that still ends up out of reach is returned by the safety net (see [Lost packages](#lost-packages)).
 - **Camera:** a fixed three-quarter view looking down at 65 degrees, with a 40 degree field of view (perspective).
   - **Whole board** (the default): the camera works out the distance that frames a 24 m by 18 m rectangle round the board's centre with 1 m to spare, then sits 1.19 times closer than that (`zoom`), looking at a point 1.5 m up the board (`focus`), so the board's sides are cropped a little. It reframes if the window's shape changes.
   - **Zoom to fit** (Select / Back on a controller, or C): the camera follows the middle of the elves and moves in or out to keep both on screen with 3 m around each, but never closer than 10 m. It isn't the default and may be removed later.
@@ -187,7 +187,7 @@ The fishbowl packs into a big box, 1.6 times as large (`big_box_scale`). It's sl
 Each elf has one action button: A on a controller, or Space for player 1.
 
 - **Getting a package:** empty-handed within 1.4 m (flat) of a counter box, an item bin or a packing table with an item on it, a press takes the one that's in front (see **What a press picks** below). Walking past a counter box doesn't take it.
-- **What a press picks:** when more than one thing is in reach, the elf takes what's in front of it. A cone 120 degrees wide, 60 degrees either side of the way the elf faces (`facing_cone_degrees` on `Elf`), counts as the front. Anything in the cone beats anything outside it, and the nearest wins within each group. Something behind or to the side is only taken when nothing in front is in reach. Something right under the elf counts as in front. Picking covers counter boxes, shelf and cart packages, bins and packing tables.
+- **What a press picks:** when more than one thing is in reach, the elf takes what's in front of it. A cone 120 degrees wide, 60 degrees either side of the way the elf faces (`facing_cone_degrees` on `Elf`), counts as the front. Anything in the cone beats anything outside it, and the nearest wins within each group. Something behind or to the side is only taken when nothing in front is in reach. Something right under the elf counts as in front. Picking covers counter boxes, bins and packing tables.
 - **Target marker:** a small cone in the elf's colour floats over whatever a press would take now: a package, a bin, or the empty table in reach when the elf carries an unpacked item. It sits 0.6 m above a package, 2.1 m above a packing table and 1.4 m above anything else, bobbing 0.06 m. It's hidden when nothing is in reach, or when the elf carries a packed box. An empty-handed elf also picks up a loose package just by walking over it, once it has lain on the ground for 0.4 s, within 0.8 m, unless another elf is carrying it or a pest is eating it. An elf carries one package at a time, and walks at 0.75 of its walk speed while carrying (2.25 m/s), or at half its walk speed with a big box (1.5 m/s).
 - **Handing over:** walk within 1.3 m of a waiting customer who ordered the box's item (or any customer who wants any package) and hold the button for 2.5 s. The customer turns to face the elf and bobs to greet them while a ring fills over their head. Then the package goes straight into their arms. Letting go, or walking out of reach, cancels. A press near a customer starts this hold rather than a throw, so a quick tap there does nothing.
 - **Posting at a mailbox:** within 1.2 m of the mailbox of a waiting customer who ordered the box's item, with no customer in reach, hold the button for 1 s. A big box doesn't fit a mailbox, so there's no mailbox hold for it. The package shrinks into the box and is gone, and the ring fills over the mailbox. With the aim assist off, thrown packages and lobs pass through mailboxes, so the mailbox is otherwise only ever a hold; with the aim assist on, a throw aimed at the right customer's mailbox can land in it and post the package (see Aim assist). A throw into another home's mailbox passes through it and lies loose.
@@ -205,51 +205,50 @@ The elves share one score, shown at the top of the screen. It starts at 0 on Mon
 - Mailbox (posted): +60.
 - Lawn (a package landing on the customer's lawn or porch, or a throw that hits them and drops at their feet): +30.
 - Window (a miss at a doorstep, with the aim assist on, that breaks the window it was aimed at; the customer shouts and keeps waiting): −20.
-- Wrong house (a package addressed to another home landing on a waiting customer's lawn or porch, or dropped at their feet): 0. Popup "Not mine!" in grey.
+- Wrong house (a package addressed to another home landing on a waiting customer's lawn or porch, or dropped at their feet): 0. Popup "Not mine!" in grey. No board package is addressed, so this doesn't happen on the board yet.
 - Wrong item (a box landing on a waiting customer's lawn or porch, or dropped at their feet, for an item they didn't order): 0. Popup "Wrong item!" in red, and the customer shouts "Not mine!". The box stays where it fell.
 - Bonk (any other hit, such as a bystander): 0.
 - Gotcha (a board thief knocked over by an elf walking into it): +20.
 - Nice shot (a board thief knocked over by a thrown package): +60, three times a walk-into knock-over.
-- Stolen (a board thief gets away with a package): 0, popup "Stolen!" in red. An unaddressed box costs only the work of packing it again; an addressed package also costs its customer (see [Board thief](#board-thief)).
+- Stolen (a board thief gets away with a package): 0, popup "Stolen!" in red. A stolen box costs only the work of packing it again (see [Board thief](#board-thief)).
 - Shoo! (a pest knocked over by an elf walking into it): +10, in green.
 - Bonk! (a pest knocked over by a thrown package): +30, in green. It's the same word as a bystander bonk, which scores 0.
-- Eaten! (a pest finishes a box): 0, in red. An addressed box also costs its customer (see [Pests](#pests)).
+- Eaten! (a pest finishes a box): 0, in red (see [Pests](#pests)).
 
 Each delivery pops up its word, with the points under it in bigger gold text (red when lost). A "Missed" count sits under the score, shown only once it's above 0. On the board, which has a day, the score moves off to the left: it sits under the day ("Monday · 1/5"), right-aligned to the bar's left end, so the middle of the screen (the post office counter) stays clear. The strikes take the Missed count's place: three X marks, 36 px, centred right under the bar, struck ones red and the rest dim grey, with the newest popping when it's struck (see [The day on the board](#the-day-on-the-board)).
 
 ### Addressed packages
 
-On the board, packages aren't addressed to a home. A packed box goes to any customer who ordered its item (see [The post office](#the-post-office)). The address rules below still apply to a package with an address, which only the shelved handcart and the tests make.
+On the board, no package is addressed to a home. A packed box goes to any customer who ordered its item (see [The post office](#the-post-office)). The rules below are what the code does for a package with an address (`Package.address`). Nothing in the game sets one now (the package shelf did), so they don't come up on the board. They're kept for when addresses come back.
 
 - **Colours:** a home's roof colour is its address colour. An addressed package takes that colour on its box, which is 0.6 m wide, 0.42 m tall and 0.48 m deep. Boxes on the board take their item's band instead. No roof uses an elf's colour (orange or blue).
 - **Right house only:** a carried addressed package starts a hand-over or a mailbox hold only at its own customer (or their mailbox). Pressing at a different waiting customer, or their mailbox, within reach starts nothing: that customer shouts "Not mine!" (at most once a second per customer), and the elf keeps the package.
 - **Wrong house, thrown:** a throw of an addressed package that lands on another waiting customer's lawn or porch, or hits them and drops at their feet, scores nothing. The customer shouts "Not mine!" and the package stays where it fell, for anyone to pick up. A throw onto the right home's lawn or porch is a lawn delivery as before.
-- **A customer gives up:** an addressed package for their home vanishes wherever it is: from an elf's hands (the elf lets go), from a board thief's hands (it runs on) or from the ground. It shrinks away over 0.4 s. A package already delivered isn't affected. A box of the item they ordered is never removed this way; it stays for the next customer who wants that item.
+- **A customer gives up:** nothing happens to packages. A box of the item they ordered stays where it is, for the next customer who wants that item.
 
 ### Customers and patience
 
 - Customers wait each at their own home. On the board the day's phases set how many wait at once (see [The day on the board](#the-day-on-the-board)). A new one comes out at a random free home 4 s after a waiting slot frees, whether served or gone. Served customers' windows are mended. Each board customer shows the item they ordered over their head, as a copy of its model (see [The post office](#the-post-office)).
 - Each waiting customer has a patience ring over their head, starting at the day's patience time (70 s on Monday, 59 s on Friday on Split and Open; see [The run on the board](#the-run-on-the-board)). It's green, turning yellow below half left and red below a quarter left. It pauses while an elf is handing over to that customer, and while patience is switched off.
-- At zero the customer gives up: they go inside after a 1.5 s linger, shrink away over 0.4 s, and count as missed on the score (a strike on the board). An addressed package for them vanishes too; a box of their item stays where it is (see [Addressed packages](#addressed-packages)).
+- At zero the customer gives up: they go inside after a 1.5 s linger, shrink away over 0.4 s, and count as missed on the score (a strike on the board). A box of their item stays where it is.
 - **Served customers leave on a balloon.** After a hand-over, a mailbox post or a lawn pick-up (where they grumble first), the customer shouts about their new job ("Promoted!", "A new job!", and so on). A Hollow Post balloon pops out of the package, and the customer strains on tiptoe before it lifts them off, drifting towards the Old Clock. They keep their cap on. Their ragdoll is removed once they're high up.
 - **Patience toggle:** P, or D-pad up on a controller, switches patience off for every customer. Off, the countdown stops and the rings are hidden; on again, it resumes from where it stopped. With patience off on the board, only thieves can cause strikes. It's on by default.
 
 ## Board thief
 
-A hooded thief, the raider, sneaks in at the board's edge, steals a package from the post office counter and runs off with it. It only comes in on the post office's side. It's a separate thief from the cart game's (see [Thieves on the cart](#thieves-on-the-cart)), though it's drawn with the same look.
+A hooded thief, the raider, sneaks in at the board's edge, steals a package from the post office counter and runs off with it. It only comes in on the post office's side.
 
 - **Coming in:** one thief at a time, from one of two points at the board's edge, one on each side of the post office: at x ±12, z -7, on both Split and Open. Each has a gate into the open board at x ±6.5, z -7. When one is due, it takes the gate farthest from its nearest elf (flat); a tie is broken at random. A big orange-red "!" bobs over that gate for 1.2 s as a warning, then the thief pops out of the trees, shouts "Hehe!" and walks in at 2.2 m/s (an elf walks at 3 m/s). It can be stopped from the moment it appears.
 - **How often:** the first is due the day's first delay after "Go!", and the next is due the day's interval after the last one is gone (both per day, in the [run table](#the-run-on-the-board); on Tuesday, 25 s and 25 s). The warning shows when a thief is due, so it comes in 1.2 s after that. If there's nothing to steal when its turn comes, it waits until there is, and no warning shows until then.
-- **What it's after:** the package nearest to it (flat) on the post office counter. Only packages inside its steal area count: on Split and Open alike, the board from 9 m either side of the middle and from 7.5 m behind the middle to 6.2 m in front of it. It never takes a loose package lying on the ground (those are the pests' target, see [Pests](#pests)), and never one in an elf's arms, one in the air, or one a customer has claimed. A shelf or a parked handcart would count too, but neither is on the board now. It never goes for anything in a bin, on the packing table, or an unpacked item. If its target is taken or vanishes, it picks another at once. With nothing left, it lurks (see below).
+- **What it's after:** the package nearest to it (flat) on the post office counter. Only packages inside its steal area count: on Split and Open alike, the board from 9 m either side of the middle and from 7.5 m behind the middle to 6.2 m in front of it. It never takes a loose package lying on the ground (those are the pests' target, see [Pests](#pests)), and never one in an elf's arms, one in the air, or one a customer has claimed. It never goes for anything in a bin, on the packing table, or an unpacked item. If its target is taken or vanishes, it picks another at once. With nothing left, it lurks (see below).
 - **Lurking:** with nothing to steal, it walks at 2.2 m/s to a spot by the counter: just past the end of its slots, on the end nearer it (0.8 m past the last slot), and 0.7 m out in front, so never in front of a slot. It shouts "Hmm…" on arrival and waits there, facing the counter. The moment a package is stealable it goes for it. It waits up to 15 s, counted from arriving; then it shouts "Drat!" and leaves empty-handed. With no counter on the board, it leaves at once with "Drat!". A thief that's knocked over while lurking runs off as usual.
 - **Taking it:** it walks to within 0.5 m of the package (in front of the counter slot, or right at a loose one) and rummages for 1 s, rocking from side to side. Then the real package goes over its head, in its house colour, and it shouts "Mine!". If that package goes while it's rummaging, it picks another.
-- **Getting away:** it runs back the way it came, at 2.8 m/s, so players can see where it's headed. At the edge it's gone with the package. An addressed package makes its customer give up at once, a strike on the board, even with patience switched off. An unaddressed box (every box on the board) just disappears, and no customer is lost: its cost is the work of packing it again. If the customer has already gone, nothing more happens. Once the day has ended, a thief getting away changes nothing.
+- **Getting away:** it runs back the way it came, at 2.8 m/s, so players can see where it's headed. At the edge it's gone with the package. The box just disappears, and no customer is lost: its cost is the work of packing it again. Once the day has ended, a thief getting away changes nothing.
 - **Guarding doesn't scare it:** it comes whether or not an elf is near the post office. Elves walk through it; it steers round characters within 1 m, hops over yard fences, and hops over hedges and fence runs too (see [Layout pieces](#layout-pieces)). It wades across creeks, which push it (see [Layout pieces](#layout-pieces)).
 - **Walk into it:** an elf that walks into the raider and faces it, within 1.0 m (flat) and inside its 120 degree facing cone, knocks it over, away from the elf. Only an empty-handed elf can: carrying, it has to drop the box first. There's no button: the action button never shoves. The elf leans into it for a quarter of a second. There's no cooldown. Like a pest, an elf can't knock it over for 1 s after a box is knocked out of its arms (see [Pests](#pests)). If a pest is in reach as well, the nearer one goes down.
 - **Throw:** a package that hits the thief knocks it over the same way, and the package bounces off, still loose, so it can be picked up and delivered. This works point blank too.
-- **Knocked over:** it tips over in 0.2 s and lies there for 4 s (its `down_time`, set in `board_thief.tscn`). A package it's carrying drops loose where it stood, and is picked up by walking over it. Then it gets up and runs off the way it came, empty-handed. It can't be hit or steal again.
+- **Knocked over:** it tips over in 0.2 s and lies there for 4 s (its `down_time`, set in `thief.tscn`). A package it's carrying drops loose where it stood, and is picked up by walking over it. Then it gets up and runs off the way it came, empty-handed. It can't be hit or steal again.
 - **Score:** knocking it over by walking into it is "Gotcha!", +20. Knocking it over with a thrown package is "Nice shot!", +60, three times a walk-into knock-over. Both count as a thief stopped on the results screen. Getting away with a package is "Stolen!", 0 points, in red.
-- **Its customer's package:** if an addressed package's customer gives up while the thief has it, the package vanishes from the thief's hands and the thief runs on. Patience keeps running while the thief has the package.
 
 ## Pests
 
@@ -275,7 +274,7 @@ Pests are dark beetles that patrol the streets and go after packages, never afte
 - **Eating:** within 0.6 m of a loose box it's going for, it stops on the spot and eats it. It faces the box and bobs its head five times a second. A health bar, 0.7 m wide, floats over the box and drains over 6 s. It's green above half, yellow above a quarter, and red below. The bar shows only while the box is being eaten.
   - The box stays where it lies. Nobody can pick it up while it's being eaten, by a press or by walking over it, and no second pest goes for it.
   - **Getting it off:** a walk-into knock-over or a thrown package knocks the pest off the box, and so does moving the box more than 0.4 m past its 0.6 m eating range. The box is then whole again: its health is full, the bar hides, and it can be picked up at once. For now the health resets to full rather than being kept.
-  - **Eaten:** when the bar empties, the box shrinks away and is gone. An addressed package makes its customer give up, as a thief getting away does (a strike on the board). An unaddressed box, which is every box on the counter, costs only the work of packing it again. The pest stays on the board and goes for another target.
+  - **Eaten:** when the bar empties, the box shrinks away and is gone, and costs only the work of packing it again. The pest stays on the board and goes for another target.
 - **When the day ends:** every pest stops what it's doing (a box it was eating is whole again) and walks at patrol speed to its nearest edge, where it's freed. It can't lunge or be knocked over on the way.
 
 ### Pest numbers
@@ -294,10 +293,6 @@ Pests never step into a safe zone. Elves and the raider go in as before.
 - **Yards:** every home with a yard has a safe zone from wall to wall, covering the house and its fenced front yard, back to the yard's front fence. A home with no yard has none.
 - **What it does:** a pest keeps 0.3 m clear of a zone's edge. If its next step would take it in, it stays put for that frame, or slides along the edge, rather than stalling there. A chasing pest loses track of a target that walks into a zone.
 
-## The handcart (shelved)
-
-The handcart is in the code but off the board. Its scene (`entities/handcart/handcart.tscn`) is no longer placed on the greybox board, so nothing in the game uses it: no cart stands by the counter, and no elf can push, park or load one. It was taken off after a playtest, and it can come back as one node. See the [spec](../project/specs/handcart.md) for how it works and the [decisions](../project/decisions.md) for why it was shelved.
-
 ## Lost packages
 
 A safety net for packages no one can reach, so a bad throw costs only time.
@@ -308,7 +303,7 @@ A safety net for packages no one can reach, so a bad throw costs only time.
 
 ## Phone controls on the board
 
-On a phone, the board shows on-screen controls for player 1's elf only (player 2 has no touch controls yet). They're the same device rules as the cart's controls: shown in the web build on iOS or Android, once the screen has been touched, or with `?touch` in the page address (a mouse acts as a finger). They hide while a controller is in use and come back on touch. Held upright, the "turn your phone sideways" prompt shows and pauses the game, as on the cart.
+On a phone, the board shows on-screen controls for player 1's elf only (player 2 has no touch controls yet). They're shown in the web build on iOS or Android, once the screen has been touched, or with `?touch` in the page address (a mouse acts as a finger). They hide while a controller is in use and come back on touch. Held upright, the "turn your phone sideways" prompt shows and pauses the game.
 
 - **Left half: a joystick.** Touch anywhere on the left half and a ring appears under the thumb, with a knob that follows the finger and stops at the ring's edge (110 px radius). Tilting it walks the elf that way. A small tilt (under 15% of the ring) doesn't move it. Lifting the finger stops the elf.
 - **Right half: the action button.** Any touch on the right half holds the elf's action button for as long as the finger stays down. A quick tap is a press, and a hold covers hand-overs, mailbox posts and packing at the table. A ring (70 px radius) sits under the finger, gold while held. The debug buttons along the top right (below) take touches on them, so a touch there doesn't act the elf.
@@ -321,92 +316,3 @@ On a phone, the board shows on-screen controls for player 1's elf only (player 2
 - **Both at once:** one finger on each half works, so a thumb can steer while the other holds the action.
 - **At rest:** a faint joystick and action ring show in each half, so it's clear where to touch.
 - **Play again:** the results screen's Play again button still takes taps, and the action half presses it too.
-
-## The cart
-
-- Rides along the road's centre line and steers freely within its width, at up to 3.5 m/s sideways. Cruise speed is 4.2 m/s, braking down to 2.8 and accelerating up to 6.3. With no input it eases back to cruise.
-- Holding a throw drifts the cart, and the drift is the aim: the throw fires out of the cart's side, turned by the body's swing (1.5 times as far as the body turns). While drifting the cart eases down to 3 m/s. See [gameplay.md](../archive/cart-gameplay.md#current-aiming-being-tested-against-moving-targets) for how the drift builds and switches sides.
-
-## Knocked off the cart
-
-- A thief that grabs a package knocks the elf off the cart (see [Thieves on the cart](#thieves-on-the-cart)). The elf tumbles out onto the road on the side away from the thief, landing about 1.2 m out from the cart, spinning and ending on its side over 0.4 s. The camera kicks and a puff of dust rises where it lands.
-- While the elf is off, the cart brakes to a stop at 12 m/s² (below the minimum speed too), and steering and throwing don't work. A throw being charged is dropped without throwing.
-- After 1.5 s the elf hops back into its seat over 0.3 s, and the cart picks up again from its minimum speed of 2.8 m/s.
-- If the cart is halted for the bell while the elf is off, the elf still climbs back, but the cart stays stopped.
-- Nothing else knocks the elf off yet. Rams and bird hits still only slow the cart, and a bump never speeds up a stopped cart.
-
-## The camera
-
-- Sits 6 m behind the cart and 4 m up, looking 5 m ahead of it at road level, so upcoming characters and birds show early. It follows the cart closely and slides fully sideways with it, staying centred over the cart.
-- The view is narrower than it was: 50 degrees field of view at slow speed, widening to 58 at full speed, when the camera also pulls back by 0.6 m more.
-- Holding a throw shifts the view 0.5 m toward the side being charged.
-- Hits kick the camera: a bonk with strength 0.6, a cart ram 1.0, and a cart ram into a mushroom bird 0.8.
-- An optional shoulder offset can move the view sideways for an over-the-shoulder look. It's 0 (centred) by default and no scene sets it.
-
-## Throwing
-
-- Holding a throw button charges the throw. It lands out to the side of the cart at 3 m for a tap, growing to 13 m at full charge (0.9 s).
-- The throw leaves at 15 degrees above horizontal. A landing ring on the road shows where it will land.
-- Pressing the other throw button while charging switches sides and keeps the charge. Letting go throws.
-- After a throw there's a 0.25 s pause before the next charge can start.
-- A package that meets a mushroom bird on the way is knocked out of the air by it, so a bird between the cart and a customer blocks the throw (see [Mushroom birds](#mushroom-birds)).
-
-## Deliveries
-
-- A direct hit on a waiting customer is caught, and a balloon carries them off (Bonk, combo continues).
-- A package landing within 2 m of a waiting customer, on open ground, is claimed: they walk over and pick it up, grumbling (Close enough, combo broken). A landing on a lawn or porch counts for that home instead.
-- A package into a waiting customer's mailbox is a mailbox delivery, and raises the combo.
-- A package landing on a waiting customer's porch is a delivery that keeps the combo. One landing on their lawn is a delivery that breaks it.
-- A package landing on a home that isn't waiting, or anywhere else, is a miss and breaks the combo.
-- Customers wear the red spotted mushroom cap and wave with a package icon over their head; mailboxes of customer homes have their flag up.
-
-## Mischief
-
-- Bonking a standing bystander with a package: 10 points. Knocking one over with the cart: 5, and the cart loses 35% of its speed. Hitting someone already down: nothing. The cart can knock over a waiting customer too, for the same 5 points; the customer isn't delivered.
-- Bystanders wear other hats (gnome, beret, top hat, acorn) in other colours, on normal, tall or round bodies, picked by name so they look the same every run.
-- Knocking a mushroom bird out of the air with a package: 5 points. Running one over with the cart scores nothing (see [Mushroom birds](#mushroom-birds)).
-- Bonking a thief over with a package: 5 points, and that package is refunded to the supply (see [Thieves on the cart](#thieves-on-the-cart)).
-
-## Mushroom birds
-
-- A chubby bird with a red spotted cap and wings, its cap about as wide as a character's mushroom hat. Its collision reaches 0.6 m.
-- Each bird hovers at head height (1.4 m) beside the road, bobbing and flapping its wings, and wanders back and forth across the road at 1.2 m/s between two spots, each 1 m beyond the road's edge on opposite sides. At each end it pauses for 1.5 s and turns round.
-- When the cart is coming (ahead of the bird) and within 10 m, the bird stops, turns to face the cart and stares. Once the cart has passed, or it's out of range, it goes back to wandering.
-- A package that hits a bird tumbles it out of the air: it falls spinning for 0.7 s and disappears, and the package bounces off. That's 5 points of mischief.
-- The cart running into a bird makes it squawk "SQUAWK!" and fly up and away for 0.8 s, then it disappears. The cart loses half its speed (never below 2.8 m/s) and lurches, with a puff of spores and red cap flecks and a camera kick. It's a stumble, so there's no freeze-frame, and no points. For comparison, the cart loses 35% of its speed when it knocks over a person.
-- A bird that's been bonked or rammed stays gone until the next lap starts, when it's back at its starting spot.
-- The chunk places birds under its Troublemakers node. The test chunk has three, along the road at 12 m, 52 m (on the left) and 64 m.
-- Not in yet: birds flying alongside the cart, dive-bombing, sound and real models.
-
-## Thieves on the cart
-
-The cart game's thief. The board has its own (see [Board thief](#board-thief)).
-
-- A package thief, about the height of a mushroom folk (about 1.8 m to the hood tip), with a dark purple hooded cloak, a brown sack on its back and a package held over its head once it has one.
-- It hides crouched in the undergrowth beside the road, with only a jiggling hood tip showing. It can't be hit while hidden.
-- The test chunk has two: one on the right at 26 m and one on the left at 82 m, each 1.5 m out beyond the road's edge.
-- When the cart is still before the thief's spot and within 14 m, it pops up, shouts "Hehe!" and becomes hittable.
-- It then dashes sideways across the road toward the cart's side at 2.5 m/s, facing the cart. It can reach as far as 1.5 m past the other road edge, so a quick swerve of the cart (3.5 m/s sideways) can beat it.
-- If the cart gets within 1.3 m of it while it's dashing, it takes one package from the supply (if there is one), knocks the elf off the cart and shouts "Mine!", holding the package over its head. With an empty supply it shouts "Bah!" and takes nothing. Either way it grabs only once per lap.
-- If the cart passes its spot before it grabs, it shouts "Drat!" and runs off empty-handed.
-- It flees diagonally ahead along the road, 25 degrees out toward the side of the cart it's on, at 3 m/s for 5 s, then disappears. It can be bonked while fleeing.
-- A package that hits it while it's dashing or fleeing knocks it over: it tips 90 degrees away from the hit over 0.2 s, lies there for 0.8 s and disappears. The package that did it is refunded to the supply, scores 5 points of mischief, and can't be picked up again. A thief that's already down scores and refunds nothing.
-- A thief carrying a stolen package drops it when it goes down. The package lands loose in the cart's lane, where riding over it picks it up.
-- The cart touching a thief isn't a ram: there's no slowdown and no bump. Only the grab matters.
-- Thieves come back at their spots at the start of each lap, like birds and bundles.
-
-## Packages
-
-The cart starts with 8 (shown at the top of the screen). Each throw uses one. With none left you can still hold a throw to drift, but letting go throws nothing. A package that lands loose lies on the ground for 4 seconds, shrinking away at the end, and can be picked back up by riding over it in that time (after its first 0.25 s on the ground). One a customer or mailbox took can't be picked up, and neither can one that knocked a thief over (it was refunded). Bundles of 3 sit on the road, placed so getting them means a detour or a dodge. They come back each lap.
-
-## The shift
-
-A shift lasts 60 seconds, counted down on a clock at the top of the screen that turns red and pulses in the last 10. There's no finish line: the road loops, fading to dark just before its end and back in on the start with a "Lap 2" banner, so a customer you rode past gets another chance next lap. Served customers stay served. When the bell rings ("DING!") the cart rolls to a stop and throwing stops.
-
-## Customers and getting fired
-
-At the bell, every customer still waiting (people and mailboxes with the flag up) counts as missed; the people stop waving and complain. Deliveries to people (caught or close enough) and to customers' homes (mailbox, porch or lawn) count towards the shift's minimum, 4 on the test route. Fall short and the results say "Fired!"; otherwise "Shift over!".
-
-## Results screen
-
-The results screen shows delivered (and how many direct), mailboxes, mischief, best combo, packages left, missed, the minimum needed and laps ridden, with a big "Ride again" button (or either throw button).

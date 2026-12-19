@@ -1,11 +1,10 @@
 extends GameTest
 ## LayoutLoader on a board built in code (the loader first, a floor, an empty
-## Layout node, a CustomerSpawner, LostPackages, a ThiefSpawner, a BoardRun,
+## Layout node, a CustomerSpawner, LostPackages, a ThiefSpawner, a Run,
 ## DayResults and two elves) with two test layouts. It loads the first: the
 ## spawner's homes are that layout's (not its post office), the run plays its
 ## plan, the thief spawner steals in its area, the elves stand on its markers,
-## the shelf and LostPackages find the spawner and shelf with their exports
-## empty, the best key and the corner stamp follow the layout. Switching
+## LostPackages finds the layout's counter with its export empty, the best key and the corner stamp follow the layout. Switching
 ## starts a new run on Monday with 0 and puts the second layout on; holding
 ## next_layout for less than switch_hold doesn't switch, holding it longer
 ## does. With use_saved_choice off a saved choice is ignored (and with it on,
@@ -22,7 +21,7 @@ var loader: LayoutLoader
 var spawner: CustomerSpawner
 var lost: LostPackages
 var thief_spawner: ThiefSpawner
-var run_node: BoardRun
+var run_node: Run
 var results: DayResults
 var elves: Array[Elf] = []
 
@@ -48,15 +47,9 @@ func run() -> void:
 		return
 	_check_layout(a, stamp)
 
-	# The shelf filled from the spawner it found (proof the wiring works).
-	var shelf := a.get_node("PackageShelf") as PackageShelf
-	check("the shelf's spawner, found with the export empty", shelf.spawner == spawner,
-			str(shelf.spawner))
-	var shelved := shelf.packages().filter(func(p: Package) -> bool: return p != null).size()
-	var waiting := spawner.waiting_customers().size()
-	check("the shelf has a package per waiting customer", waiting > 0 and shelved == waiting,
-			"%d on the shelf, %d waiting" % [shelved, waiting])
-	check("LostPackages found the shelf with the export empty", lost.shelf == shelf, str(lost.shelf))
+	var counter := a.get_node("PackageCounter") as PackageCounter
+	check("LostPackages found the counter with the export empty", lost.counter == counter,
+			str(lost.counter))
 
 	# Best key: layout A's id is "open", which keeps the old key.
 	check("best key on Open is best_run", results._best_key() == DayResults.BEST_RUN_KEY,
@@ -88,8 +81,8 @@ func run() -> void:
 		_check_layout(b, stamp)
 		check("best key on another layout is best_run_<id>",
 				results._best_key() == DayResults.BEST_RUN_KEY + "_" + b.id, results._best_key())
-		check("lost packages finds the new shelf once the old one is gone",
-				_shelf_after_lost(b.get_node("PackageShelf") as PackageShelf))
+		check("lost packages finds the new counter once the old one is gone",
+				_counter_after_lost(b.get_node("PackageCounter") as PackageCounter))
 
 	# Holding next_layout: shorter than switch_hold doesn't switch, longer does.
 	var added := not InputMap.has_action(LayoutLoader.ACTION)
@@ -176,7 +169,7 @@ func run() -> void:
 func _check_layout(layout: BoardLayout, stamp: Node) -> void:
 	var name := layout.display_name
 	var homes := spawner.get_homes()
-	var post_office := layout.get_node("PostOffice") as GreyboxHome
+	var post_office := layout.get_node("PostOffice") as Home
 	var expected := layout.get_node("Homes").get_children()
 	var all_in := homes.size() == expected.size()
 	for home in homes:
@@ -202,11 +195,12 @@ func _check_layout(layout: BoardLayout, stamp: Node) -> void:
 	check("%s: the stamp ends with the display name" % name, text.ends_with(" · " + name), text)
 
 
-## Marks the old shelf gone for LostPackages and checks it finds [param shelf].
-func _shelf_after_lost(shelf: PackageShelf) -> bool:
-	lost.shelf = null
-	lost._find_shelf()
-	return lost.shelf == shelf
+## Marks the old counter gone for LostPackages and checks it finds
+## [param counter].
+func _counter_after_lost(counter: PackageCounter) -> bool:
+	lost.counter = null
+	lost._find_counter()
+	return lost.counter == counter
 
 
 ## [param customers]: whether the spawner brings customers out.
@@ -246,7 +240,7 @@ func _build_board(customers := true, list_elves := true) -> void:
 	thief_spawner.enabled = false
 	board.add_child(thief_spawner)
 	loader.thief_spawner = thief_spawner
-	run_node = BoardRun.new()
+	run_node = Run.new()
 	run_node.new_run_seed = TEST_SEED
 	run_node.spawner = spawner
 	run_node.thief_spawner = thief_spawner

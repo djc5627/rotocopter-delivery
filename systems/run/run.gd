@@ -1,0 +1,138 @@
+class_name Run
+extends Node
+## Plays today's day of the run (RunState) on the board.
+##
+## In _ready it starts a new run if none is going (or today is past the
+## plan's end), then applies today's DayPlan before Day starts the day:
+## the CustomerSpawner's phase_customers, phase_waiting, patience_time and
+## seed (RunState.day_seed()), the ThiefSpawner's first_delay and interval
+## (set_delays) and seed (today's seed + 1), and Deliveries' score,
+## which starts at the run total before today so everything reading
+## deliveries.score shows the run total. The spawners may already be ready,
+## so their RNGs are re-seeded too.
+##
+## When Day ends, the day is recorded in RunState (finish_day). The
+## third strike ends the run (is_run_over(), run_ended(false)); the bell on
+## the plan's last day wins it (is_week_done(), run_ended(true)); the bell on
+## any other day lets the run go on (the results screen advances RunState).
+
+## The run is over: [param won] by the bell on the last day, else by the
+## third strike.
+signal run_ended(won: bool)
+
+## The run's days, in order.
+@export var plan: RunPlan
+## The board's day; its end is recorded.
+@export var day: Day
+## The board's customers: today's phases, patience and seed.
+@export var spawner: CustomerSpawner
+## The board's thieves: today's delays and seed.
+@export var thief_spawner: ThiefSpawner
+## Gets the day (how many pests) and a seed for its routes.
+@export var pest_spawner: PestSpawner
+## The board's score: starts at the run total before today.
+@export var deliveries: Deliveries
+## Seed for a run this node starts (0 = random). For tests.
+@export var new_run_seed := 0
+
+## The run total before today (deliveries.score when the day started).
+var _start_score := 0
+var _run_over := false
+var _week_done := false
+var _recorded := false
+
+
+func _ready() -> void:
+	if not RunState.running or RunState.day_plan(plan) == null:
+		RunState.start_new_run(new_run_seed)
+	_apply_day()
+	if day:
+		day.day_ended.connect(_on_day_ended)
+
+
+## Today's name ("Monday"; "" with no plan).
+func day_name() -> String:
+	return RunState.day_name(plan)
+
+
+## Today's number in the run (1-based).
+func day_number() -> int:
+	return RunState.day_index + 1
+
+
+## Days in the run (0 with no plan).
+func day_count() -> int:
+	return plan.days.size() if plan else 0
+
+
+## Whether today is the run's last day.
+func is_last_day() -> bool:
+	return plan != null and RunState.is_last_day(plan)
+
+
+## The run total before today (where the score started).
+func day_start_score() -> int:
+	return _start_score
+
+
+## Points scored today.
+func day_score() -> int:
+	return (deliveries.score if deliveries else 0) - _start_score
+
+
+## Whether the run ended by the third strike today.
+func is_run_over() -> bool:
+	return _run_over
+
+
+## Whether the run was won: the bell on the last day.
+func is_week_done() -> bool:
+	return _week_done
+
+
+## Tomorrow's name ("" on the last day).
+func next_day_name() -> String:
+	var next := RunState.day_index + 1
+	if plan == null or next < 0 or next >= plan.days.size():
+		return ""
+	var next_plan: DayPlan = plan.days[next]
+	return next_plan.day_name if next_plan else ""
+
+
+func _apply_day() -> void:
+	var today := RunState.day_plan(plan)
+	var today_seed := RunState.day_seed()
+	if spawner and today:
+		spawner.phase_customers = today.phase_customers.duplicate()
+		spawner.phase_waiting = today.phase_waiting.duplicate()
+		spawner.patience_time = today.patience_time
+		# The spawner seeds its RNG in its own _ready, which may have run.
+		spawner.set_seed(today_seed)
+	if thief_spawner and today:
+		thief_spawner.set_delays(today.thief_first_delay, today.thief_interval)
+		var thief_seed := today_seed + 1
+		thief_spawner.set_seed(thief_seed if thief_seed != 0 else 1)
+	if pest_spawner:
+		pest_spawner.set_day(RunState.day_index)
+		var pest_seed := today_seed + 2
+		pest_spawner.set_seed(pest_seed if pest_seed != 0 else 1)
+	_start_score = RunState.run_total
+	if deliveries:
+		deliveries.score = _start_score
+		# Hud may have read the score already.
+		deliveries.score_changed.emit(_start_score)
+
+
+func _on_day_ended(out_of_strikes: bool) -> void:
+	if _recorded:
+		return
+	_recorded = true
+	var customers := day.day_customers() if day else 0
+	RunState.finish_day(RunState.make_record(day_name(), day_score(), day.served,
+			customers, day.strikes, day.thieves_stopped))
+	if out_of_strikes:
+		_run_over = true
+		run_ended.emit(false)
+	elif is_last_day():
+		_week_done = true
+		run_ended.emit(true)

@@ -14,8 +14,6 @@ What playing the game has shown, and what to do about it. Add notes as they come
 - **"Not mine!" isn't really tested yet** (addressed-packages playtest): the board isn't hectic enough to bring a package to the wrong house by accident, and homes are close enough that a customer never gave up mid-carry. Check whether either feels unfair once the game is busier.
 - **Addressed packages, known gaps:** the aim assist (soft lock) can still target a house the package isn't for, and a customer who catches throws would catch a package that isn't theirs (off for the board's customers, so only for customers set up to catch).
 
-- **Movement feels too fast.** Maybe the cart shouldn't accelerate at all: keep brake, drop accelerate, lower the cruise speed. The cruise speed has since come down (4.2 m/s, between 2.8 and 6.3); whether to drop accelerate is still open.
-- **Getting slowed down barely hurts.** Ramming a bird (or a character) only cuts speed, and the cart's minimum speed hides most of that, so hits have almost no downside. Revisit whether a hit should knock the elf off the cart or stun them for a moment. Bird slowdown stays as it is until then. Partly dealt with: the thief now knocks the elf off the cart (a general cart feature, see [mechanics](../built/mechanics.md#knocked-off-the-cart)); whether rams and bird hits should do it too is still open.
 - **Trees hide things ahead.** Keep trees back from where characters stand, and check the camera height.
 - **Faces are hidden under the big hats.** From the high three-quarter camera, the mushroom folk's caps from the old version cover their faces. Characters need a redesign that keeps faces visible, with lots of expression, clear emotions and dramatic movement: that's where the charm comes from.
 
@@ -23,6 +21,7 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## Acted on
 
+- **Cart playtest notes** (the solo cart game, earlier playtests): the cart felt too fast, and ramming a bird or a character barely hurt. Acted on: the street prototype (the cart, its birds and their rams) is deleted, so neither note applies to the game now (see [decisions](decisions.md)).
 - **Pests playtest** (December 2026, `feature/pests`): a thrown box had no effect on a beetle, a box that landed inside one didn't bonk it, lobs sailed over its head, and a face-on lunge still knocked the pest over. Acted on: the bonk zone is a 20 m column that sits on the pest (a cached shape had left it floating, see the scene fix), so throws hit it, and an elf can't knock anything over for 1 s after its box is knocked loose (see [mechanics](../built/mechanics.md#pests)). Fine after a reload in the user's test, still to confirm on the TV.
 
 - **More walking isn't more fun** (board layouts playtest): Far side and Winding mainly added walking, and the game needed more to do than carry a package to its home. Acted on: the packing loop (order, bin, table, counter, delivery) is built on Split and Open, and Far side and Winding are retired (see [mechanics](../built/mechanics.md#the-post-office) and [decisions](decisions.md)).

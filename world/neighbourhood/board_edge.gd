@@ -7,7 +7,7 @@ extends Node3D
 ##
 ## Trees and walls are generated when the scene loads (in the editor too) and
 ## whenever an export changes. Generated nodes have no owner and are never
-## saved into the scene file (same pattern as Chunk). Trees have no collision:
+## saved into the scene file. Trees have no collision:
 ## the walls do the job.
 
 ## The board's ground rectangle (x by z), in metres, centred on the origin.

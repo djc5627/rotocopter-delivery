@@ -149,7 +149,7 @@ func _disconnect_customers() -> void:
 		customer_spawner.customer_spawned.disconnect(_on_customer_spawned)
 
 
-func _on_customer_spawned(_customer: Character, _home: GreyboxHome) -> void:
+func _on_customer_spawned(_customer: Character, _home: Home) -> void:
 	if _heard:
 		return
 	_heard = true

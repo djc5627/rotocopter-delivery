@@ -1,427 +1,499 @@
-@tool
 class_name Thief
-extends CharacterBody3D
-## A package thief: hides crouched beside the road at its spot, only its hood
-## tip showing (and jiggling). When the cart is still before its spot along
-## the road and within ambush_range, it pops up ("Hehe!") and dashes sideways
-## across the road towards the cart's sideways position, facing the cart. If
-## it gets within grab_range of the cart while dashing, it takes one package
-## from the cart's supply, knocks the elf off the cart, shouts "Mine!" (or
-## "Bah!" with an empty supply, taking nothing) and holds the package over its
-## head as it flees. If the cart passes its spot first, it gives up ("Drat!").
-## Either way it flees diagonally ahead along the road, then disappears until
-## respawn().
+extends Hazard
+## The raider: the thief on the greybox board, the one troublemaker that gets
+## into the post office. It pops out of the trees at the board's edge
+## ("Hehe!"), walks in and steals a package, then runs off the way it came
+## with the real package held over its head ("Mine!"), so its house colour
+## shows whose it is.
 ##
-## A package that hits it while dashing or fleeing (bonk()) knocks it over:
-## it tips away from the hit, lies there for down_time and disappears. A
-## stolen package it was holding drops out of its hands as a loose package
-## (Thrower.drop_package()) the cart can ride over to get back.
+## start() sends it in: edge to gate, then to the nearest package it can take
+## (see stealable(): a packed box on a PackageCounter inside the steal area;
+## never an unpacked item, nor anything in a bin or on a packing table). It
+## leaves loose packages to the pests.
+## Within grab_range of where it stands to take it, it rummages for grab_time
+## and has it. If its target is taken or vanishes first, it picks again at
+## once. With nothing left (and nothing in its hands) it lurks by the nearest
+## PackageCounter (group "package_counters"): it walks to a lurk point just
+## past the end of the counter's slots, on the end nearer it
+## (lurk_side_offset past the last slot, shelf_stand_off in front, so never in
+## front of a slot), shouts "Hmm…" there and waits facing it. The moment
+## something is stealable it goes for it; after lurk_time there with nothing,
+## or at once with no counter, it leaves empty-handed ("Drat!").
+## Back at the edge it's freed, along with the package it took. An addressed
+## package's customer gives up at once (counted as missed); a box with no
+## address (Package.address null, as every counter box) loses no customer: its
+## cost is packing it again.
 ##
-## Only hittable (collision layer 16, "characters") while dashing or fleeing;
-## layer 0 while hidden, down or gone. It moves itself by setting global_position
-## (no physics collisions).
+## knock_down() (an empty-handed elf walking into it while facing it, see
+## Elf.knock; or a thrown package, which passes by_throw true) tips it over,
+## once, lurking or not: the package it was carrying drops loose, it lies there
+## for down_time, then runs off empty-handed and can't be hit or steal again.
+## knocked_down says which it was (Deliveries scores a throw as
+## "thief_bonk", an elf's knock-over as "thief").
 ##
-## Its spot (set_spot()) is a ground transform in the road frame: basis.x is
-## road right and -basis.z road forward. "Along the road" distances use that
-## forward axis, not the cart's progress.
+## It moves in straight lines by setting global_position (no collisions, flat,
+## at the edge's height), steering sideways round Characters and hopping over
+## yard fences. Elves walk through it; packages hit its BonkZone. It wades
+## across a Creek, which pushes it along (add_push) as it goes, with no
+## pathfinding: it keeps heading for where it was going.
 ##
-## Under a chunk's "Troublemakers" node, the chunk places it at road_distance
-## and side, edge_offset metres out from the road edge, with a reach across
-## the road to the same distance out from the other edge.
+## A package it carries is frozen, touches nothing, is out of group "packages"
+## and has its physics processing off, so it doesn't age away; its lifetime
+## and address are left alone.
 
-## Emitted when road_distance, side or edge_offset change, so the chunk can
-## re-place it.
-signal placement_changed
+## Emitted when it reaches the edge with a package (already being freed).
+## (knocked_down, after its package has dropped, and gone, with or without a
+## package, are Hazard's.)
+signal escaped(position: Vector3)
 
-enum Side { LEFT = -1, RIGHT = 1 }
-
-## Distance along the road before its spot at which the cart makes it pop
-## up, in metres.
-@export_range(0.0, 50.0, 0.5) var ambush_range := 14.0
-## Top speed it dashes sideways across the road, in m/s.
-@export_range(0.0, 20.0, 0.1) var dash_speed := 2.5
-## Flat distance to the cart, in metres, at which it grabs a package and
-## knocks the elf off.
-@export_range(0.0, 5.0, 0.05) var grab_range := 1.3
-## How quickly it turns to face the cart or where it's running (higher is
-## snappier).
-@export_range(0.1, 40.0, 0.1) var turn_rate := 12.0
-
-@export_group("Placement")
-## Metres along the road (set by the chunk it's under).
-@export_range(0.0, 1000.0, 0.5) var road_distance := 10.0:
-	set(value):
-		road_distance = value
-		placement_changed.emit()
-## Which side of the road it hides on.
-@export var side := Side.RIGHT:
-	set(value):
-		side = value
-		placement_changed.emit()
-## Metres out from the road edge where it hides.
-@export_range(-10.0, 20.0, 0.25) var edge_offset := 1.5:
-	set(value):
-		edge_offset = value
-		placement_changed.emit()
-
-@export_group("Fleeing")
-## Degrees its flight turns out from straight ahead, towards its side of the
-## cart.
-@export_range(0.0, 90.0, 1.0) var flee_angle := 25.0
+## Speed it walks in at, in m/s.
+@export_range(0.0, 20.0, 0.1) var walk_speed := 2.2
 ## Speed it runs off at, in m/s.
-@export_range(0.0, 20.0, 0.1) var flee_speed := 3.0
-## Seconds it runs off before disappearing.
-@export_range(0.0, 20.0, 0.1) var flee_time := 5.0
+@export_range(0.0, 20.0, 0.1) var flee_speed := 2.8
 
-@export_group("Bonked")
-## Seconds it lies knocked over after a package hits it, before it
-## disappears.
-@export_range(0.0, 10.0, 0.05) var down_time := 0.8
-## Seconds it takes to tip over (90 degrees, away from the hit).
-@export_range(0.01, 2.0, 0.01) var fall_time := 0.2
+@export_group("Stealing")
+## How close (flat, in m) it must be to where it stands to take a package.
+@export_range(0.05, 5.0, 0.05) var grab_range := 0.5
+## Seconds it rummages before it has the package.
+@export_range(0.0, 10.0, 0.1) var grab_time := 1.0
+## How far out from a counter slot it stands, along the counter's +Z, in m.
+@export_range(0.0, 3.0, 0.05) var shelf_stand_off := 0.7
+
+@export_group("Lurking")
+## Seconds it waits at the counter with nothing to steal before it leaves.
+@export_range(0.0, 120.0, 0.5) var lurk_time := 15.0
+## How far past the counter's last slot (along the counter) it lurks, in m.
+@export_range(0.0, 5.0, 0.05) var lurk_side_offset := 0.8
+
+@export_group("Getting round things")
+## Height of the hop over a fence, in m.
+@export_range(0.0, 3.0, 0.05) var hop_height := 0.6
+## Seconds the hop takes.
+@export_range(0.05, 3.0, 0.05) var hop_time := 0.5
 
 @export_group("Look")
-## How far the Visual sinks into the ground while hidden, in metres.
-@export_range(0.0, 2.0, 0.05) var hide_depth := 1.45
-## How fast it rises out of hiding, in m/s.
+## How far the Visual starts sunk into the ground as it pops out, in m.
+@export_range(0.0, 3.0, 0.05) var hide_depth := 1.45
+## How fast it rises as it pops out, in m/s.
 @export_range(0.1, 20.0, 0.1) var pop_speed := 4.0
-## How far the hood tip jiggles while hidden, in degrees.
-@export_range(0.0, 30.0, 0.5) var jiggle_degrees := 4.0
-## Jiggles per second while hidden.
-@export_range(0.0, 20.0, 0.1) var jiggle_rate := 7.0
+## How far it rocks side to side while rummaging, in degrees.
+@export_range(0.0, 45.0, 0.5) var rummage_degrees := 8.0
+## Rocks per second while rummaging.
+@export_range(0.0, 20.0, 0.1) var rummage_rate := 4.0
 ## Size of the shout text.
 @export_range(8, 512) var shout_font_size := 110
+@export_group("")
 
-enum State { HIDDEN, DASHING, FLEEING, DOWN, GONE }
+enum State {
+	WAITING,   ## Not started yet: hidden.
+	ENTERING,  ## Walking from the edge to the gate.
+	SEEKING,   ## Walking to the package it's after.
+	TAKING,    ## Rummaging for it.
+	LURKING,   ## Nothing to steal: waiting by the counter for something.
+	FLEEING,   ## Running to the gate, then the edge.
+	DOWN,      ## Knocked over, lying there.
+	GONE,      ## At the edge, about to be freed.
+}
 
 const SHOUT_COLOR := Color(0.85, 0.6, 1.0)
-const DEFAULT_REACH := 6.0
 
-## Ground transform where it hides, in the road frame (world space).
-var _spot := Transform3D.IDENTITY
-var _spot_set := false
-## How far across the road (either way along the spot's right axis) it may
-## dash, in metres.
-var _reach := DEFAULT_REACH
-## Its sideways position along the spot's right axis while hiding/dashing.
-var _lateral := 0.0
-var _state := State.HIDDEN
-var _flee_velocity := Vector3.ZERO
-var _flee_left := 0.0
-var _jiggle_phase := 0.0
-## True once it has grabbed at the cart (it grabs at most once per respawn).
-var _grabbed := false
-## True while holding a stolen package.
-var _carrying := false
-## While down: the axis (in the thief's own space) it tips over about, and
-## seconds since the hit.
+var _state := State.WAITING
+var _edge := Vector3.ZERO
+var _gate := Vector3.ZERO
+var _steal_area := Rect2()
+## The points still to run to while fleeing, next one first.
+var _way_out: Array[Vector3] = []
+## The package it's after (may have been freed: check with _can_take).
+var _target: Package
+## The package over its head (may have been freed: use carried_package()).
+var _carried: Package
+## Seconds of rummaging so far.
+var _rummaged := 0.0
+## True from the moment it's knocked over: it can't be hit again.
+var _knocked := false
+## While down: the axis (in its own space) it tips over about, and seconds
+## since the hit.
 var _fall_axis := Vector3.RIGHT
 var _down_elapsed := 0.0
-var _cart: Node3D
-var _thrower: Thrower
-## Collision layer from the scene ("characters", so packages detect it),
-## used while it's hittable.
-var _active_layer := 16
+## While lurking: where it waits (world), the counter it waits by,
+## whether it has got there yet, and seconds waited there.
+var _lurk_point := Vector3.ZERO
+var _lurk_counter: PackageCounter
+var _lurk_arrived := false
+var _lurked := 0.0
 
 @onready var _visual: Node3D = $Visual
 @onready var _held: Node3D = $Visual/HeldPackage
+@onready var _bonk_zone: Area3D = $BonkZone
 
 
-## The thief a collider belongs to, or null for anything else.
+## The board thief a collider belongs to (its body or its BonkZone), or null
+## for anything else (a pest too).
 static func from_collider(collider: Object) -> Thief:
-	return collider as Thief if collider is Thief else null
+	return Hazard.from_collider(collider) as Thief
+
+
+## Every package a thief may take inside [param area] (world x by z): the
+## packed boxes on a PackageCounter (group "package_counters"). Not an
+## unpacked item (is_unpacked()), nor anything lying loose, in an elf's arms
+## or in the air. Items in a bin or on a packing table are never seen.
+static func stealable(tree: SceneTree, area: Rect2) -> Array[Package]:
+	var result: Array[Package] = []
+	for node in tree.get_nodes_in_group(&"package_counters"):
+		var counter := node as PackageCounter
+		if counter == null or counter.is_queued_for_deletion():
+			continue
+		for package in counter.packages():
+			if package and not is_unpacked(package) and _is_inside(package, area):
+				result.append(package)
+	return result
+
+
+## True for an unpacked item (an item, no box yet): the thief never takes one.
+static func is_unpacked(package: Package) -> bool:
+	return package.item != null and not package.packed
+
+
+static func _is_inside(package: Package, area: Rect2) -> bool:
+	return not package.is_queued_for_deletion() \
+			and area.has_point(Vector2(package.global_position.x, package.global_position.z))
 
 
 func _ready() -> void:
-	_active_layer = collision_layer
-	if not _spot_set:
-		_spot = global_transform
-	if Engine.is_editor_hint():
-		return
 	add_to_group(&"thieves")
-	respawn()
-
-
-## Sets where it hides: [param spot] is a world ground transform in the road
-## frame (basis.x road right, -basis.z road forward), and [param reach] how
-## far across the road from the spot it may dash, in metres. Puts it back in
-## hiding there.
-func set_spot(spot: Transform3D, reach: float) -> void:
-	_spot_set = true
-	_spot = spot.orthonormalized()
-	_reach = reach
-	if not is_inside_tree():
-		return
-	if Engine.is_editor_hint():
-		global_position = _spot.origin
-		_face_spot()
-	else:
-		respawn()
-
-
-## Its spot (world space), as set by set_spot().
-func spot() -> Transform3D:
-	return _spot
-
-
-## How far across the road it may dash from its spot, in metres.
-func reach() -> float:
-	return _reach
-
-
-## True while it's dashing or fleeing (hittable).
-func is_active() -> bool:
-	return _state == State.DASHING or _state == State.FLEEING
-
-
-## True while it's crouched in hiding, waiting for the cart.
-func is_hiding() -> bool:
-	return _state == State.HIDDEN
-
-
-## True while it's running off (after a grab or giving up).
-func is_fleeing() -> bool:
-	return _state == State.FLEEING
-
-
-## True while it's holding a stolen package.
-func is_carrying() -> bool:
-	return _carrying
-
-
-## Back in hiding at its spot, holding nothing.
-func respawn() -> void:
-	_state = State.HIDDEN
-	_lateral = 0.0
-	_flee_velocity = Vector3.ZERO
-	_flee_left = 0.0
-	_grabbed = false
-	_carrying = false
-	_down_elapsed = 0.0
-	collision_layer = 0
-	visible = true
-	global_position = _spot.origin
-	_face_spot()
-	if _visual:
-		_visual.basis = Basis.IDENTITY
-		_visual.position = Vector3.DOWN * hide_depth
+	visible = _state != State.WAITING
 	_show_held(false)
 
 
-func _physics_process(delta: float) -> void:
-	if Engine.is_editor_hint():
-		return
-	match _state:
-		State.HIDDEN:
-			_hide(delta)
-		State.DASHING:
-			_dash(delta)
-		State.FLEEING:
-			_flee(delta)
-		State.DOWN:
-			_lie_down(delta)
-
-
-## Hit by a package at [param point], flying at [param hit_velocity]: tips
-## over away from the hit, can't be hit again, and disappears after
-## down_time. A stolen package it was holding pops out of its hands as a
-## loose package the cart can pick up. Returns true the first time, false if
-## it's not dashing or fleeing (hidden, already down or gone).
-func bonk(_package: Package, _point: Vector3, hit_velocity: Vector3) -> bool:
-	if not is_active():
-		return false
-	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z)
-	flat = flat.normalized() if flat.length_squared() > 0.0001 else global_basis.z
-	# Tip over about the horizontal axis across the hit, in its own space so
-	# the Visual's rotation carries the top towards where the hit was going.
-	var local_away := (global_basis.inverse() * flat)
-	local_away.y = 0.0
-	local_away = local_away.normalized() if local_away.length_squared() > 0.0001 else Vector3.BACK
-	_fall_axis = Vector3.UP.cross(local_away).normalized()
-	_down_elapsed = 0.0
-	_state = State.DOWN
-	collision_layer = 0
-	if _carrying:
-		var thrower := _find_thrower()
-		if thrower:
-			# Lands in the cart's lane at this distance along the road, so a
-			# thief bonked out past the verge still drops it where the cart
-			# can ride over it.
-			var land_at := Vector3(global_position.x, _spot.origin.y, global_position.z)
-			var cart := _find_cart()
-			if cart:
-				var right := _spot.basis.x
-				land_at += right * (cart.global_position - land_at).dot(right)
-			thrower.drop_package(_held.global_position, land_at)
-		_carrying = false
-		_show_held(false)
-	return true
-
-
-## Knocked over: tips 90 degrees over fall_time, lies there, and disappears
-## after down_time.
-func _lie_down(delta: float) -> void:
-	_down_elapsed += delta
-	_visual.position.y = move_toward(_visual.position.y, 0.0, pop_speed * delta)
-	var t := clampf(_down_elapsed / maxf(fall_time, 0.001), 0.0, 1.0)
-	var eased := 1.0 - (1.0 - t) * (1.0 - t)
-	_visual.basis = Basis(_fall_axis, PI * 0.5 * eased)
-	if _down_elapsed >= down_time:
-		_state = State.GONE
-		visible = false
-
-
-func _find_cart() -> Node3D:
-	if not is_instance_valid(_cart):
-		_cart = get_tree().get_first_node_in_group(&"cart") as Node3D
-	return _cart
-
-
-func _find_thrower() -> Thrower:
-	if not is_instance_valid(_thrower):
-		_thrower = get_tree().get_first_node_in_group(&"thrower") as Thrower
-	return _thrower
-
-
-## Metres the cart still has to go along the road to reach its spot
-## (negative once it has passed).
-func _cart_before(cart: Node3D) -> float:
-	return (_spot.origin - cart.global_position).dot(-_spot.basis.z)
-
-
-## Crouched with only the hood tip showing, jiggling, until the cart comes.
-func _hide(delta: float) -> void:
-	_jiggle_phase = fmod(_jiggle_phase + TAU * jiggle_rate * delta, TAU)
-	_visual.rotation = Vector3(0.0, 0.0, deg_to_rad(jiggle_degrees) * sin(_jiggle_phase))
-	var cart := _find_cart()
-	if cart == null:
-		return
-	var before := _cart_before(cart)
-	if before > 0.0 and before <= ambush_range:
-		_ambush()
-
-
-func _ambush() -> void:
-	_state = State.DASHING
-	collision_layer = _active_layer
-	_visual.rotation = Vector3.ZERO
+## Sends it in from [param edge] (world, in the trees) through [param gate]
+## (world, inside) to steal from [param steal_area] (world, x by z). Call once,
+## after adding it to the tree.
+func start(edge: Vector3, gate: Vector3, steal_area: Rect2) -> void:
+	_edge = edge
+	_gate = gate
+	_steal_area = steal_area
+	_state = State.ENTERING
+	visible = true
+	global_position = edge
+	var inward := _flat(gate - edge)
+	if not inward.is_zero_approx():
+		global_rotation = Vector3(0.0, atan2(-inward.x, -inward.z), 0.0)
+	_sunk = hide_depth
+	_update_visual(0.0)
 	_shout("Hehe!")
 
 
-## Rises out of hiding and runs sideways across the road towards the cart's
-## sideways position, facing the cart. Grabs once it's close enough; gives up
-## once the cart has passed.
-func _dash(delta: float) -> void:
-	_visual.position.y = move_toward(_visual.position.y, 0.0, pop_speed * delta)
-	var cart := _find_cart()
-	if cart == null:
-		return
-	if _try_grab(cart):
-		return
-	if _cart_before(cart) <= 0.0:
-		_start_flee(cart, "Drat!")
-		return
-	var target := clampf((cart.global_position - _spot.origin).dot(_spot.basis.x), -_reach, _reach)
-	_lateral = move_toward(_lateral, target, dash_speed * delta)
-	global_position = _spot.origin + _spot.basis.x * _lateral
-	_face(cart.global_position - global_position, delta)
-	_try_grab(cart)
+## True while it can be knocked over: from start() until it's hit or gone.
+func is_active() -> bool:
+	return _is_out() and not _knocked
 
 
-## If the cart is within grab_range: takes a package from the supply (if
-## there's one), knocks the elf off and flees. Returns true if it grabbed.
-func _try_grab(cart: Node3D) -> bool:
-	if _grabbed or _state != State.DASHING:
+## True from start() until it's gone, knocked over or not.
+func _is_out() -> bool:
+	return _state != State.WAITING and _state != State.GONE
+
+
+## The state it's in.
+func state() -> State:
+	return _state
+
+
+## The stolen package over its head, or null (also once that package has been
+## freed or is vanishing).
+func carried_package() -> Package:
+	if not is_instance_valid(_carried) or _carried.is_queued_for_deletion() or _carried.is_spent():
+		return null
+	return _carried
+
+
+## Knocks it over, tipping towards [param direction] (world; flattened). What
+## it was carrying drops loose, and after down_time it runs off the way it
+## came. [param by_throw] is true when a thrown package hit it (passed on by
+## knocked_down). False, and nothing happens, if it isn't active (see
+## is_active()).
+func knock_down(direction: Vector3, by_throw := false) -> bool:
+	if not is_active():
 		return false
-	var gap := cart.global_position - global_position
-	if Vector2(gap.x, gap.z).length() >= grab_range:
-		return false
-	_grabbed = true
-	var thrower := _find_thrower()
-	_carrying = thrower != null and thrower.has_packages()
-	if _carrying:
-		thrower.add_packages(-1)
-	var controller := cart as CartController
-	if controller:
-		controller.knock_off(global_position)
-	_show_held(_carrying)
-	_start_flee(cart, "Mine!" if _carrying else "Bah!")
+	_knocked = true
+	# Deferred: this may be called while the physics server is busy.
+	_bonk_zone.set_deferred(&"collision_layer", 0)
+	drop_carried()
+	_target = null
+	match _state:
+		State.ENTERING:
+			# It hasn't got to the gate yet: straight back, not in first.
+			_way_out = [_edge]
+		State.SEEKING, State.TAKING, State.LURKING:
+			_way_out = [_gate, _edge]
+		# Already fleeing: it carries on with what's left of its way out.
+	_state = State.DOWN
+	_down_elapsed = 0.0
+	var away := _flat(global_basis.inverse() * _flat(direction))
+	away = away.normalized() if away.length_squared() > 0.0001 else Vector3.BACK
+	_fall_axis = Vector3.UP.cross(away)
+	knocked_down.emit(global_position, by_throw)
 	return true
 
 
-## Runs off diagonally ahead along the road, out towards the side of the cart
-## it's on, shouting [param text]. After a grab or giving up.
-func _start_flee(cart: Node3D, text: String) -> void:
-	var right := _spot.basis.x
-	var side := signf((global_position - cart.global_position).dot(right))
-	if side == 0.0:
-		side = 1.0
-	var angle := deg_to_rad(flee_angle)
-	var direction := -_spot.basis.z * cos(angle) + right * side * sin(angle)
-	direction.y = 0.0
-	_flee_velocity = direction.normalized() * flee_speed
-	_flee_left = flee_time
+## Lets go of the package over its head: it drops loose into the world from
+## where it is, still addressed, back in group "packages" and ageing from now.
+## Returns it, or null if it wasn't carrying one.
+func drop_carried() -> Package:
+	var package := carried_package()
+	_carried = null
+	_show_held(false)
+	if package == null:
+		return null
+	package.reparent(get_parent())
+	var mesh := package.get_node_or_null(^"Mesh") as Node3D
+	if mesh:
+		mesh.transform = Transform3D.IDENTITY
+	package.add_to_group(&"packages")
+	package.set_physics_process(true)
+	package.release()
+	# Straight down, without the running speed it had over the thief's head.
+	package.linear_velocity = Vector3.ZERO
+	package.angular_velocity = Vector3.ZERO
+	return package
+
+
+func _physics_process(delta: float) -> void:
+	match _state:
+		State.ENTERING:
+			if _move_to(_gate, walk_speed, delta):
+				_seek()
+		State.SEEKING:
+			_update_seeking(delta)
+		State.TAKING:
+			_update_taking(delta)
+		State.LURKING:
+			_update_lurking(delta)
+		State.FLEEING:
+			_update_fleeing(delta)
+		State.DOWN:
+			_down_elapsed += delta
+			if _down_elapsed >= down_time:
+				_state = State.FLEEING
+	if _is_out():
+		_apply_push(delta)
+		_update_visual(delta)
+	_push = Vector3.ZERO
+
+
+## Goes after the nearest package it can take, or lurks by the counter if
+## there's none (leaves if there's no counter either).
+func _seek() -> void:
+	_target = null
+	_rummaged = 0.0
+	var best := INF
+	for package in stealable(get_tree(), _steal_area):
+		var distance := _flat(package.global_position - global_position).length()
+		if distance < best:
+			best = distance
+			_target = package
+	if _target == null:
+		if _state != State.LURKING:
+			_start_lurking()
+		return
+	_state = State.SEEKING
+
+
+func _update_seeking(delta: float) -> void:
+	if not _can_take(_target):
+		_seek()
+		if _state != State.SEEKING:
+			return
+	var stand := _stand_point(_target)
+	if _flat(stand - global_position).length() > grab_range:
+		_move_to(stand, walk_speed, delta)
+		return
+	_rummaged = 0.0
+	_state = State.TAKING
+
+
+func _update_taking(delta: float) -> void:
+	if not _can_take(_target):
+		_seek()
+		return
+	_face(_target.global_position - global_position, delta)
+	_rummaged += delta
+	if _rummaged >= grab_time:
+		_take(_target)
+
+
+## Heads for the lurk point by the nearest counter, or leaves ("Drat!") if
+## there's none.
+func _start_lurking() -> void:
+	_lurk_counter = _nearest_counter()
+	if _lurk_counter == null:
+		_shout("Drat!")
+		_flee()
+		return
+	_state = State.LURKING
+	_lurk_point = _lurk_point_by(_lurk_counter)
+	_lurk_arrived = false
+	_lurked = 0.0
+
+
+func _update_lurking(delta: float) -> void:
+	_seek()
+	if _state != State.LURKING:
+		return
+	if not _lurk_arrived:
+		if not _move_to(_lurk_point, walk_speed, delta):
+			return
+		_lurk_arrived = true
+		_shout("Hmm…")
+		return
+	if is_instance_valid(_lurk_counter):
+		_face(-_flat(_lurk_counter.global_basis.z), delta)
+	_lurked += delta
+	if _lurked >= lurk_time:
+		_shout("Drat!")
+		_flee()
+
+
+## The PackageCounter (group "package_counters") nearest it, flat, or null.
+func _nearest_counter() -> PackageCounter:
+	var best: PackageCounter = null
+	var best_distance := INF
+	for node in get_tree().get_nodes_in_group(&"package_counters"):
+		var counter := node as PackageCounter
+		if counter == null or counter.is_queued_for_deletion():
+			continue
+		var distance := _flat(counter.global_position - global_position).length()
+		if distance < best_distance:
+			best = counter
+			best_distance = distance
+	return best
+
+
+## Where it lurks by [param spot] (a PackageCounter; world): lurk_side_offset
+## past its last slot along its length, on the end nearer the thief, and
+## shelf_stand_off out in front.
+func _lurk_point_by(spot: PackageCounter) -> Vector3:
+	var slot_count := spot.slot_count
+	var slot_spacing := spot.slot_spacing
+	var side := 1.0 if spot.to_local(global_position).x >= 0.0 else -1.0
+	var x := side * ((slot_count - 1) * 0.5 * slot_spacing + lurk_side_offset)
+	var point := spot.to_global(Vector3(x, 0.0, 0.0))
+	return point + _flat(spot.global_basis.z).normalized() * shelf_stand_off
+
+
+## True while [param package] (untyped: it may have been freed) can still be
+## stolen.
+func _can_take(package: Variant) -> bool:
+	return is_instance_valid(package) \
+			and stealable(get_tree(), _steal_area).has(package)
+
+
+## Where it stands to take [param package]: shelf_stand_off in front of its
+## counter slot, or right at it if it's on no counter.
+func _stand_point(package: Package) -> Vector3:
+	var counter := _counter_of(package)
+	if counter:
+		return package.global_position + _flat(counter.global_basis.z).normalized() * shelf_stand_off
+	return package.global_position
+
+
+## The counter [param package] is on, or null.
+func _counter_of(package: Package) -> PackageCounter:
+	for node in get_tree().get_nodes_in_group(&"package_counters"):
+		var counter := node as PackageCounter
+		if counter and counter.packages().has(package):
+			return counter
+	return null
+
+
+## Puts [param package] over its head and runs off with it.
+func _take(package: Package) -> void:
+	var counter := _counter_of(package)
+	if counter:
+		counter.take(package)
+	_target = null
+	_carried = package
+	package.remove_from_group(&"packages")
+	package.freeze = true
+	package.linear_velocity = Vector3.ZERO
+	package.angular_velocity = Vector3.ZERO
+	package.collision_layer = 0
+	package.collision_mask = 0
+	# Paused, so it doesn't age away over the thief's head.
+	package.set_physics_process(false)
+	package.reparent(_held, false)
+	package.transform = Transform3D.IDENTITY
+	# It may have started shrinking away at the end of its lifetime.
+	var mesh := package.get_node_or_null(^"Mesh") as Node3D
+	if mesh:
+		mesh.scale = Vector3.ONE
+	_shout("Mine!")
+	_flee()
+
+
+## Runs off the way it came: to the gate, then the edge.
+func _flee() -> void:
 	_state = State.FLEEING
-	_shout(text)
+	_way_out = [_gate, _edge]
 
 
-func _flee(delta: float) -> void:
-	_visual.position.y = move_toward(_visual.position.y, 0.0, pop_speed * delta)
-	global_position += _flee_velocity * delta
-	_face(_flee_velocity, delta)
-	_flee_left -= delta
-	if _flee_left <= 0.0:
-		_state = State.GONE
-		collision_layer = 0
-		visible = false
-		_carrying = false
+func _update_fleeing(delta: float) -> void:
+	if _move_to(_way_out[0], flee_speed, delta):
+		_way_out.pop_front()
+		if _way_out.is_empty():
+			_leave()
 
 
-## Pops [param text] up above it. The label goes on the thief's parent so it
-## outlives the thief disappearing.
-func _shout(text: String) -> void:
-	var holder := get_parent()
-	if holder == null:
-		return
-	var label := Label3D.new()
-	label.text = text
-	label.font_size = shout_font_size
-	label.outline_size = 28
-	label.modulate = SHOUT_COLOR
-	label.outline_modulate = Color(0.15, 0.12, 0.18)
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.pixel_size = 0.01
-	label.top_level = true
-	holder.add_child(label)
-	label.global_position = global_position + Vector3.UP * 2.4
-	var tween := label.create_tween().set_parallel()
-	tween.tween_property(label, "global_position", label.global_position + Vector3.UP * 0.6, 1.0) \
-			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	tween.tween_property(label, "modulate:a", 0.0, 0.4).set_delay(0.6)
-	tween.tween_property(label, "outline_modulate:a", 0.0, 0.4).set_delay(0.6)
-	tween.chain().tween_callback(label.queue_free)
+## At the edge: gone for good, with the package it's carrying. An addressed
+## package's customer (CustomerSpawner.lose_customer, on every spawner in group
+## "customer_spawners") gives up at once; a box with no address loses no one.
+func _leave() -> void:
+	_state = State.GONE
+	visible = false
+	var package := carried_package()
+	_carried = null
+	if package:
+		# Untyped: the home may have been freed.
+		var address: Variant = package.address
+		package.queue_free()
+		if is_instance_valid(address):
+			for node in get_tree().get_nodes_in_group(&"customer_spawners"):
+				var spawner := node as CustomerSpawner
+				if spawner:
+					spawner.lose_customer(address as Home)
+		escaped.emit(global_position)
+	gone.emit()
+	queue_free()
 
 
-## Shows or hides the package held over its head. While holding it, the hands
-## at its sides are hidden (HeldPackage has its own pair holding the box).
+## Its hop over a fence takes hop_time (see Hazard._hop_if_fenced).
+func _hop_duration() -> float:
+	return hop_time
+
+
+## Rises out of the ground, hops, rocks while rummaging, tips over while down,
+## and shows the hands up only while there's a package in them.
+func _update_visual(delta: float) -> void:
+	_visual.position.y = _rise_and_hop(delta, pop_speed, hop_height)
+	if _state == State.DOWN:
+		_visual.basis = Basis(_fall_axis, PI * 0.5 * _tipped(_down_elapsed))
+	else:
+		_visual.rotation = Vector3(0.0, 0.0, deg_to_rad(rummage_degrees) * sin(TAU * rummage_rate * _rummaged) \
+				if _state == State.TAKING else 0.0)
+	_show_held(carried_package() != null)
+
+
+## Shows its hands up holding a package, or down at its sides.
 func _show_held(on: bool) -> void:
-	if _held == null:
-		return
 	_held.visible = on
 	_visual.get_node(^"HandLeft").visible = not on
 	_visual.get_node(^"HandRight").visible = not on
 
 
-## Turns (about the vertical) to face [param direction].
-func _face(direction: Vector3, delta: float) -> void:
-	if Vector2(direction.x, direction.z).length_squared() < 0.0001:
+## Pops [param text] up above it, rising and fading. The label goes on the
+## thief's parent so it outlives the thief.
+func _shout(text: String) -> void:
+	var holder := get_parent()
+	if holder == null:
 		return
-	var target_yaw := atan2(-direction.x, -direction.z)
-	global_rotation.y = lerp_angle(global_rotation.y, target_yaw, 1.0 - exp(-turn_rate * delta))
-
-
-## Faces up the road from its spot.
-func _face_spot() -> void:
-	var forward := -_spot.basis.z
-	global_rotation = Vector3(0.0, atan2(-forward.x, -forward.z), 0.0)
+	FloatingText.spawn(holder, text, global_position + Vector3.UP * 2.4, SHOUT_COLOR, shout_font_size,
+			FloatingText.OUTLINE_COLOR, 28)

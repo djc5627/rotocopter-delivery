@@ -5,28 +5,22 @@ extends GameTest
 ## waiting; at A's customer it hands over. Lobbed onto B's lawn it's
 ## "wrong_house" (0 points, "Not mine!" popup, the package stays loose); onto
 ## A's lawn it's "lawn". An unaddressed package hands over to anyone. A
-## carried package can't be walked out of an elf's arms by another elf. When a
-## customer gives up, the package addressed to their home vanishes from the
-## shelf, from an elf's arms and from the ground, and a queued order for it
-## is dropped. Builds its own worlds (soft lock off, so a tap far from anyone
-## is a free throw straight ahead).
+## carried package can't be walked out of an elf's arms by another elf.
+## Builds its own world (soft lock off, so a tap far from anyone is a free
+## throw straight ahead).
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-const SHELF_SCENE := "res://entities/package_shelf/package_shelf.tscn"
-## Where the shelf stands in the give-up worlds, from the world's origin.
-const SHELF_AT := Vector3(0, 0, 12)
-const IN_FRONT := 0.7
 
 var world: Node3D
 var elf: Elf
-var home_a: GreyboxHome
-var home_b: GreyboxHome
+var home_a: Home
+var home_b: Home
 var customer_a: Character
 var customer_b: Character
-var deliveries: BoardDeliveries
+var deliveries: Deliveries
 var results: Array[String] = []
 var landed := {}
 
@@ -35,7 +29,7 @@ func run() -> void:
 	SoftLock.enabled = false
 	_build_houses()
 	await wait_frames(3)
-	deliveries.delivered.connect(func(result: String, _h: GreyboxHome, _at: Vector3) -> void:
+	deliveries.delivered.connect(func(result: String, _h: Home, _at: Vector3) -> void:
 		results.append(result))
 	elf.package_thrown.connect(func(package: Package, _t: Dictionary) -> void:
 		package.landed.connect(func(at: Vector3, collider: Object) -> void:
@@ -51,9 +45,6 @@ func run() -> void:
 	await _unaddressed()
 	world.queue_free()
 	await wait_frames(2)
-
-	await _give_up()
-	await _give_up_queued()
 
 
 ## Another elf walking up to a carried package (one picked up by walking over
@@ -187,123 +178,6 @@ func _unaddressed() -> void:
 			str(results))
 
 
-## A customer giving up vanishes their package from the shelf, from an elf's
-## arms and from the ground. One home, so each new customer is at it.
-func _give_up() -> void:
-	var w := _build_shelf_world(Vector3(300, 0, 0), 1, 1, 3.0, -1)
-	var spawner: CustomerSpawner = w.spawner
-	var shelf: PackageShelf = w.shelf
-	var shelf_elf: Elf = w.elf
-	var home: GreyboxHome = w.homes[0]
-	var gave_up := [0]
-	spawner.customer_gave_up.connect(func(_c: Character, _h: GreyboxHome) -> void: gave_up[0] += 1)
-	await wait_frames(3)
-
-	# On the shelf.
-	var shelved := shelf.packages()[0]
-	check("give up, shelf: the customer's package is on the shelf", shelved != null
-			and shelved.address == home)
-	if shelved == null:
-		return
-	var shrink := shelved.shrink_time
-	await _wait_gave_up(spawner, gave_up, 1)
-	await wait_seconds(shrink + 0.1)
-	check("give up, shelf: the package is gone", not is_instance_valid(shelved))
-	check("give up, shelf: the slot is free", shelf.packages()[0] == null and shelf.queued_count() == 0)
-
-	# In an elf's arms.
-	var carried := await _take_next(shelf, shelf_elf, home)
-	check("give up, carried: the elf carries the next customer's package", carried != null
-			and shelf_elf.carried_package() == carried)
-	await _wait_gave_up(spawner, gave_up, 2)
-	await wait_frames(1)
-	check("give up, carried: the elf isn't carrying", not shelf_elf.is_carrying()
-			and not shelf_elf.get_hand_over_ring().visible)
-	check("give up, carried: the package is out of group packages at once", carried == null
-			or not is_instance_valid(carried) or not carried.is_in_group(&"packages"))
-	await wait_seconds(shrink + 0.1)
-	check("give up, carried: the package is gone", not is_instance_valid(carried))
-	check("give up, carried: the elf's arms are empty",
-			shelf_elf.get_node("CarryPoint").get_child_count() == 0)
-
-	# Loose on the ground.
-	var loose := await _take_next(shelf, shelf_elf, home)
-	if loose:
-		shelf_elf.rotation.y = PI
-		await _key(KEY_SPACE, true)
-		await _key(KEY_SPACE, false)
-		for i in 180:
-			if loose.loose_time() >= 0.0:
-				break
-			await wait_frames(1)
-	check("give up, loose: the package lies loose", loose != null and not shelf_elf.is_carrying()
-			and loose.loose_time() >= 0.0 and loose.is_in_group(&"packages"))
-	await _wait_gave_up(spawner, gave_up, 3)
-	await wait_frames(1)
-	check("give up, loose: out of group packages at once", is_instance_valid(loose)
-			and not loose.is_in_group(&"packages"))
-	await wait_seconds(shrink + 0.1)
-	check("give up, loose: the package is gone", not is_instance_valid(loose))
-	check("give up, loose: the shelf is empty", shelf.packages().all(func(p: Package) -> bool: return p == null))
-	(w.world as Node).queue_free()
-	await wait_frames(2)
-
-
-## A customer whose order is still queued gives up: the order is dropped. The
-## spawner's signal is sent by hand, since both customers' patience would run
-## out on the same frame.
-func _give_up_queued() -> void:
-	var w := _build_shelf_world(Vector3(600, 0, 0), 2, 2, 300.0, 1)
-	var spawner: CustomerSpawner = w.spawner
-	var shelf: PackageShelf = w.shelf
-	await wait_frames(3)
-	var shelved := shelf.packages()[0]
-	var queued_home: GreyboxHome = null
-	for home: GreyboxHome in w.homes:
-		if shelved and home != shelved.address:
-			queued_home = home
-	check("give up, queued: one on the shelf, one queued", shelved != null and shelf.queued_count() == 1
-			and queued_home != null and is_instance_valid(queued_home.customer))
-	if queued_home == null:
-		return
-	spawner.customer_gave_up.emit(queued_home.customer, queued_home)
-	check("give up, queued: the order is dropped", shelf.queued_count() == 0, "%d" % shelf.queued_count())
-	check("give up, queued: the other customer's package stays", is_instance_valid(shelved)
-			and shelf.packages()[0] == shelved)
-	shelf.take(shelved).queue_free()
-	check("give up, queued: nothing fills the freed slot", shelf.packages()[0] == null)
-	(w.world as Node).queue_free()
-	await wait_frames(2)
-
-
-## Waits for the next customer's package on slot 0, then the elf takes it.
-func _take_next(shelf: PackageShelf, taker: Elf, home: GreyboxHome) -> Package:
-	for i in 600:
-		if shelf.packages()[0] != null:
-			break
-		await wait_frames(1)
-	var package := shelf.packages()[0]
-	check("a new customer's package comes on the shelf", package != null and package.address == home)
-	if package == null:
-		return null
-	var slot := shelf.slot_position(0)
-	taker.global_position = Vector3(slot.x, SHELF_AT.y, slot.z + IN_FRONT)
-	taker.velocity = Vector3.ZERO
-	taker.rotation.y = 0.0
-	await wait_frames(2)
-	await _key(KEY_SPACE, true)
-	await _key(KEY_SPACE, false)
-	return package if taker.carried_package() == package else null
-
-
-func _wait_gave_up(spawner: CustomerSpawner, gave_up: Array, count: int) -> void:
-	for i in int((spawner.patience_time + 2.0) * 60):
-		if gave_up[0] >= count:
-			break
-		await wait_frames(1)
-	check("the customer gives up (%d)" % count, gave_up[0] >= count, "%d" % gave_up[0])
-
-
 ## Lobs [param package] so it comes down at [param at]: the elf stands
 ## free_throw_distance out along +Z, facing -Z. False if it didn't land.
 func _lob_onto(package: Package, at: Vector3) -> bool:
@@ -324,7 +198,7 @@ func _lob_onto(package: Package, at: Vector3) -> bool:
 
 
 ## A spot on [param home]'s lawn, on the side away from its mailbox.
-func _lawn_point(home: GreyboxHome) -> Vector3:
+func _lawn_point(home: Home) -> Vector3:
 	var side := signf(home.get_mailbox().global_position.x - home.global_position.x)
 	if side == 0.0:
 		side = 1.0
@@ -341,7 +215,7 @@ func _shouts(character: Character) -> int:
 	return count
 
 
-func _package(address: GreyboxHome) -> Package:
+func _package(address: Home) -> Package:
 	var package := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
 	package.lifetime = 0.0
 	package.address = address
@@ -354,7 +228,7 @@ func _give(package: Package) -> void:
 	elf._pick_up(package)
 
 
-func _new_customer(home: GreyboxHome) -> Character:
+func _new_customer(home: Home) -> Character:
 	var customer: Character = (load(CHARACTER_SCENE) as PackedScene).instantiate()
 	customer.is_customer = true
 	customer.routine = Character.Routine.STAND
@@ -366,7 +240,7 @@ func _new_customer(home: GreyboxHome) -> Character:
 
 
 ## A floor, homes A and B side by side facing +Z (4 m yards) with a customer
-## each, BoardDeliveries and an elf.
+## each, Deliveries and an elf.
 func _build_houses() -> void:
 	world = Node3D.new()
 	root.add_child(world)
@@ -375,7 +249,7 @@ func _build_houses() -> void:
 	home_b = _home(Vector3(8, 0, 0), "HomeB")
 	world.add_child(home_a)
 	world.add_child(home_b)
-	deliveries = BoardDeliveries.new()
+	deliveries = Deliveries.new()
 	world.add_child(deliveries)
 	elf = (load(ELF_SCENE) as PackedScene).instantiate()
 	elf.position = Vector3(0, 0, 14)
@@ -384,40 +258,8 @@ func _build_houses() -> void:
 	customer_b = _new_customer(home_b)
 
 
-## A world at [param offset]: a floor, [param home_count] homes, a spawner
-## ([param waiting] customers with [param patience] s of patience), a shelf
-## at SHELF_AT wired to it ([param slots] slots, or its default) and an elf.
-func _build_shelf_world(offset: Vector3, home_count: int, waiting: int, patience: float,
-		slots: int) -> Dictionary:
-	var w := Node3D.new()
-	w.position = offset
-	root.add_child(w)
-	w.add_child(_floor())
-	var homes: Array = []
-	for i in home_count:
-		var home := _home(Vector3(i * 10.0 - 5.0, 0, 0), "Home%d" % i)
-		w.add_child(home)
-		homes.append(home)
-	var spawner := CustomerSpawner.new()
-	spawner.spawn_seed = 1234
-	spawner.waiting_count = waiting
-	spawner.patience_time = patience
-	spawner.respawn_delay = 0.5
-	w.add_child(spawner)
-	var shelf: PackageShelf = (load(SHELF_SCENE) as PackedScene).instantiate()
-	if slots > 0:
-		shelf.slot_count = slots
-	shelf.spawner = spawner
-	shelf.position = SHELF_AT
-	w.add_child(shelf)
-	var shelf_elf: Elf = (load(ELF_SCENE) as PackedScene).instantiate()
-	shelf_elf.position = SHELF_AT + Vector3(0, 0, 4)
-	w.add_child(shelf_elf)
-	return {world = w, homes = homes, spawner = spawner, shelf = shelf, elf = shelf_elf}
-
-
-func _home(at: Vector3, home_name: String) -> GreyboxHome:
-	var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+func _home(at: Vector3, home_name: String) -> Home:
+	var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 	home.name = home_name
 	home.has_yard = true
 	home.yard_depth = 4.0

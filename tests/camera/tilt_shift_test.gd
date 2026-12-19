@@ -6,10 +6,10 @@ extends GameTest
 ## state and hides with show_label = false. Builds its own scene with two
 ## stand-in Node3Ds in group "players".
 
-const CAMERA_SCENE := "res://camera/board_camera.tscn"
+const CAMERA_SCENE := "res://camera/camera_rig.tscn"
 const SIZE_16_9 := Vector2i(1920, 1080)
 
-var rig: BoardCamera
+var rig: CameraRig
 var p1: Node3D
 var p2: Node3D
 

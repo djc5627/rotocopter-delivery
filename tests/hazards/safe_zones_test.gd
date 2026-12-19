@@ -1,6 +1,6 @@
 extends GameTest
 ## Safe zones, where pests never step: the post office room (a SafeZone under
-## the post office) and each fenced yard (a GreyboxHome in group "yards").
+## the post office) and each fenced yard (a Home in group "yards").
 ## Checked on every layout of the board with its real, turned homes: points
 ## inside the room and each yard are safe, the street isn't, and a point
 ## 0.2 m past a yard's front fence is safe only with a 0.3 m margin. A home
@@ -10,7 +10,7 @@ extends GameTest
 ## temporary file that's deleted afterwards.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const SAVE_PATH := "user://safe_zones_test_choice.cfg"
 ## How far past a yard's front fence the "just outside" point is (m).
 const OUTSIDE := 0.2
@@ -21,7 +21,6 @@ const MARGIN := 0.3
 func run() -> void:
 	RunState.reset()
 	var level := load_level(LEVEL)
-	remove_thieves()
 	await wait_frames(3)
 	var loader := level.get_node_or_null("LayoutLoader") as LayoutLoader
 	check("the board has a LayoutLoader", loader != null)
@@ -72,10 +71,10 @@ func _check_post_office(layout: Node, index: int) -> void:
 
 
 func _check_yards(layout: Node, index: int) -> void:
-	var homes := layout.find_children("*", "GreyboxHome", true, false)
+	var homes := layout.find_children("*", "Home", true, false)
 	check("layout %d has homes" % index, not homes.is_empty())
 	for node in homes:
-		var home := node as GreyboxHome
+		var home := node as Home
 		var tag := "layout %d %s" % [index, home.name]
 		check("%s is in yards" % tag, home.is_in_group("yards") == home.has_yard,
 				"has_yard %s" % home.has_yard)
@@ -104,7 +103,7 @@ func _check_yards(layout: Node, index: int) -> void:
 ## A home built without a yard never joins "yards" and is never safe; one
 ## that gets a yard at runtime joins.
 func _check_no_yard() -> void:
-	var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+	var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 	home.has_yard = false
 	home.position = Vector3(40, 0, 40)
 	root.add_child(home)

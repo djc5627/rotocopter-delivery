@@ -1,6 +1,6 @@
 extends GameTest
 ## The greybox board level: two elves and a PlayerJoin, five homes and a post
-## office room, the day started (BoardDay.start_now) and its first customers
+## office room, the day started (Day.start_now) and its first customers
 ## on doorsteps showing the item they want, yards inside the board, five
 ## distinct address colours, the whole loop (player 1 takes a waiting
 ## customer's item from its bin, puts it on the packing table, holds action
@@ -9,8 +9,8 @@ extends GameTest
 ## whole-board camera, the edge stopping an elf, the board as the main scene,
 ## and a thief spawner whose ways in are clear, with a thief that steals a box
 ## from the real counter and gets away without losing a customer. Characters
-## standing outside a chunk must load without script errors (the runner fails
-## on any).
+## placed straight in a layout must load without script errors (the runner
+## fails on any).
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 ## The headless window starts at 64 x 64; frame the board as on a TV.
@@ -33,10 +33,10 @@ func run() -> void:
 	await wait_frames(5)
 
 	# The day starts now, skipping the countdown (day_board_test covers it).
-	var days := level.find_children("*", "BoardDay", true, false)
-	check("has one BoardDay", days.size() == 1, "found %d" % days.size())
+	var days := level.find_children("*", "Day", true, false)
+	check("has one Day", days.size() == 1, "found %d" % days.size())
 	if days.size() == 1:
-		(days[0] as BoardDay).start_now()
+		(days[0] as Day).start_now()
 	await wait_frames(3)
 
 	# Thieves come only in the thief run at the end (starting the day turned
@@ -61,11 +61,11 @@ func run() -> void:
 	check("has a PlayerJoin", joins.size() == 1, "found %d" % joins.size())
 
 	# Five homes and a post office room, and three customers on doorsteps.
-	var homes: Array[GreyboxHome] = []
-	for node in level.find_children("*", "GreyboxHome", true, false):
+	var homes: Array[Home] = []
+	for node in level.find_children("*", "Home", true, false):
 		homes.append(node)
 	var post_office := level.get_tree().get_first_node_in_group(&"post_office") as Node3D
-	check("has a post office room", post_office != null and not (post_office is GreyboxHome))
+	check("has a post office room", post_office != null and not (post_office is Home))
 	check("five homes", homes.size() == 5, "found %d" % homes.size())
 
 	var customers: Array[Character] = []
@@ -93,7 +93,7 @@ func run() -> void:
 	check("three bystanders", bystanders == 3, "found %d" % bystanders)
 	var used_doorsteps := {}
 	for customer in customers:
-		var nearest: GreyboxHome = null
+		var nearest: Home = null
 		var best := INF
 		for home in homes:
 			var d := customer.global_position.distance_to(home.get_doorstep().global_position)
@@ -129,10 +129,7 @@ func run() -> void:
 			check("%s's yard is inside the board" % home.name,
 					absf(corner.x) < half.x - 0.5 and absf(corner.z) < half.y - 0.5, "corner %s" % corner)
 
-	# The post office room: bins, a packing table and an empty counter, and
-	# no shelf or pile.
-	check("no package shelf", level.find_children("*", "PackageShelf", true, false).is_empty())
-	check("and no package pile", level.find_children("*", "PackagePile", true, false).is_empty())
+	# The post office room: bins, a packing table and an empty counter.
 	var counters := level.find_children("*", "PackageCounter", true, false)
 	var tables := level.find_children("*", "PackingTable", true, false)
 	var bins := level.find_children("*", "ItemBin", true, false)
@@ -159,13 +156,13 @@ func run() -> void:
 			if _color_distance(colors[i], elf.color) < 0.3:
 				distinct = false
 	check("five distinct address colours, none an elf's", colors.size() == 5 and distinct, str(colors))
-	var deliveries := level.find_children("*", "BoardDeliveries", true, false)
-	check("has a BoardDeliveries", deliveries.size() == 1, "found %d" % deliveries.size())
-	var scores := level.find_children("*", "BoardScore", true, false)
-	check("has a BoardScore", scores.size() == 1, "found %d" % scores.size())
-	var score_display: BoardScore = scores[0] if scores.size() == 1 else null
+	var deliveries := level.find_children("*", "Deliveries", true, false)
+	check("has a Deliveries", deliveries.size() == 1, "found %d" % deliveries.size())
+	var scores := level.find_children("*", "Hud", true, false)
+	check("has a Hud", scores.size() == 1, "found %d" % scores.size())
+	var score_display: Hud = scores[0] if scores.size() == 1 else null
 	if score_display:
-		check("the BoardScore is wired to deliveries and the spawner",
+		check("the Hud is wired to deliveries and the spawner",
 				score_display.deliveries != null and score_display.spawner != null,
 				"%s, %s" % [score_display.deliveries, score_display.spawner])
 		check("the score starts at 0", score_display.score_text() == "Score 0", score_display.score_text())
@@ -219,8 +216,8 @@ func run() -> void:
 
 	# Whole board: both elves, the post office and every home are in view,
 	# including the post office's back corners and its order board.
-	var rig := level.get_node("BoardCamera") as BoardCamera
-	check("camera starts on the whole board", rig.mode == BoardCamera.Mode.WHOLE_BOARD)
+	var rig := level.get_node("CameraRig") as CameraRig
+	check("camera starts on the whole board", rig.mode == CameraRig.Mode.WHOLE_BOARD)
 	var camera := rig.camera
 	for elf in elves:
 		check("%s in view" % elf.name, camera.is_position_in_frustum(elf.global_position))
@@ -342,10 +339,10 @@ func _spot_clear(level: Node, elf: Elf, point: Vector3) -> bool:
 ## from its first way in steals a box from the counter and gets away with it,
 ## losing no customer (a box has no address).
 func _thief_run(level: Node, thieves: ThiefSpawner, counter: PackageCounter, customers: CustomerSpawner,
-		deliveries: BoardDeliveries) -> void:
+		deliveries: Deliveries) -> void:
 	check("as many edges as gates", thieves.edges.size() == thieves.gates.size() and thieves.edges.size() > 0,
 			"%d edges, %d gates" % [thieves.edges.size(), thieves.gates.size()])
-	var thief_scene := thieves.thief_scene.instantiate() as BoardThief
+	var thief_scene := thieves.thief_scene.instantiate() as Thief
 	var stand_off := thief_scene.shelf_stand_off
 	thief_scene.free()
 	var stands: Array[Vector3] = []
@@ -381,7 +378,7 @@ func _thief_run(level: Node, thieves: ThiefSpawner, counter: PackageCounter, cus
 	if deliveries:
 		deliveries.delivered.connect(func(result: String, _home: Node3D, _at: Vector3) -> void:
 			results.append(result))
-	var thief := thieves.thief_scene.instantiate() as BoardThief
+	var thief := thieves.thief_scene.instantiate() as Thief
 	thieves.add_child(thief)
 	var gone := [false]
 	thief.gone.connect(func() -> void: gone[0] = true)

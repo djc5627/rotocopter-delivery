@@ -1,21 +1,21 @@
 extends GameTest
 ## The day's words and marks on screen. DayBanner shows the countdown ("3",
 ## "2", ...), "Go!" for the day's go_time, then nothing; "Three strikes!" or
-## "Day done!" when the day ends, until results_due. BoardScore with a day
+## "Day done!" when the day ends, until results_due. Hud with a day
 ## wired shows the strike marks ("---", "X--") instead of "Missed N", and a
 ## day bar whose fill is the share of the day's customers served or lost;
 ## without a day there's no bar and "Missed N" shows as before. Builds its
-## own worlds: a floor, a row of GreyboxHomes, a CustomerSpawner (auto_start
-## off), a BoardDeliveries, a BoardDay, a DayBanner and two BoardScores (one
+## own worlds: a floor, a row of Homes, a CustomerSpawner (auto_start
+## off), a Deliveries, a Day, a DayBanner and two Huds (one
 ## with the day, one without).
 ##
-## With a BoardRun wired (a two-day plan made in code, added after the banner
+## With a Run wired (a two-day plan made in code, added after the banner
 ## and scores so their _ready comes first), the banner shows the day's name
-## above the count and "Go!" and hides it after, and the day-wired BoardScore
-## shows "<name> · <n>/<count>" left of the day bar. With no BoardRun neither
+## above the count and "Go!" and hides it after, and the day-wired Hud
+## shows "<name> · <n>/<count>" left of the day bar. With no Run neither
 ## shows.
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const HOME_COUNT := 6
 const SEED := 1357
@@ -23,16 +23,16 @@ const RESPAWN := 1.0
 const PATIENCE := 300.0
 
 var world: Node3D
-var day: BoardDay
+var day: Day
 var spawner: CustomerSpawner
-var deliveries: BoardDeliveries
+var deliveries: Deliveries
 var banner: DayBanner
-## The BoardScore with the day wired.
-var score: BoardScore
-## A BoardScore with no day, wired to the same spawner and deliveries.
-var plain_score: BoardScore
-## The BoardRun, in worlds built with one (else null).
-var board_run: BoardRun
+## The Hud with the day wired.
+var score: Hud
+## A Hud with no day, wired to the same spawner and deliveries.
+var plain_score: Hud
+## The Run, in worlds built with one (else null).
+var board_run: Run
 
 
 func run() -> void:
@@ -62,7 +62,7 @@ func _test_countdown_and_strikes() -> void:
 	await wait_seconds(day.countdown_time - 1.0 - 0.1)
 	check("the banner reads 1 just before the end", banner.banner_text() == "1", "\"%s\"" % banner.banner_text())
 	await wait_seconds(0.15)
-	check("the day has started", day.state == BoardDay.State.RUNNING, "state %d" % day.state)
+	check("the day has started", day.state == Day.State.RUNNING, "state %d" % day.state)
 	check("the banner reads Go! right after the countdown", banner.banner_text() == "Go!",
 			"\"%s\"" % banner.banner_text())
 	_check_no_day_shown("no run, Go!")
@@ -110,7 +110,7 @@ func _test_bell() -> void:
 			or banner.banner_text() == "Day done!", "\"%s\"" % banner.banner_text())
 
 
-## With a BoardRun on day 0: the name shows above the count and "Go!", hides
+## With a Run on day 0: the name shows above the count and "Go!", hides
 ## once the day runs and at the end; the HUD shows the day left of the bar
 ## all day.
 func _test_run_day_name() -> void:
@@ -174,7 +174,7 @@ func _test_run_second_day() -> void:
 			"\"%s\"" % score.day_text())
 
 
-## Neither the banner nor either score shows a day (no BoardRun).
+## Neither the banner nor either score shows a day (no Run).
 func _check_no_day_shown(label: String) -> void:
 	check("%s: no day's name on the banner" % label, banner.day_name_text() == "",
 			"\"%s\"" % banner.day_name_text())
@@ -198,7 +198,7 @@ func _make_day(day_name: String) -> DayPlan:
 	return result
 
 
-## Serves [param customer] by mailbox and reports it through BoardDeliveries,
+## Serves [param customer] by mailbox and reports it through Deliveries,
 ## as an elf's posting would.
 func _serve(customer: Character) -> void:
 	var home := _home_of(customer)
@@ -206,9 +206,9 @@ func _serve(customer: Character) -> void:
 	deliveries.delivered.emit("mailbox", home, customer.global_position)
 
 
-func _home_of(customer: Character) -> GreyboxHome:
+func _home_of(customer: Character) -> Home:
 	for node in world.get_children():
-		var home := node as GreyboxHome
+		var home := node as Home
 		if home and home.customer == customer:
 			return home
 	return null
@@ -216,7 +216,7 @@ func _home_of(customer: Character) -> GreyboxHome:
 
 ## Clears the last world and builds a new one: a floor, HOME_COUNT homes, a
 ## spawner of 6 customers (3 waiting at once), deliveries, the day, the
-## banner and the two score displays; [param with_run] adds a BoardRun last,
+## banner and the two score displays; [param with_run] adds a Run last,
 ## wired to the banner and the day-wired score.
 func _build_world(with_run := false) -> void:
 	if is_instance_valid(world):
@@ -234,7 +234,7 @@ func _build_world(with_run := false) -> void:
 	ground.add_child(shape)
 	world.add_child(ground)
 	for i in HOME_COUNT:
-		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+		var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 		home.name = "Home%d" % i
 		home.position = Vector3(i * 10.0 - 25.0, 0, 0)
 		world.add_child(home)
@@ -246,26 +246,26 @@ func _build_world(with_run := false) -> void:
 	spawner.phase_customers = PackedInt32Array([6])
 	spawner.phase_waiting = PackedInt32Array([3])
 	world.add_child(spawner)
-	deliveries = BoardDeliveries.new()
+	deliveries = Deliveries.new()
 	world.add_child(deliveries)
-	day = BoardDay.new()
+	day = Day.new()
 	day.spawner = spawner
 	day.deliveries = deliveries
 	world.add_child(day)
 	banner = DayBanner.new()
 	banner.day = day
 	world.add_child(banner)
-	score = BoardScore.new()
+	score = Hud.new()
 	score.deliveries = deliveries
 	score.spawner = spawner
 	score.day = day
 	world.add_child(score)
-	plain_score = BoardScore.new()
+	plain_score = Hud.new()
 	plain_score.deliveries = deliveries
 	plain_score.spawner = spawner
 	world.add_child(plain_score)
 	if with_run:
-		board_run = BoardRun.new()
+		board_run = Run.new()
 		board_run.plan = _make_plan()
 		board_run.day = day
 		board_run.deliveries = deliveries

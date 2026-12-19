@@ -1,17 +1,14 @@
 extends GameTest
 ## F3's walks (DistanceDebug) start at the post office counter: 1 m in front
-## of the PackageCounter's middle (its local +Z), on the ground. A board with
-## a counter measures from it even if it still has a shelf; one with only a
-## shelf measures from the shelf.
+## of the PackageCounter's middle (its local +Z), on the ground. With no
+## counter there's nothing to start from.
 ## Builds its own world at the origin: a floor, a counter turned a quarter
-## turn (so its front is +X, and a wrong axis fails), a shelf elsewhere, one
-## home, and a DistanceDebug.
+## turn (so its front is +X, and a wrong axis fails), one home, and a
+## DistanceDebug.
 
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
-const SHELF_SCENE := "res://entities/package_shelf/package_shelf.tscn"
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const COUNTER_AT := Vector3(-4, 0, 3)
-const SHELF_AT := Vector3(4, 0, 5)
 
 
 func run() -> void:
@@ -25,10 +22,7 @@ func run() -> void:
 	shape.position = Vector3.DOWN * 0.5
 	ground.add_child(shape)
 	world.add_child(ground)
-	var shelf: PackageShelf = (load(SHELF_SCENE) as PackedScene).instantiate()
-	shelf.position = SHELF_AT
-	world.add_child(shelf)
-	var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+	var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 	home.position = Vector3(0, 0, -6)
 	world.add_child(home)
 	var debug := DistanceDebug.new()
@@ -37,7 +31,7 @@ func run() -> void:
 	debug.owner = world
 	await wait_frames(3)
 
-	check("with only a shelf, walks start from the shelf", debug.start_node() == shelf,
+	check("with no counter, walks have nowhere to start", debug.start_node() == null,
 			str(debug.start_node()))
 
 	var counter: PackageCounter = (load(COUNTER_SCENE) as PackedScene).instantiate()
@@ -45,7 +39,7 @@ func run() -> void:
 	counter.rotation.y = PI * 0.5
 	world.add_child(counter)
 	await wait_frames(3)
-	check("with a counter, walks start from the counter, not the shelf", debug.start_node() == counter,
+	check("with a counter, walks start from the counter", debug.start_node() == counter,
 			str(debug.start_node()))
 	var point := DistanceDebug.counter_point(counter)
 	var front := counter.global_basis.z

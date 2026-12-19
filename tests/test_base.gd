@@ -29,7 +29,8 @@ signal completed
 ## Same seed every run, so random character behaviour is repeatable.
 const TEST_SEED := 1234
 const FPS := 60
-const DEFAULT_LEVEL := "res://levels/test_ride.tscn"
+## The board: load_level() with no path.
+const DEFAULT_LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 
 var failures := 0
 
@@ -53,25 +54,16 @@ func run() -> void:
 	pass
 
 
-## Instances [param path] (the test ride by default) under the root.
+## Instances [param path] (the board by default) under the root.
 func load_level(path: String = DEFAULT_LEVEL) -> Node:
 	var level: Node = (load(path) as PackedScene).instantiate()
 	root.add_child(level)
 	return level
 
 
-## Removes the thieves a level placed by the road, for tests that need a
-## clear road (a thief grabbing knocks the elf off and stops the cart). Call
-## once the level is in the tree, before adding a test's own thief.
-func remove_thieves() -> void:
-	for thief: Node in root.find_children("*", "Thief", true, false):
-		thief.get_parent().remove_child(thief)
-		thief.queue_free()
-
-
 ## Turns every PestSpawner off for good and frees any pests out, for board
 ## tests that aren't about pests (a pest can knock or eat a test's box). Call
-## once the level is in the tree. A BoardDay switches its spawner on at "Go!",
+## once the level is in the tree. A Day switches its spawner on at "Go!",
 ## so this also unhooks it from the day.
 func disable_pests() -> void:
 	for node: Node in root.find_children("*", "PestSpawner", true, false):
@@ -80,10 +72,71 @@ func disable_pests() -> void:
 		spawner.set_physics_process(false)
 		for pest in spawner.pests():
 			pest.free()
-	for node: Node in root.find_children("*", "BoardDay", true, false):
-		(node as BoardDay).pest_spawner = null
+	for node: Node in root.find_children("*", "Day", true, false):
+		(node as Day).pest_spawner = null
 	for node: Node in get_nodes_in_group(&"pests"):
 		node.free()
+
+
+## [param v] with y zeroed: the flat (ground-plane) part of a vector.
+func flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
+
+
+## A bare world for tests that build their own scene: a Node3D under the
+## root with a static floor (collision layer 1) whose top is at y=0, centred
+## on the origin, [param size] across (y is its thickness). Returns the world;
+## add the test's nodes to it.
+func make_world(size := Vector3(100, 1, 60)) -> Node3D:
+	var world := Node3D.new()
+	world.name = "World"
+	root.add_child(world)
+	var floor_body := StaticBody3D.new()
+	floor_body.name = "Floor"
+	floor_body.collision_layer = 1
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = Vector3.DOWN * size.y * 0.5
+	floor_body.add_child(shape)
+	world.add_child(floor_body)
+	return world
+
+
+## Instances the scene at [param path], sets its position to [param at]
+## (in the parent's space) and adds it under [param parent] (the root when
+## null), so its _ready already sees where it stands. Returns the instance.
+func add_scene(path: String, at: Vector3, parent: Node = null) -> Node:
+	var node := (load(path) as PackedScene).instantiate()
+	if node is Node3D:
+		(node as Node3D).position = at
+	(parent if parent else root).add_child(node)
+	return node
+
+
+## Throws a fresh package.tscn from [param from] so its arc comes down
+## through [param target], leaving at [param angle_degrees] above level (keep
+## [param from] no lower than the target). Added under [param parent] (the
+## root when null). Returns the flying package.
+func launch_package_at(target: Vector3, from: Vector3, angle_degrees := 45.0, parent: Node = null) -> Package:
+	var package := add_scene("res://entities/package/package.tscn", from, parent) as Package
+	var across := flat(target - from)
+	var g := ThrowArc.default_gravity()
+	package.launch(from, ThrowArc.launch_velocity(across, across.length(), angle_degrees,
+			Vector3.ZERO, g, from.y - target.y))
+	return package
+
+
+## Waits physics frame by physics frame until [param condition] returns
+## true, at most [param timeout] seconds. Returns whether it became true.
+func until(condition: Callable, timeout: float) -> bool:
+	var frames := ceili(timeout * FPS)
+	for i in frames:
+		if condition.call():
+			return true
+		await physics_frame
+	return condition.call()
 
 
 ## Records a check: prints PASS or FAIL with [param label] and [param detail].

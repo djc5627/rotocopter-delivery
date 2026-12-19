@@ -7,7 +7,7 @@ extends GameTest
 ## left to come out, and none on the last customer. Builds its own world:
 ## homes, a board and a spawner keeping one customer waiting.
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const BOARD_SCENE := "res://entities/post_office/order_board.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const ITEMS := ["res://data/items/lamp.tres", "res://data/items/spore_jar.tres",
@@ -21,7 +21,7 @@ func run() -> void:
 	var w := Node3D.new()
 	root.add_child(w)
 	for i in 4:
-		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+		var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 		home.name = "Home%d" % i
 		home.position = Vector3(i * 9.0 - 13.5, 0, 0)
 		w.add_child(home)
@@ -38,7 +38,7 @@ func run() -> void:
 	spawner.phase_waiting = PackedInt32Array([1])
 	w.add_child(spawner)
 	var order: Array = []
-	spawner.customer_spawned.connect(func(customer: Character, _home: GreyboxHome) -> void:
+	spawner.customer_spawned.connect(func(customer: Character, _home: Home) -> void:
 		order.append(customer))
 	await wait_frames(3)
 

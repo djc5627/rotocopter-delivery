@@ -9,7 +9,7 @@ extends GameTest
 ## knocks it over, but not with it behind, nor by pressing the button; and a
 ## carrier facing it within knock_range can't.
 ##
-## The day is held in its countdown (BoardDay off) and the thief spawner is
+## The day is held in its countdown (Day off) and the thief spawner is
 ## off, so no customers or thieves come. The board's elves are borrowed: Elf1
 ## as the carrier, Elf2 parked in the post office.
 
@@ -32,9 +32,8 @@ var pest: Pest
 func run() -> void:
 	RunState.reset()
 	level = load_level(LEVEL)
-	remove_thieves()
 	await wait_frames(3)
-	for node in level.find_children("*", "BoardDay", true, false):
+	for node in level.find_children("*", "Day", true, false):
 		node.process_mode = Node.PROCESS_MODE_DISABLED
 	for node in level.find_children("*", "ThiefSpawner", true, false):
 		(node as ThiefSpawner).enabled = false

@@ -5,12 +5,13 @@ extends GameTest
 ## after it was due, once a warning has shown at its gate. enabled off sends
 ## none, and the same spawn_seed picks the same ways in. Ways in are picked
 ## away from the elves: always the one whose gate is farthest from its nearest
-## elf. Each part builds its own small world: a floor and loose packages (its
-## thieves take loose ones, steals_loose), with the spawner away from the origin so
-## its local edges, gates and steal_area must be turned into world ones.
+## elf. Each part builds its own small world: a floor and boxes on one-slot
+## counters, with the spawner away from the origin so its local edges, gates
+## and steal_area must be turned into world ones.
 
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-const THIEF_SCENE := "res://entities/hazards/board_thief/board_thief.tscn"
+const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
+const THIEF_SCENE := "res://entities/hazards/thief/thief.tscn"
 const SPAWNER_AT := Vector3(0, 0, 30)
 const EDGES := [Vector3(4, 0, 0), Vector3(-4, 0, 0), Vector3(0, 0, 4), Vector3(0, 0, -4)]
 const GATES := [Vector3(2, 0, 0), Vector3(-2, 0, 0), Vector3(0, 0, 2), Vector3(0, 0, -2)]
@@ -18,14 +19,9 @@ const AREA := Rect2(-3, -3, 6, 6)
 
 var world: Node3D
 var spawner: ThiefSpawner
-## The scene's loose_delay, read once.
-var loose_delay := 0.0
 
 
 func run() -> void:
-	var probe := (load(THIEF_SCENE) as PackedScene).instantiate() as BoardThief
-	loose_delay = probe.loose_delay
-	probe.free()
 	await _timings()
 	await _nothing_to_steal()
 	await _disabled()
@@ -37,13 +33,13 @@ func run() -> void:
 
 func _timings() -> void:
 	await _build_world()
-	for x in [-0.5, 0.0, 0.5]:
-		_add_loose(SPAWNER_AT + Vector3(x, 0.3, 0.5))
-	await wait_seconds(loose_delay + 0.1)
+	for x in [-1.2, 0.0, 1.2]:
+		_add_box(SPAWNER_AT + Vector3(x, 0, 0.5))
+	await wait_frames(2)
 	_add_spawner(4321, 1.0, 1.5)
 	# Where the first one starts, before it walks.
 	var came_at := []
-	spawner.thief_came.connect(func(t: BoardThief) -> void: came_at.append(_way_of(t)))
+	spawner.thief_came.connect(func(t: Thief) -> void: came_at.append(_way_of(t)))
 	await wait_seconds(spawner.first_delay + spawner.warn_time - 0.1)
 	check("none before first_delay + warn_time", spawner.current_thief() == null and _thieves() == 0,
 			"%d thieves" % _thieves())
@@ -93,22 +89,20 @@ func _nothing_to_steal() -> void:
 	await wait_seconds(spawner.first_delay + 1.5)
 	check("with nothing to steal, none comes", spawner.current_thief() == null and _thieves() == 0,
 			"%d thieves" % _thieves())
-	# Loose just outside the area: still nothing to steal.
-	_add_loose(SPAWNER_AT + Vector3(AREA.end.x + 1.0, 0.3, 0))
-	await wait_seconds(loose_delay + 0.5)
+	# A counter box just outside the area: still nothing to steal.
+	_add_box(SPAWNER_AT + Vector3(AREA.end.x + 1.0, 0, 0))
+	await wait_seconds(1.5)
 	check("nor with a package outside steal_area", _thieves() == 0, "%d thieves" % _thieves())
-	_add_loose(SPAWNER_AT + Vector3(0, 0.3, 1))
-	await wait_seconds(loose_delay * 0.5)
-	check("nor with one loose for less than loose_delay", _thieves() == 0, "%d thieves" % _thieves())
-	await wait_seconds(loose_delay * 0.5 + spawner.warn_time + 0.1)
+	_add_box(SPAWNER_AT + Vector3(0, 0, 1))
+	await wait_seconds(spawner.warn_time + 0.1)
 	check("one comes once there's something to steal", spawner.current_thief() != null and _thieves() == 1,
 			"%d thieves" % _thieves())
 
 
 func _disabled() -> void:
 	await _build_world()
-	_add_loose(SPAWNER_AT + Vector3(0, 0.3, 1))
-	await wait_seconds(loose_delay + 0.1)
+	_add_box(SPAWNER_AT + Vector3(0, 0, 1))
+	await wait_frames(2)
 	_add_spawner(4321, 0.5, 1.0, false)
 	await wait_seconds(spawner.first_delay + 1.5)
 	check("enabled off sends none", spawner.current_thief() == null and _thieves() == 0,
@@ -155,11 +149,11 @@ func _farthest() -> void:
 
 func _warning() -> void:
 	await _build_world()
-	_add_loose(SPAWNER_AT + Vector3(0, 0.3, 1))
-	await wait_seconds(loose_delay + 0.1)
+	_add_box(SPAWNER_AT + Vector3(0, 0, 1))
+	await wait_frames(2)
 	_add_spawner(4321, 0.2, 100.0)
 	var came := []
-	spawner.thief_came.connect(func(t: BoardThief) -> void: came.append(_way_of(t)))
+	spawner.thief_came.connect(func(t: Thief) -> void: came.append(_way_of(t)))
 	await wait_seconds(spawner.first_delay + spawner.warn_time * 0.5)
 	var warning := spawner.current_warning()
 	var way := spawner.warning_way()
@@ -190,8 +184,8 @@ func _warning() -> void:
 ## spots.
 func _ways_in(spawn_seed: int, count: int, elves := []) -> Array:
 	await _build_world()
-	_add_loose(SPAWNER_AT + Vector3(0, 0.3, 1))
-	await wait_seconds(loose_delay + 0.1)
+	_add_box(SPAWNER_AT + Vector3(0, 0, 1))
+	await wait_frames(2)
 	for at: Vector3 in elves:
 		var elf := Node3D.new()
 		elf.add_to_group(&"players")
@@ -199,7 +193,7 @@ func _ways_in(spawn_seed: int, count: int, elves := []) -> Array:
 		elf.global_position = SPAWNER_AT + at
 	_add_spawner(spawn_seed, 0.1, 0.1)
 	var ways := []
-	spawner.thief_came.connect(func(thief: BoardThief) -> void:
+	spawner.thief_came.connect(func(thief: Thief) -> void:
 		ways.append(_way_of(thief))
 		thief.queue_free())
 	for i in ceili((count * (0.1 + spawner.warn_time) + 5.0) * FPS):
@@ -237,29 +231,30 @@ func _add_spawner(spawn_seed: int, first_delay: float, interval: float, enabled 
 	spawner.edges = PackedVector3Array(EDGES)
 	spawner.gates = PackedVector3Array(GATES)
 	spawner.steal_area = AREA
-	spawner.steals_loose = true
 	spawner.position = SPAWNER_AT
 	world.add_child(spawner)
 
 
-## A package let go at [param at], as if it had just landed there.
-func _add_loose(at: Vector3) -> Package:
+## A box on a new one-slot counter standing at [param at] (world, facing +Z).
+func _add_box(at: Vector3) -> Package:
+	var counter: PackageCounter = (load(COUNTER_SCENE) as PackedScene).instantiate()
+	counter.slot_count = 1
+	world.add_child(counter)
+	counter.global_position = at
 	var package: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
 	package.lifetime = 0.0
-	world.add_child(package)
-	package.global_position = at
-	package.release()
+	counter.add_package(package)
 	return package
 
 
 ## Board thieves out now (not on their way to being freed).
 func _thieves() -> int:
-	return get_nodes_in_group(&"board_thieves").filter(
+	return get_nodes_in_group(&"thieves").filter(
 			func(n: Node) -> bool: return not n.is_queued_for_deletion()).size()
 
 
 ## Which of EDGES (in the spawner's space) [param thief] stands at, or -1.
-func _way_of(thief: BoardThief) -> int:
+func _way_of(thief: Thief) -> int:
 	for i in EDGES.size():
 		if thief.global_position.distance_to(spawner.to_global(EDGES[i])) < 0.01:
 			return i
@@ -267,7 +262,7 @@ func _way_of(thief: BoardThief) -> int:
 
 
 ## Waits for the spawner's next thief, up to [param seconds]; null if none came.
-func _until_thief(seconds: float) -> BoardThief:
+func _until_thief(seconds: float) -> Thief:
 	for i in ceili(seconds * FPS):
 		var thief := spawner.current_thief()
 		if thief:

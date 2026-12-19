@@ -13,7 +13,7 @@ const PATH_SCENE := "res://world/neighbourhood/path_strip.tscn"
 const GATE_SCENE := "res://world/neighbourhood/gate.tscn"
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-const THIEF_SCENE := "res://entities/hazards/board_thief/board_thief.tscn"
+const THIEF_SCENE := "res://entities/hazards/thief/thief.tscn"
 const ELF_RADIUS := 0.32  # the elf's capsule (elf.tscn)
 
 var world: Node3D
@@ -111,8 +111,7 @@ func _thief_hops_a_hedge() -> void:
 	var hedge := _add_wall(HEDGE_SCENE, Vector3(5, 0, 0))
 	hedge.rotation.y = PI * 0.5  # across the thief's way in, along -X
 	await wait_frames(2)
-	var thief: BoardThief = (load(THIEF_SCENE) as PackedScene).instantiate()
-	thief.takes_loose = true  # Steals loose boxes as before the raider.
+	var thief: Thief = (load(THIEF_SCENE) as PackedScene).instantiate()
 	world.add_child(thief)
 	thief.start(Vector3(9, 0, 0), Vector3(1, 0, 0), Rect2(-4, -4, 8, 8))
 	var visual := thief.get_node(^"Visual") as Node3D

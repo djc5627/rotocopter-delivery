@@ -3,7 +3,7 @@ extends GameTest
 ## first after it; three lost customers end the day with "Three strikes!",
 ## then the results screen shows the same title. Points DayResults at a test
 ## file so the real best score isn't touched, and doesn't reload on Play again.
-## The board plays a run: a BoardRun with the week plan starts it on Monday.
+## The board plays a run: a Run with the week plan starts it on Monday.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const BEST_PATH := "user://day_board_test_best.cfg"
@@ -16,7 +16,7 @@ func run() -> void:
 	var level := load_level(LEVEL)
 	await wait_frames(3)
 
-	var day := level.find_children("*", "BoardDay", true, false).front() as BoardDay
+	var day := level.find_children("*", "Day", true, false).front() as Day
 	var spawner := level.find_children("*", "CustomerSpawner", true, false).front() as CustomerSpawner
 	var thieves := level.find_children("*", "ThiefSpawner", true, false).front() as ThiefSpawner
 	var banner := level.find_children("*", "DayBanner", true, false).front() as DayBanner
@@ -28,22 +28,22 @@ func run() -> void:
 	results.best_path = BEST_PATH
 	results.reload_on_play_again = false
 
-	var runs := level.find_children("*", "BoardRun", true, false)
-	check("the board has one BoardRun", runs.size() == 1, "%d found" % runs.size())
-	var board_run := runs.front() as BoardRun if runs.size() > 0 else null
+	var runs := level.find_children("*", "Run", true, false)
+	check("the board has one Run", runs.size() == 1, "%d found" % runs.size())
+	var board_run := runs.front() as Run if runs.size() > 0 else null
 	if board_run:
 		var loader := level.find_children("*", "LayoutLoader", true, false).front() as LayoutLoader
 		var layout_plan: RunPlan = loader.current().plan if loader and loader.current() else null
-		check("the BoardRun plays the layout's week",
+		check("the Run plays the layout's week",
 				layout_plan != null and board_run.plan == layout_plan
 				and board_run.plan.resource_path == "res://data/run/layouts/%s_week.tres" % loader.current().id
 				and board_run.day_count() == 5,
 				"plan %s" % board_run.plan)
-		check("the BoardRun is wired to the day, spawners and deliveries",
+		check("the Run is wired to the day, spawners and deliveries",
 				board_run.day == day and board_run.spawner == spawner
 				and board_run.thief_spawner == thieves
-				and board_run.deliveries == level.find_children("*", "BoardDeliveries", true, false).front())
-		var score := level.find_children("*", "BoardScore", true, false).front() as BoardScore
+				and board_run.deliveries == level.find_children("*", "Deliveries", true, false).front())
+		var score := level.find_children("*", "Hud", true, false).front() as Hud
 		check("the banner, HUD and results follow the run",
 				banner.run == board_run and results.run == board_run and score != null and score.run == board_run)
 		var skips := level.find_children("*", "RunDebugSkip", true, false)
@@ -65,7 +65,7 @@ func run() -> void:
 				and is_equal_approx(thieves.interval, monday.thief_interval))
 		check("the score starts at 0 on Monday", board_run.day_start_score() == 0)
 
-	var touch := level.find_children("*", "BoardTouchControls", true, false)
+	var touch := level.find_children("*", "TouchControls", true, false)
 	check("the board has touch controls", touch.size() == 1, "%d found" % touch.size())
 
 	var sky := level.find_children("*", "DaySky", true, false).front() as DaySky
@@ -78,7 +78,7 @@ func run() -> void:
 				absf(rad_to_deg(-sun.rotation.x) - sky.sunrise_elevation) < 1.0,
 				"elevation %.1f" % rad_to_deg(-sun.rotation.x))
 
-	check("counting down at the start", day.state == BoardDay.State.COUNTDOWN, "state %d" % day.state)
+	check("counting down at the start", day.state == Day.State.COUNTDOWN, "state %d" % day.state)
 	check("no customers during the countdown", spawner.waiting_customers().is_empty(),
 			"%d waiting" % spawner.waiting_customers().size())
 	check("no thieves during the countdown", not thieves.enabled)
@@ -86,7 +86,7 @@ func run() -> void:
 			"'%s' with %.2f s left" % [banner.banner_text(), day.countdown_left()])
 
 	await wait_seconds(day.countdown_time + 0.2)
-	check("the day runs after the countdown", day.state == BoardDay.State.RUNNING, "state %d" % day.state)
+	check("the day runs after the countdown", day.state == Day.State.RUNNING, "state %d" % day.state)
 	check("the first customer is out", spawner.waiting_customers().size() == spawner.phase_waiting[0],
 			"%d waiting" % spawner.waiting_customers().size())
 	check("thieves may come once the day runs", thieves.enabled)
@@ -105,7 +105,7 @@ func run() -> void:
 		await wait_frames(2)
 		check("strike %d counted" % (i + 1), day.strikes == i + 1, "%d strikes" % day.strikes)
 
-	check("the third strike ends the day", day.state == BoardDay.State.OVER and day.out_of_strikes,
+	check("the third strike ends the day", day.state == Day.State.OVER and day.out_of_strikes,
 			"state %d, out_of_strikes %s" % [day.state, day.out_of_strikes])
 	check("the banner says three strikes", banner.banner_text() == "Three strikes!",
 			"'%s'" % banner.banner_text())

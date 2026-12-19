@@ -22,19 +22,17 @@ extends Area3D
 ## in overlapping pieces takes the strongest push of one piece, never the sum:
 ## - Elves (group "players") get Elf.add_push(), unless on a bridge (group
 ##   "bridges", Bridge.covers()).
-## - The board thief (group "board_thieves") gets BoardThief.add_push(), unless
+## - The board thief (group "thieves") gets Thief.add_push(), unless
 ##   on a bridge.
 ## - Loose packages (group "packages": loose_time() >= 0, not frozen, not in an
-##   elf's arms, not on a counter or shelf) drift: their flat velocity is set
+##   elf's arms, not on a counter) drift: their flat velocity is set
 ##   to the push. Bridges don't stop that; packages float under them.
 ## - A loose package within DRAIN_RANGE of a drain piece's downstream end is
 ##   drained: an unpacked item (an item with no box yet) just vanishes (the
 ##   bins never run out); anything else goes back on the counter
 ##   (PackageCounter.return_package on the first in group "package_counters":
-##   a free slot, or loose in front when it's full). With no counter (older
-##   boards), it goes back to the shelf (PackageShelf.return_order on the
-##   first in group "package_shelves": it vanishes and its order returns if
-##   its customer still waits), or just vanishes with neither.
+##   a free slot, or loose in front when it's full). With no counter, it just
+##   vanishes.
 ## In the editor: no groups and no pushing.
 
 ## Length of the piece along the flow, in m.
@@ -148,8 +146,8 @@ static func _handle_all(tree: SceneTree) -> void:
 		if elf_push != Vector3.ZERO and not _on_bridge(bridges, elf.global_position):
 			elf.add_push(elf_push)
 
-	for node in tree.get_nodes_in_group(&"board_thieves"):
-		var thief := node as BoardThief
+	for node in tree.get_nodes_in_group(&"thieves"):
+		var thief := node as Thief
 		if thief == null:
 			continue
 		var thief_push := _strongest(creeks, thief.global_position)
@@ -170,27 +168,16 @@ static func _handle_all(tree: SceneTree) -> void:
 		if found and not found.is_queued_for_deletion():
 			counter = found
 			break
-	var shelved: Array[Package] = []
-	var shelf: PackageShelf = null
-	for node in tree.get_nodes_in_group(&"package_shelves"):
-		var found := node as PackageShelf
-		if found == null or found.is_queued_for_deletion():
-			continue
-		if shelf == null:
-			shelf = found
-		shelved.append_array(found.packages())
 	for node in tree.get_nodes_in_group(&"packages"):
 		var package := node as Package
 		if package == null or package.is_queued_for_deletion() or package.loose_time() < 0.0 \
-				or package.freeze or in_arms.has(package) or shelved.has(package):
+				or package.freeze or in_arms.has(package):
 			continue
 		if _drains(creeks, package.global_position):
 			if package.item != null and not package.packed:
 				package.vanish()
 			elif is_instance_valid(counter):
 				counter.return_package(package)
-			elif is_instance_valid(shelf):
-				shelf.return_order(package)
 			else:
 				package.vanish()
 			continue

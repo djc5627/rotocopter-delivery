@@ -3,7 +3,7 @@ extends Node
 ## Keeps customers waiting on the greybox board: waiting_count forever, or a
 ## day of phases.
 ##
-## The homes are the GreyboxHomes in its scene (under its owner, or its parent
+## The homes are the Homes in its scene (under its owner, or its parent
 ## when it has none), except any in
 ## group "post_office". On start (at once with auto_start, else when start()
 ## is called) it puts a customer (character_scene, a customer standing still)
@@ -46,9 +46,9 @@ extends Node
 ## board thief got away with their package), patience on or off.
 
 ## Emitted when a customer comes out on a doorstep.
-signal customer_spawned(customer: Character, home: GreyboxHome)
+signal customer_spawned(customer: Character, home: Home)
 ## Emitted when a customer's patience runs out and they give up.
-signal customer_gave_up(customer: Character, home: GreyboxHome)
+signal customer_gave_up(customer: Character, home: Home)
 ## Emitted once, with phases, when the whole day's customers have come out and
 ## none is still waiting. Never without phases, or after stop().
 signal all_done
@@ -110,7 +110,7 @@ var missed := 0
 var spawned_count := 0
 
 var _rng := RandomNumberGenerator.new()
-var _homes: Array[GreyboxHome] = []
+var _homes: Array[Home] = []
 ## Home → the customer waiting there.
 var _waiting := {}
 ## Home → its last customer, still floating off (until freed).
@@ -149,14 +149,14 @@ func set_seed(new_seed: int) -> void:
 
 
 ## The homes customers come out at (post office excluded).
-func get_homes() -> Array[GreyboxHome]:
+func get_homes() -> Array[Home]:
 	return _homes
 
 
 ## The customers waiting now.
 func waiting_customers() -> Array[Character]:
 	var customers: Array[Character] = []
-	for home: GreyboxHome in _waiting:
+	for home: Home in _waiting:
 		var customer: Variant = _waiting[home]
 		if is_instance_valid(customer):
 			customers.append(customer as Character)
@@ -215,7 +215,7 @@ func start() -> void:
 func stop() -> void:
 	_stopped = true
 	_pending.clear()
-	for home: GreyboxHome in _rings:
+	for home: Home in _rings:
 		var ring: ProgressRing = _rings[home]
 		if is_instance_valid(ring):
 			ring.set_progress(0.0)
@@ -271,8 +271,8 @@ func _find_homes() -> void:
 	var scope := owner if owner else get_parent()
 	if scope == null:
 		return
-	for node in scope.find_children("*", "GreyboxHome", true, false):
-		var home := node as GreyboxHome
+	for node in scope.find_children("*", "Home", true, false):
+		var home := node as Home
 		if home and not _is_post_office(home):
 			_homes.append(home)
 
@@ -299,7 +299,7 @@ func _physics_process(delta: float) -> void:
 			if _pending[i] <= 0.0 and _spawn() != null:
 				_pending.remove_at(i)
 		_check_all_done()
-	for home: GreyboxHome in _leaving.keys():
+	for home: Home in _leaving.keys():
 		if not is_instance_valid(_leaving[home]):
 			_leaving.erase(home)
 
@@ -317,7 +317,7 @@ func _check_all_done() -> void:
 ## Clears the slot of each customer served or gone (the top-up then queues a
 ## respawn).
 func _check_customers() -> void:
-	for home: GreyboxHome in _waiting.keys():
+	for home: Home in _waiting.keys():
 		var entry: Variant = _waiting[home]
 		var gone := not is_instance_valid(entry)
 		var customer: Character = null if gone else entry as Character
@@ -381,8 +381,8 @@ func _fill_upcoming() -> void:
 		_upcoming.append(items[_rng.randi_range(0, items.size() - 1)])
 
 
-func _free_homes() -> Array[GreyboxHome]:
-	var free: Array[GreyboxHome] = []
+func _free_homes() -> Array[Home]:
+	var free: Array[Home] = []
 	for home in _homes:
 		if not is_instance_valid(home) or _waiting.has(home) or _leaving.has(home):
 			continue
@@ -395,7 +395,7 @@ func _free_homes() -> Array[GreyboxHome]:
 ## Counts down each waiting customer's patience (paused during a hand-over
 ## hold on them) and makes them give up at zero.
 func _update_patience(delta: float) -> void:
-	for home: GreyboxHome in _waiting.keys():
+	for home: Home in _waiting.keys():
 		var entry: Variant = _waiting[home]
 		if not is_instance_valid(entry) or not (entry as Character).wants_package():
 			continue
@@ -416,7 +416,7 @@ func _update_patience(delta: float) -> void:
 ## patience ran out (a thief got away with their package), whether or not
 ## patience_enabled is on. False, and nothing happens, if no one there is
 ## still waiting for a package, or after stop().
-func lose_customer(home: GreyboxHome) -> bool:
+func lose_customer(home: Home) -> bool:
 	if _stopped or home == null or not _waiting.has(home):
 		return false
 	var entry: Variant = _waiting[home]
@@ -428,7 +428,7 @@ func lose_customer(home: GreyboxHome) -> bool:
 
 ## [param customer] at [param home] gives up: missed goes up, customer_gave_up
 ## is emitted, and they linger, then shrink away (_update_giving_up).
-func _give_up(home: GreyboxHome, customer: Character) -> void:
+func _give_up(home: Home, customer: Character) -> void:
 	customer.give_up()
 	missed += 1
 	_giving_up.append([customer, 0.0])
@@ -436,7 +436,7 @@ func _give_up(home: GreyboxHome, customer: Character) -> void:
 
 
 ## Shows the share of patience left over [param customer], coloured by it.
-func _show_patience(home: GreyboxHome, customer: Character) -> void:
+func _show_patience(home: Home, customer: Character) -> void:
 	var ring: ProgressRing = _rings.get(home)
 	if ring == null:
 		return
@@ -485,8 +485,8 @@ func _is_being_handed(customer: Character) -> bool:
 	return false
 
 
-func _home_of(customer: Character) -> GreyboxHome:
-	for home: GreyboxHome in _waiting:
+func _home_of(customer: Character) -> Home:
+	for home: Home in _waiting:
 		if _waiting[home] == customer:
 			return home
 	return null

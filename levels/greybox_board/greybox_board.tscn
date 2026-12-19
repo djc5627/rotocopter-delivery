@@ -4,17 +4,17 @@
 [ext_resource type="PackedScene" path="res://world/neighbourhood/board_edge.tscn" id="2_edge"]
 [ext_resource type="PackedScene" path="res://entities/elf/elf.tscn" id="5_elf"]
 [ext_resource type="Script" uid="uid://bw1c4ryklntyn" path="res://systems/players/player_join.gd" id="6_join"]
-[ext_resource type="PackedScene" path="res://camera/board_camera.tscn" id="7_camera"]
-[ext_resource type="Script" uid="uid://ckjpxr8pbk843" path="res://systems/delivery/board_deliveries.gd" id="9_deliveries"]
+[ext_resource type="PackedScene" path="res://camera/camera_rig.tscn" id="7_camera"]
+[ext_resource type="Script" uid="uid://ckjpxr8pbk843" path="res://systems/delivery/deliveries.gd" id="9_deliveries"]
 [ext_resource type="Script" uid="uid://c48b2wc7e7v11" path="res://systems/delivery/customer_spawner.gd" id="10_spawner"]
-[ext_resource type="Script" uid="uid://diir4wpuep1mi" path="res://ui/board_score/board_score.gd" id="11_score"]
+[ext_resource type="Script" uid="uid://diir4wpuep1mi" path="res://ui/hud/hud.gd" id="11_score"]
 [ext_resource type="Script" uid="uid://dweupep8w8c75" path="res://systems/thief/thief_spawner.gd" id="12_thief"]
-[ext_resource type="Script" uid="uid://6fl0odccljhd" path="res://systems/day/board_day.gd" id="13_day"]
+[ext_resource type="Script" uid="uid://6fl0odccljhd" path="res://systems/day/day.gd" id="13_day"]
 [ext_resource type="Script" uid="uid://dh005mg0yprjr" path="res://ui/day_banner/day_banner.gd" id="14_banner"]
 [ext_resource type="Script" uid="uid://bccigbbaw6e4h" path="res://ui/day_results/day_results.gd" id="15_results"]
 [ext_resource type="Script" uid="uid://duih5brhbarqg" path="res://world/environment/day_sky.gd" id="16_sky"]
-[ext_resource type="PackedScene" path="res://ui/touch_controls/board_touch_controls.tscn" id="17_touch"]
-[ext_resource type="Script" uid="uid://dffm4cyryi3na" path="res://systems/run/board_run.gd" id="18_run"]
+[ext_resource type="PackedScene" path="res://ui/touch_controls/touch_controls.tscn" id="17_touch"]
+[ext_resource type="Script" uid="uid://dffm4cyryi3na" path="res://systems/run/run.gd" id="18_run"]
 [ext_resource type="Resource" path="res://data/run/greybox_week.tres" id="19_week"]
 [ext_resource type="Script" uid="uid://cid4rqnf0m2r6" path="res://systems/run/run_debug_skip.gd" id="20_skip"]
 [ext_resource type="Script" path="res://systems/delivery/lost_packages.gd" id="22_lost"]
@@ -70,7 +70,7 @@ size = Vector3(80, 1, 70)
 script = ExtResource("23_loader")
 layouts = Array[PackedScene]([ExtResource("27_split"), ExtResource("24_open")])
 layout_parent = NodePath("../Layout")
-run = NodePath("../BoardRun")
+run = NodePath("../Run")
 thief_spawner = NodePath("../ThiefSpawner")
 pest_spawner = NodePath("../Characters/PestSpawner")
 
@@ -119,31 +119,31 @@ customer_spawner = NodePath("../CustomerSpawner")
 [node name="LostPackages" type="Node" parent="."]
 script = ExtResource("22_lost")
 
-[node name="BoardDeliveries" type="Node" parent="." unique_id=1579513359]
+[node name="Deliveries" type="Node" parent="." unique_id=1579513359]
 script = ExtResource("9_deliveries")
 
 [node name="ThiefSpawner" type="Node3D" parent="." unique_id=1733904127]
 script = ExtResource("12_thief")
 
-[node name="BoardDay" type="Node" parent="." unique_id=862310447 node_paths=PackedStringArray("spawner", "thief_spawner", "pest_spawner", "deliveries")]
+[node name="Day" type="Node" parent="." unique_id=862310447 node_paths=PackedStringArray("spawner", "thief_spawner", "pest_spawner", "deliveries")]
 script = ExtResource("13_day")
 spawner = NodePath("../Characters/CustomerSpawner")
 thief_spawner = NodePath("../ThiefSpawner")
 pest_spawner = NodePath("../Characters/PestSpawner")
-deliveries = NodePath("../BoardDeliveries")
+deliveries = NodePath("../Deliveries")
 
-[node name="BoardRun" type="Node" parent="." unique_id=1873402219 node_paths=PackedStringArray("day", "spawner", "thief_spawner", "pest_spawner", "deliveries")]
+[node name="Run" type="Node" parent="." unique_id=1873402219 node_paths=PackedStringArray("day", "spawner", "thief_spawner", "pest_spawner", "deliveries")]
 script = ExtResource("18_run")
 plan = ExtResource("19_week")
-day = NodePath("../BoardDay")
+day = NodePath("../Day")
 spawner = NodePath("../Characters/CustomerSpawner")
 thief_spawner = NodePath("../ThiefSpawner")
 pest_spawner = NodePath("../Characters/PestSpawner")
-deliveries = NodePath("../BoardDeliveries")
+deliveries = NodePath("../Deliveries")
 
 [node name="DaySky" type="Node" parent="." unique_id=1290418833 node_paths=PackedStringArray("day", "sun", "world_environment")]
 script = ExtResource("16_sky")
-day = NodePath("../BoardDay")
+day = NodePath("../Day")
 sun = NodePath("../Sun")
 world_environment = NodePath("../WorldEnvironment")
 
@@ -158,32 +158,32 @@ color = Color(0.2, 0.45, 1, 1)
 [node name="PlayerJoin" type="Node" parent="." unique_id=1183640815]
 script = ExtResource("6_join")
 
-[node name="BoardCamera" parent="." unique_id=228055826 instance=ExtResource("7_camera")]
+[node name="CameraRig" parent="." unique_id=228055826 instance=ExtResource("7_camera")]
 
-[node name="BoardScore" type="CanvasLayer" parent="." unique_id=2065772458 node_paths=PackedStringArray("deliveries", "spawner", "day", "run")]
+[node name="Hud" type="CanvasLayer" parent="." unique_id=2065772458 node_paths=PackedStringArray("deliveries", "spawner", "day", "run")]
 script = ExtResource("11_score")
-deliveries = NodePath("../BoardDeliveries")
+deliveries = NodePath("../Deliveries")
 spawner = NodePath("../Characters/CustomerSpawner")
-day = NodePath("../BoardDay")
-run = NodePath("../BoardRun")
+day = NodePath("../Day")
+run = NodePath("../Run")
 
 [node name="DayBanner" type="CanvasLayer" parent="." unique_id=1418829706 node_paths=PackedStringArray("day", "run")]
 script = ExtResource("14_banner")
-day = NodePath("../BoardDay")
-run = NodePath("../BoardRun")
+day = NodePath("../Day")
+run = NodePath("../Run")
 
 [node name="DayResults" type="CanvasLayer" parent="." unique_id=591736214 node_paths=PackedStringArray("day", "deliveries", "run")]
 script = ExtResource("15_results")
-day = NodePath("../BoardDay")
-deliveries = NodePath("../BoardDeliveries")
-run = NodePath("../BoardRun")
+day = NodePath("../Day")
+deliveries = NodePath("../Deliveries")
+run = NodePath("../Run")
 
 [node name="RunDebugSkip" type="Node" parent="." unique_id=640927113 node_paths=PackedStringArray("run", "results")]
 script = ExtResource("20_skip")
-run = NodePath("../BoardRun")
+run = NodePath("../Run")
 results = NodePath("../DayResults")
 
-[node name="BoardTouchControls" parent="." unique_id=2044718356 instance=ExtResource("17_touch")]
+[node name="TouchControls" parent="." unique_id=2044718356 instance=ExtResource("17_touch")]
 
 [node name="DistanceDebug" type="Node3D" parent="."]
 script = ExtResource("28_distances")

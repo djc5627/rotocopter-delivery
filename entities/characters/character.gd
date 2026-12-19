@@ -3,10 +3,8 @@ class_name Character
 extends CharacterBody3D
 ## A placeholder townsperson (a mushroom folk) who walks a short beat.
 ##
-## Put it under a Chunk's "Characters" node and the chunk stands it beside
-## the road at road_distance and side, edge_offset metres out from the road
-## edge (negative is on the road). From there it paces back and forth along
-## the road or across it, pausing at each end.
+## Its beat (set_beat) starts where it stands; it paces back and forth along
+## it, pausing at each end, or stands still (routine).
 ##
 ## A package hit knocks it into a ragdoll (CharacterRagdoll). Once the
 ## ragdoll settles it pops back up where it landed, turns to where the
@@ -19,7 +17,7 @@ extends CharacterBody3D
 ## customer delivers it: unlike anyone else they aren't knocked back. They
 ## stand their ground, catch the package with a squash, turn to the thrower
 ## and shout about their new job as a Hollow Post balloon (Balloon) pops
-## straight out of the box. From then on packages and the cart pass through
+## straight out of the box. From then on packages pass through
 ## them. After a short strain on tiptoe the balloon shoots them off, legs
 ## dangling (as a ragdoll), towards the Old Clock. Their cap falls off and
 ## stays behind; the rest is removed once they're high up.
@@ -38,14 +36,10 @@ extends CharacterBody3D
 signal bonked(package: Package, point: Vector3, velocity: Vector3)
 ## Emitted when a waiting customer catches its package.
 signal caught(package: Package, point: Vector3)
-## Emitted when a placement setting changes, so the chunk can re-place it.
-signal placement_changed
 
-enum Side { LEFT = -1, RIGHT = 1 }
 enum Routine {
 	STAND,        ## Stays put.
-	PACE_ALONG,   ## Walks back and forth beside the road.
-	PACE_ACROSS,  ## Walks out across the road and back.
+	PACE_ALONG,   ## Walks back and forth along its beat.
 }
 ## Hat shapes. Customers wear the mushroom cap so they read at a glance.
 enum HatStyle {
@@ -99,22 +93,6 @@ const CARRY_OFFSET := Vector3(0.0, 1.05, -0.47)
 
 const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 
-@export_group("Placement")
-## Metres along the chunk's path.
-@export_range(0.0, 1000.0, 0.5) var road_distance := 10.0:
-	set(value):
-		road_distance = value
-		placement_changed.emit()
-@export var side := Side.RIGHT:
-	set(value):
-		side = value
-		placement_changed.emit()
-## Metres out from the road edge where the beat starts. Negative is on the road.
-@export_range(-10.0, 20.0, 0.25) var edge_offset := 1.0:
-	set(value):
-		edge_offset = value
-		placement_changed.emit()
-
 @export_group("Customer")
 ## Waiting for a package: waves for it and shows a package icon overhead.
 @export var is_customer := false:
@@ -161,7 +139,7 @@ var wanted_item: DeliveryItem:
 
 ## A waiting customer catches a package thrown at them. Off (the greybox
 ## board), it drops at their feet instead and they pick it up (Package and
-## BoardDeliveries handle that); only a hand-over puts it in their arms.
+## Deliveries handle that); only a hand-over puts it in their arms.
 @export var catches_throws := true
 ## Keeps the cap on when the balloon lifts them away, instead of popping it
 ## off to stay behind on the ground.
@@ -215,10 +193,6 @@ var wanted_item: DeliveryItem:
 @export_group("Ragdoll")
 ## Speed a hit sends the character flying, in m/s.
 @export_range(0.0, 30.0, 0.1) var knock_speed := 5.0
-## How much of that flight goes forward along the road (the cart's way)
-## instead of along the throw: 0 = along the throw, 1 = straight down the
-## road. Forward keeps the tumble and get-up in view as the cart rides on.
-@export_range(0.0, 1.0, 0.05) var knock_forward := 0.7
 ## Upward speed a hit adds, in m/s.
 @export_range(0.0, 20.0, 0.1) var knock_lift := 3.5
 ## How fast a hit spins the character head over heels, in radians per second.
@@ -261,11 +235,9 @@ var wanted_item: DeliveryItem:
 ## Radius of that zone. A little wider than the body makes hits forgiving.
 @export_range(0.1, 3.0, 0.05) var bonk_zone_radius := 0.6
 
-## Where the beat starts and ends, in world space (set by the chunk).
+## Where the beat starts and ends, in world space (see set_beat).
 var beat_start := Vector3.ZERO
 var beat_end := Vector3.ZERO
-## Direction the road runs here (the cart's way), flat, set by the chunk.
-var road_forward := Vector3.ZERO
 var state := State.WALKING
 ## True once this customer has been given its package.
 var has_package := false
@@ -391,11 +363,9 @@ func is_greeting() -> bool:
 	return _greeting
 
 
-## Sets the beat from a starting transform, the direction it walks and the
-## direction the road runs (world space). The chunk calls this when placing
-## the character.
-func set_beat(start: Transform3D, direction: Vector3, forward: Vector3 = Vector3.ZERO) -> void:
-	road_forward = Vector3(forward.x, 0.0, forward.z).normalized()
+## Sets the beat from a starting transform and the direction it walks (world
+## space), and puts the character there.
+func set_beat(start: Transform3D, direction: Vector3) -> void:
 	beat_start = start.origin
 	var step := direction.normalized() * walk_range if routine != Routine.STAND else Vector3.ZERO
 	beat_end = beat_start + step
@@ -408,10 +378,7 @@ func set_beat(start: Transform3D, direction: Vector3, forward: Vector3 = Vector3
 func bonk(package: Package, point: Vector3, hit_velocity: Vector3, collider: Object = null) -> bool:
 	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z)
 	_hit_direction = flat.normalized() if flat.length_squared() > 0.0001 else -global_basis.z
-	var knock_direction := _hit_direction
-	if road_forward != Vector3.ZERO:
-		knock_direction = _hit_direction.slerp(road_forward, knock_forward).normalized()
-	var velocity_change := knock_direction * knock_speed + Vector3.UP * knock_lift
+	var velocity_change := _hit_direction * knock_speed + Vector3.UP * knock_lift
 	var knocked_down := state != State.DOWN
 	if knocked_down:
 		_knock_down(velocity_change)
@@ -432,7 +399,7 @@ func catch(package: Package, point: Vector3, hit_velocity: Vector3) -> void:
 	# Face the thrower.
 	rotation.y = atan2(_hit_direction.x, _hit_direction.z)
 	velocity = Vector3.ZERO
-	# Served: packages and the cart pass through from now on.
+	# Served: packages pass through from now on.
 	collision_layer = 0
 	_carry(package)
 	_announced = true
@@ -462,7 +429,7 @@ func serve_by_mailbox(package: Package) -> void:
 	has_package = true
 	_update_wanted()
 	velocity = Vector3.ZERO
-	# Served: packages and the cart pass through from now on.
+	# Served: packages pass through from now on.
 	collision_layer = 0
 	if is_instance_valid(package) and package.get_parent() == null:
 		get_parent().add_child(package)
@@ -472,25 +439,6 @@ func serve_by_mailbox(package: Package) -> void:
 	_deploy_balloon()
 	if state == State.INFLATING:
 		_update_inflating()
-
-
-## False while popping up and shouting, so a cart still passing by doesn't
-## knock it straight back down.
-func can_be_rammed() -> bool:
-	return state != State.GETTING_UP and state != State.ANGRY and state != State.INFLATING
-
-
-## Called by the cart when it runs into this character: [param push] is the
-## velocity to send it flying with.
-func ram(push: Vector3) -> void:
-	var flat := Vector3(push.x, 0.0, push.z)
-	if flat.length_squared() > 0.0001:
-		_hit_direction = flat.normalized()
-	if state == State.DOWN:
-		_ragdoll.shove(null, push * rebonk_share)
-		_down_time = 0.0
-	else:
-		_knock_down(push)
 
 
 func _knock_down(velocity_change: Vector3) -> void:
@@ -655,7 +603,7 @@ func _lift_off() -> void:
 	if _ragdoll == null:
 		_ragdoll = CharacterRagdoll.new(self)
 		add_child(_ragdoll)
-	# Yanked up behind the balloon; the cap pops off to stay on the road.
+	# Yanked up behind the balloon; the cap pops off to stay behind.
 	var load_velocity := Vector3.UP * balloon.launch_speed * balloon.launch_load_share
 	var hat_velocity := Vector3(randf_range(-1.5, 1.5), 4.0, randf_range(-1.5, 1.5))
 	var hat_spin := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 10.0
@@ -772,24 +720,7 @@ func shout_angrily(text: String = "") -> void:
 
 ## Floats a rising line of text over the character's head.
 func _shout(text: String, color: Color = ANGRY_COLOR) -> void:
-	var label := Label3D.new()
-	label.text = text
-	label.font_size = shout_font_size
-	label.outline_size = maxi(shout_font_size / 5, 4)
-	label.modulate = color
-	label.outline_modulate = Color(0.15, 0.12, 0.18)
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.pixel_size = 0.01
-	label.top_level = true
-	add_child(label)
-	label.global_position = global_position + Vector3.UP * 2.2
-	var tween := label.create_tween().set_parallel()
-	tween.tween_property(label, "global_position", label.global_position + Vector3.UP * 0.6, 1.0) \
-			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	tween.tween_property(label, "modulate:a", 0.0, 0.4).set_delay(0.6)
-	tween.tween_property(label, "outline_modulate:a", 0.0, 0.4).set_delay(0.6)
-	tween.chain().tween_callback(label.queue_free)
+	FloatingText.spawn(self, text, global_position + Vector3.UP * 2.2, color, shout_font_size)
 
 
 func _update_walking(delta: float) -> void:

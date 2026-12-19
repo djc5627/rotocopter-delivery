@@ -5,10 +5,10 @@ extends GameTest
 ## customer comes out after respawn_delay (not before) at another free home.
 ## One that's gone (freed) is replaced too. The same spawn_seed picks the
 ## same homes; another seed picks others. Builds its own worlds: a floor and
-## a row of GreyboxHomes facing +Z, the third in group "post_office", with a
+## a row of Homes facing +Z, the third in group "post_office", with a
 ## spawner added after them.
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const HOME_COUNT := 6
 const POST_OFFICE := 2
@@ -21,7 +21,7 @@ func run() -> void:
 	await wait_frames(3)
 	var spawner: CustomerSpawner = a.spawner
 	var homes: Array = a.homes
-	var post_office: GreyboxHome = homes[POST_OFFICE]
+	var post_office: Home = homes[POST_OFFICE]
 
 	var waiting := _waiting(homes)
 	check("starts with waiting_count customers", waiting.size() == spawner.waiting_count,
@@ -30,10 +30,10 @@ func run() -> void:
 	check("the post office isn't one of its homes", not spawner.get_homes().has(post_office)
 			and spawner.get_homes().size() == HOME_COUNT - 1, "%d homes" % spawner.get_homes().size())
 	var distinct := {}
-	for home: GreyboxHome in waiting:
+	for home: Home in waiting:
 		distinct[home.customer] = true
 	check("each on its own home", distinct.size() == waiting.size())
-	for home: GreyboxHome in waiting:
+	for home: Home in waiting:
 		var c := home.customer
 		var doorstep := home.get_doorstep().global_position
 		var out := home.global_basis.z.normalized()
@@ -45,11 +45,11 @@ func run() -> void:
 				"%.2f m off" % _flat(c.global_position - doorstep).length())
 		check("%s: facing out" % home.name, facing.dot(out) > 0.95, "dot %.2f" % facing.dot(out))
 	await wait_seconds(1.0)
-	check("they stay on the doorstep", waiting.all(func(h: GreyboxHome) -> bool:
+	check("they stay on the doorstep", waiting.all(func(h: Home) -> bool:
 			return _flat(h.customer.global_position - h.get_doorstep().global_position).length() < 0.15))
 
 	# Serving one: slot cleared, windows mended, replaced after respawn_delay.
-	var served_home: GreyboxHome = waiting[0]
+	var served_home: Home = waiting[0]
 	var served := served_home.customer
 	served_home.break_window(0)
 	check("a window is broken before serving", served_home.is_window_broken(0))
@@ -65,14 +65,14 @@ func run() -> void:
 	var after := _waiting(homes)
 	check("a new customer after respawn_delay", after.size() == spawner.waiting_count,
 			"%d waiting" % after.size())
-	var fresh: Array = after.filter(func(h: GreyboxHome) -> bool: return not before.has(h))
+	var fresh: Array = after.filter(func(h: Home) -> bool: return not before.has(h))
 	check("the new one is at another free home", fresh.size() == 1 and fresh[0] != served_home
 			and fresh[0] != post_office, str(fresh.map(func(h: Node) -> String: return h.name)))
 	check("its slot is set", fresh.size() == 1 and is_instance_valid(fresh[0].customer)
 			and fresh[0].customer.wants_package())
 
 	# One that's gone is replaced too.
-	var gone_home: GreyboxHome = after[0]
+	var gone_home: Home = after[0]
 	gone_home.customer.queue_free()
 	await wait_frames(2)
 	check("a gone customer clears the slot", gone_home.customer == null)
@@ -87,7 +87,7 @@ func run() -> void:
 	var full_waiting := _waiting(full.homes)
 	check("with more wanted than homes, every free home fills", full_waiting.size() == HOME_COUNT - 1,
 			"%d waiting" % full_waiting.size())
-	check("with every home full, the post office stays empty", (full.homes[POST_OFFICE] as GreyboxHome).customer == null)
+	check("with every home full, the post office stays empty", (full.homes[POST_OFFICE] as Home).customer == null)
 
 	# Seeds.
 	var same := _build_world(Vector3(600, 0, 0), SEED)
@@ -109,12 +109,12 @@ func run() -> void:
 
 ## The homes with a waiting customer in their slot.
 func _waiting(homes: Array) -> Array:
-	return homes.filter(func(h: GreyboxHome) -> bool:
+	return homes.filter(func(h: Home) -> bool:
 		return is_instance_valid(h.customer) and h.customer.wants_package())
 
 
 func _indices(homes: Array, picked: Array) -> Array:
-	var indices := picked.map(func(h: GreyboxHome) -> int: return homes.find(h))
+	var indices := picked.map(func(h: Home) -> int: return homes.find(h))
 	indices.sort()
 	return indices
 
@@ -136,7 +136,7 @@ func _build_world(offset: Vector3, seed: int, count: int = -1, nested: bool = fa
 	world.add_child(floor)
 	var homes: Array = []
 	for i in HOME_COUNT:
-		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+		var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 		home.name = "Home%d" % i
 		home.position = Vector3(i * 10.0 - 25.0, 0, 0)
 		if i == POST_OFFICE:

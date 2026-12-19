@@ -4,7 +4,7 @@ extends StaticBody3D
 ## A straight wall for board layouts: a hedge (hedge.tscn) or a fence run
 ## (fence_run.tscn), the same script with different sizes and colours. The
 ## script's defaults are the hedge's; fence_run.tscn sets a yard fence's
-## height, thickness and colour (GreyboxHome's fence_height, FENCE_THICKNESS
+## height, thickness and colour (Home's fence_height, FENCE_THICKNESS
 ## and FENCE_COLOR).
 ##
 ## Local space: the wall runs along X, centred on the origin, which is on the

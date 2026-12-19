@@ -1,44 +1,20 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/touch_controls/touch_controls.gd" id="1_controls"]
-[ext_resource type="Script" path="res://ui/touch_controls/touch_action_button.gd" id="2_button"]
-[ext_resource type="Script" path="res://ui/touch_controls/rotate_prompt.gd" id="3_prompt"]
+[ext_resource type="Script" path="res://ui/touch_controls/rotate_prompt.gd" id="2_prompt"]
 
 [node name="TouchControls" type="CanvasLayer"]
 layer = 50
 script = ExtResource("1_controls")
 
-[node name="Joystick" type="VirtualJoystick" parent="."]
-offset_left = 36.0
-offset_top = 194.0
-offset_right = 484.0
-offset_bottom = 612.0
-joystick_mode = 1
-joystick_size = 220.0
-tip_size = 90.0
-deadzone_ratio = 0.15
-initial_offset_ratio = Vector2(0.35, 0.65)
-action_left = &"steer_left"
-action_right = &"steer_right"
-action_up = &"accelerate"
-action_down = &"brake"
-
-[node name="ThrowLeft" type="Control" parent="."]
+[node name="Overlay" type="Control" parent="."]
 layout_mode = 3
-anchors_preset = 0
-offset_right = 150.0
-offset_bottom = 150.0
-script = ExtResource("2_button")
-action = &"throw_left"
-
-[node name="ThrowRight" type="Control" parent="."]
-layout_mode = 3
-anchors_preset = 0
-offset_right = 150.0
-offset_bottom = 150.0
-script = ExtResource("2_button")
-action = &"throw_right"
-arrow_direction = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="RotatePrompt" type="Control" parent="."]
 visible = false
@@ -48,7 +24,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("3_prompt")
+script = ExtResource("2_prompt")
 
 [node name="Label" type="Label" parent="RotatePrompt"]
 layout_mode = 1

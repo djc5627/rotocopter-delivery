@@ -3,21 +3,21 @@ extends GameTest
 ## customer's mailbox, a press starts a hold (no throw). Held for
 ## mailbox_hold_time (shorter than a hand-over), the package is posted:
 ## package_mailed, the customer is served with a fresh package, and
-## BoardDeliveries grades it "mailbox". Letting go early cancels. A free throw
+## Deliveries grades it "mailbox". Letting go early cancels. A free throw
 ## into the mailbox isn't caught by it and counts as lawn. Builds its own
-## scene: a floor, a GreyboxHome facing +Z with a 4 m yard, a customer on its
-## doorstep, BoardDeliveries and an elf, with the soft lock off (the default).
+## scene: a floor, a Home facing +Z with a 4 m yard, a customer on its
+## doorstep, Deliveries and an elf, with the soft lock off (the default).
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 
 var world: Node3D
 var elf: Elf
-var home: GreyboxHome
+var home: Home
 var customer: Character
-var deliveries: BoardDeliveries
+var deliveries: Deliveries
 var results: Array[String] = []
 var thrown := 0
 var mailed: Array = []
@@ -29,7 +29,7 @@ func run() -> void:
 	await wait_frames(3)
 	elf.package_thrown.connect(func(_p: Package, _t: Dictionary) -> void: thrown += 1)
 	elf.package_mailed.connect(func(p: Package, c: Character) -> void: mailed.append([p, c]))
-	deliveries.delivered.connect(func(result: String, _h: GreyboxHome, _at: Vector3) -> void:
+	deliveries.delivered.connect(func(result: String, _h: Home, _at: Vector3) -> void:
 		results.append(result))
 	check("posting is quicker than handing over", elf.mailbox_hold_time < elf.hand_over_time,
 			"%.2f vs %.2f s" % [elf.mailbox_hold_time, elf.hand_over_time])
@@ -134,7 +134,7 @@ func _build_scene() -> void:
 	home.has_yard = true
 	home.yard_depth = 4.0
 	world.add_child(home)
-	deliveries = BoardDeliveries.new()
+	deliveries = Deliveries.new()
 	world.add_child(deliveries)
 	elf = (load(ELF_SCENE) as PackedScene).instantiate()
 	elf.position = Vector3(10, 0, 12)

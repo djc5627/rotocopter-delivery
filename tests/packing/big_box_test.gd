@@ -6,14 +6,14 @@ extends GameTest
 ## targets past big_throw_range and never picks a mailbox. At a mailbox it gets
 ## no hold (a small box of the customer's item does), and posts nothing;
 ## handed over at the door it serves the customer. Thrown at a mailbox it
-## falls through the zone and is graded "lawn", and BoardDeliveries grades a
+## falls through the zone and is graded "lawn", and Deliveries grades a
 ## big box landing in a mailbox zone "lawn", never "mailbox".
 ## Builds its own world: three homes facing +Z with 4 m yards, a spawner with
-## the three items, BoardDeliveries and an elf. Customers' wanted_item is set
+## the three items, Deliveries and an elf. Customers' wanted_item is set
 ## by hand.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const LAMP := "res://data/items/lamp.tres"
 const SPORE_JAR := "res://data/items/spore_jar.tres"
@@ -30,8 +30,8 @@ var world: Node3D
 var elf: Elf
 var soft_lock: SoftLock
 var spawner: CustomerSpawner
-var deliveries: BoardDeliveries
-var homes: Array[GreyboxHome] = []
+var deliveries: Deliveries
+var homes: Array[Home] = []
 var results: Array[String] = []
 var mailed := 0
 var landed := {}
@@ -46,7 +46,7 @@ func run() -> void:
 	_build_world()
 	await wait_frames(3)
 	soft_lock = elf.get_node("SoftLock") as SoftLock
-	deliveries.delivered.connect(func(result: String, _h: GreyboxHome, _at: Vector3) -> void:
+	deliveries.delivered.connect(func(result: String, _h: Home, _at: Vector3) -> void:
 		results.append(result))
 	elf.package_mailed.connect(func(_p: Package, _c: Character) -> void: mailed += 1)
 	elf.package_thrown.connect(func(package: Package, _t: Dictionary) -> void:
@@ -234,7 +234,7 @@ func _thrown_at_mailbox() -> void:
 	results.clear()
 
 
-## BoardDeliveries grades a big box landing in a mailbox zone as lawn: the
+## Deliveries grades a big box landing in a mailbox zone as lawn: the
 ## customer claims it, and it's never "mailbox".
 func _zone_landing() -> void:
 	var customer := await _customer(homes[1], bowl)
@@ -278,7 +278,7 @@ func _back_z(package: Package) -> float:
 
 
 ## Waits for [param home]'s waiting customer and sets what they want.
-func _customer(home: GreyboxHome, item: DeliveryItem) -> Character:
+func _customer(home: Home, item: DeliveryItem) -> Character:
 	for i in int((spawner.respawn_delay + 3.0) * 60):
 		if is_instance_valid(home.customer) and home.customer.wants_package():
 			break
@@ -313,13 +313,13 @@ func _give(package: Package) -> void:
 
 
 ## A floor, three homes in a row facing +Z (4 m yards), a spawner with the
-## three items keeping all three waiting, BoardDeliveries and an elf.
+## three items keeping all three waiting, Deliveries and an elf.
 func _build_world() -> void:
 	world = Node3D.new()
 	root.add_child(world)
 	world.add_child(_floor())
 	for i in 3:
-		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+		var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 		home.name = "Home%d" % i
 		home.has_yard = true
 		home.yard_depth = 4.0
@@ -333,7 +333,7 @@ func _build_world() -> void:
 	spawner.respawn_delay = 0.5
 	spawner.items = [lamp, jar, bowl] as Array[DeliveryItem]
 	world.add_child(spawner)
-	deliveries = BoardDeliveries.new()
+	deliveries = Deliveries.new()
 	world.add_child(deliveries)
 	elf = (load(ELF_SCENE) as PackedScene).instantiate()
 	elf.position = OPEN_SPOT

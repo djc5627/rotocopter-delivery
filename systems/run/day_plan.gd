@@ -1,6 +1,6 @@
 class_name DayPlan
 extends Resource
-## One day of a run: its name and how busy it is. BoardRun copies these onto
+## One day of a run: its name and how busy it is. Run copies these onto
 ## the board's CustomerSpawner and ThiefSpawner before the day starts.
 
 ## Shown on the countdown, the HUD and the results ("Monday").

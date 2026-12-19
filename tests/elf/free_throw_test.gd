@@ -2,27 +2,26 @@ extends GameTest
 ## Aim assist off (SoftLock.enabled false): the aim_assist action on the board
 ## camera switches it and the label says so. With it off, a waiting customer
 ## right in front is no soft-lock target and no ring shows; a tap throws
-## straight ahead, free_throw_distance, with no target kind. BoardDeliveries
+## straight ahead, free_throw_distance, with no target kind. Deliveries
 ## grades it where it lands: on the yard's lawn or porch the customer walks out
 ## and picks it up ("lawn"); at a customer with catches_throws they catch it
 ## ("doorstep"); at a board customer (catches_throws off) it drops at their
 ## feet, unbonked, graded "lawn", and they float off with their cap on
-## (balloon_keeps_hat). Walking over a loose package picks it up, and a
-## PackagePile's packages never age away.
-## Builds its own scene: a floor, a GreyboxHome facing +Z with a yard, a
-## customer on its doorstep, an elf and BoardDeliveries.
+## (balloon_keeps_hat). Walking over a loose package picks it up.
+## Builds its own scene: a floor, a Home facing +Z with a yard, a
+## customer on its doorstep, an elf and Deliveries.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-const CAMERA_SCENE := "res://camera/board_camera.tscn"
+const CAMERA_SCENE := "res://camera/camera_rig.tscn"
 
 var world: Node3D
 var elf: Elf
-var home: GreyboxHome
+var home: Home
 var customer: Character
-var deliveries: BoardDeliveries
+var deliveries: Deliveries
 var results: Array[String] = []
 var thrown: Array = []
 
@@ -33,7 +32,7 @@ func run() -> void:
 	SoftLock.enabled = false
 	_build_scene()
 	await wait_frames(3)
-	deliveries.delivered.connect(func(result: String, _home: GreyboxHome, _at: Vector3) -> void:
+	deliveries.delivered.connect(func(result: String, _home: Home, _at: Vector3) -> void:
 		results.append(result))
 	elf.package_thrown.connect(func(package: Package, target: Dictionary) -> void:
 		thrown.append([package, target]))
@@ -88,11 +87,10 @@ func run() -> void:
 	check("they keep their cap on the balloon", customer._ragdoll != null and customer._ragdoll.hat == null
 			and _has_cap(customer))
 
-	# Walking over a loose package picks it up; a pile's packages stay loose.
-	var pile := PackagePile.new()
-	world.add_child(pile)
-	var loose := pile.take()
-	check("a pile's packages stay until picked up", loose.lifetime == 0.0, "lifetime %.1f" % loose.lifetime)
+	# Walking over a loose package picks it up.
+	var loose: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
+	# It stays until picked up.
+	loose.lifetime = 0.0
 	world.add_child(loose)
 	loose.global_position = Vector3(12, 0.3, 12)
 	loose.release()
@@ -119,7 +117,7 @@ func run() -> void:
 
 ## The camera's aim_assist action flips SoftLock.enabled and the label shows it.
 func _camera_toggle() -> void:
-	var camera := (load(CAMERA_SCENE) as PackedScene).instantiate() as BoardCamera
+	var camera := (load(CAMERA_SCENE) as PackedScene).instantiate() as CameraRig
 	root.add_child(camera)
 	await wait_frames(1)
 	var press := InputEventAction.new()
@@ -164,7 +162,7 @@ func _build_scene() -> void:
 	home = (load(HOME_SCENE) as PackedScene).instantiate()
 	home.has_yard = true
 	world.add_child(home)
-	deliveries = BoardDeliveries.new()
+	deliveries = Deliveries.new()
 	world.add_child(deliveries)
 	elf = (load(ELF_SCENE) as PackedScene).instantiate()
 	elf.position = Vector3(10, 0, 12)

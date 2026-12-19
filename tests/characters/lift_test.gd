@@ -3,8 +3,10 @@ extends GameTest
 ## ragdoll hanging from its package, the cap stays behind, and everything
 ## but the cap is removed once it's high up.
 
+const CHARACTER := "res://entities/characters/character.tscn"
+
 var frame := 0
-var level: Node3D
+var world: Node3D
 var folk: Character
 var package: Package
 var balloon: Balloon
@@ -16,13 +18,16 @@ var start_pos := Vector3.ZERO
 var drift := Vector3.ZERO
 var shouts: Array[String] = []
 var hat: Node3D
-var chunk_children_before := 0
 var catch_frame := -1
 
 
 func run() -> void:
-	level = load("res://levels/test_ride.tscn").instantiate()
-	root.add_child(level)
+	world = make_world()
+	folk = (load(CHARACTER) as PackedScene).instantiate()
+	folk.name = "Folk1"
+	folk.is_customer = true
+	folk.routine = Character.Routine.STAND
+	world.add_child(folk)
 	await completed
 
 
@@ -31,13 +36,11 @@ func _physics_process(_delta: float) -> bool:
 	if frame < 5:
 		return false
 	if frame == 5:
-		level.get_node("Cart").process_mode = Node.PROCESS_MODE_DISABLED
-		folk = level.get_node("TestChunk/Characters/Folk1")
-		folk.routine = Character.Routine.STAND
 		folk.caught.connect(func(_p: Package, _pt: Vector3) -> void: catch_frame = frame)
 		folk.child_entered_tree.connect(func(n: Node) -> void:
 			if n is Label3D: shouts.append((n as Label3D).text))
-		package = _throw_at(folk)
+		var target := folk.global_position + Vector3.UP
+		package = launch_package_at(target, target - folk.global_basis.z * 6.0, 45.0, world)
 		return false
 	if is_instance_valid(folk) and folk.state == Character.State.LIFTING and lift_frame < 0:
 		lift_frame = frame
@@ -64,20 +67,3 @@ func _physics_process(_delta: float) -> bool:
 	check("cap left behind on the ground (y %.1f)" % (hat.global_position.y if is_instance_valid(hat) else 99.0), is_instance_valid(hat) and hat.global_position.y < 1.0)
 	complete()
 	return false
-
-
-func _throw_at(target_folk: Character) -> Package:
-	var thrower: Thrower = level.get_node("Cart/Thrower")
-	var p: Package = thrower.package_scene.instantiate()
-	level.add_child(p)
-	thrower.thrown.emit(p)
-	var target := target_folk.global_position + Vector3.UP
-	var across := -target_folk.global_basis.z
-	across.y = 0.0
-	across = across.normalized()
-	var origin := target + across * 6.0
-	var flight := 0.4
-	p.launch(origin, (target - origin) / flight + Vector3.UP * 0.5 * ThrowArc.default_gravity() * flight)
-	return p
-
-

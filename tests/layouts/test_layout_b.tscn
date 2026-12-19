@@ -3,8 +3,8 @@
 [ext_resource type="Script" path="res://systems/board_layout/board_layout.gd" id="1_layout"]
 [ext_resource type="Script" path="res://systems/run/run_plan.gd" id="2_run_plan"]
 [ext_resource type="Script" path="res://systems/run/day_plan.gd" id="3_day_plan"]
-[ext_resource type="PackedScene" path="res://world/neighbourhood/greybox_home.tscn" id="4_home"]
-[ext_resource type="PackedScene" path="res://entities/package_shelf/package_shelf.tscn" id="5_shelf"]
+[ext_resource type="PackedScene" path="res://world/neighbourhood/home.tscn" id="4_home"]
+[ext_resource type="PackedScene" path="res://entities/post_office/package_counter.tscn" id="5_counter"]
 
 [sub_resource type="Resource" id="Resource_b_day"]
 script = ExtResource("3_day_plan")
@@ -34,7 +34,7 @@ width = 4.8
 depth = 2.0
 has_yard = false
 
-[node name="PackageShelf" parent="." instance=ExtResource("5_shelf")]
+[node name="PackageCounter" parent="." instance=ExtResource("5_counter")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -8.25, 0, -6)
 
 [node name="Homes" type="Node3D" parent="."]

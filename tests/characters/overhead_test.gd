@@ -3,9 +3,10 @@ extends GameTest
 ## the bonk zone) bonk them; the aim trace sees it too; well above the zone
 ## passes over; the zone is off while they're down.
 
-var level: Node3D
+const CHARACTER := "res://entities/characters/character.tscn"
+const PACKAGE := "res://entities/package/package.tscn"
 
-
+var world: Node3D
 
 
 func _frames(n: int) -> void:
@@ -14,26 +15,26 @@ func _frames(n: int) -> void:
 
 
 ## Launches a package that crosses [param folk] at [param height] above its
-## feet, flying sideways at 20 m/s from 6 m away. Returns the package.
+## feet, flying sideways at 20 m/s from 6 m away (level as it passes, so the
+## height is exact). Returns the package.
 func _throw_over(folk: Character, height: float) -> Package:
-	var thrower: Thrower = level.get_node("Cart/Thrower")
-	var p: Package = thrower.package_scene.instantiate()
-	level.add_child(p)
 	var g := ThrowArc.default_gravity()
 	var flight := 0.3
 	var across := folk.global_basis.x
 	var target := folk.global_position + Vector3.UP * height
 	var origin := target - across * 6.0 + Vector3.UP * (0.5 * g * flight * flight)
+	var p := add_scene(PACKAGE, origin, world) as Package
 	p.launch(origin, across * (6.0 / flight))
 	return p
 
 
 func run() -> void:
-	level = load("res://levels/test_ride.tscn").instantiate()
-	root.add_child(level)
-	level.get_node("Cart").process_mode = Node.PROCESS_MODE_DISABLED
+	world = make_world()
+	var folk: Character = (load(CHARACTER) as PackedScene).instantiate()
+	folk.name = "Folk2"
+	folk.routine = Character.Routine.STAND
+	world.add_child(folk)
 	await _frames(5)
-	var folk: Character = level.get_node("TestChunk/Characters/Folk2")
 
 	# Aim trace through the zone above the head.
 	var g := ThrowArc.default_gravity()
@@ -56,4 +57,3 @@ func run() -> void:
 	check("2.6 m up: bonks", bonks[0] == 1 and folk.state == Character.State.DOWN)
 	var zone := folk.get_node("BonkZone") as Area3D
 	check("zone off while down", zone.collision_layer == 0)
-

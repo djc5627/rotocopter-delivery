@@ -7,15 +7,12 @@ extends Node
 ##   run out;
 ## - anything else goes back on the counter (PackageCounter.return_package: a
 ##   free slot, or loose in front of it when it's full);
-## - with no counter (older boards and the handcart), back to the shelf
-##   (PackageShelf.return_order): it vanishes, and its order is put back on
-##   the shelf (or in its queue) if that customer is still waiting;
-## - with neither, it just vanishes.
+## - with no counter, it just vanishes.
 ##
 ## Watches group "packages" each physics frame. Only loose ones count:
 ## loose_time() >= 0 (not flying, held, claimed or spent) and not in an elf's
 ## arms (an elf's package stays in the group, with its loose_time paused).
-## Counter, table, shelf, handcart and board-thief packages are out of the
+## Counter, table and board-thief packages are out of the
 ## group already.
 ## A package that comes back within reach (or gets picked up) starts over.
 ##
@@ -29,9 +26,6 @@ signal package_returned(package: Package)
 ## The counter lost boxes go back to. Left empty (the counter is in a layout
 ## scene), the first in group "package_counters" once the board is ready.
 @export var counter: PackageCounter
-## Used only with no counter: the shelf lost packages' orders go back to. Left
-## empty, the first in group "package_shelves" once the board is ready.
-@export var shelf: PackageShelf
 ## The board's area on the ground (x, z), in m. A package outside it is lost.
 @export var board_area := Rect2(-12, -9, 24, 15.2)
 ## A package resting more than this above the ground (m) is lost.
@@ -44,12 +38,9 @@ var _lost_for := {}
 
 
 func _ready() -> void:
-	# The counter and shelf join their groups in their own _ready, which may
-	# come later.
+	# The counter joins its group in its own _ready, which may come later.
 	if not is_instance_valid(counter):
 		_find_counter.call_deferred()
-	if not is_instance_valid(shelf):
-		_find_shelf.call_deferred()
 
 
 func _physics_process(delta: float) -> void:
@@ -91,17 +82,6 @@ func _find_counter() -> void:
 			return
 
 
-## With no shelf set, takes the first PackageShelf in group "package_shelves".
-func _find_shelf() -> void:
-	if is_instance_valid(shelf) or not is_inside_tree():
-		return
-	for node in get_tree().get_nodes_in_group(&"package_shelves"):
-		var found := node as PackageShelf
-		if found and not found.is_queued_for_deletion():
-			shelf = found
-			return
-
-
 func _return(package: Package) -> void:
 	package_returned.emit(package)
 	if package.item != null and not package.packed:
@@ -111,8 +91,4 @@ func _return(package: Package) -> void:
 	if is_instance_valid(counter):
 		counter.return_package(package)
 		return
-	_find_shelf()
-	if is_instance_valid(shelf):
-		shelf.return_order(package)
-	else:
-		package.vanish()
+	package.vanish()

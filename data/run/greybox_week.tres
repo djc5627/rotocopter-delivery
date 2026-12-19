@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="RunPlan" format=3]
+[gd_resource type="Resource" script_class="RunPlan" format=3 uid="uid://bhxje6car02tc"]
 
-[ext_resource type="Script" path="res://systems/run/run_plan.gd" id="1_run_plan"]
-[ext_resource type="Script" path="res://systems/run/day_plan.gd" id="2_day_plan"]
+[ext_resource type="Script" uid="uid://ddqgq383pwxkq" path="res://systems/run/run_plan.gd" id="1_run_plan"]
+[ext_resource type="Script" uid="uid://cg78kqic5vtws" path="res://systems/run/day_plan.gd" id="2_day_plan"]
 
 [sub_resource type="Resource" id="Resource_monday"]
 script = ExtResource("2_day_plan")
@@ -17,9 +17,6 @@ script = ExtResource("2_day_plan")
 day_name = "Tuesday"
 phase_customers = PackedInt32Array(3, 8, 3)
 phase_waiting = PackedInt32Array(1, 3, 2)
-patience_time = 40.0
-thief_first_delay = 20.0
-thief_interval = 20.0
 
 [sub_resource type="Resource" id="Resource_wednesday"]
 script = ExtResource("2_day_plan")

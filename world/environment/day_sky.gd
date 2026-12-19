@@ -31,7 +31,7 @@ extends Node
 ## lifts dark areas a little instead of darkening the picture.
 
 ## The day whose progress sets the time of day.
-@export var day: BoardDay
+@export var day: Day
 ## The sun it turns and colours.
 @export var sun: DirectionalLight3D
 ## Optional: its sky's horizon is tinted toward the sun's colour.
@@ -106,9 +106,9 @@ func target_time() -> float:
 	if not day:
 		return 0.0
 	match day.state:
-		BoardDay.State.COUNTDOWN:
+		Day.State.COUNTDOWN:
 			return 0.0
-		BoardDay.State.OVER:
+		Day.State.OVER:
 			return 1.0
 	return clampf(maxf(day.day_progress(), dawn_length), 0.0, 1.0)
 

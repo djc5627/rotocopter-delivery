@@ -16,7 +16,7 @@ extends GameTest
 ## wanted_item set by hand to a small item (big boxes have their own rules).
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const LAMP := "res://data/items/lamp.tres"
 const SPORE_JAR := "res://data/items/spore_jar.tres"
@@ -31,8 +31,8 @@ var items: Array[DeliveryItem] = []
 var world: Node3D
 var elf: Elf
 var spawner: CustomerSpawner
-var deliveries: BoardDeliveries
-var homes: Array[GreyboxHome] = []
+var deliveries: Deliveries
+var homes: Array[Home] = []
 var results: Array[String] = []
 var landed := {}
 
@@ -49,7 +49,7 @@ func run() -> void:
 
 	_build_world()
 	await wait_frames(3)
-	deliveries.delivered.connect(func(result: String, _h: GreyboxHome, _at: Vector3) -> void:
+	deliveries.delivered.connect(func(result: String, _h: Home, _at: Vector3) -> void:
 		results.append(result))
 	elf.package_thrown.connect(func(package: Package, _t: Dictionary) -> void:
 		package.landed.connect(func(at: Vector3, collider: Object) -> void:
@@ -73,7 +73,7 @@ func _rolls() -> void:
 	w.position = Vector3(0, 0, 500)
 	root.add_child(w)
 	for i in 30:
-		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+		var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 		home.name = "Home%d" % i
 		home.position = Vector3((i % 6) * 8.0, 0, (i / 6) * 10.0)
 		w.add_child(home)
@@ -111,7 +111,7 @@ func _no_items() -> void:
 	var w := Node3D.new()
 	w.position = Vector3(500, 0, 0)
 	root.add_child(w)
-	var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+	var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 	w.add_child(home)
 	var plain_spawner := CustomerSpawner.new()
 	plain_spawner.spawn_seed = SPAWN_SEED
@@ -130,9 +130,9 @@ func _no_items() -> void:
 	var plain := _package(null, true)
 	var boxed := _package(lamp, true)
 	var unpacked := _package(lamp, false)
-	check("no items: a plain package goes to them", Elf.goes_to(plain, home))
-	check("no items: a lamp box goes to them", Elf.goes_to(boxed, home))
-	check("no items: an unpacked lamp doesn't", not Elf.goes_to(unpacked, home))
+	check("no items: a plain package goes to them", DeliveryRules.goes_to(plain, home))
+	check("no items: a lamp box goes to them", DeliveryRules.goes_to(boxed, home))
+	check("no items: an unpacked lamp doesn't", not DeliveryRules.goes_to(unpacked, home))
 	for package in [plain, boxed, unpacked]:
 		package.free()
 	w.queue_free()
@@ -198,7 +198,7 @@ func _unpacked() -> void:
 	var item := _package(lamp, false)
 	_give(item)
 	check("unpacked: an unpacked lamp doesn't go to a lamp customer",
-			not Elf.goes_to(item, homes[1], customer))
+			not DeliveryRules.goes_to(item, homes[1], customer))
 	await _hold_beside(customer, elf.hand_over_time + 0.2)
 	await wait_seconds(0.3)
 	check("unpacked: no hand-over, still waiting", results.is_empty() and customer.wants_package()
@@ -294,7 +294,7 @@ func _give_up() -> void:
 
 
 ## Waits for [param home]'s waiting customer and sets what they want.
-func _customer(home: GreyboxHome, item: DeliveryItem) -> Character:
+func _customer(home: Home, item: DeliveryItem) -> Character:
 	for i in int((spawner.respawn_delay + 3.0) * 60):
 		if is_instance_valid(home.customer) and home.customer.wants_package():
 			break
@@ -350,7 +350,7 @@ func _lob_onto(package: Package, at: Vector3) -> bool:
 
 
 ## A spot on [param home]'s lawn, on the side away from its mailbox.
-func _lawn_point(home: GreyboxHome) -> Vector3:
+func _lawn_point(home: Home) -> Vector3:
 	var side := signf(home.get_mailbox().global_position.x - home.global_position.x)
 	if side == 0.0:
 		side = 1.0
@@ -382,13 +382,13 @@ func _give(package: Package) -> void:
 
 
 ## A floor, three homes in a row facing +Z (4 m yards), a spawner with the
-## three items keeping all three waiting, BoardDeliveries and an elf.
+## three items keeping all three waiting, Deliveries and an elf.
 func _build_world() -> void:
 	world = Node3D.new()
 	root.add_child(world)
 	world.add_child(_floor())
 	for i in 3:
-		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+		var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 		home.name = "Home%d" % i
 		home.has_yard = true
 		home.yard_depth = 4.0
@@ -402,7 +402,7 @@ func _build_world() -> void:
 	spawner.respawn_delay = 0.5
 	spawner.items = items
 	world.add_child(spawner)
-	deliveries = BoardDeliveries.new()
+	deliveries = Deliveries.new()
 	world.add_child(deliveries)
 	elf = (load(ELF_SCENE) as PackedScene).instantiate()
 	elf.position = Vector3(0, 0, 14)

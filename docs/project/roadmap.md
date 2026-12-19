@@ -1,6 +1,6 @@
 # Roadmap
 
-The versions of the couch co-op game. The solo cart game that came before it is described in the [archive](../archive/cart-gameplay.md), and its test ride is still in the project.
+The versions of the couch co-op game. The solo cart game that came before it is described in the [archive](../archive/cart-gameplay.md), and its code has since been removed.
 
 ## Version 1: First playable — "One good day"
 
@@ -17,7 +17,7 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 - [x] Strikes: each customer lost is a strike, and the third ends the day
 - [ ] Placeholder / existing art only
 
-Already built for the solo cart game and reused: the characters, ragdolls and balloons, packages and their arcs, the delivery tracker and popups, the homes, and the thief's look.
+Already built for the solo cart game and reused: the characters, ragdolls and balloons, packages and their arcs, the delivery popups, the homes, and the thief's look.
 
 Playtest notes to act on are in [playtests.md](playtests.md); ideas for later are in [ideas.md](ideas.md).
 
@@ -55,7 +55,7 @@ Playtest notes to act on are in [playtests.md](playtests.md); ideas for later ar
 
 - [x] Several days in a run on the same board, getting busier each day, Monday to Friday (the Sunday finale and the Postmaster come later)
 - [ ] Between-day choices: a pick of perks or equipment, paid for with tips
-- [ ] The handcart: push it, park it, take packages from it. Built, then shelved after the playtest: it's off the board, with its code kept to bring back later (see [spec](specs/handcart.md))
+- [ ] The handcart: push it, park it, take packages from it. Built, then shelved after the playtest, and since deleted: its code is in git history (see [spec](specs/handcart.md))
 - [ ] Passing a package to a teammate
 - [ ] A second troublemaker (mushroom birds harassing carriers), announced in the newspaper
 - [ ] Basic newspaper: headline, forecast, one notice

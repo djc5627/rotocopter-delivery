@@ -276,7 +276,7 @@ func _on_landed(position: Vector3, collider: Object, package: Package, target: D
 	if not is_instance_valid(customer) or not customer.wants_package():
 		return
 	if not DeliveryRules.goes_to(package, home, customer):
-		# Elf._throw_at keeps another home's mailbox from catching it, so it lies loose.
+		# ElfThrow.throw_at keeps another home's mailbox from catching it, so it lies loose.
 		_wrong(package, customer, home, position)
 		return
 	var tier: Delivery.Tier = grade.tier

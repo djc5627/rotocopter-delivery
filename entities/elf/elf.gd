@@ -79,14 +79,9 @@ extends CharacterBody3D
 ## SoftLock.big_throw_range, and doesn't fit mailboxes: no mailbox hold, and
 ## every throw of it falls through mailbox zones. Hand-overs work as usual.
 ##
-## A throw rolls the elf's own RandomNumberGenerator (or uses forced_roll)
-## against the target's odds: below them it's a hit, aimed at the customer's
-## chest, the mailbox zone or the bystander; otherwise a miss, aimed at a
-## window of the customer's home, the lawn miss_scatter in from the mailbox,
-## or the ground miss_scatter beside the bystander. The flight only shows the
-## result: each throw is traced first, and the angle raised (and for a window,
-## the other window tried) until the first thing it hits is the intended one.
-## No carried velocity is added (moving already lowers the odds).
+## A throw rolls against the target's odds (or uses forced_roll) and is traced
+## so the flight shows the hit or miss (ElfThrow, the "Throw" child). No
+## carried velocity is added (moving already lowers the odds).
 ##
 ## Knocking over, with no button: each physics frame an empty-handed elf,
 ## with an active Pest (group "pests") or an active
@@ -113,18 +108,6 @@ const PLAYERS_LAYER := 1 << 6
 const WORLD_LAYER := 1
 ## Physics layer 8, named "fences": yard fences block walkers, not packages.
 const FENCES_LAYER := 1 << 7
-## How far (in m) a traced throw may first hit from its aim and still count
-## as landing there.
-const AIM_TOLERANCE := 0.4
-## Steps (in degrees) the throw angle is raised by when the traced arc would
-## first hit something else, up to MAX_THROW_ANGLE.
-const ANGLE_STEP := 8.0
-const MAX_THROW_ANGLE := 82.0
-## Physics layer 4 ("targets"), where mailbox zones catch packages.
-const MAILBOX_TARGETS_LAYER := 1 << 3
-## How far (in m) a window miss may aim off the window's middle, outward, when
-## the customer is in the way of the middle.
-const WINDOW_EDGE_SHIFT := 0.25
 
 ## Thrown at a soft-lock target (or lobbed). [param target] is the soft-lock
 ## target ({kind, node, point, odds}) plus hit (bool), aim (Vector3) and, for
@@ -244,7 +227,6 @@ var _carried: Package
 ## The carried package's own collision layers, put back when it's let go.
 var _carried_layer := 0
 var _carried_mask := 0
-var _rng := RandomNumberGenerator.new()
 var _lean_tween: Tween
 ## Seconds left before it can knock anything over again (knock_loose_grace).
 var _knock_grace_left := 0.0
@@ -264,16 +246,13 @@ var _packing_item: Package
 @onready var _soft_lock: SoftLock = get_node_or_null("SoftLock") as SoftLock
 @onready var _reach: ElfReach = $Reach
 @onready var _hand_over: ElfHandOver = $HandOver
+@onready var _throw: ElfThrow = $Throw
 
 
 func _ready() -> void:
 	add_to_group("players")
 	collision_layer = PLAYERS_LAYER
 	collision_mask = WORLD_LAYER | FENCES_LAYER | Character.CHARACTER_LAYER | PLAYERS_LAYER
-	if throw_seed != 0:
-		_rng.seed = throw_seed
-	else:
-		_rng.randomize()
 	_apply_color()
 
 
@@ -441,7 +420,7 @@ func _handle_act() -> void:
 	if not target.is_empty():
 		_throw_at(target)
 		return
-	_lob()
+	_throw.lob()
 
 
 ## How far through the current hand-over or mailbox hold (0 to 1), 0 when
@@ -477,132 +456,10 @@ func _wrong_customer_in_reach() -> Character:
 	return _hand_over.wrong_customer_in_reach()
 
 
-## Throws the carried package at [param target] (a SoftLock target): rolls
-## against its odds, aims at the hit or miss point, and launches along an
-## arc traced to land there first.
+## Throws the carried package at [param target] (a SoftLock target)
+## (ElfThrow.throw_at; tests call it).
 func _throw_at(target: Dictionary) -> void:
-	var roll := forced_roll if forced_roll >= 0.0 else _rng.randf()
-	var odds: float = target.odds
-	var hit := roll < odds
-	var origin := _carry_point.global_position
-	var aim := Vector3.ZERO
-	var plan := {}
-	var window := -1
-	match target.kind:
-		SoftLock.Kind.DOORSTEP:
-			var customer := target.node as Character
-			if hit:
-				aim = target.point
-				plan = _plan_throw(origin, aim, func(c: Object, _at: Vector3) -> bool:
-					return Character.from_collider(c) == customer)
-			else:
-				var home := SoftLock.home_of(customer)
-				var points: Array[Vector3] = []
-				if home:
-					points = home.get_window_points()
-				# The nearer window first; the other if a customer or post is in the way.
-				var order := range(points.size())
-				order.sort_custom(func(a: int, b: int) -> bool:
-					return origin.distance_squared_to(points[a]) < origin.distance_squared_to(points[b]))
-				for i: int in order:
-					# The window's middle, then its outer side (further from the door).
-					var outward := _flat(points[i] - home.global_position).normalized()
-					for point: Vector3 in [points[i], points[i] + outward * WINDOW_EDGE_SHIFT]:
-						plan = _plan_throw(origin, point, _lands_at(point), false)
-						if not plan.is_empty():
-							window = i
-							aim = point
-							break
-					if not plan.is_empty():
-						break
-				if plan.is_empty() and not order.is_empty():
-					window = order[0]
-					aim = points[window]
-				elif order.is_empty():
-					aim = target.point
-		SoftLock.Kind.MAILBOX:
-			var home := target.node as Home
-			var zone := home.get_mailbox_zone()
-			if hit:
-				aim = target.point
-				plan = _plan_throw(origin, aim, func(c: Object, _at: Vector3) -> bool: return c == zone)
-			else:
-				var inward := _flat(-home.global_basis.z).normalized()
-				aim = home.get_mailbox().global_position + inward * miss_scatter
-				plan = _plan_throw(origin, aim, _lands_at(aim))
-		_:
-			var bystander := target.node as Character
-			if hit:
-				aim = target.point
-				plan = _plan_throw(origin, aim, func(c: Object, _at: Vector3) -> bool:
-					return Character.from_collider(c) == bystander)
-			else:
-				var away := _flat(bystander.global_position - origin).normalized()
-				var beside := away.cross(Vector3.UP).normalized()
-				if beside == Vector3.ZERO:
-					beside = global_basis.x
-				if _rng.randf() < 0.5:
-					beside = -beside
-				aim = bystander.global_position + beside * miss_scatter
-				plan = _plan_throw(origin, aim, _lands_at(aim))
-	var launch: Vector3 = plan.get("velocity", _launch_velocity(origin, aim, throw_angle))
-	var package := _let_go()
-	if target.kind == SoftLock.Kind.MAILBOX and not DeliveryRules.goes_to(package, target.node as Home):
-		# Another home's mailbox doesn't take it: it lands loose (wrong_house).
-		package.landing_mask &= ~MAILBOX_TARGETS_LAYER
-	if package.is_big():
-		# A big box doesn't fit a mailbox: it falls through the zone and lands.
-		package.landing_mask &= ~MAILBOX_TARGETS_LAYER
-	package.launch(origin, launch)
-	var thrown := target.duplicate()
-	thrown.hit = hit
-	thrown.aim = aim
-	thrown.roll = roll
-	if window >= 0:
-		thrown.window = window
-	package_thrown.emit(package, thrown)
-
-
-## A miss's check: the first thing hit is no character, no delivery zone,
-## and within AIM_TOLERANCE of [param aim].
-func _lands_at(aim: Vector3) -> Callable:
-	return func(c: Object, at: Vector3) -> bool:
-		return Character.from_collider(c) == null and not c is DeliveryZone \
-				and at.distance_to(aim) <= AIM_TOLERANCE
-
-
-## Finds a launch from [param origin] to [param aim] whose traced arc first
-## hits something [param accepts] (collider, hit point) takes, starting at
-## throw_angle and raising it by ANGLE_STEP. Returns {velocity, angle}, or
-## with [param fallback] the throw_angle launch if none works ({} without).
-func _plan_throw(origin: Vector3, aim: Vector3, accepts: Callable, fallback: bool = true) -> Dictionary:
-	var mask := 0
-	var flight_time := 6.0
-	var package := carried_package()
-	if package:
-		mask = package.landing_mask
-		flight_time = package.max_flight_time
-	var space := get_world_3d().direct_space_state
-	var step := 1.0 / Engine.physics_ticks_per_second
-	var angle := throw_angle
-	while angle <= MAX_THROW_ANGLE + 0.01:
-		var launch := _launch_velocity(origin, aim, angle)
-		var hit := ThrowArc.trace(space, origin, launch, ThrowArc.default_gravity(), mask, [],
-				flight_time, step)
-		if not hit.is_empty() and accepts.call(hit.collider, hit.position):
-			return {velocity = launch, angle = angle}
-		angle += ANGLE_STEP
-	return {velocity = _launch_velocity(origin, aim, throw_angle), angle = throw_angle} if fallback else {}
-
-
-## The launch velocity from [param origin] that comes down through [param aim]
-## at [param angle] degrees, with no carried velocity.
-func _launch_velocity(origin: Vector3, aim: Vector3, angle: float) -> Vector3:
-	var offset := aim - origin
-	var flat := _flat(offset)
-	var side := flat.normalized() if flat.length_squared() > 0.0001 else _flat(-global_basis.z).normalized()
-	return ThrowArc.launch_velocity(side, flat.length(), angle, Vector3.ZERO,
-			ThrowArc.default_gravity(), -offset.y)
+	_throw.throw_at(target)
 
 
 ## Knocks [param target] (a Pest or a Thief) over, away from the elf (the
@@ -684,7 +541,7 @@ func knock_carried_loose(direction: Vector3, distance: float) -> Package:
 	var velocity := ThrowArc.launch_velocity(forward, maxf(distance - ahead, 0.1), throw_angle,
 			Vector3.ZERO, ThrowArc.default_gravity(), offset.y)
 	var package := _let_go()
-	package.landing_mask &= ~MAILBOX_TARGETS_LAYER
+	package.landing_mask &= ~ElfThrow.MAILBOX_TARGETS_LAYER
 	package.launch(origin, velocity)
 	package.knocked_loose = true
 	_knock_grace_left = knock_loose_grace
@@ -813,28 +670,6 @@ func _let_go() -> Package:
 	package.collision_mask = _carried_mask
 	package.set_physics_process(true)
 	return package
-
-
-## Lobs the carried package so it lands lob_distance ahead of the elf on flat
-## ground (free_throw_distance with the soft lock off; big_lob_distance either
-## way for a big box), with no carried velocity, where it lies loose.
-func _lob() -> void:
-	var distance := lob_distance if SoftLock.enabled else free_throw_distance
-	if is_carrying_big():
-		distance = big_lob_distance
-	var origin := _carry_point.global_position
-	var forward := -global_basis.z
-	forward = Vector3(forward.x, 0.0, forward.z).normalized()
-	var aim := global_position + forward * distance
-	var offset := origin - global_position
-	var ahead := Vector3(offset.x, 0.0, offset.z).dot(forward)
-	var velocity := ThrowArc.launch_velocity(forward, distance - ahead, throw_angle,
-			Vector3.ZERO, ThrowArc.default_gravity(), offset.y)
-	var package := _let_go()
-	# Mailboxes don't catch it: posting is a hold at the mailbox.
-	package.landing_mask &= ~MAILBOX_TARGETS_LAYER
-	package.launch(origin, velocity)
-	package_thrown.emit(package, {aim = aim})
 
 
 static func _flat(v: Vector3) -> Vector3:

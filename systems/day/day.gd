@@ -1,4 +1,4 @@
-class_name BoardDay
+class_name Day
 extends Node
 ## Runs one day on the greybox board: a countdown, then the day's customers,
 ## ended by the bell (every customer served or gone) or by max_strikes
@@ -14,7 +14,7 @@ extends Node
 ## While RUNNING, each customer who gives up (spawner.customer_gave_up: their
 ## patience ran out, or a thief got away with their package) is a strike
 ## (strike_added); the max_strikes-th ends the day (out of strikes). The
-## spawner's all_done (the bell) ends it too. BoardDeliveries' results count
+## spawner's all_done (the bell) ends it too. Deliveries' results count
 ## as served ("handed_over", "doorstep", "mailbox", "lawn") or thieves
 ## stopped ("thief", walked into, or "thief_bonk", a throw).
 ##
@@ -33,7 +33,7 @@ signal results_due
 
 enum State { COUNTDOWN, RUNNING, OVER }
 
-## Served results from BoardDeliveries.
+## Served results from Deliveries.
 const SERVED_RESULTS: Array[String] = ["handed_over", "doorstep", "mailbox", "lawn"]
 
 ## The board's customers; its auto_start must be off.
@@ -44,7 +44,7 @@ const SERVED_RESULTS: Array[String] = ["handed_over", "doorstep", "mailbox", "la
 ## sent off at the bell.
 @export var pest_spawner: PestSpawner
 ## The board's delivery results (served, thieves stopped).
-@export var deliveries: BoardDeliveries
+@export var deliveries: Deliveries
 ## Seconds of countdown ("3, 2, 1") before the day starts.
 @export_range(0.0, 30.0, 0.1) var countdown_time := 3.0
 ## Seconds "Go!" shows once the day starts (read by the banner).
@@ -162,7 +162,7 @@ func _start_day() -> void:
 	day_started.emit()
 
 
-func _on_customer_gave_up(_customer: Character, _home: GreyboxHome) -> void:
+func _on_customer_gave_up(_customer: Character, _home: Home) -> void:
 	if state != State.RUNNING:
 		return
 	strikes += 1
@@ -176,7 +176,7 @@ func _on_all_done() -> void:
 		end_day(false)
 
 
-func _on_delivered(result: String, _home: GreyboxHome, _position: Vector3) -> void:
+func _on_delivered(result: String, _home: Home, _position: Vector3) -> void:
 	if state != State.RUNNING:
 		return
 	if result in SERVED_RESULTS:

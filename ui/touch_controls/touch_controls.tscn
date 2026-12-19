@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/touch_controls/board_touch_controls.gd" id="1_controls"]
+[ext_resource type="Script" path="res://ui/touch_controls/touch_controls.gd" id="1_controls"]
 [ext_resource type="Script" path="res://ui/touch_controls/rotate_prompt.gd" id="2_prompt"]
 
-[node name="BoardTouchControls" type="CanvasLayer"]
+[node name="TouchControls" type="CanvasLayer"]
 layer = 50
 script = ExtResource("1_controls")
 

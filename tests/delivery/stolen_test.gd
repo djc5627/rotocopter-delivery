@@ -13,14 +13,14 @@ extends GameTest
 ## in board_thief_test.gd: a floor, homes facing +Z, and a thief coming in
 ## from +X.
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
 const ITEMS: Array[String] = ["res://data/items/lamp.tres", "res://data/items/spore_jar.tres",
 		"res://data/items/fishbowl.tres"]
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
-const THIEF_SCENE := "res://entities/hazards/board_thief/board_thief.tscn"
+const THIEF_SCENE := "res://entities/hazards/thief/thief.tscn"
 const SEED := 1234
 const COUNTER_AT := Vector3(0, 0, 15)
 const EDGE := Vector3(9, 0, 18)
@@ -31,9 +31,9 @@ const GRAB_TIME := 0.3
 
 var world: Node3D
 var spawner: CustomerSpawner
-var deliveries: BoardDeliveries
-var homes: Array[GreyboxHome] = []
-var thief: BoardThief
+var deliveries: Deliveries
+var homes: Array[Home] = []
+var thief: Thief
 var escapes := 0
 var gones := 0
 ## spawner.missed when the thief's gone signal came.
@@ -145,9 +145,9 @@ func _escape(patience_on: bool) -> void:
 	var popup := _last_popup()
 	var red: Color = deliveries.popup_colors.stolen
 	check("%s: the popup says \"Stolen!\", in red, with no number" % tag, popup != null
-			and BoardDeliveries.shown_popup_text(popup) == deliveries.popup_texts.stolen
+			and Deliveries.shown_popup_text(popup) == deliveries.popup_texts.stolen
 			and deliveries.popup_texts.stolen == "Stolen!" and popup.modulate == red and red.r > red.g * 2.0,
-			BoardDeliveries.shown_popup_text(popup) if popup else "no popup")
+			Deliveries.shown_popup_text(popup) if popup else "no popup")
 	# A's customer lingers and goes inside; nothing for A turns up meanwhile.
 	await wait_seconds(spawner.give_up_linger + spawner.give_up_shrink_time + 0.5)
 	check("%s: A's customer is gone" % tag, not is_instance_valid(customer_a))
@@ -232,7 +232,7 @@ func _scores() -> void:
 	package.landed.connect(func(at: Vector3, collider: Object) -> void: hits.append([at, collider]))
 	await _press()
 	await _until(func() -> bool: return not hits.is_empty(), 2.0)
-	check("the throw hits the thief", hits.size() == 1 and BoardThief.from_collider(hits[0][1]) == thief
+	check("the throw hits the thief", hits.size() == 1 and Thief.from_collider(hits[0][1]) == thief
 			and not thief.is_active(), str(hits))
 	if hits.is_empty():
 		return
@@ -260,7 +260,7 @@ func _press() -> void:
 
 
 ## How many packages addressed to [param home] are still about (not vanishing).
-func _addressed_to(home: GreyboxHome) -> int:
+func _addressed_to(home: Home) -> int:
 	var count := 0
 	for node in root.find_children("*", "Package", true, false):
 		var package := node as Package
@@ -270,7 +270,7 @@ func _addressed_to(home: GreyboxHome) -> int:
 	return count
 
 
-func _home_without_customer() -> GreyboxHome:
+func _home_without_customer() -> Home:
 	for home in homes:
 		if not is_instance_valid(home.customer):
 			return home
@@ -286,7 +286,7 @@ func _last_popup() -> Label3D:
 
 
 ## Clears the last world and builds a new one: a floor, homes, a spawner (no
-## respawns) and BoardDeliveries; with [param many], four homes and three
+## respawns) and Deliveries; with [param many], four homes and three
 ## waiting, else two homes and one waiting. With [param with_items], customers
 ## order the three items and both homes' customers wait.
 func _build_world(many: bool, patience_on: bool, with_items := false) -> void:
@@ -311,7 +311,7 @@ func _build_world(many: bool, patience_on: bool, with_items := false) -> void:
 	ground.add_child(shape)
 	world.add_child(ground)
 	for i in 4 if many else 2:
-		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+		var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 		home.position = Vector3(i * 10.0 - 15.0, 0, 0)
 		world.add_child(home)
 		homes.append(home)
@@ -322,10 +322,10 @@ func _build_world(many: bool, patience_on: bool, with_items := false) -> void:
 		spawner.items.assign(ITEMS.map(func(path: String) -> DeliveryItem: return load(path)))
 	spawner.patience_enabled = patience_on
 	spawner.respawn_delay = 1000.0
-	spawner.customer_gave_up.connect(func(_c: Character, home: GreyboxHome) -> void: gave_up.append(home))
+	spawner.customer_gave_up.connect(func(_c: Character, home: Home) -> void: gave_up.append(home))
 	world.add_child(spawner)
-	deliveries = BoardDeliveries.new()
-	deliveries.delivered.connect(func(result: String, _h: GreyboxHome, _at: Vector3) -> void:
+	deliveries = Deliveries.new()
+	deliveries.delivered.connect(func(result: String, _h: Home, _at: Vector3) -> void:
 		results.append(result))
 	world.add_child(deliveries)
 	await wait_frames(3)
@@ -352,7 +352,7 @@ func _add_counter() -> PackageCounter:
 
 
 ## A plain box (no item) addressed to [param home] (null for none).
-func _new_box(home: GreyboxHome) -> Package:
+func _new_box(home: Home) -> Package:
 	var package: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
 	package.lifetime = 0.0
 	package.address = home

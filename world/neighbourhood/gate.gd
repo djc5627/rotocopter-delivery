@@ -31,7 +31,7 @@ const POST_HEIGHT := 1.0
 const DOOR_HEIGHT := 0.75
 const DOOR_THICKNESS := 0.05
 const DOOR_LIFT := 0.08  # gap under the door
-const POST_COLOR := Color(0.85, 0.82, 0.74)  # GreyboxHome.FENCE_COLOR
+const POST_COLOR := Color(0.85, 0.82, 0.74)  # Home.FENCE_COLOR
 const DOOR_COLOR := Color(0.5, 0.36, 0.28)
 
 var _generated: Node3D

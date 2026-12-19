@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://entities/hazards/board_thief/board_thief.gd" id="1_board_thief"]
+[ext_resource type="Script" path="res://entities/hazards/thief/thief.gd" id="1_thief"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_thief"]
 radius = 0.77
@@ -72,10 +72,10 @@ rings = 6
 radius = 0.9
 height = 2.0
 
-[node name="BoardThief" type="CharacterBody3D"]
+[node name="Thief" type="CharacterBody3D"]
 collision_layer = 0
 collision_mask = 0
-script = ExtResource("1_board_thief")
+script = ExtResource("1_thief")
 flee_speed = 2.8
 grab_range = 0.5
 down_time = 4.0

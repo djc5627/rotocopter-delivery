@@ -1,4 +1,4 @@
-class_name BoardThief
+class_name Thief
 extends CharacterBody3D
 ## The raider: the thief on the greybox board, the one troublemaker that gets
 ## into the post office. It pops out of the trees at the board's edge
@@ -28,7 +28,7 @@ extends CharacterBody3D
 ## Elf.knock; or a thrown package, which passes by_throw true) tips it over,
 ## once, lurking or not: the package it was carrying drops loose, it lies there
 ## for down_time, then runs off empty-handed and can't be hit or steal again.
-## knocked_down says which it was (BoardDeliveries scores a throw as
+## knocked_down says which it was (Deliveries scores a throw as
 ## "thief_bonk", an elf's knock-over as "thief").
 ##
 ## It moves in straight lines by setting global_position (no collisions, flat,
@@ -156,11 +156,11 @@ var _push := Vector3.ZERO
 
 ## The board thief a collider belongs to (its body or its BonkZone), or null
 ## for anything else.
-static func from_collider(collider: Object) -> BoardThief:
-	if collider is BoardThief:
+static func from_collider(collider: Object) -> Thief:
+	if collider is Thief:
 		return collider
 	if collider is Area3D:
-		return (collider as Area3D).get_parent() as BoardThief
+		return (collider as Area3D).get_parent() as Thief
 	return null
 
 
@@ -191,7 +191,7 @@ static func _is_inside(package: Package, area: Rect2) -> bool:
 
 
 func _ready() -> void:
-	add_to_group(&"board_thieves")
+	add_to_group(&"thieves")
 	visible = _state != State.WAITING
 	_show_held(false)
 
@@ -499,7 +499,7 @@ func _leave() -> void:
 			for node in get_tree().get_nodes_in_group(&"customer_spawners"):
 				var spawner := node as CustomerSpawner
 				if spawner:
-					spawner.lose_customer(address as GreyboxHome)
+					spawner.lose_customer(address as Home)
 		escaped.emit(global_position)
 	gone.emit()
 	queue_free()

@@ -1,7 +1,7 @@
 @tool
 class_name RotatePrompt
 extends Control
-## Full-screen "turn your phone sideways" message, shown by BoardTouchControls
+## Full-screen "turn your phone sideways" message, shown by TouchControls
 ## while a phone is held upright. Draws a phone outline that tips over to
 ## landscape and back, above the label child.
 

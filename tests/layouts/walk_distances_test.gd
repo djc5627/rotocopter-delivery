@@ -131,7 +131,7 @@ func _f3_labels() -> void:
 			and homes.size() == 5, "%d labels, %d homes" % [labels.size(), homes.size()])
 	for i in debug.results.size():
 		var result: Dictionary = debug.results[i]
-		var home := result.home as GreyboxHome
+		var home := result.home as Home
 		var distance: float = result.distance
 		var label := labels[i] if i < labels.size() else null
 		var expected := "%.1f m · %.1f s" % [distance, distance / speed]
@@ -148,7 +148,7 @@ func _f3_labels() -> void:
 	var paths := debug.get_paths()
 	check("F3 draws a line to each home", paths.size() == homes.size(), "%d lines" % paths.size())
 	for i in mini(paths.size(), debug.results.size()):
-		var home := debug.results[i].home as GreyboxHome
+		var home := debug.results[i].home as Home
 		var material := paths[i].material_override as StandardMaterial3D
 		check("%s's line is its roof colour" % home.name, material != null
 				and material.albedo_color.is_equal_approx(home.roof_color),

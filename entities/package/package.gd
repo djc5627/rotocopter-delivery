@@ -8,7 +8,7 @@ extends RigidBody3D
 ## character it hits gets bonked, and the package bounces back off them. A
 ## customer waiting for a package catches it instead: the package is held
 ## (jointed to their ragdoll) and doesn't age while they hold it. A
-## BoardThief it hits gets knocked over and the package bounces off it, loose,
+## Thief it hits gets knocked over and the package bounces off it, loose,
 ## not spent, to be picked up and delivered.
 ##
 ## A customer with catches_throws off doesn't catch it: it drops at their
@@ -17,7 +17,7 @@ extends RigidBody3D
 ## A package that lands loose can be picked back up by an elf walking over
 ## it; one a customer or mailbox has taken is spent and never can. Every package is in group "packages".
 ##
-## A package can be addressed to one GreyboxHome: its box takes that home's
+## A package can be addressed to one Home: its box takes that home's
 ## address colour, and only that home's customer takes it. Unaddressed
 ## (address null) packages keep the paper colour and go to anyone.
 ##
@@ -33,7 +33,7 @@ extends RigidBody3D
 ## above a quarter, red below) floats over it meanwhile. A box being eaten
 ## doesn't age away and isn't picked up by walking over it (Elf). stop_eating()
 ## makes it whole again and hides the bar. Fully eaten, it emits eaten, an
-## addressed package's customer gives up at once (as when a BoardThief gets
+## addressed package's customer gives up at once (as when a Thief gets
 ## away with it), and it vanishes. A thrown package hitting a Pest's BonkZone
 ## knocks it over and bounces off, still loose.
 
@@ -79,7 +79,7 @@ signal eaten
 
 ## The home this package is for, or null for one any customer takes. Tints
 ## the box to the home's address colour (null restores the paper colour).
-var address: GreyboxHome:
+var address: Home:
 	set(value):
 		address = value
 		if is_node_ready():
@@ -257,7 +257,7 @@ func stop_eating() -> void:
 
 ## Fully eaten: emits eaten, vanishes, and makes an addressed package's
 ## customer give up at once (CustomerSpawner.lose_customer on every spawner in
-## group "customer_spawners", as when a BoardThief gets away with it).
+## group "customer_spawners", as when a Thief gets away with it).
 func _get_eaten() -> void:
 	_eater = null
 	if _health_bar:
@@ -270,7 +270,7 @@ func _get_eaten() -> void:
 		for node in get_tree().get_nodes_in_group(&"customer_spawners"):
 			var spawner := node as CustomerSpawner
 			if spawner:
-				spawner.lose_customer(home as GreyboxHome)
+				spawner.lose_customer(home as Home)
 
 
 ## Shows the health bar over the box, filled to the health left and coloured
@@ -472,7 +472,7 @@ func _fly(delta: float) -> void:
 	elif _flight_time == 0.0:
 		var thief := _thief_thrown_into(from)
 		if thief:
-			_bonk_board_thief(from, thief)
+			_bonk_thief(from, thief)
 			return
 		var pest := _pest_thrown_into(from)
 		if pest:
@@ -487,8 +487,8 @@ func _fly(delta: float) -> void:
 	if not hit.is_empty():
 		if hit.collider is DeliveryZone:
 			_catch(hit.position, hit.collider)
-		elif BoardThief.from_collider(hit.collider):
-			_bonk_board_thief(hit.position, hit.collider)
+		elif Thief.from_collider(hit.collider):
+			_bonk_thief(hit.position, hit.collider)
 		elif Pest.from_collider(hit.collider):
 			_bonk_pest(hit.position, hit.collider)
 		elif Character.from_collider(hit.collider):
@@ -549,13 +549,13 @@ func _drop_at(point: Vector3, collider: Object) -> void:
 ## The board's thief this was thrown at from so close that it starts inside
 ## them (a ray from in there wouldn't hit), or null. Not one behind the
 ## thrower.
-func _thief_thrown_into(from: Vector3) -> BoardThief:
+func _thief_thrown_into(from: Vector3) -> Thief:
 	var query := PhysicsPointQueryParameters3D.new()
 	query.position = from
 	query.collision_mask = landing_mask
 	query.collide_with_areas = true
 	for hit in get_world_3d().direct_space_state.intersect_point(query):
-		var thief := BoardThief.from_collider(hit.collider)
+		var thief := Thief.from_collider(hit.collider)
 		if thief == null:
 			continue
 		# From about where the thrower stands, half a metre back along the throw.
@@ -567,9 +567,9 @@ func _thief_thrown_into(from: Vector3) -> BoardThief:
 
 
 ## Hit the board's thief: knock it over and bounce back off, still loose. The
-## landing is reported on its BonkZone (see BoardThief.from_collider()).
-func _bonk_board_thief(point: Vector3, collider: Object) -> void:
-	var thief := BoardThief.from_collider(collider)
+## landing is reported on its BonkZone (see Thief.from_collider()).
+func _bonk_thief(point: Vector3, collider: Object) -> void:
+	var thief := Thief.from_collider(collider)
 	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
 	_knocked_down = thief.knock_down(hit_velocity, true)
 	_bounce_off(point, collider, hit_velocity)

@@ -1,13 +1,13 @@
 extends GameTest
-## BoardTouchControls: stick drift doesn't count as a controller, a controller
+## TouchControls: stick drift doesn't count as a controller, a controller
 ## hides the touch controls, a touch brings them back, and portrait shows the
 ## rotate prompt and pauses the game until it's turned back.
 
-const CONTROLS_SCENE := "res://ui/touch_controls/board_touch_controls.tscn"
+const CONTROLS_SCENE := "res://ui/touch_controls/touch_controls.tscn"
 
 
 func run() -> void:
-	var touch := (load(CONTROLS_SCENE) as PackedScene).instantiate() as BoardTouchControls
+	var touch := (load(CONTROLS_SCENE) as PackedScene).instantiate() as TouchControls
 	touch.always_show = true
 	root.add_child(touch)
 	await wait_frames(3)

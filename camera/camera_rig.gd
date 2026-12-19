@@ -1,4 +1,4 @@
-class_name BoardCamera
+class_name CameraRig
 extends Node3D
 ## Camera for the greybox board, looking down at a fixed three-quarter angle.
 ##

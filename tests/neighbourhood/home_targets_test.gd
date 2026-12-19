@@ -5,11 +5,11 @@ extends GameTest
 ## mailbox on the fence line). Builds its own scene: two homes, one turned and
 ## moved so local and world space differ.
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const FENCE_LAYER := 1 << 7
 
-var home: GreyboxHome
-var plain: GreyboxHome
+var home: Home
+var plain: Home
 
 
 func run() -> void:
@@ -144,7 +144,7 @@ func _albedo(mesh: MeshInstance3D) -> Color:
 	return (mesh.material_override as StandardMaterial3D).albedo_color
 
 
-func _ray(h: GreyboxHome, from: Vector3, to: Vector3) -> Dictionary:
+func _ray(h: Home, from: Vector3, to: Vector3) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(h.to_global(from), h.to_global(to))
 	return h.get_world_3d().direct_space_state.intersect_ray(query)
 
@@ -165,7 +165,7 @@ func _all(node: Node, out: Array[Node]) -> Array[Node]:
 	return out
 
 
-func _zones(h: GreyboxHome) -> Array[DeliveryZone]:
+func _zones(h: Home) -> Array[DeliveryZone]:
 	var zones: Array[DeliveryZone] = []
 	for node: Node in _all(h, []):
 		if node is DeliveryZone and node.is_inside_tree():
@@ -173,7 +173,7 @@ func _zones(h: GreyboxHome) -> Array[DeliveryZone]:
 	return zones
 
 
-func _zone_kinds(h: GreyboxHome) -> Array:
+func _zone_kinds(h: Home) -> Array:
 	var kinds := []
 	for zone in _zones(h):
 		kinds.append(int(zone.kind))
@@ -181,7 +181,7 @@ func _zone_kinds(h: GreyboxHome) -> Array:
 	return kinds
 
 
-func _fence_bodies(h: GreyboxHome) -> int:
+func _fence_bodies(h: Home) -> int:
 	var n := 0
 	for node: Node in _all(h, []):
 		if node is CollisionObject3D and (node as CollisionObject3D).collision_layer & FENCE_LAYER:

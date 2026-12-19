@@ -4,17 +4,17 @@ extends GameTest
 ## the package (no flight) and package_handed_over is emitted; a progress
 ## ring fills over the customer meanwhile. Letting go, or walking out of
 ## range, cancels, and the elf keeps the package. Out of range, the same tap
-## throws. Builds its own scene: a floor, a GreyboxHome facing +Z with a
+## throws. Builds its own scene: a floor, a Home facing +Z with a
 ## customer on its doorstep, and an elf (no camera).
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 
 var world: Node3D
 var elf: Elf
-var home: GreyboxHome
+var home: Home
 var customer: Character
 var thrown := 0
 var handed: Array = []

@@ -3,11 +3,11 @@ extends GameTest
 ## mailbox, or a standing bystander, inside lock_range and the lock_angle
 ## cone), the odds a throw lands (SoftLock.odds_for), and the ring coloured
 ## by those odds, shown only while the elf carries a package. Builds its own
-## scene: a floor, a GreyboxHome facing +Z with a customer on its doorstep, a
+## scene: a floor, a Home facing +Z with a customer on its doorstep, a
 ## bystander, a counter with a box and two elves (no camera).
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
@@ -18,7 +18,7 @@ var elf: Elf
 var other: Elf
 var lock: SoftLock
 var counter: PackageCounter
-var home: GreyboxHome
+var home: Home
 var customer: Character
 var bystander: Character
 

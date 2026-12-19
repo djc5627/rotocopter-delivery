@@ -60,15 +60,15 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 	var space: PhysicsDirectSpaceState3D = (level as Node3D).get_world_3d().direct_space_state
 
 	# Homes and the post office room.
-	var homes: Array[GreyboxHome] = []
-	for node in layout.find_children("*", "GreyboxHome", true, false):
+	var homes: Array[Home] = []
+	for node in layout.find_children("*", "Home", true, false):
 		homes.append(node)
 	var post_office: Node3D = null
 	for node in get_nodes_in_group(&"post_office"):
 		if layout.is_ancestor_of(node) and not node.is_queued_for_deletion():
 			post_office = node
-	check("%s: a post office room (not a GreyboxHome)" % tag,
-			post_office != null and not (post_office is GreyboxHome))
+	check("%s: a post office room (not a Home)" % tag,
+			post_office != null and not (post_office is Home))
 	check("%s: five homes" % tag, homes.size() == 5, "found %d" % homes.size())
 	var not_cottages: Array[String] = []
 	for home in homes:

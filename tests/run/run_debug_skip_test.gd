@@ -10,20 +10,20 @@ extends GameTest
 ## with a three-day plan made in code, plus DayResults (reload off, a test
 ## best file), the board camera and the RunDebugSkip (reload off).
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-const CAMERA_SCENE := "res://camera/board_camera.tscn"
+const CAMERA_SCENE := "res://camera/camera_rig.tscn"
 const BEST_PATH := "user://run_debug_skip_test_best.cfg"
 const HOME_COUNT := 4
 const SEED := 8642
 
 var world: Node3D
-var board_run: BoardRun
-var day: BoardDay
+var board_run: Run
+var day: Day
 var spawner: CustomerSpawner
-var deliveries: BoardDeliveries
+var deliveries: Deliveries
 var results: DayResults
-var camera: BoardCamera
+var camera: CameraRig
 var skip: RunDebugSkip
 var plan: RunPlan
 var skipped_count := 0
@@ -109,7 +109,7 @@ func _test_skip_countdown() -> void:
 	RunState.start_new_run(SEED)
 	RunState.advance()
 	await _build_world()
-	check("countdown: the day is counting down", day.state == BoardDay.State.COUNTDOWN, "%d" % day.state)
+	check("countdown: the day is counting down", day.state == Day.State.COUNTDOWN, "%d" % day.state)
 	await _press_key(KEY_F2)
 	check("F2 in the countdown: RunState moves to day 3", RunState.day_index == 2, "day %d" % RunState.day_index)
 	check("F2 in the countdown: the day is recorded", RunState.records.size() == 1
@@ -129,7 +129,7 @@ func _test_last_day() -> void:
 	day.start_now()
 	await wait_frames(2)
 	await _press_key(KEY_F2)
-	check("F2 on the last day: the day ends by the bell", day.state == BoardDay.State.OVER
+	check("F2 on the last day: the day ends by the bell", day.state == Day.State.OVER
 			and not day.out_of_strikes, "state %d" % day.state)
 	check("F2 on the last day: week done", board_run.is_week_done())
 	check("F2 on the last day: RunState stays on the last day", RunState.day_index == 2,
@@ -199,7 +199,7 @@ func _test_disabled() -> void:
 	await _joy(JOY_BUTTON_RIGHT_STICK, false)
 	await _joy(JOY_BUTTON_LEFT_STICK, false)
 	check("enabled off: no skip", skipped_count == 0 and RunState.day_index == 0
-			and RunState.records.is_empty() and day.state == BoardDay.State.RUNNING,
+			and RunState.records.is_empty() and day.state == Day.State.RUNNING,
 			"%d skips, day %d, %d records, state %d" % [skipped_count, RunState.day_index,
 			RunState.records.size(), day.state])
 	day.end_day(false)
@@ -231,16 +231,16 @@ func _joy(button: JoyButton, pressed: bool) -> void:
 	await wait_frames(2)
 
 
-## Serves [param customer] by mailbox and scores it through BoardDeliveries.
+## Serves [param customer] by mailbox and scores it through Deliveries.
 func _serve(customer: Character) -> void:
 	var home := _home_of(customer)
 	customer.serve_by_mailbox((load(PACKAGE_SCENE) as PackedScene).instantiate())
 	deliveries._result("mailbox", home, customer.global_position)
 
 
-func _home_of(customer: Character) -> GreyboxHome:
+func _home_of(customer: Character) -> Home:
 	for node in world.get_children():
-		var home := node as GreyboxHome
+		var home := node as Home
 		if home and home.customer == customer:
 			return home
 	return null
@@ -255,7 +255,7 @@ func _wanting() -> Array[Character]:
 
 
 ## Clears the last world and builds a new one: a floor, homes, a spawner,
-## deliveries, the day, the BoardRun, DayResults, the camera and the skip.
+## deliveries, the day, the Run, DayResults, the camera and the skip.
 func _build_world() -> void:
 	if is_instance_valid(world):
 		world.queue_free()
@@ -273,7 +273,7 @@ func _build_world() -> void:
 	ground.add_child(shape)
 	world.add_child(ground)
 	for i in HOME_COUNT:
-		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+		var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 		home.name = "Home%d" % i
 		home.position = Vector3(i * 10.0 - 15.0, 0, 0)
 		world.add_child(home)
@@ -281,14 +281,14 @@ func _build_world() -> void:
 	spawner.spawn_seed = SEED
 	spawner.auto_start = false
 	world.add_child(spawner)
-	deliveries = BoardDeliveries.new()
+	deliveries = Deliveries.new()
 	world.add_child(deliveries)
-	day = BoardDay.new()
+	day = Day.new()
 	day.spawner = spawner
 	day.deliveries = deliveries
 	day.results_delay = 0.0
 	world.add_child(day)
-	board_run = BoardRun.new()
+	board_run = Run.new()
 	board_run.plan = plan
 	board_run.day = day
 	board_run.spawner = spawner

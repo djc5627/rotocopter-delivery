@@ -9,7 +9,7 @@ extends GameTest
 ## colours, a spawner with the three items, long patience and a long respawn
 ## delay so no new customer comes out mid-check.
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const BOARD_SCENE := "res://entities/post_office/order_board.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const ITEMS := ["res://data/items/lamp.tres", "res://data/items/spore_jar.tres",
@@ -134,7 +134,7 @@ func _world(home_count: int, waiting: int) -> Dictionary:
 	root.add_child(w)
 	w.add_child(_floor())
 	for i in home_count:
-		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+		var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 		home.name = "Home%d" % i
 		home.roof_color = ROOFS[i % ROOFS.size()]
 		home.position = Vector3((i % 5) * 9.0 - 18.0, 0, (i / 5) * 12.0)
@@ -150,12 +150,12 @@ func _world(home_count: int, waiting: int) -> Dictionary:
 	spawner.items = items
 	w.add_child(spawner)
 	var order: Array = []
-	spawner.customer_spawned.connect(func(customer: Character, _home: GreyboxHome) -> void:
+	spawner.customer_spawned.connect(func(customer: Character, _home: Home) -> void:
 		order.append(customer))
 	return {world = w, board = board, spawner = spawner, order = order}
 
 
-func _home_of(spawner: CustomerSpawner, customer: Character) -> GreyboxHome:
+func _home_of(spawner: CustomerSpawner, customer: Character) -> Home:
 	for home in spawner.get_homes():
 		if home.customer == customer:
 			return home

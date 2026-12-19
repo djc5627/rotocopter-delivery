@@ -1,6 +1,6 @@
 class_name DayBanner
 extends CanvasLayer
-## The big words in the middle of the screen for a BoardDay: the countdown
+## The big words in the middle of the screen for a Day: the countdown
 ## ("3", "2", "1", one a second), "Go!" for the day's go_time as it starts,
 ## then nothing until the day ends: "Day done!" (warm) at the bell or "Three
 ## strikes!" (red) on the last strike, shown until results_due. Built in code,
@@ -8,13 +8,13 @@ extends CanvasLayer
 ##
 ## Each new word pops in.
 ##
-## With a BoardRun wired (run), the day's name ("Monday") shows on a smaller
+## With a Run wired (run), the day's name ("Monday") shows on a smaller
 ## line above the count while counting down and during "Go!", and hides after.
 ## With no run it stays hidden.
 
-@export var day: BoardDay
+@export var day: Day
 ## The run whose day name shows above the count; without one, no name.
-@export var run: BoardRun
+@export var run: Run
 
 @export_group("Look")
 @export var count_color := Color(1.0, 0.97, 0.9)
@@ -101,17 +101,17 @@ func _refresh() -> void:
 	elif _end_text != "":
 		text = _end_text
 		color = strikes_color if day.out_of_strikes else done_color
-	elif day.state == BoardDay.State.COUNTDOWN:
+	elif day.state == Day.State.COUNTDOWN:
 		show_name = true
 		var left := ceili(day.countdown_left())
 		if left > 0:
 			text = str(left)
-	elif day.state == BoardDay.State.RUNNING and _go_left > 0.0:
+	elif day.state == Day.State.RUNNING and _go_left > 0.0:
 		show_name = true
 		text = "Go!"
 		color = go_color
 	_show(text, color)
-	# Read every frame: the BoardRun's _ready may come after this one's.
+	# Read every frame: the Run's _ready may come after this one's.
 	var day_name := run.day_name() if run and show_name else ""
 	_name_label.text = day_name
 	_name_label.visible = day_name != ""

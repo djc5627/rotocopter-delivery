@@ -4,7 +4,7 @@ extends Node3D
 ## back wall: one ticket per waiting customer, oldest on the left.
 ##
 ## Each ticket is a small panel in its customer's roof colour
-## (GreyboxHome.address_color()) with a copy of their wanted_item's model on
+## (Home.address_color()) with a copy of their wanted_item's model on
 ## it (a panel only for a customer who wants any package). The board faces
 ## its local +Z, so its left (for someone standing in front) is local -X:
 ## ticket 0 sits at the left end and each later one ticket_spacing to its
@@ -125,7 +125,7 @@ func _knows(customer: Character) -> bool:
 	return false
 
 
-static func _home_of(customer: Character, homes: Array[GreyboxHome]) -> GreyboxHome:
+static func _home_of(customer: Character, homes: Array[Home]) -> Home:
 	for home in homes:
 		if is_instance_valid(home) and home.customer == customer:
 			return home
@@ -147,7 +147,7 @@ func _update_tickets() -> void:
 		var customer := shown[i]
 		var ticket: Node3D = _tickets.get(customer)
 		if ticket == null:
-			ticket = _make_ticket(_entries[i][1] as GreyboxHome)
+			ticket = _make_ticket(_entries[i][1] as Home)
 			_tickets[customer] = ticket
 			_ticket_holder.add_child(ticket)
 		_show_item(ticket, customer.wanted_item)
@@ -192,7 +192,7 @@ func _slot_x(i: int) -> float:
 
 
 ## A ticket: a thin panel in the home's roof colour (white with no home).
-func _make_ticket(home: GreyboxHome) -> Node3D:
+func _make_ticket(home: Home) -> Node3D:
 	var ticket := Node3D.new()
 	ticket.name = "Ticket"
 	var panel := MeshInstance3D.new()

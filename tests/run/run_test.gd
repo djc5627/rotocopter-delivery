@@ -1,5 +1,5 @@
 extends GameTest
-## BoardRun: with no run going it starts one on day 0 and applies day 0's
+## Run: with no run going it starts one on day 0 and applies day 0's
 ## DayPlan (the spawner's phases, waiting, patience and seed, the thief
 ## spawner's delays and seed, re-seeding RNGs whose _ready already ran). On a
 ## later day it applies that day's numbers and the score starts at the run
@@ -7,10 +7,10 @@ extends GameTest
 ## in RunState; the bell on the last day wins the run (run_ended(true)), the
 ## third strike ends it (run_ended(false)), and the bell on another day does
 ## neither. Builds its own worlds like tests/day/board_day_test.gd, with a
-## two-day plan made in code; the spawners are added before the BoardRun, so
+## two-day plan made in code; the spawners are added before the Run, so
 ## their _ready has run when it applies the day.
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const HOME_COUNT := 6
 const SEED := 2468
@@ -19,11 +19,11 @@ const WORLD_PATIENCE := 300.0
 const WORLD_THIEF_DELAY := 20.0
 
 var world: Node3D
-var board_run: BoardRun
-var day: BoardDay
+var board_run: Run
+var day: Day
 var spawner: CustomerSpawner
 var thieves: ThiefSpawner
-var deliveries: BoardDeliveries
+var deliveries: Deliveries
 var plan: RunPlan
 ## run_ended arguments seen, in order.
 var ended: Array = []
@@ -164,7 +164,7 @@ func _test_strikes() -> void:
 		if customers.is_empty():
 			break
 		spawner.lose_customer(_home_of(customers[0]))
-	check("three strikes end the day", day.state == BoardDay.State.OVER and day.out_of_strikes,
+	check("three strikes end the day", day.state == Day.State.OVER and day.out_of_strikes,
 			"%d strikes" % day.strikes)
 	check("three strikes: run over, not week done", board_run.is_run_over() and not board_run.is_week_done())
 	check("three strikes: run_ended(false)", ended == [false], str(ended))
@@ -194,7 +194,7 @@ func _check_applied(today: DayPlan, label: String) -> void:
 			"%.2f s, wanted %.2f" % [thieves.time_until_due(), today.thief_first_delay])
 
 
-## Serves [param customer] by mailbox and scores it through BoardDeliveries,
+## Serves [param customer] by mailbox and scores it through Deliveries,
 ## as an elf's posting would.
 func _serve(customer: Character) -> void:
 	var home := _home_of(customer)
@@ -202,16 +202,16 @@ func _serve(customer: Character) -> void:
 	deliveries._result("mailbox", home, customer.global_position)
 
 
-func _home_of(customer: Character) -> GreyboxHome:
+func _home_of(customer: Character) -> Home:
 	for node in world.get_children():
-		var home := node as GreyboxHome
+		var home := node as Home
 		if home and home.customer == customer:
 			return home
 	return null
 
 
 ## Clears the last world and builds a new one: a floor, HOME_COUNT homes, a
-## spawner, a thief spawner, deliveries, the day, then the BoardRun.
+## spawner, a thief spawner, deliveries, the day, then the Run.
 func _build_world() -> void:
 	if is_instance_valid(world):
 		world.queue_free()
@@ -228,7 +228,7 @@ func _build_world() -> void:
 	ground.add_child(shape)
 	world.add_child(ground)
 	for i in HOME_COUNT:
-		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+		var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 		home.name = "Home%d" % i
 		home.position = Vector3(i * 10.0 - 25.0, 0, 0)
 		world.add_child(home)
@@ -246,14 +246,14 @@ func _build_world() -> void:
 	thieves.interval = WORLD_THIEF_DELAY
 	thieves.position = Vector3(0, 0, 15)
 	world.add_child(thieves)
-	deliveries = BoardDeliveries.new()
+	deliveries = Deliveries.new()
 	world.add_child(deliveries)
-	day = BoardDay.new()
+	day = Day.new()
 	day.spawner = spawner
 	day.thief_spawner = thieves
 	day.deliveries = deliveries
 	world.add_child(day)
-	board_run = BoardRun.new()
+	board_run = Run.new()
 	board_run.plan = plan
 	board_run.day = day
 	board_run.spawner = spawner

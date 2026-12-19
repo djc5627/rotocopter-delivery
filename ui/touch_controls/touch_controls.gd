@@ -1,4 +1,4 @@
-class_name BoardTouchControls
+class_name TouchControls
 extends CanvasLayer
 ## On-screen controls for player 1's elf on the greybox board (the Elf in
 ## group "players" with player_index 1), for playing the web build on a phone.

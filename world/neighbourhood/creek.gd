@@ -22,7 +22,7 @@ extends Area3D
 ## in overlapping pieces takes the strongest push of one piece, never the sum:
 ## - Elves (group "players") get Elf.add_push(), unless on a bridge (group
 ##   "bridges", Bridge.covers()).
-## - The board thief (group "board_thieves") gets BoardThief.add_push(), unless
+## - The board thief (group "thieves") gets Thief.add_push(), unless
 ##   on a bridge.
 ## - Loose packages (group "packages": loose_time() >= 0, not frozen, not in an
 ##   elf's arms, not on a counter) drift: their flat velocity is set
@@ -146,8 +146,8 @@ static func _handle_all(tree: SceneTree) -> void:
 		if elf_push != Vector3.ZERO and not _on_bridge(bridges, elf.global_position):
 			elf.add_push(elf_push)
 
-	for node in tree.get_nodes_in_group(&"board_thieves"):
-		var thief := node as BoardThief
+	for node in tree.get_nodes_in_group(&"thieves"):
+		var thief := node as Thief
 		if thief == null:
 			continue
 		var thief_push := _strongest(creeks, thief.global_position)

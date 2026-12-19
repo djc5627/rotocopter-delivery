@@ -13,7 +13,7 @@ extends Node3D
 ##
 ## Finds what it measures when shown: the layout through the first node in
 ## group "layout_loaders" (current()), the counter from the first node in
-## group "package_counters" (start_node(), counter_point), the layout's GreyboxHomes not in
+## group "package_counters" (start_node(), counter_point), the layout's Homes not in
 ## group "post_office" (gate_point), and the carrying speed and radius from
 ## the first Elf in group "players" (walk_speed * carry_speed_scale; the
 ## exports below when there's no elf).
@@ -39,7 +39,7 @@ extends Node3D
 
 const ACTION := &"distance_view"
 
-## One per home after a measure: {home: GreyboxHome, distance: float (-1 for
+## One per home after a measure: {home: Home, distance: float (-1 for
 ## no path), time: float (-1 for no path), text: String, points:
 ## PackedVector3Array (the walk on the ground; empty for no path)}.
 var results: Array[Dictionary] = []
@@ -128,20 +128,20 @@ func measure() -> void:
 
 
 ## The current layout's homes, without the post office. Falls back to every
-## GreyboxHome in the scene when there's no layout loader.
-func find_homes() -> Array[GreyboxHome]:
+## Home in the scene when there's no layout loader.
+func find_homes() -> Array[Home]:
 	var scope: Node = null
 	var loader := _first_in_group(&"layout_loaders") as LayoutLoader
 	if loader:
 		scope = loader.current()
 	if scope == null:
 		scope = owner if owner else get_tree().current_scene
-	var homes: Array[GreyboxHome] = []
+	var homes: Array[Home] = []
 	if scope == null:
 		return homes
-	for node in scope.find_children("*", "GreyboxHome", true, false):
+	for node in scope.find_children("*", "Home", true, false):
 		if not node.is_in_group(&"post_office"):
-			homes.append(node as GreyboxHome)
+			homes.append(node as Home)
 	return homes
 
 
@@ -164,7 +164,7 @@ static func counter_point(counter: Node3D) -> Vector3:
 
 ## Where a delivery walk ends: the middle of the yard's front edge (its
 ## gate), or 1 m in front of the doorstep for a home without a yard.
-static func gate_point(home: GreyboxHome) -> Vector3:
+static func gate_point(home: Home) -> Vector3:
 	var local := Vector3(0, 0, home.yard_depth) if home.has_yard \
 			else Vector3(0, 0, home.doorstep_depth + 1.0)
 	var point := home.to_global(local)
@@ -202,7 +202,7 @@ func elf_radius(elf: Node) -> float:
 	return fallback_radius
 
 
-func _add_label(home: GreyboxHome, text: String, reachable: bool) -> void:
+func _add_label(home: Home, text: String, reachable: bool) -> void:
 	var label := Label3D.new()
 	label.text = text
 	label.font_size = font_size

@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://world/neighbourhood/greybox_home.gd" id="1_home"]
+[ext_resource type="Script" path="res://world/neighbourhood/home.gd" id="1_home"]
 
-[node name="GreyboxHome" type="Node3D"]
+[node name="Home" type="Node3D"]
 script = ExtResource("1_home")
 
 [node name="Doorstep" type="Marker3D" parent="."]

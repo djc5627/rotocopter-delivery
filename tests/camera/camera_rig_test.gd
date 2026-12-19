@@ -1,5 +1,5 @@
 extends GameTest
-## The board camera (BoardCamera): whole-board mode frames the board
+## The board camera (CameraRig): whole-board mode frames the board
 ## rectangle tightly at the viewport's aspect and stays still; camera_mode
 ## switches to zoom-to-fit, which follows the middle of the players, stays
 ## between min_distance and whole_board_distance(), and keeps its look-at
@@ -14,11 +14,11 @@ extends GameTest
 ## limits: at 16:9 the near corners land exactly on the frustum's edge at
 ## 0.9x with the default margin, so that check would pass or fail by rounding.
 
-const CAMERA_SCENE := "res://camera/board_camera.tscn"
+const CAMERA_SCENE := "res://camera/camera_rig.tscn"
 const SIZE_16_9 := Vector2i(1920, 1080)
 const SIZE_4_3 := Vector2i(1600, 1200)
 
-var rig: BoardCamera
+var rig: CameraRig
 var p1: Node3D
 var p2: Node3D
 var default_zoom := 1.0
@@ -36,7 +36,7 @@ func run() -> void:
 	var camera := rig.camera
 
 	# Whole board: every corner on screen.
-	check("starts in whole-board mode", rig.mode == BoardCamera.Mode.WHOLE_BOARD, "mode %d" % rig.mode)
+	check("starts in whole-board mode", rig.mode == CameraRig.Mode.WHOLE_BOARD, "mode %d" % rig.mode)
 	_check_corners_in("whole board at 16:9")
 
 	# Tight fit (at 4:3, see above): 0.9x as far along the view line loses a corner.
@@ -75,9 +75,9 @@ func run() -> void:
 
 	# camera_mode (key C) switches to zoom-to-fit and back.
 	await _press(KEY_C)
-	check("camera_mode switches to zoom-to-fit", rig.mode == BoardCamera.Mode.ZOOM_TO_FIT, "mode %d" % rig.mode)
+	check("camera_mode switches to zoom-to-fit", rig.mode == CameraRig.Mode.ZOOM_TO_FIT, "mode %d" % rig.mode)
 	await _press(KEY_C)
-	check("camera_mode switches back to whole board", rig.mode == BoardCamera.Mode.WHOLE_BOARD, "mode %d" % rig.mode)
+	check("camera_mode switches back to whole board", rig.mode == CameraRig.Mode.WHOLE_BOARD, "mode %d" % rig.mode)
 	await _press(KEY_C)
 
 	# Zoom to fit, players 2 m apart near the centre: settles at min_distance.

@@ -29,19 +29,19 @@ func _ready() -> void:
 	_apply_layer()
 
 
-## The GreyboxHome this zone belongs to, or null.
+## The Home this zone belongs to, or null.
 func get_lot() -> Node3D:
 	var node := get_parent()
-	while node and not _is_greybox_home(node):
+	while node and not _is_home(node):
 		node = node.get_parent()
 	return node as Node3D
 
 
-# By the script's class name, not `is GreyboxHome`: naming the type here makes
-# a dependency cycle (GreyboxHome builds DeliveryZones) that fails to compile.
-static func _is_greybox_home(node: Node) -> bool:
+# By the script's class name, not `is Home`: naming the type here makes
+# a dependency cycle (Home builds DeliveryZones) that fails to compile.
+static func _is_home(node: Node) -> bool:
 	var script := node.get_script() as Script
-	return script != null and script.get_global_name() == &"GreyboxHome"
+	return script != null and script.get_global_name() == &"Home"
 
 
 func _apply_layer() -> void:

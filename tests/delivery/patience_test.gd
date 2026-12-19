@@ -7,15 +7,15 @@ extends GameTest
 ## An elf's hand-over hold on a customer pauses their patience and hides
 ## their ring. With patience_enabled off, patience stands still and the ring
 ## is hidden; back on, it counts down from where it stopped. The patience
-## action (P) on the BoardCamera flips it on every spawner and the camera's
-## label says so. Builds its own worlds: a floor, two GreyboxHomes facing +Z
+## action (P) on the CameraRig flips it on every spawner and the camera's
+## label says so. Builds its own worlds: a floor, two Homes facing +Z
 ## and a spawner with a short patience_time (one customer waiting); the second
-## world adds an elf, the third a BoardCamera.
+## world adds an elf, the third a CameraRig.
 
-const HOME_SCENE := "res://world/neighbourhood/greybox_home.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-const CAMERA_SCENE := "res://camera/board_camera.tscn"
+const CAMERA_SCENE := "res://camera/camera_rig.tscn"
 const SEED := 4321
 const PATIENCE := 2.0
 const RESPAWN := 0.5
@@ -25,7 +25,7 @@ var gave_up: Array = []
 
 func run() -> void:
 	var spawner := _build_world(Vector3.ZERO)
-	spawner.customer_gave_up.connect(func(c: Character, h: GreyboxHome) -> void: gave_up.append([c, h]))
+	spawner.customer_gave_up.connect(func(c: Character, h: Home) -> void: gave_up.append([c, h]))
 	await wait_frames(3)
 	var customers := spawner.waiting_customers()
 	check("one customer waiting", customers.size() == 1, "%d" % customers.size())
@@ -129,7 +129,7 @@ func _check_pause() -> void:
 ## camera's patience action flips every spawner and shows it in the label.
 func _check_toggle() -> void:
 	var spawner := _build_world(Vector3(600, 0, 0))
-	var rig: BoardCamera = (load(CAMERA_SCENE) as PackedScene).instantiate()
+	var rig: CameraRig = (load(CAMERA_SCENE) as PackedScene).instantiate()
 	spawner.get_parent().add_child(rig)
 	await wait_frames(3)
 	var customer := spawner.waiting_customers()[0]
@@ -179,7 +179,7 @@ func _build_world(offset: Vector3) -> CustomerSpawner:
 	floor.add_child(shape)
 	world.add_child(floor)
 	for i in 2:
-		var home: GreyboxHome = (load(HOME_SCENE) as PackedScene).instantiate()
+		var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 		home.name = "Home%d" % i
 		home.position = Vector3(i * 12.0 - 6.0, 0, 0)
 		world.add_child(home)

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://systems/board_layout/board_layout.gd" id="1_layout"]
 [ext_resource type="Resource" path="res://data/run/layouts/open_week.tres" id="2_week"]
-[ext_resource type="PackedScene" path="res://world/neighbourhood/greybox_home.tscn" id="3_home"]
+[ext_resource type="PackedScene" path="res://world/neighbourhood/home.tscn" id="3_home"]
 [ext_resource type="PackedScene" path="res://entities/characters/character.tscn" id="4_character"]
 [ext_resource type="PackedScene" path="res://entities/post_office/post_office.tscn" id="20_post_office"]
 [ext_resource type="Script" path="res://entities/items/delivery_item.gd" id="24_item"]

@@ -1,27 +1,27 @@
-class_name BoardScore
+class_name Hud
 extends CanvasLayer
 ## The greybox board's score display, top centre, big and outlined so it reads
-## from the couch: "Score N" from BoardDeliveries, with "Missed N" smaller under
+## from the couch: "Score N" from Deliveries, with "Missed N" smaller under
 ## it once a customer has given up (CustomerSpawner). Built in code.
 ##
-## With a BoardDay wired (day), a day bar sits above the score, filling left
+## With a Day wired (day), a day bar sits above the score, filling left
 ## to right with the share of the day's customers served or lost, with "Bell"
 ## at its right end; the strikes show centred right under the bar as
 ## max_strikes "X" marks (struck red, the rest dim) in place of "Missed"; and
 ## the score moves off to the left, right-aligned to the bar's left end under
 ## the day, so the middle of the screen (the post office counter) stays clear.
-## With a BoardRun wired too (run), the day shows at the bar's left end,
+## With a Run wired too (run), the day shows at the bar's left end,
 ## mirroring "Bell": "Wednesday · 3/5" (day name, day number / day count).
 ##
 ## The score pops when it goes up and dips when it goes down; the newest
 ## strike mark pops when struck.
 
-@export var deliveries: BoardDeliveries
+@export var deliveries: Deliveries
 @export var spawner: CustomerSpawner
 ## The day for the day bar and strike marks; without one, "Missed N" shows.
-@export var day: BoardDay
+@export var day: Day
 ## The run whose day shows left of the day bar; without one, it's hidden.
-@export var run: BoardRun
+@export var run: Run
 
 @export_group("Look")
 @export var text_color := Color(1.0, 0.97, 0.9)
@@ -247,7 +247,7 @@ func _update_day() -> void:
 	if not day:
 		return
 	_bar_fill.size = Vector2(bar_width * day.day_progress(), bar_height)
-	# Read every frame: the BoardRun's _ready may come after this one's.
+	# Read every frame: the Run's _ready may come after this one's.
 	var label_text := ""
 	if run and run.day_name() != "":
 		label_text = "%s · %d/%d" % [run.day_name(), run.day_number(), run.day_count()]

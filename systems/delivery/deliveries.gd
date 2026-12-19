@@ -1,4 +1,4 @@
-class_name BoardDeliveries
+class_name Deliveries
 extends Node
 ## Grades every package an elf on the greybox board throws, lobs or hands
 ## over, does what the result means, and pops a big floating word over it.
@@ -30,7 +30,7 @@ extends Node
 ##   ordered (another item's box, a plain one, or an unpacked item; see
 ##   Elf.goes_to) landed on their lawn or porch, or dropped at their feet.
 ##   As wrong_house, but the popup says "Wrong item!" in red. 0 points.
-## - "thief": a board thief (group "board_thieves", watched like the elves)
+## - "thief": a board thief (group "thieves", watched like the elves)
 ##   was knocked over by an elf walking into it (its knocked_down signal).
 ## - "thief_bonk": a board thief was knocked over by a thrown package (its
 ##   knocked_down signal, by_throw true): worth more than a knock-over, popup
@@ -43,7 +43,7 @@ extends Node
 ##   by_throw true): popup "Bonk!". A package bouncing off one is never graded
 ##   as a landing.
 ## - "eaten": a pest finished eating a box (its ate signal). 0 points, in red.
-##   (Neither pest result counts as a thief stopped: BoardDay only counts
+##   (Neither pest result counts as a thief stopped: Day only counts
 ##   "thief" and "thief_bonk".)
 ## A landing on a home with no waiting customer isn't a delivery: no signal.
 ## A served customer's home gets its windows repaired.
@@ -51,9 +51,9 @@ extends Node
 ## the popup shows them after the word ("Handed over! +100", "Window! −20").
 
 ## A package was delivered (or bonked someone): [param result] is one of the
-## names above, [param home] the GreyboxHome (null for a bonk), [param position]
+## names above, [param home] the Home (null for a bonk), [param position]
 ## where it happened.
-signal delivered(result: String, home: GreyboxHome, position: Vector3)
+signal delivered(result: String, home: Home, position: Vector3)
 ## The team score changed to [param score].
 signal score_changed(score: int)
 
@@ -157,11 +157,11 @@ func _physics_process(_delta: float) -> void:
 
 
 ## Connects to every elf in group "players", every thief in group
-## "board_thieves" and every pest in group "pests" not yet watched.
+## "thieves" and every pest in group "pests" not yet watched.
 func _refresh() -> void:
 	for node in get_tree().get_nodes_in_group(&"players"):
 		_watch(node)
-	for node in get_tree().get_nodes_in_group(&"board_thieves"):
+	for node in get_tree().get_nodes_in_group(&"thieves"):
 		_watch_thief(node)
 	for node in get_tree().get_nodes_in_group(&"pests"):
 		_watch_pest(node)
@@ -180,7 +180,7 @@ func _watch(node: Node) -> void:
 
 
 func _watch_thief(node: Node) -> void:
-	var thief := node as BoardThief
+	var thief := node as Thief
 	if thief == null:
 		return
 	if not thief.knocked_down.is_connected(_on_thief_knocked_down):
@@ -244,7 +244,7 @@ func _on_package_mailed(package: Package, customer: Character) -> void:
 func _on_landed(position: Vector3, collider: Object, package: Package, target: Dictionary) -> void:
 	# Bounced off a thief or a pest: its knocked_down signal scores it, not
 	# the landing.
-	if BoardThief.from_collider(collider) or Pest.from_collider(collider):
+	if Thief.from_collider(collider) or Pest.from_collider(collider):
 		return
 	var character := Character.from_collider(collider)
 	if character:
@@ -269,7 +269,7 @@ func _on_landed(position: Vector3, collider: Object, package: Package, target: D
 		_break_window(target, position)
 		return
 	var grade := Delivery.grade(get_viewport().get_world_3d().direct_space_state, position, collider)
-	var home := grade.home as GreyboxHome
+	var home := grade.home as Home
 	if home == null:
 		return
 	var customer := home.customer
@@ -299,7 +299,7 @@ func _on_landed(position: Vector3, collider: Object, package: Package, target: D
 ## A doorstep miss landed: breaks the window it was aimed at (or the nearest)
 ## and the customer shouts, still waiting.
 func _break_window(target: Dictionary, position: Vector3) -> void:
-	var home := target.get("home") as GreyboxHome
+	var home := target.get("home") as Home
 	if not is_instance_valid(home):
 		return
 	var customer := home.customer
@@ -324,7 +324,7 @@ func _break_window(target: Dictionary, position: Vector3) -> void:
 ## A package not for [param customer] landed at theirs: they shout and keep
 ## waiting, and the package stays where it fell. "wrong_house" for one
 ## addressed to another home, else "wrong_item".
-func _wrong(package: Package, customer: Character, home: GreyboxHome, position: Vector3) -> void:
+func _wrong(package: Package, customer: Character, home: Home, position: Vector3) -> void:
 	if is_instance_valid(package) and package.address != null:
 		_wrong_house(customer, home, position)
 		return
@@ -334,7 +334,7 @@ func _wrong(package: Package, customer: Character, home: GreyboxHome, position: 
 
 ## A package for another home landed at [param customer]'s: they shout and
 ## keep waiting, and the package stays where it fell.
-func _wrong_house(customer: Character, home: GreyboxHome, position: Vector3) -> void:
+func _wrong_house(customer: Character, home: Home, position: Vector3) -> void:
 	Elf.shout_not_mine(customer, wrong_shouts, wrong_shout_cooldown)
 	_result("wrong_house", home, position)
 
@@ -350,12 +350,12 @@ func _fresh_package(like: Package) -> Package:
 
 
 ## A home's customer was served: its windows are mended.
-func _serve(home: GreyboxHome) -> void:
+func _serve(home: Home) -> void:
 	if is_instance_valid(home):
 		home.repair_windows()
 
 
-func _result(result: String, home: GreyboxHome, position: Vector3) -> void:
+func _result(result: String, home: Home, position: Vector3) -> void:
 	_add_points(int(points.get(result, 0)))
 	delivered.emit(result, home, position)
 	_popup(result, position)

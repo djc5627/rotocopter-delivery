@@ -15,7 +15,7 @@ extends GameTest
 ## square base shows a 648 x 648 visible rect, and changing it resizes the
 ## viewport like a window resize does.
 ## Builds its own worlds: a floor, an Elf (player 1), a CustomerSpawner with
-## a day's phases but no homes (never started), a BoardDeliveries, a BoardDay
+## a day's phases but no homes (never started), a Deliveries, a Day
 ## and a DayResults with reload_on_play_again off.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
@@ -25,8 +25,8 @@ const PHASES := [3, 8, 3]
 const SHORT_BASE := Vector2i(648, 648)
 
 var world: Node3D
-var day: BoardDay
-var deliveries: BoardDeliveries
+var day: Day
+var deliveries: Deliveries
 var results: DayResults
 var elf: Elf
 var play_again_count := 0
@@ -269,9 +269,9 @@ func _build_world(tiny := false) -> void:
 	spawner.phase_customers = PackedInt32Array(PHASES)
 	spawner.phase_waiting = PackedInt32Array([1, 3, 2])
 	world.add_child(spawner)
-	deliveries = BoardDeliveries.new()
+	deliveries = Deliveries.new()
 	world.add_child(deliveries)
-	day = BoardDay.new()
+	day = Day.new()
 	day.spawner = spawner
 	day.deliveries = deliveries
 	world.add_child(day)

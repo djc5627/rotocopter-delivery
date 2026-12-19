@@ -16,9 +16,9 @@ res://
 │   ├── base/          # base classes other scripts extend (Hazard)
 │   ├── materials/
 │   └── shaders/
-├── entities/          # player/, hazards/<name>/, homes/
-├── world/             # chunks/, props/, environment/
-├── systems/           # non-visual gameplay logic (route builder, scoring)
+├── entities/          # elf/, hazards/<name>/, characters/, post_office/
+├── world/             # neighbourhood/, environment/
+├── systems/           # non-visual gameplay logic (spawners, scoring, the run)
 ├── camera/            # camera rig
 ├── ui/                # hud/, results/, ...
 ├── data/              # .tres data resources (perks, recipes, tuning)
@@ -33,7 +33,7 @@ res://
 
 ## Conventions
 
-- `snake_case` for all files and folders (`mushroom_bird.tscn`, `cart_controller.gd`).
+- `snake_case` for all files and folders (`package_counter.tscn`, `soft_lock.gd`).
 - Move or rename files through Godot (editor FileSystem dock or the godot-ai tools), not the OS, so references update. If a script is moved outside the editor, move its `.uid` file with it.
 - Commit `.import` and `.uid` files; never commit `.godot/`.
 - The godot-ai MCP tools only work while the Godot editor is open with the Godot AI plugin enabled. Update the addon with the dock's Update button; never extract over `addons/godot_ai/`.
@@ -47,13 +47,13 @@ res://
 
 ## Godot gotchas
 
-- **Hand-written `.tscn` node exports:** a line like `cart = NodePath("../Cart")` only resolves if that node's header also lists it in `node_paths=PackedStringArray("cart")`. Without it the export silently loads as null, with no error. Check the export isn't null after editing.
+- **Hand-written `.tscn` node exports:** a line like `counter = NodePath("../Counter")` only resolves if that node's header also lists it in `node_paths=PackedStringArray("counter")`. Without it the export silently loads as null, with no error. Check the export isn't null after editing.
 - **The open editor overwrites hand-edited scenes.** It keeps its own copy of every open scene and saves that copy over the file when the game runs. After editing a `.tscn` by hand while the editor is open, call godot-ai `scene_open(path, force_reload=true)` until it returns `reloaded_from_disk: true` (usually two calls), for every edited scene. If the game breaks at startup for no clear reason, check `git diff` on scenes for a silent overwrite first.
 - **New `class_name` scripts:** run godot-ai `filesystem_manage` scan (or a headless `--import`) before using the class. `node_create` can't make custom class types: create the base type, then `script_attach`.
 - **Input map:** use godot-ai `input_map_manage` `ensure_binding` (`bind_event` fails). It writes joypad events with `"device": 0`; change them to `-1` (any device) by hand. Deadzones are edited in `project.godot` by hand. Always check `git diff project.godot` afterwards.
 - **Godot binary on this machine:** `E:/Godot/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe` (the `.exe` in the middle is a folder). Use the `_console` binary for headless runs.
 - **Editing files with scripts:** a Python or sed edit passed through a bash heredoc can drop backslashes. Write the script to a file with the Write tool and run that instead.
-- **Nodes placed by a `@tool` script** (e.g. anything the chunk positions) must be `@tool` too, or the editor errors calling them. Guard them like `Character`: in the editor, no groups, motion or animation.
+- **Nodes placed by a `@tool` script** (e.g. anything a layout builder places in the editor) must be `@tool` too, or the editor errors calling them. Guard them like `Character`: in the editor, no groups, motion or animation.
 - **Random numbers in `_ready`:** tests use a fixed seed, so a new node that calls `randf()` shifts every later random roll in the level. If an unrelated test starts failing after adding one, check whether it only passed on a lucky roll before treating it as a real failure.
 
 ## Tests

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://entities/elf/elf.gd" id="1_elf"]
 [ext_resource type="Script" path="res://entities/elf/soft_lock.gd" id="2_soft_lock"]
+[ext_resource type="Script" path="res://entities/elf/elf_reach.gd" id="3_elf_reach"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_elf"]
 radius = 0.32
@@ -86,3 +87,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -0.5)
 
 [node name="SoftLock" type="Node3D" parent="."]
 script = ExtResource("2_soft_lock")
+
+[node name="Reach" type="Node" parent="."]
+script = ExtResource("3_elf_reach")

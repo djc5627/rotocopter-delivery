@@ -111,6 +111,12 @@ var packed := true:
 ## How far behind the launch point the thrower stands, roughly, in m.
 const THROWER_BACK := 0.5
 
+## Set after launch() when it was knocked out of an elf's arms rather than
+## thrown (Elf.knock_carried_loose): its next flight then doesn't hit a pest or
+## board thief it starts inside of (the one that knocked it loose). Cleared on
+## that flight's first frame.
+var knocked_loose := false
+
 var _origin := Vector3.ZERO
 var _velocity := Vector3.ZERO
 var _gravity := 9.8
@@ -491,7 +497,9 @@ func _physics_process(delta: float) -> void:
 
 func _fly(delta: float) -> void:
 	var from := global_position
-	if _flight_time == 0.0:
+	if _flight_time == 0.0 and knocked_loose:
+		knocked_loose = false
+	elif _flight_time == 0.0:
 		var thief := _thief_thrown_into(from)
 		if thief:
 			_bonk_board_thief(from, thief)

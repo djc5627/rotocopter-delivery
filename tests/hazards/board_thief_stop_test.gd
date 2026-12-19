@@ -1,5 +1,5 @@
 extends GameTest
-## Stopping the board thief: an elf, carrying or not, that faces it within
+## Stopping the board thief: an empty-handed elf that faces it within
 ## knock_range (walking into it), or a thrown package, knocks it over once; one
 ## behind the elf, or a press of the button, doesn't. What it stole drops
 ## loose, still addressed, for an elf to walk over, and it runs off the way it
@@ -99,8 +99,8 @@ func _walk_into() -> void:
 
 
 ## A carrying elf can't knock it over: with the thief NEAR behind, nothing;
-## turned to face it, still nothing; once the box is gone, facing it knocks it
-## over.
+## turned to face it, still nothing; just after the box is knocked loose,
+## still nothing (Elf.knock_loose_grace).
 func _carrier_walks_into() -> void:
 	await _build_world(false)
 	_add_loose(Vector3(2, 0.3, 18))
@@ -120,8 +120,9 @@ func _carrier_walks_into() -> void:
 	check("and keeps its box", elf.carried_package() == carried)
 	elf.knock_carried_loose(Vector3.RIGHT, 2.0)
 	await wait_frames(2)
-	check("empty-handed and facing it, the elf knocks it over", knocks == 1
-			and thief.state() == BoardThief.State.DOWN, "%d knocks, state %d" % [knocks, thief.state()])
+	check("just after its box is knocked loose, facing it, the elf doesn't knock it over yet",
+			knocks == 0 and thief.is_active() and elf.knock_loose_grace > 0.0,
+			"%d knocks, state %d" % [knocks, thief.state()])
 
 
 ## Two thieves in front, held still, the nearer one second in the group: it

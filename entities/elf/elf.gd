@@ -109,7 +109,9 @@ extends CharacterBody3D
 ## cooldown: one that's down isn't active, so it can't be knocked again until
 ## it's up. A carrier can't knock anything over: a pest that touches it (its
 ## lunge, or just being within its hit_range) knocks the box loose
-## (knock_carried_loose), whichever way the elf faces.
+## (knock_carried_loose), whichever way the elf faces. For knock_loose_grace
+## after that the elf can't knock anything over either, so the pest that just
+## took its box isn't knocked over the next frame.
 ##
 ## In a Creek, the water pushes it along (add_push) on top of its own walking,
 ## for that frame's move only, so the push never builds up in its velocity.
@@ -215,6 +217,9 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.0, 60.0, 1.0) var knock_lean_degrees := 22.0
 ## Seconds the lean takes, there and back.
 @export_range(0.02, 2.0, 0.01) var knock_lean_time := 0.25
+## Seconds after a box is knocked out of its arms that the elf can't knock
+## anything over.
+@export_range(0.0, 5.0, 0.05) var knock_loose_grace := 1.0
 
 @export_group("Handing over")
 ## How close (flat, in m, elf to customer) a hold hands the package over.
@@ -283,6 +288,8 @@ var _hand_over_ring: ProgressRing
 ## The customer greeting this elf during its hold, or null.
 var _greeted: Character
 var _lean_tween: Tween
+## Seconds left before it can knock anything over again (knock_loose_grace).
+var _knock_grace_left := 0.0
 ## The cart this elf grabbed (check is_pushing(): the cart may have parked itself).
 var _pushed: Handcart
 ## The strongest push (add_push) for this physics frame, cleared once used.
@@ -326,6 +333,7 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_act()
+	_knock_grace_left = maxf(_knock_grace_left - delta, 0.0)
 	_update_knocks()
 	if not is_carrying() and not is_pushing():
 		var loose := _loose_package_in_reach()
@@ -899,8 +907,11 @@ func faces(point: Vector3) -> bool:
 
 
 ## Empty-handed, knocks over the nearest active pest or board thief within
-## knock_range (flat) that the elf faces, if any (knock()). Carrying, nothing.
+## knock_range (flat) that the elf faces, if any (knock()). Carrying, or for
+## knock_loose_grace after its box was knocked loose, nothing.
 func _update_knocks() -> void:
+	if _knock_grace_left > 0.0:
+		return
 	# Carrying, an elf can't knock anything over: it has to drop the box first.
 	if is_carrying():
 		return
@@ -947,6 +958,8 @@ func knock_carried_loose(direction: Vector3, distance: float) -> Package:
 	var package := _let_go()
 	package.landing_mask &= ~MAILBOX_TARGETS_LAYER
 	package.launch(origin, velocity)
+	package.knocked_loose = true
+	_knock_grace_left = knock_loose_grace
 	return package
 
 

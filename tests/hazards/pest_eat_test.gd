@@ -3,8 +3,8 @@ extends GameTest
 ## reach and the box's health bar drains over eat_time until the box is gone
 ## (ate) while the pest stays; a box being eaten can't be walked up and no
 ## second pest goes for it; the button doesn't knock it off, but an elf
-## facing it up close (walking into it) or a thrown package (from afar or point
-## blank) does, and the box is whole again and can be picked up; with a pest
+## facing it up close (walking into it) or a thrown package (from afar, lobbed
+## high over its head, or point blank) does, and the box is whole again and can be picked up; with a pest
 ## behind it, a press takes a counter box and knocks nothing over; a
 ## knocked-over pest lies down for down_time, then comes back for the box.
 ##
@@ -38,6 +38,7 @@ func run() -> void:
 	await _one_eater()
 	await _walked_into()
 	await _thrown_off()
+	await _lobbed_over()
 	await _thrown_off_point_blank()
 	await _counter_with_a_pest_behind()
 
@@ -189,6 +190,25 @@ func _thrown_off() -> void:
 	check("and lies loose, not spent", not thrown.is_spent() and thrown.loose_time() > 0.3)
 
 
+## A package lobbed from 4 m so it would pass about 3.6 m over the pest and land
+## 4 m past it still hits it: a throw can't arc over a pest.
+func _lobbed_over() -> void:
+	await _build_world()
+	var pest := _add_pest(PEST_AT)
+	var box := _add_loose(BOX_AT)
+	await _until(func() -> bool: return pest.eating() == box, 1.0 + pest.alert_time)
+	await wait_seconds(0.3)
+	var thrown := _add_package()
+	var hits := []
+	thrown.landed.connect(func(_at: Vector3, collider: Object) -> void: hits.append(collider))
+	thrown.launch(pest.global_position + Vector3(0, 1.0, 4.0), Vector3(0, 7.2, -5.0))
+	await _until(func() -> bool: return not hits.is_empty(), 3.0)
+	check("a package lobbed high over a pest hits it", hits.size() == 1 and Pest.from_collider(hits[0]) == pest,
+			"hit %s" % [hits])
+	check("and knocks it over, by throw", knocks == [true] and pest.state() == Pest.State.DOWN,
+			"knocks %s, state %d" % [knocks, pest.state()])
+
+
 ## A package thrown from inside an eating pest's BonkZone knocks it over too.
 func _thrown_off_point_blank() -> void:
 	await _build_world()
@@ -197,7 +217,7 @@ func _thrown_off_point_blank() -> void:
 	await _until(func() -> bool: return pest.eating() == box, 1.0 + pest.alert_time)
 	await wait_seconds(0.3)
 	var from := pest.global_position + Vector3(0, 0.8, -0.3)
-	var zone := (pest.get_node("BonkZone/Shape") as CollisionShape3D).shape as CapsuleShape3D
+	var zone := (pest.get_node("BonkZone/Shape") as CollisionShape3D).shape as CylinderShape3D
 	var thrown := _add_package()
 	thrown.launch(from, Vector3(0, 1.0, 5.0))
 	await wait_frames(2)

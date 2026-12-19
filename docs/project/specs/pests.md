@@ -418,6 +418,8 @@ After the first play: the beetles felt too aggressive. Their loops were big, the
 
 To try in play (2026-12-18): only an empty-handed elf knocks a pest or the raider over. Carrying, a pest's touch (`Pest._touch_carriers`, within `hit_range`) or lunge knocks the box loose whichever way the elf faces. Lunge `lunge_distance = 2.53`, `lunge_speed = 5.95` (15% further, 15% slower). Tests: `pest_lunge_test` (a face-on lunge knocks the box loose, then the empty-handed elf knocks the pest over; a touch knocks it loose; a carrier facing a pest in knock_range can't), `pest_eat_test`, `board_thief_stop_test`.
 
+Round 3 fixes (2026-12-19, from the user's play): `Elf.knock_loose_grace = 1.0` (no knock-overs for that long after `knock_carried_loose`), so a face-on lunge only takes the box. The pest's BonkZone is a 20 m tall cylinder (radius 0.6) so throws can't pass over it. `Package.knocked_loose` stops a knocked-loose box hitting the pest it starts inside of. Tests: `pest_lunge_test` (no knock-over during the grace, then one after), `pest_eat_test` (`_lobbed_over`).
+
 ## Out of scope / open questions
 
 - More pest types (snatchers, nibblers, blockers), one at a time later.

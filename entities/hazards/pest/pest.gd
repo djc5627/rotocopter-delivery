@@ -66,8 +66,9 @@ extends Node3D
 ## It moves like BoardThief, whose steering, fence hops and pop-out are copied
 ## here rather than shared: by setting global_position, flat, with no physics
 ## body, steering sideways round Characters and hopping fences ahead. Elves
-## walk through it; packages hit its BonkZone (layer 16). add_push() moves it
-## along on top of its own walking (a Creek's push).
+## walk through it; packages hit its BonkZone (layer 16), a column far taller
+## than any throw goes, so a throw can't arc over it. add_push() moves it along
+## on top of its own walking (a Creek's push).
 
 ## Emitted when it's knocked over (at its feet). [param by_throw] is true if a
 ## thrown package did it, false for an empty-handed elf walking into it.

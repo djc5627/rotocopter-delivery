@@ -3,8 +3,8 @@ extends GameTest
 ## and the elf's walk-into knock-over: within lunge_range it winds up for
 ## windup_time, then lunges; a carrier facing away loses the box, which lands
 ## loose knock_loose_distance along the lunge; a carrier facing it loses the
-## box all the same, and then, empty-handed and facing it, knocks it over (DOWN
-## for about down_time); a pest touching a carrier (within hit_range) knocks
+## box all the same and doesn't knock it over for knock_loose_grace, then,
+## empty-handed and facing it, does (DOWN for about down_time); a pest touching a carrier (within hit_range) knocks
 ## the box loose too; an empty-handed elf facing a pest within knock_range
 ## knocks it over, but not with it behind, nor by pressing the button; and a
 ## carrier facing it within knock_range can't.
@@ -51,7 +51,7 @@ func run() -> void:
 	other_elf.global_position = INSIDE + Vector3(2, 0, 0)
 
 	await _wind_up_and_knock_loose()
-	await _facing_lunge_knocks_loose_then_over()
+	await _facing_lunge_knocks_loose_not_over()
 	await _touch_knocks_loose()
 	await _walk_into(true)
 	await _walk_into(false)
@@ -97,9 +97,10 @@ func _wind_up_and_knock_loose() -> void:
 
 
 ## A carrier facing the pest: the pest winds up and lunges, and the box is
-## knocked loose all the same; the elf, now empty-handed and facing it, knocks
-## it over; it stays down for about down_time, then is up.
-func _facing_lunge_knocks_loose_then_over() -> void:
+## knocked loose all the same; the elf, now empty-handed and facing it, doesn't
+## knock it over for knock_loose_grace. After that, put just inside knock_range
+## facing it, it does; it stays down for about down_time, then is up.
+func _facing_lunge_knocks_loose_not_over() -> void:
 	await _setup(Vector3.RIGHT)
 	check("the carrier faces the pest from outside knock_range", elf.faces(pest.global_position)
 			and PEST_GAP > elf.knock_range, "knock_range %.2f" % elf.knock_range)
@@ -114,8 +115,22 @@ func _facing_lunge_knocks_loose_then_over() -> void:
 			break
 	check("it lunges and knocks the box loose though the carrier faces it", lunged and lost_at >= 0,
 			"state %d, carrying %s" % [pest.state(), elf.is_carrying()])
-	await wait_frames(2)
-	check("then the elf, empty-handed and facing it, knocks it over", pest.state() == Pest.State.DOWN,
+	var knocked := false
+	for i in maxi(roundi(elf.knock_loose_grace * FPS) - 3, 1):
+		await wait_frames(1)
+		knocked = knocked or pest.state() == Pest.State.DOWN
+	check("the elf, empty-handed and facing it, doesn't knock it over for knock_loose_grace",
+			not knocked and elf.knock_loose_grace > 0.0, "grace %.2f" % elf.knock_loose_grace)
+	# Kept just inside knock_range, facing it, until it goes over.
+	for i in 30:
+		if pest.state() == Pest.State.DOWN:
+			break
+		var toward := _flat(pest.global_position - elf.global_position)
+		if toward.length() > elf.knock_range * 0.9:
+			elf.global_position = pest.global_position - toward.normalized() * elf.knock_range * 0.9
+		_face(toward.normalized() if toward.length() > 0.01 else Vector3.RIGHT)
+		await wait_frames(1)
+	check("after it, facing it within knock_range, the elf knocks it over", pest.state() == Pest.State.DOWN,
 			"state %d" % pest.state())
 	var down := 0
 	for i in ceili((pest.down_time + 1.0) * FPS):

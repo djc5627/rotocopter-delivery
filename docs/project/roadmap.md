@@ -6,7 +6,7 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 
 **Only goal:** find out whether delivering together on one screen is fun, played on the TV with a casual player.
 
-- [x] The greybox board: one screen, a fixed three-quarter camera that shows it all, five homes with fenced yards and a post office, trees around the edge
+- [x] The greybox board: one screen, a fixed, close three-quarter camera (its edges are cropped a little), five homes with fenced yards and a post office, trees around the edge
 - [x] Two elves on one keyboard or controllers (press a button to join), a stick and one action button
 - [x] A post office packing loop: customers order a lamp, a spore jar or a fishbowl; elves fetch the item from its bin, pack it at a table, and the box waits at the counter for any customer who ordered that item
 - [x] Delivery tiers: hand it over (a hold with a greeting), the mailbox (a walk-up hold), the lawn (a throw); "Not mine!" for the wrong item; one shared team score

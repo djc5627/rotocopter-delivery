@@ -15,16 +15,16 @@
 [ext_resource type="Script" uid="uid://duih5brhbarqg" path="res://world/environment/day_sky.gd" id="16_sky"]
 [ext_resource type="PackedScene" path="res://ui/touch_controls/touch_controls.tscn" id="17_touch"]
 [ext_resource type="Script" uid="uid://dffm4cyryi3na" path="res://systems/run/run.gd" id="18_run"]
-[ext_resource type="Resource" path="res://data/run/greybox_week.tres" id="19_week"]
+[ext_resource type="Resource" uid="uid://bhxje6car02tc" path="res://data/run/greybox_week.tres" id="19_week"]
 [ext_resource type="Script" uid="uid://cid4rqnf0m2r6" path="res://systems/run/run_debug_skip.gd" id="20_skip"]
-[ext_resource type="Script" path="res://systems/delivery/lost_packages.gd" id="22_lost"]
-[ext_resource type="Script" path="res://systems/board_layout/layout_loader.gd" id="23_loader"]
-[ext_resource type="Script" path="res://systems/board_layout/distance_debug.gd" id="28_distances"]
+[ext_resource type="Script" uid="uid://ddiwf2htbfmo" path="res://systems/delivery/lost_packages.gd" id="22_lost"]
+[ext_resource type="Script" uid="uid://7ttyxbs7ex3d" path="res://systems/board_layout/layout_loader.gd" id="23_loader"]
 [ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/open.tscn" id="24_open"]
 [ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/split.tscn" id="27_split"]
+[ext_resource type="Script" uid="uid://dudx3iajyon3m" path="res://systems/board_layout/distance_debug.gd" id="28_distances"]
 [ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/wild.tscn" id="28_wild"]
-[ext_resource type="Script" path="res://ui/pause/pause_menu.gd" id="29_pause"]
-[ext_resource type="Script" path="res://systems/pests/pest_spawner.gd" id="30_pests"]
+[ext_resource type="Script" uid="uid://dgp2la7dbogyl" path="res://ui/pause/pause_menu.gd" id="29_pause"]
+[ext_resource type="Script" uid="uid://bo4b3llfcjd30" path="res://systems/pests/pest_spawner.gd" id="30_pests"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -67,7 +67,7 @@ size = Vector3(80, 1, 70)
 
 [node name="GreyboxBoard" type="Node3D" unique_id=1502715992]
 
-[node name="LayoutLoader" type="Node" parent="." node_paths=PackedStringArray("layout_parent", "run", "thief_spawner", "pest_spawner")]
+[node name="LayoutLoader" type="Node" parent="." unique_id=336773192 node_paths=PackedStringArray("layout_parent", "run", "thief_spawner", "pest_spawner")]
 script = ExtResource("23_loader")
 layouts = Array[PackedScene]([ExtResource("28_wild"), ExtResource("27_split"), ExtResource("24_open")])
 layout_parent = NodePath("../Layout")
@@ -99,7 +99,7 @@ mesh = SubResource("Mesh_outskirts")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("Shape_ground")
 
-[node name="Layout" type="Node3D" parent="."]
+[node name="Layout" type="Node3D" parent="." unique_id=1869443459]
 
 [node name="BoardEdge" parent="." unique_id=749341884 instance=ExtResource("2_edge")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.4)
@@ -113,11 +113,11 @@ auto_start = false
 phase_customers = PackedInt32Array(3, 8, 3)
 phase_waiting = PackedInt32Array(1, 3, 2)
 
-[node name="PestSpawner" type="Node3D" parent="Characters" node_paths=PackedStringArray("customer_spawner")]
+[node name="PestSpawner" type="Node3D" parent="Characters" unique_id=1520138195 node_paths=PackedStringArray("customer_spawner")]
 script = ExtResource("30_pests")
 customer_spawner = NodePath("../CustomerSpawner")
 
-[node name="LostPackages" type="Node" parent="."]
+[node name="LostPackages" type="Node" parent="." unique_id=495474838]
 script = ExtResource("22_lost")
 
 [node name="Deliveries" type="Node" parent="." unique_id=1579513359]
@@ -173,11 +173,11 @@ script = ExtResource("14_banner")
 day = NodePath("../Day")
 run = NodePath("../Run")
 
-[node name="DayResults" type="CanvasLayer" parent="." unique_id=591736214 node_paths=PackedStringArray("day", "deliveries", "run")]
+[node name="DayResults" type="CanvasLayer" parent="." unique_id=591736214 node_paths=PackedStringArray("day", "run", "deliveries")]
 script = ExtResource("15_results")
 day = NodePath("../Day")
-deliveries = NodePath("../Deliveries")
 run = NodePath("../Run")
+deliveries = NodePath("../Deliveries")
 
 [node name="RunDebugSkip" type="Node" parent="." unique_id=640927113 node_paths=PackedStringArray("run", "results")]
 script = ExtResource("20_skip")
@@ -186,8 +186,8 @@ results = NodePath("../DayResults")
 
 [node name="TouchControls" parent="." unique_id=2044718356 instance=ExtResource("17_touch")]
 
-[node name="DistanceDebug" type="Node3D" parent="."]
+[node name="DistanceDebug" type="Node3D" parent="." unique_id=875208982]
 script = ExtResource("28_distances")
 
-[node name="PauseMenu" type="CanvasLayer" parent="."]
+[node name="PauseMenu" type="CanvasLayer" parent="." unique_id=2028096128]
 script = ExtResource("29_pause")

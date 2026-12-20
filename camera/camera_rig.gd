@@ -12,8 +12,7 @@ extends Node3D
 ##
 ## The tilt_shift action toggles a depth-of-field blur (a
 ## CameraAttributesPractical on the Camera3D) that keeps a band either side of
-## the look-at point sharp. The aim_assist action switches every elf's soft
-## lock on or off (SoftLock.enabled). A label in the top-left shows the settings.
+## the look-at point sharp. A label in the top-left shows the settings.
 ##
 ## Both sticks pressed in together (L3 + R3) is RunDebugSkip's chord, so it
 ## mustn't change either setting: a stick press (L3 or R3) while the other
@@ -123,16 +122,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			held[stick] = &""
-			if event.is_action_pressed("aim_assist"):
-				held[stick] = &"aim_assist"
-			elif event.is_action_pressed("tilt_shift"):
+			if event.is_action_pressed("tilt_shift"):
 				held[stick] = &"tilt_shift"
 	if event.is_action_pressed("camera_mode"):
 		mode = Mode.ZOOM_TO_FIT if mode == Mode.WHOLE_BOARD else Mode.WHOLE_BOARD
-		_refresh_label()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("aim_assist"):
-		SoftLock.enabled = not SoftLock.enabled
 		_refresh_label()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("patience"):
@@ -157,12 +150,9 @@ func _toggle_tilt_shift() -> void:
 	_refresh_label()
 
 
-## Toggles [param action]'s setting back (aim_assist or tilt_shift).
+## Toggles [param action]'s setting back (tilt_shift; &"" does nothing).
 func _undo_toggle(action: StringName) -> void:
-	if action == &"aim_assist":
-		SoftLock.enabled = not SoftLock.enabled
-		_refresh_label()
-	elif action == &"tilt_shift":
+	if action == &"tilt_shift":
 		_toggle_tilt_shift()
 
 
@@ -240,9 +230,8 @@ func _update_blur() -> void:
 
 func _refresh_label() -> void:
 	var mode_name := "whole board" if mode == Mode.WHOLE_BOARD else "zoom to fit"
-	label.text = "Camera: %s · Tilt-shift: %s · Aim assist: %s · Patience: %s\n(Select / C: camera, R3 / T: tilt-shift, L3 / L: aim assist, D-pad up / P: patience)" % [
-			mode_name, "on" if tilt_shift_on else "off", "on" if SoftLock.enabled else "off",
-			"on" if patience_on() else "off"]
+	label.text = "Camera: %s · Tilt-shift: %s · Patience: %s\n(Select / C: camera, R3 / T: tilt-shift, D-pad up / P: patience)" % [
+			mode_name, "on" if tilt_shift_on else "off", "on" if patience_on() else "off"]
 
 
 ## True if customers' patience counts down (the first CustomerSpawner's

@@ -212,3 +212,4 @@ Waves at 0, 75, 150 and 225 s. Day length 300 s. Thief delays unchanged.
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1 | godot-implementer | 194k / 108 | Reloaded `elf.tscn`; CLAUDE.md naming example changed from `soft_lock.gd`. `SoftLock.is_standing` moved into `elf_hand_over.gd`; reach is `Home.CUSTOMER_SPOT_REACH`; the elf's lob and miss exports went too. 91 passed. |

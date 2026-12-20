@@ -177,7 +177,7 @@ func run() -> void:
 		var p1 := elves[0]
 		var home_spot := p1.global_position
 		var customer := customers[0]
-		var their_home := SoftLock.home_of(customer)
+		var their_home := Home.of_customer(customer)
 		var theirs := await _pack_order(level, p1, customer.wanted_item, bins, table, counter)
 		check("player 1 carries a packed box of the customer's item", theirs != null
 				and p1.carried_package() == theirs and theirs.packed and theirs.item == customer.wanted_item)

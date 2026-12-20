@@ -103,7 +103,7 @@ func run() -> void:
 		check("a customer waits to lose (%d)" % (i + 1), not waiting.is_empty())
 		if waiting.is_empty():
 			return
-		spawner.lose_customer(SoftLock.home_of(waiting[0]))
+		spawner.lose_customer(Home.of_customer(waiting[0]))
 		await wait_frames(2)
 		check("strike %d counted" % (i + 1), day.strikes == i + 1, "%d strikes" % day.strikes)
 

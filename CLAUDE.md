@@ -33,7 +33,7 @@ res://
 
 ## Conventions
 
-- `snake_case` for all files and folders (`package_counter.tscn`, `soft_lock.gd`).
+- `snake_case` for all files and folders (`package_counter.tscn`, `elf_throw.gd`).
 - Move or rename files through Godot (editor FileSystem dock or the godot-ai tools), not the OS, so references update. If a script is moved outside the editor, move its `.uid` file with it.
 - Commit `.import` and `.uid` files; never commit `.godot/`.
 - The godot-ai MCP tools only work while the Godot editor is open with the Godot AI plugin enabled. Update the addon with the dock's Update button; never extract over `addons/godot_ai/`.

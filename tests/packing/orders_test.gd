@@ -11,7 +11,7 @@ extends GameTest
 ## item's box there is "lawn". Posted in their mailbox, they get a fresh box of
 ## their item. A customer giving up leaves a box of their item lying loose
 ## where it is. A spawner with no items makes customers who take any package.
-## Builds its own worlds (soft lock off, so a tap away from anyone is a free
+## Builds its own worlds (a tap away from anyone is a
 ## throw straight ahead). Customers in the delivery checks have their
 ## wanted_item set by hand to a small item (big boxes have their own rules).
 
@@ -38,7 +38,6 @@ var landed := {}
 
 
 func run() -> void:
-	SoftLock.enabled = false
 	lamp = load(LAMP) as DeliveryItem
 	jar = load(SPORE_JAR) as DeliveryItem
 	bowl = load(FISHBOWL) as DeliveryItem

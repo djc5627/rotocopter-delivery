@@ -45,7 +45,6 @@ var results: Array = []
 
 
 func run() -> void:
-	SoftLock.enabled = false
 	await _counter_escape()
 	await _escape(true)
 	await _escape(false)

@@ -21,8 +21,6 @@ var handed: Array = []
 
 
 func run() -> void:
-	# Written for aim assist on (it defaults to off).
-	SoftLock.enabled = true
 	_build_scene()
 	await wait_frames(3)
 	# Throws here start beside the mailbox: no mailbox holds (see mailbox_hold_test).
@@ -32,13 +30,11 @@ func run() -> void:
 	elf._pick_up((load(PACKAGE_SCENE) as PackedScene).instantiate())
 	var package := elf.carried_package()
 	var ring := elf.get_hand_over_ring()
-	var lock := elf.get_node("SoftLock") as SoftLock
 
 	# 1 m out in front of the customer, facing them.
 	_place(1.0)
 	await wait_frames(2)
-	check("in hand-over range the customer is the soft-lock target",
-			lock.target().get("node") == customer)
+	check("in hand-over range a hold is in reach", elf._hand_over.has_target())
 
 	# A tap in range never throws.
 	await _key(KEY_SPACE, true)
@@ -116,10 +112,9 @@ func run() -> void:
 	check("the ring hides after handing over", not ring.visible)
 	await _key(KEY_SPACE, false)
 
-	# Out of range, a tap at a new customer throws (a forced miss, so it stays).
+	# Out of range, a tap at a new customer throws straight ahead.
 	_new_customer()
 	elf._pick_up((load(PACKAGE_SCENE) as PackedScene).instantiate())
-	elf.forced_roll = 0.99
 	_place(elf.hand_over_range + 0.5)
 	await wait_frames(2)
 	await _key(KEY_SPACE, true)

@@ -1,6 +1,6 @@
 extends GameTest
 ## Run: with no run going it starts one on day 0 and applies day 0's
-## DayPlan (the spawner's phases, waiting, patience and seed, the thief
+## DayPlan (the spawner's waves and seed, the thief
 ## spawner's delays and seed, re-seeding RNGs whose _ready already ran). On a
 ## later day it applies that day's numbers and the score starts at the run
 ## total, so day_score() is today's points only. The day's end is recorded
@@ -15,7 +15,6 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const HOME_COUNT := 6
 const SEED := 2468
 ## The world's own values, which the plan's must replace.
-const WORLD_PATIENCE := 300.0
 const WORLD_THIEF_DELAY := 20.0
 
 var world: Node3D
@@ -43,18 +42,17 @@ func run() -> void:
 
 func _make_plan() -> RunPlan:
 	var result := RunPlan.new()
-	result.days.append(_make_day("Firstday", [2, 3], [2, 3], 120.0, 7.0, 9.0))
-	result.days.append(_make_day("Secondday", [3, 4], [3, 2], 90.0, 5.0, 6.0))
+	result.days.append(_make_day("Firstday", [0.0, 0.5], [3, 2], 7.0, 9.0))
+	result.days.append(_make_day("Secondday", [0.0, 40.0], [3, 4], 5.0, 6.0))
 	return result
 
 
-func _make_day(day_name: String, customers: Array, waiting: Array, patience: float,
+func _make_day(day_name: String, times: Array, sizes: Array,
 		first: float, interval: float) -> DayPlan:
 	var result := DayPlan.new()
 	result.day_name = day_name
-	result.phase_customers = PackedInt32Array(customers)
-	result.phase_waiting = PackedInt32Array(waiting)
-	result.patience_time = patience
+	result.wave_times = PackedFloat32Array(times)
+	result.wave_sizes = PackedInt32Array(sizes)
 	result.thief_first_delay = first
 	result.thief_interval = interval
 	return result
@@ -152,14 +150,14 @@ func _test_strikes() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
 	await _build_world()
-	# Lose them one by one; the next phase may need respawn_delay.
+	# Lose them one by one; the next wave may need waiting for.
 	day.start_now()
 	for i in day.max_strikes:
 		await wait_frames(2)
 		var customers := _wanting()
 		if customers.is_empty():
-			# The next one comes after respawn_delay.
-			await wait_seconds(spawner.respawn_delay + 0.2)
+			# The next one comes with the next wave.
+			await until(func() -> bool: return not _wanting().is_empty(), 2.0)
 			customers = _wanting()
 		if customers.is_empty():
 			break
@@ -174,11 +172,9 @@ func _test_strikes() -> void:
 
 ## The spawners have [param today]'s numbers and today's seeds (RNGs too).
 func _check_applied(today: DayPlan, label: String) -> void:
-	check("%s: spawner phases" % label, spawner.phase_customers == today.phase_customers
-			and spawner.phase_waiting == today.phase_waiting,
-			"%s / %s" % [spawner.phase_customers, spawner.phase_waiting])
-	check("%s: spawner patience" % label, spawner.patience_time == today.patience_time,
-			"%.1f" % spawner.patience_time)
+	check("%s: spawner waves" % label, spawner.wave_times == today.wave_times
+			and spawner.wave_sizes == today.wave_sizes,
+			"%s / %s" % [spawner.wave_times, spawner.wave_sizes])
 	var today_seed := RunState.day_seed()
 	check("%s: spawner seed is today's, non-zero" % label, today_seed != 0
 			and spawner.spawn_seed == today_seed and spawner._rng.seed == today_seed,
@@ -236,9 +232,8 @@ func _build_world() -> void:
 	spawner.spawn_seed = SEED
 	spawner.auto_start = false
 	spawner.respawn_delay = 1.0
-	spawner.patience_time = WORLD_PATIENCE
-	spawner.phase_customers = PackedInt32Array([6])
-	spawner.phase_waiting = PackedInt32Array([3])
+	spawner.wave_times = PackedFloat32Array([0.0])
+	spawner.wave_sizes = PackedInt32Array([6])
 	world.add_child(spawner)
 	thieves = ThiefSpawner.new()
 	thieves.spawn_seed = SEED

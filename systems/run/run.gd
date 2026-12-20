@@ -4,8 +4,8 @@ extends Node
 ##
 ## In _ready it starts a new run if none is going (or today is past the
 ## plan's end), then applies today's DayPlan before Day starts the day:
-## the CustomerSpawner's phase_customers, phase_waiting, patience_time and
-## seed (RunState.day_seed()), the ThiefSpawner's first_delay and interval
+## the CustomerSpawner's wave_times, wave_sizes and seed
+## (RunState.day_seed()), the ThiefSpawner's first_delay and interval
 ## (set_delays) and seed (today's seed + 1), and Deliveries' score,
 ## which starts at the run total before today so everything reading
 ## deliveries.score shows the run total. The spawners may already be ready,
@@ -24,7 +24,7 @@ signal run_ended(won: bool)
 @export var plan: RunPlan
 ## The board's day; its end is recorded.
 @export var day: Day
-## The board's customers: today's phases, patience and seed.
+## The board's customers: today's waves and seed.
 @export var spawner: CustomerSpawner
 ## The board's thieves: today's delays and seed.
 @export var thief_spawner: ThiefSpawner
@@ -103,9 +103,8 @@ func _apply_day() -> void:
 	var today := RunState.day_plan(plan)
 	var today_seed := RunState.day_seed()
 	if spawner and today:
-		spawner.phase_customers = today.phase_customers.duplicate()
-		spawner.phase_waiting = today.phase_waiting.duplicate()
-		spawner.patience_time = today.patience_time
+		spawner.wave_times = today.wave_times.duplicate()
+		spawner.wave_sizes = today.wave_sizes.duplicate()
 		# The spawner seeds its RNG in its own _ready, which may have run.
 		spawner.set_seed(today_seed)
 	if thief_spawner and today:

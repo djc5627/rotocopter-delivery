@@ -15,12 +15,12 @@ extends GameTest
 ## square base shows a 648 x 648 visible rect, and changing it resizes the
 ## viewport like a window resize does.
 ## Builds its own worlds: a floor, an Elf (player 1), a CustomerSpawner with
-## a day's phases but no homes (never started), a Deliveries, a Day
+## a day's waves but no homes (never started), a Deliveries, a Day
 ## and a DayResults with reload_on_play_again off.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const BEST_PATH := "user://day_results_test_best.cfg"
-const PHASES := [3, 8, 3]
+const WAVE_SIZES := [3, 8, 3]
 ## The stretch base for a short screen (the UI's shorter side is 648 px).
 const SHORT_BASE := Vector2i(648, 648)
 
@@ -245,7 +245,7 @@ func _on_play_again() -> void:
 
 
 ## Clears the last world and builds a new one: a floor, an elf, a spawner
-## with the day's phases (no homes, never started), deliveries, the day and
+## with the day's waves (no homes, never started), deliveries, the day and
 ## the results screen (with small fonts and margins if [param tiny]).
 func _build_world(tiny := false) -> void:
 	if is_instance_valid(world):
@@ -266,8 +266,8 @@ func _build_world(tiny := false) -> void:
 	world.add_child(elf)
 	var spawner := CustomerSpawner.new()
 	spawner.auto_start = false
-	spawner.phase_customers = PackedInt32Array(PHASES)
-	spawner.phase_waiting = PackedInt32Array([1, 3, 2])
+	spawner.wave_times = PackedFloat32Array([0.0, 75.0, 150.0])
+	spawner.wave_sizes = PackedInt32Array(WAVE_SIZES)
 	world.add_child(spawner)
 	deliveries = Deliveries.new()
 	world.add_child(deliveries)

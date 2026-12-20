@@ -53,9 +53,8 @@ func _make_plan() -> RunPlan:
 	for day_name in ["Firstday", "Secondday", "Thirdday"]:
 		var today := DayPlan.new()
 		today.day_name = day_name
-		today.phase_customers = PackedInt32Array([2, 2])
-		today.phase_waiting = PackedInt32Array([2, 2])
-		today.patience_time = 120.0
+		today.wave_times = PackedFloat32Array([0.0, 60.0])
+		today.wave_sizes = PackedInt32Array([2, 2])
 		today.thief_first_delay = 60.0
 		today.thief_interval = 60.0
 		result.days.append(today)

@@ -20,7 +20,6 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const HOME_COUNT := 6
 const SEED := 1357
 const RESPAWN := 1.0
-const PATIENCE := 300.0
 
 var world: Node3D
 var day: Day
@@ -192,9 +191,8 @@ func _make_plan() -> RunPlan:
 func _make_day(day_name: String) -> DayPlan:
 	var result := DayPlan.new()
 	result.day_name = day_name
-	result.phase_customers = PackedInt32Array([6])
-	result.phase_waiting = PackedInt32Array([3])
-	result.patience_time = PATIENCE
+	result.wave_times = PackedFloat32Array([0.0, 60.0])
+	result.wave_sizes = PackedInt32Array([3, 3])
 	return result
 
 
@@ -215,7 +213,7 @@ func _home_of(customer: Character) -> Home:
 
 
 ## Clears the last world and builds a new one: a floor, HOME_COUNT homes, a
-## spawner of 6 customers (3 waiting at once), deliveries, the day, the
+## spawner of 6 customers (two waves of 3), deliveries, the day, the
 ## banner and the two score displays; [param with_run] adds a Run last,
 ## wired to the banner and the day-wired score.
 func _build_world(with_run := false) -> void:
@@ -242,9 +240,8 @@ func _build_world(with_run := false) -> void:
 	spawner.spawn_seed = SEED
 	spawner.auto_start = false
 	spawner.respawn_delay = RESPAWN
-	spawner.patience_time = PATIENCE
-	spawner.phase_customers = PackedInt32Array([6])
-	spawner.phase_waiting = PackedInt32Array([3])
+	spawner.wave_times = PackedFloat32Array([0.0, 60.0])
+	spawner.wave_sizes = PackedInt32Array([3, 3])
 	world.add_child(spawner)
 	deliveries = Deliveries.new()
 	world.add_child(deliveries)

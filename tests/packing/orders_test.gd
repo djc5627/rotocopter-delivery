@@ -79,7 +79,6 @@ func _rolls() -> void:
 	var roll_spawner := CustomerSpawner.new()
 	roll_spawner.spawn_seed = SPAWN_SEED
 	roll_spawner.waiting_count = 30
-	roll_spawner.patience_time = 300.0
 	roll_spawner.items = items
 	w.add_child(roll_spawner)
 	await wait_frames(3)
@@ -115,7 +114,6 @@ func _no_items() -> void:
 	var plain_spawner := CustomerSpawner.new()
 	plain_spawner.spawn_seed = SPAWN_SEED
 	plain_spawner.waiting_count = 1
-	plain_spawner.patience_time = 300.0
 	w.add_child(plain_spawner)
 	await wait_frames(3)
 	var customer := home.customer
@@ -124,7 +122,7 @@ func _no_items() -> void:
 		w.queue_free()
 		return
 	check("no items: they want no item in particular", customer.wanted_item == null)
-	check("no items: no icon over them (the patience ring says it)",
+	check("no items: no icon over them",
 			not customer.get_node("Wanted").visible)
 	var plain := _package(null, true)
 	var boxed := _package(lamp, true)
@@ -397,7 +395,6 @@ func _build_world() -> void:
 	spawner = CustomerSpawner.new()
 	spawner.spawn_seed = SPAWN_SEED
 	spawner.waiting_count = 3
-	spawner.patience_time = 300.0
 	spawner.respawn_delay = 0.5
 	spawner.items = items
 	world.add_child(spawner)

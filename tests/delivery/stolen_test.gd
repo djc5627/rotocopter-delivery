@@ -27,8 +27,6 @@ const GATE := Vector3(6, 0, 18)
 const AREA := Rect2(-8, 12, 16, 12)
 ## Seconds the thief rummages here, so the runs stay short.
 const GRAB_TIME := 0.3
-## Customers' patience (s) in the parts where nobody should give up.
-const LONG_PATIENCE := 1000.0
 
 var world: Node3D
 var spawner: CustomerSpawner
@@ -55,7 +53,7 @@ func run() -> void:
 ## Walks to the counter, takes a packed box (no address) and gets away with
 ## it: "stolen" once, and every customer keeps waiting.
 func _counter_escape() -> void:
-	await _build_world(false, false, true)
+	await _build_world(false, true)
 	var counter := await _add_counter()
 	for i in 3:
 		var box: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
@@ -68,7 +66,6 @@ func _counter_escape() -> void:
 			and waiting.all(func(c: Character) -> bool: return c.wanted_item != null), "%d" % waiting.size())
 	var on_counter := counter.packages()
 	_start_thief()
-	var started_at := Engine.get_physics_frames()
 	var near_counter := INF
 	for i in ceili(15.0 * FPS):
 		if thief.carried_package() != null:
@@ -84,10 +81,7 @@ func _counter_escape() -> void:
 	check("counter: the box has no address", stolen.address == null and stolen.packed)
 	var score := deliveries.score
 	await _until(func() -> bool: return gones > 0, 20.0)
-	var took := float(Engine.get_physics_frames() - started_at) / FPS
 	check("counter: it got away", gones == 1 and escapes == 1, "%d gone, %d escaped" % [gones, escapes])
-	check("counter: well before anyone's patience ran out", took < spawner.patience_time * 0.5,
-			"%.1f s of %.1f" % [took, spawner.patience_time])
 	check("counter: \"stolen\" pops up once, worth nothing", results == ["stolen"]
 			and deliveries.score == score, "%s, score %d from %d" % [results, deliveries.score, score])
 	var still := 0
@@ -102,7 +96,7 @@ func _counter_escape() -> void:
 ## customer's home) and gets away with it.
 func _escape() -> void:
 	var tag := "addressed"
-	await _build_world(true, false)
+	await _build_world(true)
 	var waiting := spawner.waiting_customers()
 	check("%s: three customers waiting" % tag, waiting.size() == 3, "%d" % waiting.size())
 	var counter := await _add_counter()
@@ -111,7 +105,6 @@ func _escape() -> void:
 			if home.customer == customer:
 				counter.add_package(_new_box(home))
 	_start_thief()
-	var started_at := Engine.get_physics_frames()
 	await _until(func() -> bool: return thief.carried_package() != null, 15.0)
 	var stolen := thief.carried_package()
 	check("%s: it has an addressed counter box" % tag, stolen != null and stolen.address != null)
@@ -124,10 +117,7 @@ func _escape() -> void:
 	check("%s: A's customer is waiting" % tag, is_instance_valid(customer_a) and customer_a.wants_package())
 	var score := deliveries.score
 	await _until(func() -> bool: return gones > 0, 20.0)
-	var took := float(Engine.get_physics_frames() - started_at) / FPS
 	check("%s: it got away" % tag, gones == 1 and escapes == 1, "%d gone, %d escaped" % [gones, escapes])
-	check("well before A's patience ran out", took < spawner.patience_time * 0.5,
-			"%.1f s of %.1f" % [took, spawner.patience_time])
 	check("%s: A's customer gives up the moment it gets away" % tag, missed_at_gone == 1
 			and customer_a.gave_up, "missed %d at gone" % missed_at_gone)
 	check("%s: only A's, once" % tag, gave_up == [home_a] and spawner.missed == 1,
@@ -161,7 +151,7 @@ func _escape() -> void:
 
 ## Gets away with a counter box no one is waiting for (no address).
 func _unaddressed() -> void:
-	await _build_world(false, true)
+	await _build_world(false)
 	var counter := await _add_counter()
 	counter.add_package(_new_box(null))
 	var waiting := spawner.waiting_customers()
@@ -182,7 +172,7 @@ func _unaddressed() -> void:
 ## bounces off a thief standing on a waiting customer's lawn, with a package
 ## for that home.
 func _scores() -> void:
-	await _build_world(false, true)
+	await _build_world(false)
 	var home := homes[0]
 	var customer: Character = (load(CHARACTER_SCENE) as PackedScene).instantiate()
 	customer.is_customer = true
@@ -286,11 +276,10 @@ func _last_popup() -> Label3D:
 
 ## Clears the last world and builds a new one: a floor, homes, a spawner (no
 ## respawns) and Deliveries; with [param many], four homes and three
-## waiting, else two homes and one waiting. With [param long_patience],
-## customers wait LONG_PATIENCE seconds, so none gives up during the part.
+## waiting, else two homes and one waiting.
 ## With [param with_items], customers order the three items and both homes'
 ## customers wait.
-func _build_world(many: bool, long_patience: bool, with_items := false) -> void:
+func _build_world(many: bool, with_items := false) -> void:
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
@@ -321,8 +310,6 @@ func _build_world(many: bool, long_patience: bool, with_items := false) -> void:
 	spawner.waiting_count = 3 if many else (2 if with_items else 1)
 	if with_items:
 		spawner.items.assign(ITEMS.map(func(path: String) -> DeliveryItem: return load(path)))
-	if long_patience:
-		spawner.patience_time = LONG_PATIENCE
 	spawner.respawn_delay = 1000.0
 	spawner.customer_gave_up.connect(func(_c: Character, home: Home) -> void: gave_up.append(home))
 	world.add_child(spawner)

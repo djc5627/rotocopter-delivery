@@ -6,7 +6,7 @@ extends GameTest
 ## distinct address colours, the whole loop (player 1 takes a waiting
 ## customer's item from its bin, puts it on the packing table, holds action
 ## until it's packed, takes the box off the counter and hands it over to that
-## customer, which brings the next customer out), everything in view of the
+## customer, with no new customer until the next wave), everything in view of the
 ## whole-board camera, the edge stopping an elf, the board as the main scene,
 ## and a thief spawner whose ways in are clear, with a thief that steals a box
 ## from the real counter and gets away without losing a customer. Characters
@@ -18,8 +18,6 @@ const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const TV_SIZE := Vector2i(1920, 1080)
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const BLOCKING_MASK := 1 | (1 << 7)  # world and fences
-## Customers' patience (s), long enough that nobody gives up during the test.
-const LONG_PATIENCE := 1000.0
 ## Open ground on Wild's village side, where player 1 starts the edge walk.
 const OPEN_GROUND := Vector3(-2, 0, 0)
 
@@ -33,10 +31,6 @@ func run() -> void:
 	bottomless_bins()
 	root.size = TV_SIZE
 	await wait_frames(5)
-
-	# Customers wait out the whole test, so only the thief could lose one.
-	for node in level.find_children("*", "CustomerSpawner", true, false):
-		(node as CustomerSpawner).patience_time = LONG_PATIENCE
 
 	# The day starts now, skipping the countdown (day_board_test covers it).
 	var days := level.find_children("*", "Day", true, false)
@@ -86,12 +80,13 @@ func run() -> void:
 			bystanders += 1
 	var spawner := level.find_children("*", "CustomerSpawner", true, false)
 	check("has a CustomerSpawner", spawner.size() == 1, "found %d" % spawner.size())
-	# The first phase of the day's waiting count (waiting_count with no phases).
+	# The first wave's size (waiting_count with no waves), capped by the homes.
 	var waiting := 3
 	var items: Array[DeliveryItem] = []
 	if spawner.size() == 1:
 		var first: CustomerSpawner = spawner[0]
-		waiting = first.phase_waiting[0] if not first.phase_waiting.is_empty() else first.waiting_count
+		waiting = first.wave_sizes[0] if not first.wave_sizes.is_empty() else first.waiting_count
+		waiting = mini(waiting, first.get_homes().size())
 		items = first.items
 	check("customers order items", not items.is_empty())
 	check("the spawner brings out %d customers" % waiting, customers.size() == waiting,
@@ -214,8 +209,9 @@ func run() -> void:
 			var character := node as Character
 			if character and character.wants_package():
 				now_waiting += 1
-		check("a new customer comes out after the delay", now_waiting == waiting,
-				"%d waiting" % now_waiting)
+		check("serving doesn't bring a new customer before the next wave", now_waiting == waiting - 1,
+				"%d waiting, %d before; %.1f s in, next wave at %s" % [now_waiting, waiting,
+				spawner[0]._elapsed, spawner[0].wave_times])
 		p1.global_position = home_spot
 		p1.rotation = Vector3.ZERO
 		await wait_frames(2)

@@ -32,19 +32,17 @@ func _test_week() -> void:
 	if week.days.size() < 5:
 		return
 	var monday: DayPlan = week.days[0]
-	_check_day(monday, "Monday", [3, 6, 2], [1, 2, 2], 45.0, 25.0, 25.0, 11)
+	_check_day(monday, "Monday", [2, 3, 3, 2], 25.0, 25.0, 10)
 	var friday: DayPlan = week.days[4]
-	_check_day(friday, "Friday", [4, 12, 4], [2, 4, 3], 34.0, 15.0, 14.0, 20)
+	_check_day(friday, "Friday", [3, 4, 4, 3], 15.0, 14.0, 14)
 
 
-func _check_day(day: DayPlan, label: String, customers: Array, waiting: Array,
-		patience: float, first_delay: float, interval: float, total: int) -> void:
-	check("%s phase_customers" % label, Array(day.phase_customers) == customers,
-			str(day.phase_customers))
-	check("%s phase_waiting" % label, Array(day.phase_waiting) == waiting,
-			str(day.phase_waiting))
-	check("%s patience_time" % label, is_equal_approx(day.patience_time, patience),
-			"%.1f" % day.patience_time)
+func _check_day(day: DayPlan, label: String, sizes: Array,
+		first_delay: float, interval: float, total: int) -> void:
+	check("%s wave_times" % label, Array(day.wave_times) == [0.0, 75.0, 150.0, 225.0],
+			str(day.wave_times))
+	check("%s wave_sizes" % label, Array(day.wave_sizes) == sizes, str(day.wave_sizes))
+	check("%s day_length" % label, is_equal_approx(day.day_length, 300.0), "%.1f" % day.day_length)
 	check("%s thief first_delay / interval" % label,
 			is_equal_approx(day.thief_first_delay, first_delay)
 					and is_equal_approx(day.thief_interval, interval),

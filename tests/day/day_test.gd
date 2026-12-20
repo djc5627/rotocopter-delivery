@@ -15,7 +15,6 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const HOME_COUNT := 6
 const SEED := 1357
 const RESPAWN := 1.0
-const PATIENCE := 300.0
 
 var world: Node3D
 var day: Day
@@ -31,10 +30,10 @@ func run() -> void:
 	await _test_bell()
 
 
-## A day of 6 customers, 3 waiting at once: countdown, strikes, the third
-## strike's end, thieves stopped and results_due.
+## A day of two waves of 3 customers (at 0 and 2 s): countdown, strikes, the
+## third strike's end, thieves stopped and results_due.
 func _test_strikes() -> void:
-	await _build_world([6], [3])
+	await _build_world([0.0, 2.0], [3, 3])
 	var countdown := day.countdown_time
 	await wait_seconds(countdown - 0.2)
 	check("countdown: no customers", _wanting().is_empty() and spawner.spawned_count == 0,
@@ -46,8 +45,8 @@ func _test_strikes() -> void:
 	check("countdown: day_started not yet", _count("day_started") == 0)
 	check("countdown: progress 0", day.day_progress() == 0.0, "%.2f" % day.day_progress())
 	await wait_seconds(0.4)
-	check("after the countdown: the first phase's customers wait",
-			_wanting().size() == spawner.phase_waiting[0], "%d waiting" % _wanting().size())
+	check("after the countdown: the first wave's customers wait",
+			_wanting().size() == spawner.wave_sizes[0], "%d waiting" % _wanting().size())
 	check("after the countdown: thief spawner on", thieves.enabled)
 	check("after the countdown: state RUNNING", day.state == Day.State.RUNNING, "state %d" % day.state)
 	check("after the countdown: day_started fired once", _count("day_started") == 1,
@@ -84,8 +83,8 @@ func _test_strikes() -> void:
 	check("the third strike: spawner stopped", spawner.is_stopped())
 	check("the third strike: thief spawner off", not thieves.enabled)
 	var spawned := spawner.spawned_count
-	await wait_seconds(spawner.respawn_delay + 0.5)
-	check("after the end: no new customer after respawn_delay", spawner.spawned_count == spawned
+	await wait_seconds(spawner.wave_times[1] + 0.5)
+	check("after the end: the next wave doesn't come", spawner.spawned_count == spawned
 			and _wanting().is_empty(), "%d spawned, was %d" % [spawner.spawned_count, spawned])
 
 	# Nothing counts after the end: a fourth give-up (by hand, since the
@@ -110,10 +109,10 @@ func _test_strikes() -> void:
 	check("results_due fires only once", _count("results_due") == 1, "%d times" % _count("results_due"))
 
 
-## A day of 3 customers, all waiting at once: one gives up, two are served,
+## A day of one wave of 3 customers: one gives up, two are served,
 ## and the bell ends it.
 func _test_bell() -> void:
-	await _build_world([3], [3])
+	await _build_world([0.0], [3])
 	day.start_now()
 	await wait_frames(2)
 	check("start_now: running with the customers out", day.state == Day.State.RUNNING
@@ -168,8 +167,8 @@ func _home_of(customer: Character) -> Home:
 
 
 ## Clears the last world and builds a new one: a floor, HOME_COUNT homes, a
-## spawner with the given phases, a thief spawner, deliveries and the day.
-func _build_world(customers: Array, waiting: Array) -> void:
+## spawner with the given waves, a thief spawner, deliveries and the day.
+func _build_world(times: Array, sizes: Array) -> void:
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
@@ -193,9 +192,8 @@ func _build_world(customers: Array, waiting: Array) -> void:
 	spawner.spawn_seed = SEED
 	spawner.auto_start = false
 	spawner.respawn_delay = RESPAWN
-	spawner.patience_time = PATIENCE
-	spawner.phase_customers = PackedInt32Array(customers)
-	spawner.phase_waiting = PackedInt32Array(waiting)
+	spawner.wave_times = PackedFloat32Array(times)
+	spawner.wave_sizes = PackedInt32Array(sizes)
 	world.add_child(spawner)
 	thieves = ThiefSpawner.new()
 	thieves.spawn_seed = SEED

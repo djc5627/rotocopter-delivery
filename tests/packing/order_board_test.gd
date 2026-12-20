@@ -6,7 +6,7 @@ extends GameTest
 ## and the row closes up; a customer giving up removes theirs. With more than
 ## max_tickets waiting, only the oldest max_tickets show, and the next one
 ## comes on when one goes. Builds its own worlds: homes with distinct roof
-## colours, a spawner with the three items, long patience and a long respawn
+## colours, a spawner with the three items and a long respawn
 ## delay so no new customer comes out mid-check.
 
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
@@ -145,7 +145,6 @@ func _world(home_count: int, waiting: int) -> Dictionary:
 	var spawner := CustomerSpawner.new()
 	spawner.spawn_seed = SPAWN_SEED
 	spawner.waiting_count = waiting
-	spawner.patience_time = 300.0
 	spawner.respawn_delay = 60.0
 	spawner.items = items
 	w.add_child(spawner)

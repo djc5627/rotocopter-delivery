@@ -259,7 +259,6 @@ func _build_world() -> void:
 	spawner = CustomerSpawner.new()
 	spawner.spawn_seed = SPAWN_SEED
 	spawner.waiting_count = 3
-	spawner.patience_time = 300.0
 	spawner.respawn_delay = 0.5
 	spawner.items = [lamp, jar, bowl] as Array[DeliveryItem]
 	world.add_child(spawner)

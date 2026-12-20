@@ -57,11 +57,10 @@ func run() -> void:
 		check("a new run starts on Monday", RunState.running and board_run.day_name() == "Monday",
 				"'%s', running %s" % [board_run.day_name(), RunState.running])
 		var monday: DayPlan = board_run.plan.days[0]
-		check("the spawner has Monday's phases and patience",
-				spawner.phase_customers == monday.phase_customers
-				and spawner.phase_waiting == monday.phase_waiting
-				and is_equal_approx(spawner.patience_time, monday.patience_time),
-				"%s / %s / %.1f" % [spawner.phase_customers, spawner.phase_waiting, spawner.patience_time])
+		check("the spawner has Monday's waves",
+				spawner.wave_times == monday.wave_times and spawner.wave_sizes == monday.wave_sizes
+				and not monday.wave_times.is_empty(),
+				"%s / %s" % [spawner.wave_times, spawner.wave_sizes])
 		check("the thief spawner has Monday's delays",
 				is_equal_approx(thieves.first_delay, monday.thief_first_delay)
 				and is_equal_approx(thieves.interval, monday.thief_interval))
@@ -89,16 +88,22 @@ func run() -> void:
 
 	await wait_seconds(day.countdown_time + 0.2)
 	check("the day runs after the countdown", day.state == Day.State.RUNNING, "state %d" % day.state)
-	check("the first customer is out", spawner.waiting_customers().size() == spawner.phase_waiting[0],
+	check("the first wave is out", spawner.waiting_customers().size() == spawner.wave_sizes[0],
 			"%d waiting" % spawner.waiting_customers().size())
 	check("thieves may come once the day runs", thieves.enabled)
 	# No thief during the rest: only the lost customers below count.
 	thieves.enabled = false
+	# Until step 5 of the day-flow spec replaces strikes with the clock: bring
+	# the later waves forward so there are three customers to lose.
+	var soon := PackedFloat32Array()
+	for i in spawner.wave_times.size():
+		soon.append(i * 0.5)
+	spawner.wave_times = soon
 
 	for i in day.max_strikes:
 		var waiting := spawner.waiting_customers()
 		if waiting.is_empty():
-			await wait_seconds(spawner.respawn_delay + 0.5)
+			await until(func() -> bool: return not spawner.waiting_customers().is_empty(), 2.0)
 			waiting = spawner.waiting_customers()
 		check("a customer waits to lose (%d)" % (i + 1), not waiting.is_empty())
 		if waiting.is_empty():

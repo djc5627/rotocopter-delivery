@@ -49,7 +49,7 @@ func run() -> void:
 ## Countdown at sunrise, noon at progress 0.5, sunset after the end, and the
 ## scene's environment untouched.
 func _test_through_the_day() -> void:
-	await _build_world([4], [4])
+	await _build_world([4])
 	await wait_frames(3)
 	check("countdown: state COUNTDOWN", day.state == Day.State.COUNTDOWN, "state %d" % day.state)
 	check("countdown: sun at sunrise elevation", _near(_elevation(), sky.sunrise_elevation),
@@ -143,7 +143,7 @@ func _test_through_the_day() -> void:
 ## The grade multiplies over the 3D, ignores the mouse, fills the screen and
 ## sits under every HUD layer (layer >= 0).
 func _test_grade_setup() -> void:
-	await _build_world([2], [2])
+	await _build_world([2])
 	var hud_layers: Array[CanvasLayer] = []
 	for layer_index in [0, 1, 5]:
 		var hud := CanvasLayer.new()
@@ -172,7 +172,7 @@ func _test_grade_setup() -> void:
 ## Warmth is 1 at the ends, 0 through plain daylight and partway in the
 ## middle of the dawn; elevation is noon elevation in daylight.
 func _test_warmth_shape() -> void:
-	await _build_world([2], [2])
+	await _build_world([2])
 	await wait_frames(1)
 	check("shape: warmth 1 at t = 0", is_equal_approx(sky.warmth_at(0.0), 1.0), "%.3f" % sky.warmth_at(0.0))
 	check("shape: warmth 1 at t = 1", is_equal_approx(sky.warmth_at(1.0), 1.0), "%.3f" % sky.warmth_at(1.0))
@@ -199,7 +199,7 @@ func _test_warmth_shape() -> void:
 ## One serve of a two-customer day moves the target from 0 to 0.5; in one
 ## frame the sun turns only a little, then it gets there.
 func _test_no_jump() -> void:
-	await _build_world([2], [2])
+	await _build_world([2])
 	day.start_now()
 	await wait_frames(3)
 	var before := _sun_direction()
@@ -244,9 +244,9 @@ func _color_near(a: Color, b: Color) -> bool:
 
 
 ## Clears the last world and builds a new one: a floor, HOME_COUNT homes, a
-## spawner with the given phases, deliveries, the day, a sun, a
-## WorldEnvironment and the DaySky.
-func _build_world(customers: Array, waiting: Array) -> void:
+## spawner with one wave of the given size at the start, deliveries, the
+## day, a sun, a WorldEnvironment and the DaySky.
+func _build_world(sizes: Array) -> void:
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
@@ -268,9 +268,8 @@ func _build_world(customers: Array, waiting: Array) -> void:
 	spawner = CustomerSpawner.new()
 	spawner.spawn_seed = SEED
 	spawner.auto_start = false
-	spawner.patience_time = 300.0
-	spawner.phase_customers = PackedInt32Array(customers)
-	spawner.phase_waiting = PackedInt32Array(waiting)
+	spawner.wave_times = PackedFloat32Array([0.0])
+	spawner.wave_sizes = PackedInt32Array(sizes)
 	world.add_child(spawner)
 	deliveries = Deliveries.new()
 	world.add_child(deliveries)

@@ -157,8 +157,8 @@ func _make_plan() -> RunPlan:
 	for day_name: String in ["Firstday", "Secondday"]:
 		var day_plan := DayPlan.new()
 		day_plan.day_name = day_name
-		day_plan.phase_customers = PackedInt32Array([3, 8, 3])
-		day_plan.phase_waiting = PackedInt32Array([1, 3, 2])
+		day_plan.wave_times = PackedFloat32Array([0.0, 75.0, 150.0])
+		day_plan.wave_sizes = PackedInt32Array([3, 8, 3])
 		result.days.append(day_plan)
 	return result
 

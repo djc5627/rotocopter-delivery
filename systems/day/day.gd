@@ -68,10 +68,6 @@ var thieves_stopped := 0
 ## Whether the day ended by the clock running out with customers unserved
 ## (valid once OVER).
 var out_of_time := false
-## Never counted: the HUD's strike marks still read these until step 6 of the
-## day-flow spec removes them.
-var strikes := 0
-var max_strikes := 3
 
 var _countdown := 0.0
 ## Seconds since "Go!" (stops when the day ends).

@@ -20,6 +20,7 @@ extends GameTest
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 ## A two-point beat on open street on the village side, between the post
 ## office's front and the creek (Wild's village safe zone is cleared).
 const BEAT: Array[Vector3] = [Vector3(-2.5, 0, -2.3), Vector3(1.5, 0, -2.3)]
@@ -348,10 +349,24 @@ func _lose_track() -> void:
 ## A carrier beside a yard, the pest on the other side of it: the straight line
 ## crosses the yard, so it presses up against the yard's edge and never in.
 func _safe_edge() -> void:
-	var home := level.find_child("Home1", true, false) as Home
-	check("Home1 has a yard", home != null and home.has_yard)
-	if home == null:
+	# Wild's cottages are open, so swap Home1 for a fenced home in its place.
+	var open_home := level.find_child("Home1", true, false) as Home
+	check("Home1 is on the board", open_home != null)
+	if open_home == null:
 		return
+	var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
+	home.has_yard = true
+	home.has_mailbox = false
+	home.width = open_home.width
+	home.depth = open_home.depth
+	home.yard_depth = open_home.yard_depth
+	home.transform = open_home.transform
+	var parent := open_home.get_parent()
+	parent.remove_child(open_home)
+	open_home.queue_free()
+	parent.add_child(home)
+	await wait_frames(2)
+	check("the stand-in home has a yard", home.has_yard and home.is_in_group("yards"))
 	var side := home.global_basis.x.normalized()
 	var facing := home.global_basis.z.normalized()
 	var mid := home.global_position + facing * home.yard_depth * 0.5

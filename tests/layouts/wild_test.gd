@@ -3,7 +3,8 @@ extends GameTest
 ## holding (ItemBin.harvest), the whole village side behind
 ## the creek is a safe zone so beetles stay in the wild, every beat and pest
 ## edge is out in the wild, and four homes stand two on each side of the
-## creek, with none where Split's Home5 was. Lamps come from beetles: its
+## creek, with none where Split's Home5 was. The cottages are open: no
+## yard, fence or mailbox, and customers wait 1 m out from the doorstep. Lamps come from beetles: its
 ## pests drop lamps. All three post office bins are stored (they hold only
 ## what's deposited) and hold 0 at the start of a day. Fishbowls are fished:
 ## one FishingSpot of fishbowls on the village bank, inside the safe zone,
@@ -148,6 +149,13 @@ func _check_homes() -> void:
 			wild += 1
 		if flat(home.global_position).distance_to(HOME5_AT) < 2.0:
 			at_home5 = true
+		# Open cottages: no fence, gate or mailbox; customers a step out.
+		check("%s is open (no yard, no mailbox)" % home.name,
+				not home.has_yard and not home.is_in_group("yards") and home.get_mailbox() == null
+				and home.get_mailbox_zone() == null and home.get_fence() == null,
+				"has_yard %s, mailbox %s" % [home.has_yard, home.get_mailbox()])
+		check("%s's customers stand 1 m out from the doorstep" % home.name,
+				is_equal_approx(home.customer_distance, 1.0), "%.2f m" % home.customer_distance)
 	check("four homes, two on each side of the creek", homes.size() == 4 and village == 2 and wild == 2,
 			"%d homes, %d village, %d wild" % [homes.size(), village, wild])
 	check("no home where Home5 was", not at_home5)

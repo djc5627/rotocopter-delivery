@@ -1,5 +1,5 @@
 # Spec: open cottages
-Status: approved (2026-12-19). Branch: `feature/open-cottages`.
+Status: built (2026-12-19). Branch: `feature/open-cottages`.
 
 ## Goal
 
@@ -92,3 +92,4 @@ Every number is a starting value to tune in play.
 |---|---|---|---|
 | 1 | godot-implementer | 44k / 17 | None. Kept its spot formula: the doorstep middle at 0, the front edge plus the distance above 0 (no home uses a value in between). |
 | 2 | godot-implementer | 106k / 42 | None. It also moved SoftLock.home_of's fallback onto customer_spot() (otherwise a customer standing much past 1.1 m would fall outside DOORSTEP_REACH). |
+| 3 | main session | - | Board tests that used Wild's yards now build a fenced home themselves (pest_patrol_test swaps Home1 for one; safe_zones_test checks the yard on a turned home it builds). layouts_test needed no change. |

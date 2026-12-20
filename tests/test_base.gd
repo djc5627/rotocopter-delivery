@@ -84,7 +84,7 @@ func disable_pests() -> void:
 
 
 ## Makes every ItemBin in the post office (the node in group "post_office")
-## active and bottomless (max_stock -1), so a packing test can take any item
+## active and bottomless (not stored, max_stock -1), so a packing test can take any item
 ## as often as it likes, as the old boards' bins worked. Call once the level
 ## is in the tree.
 func bottomless_bins() -> void:
@@ -92,6 +92,7 @@ func bottomless_bins() -> void:
 		for node: Node in office.find_children("*", "ItemBin", true, false):
 			var bin := node as ItemBin
 			bin.active = true
+			bin.stored = false
 			bin.max_stock = -1
 
 

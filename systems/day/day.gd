@@ -9,7 +9,8 @@ extends Node
 ## counts from the day's start, since its countdown pauses while off), and the
 ## customer spawner must have auto_start off (the level sets it). After
 ## countdown_time it starts the spawner, turns the thief spawner on and the
-## day runs (RUNNING, day_started).
+## day runs (RUNNING, day_started). At day_started every bin in group
+## "item_bins" goes back to its start stock (ItemBin.reset_stock()).
 ##
 ## While RUNNING, each customer who gives up (spawner.customer_gave_up: their
 ## patience ran out, or a thief got away with their package) is a strike
@@ -80,6 +81,7 @@ func _ready() -> void:
 		spawner.all_done.connect(_on_all_done)
 	if deliveries:
 		deliveries.delivered.connect(_on_delivered)
+	day_started.connect(_on_day_started)
 
 
 func _physics_process(delta: float) -> void:
@@ -160,6 +162,12 @@ func _start_day() -> void:
 	if pest_spawner:
 		pest_spawner.enabled = true
 	day_started.emit()
+
+
+## Every day starts fresh: each bin in group "item_bins" back to its start
+## stock (ItemBin.reset_stock()).
+func _on_day_started() -> void:
+	get_tree().call_group(&"item_bins", &"reset_stock")
 
 
 func _on_customer_gave_up(_customer: Character, _home: Home) -> void:

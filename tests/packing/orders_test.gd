@@ -1,9 +1,8 @@
 extends GameTest
 ## Orders. A CustomerSpawner with items gives each customer it puts out a
 ## wanted_item from the list, rolled with its own seeded RNG; over 30 customers
-## each item comes up. The Wanted icon over their head holds a copy of that
-## item's model (the package box hidden), and shows even with show_wanted_icon
-## off. Only a packed box of their item serves them: handed over it's
+## each item comes up. Nothing over their head shows it (no Wanted icon, no
+## copy of the item's model on them): the OrderBoard does. Only a packed box of their item serves them: handed over it's
 ## "handed_over"; another item's box at the hand-over starts no hold and they
 ## shout "Not mine!"; an unpacked item of the right kind is never handed over
 ## (the press sets it down). Another item's box lobbed onto their lawn is
@@ -55,7 +54,7 @@ func run() -> void:
 			if landed.is_empty():
 				landed = {position = at, collider = collider}, CONNECT_ONE_SHOT))
 
-	await _icon()
+	await _no_icon()
 	await _hand_over_match()
 	await _hand_over_wrong()
 	await _unpacked()
@@ -66,7 +65,7 @@ func run() -> void:
 
 
 ## 30 customers from a seeded spawner with the three items: each wants one
-## from the list, each item comes up, and each shows its item overhead.
+## from the list, each item comes up, and none shows its item overhead.
 func _rolls() -> void:
 	var w := Node3D.new()
 	w.position = Vector3(0, 0, 500)
@@ -86,25 +85,25 @@ func _rolls() -> void:
 	check("rolls: 30 customers came out", customers.size() == 30, "%d" % customers.size())
 	var counts := {}
 	var outside := 0
-	var wrong_icon := 0
+	var with_icon := 0
 	for customer in customers:
 		var wanted := customer.wanted_item
 		if wanted == null or not items.has(wanted):
 			outside += 1
 			continue
 		counts[wanted.id] = int(counts.get(wanted.id, 0)) + 1
-		if not _shows(customer, wanted):
-			wrong_icon += 1
+		if _shows(customer, wanted):
+			with_icon += 1
 	check("rolls: every customer wants an item from the list", outside == 0, "%d without" % outside)
 	check("rolls: each of the three items comes up", counts.size() == 3
 			and counts.values().all(func(n: int) -> bool: return n > 0), str(counts))
-	check("rolls: each customer shows their item overhead", wrong_icon == 0, "%d wrong" % wrong_icon)
+	check("rolls: no customer shows their item overhead", with_icon == 0, "%d with an icon" % with_icon)
 	w.queue_free()
 	await wait_frames(2)
 
 
 ## A spawner with no items: customers want nothing in particular, show no
-## icon (as before), and a plain package or any packed box goes to them.
+## icon, and a plain package or any packed box goes to them.
 func _no_items() -> void:
 	var w := Node3D.new()
 	w.position = Vector3(500, 0, 0)
@@ -122,8 +121,7 @@ func _no_items() -> void:
 		w.queue_free()
 		return
 	check("no items: they want no item in particular", customer.wanted_item == null)
-	check("no items: no icon over them",
-			not customer.get_node("Wanted").visible)
+	check("no items: no icon over them", not customer.has_node("Wanted"), _icon_text(customer))
 	var plain := _package(null, true)
 	var boxed := _package(lamp, true)
 	var unpacked := _package(lamp, false)
@@ -136,17 +134,19 @@ func _no_items() -> void:
 	await wait_frames(2)
 
 
-## The Wanted icon holds the wanted item's model, and switches with it.
-func _icon() -> void:
+## No icon over a waiting customer: no Wanted node and no copy of the wanted
+## item's model on them, even after their order changes.
+func _no_icon() -> void:
 	var customer := await _customer(homes[0], lamp)
 	if customer == null:
 		return
-	check("icon: shown over a waiting customer, with show_wanted_icon off",
-			customer.get_node("Wanted").visible and not customer.show_wanted_icon)
-	check("icon: holds the lamp's model, and not the package box", _shows(customer, lamp)
-			and not (customer.get_node("Wanted/Box") as Node3D).visible, _icon_text(customer))
+	await wait_frames(2)
+	check("no icon: a waiting customer has no Wanted icon", customer.wants_package()
+			and not customer.has_node("Wanted"), _icon_text(customer))
+	check("no icon: no copy of the lamp's model on them", not _shows(customer, lamp), _icon_text(customer))
 	customer.wanted_item = jar
-	check("icon: switches to the spore jar's model", _shows(customer, jar) and not _shows(customer, lamp),
+	await wait_frames(2)
+	check("no icon: none of the spore jar's either, after the order changes", not _shows(customer, jar),
 			_icon_text(customer))
 	customer.wanted_item = lamp
 
@@ -304,16 +304,18 @@ func _customer(home: Home, item: DeliveryItem) -> Character:
 	return customer
 
 
-## True if [param customer]'s Wanted icon holds [param item]'s model.
+## True if a copy of [param item]'s model is anywhere on [param customer].
 func _shows(customer: Character, item: DeliveryItem) -> bool:
-	for child in customer.get_node("Wanted").get_children():
+	for child in customer.find_children("*", "", true, false):
 		if child.scene_file_path == item.model.resource_path and not child.is_queued_for_deletion():
 			return true
 	return false
 
 
+## The customer's nodes made from a scene, or named Wanted, for details.
 func _icon_text(customer: Character) -> String:
-	return str(customer.get_node("Wanted").get_children().map(
+	return str(customer.find_children("*", "", true, false).filter(
+			func(n: Node) -> bool: return n.scene_file_path != "" or n.name == "Wanted").map(
 			func(n: Node) -> String: return "%s %s" % [n.name, n.scene_file_path]))
 
 

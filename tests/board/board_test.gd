@@ -37,6 +37,9 @@ func run() -> void:
 	check("has one Day", days.size() == 1, "found %d" % days.size())
 	if days.size() == 1:
 		(days[0] as Day).start_now()
+	# The first wave comes some way into the day: bring it out now.
+	for found in level.find_children("*", "CustomerSpawner", true, false):
+		_pull_first_wave(found as CustomerSpawner)
 	await wait_frames(3)
 
 	# Thieves come only in the thief run at the end (starting the day turned
@@ -101,8 +104,8 @@ func run() -> void:
 			if d < best:
 				best = d
 				nearest = home
-		check("%s shows the item it wants" % customer.name, customer.wants_package()
-				and items.has(customer.wanted_item) and customer.get_node("Wanted").visible,
+		check("%s wants an item, shown on the board only" % customer.name, customer.wants_package()
+				and items.has(customer.wanted_item) and not customer.has_node("Wanted"),
 				"wants %s" % [customer.wanted_item.id if customer.wanted_item else &"anything"])
 		check("%s stands at a customer spot" % customer.name, best < 0.5,
 				"%.2f m from %s's customer spot" % [best, nearest.name if nearest else "none"])
@@ -415,3 +418,17 @@ func _key(code: Key, pressed: bool) -> void:
 	event.physical_keycode = code
 	event.pressed = pressed
 	Input.parse_input_event(event)
+
+
+## Moves [param spawner]'s waves earlier so the first is due now (the gaps
+## between waves stay), instead of waiting out its delay. Returns how many
+## seconds they moved.
+func _pull_first_wave(spawner: CustomerSpawner) -> float:
+	var times := spawner.wave_times.duplicate()
+	if times.is_empty():
+		return 0.0
+	var shift := times[0]
+	for i in times.size():
+		times[i] -= shift
+	spawner.wave_times = times
+	return shift

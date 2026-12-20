@@ -114,6 +114,8 @@ func _leg_crosses(from: Vector3, to: Vector3, margin: float) -> bool:
 func _comes_and_goes() -> void:
 	day.start_now()
 	check("the day's start switches the spawner on", spawner.enabled)
+	# The first wave comes some way into the day: bring it out now.
+	_pull_first_wave(level.get_node("Characters/CustomerSpawner") as CustomerSpawner)
 	for i in 15 * FPS:
 		if spawner.heard_customer():
 			break
@@ -155,3 +157,17 @@ func _switch_clears() -> void:
 	check("switching layouts sends it off", not is_instance_valid(pest) or pest.state() == Pest.State.LEAVING,
 			"state %s" % (pest.state() if is_instance_valid(pest) else -1))
 	check("and the new layout's routes are in place", spawner.routes == loader.current().pest_routes())
+
+
+## Moves [param spawner]'s waves earlier so the first is due now (the gaps
+## between waves stay), instead of waiting out its delay. Returns how many
+## seconds they moved.
+func _pull_first_wave(spawner: CustomerSpawner) -> float:
+	var times := spawner.wave_times.duplicate()
+	if times.is_empty():
+		return 0.0
+	var shift := times[0]
+	for i in times.size():
+		times[i] -= shift
+	spawner.wave_times = times
+	return shift

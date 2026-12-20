@@ -1,6 +1,8 @@
 extends GameTest
-## The day on the real greybox board: no customers during the countdown, the
-## first after it; the clock (shortened here) runs out with customers still
+## The day on the real greybox board: no customers during the countdown or
+## just after it (the first wave comes wave_times[0] into the day), but the
+## order board shows that wave's orders as NEXT tickets; then the first wave
+## (pulled forward here rather than waited for) comes out; the clock (shortened here) runs out with customers still
 ## waiting and ends the day with "Out of time!", then the results screen
 ## shows the same title. Points DayResults at a test
 ## file so the real best score isn't touched, and doesn't reload on Play again.
@@ -92,6 +94,18 @@ func run() -> void:
 
 	await wait_seconds(day.countdown_time + 0.2)
 	check("the day runs after the countdown", day.state == Day.State.RUNNING, "state %d" % day.state)
+	check("the first wave comes later in the day", spawner.wave_times[0] > 0.5, str(spawner.wave_times))
+	check("no customer out right after the countdown", spawner.waiting_customers().is_empty(),
+			"%d waiting" % spawner.waiting_customers().size())
+	var boards := level.find_children("*", "OrderBoard", true, false)
+	var board := boards.front() as OrderBoard if boards.size() > 0 else null
+	var upcoming := spawner.upcoming_orders().size()
+	check("the order board shows the first wave as NEXT tickets", board != null and upcoming > 0
+			and board.next_tickets().size() == upcoming and board.tickets().is_empty(),
+			"%d next, %d upcoming, %d waiting tickets" % [board.next_tickets().size() if board else -1,
+			upcoming, board.tickets().size() if board else -1])
+	_pull_first_wave(spawner)
+	await wait_frames(3)
 	check("the first wave is out", spawner.waiting_customers().size() == spawner.wave_sizes[0],
 			"%d waiting" % spawner.waiting_customers().size())
 	check("thieves may come once the day runs", thieves.enabled)
@@ -113,3 +127,17 @@ func run() -> void:
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(BEST_PATH))
 	RunState.reset()
+
+
+## Moves [param spawner]'s waves earlier so the first is due now (the gaps
+## between waves stay), instead of waiting out its delay. Returns how many
+## seconds they moved.
+func _pull_first_wave(spawner: CustomerSpawner) -> float:
+	var times := spawner.wave_times.duplicate()
+	if times.is_empty():
+		return 0.0
+	var shift := times[0]
+	for i in times.size():
+		times[i] -= shift
+	spawner.wave_times = times
+	return shift

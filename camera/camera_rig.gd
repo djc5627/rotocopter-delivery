@@ -37,7 +37,7 @@ enum Mode { WHOLE_BOARD, ZOOM_TO_FIT }
 @export_range(0.0, 10.0, 0.1) var margin := 1.0
 ## How much closer than the whole-board framing it sits: 1 frames the whole
 ## board_size rectangle; above 1 everything is bigger and the edges are cropped.
-@export_range(0.5, 3.0, 0.01) var zoom := 1.19
+@export_range(0.5, 3.0, 0.01) var zoom := 1.08
 ## Where on the board (x, z, in metres from its centre) the whole-board view
 ## looks; negative z moves the view up the board, towards the far side.
 @export var focus := Vector2(0, -1.5)

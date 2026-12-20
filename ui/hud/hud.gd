@@ -8,13 +8,12 @@ extends CanvasLayer
 ## With a Day wired (day), a clock bar sits above the money: it fills left to
 ## right with the time gone (day.day_progress()), the time left shows on it
 ## as "m:ss" (day.time_left(), rounded up, so the full day during the
-## countdown), and "Bell" sits at its right end. Centred right under the bar,
-## the customers left ("4 customers left", day.customers_left()) read
-## "All served!" at 0. The money moves off to the left, right-aligned to the
-## bar's left end under the day, so the middle of the screen (the post office
-## counter) stays clear. With a Run wired too (run), the day shows at the
-## bar's left end, mirroring "Bell": "Wednesday · 3/5" (day name, day number /
-## day count).
+## countdown). Centred right under the bar, the customers left
+## ("4 customers left", day.customers_left()) read "All served!" at 0. The
+## money moves off to the left, right-aligned to the bar's left end under the
+## day, so the middle of the screen (the post office counter) stays clear.
+## With a Run wired too (run), the day shows at the bar's left end:
+## "Wednesday · 3/5" (day name, day number / day count).
 ##
 ## The money pops when it goes up and dips when it goes down.
 
@@ -44,11 +43,10 @@ extends CanvasLayer
 @export_range(0, 16, 1) var bar_outline := 4
 @export var bar_color := Color(1.0, 0.8, 0.35)
 @export var bar_back_color := Color(0.25, 0.22, 0.3, 0.7)
-@export_range(8, 128, 1) var bell_font_size := 30
+## Size of the day ("Monday · 1/5") left of the bar.
+@export_range(8, 128, 1) var day_font_size := 30
 ## Size of the time left ("3:42"), centred on the bar.
 @export_range(8, 128, 1) var clock_font_size := 30
-## Pixels between the bar's right end and "Bell".
-@export_range(0, 64, 1) var bell_gap := 12
 ## Pixels between the bar's left end and the day ("Monday · 1/5").
 @export_range(0, 64, 1) var day_gap := 12
 ## With a day bar: pixels between the bar's bottom and the score, which sits
@@ -236,14 +234,8 @@ func _make_bar() -> Control:
 	_clock_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_clock_label.grow_vertical = Control.GROW_DIRECTION_BOTH
 	bar.add_child(_clock_label)
-	var bell := _make_label("Bell", bell_font_size, text_color)
-	bell.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	bell.resized.connect(func() -> void:
-		bell.position = Vector2(bar_width + bar_outline + bell_gap, (bar_height - bell.size.y) * 0.5))
-	bar.add_child(bell)
-	bell.text = "Bell"
-	# The day, mirroring "Bell": right-aligned to the bar's left end.
-	_day_label = _make_label("Day", bell_font_size, text_color)
+	# The day, right-aligned to the bar's left end.
+	_day_label = _make_label("Day", day_font_size, text_color)
 	_day_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_day_label.resized.connect(_place_day_label)
 	_day_label.visible = false

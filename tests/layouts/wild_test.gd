@@ -9,7 +9,7 @@ extends GameTest
 ## what's deposited) and hold 0 at the start of a day. Fishbowls are fished:
 ## one FishingSpot of fishbowls on the village bank, inside the safe zone,
 ## with its bobber out over the creek. Its week is wild_week.tres: five days,
-## waves at 0, 75, 150 and 225 s, sizes as in WEEK_SIZES.
+## waves at 30, 90, 150 and 210 s, sizes as in WEEK_SIZES.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
@@ -17,7 +17,7 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const SPORE_JAR := "res://data/items/spore_jar.tres"
 const LAMP := "res://data/items/lamp.tres"
 const WEEK := "res://data/run/layouts/wild_week.tres"
-const WAVE_TIMES := [0.0, 75.0, 150.0, 225.0]
+const WAVE_TIMES := [30.0, 90.0, 150.0, 210.0]
 ## Each day's wave sizes, Monday to Friday.
 const WEEK_SIZES := [[2, 3, 3, 2], [2, 3, 3, 3], [3, 3, 3, 3], [3, 4, 3, 3], [3, 4, 4, 3]]
 ## The creek's middle line (z), from Split.
@@ -68,7 +68,7 @@ func _check_week() -> void:
 	check("five days", plan.days.size() == 5, "%d" % plan.days.size())
 	for i in mini(plan.days.size(), WEEK_SIZES.size()):
 		var day := plan.days[i]
-		check("%s's waves at 0, 75, 150, 225 s" % day.day_name,
+		check("%s's waves at 30, 90, 150, 210 s" % day.day_name,
 				Array(day.wave_times) == WAVE_TIMES, "%s" % day.wave_times)
 		check("%s's wave sizes" % day.day_name,
 				Array(day.wave_sizes) == WEEK_SIZES[i], "%s" % day.wave_sizes)

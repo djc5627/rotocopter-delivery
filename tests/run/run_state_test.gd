@@ -39,7 +39,7 @@ func _test_week() -> void:
 
 func _check_day(day: DayPlan, label: String, sizes: Array,
 		first_delay: float, interval: float, total: int) -> void:
-	check("%s wave_times" % label, Array(day.wave_times) == [0.0, 75.0, 150.0, 225.0],
+	check("%s wave_times" % label, Array(day.wave_times) == [30.0, 90.0, 150.0, 210.0],
 			str(day.wave_times))
 	check("%s wave_sizes" % label, Array(day.wave_sizes) == sizes, str(day.wave_sizes))
 	check("%s day_length" % label, is_equal_approx(day.day_length, 300.0), "%.1f" % day.day_length)

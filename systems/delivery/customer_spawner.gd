@@ -9,8 +9,10 @@ extends Node
 ## is called) customers come out (character_scene, a customer standing still)
 ## at the customer spot (Home.customer_spot: the doorstep, or a step out in
 ## front of it) of random free homes, facing out, filling each home's
-## customer slot. A free home has no customer waiting, and no earlier
-## customer still floating off from it. Homes are picked with the spawner's
+## customer slot. Each wears its home's roof colour on its cap
+## (Home.address_color(), the colour of its ticket on the OrderBoard). A free
+## home has no customer waiting, and no earlier customer still floating off
+## from it. Homes are picked with the spawner's
 ## own RandomNumberGenerator, seeded from spawn_seed (0 = random).
 ##
 ## With no waves (wave_times empty) it's endless: it keeps waiting_count
@@ -67,8 +69,8 @@ signal all_done
 ## Seed for picking homes; 0 picks a random one.
 @export var spawn_seed := 0
 ## What customers order: each one who comes out wants one of these, picked
-## with equal odds by the spawner's RNG (after their home), and shows it over
-## their head (Character.wanted_item). Empty: they take any package.
+## with equal odds by the spawner's RNG (after their home); the OrderBoard
+## shows it (Character.wanted_item). Empty: they take any package.
 @export var items: Array[DeliveryItem] = []
 ## How many customers' orders are picked ahead of them coming out, shown on
 ## the OrderBoard as "next" tickets (upcoming_orders()), so an elf can pack
@@ -344,7 +346,7 @@ func _spawn() -> Character:
 	customer.routine = Character.Routine.STAND
 	customer.catches_throws = catches_throws
 	customer.balloon_keeps_hat = true
-	customer.show_wanted_icon = false
+	customer.customer_cap_color = home.address_color()
 	if not items.is_empty():
 		_fill_upcoming()
 		customer.wanted_item = _upcoming.pop_front()

@@ -11,9 +11,9 @@ extends CharacterBody3D
 ## package came from, shouts and shakes a fist, then goes to grab its cap and
 ## walks back to its beat.
 ##
-## A customer (is_customer) waves both fists over its head with a package
-## icon bobbing above it until it gets its package (the wanted_item's model
-## instead, when it ordered one). Hitting a waiting
+## A customer (is_customer) waves both fists over its head until it gets its
+## package (what it ordered, wanted_item, shows only on the post office's
+## order board). Hitting a waiting
 ## customer delivers it: unlike anyone else they aren't knocked back. They
 ## stand their ground, catch the package with a squash, turn to the thrower
 ## and shout about their new job as a Hollow Post balloon (Balloon) pops
@@ -94,11 +94,11 @@ const CARRY_OFFSET := Vector3(0.0, 1.05, -0.47)
 const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 
 @export_group("Customer")
-## Waiting for a package: waves for it and shows a package icon overhead.
+## Waiting for a package: waves for it.
 @export var is_customer := false:
 	set(value):
 		is_customer = value
-		_update_wanted()
+		_update_waiting()
 		_update_hat()
 		_update_cap()
 ## Waves per second while waiting for a package.
@@ -114,28 +114,11 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 ## Seconds after lift-off before the customer, package and balloon are
 ## removed (they're high up and far off by then).
 @export_range(1.0, 30.0, 0.5) var lift_time := 4.5
-## Spin of the package icon, in turns per second.
-@export_range(0.0, 3.0, 0.05) var wanted_spin := 0.35
-## Shows the package icon over a waiting customer. Off on the greybox board,
-## where the patience ring over their head says they're waiting.
-@export var show_wanted_icon := true:
-	set(value):
-		show_wanted_icon = value
-		_update_wanted()
-## How much larger than the item itself the wanted icon shows its model.
-@export_range(0.5, 10.0, 0.05) var wanted_item_scale := 3.0
-## How far below the icon's middle the wanted item stands, in m: the default
-## stands it on the patience ring (ProgressRing.height), which circles its foot.
-@export_range(0.0, 2.0, 0.05) var wanted_item_drop := 0.45
 
 ## The item this customer ordered (set by the CustomerSpawner), or null for
-## one who takes any package. With one, the icon overhead is a copy of the
-## item's model instead of the package, and it shows while they wait even
-## with show_wanted_icon off.
-var wanted_item: DeliveryItem:
-	set(value):
-		wanted_item = value
-		_update_wanted()
+## one who takes any package. Nothing shows it over their head: the post
+## office's order board lists it.
+var wanted_item: DeliveryItem
 
 ## A waiting customer catches a package thrown at them. Off (the greybox
 ## board), it drops at their feet instead and they pick it up (Package and
@@ -157,7 +140,9 @@ var wanted_item: DeliveryItem:
 ## Body shape. AUTO keeps customers normal and picks one for each bystander by
 ## node name. Shown in game only.
 @export var build := Build.AUTO
-## Cap colour for customers: the classic red, so they stand out.
+## Cap colour for customers. The CustomerSpawner sets it to their home's
+## roof colour (Home.address_color(), their ticket's colour on the order
+## board) as it puts them out; the classic red is the default.
 @export var customer_cap_color := Color(0.85, 0.25, 0.25):
 	set(value):
 		customer_cap_color = value
@@ -279,8 +264,6 @@ var _greet_phase := 0.0
 @onready var _cap: MeshInstance3D = $Visual/Cap
 ## The cap's own mushroom mesh, kept for switching back to it.
 var _mushroom_mesh: Mesh
-@onready var _wanted: Node3D = $Wanted
-@onready var _wanted_rest: Vector3 = _wanted.position
 
 
 ## The character a collider belongs to: the character itself, or one of its
@@ -302,7 +285,7 @@ func _ready() -> void:
 	if beat_start == Vector3.ZERO and beat_end == Vector3.ZERO:
 		set_beat(global_transform, Vector3.ZERO)
 	_pause_left = randf() * pause_time
-	_update_wanted()
+	_update_waiting()
 	_apply_build()
 	_update_hat()
 	_update_cap()
@@ -338,7 +321,7 @@ func give_up() -> void:
 	if not wants_package():
 		return
 	gave_up = true
-	_update_wanted()
+	_update_waiting()
 	_shout(MISSED.pick_random())
 
 
@@ -393,7 +376,7 @@ func bonk(package: Package, point: Vector3, hit_velocity: Vector3, collider: Obj
 ## catches it standing (no knock-back), hugs it and says thanks.
 func catch(package: Package, point: Vector3, hit_velocity: Vector3) -> void:
 	has_package = true
-	_update_wanted()
+	_update_waiting()
 	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z)
 	_hit_direction = flat.normalized() if flat.length_squared() > 0.0001 else -global_basis.z
 	# Face the thrower.
@@ -413,7 +396,7 @@ func catch(package: Package, point: Vector3, hit_velocity: Vector3) -> void:
 ## and walks over to pick it up.
 func claim(package: Package) -> void:
 	has_package = true
-	_update_wanted()
+	_update_waiting()
 	_claimed = package
 	package.hold()
 	if state == State.WALKING or state == State.RETURNING:
@@ -427,7 +410,7 @@ func serve_by_mailbox(package: Package) -> void:
 	if not wants_package():
 		return
 	has_package = true
-	_update_wanted()
+	_update_waiting()
 	velocity = Vector3.ZERO
 	# Served: packages pass through from now on.
 	collision_layer = 0
@@ -477,9 +460,7 @@ func _physics_process(delta: float) -> void:
 	_state_time += delta
 	if state == State.COLLECTING:
 		_update_collecting(delta)
-		_animate_wanted(delta)
 		return
-	_animate_wanted(delta)
 	match state:
 		State.DOWN:
 			_update_down(delta)
@@ -777,7 +758,6 @@ func _rest_fists() -> void:
 	_fist_left.position = _fist_left_rest
 
 
-## Shows the package icon only while waiting for a package.
 ## The colour this character's cap should be.
 func cap_color() -> Color:
 	if is_customer or bystander_cap_colors.is_empty():
@@ -835,7 +815,7 @@ func _update_hat() -> void:
 
 
 ## Resizes the body for its Build, keeping the feet where they are, and moves
-## the face, fists, cap and package icon to match. Once, at the start, and in
+## the face, fists and cap to match. Once, at the start, and in
 ## game only.
 func _apply_build() -> void:
 	if Engine.is_editor_hint():
@@ -867,51 +847,12 @@ func _apply_build() -> void:
 				node.position.x += widen * signf(node.position.x)
 	_fist_rest = _fist.position
 	_fist_left_rest = _fist_left.position
-	_wanted.position.y += top_shift
-	_wanted_rest = _wanted.position
 
 
-func _update_wanted() -> void:
-	if not is_node_ready():
-		return
-	_wanted.visible = wants_package() and (show_wanted_icon or wanted_item != null)
-	_update_wanted_model()
-	if not wants_package():
+## Puts the fists back down once this character stops waiting for a package.
+func _update_waiting() -> void:
+	if is_node_ready() and not wants_package():
 		_rest_fists()
-
-
-## The icon shows the package box, or one copy of the wanted item's model in
-## its place (scaled by wanted_item_scale, standing wanted_item_drop below
-## the icon's middle).
-func _update_wanted_model() -> void:
-	var box := _wanted.get_node_or_null("Box") as Node3D
-	if box:
-		box.visible = wanted_item == null
-	var model := wanted_item.model if wanted_item else null
-	var kept := false
-	for child in _wanted.get_children():
-		if child == box:
-			continue
-		if model and not kept and child.scene_file_path == model.resource_path:
-			kept = true
-			continue
-		_wanted.remove_child(child)
-		child.queue_free()
-	if model and not kept:
-		var copy := model.instantiate() as Node3D
-		copy.name = "Item"
-		copy.scale = Vector3.ONE * wanted_item_scale
-		# Models stand on their origin: stand it on the patience ring.
-		copy.position = Vector3.DOWN * wanted_item_drop
-		_wanted.add_child(copy)
-
-
-## Bobs and spins the package icon.
-func _animate_wanted(delta: float) -> void:
-	if not _wanted.visible:
-		return
-	_wanted.rotate_y(TAU * wanted_spin * delta)
-	_wanted.position = _wanted_rest + Vector3.UP * sin(_state_time * 3.0 + _wave_phase) * 0.08
 
 
 ## Walks at [param move] (horizontal velocity), with gravity, and animates.

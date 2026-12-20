@@ -5,8 +5,8 @@ extends GameTest
 ## wired shows a clock bar whose fill is day_progress(), the time left on it
 ## ("m:ss", rounded up: "5:00" in the countdown), and the customers left
 ## centred under it ("6 customers left", "All served!" at 0), with no strike
-## marks and no "Missed N"; without a day there's no bar and "Missed N" shows
-## as before. Builds its own worlds: a floor, a row of Homes, a
+## marks, no "Bell" label and no "Missed N"; without a day there's no bar
+## and "Missed N" shows as before. Builds its own worlds: a floor, a row of Homes, a
 ## CustomerSpawner (auto_start off), a Deliveries, a Day, a DayBanner and two
 ## Huds (one with the day, one without).
 ##
@@ -71,6 +71,9 @@ func _test_countdown_and_clock() -> void:
 			"\"%s\", wanted \"%s\"" % [score.customers_text(), wanted_left])
 	var strike_nodes := score.find_children("*trike*", "", true, false)
 	check("no strike marks", strike_nodes.is_empty(), "%s" % [strike_nodes])
+	var bell_labels := score.find_children("*", "Label", true, false).filter(
+			func(label: Label) -> bool: return label.name == "Bell" or label.text.contains("Bell"))
+	check("no Bell label by the bar", bell_labels.is_empty(), "%s" % [bell_labels])
 	check("the bar is empty during the countdown", score.bar_fill() == 0.0, "%.3f" % score.bar_fill())
 	check("no bar without a day", plain_score.bar_fill() == -1.0, "%.3f" % plain_score.bar_fill())
 	check("no clock or customers left without a day",

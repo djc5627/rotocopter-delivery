@@ -55,10 +55,10 @@ Playtest notes to act on are in [playtests.md](playtests.md); ideas for later ar
 
 The direction agreed on 2026-12-19: elves go out and gather, fighting the beetles is a choice that drops something useful, and the post office is a place to pack and deliver. The first test is the [gather prototype spec](specs/gather_prototype.md). Its steps come in order, with a playtest after each part. Both parts are built and were playtested on 2026-12-19 (see [playtests](playtests.md)).
 
-- [x] Gather part 1, the Wild layout: spores come from a spore patch across the creek (three at a time, one back every 10 s), and the post office has no spore bin there.
+- [x] Gather part 1, the Wild layout: spores come from a spore patch across the creek (three at a time, one back every 10 s).
 - [x] Gather part 2, the whack: an empty-handed press whacks a beetle or the raider in front, and a beetle knocked over drops a lamp and flees the board.
-- [ ] Bag and stored bins (next): elves gather into a small bag, not their hands, and it empties into the post office when they reach it. The post office's bins stop regrowing and hold only what was deposited, so packing uses stock that was gathered. The fishbowl needs a source on Wild, or stays a bottomless bin for now. Open: the bag's size, one bag per elf or shared, and the fishbowl's source.
-- [ ] Roaming customers (after the bag playtest): the houses and their fenced yards go. Customers wander the outside of the board, and the board shrinks toward one screen with a small post office in the middle.
+- [x] Bag and stored bins: elves gather into a 3-slot bag of their own, not their hands, and walking into the post office empties it into the bins. The post office's bins are stored on Wild: they hold only what was deposited, and start each day at 0, so packing uses stock that was gathered. Spores come from holding at the spore patch, and fishbowls from a fishing spot on the creek bank. Split and Open are deleted.
+- [ ] Roaming customers (next, after the bag playtest): the houses and their fenced yards go. Customers wander the outside of the board, and the board shrinks toward one screen with a small post office in the middle.
 
 ## Version 2: "One full run" (sketch)
 

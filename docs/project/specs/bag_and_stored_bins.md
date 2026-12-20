@@ -1,5 +1,5 @@
 # Spec: bag and stored bins
-Status: approved (2026-12-19). Branch: `feature/bag-and-stored-bins`.
+Status: built (2026-12-19). Branch: `feature/bag-and-stored-bins`.
 
 ## Goal
 

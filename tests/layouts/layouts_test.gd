@@ -31,8 +31,8 @@ const EXPECTED_IDS: Array[String] = ["wild"]
 const HOME_COUNTS := {"wild": 4}
 ## A retired layout's saved choice.
 const RETIRED_PATH := "res://levels/greybox_board/layouts/split.tscn"
-## Layouts that borrow another layout's week (Wild plays Split's for now).
-const WEEKS := {"wild": "split"}
+## Layouts that borrow another layout's week (none now: Wild has its own).
+const WEEKS := {}
 
 
 func run() -> void:

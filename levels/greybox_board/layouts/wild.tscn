@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://drndrbcfwfok6"]
 
 [ext_resource type="Script" uid="uid://bao2yddcxjq73" path="res://systems/board_layout/board_layout.gd" id="1_layout"]
-[ext_resource type="Resource" uid="uid://bo4ye1y4ou4uo" path="res://data/run/layouts/split_week.tres" id="2_week"]
+[ext_resource type="Resource" uid="uid://bo4ye1y4ou4uo" path="res://data/run/layouts/wild_week.tres" id="2_week"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/home.tscn" id="3_home"]
 [ext_resource type="PackedScene" path="res://entities/characters/character.tscn" id="4_character"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/path_strip.tscn" id="6_path"]

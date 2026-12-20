@@ -61,6 +61,9 @@ signal eaten
 @export_range(0.5, 20.0, 0.5) var max_flight_time := 6.0
 ## How many times larger a big item's box is than a small one.
 @export_range(1.0, 3.0, 0.05) var big_box_scale := 1.6
+## How much larger an unpacked item's model shows than the model itself, so a
+## loose or carried item reads about as big as a package.
+@export_range(0.5, 3.0, 0.05) var unpacked_scale := 1.5
 
 @export_group("Health bar")
 ## Width of the health bar shown while a pest eats it, in m.
@@ -403,6 +406,7 @@ func _apply_look() -> void:
 		_band.material_override = band_material
 	_set_model(_lid, item.model if not plain and not unpacked else null)
 	_set_model(_item_holder, item.model if unpacked else null)
+	_item_holder.scale = Vector3.ONE * unpacked_scale
 	_apply_address_tint()
 
 

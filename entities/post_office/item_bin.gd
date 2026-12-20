@@ -83,6 +83,12 @@ signal stock_changed(stock: int)
 ## Height of the harvest ring over the bin's origin, in m (below the target
 ## marker).
 @export_range(0.0, 5.0, 0.05) var harvest_ring_height := 0.9
+## How much larger than the model itself the copy on top shows.
+@export_range(0.5, 3.0, 0.05) var model_scale := 1.5:
+	set(value):
+		model_scale = value
+		if is_node_ready():
+			_show_model()
 ## Shows a copy of the item's model on top. Off for bins that show their
 ## stock instead (the spore patch's caps).
 @export var show_model := true:
@@ -220,6 +226,7 @@ func _show_model() -> void:
 		_model_holder.remove_child(child)
 		child.queue_free()
 	_model_holder.visible = show_model
+	_model_holder.scale = Vector3.ONE * model_scale
 	if show_model and item and item.model:
 		_model_holder.add_child(item.model.instantiate())
 

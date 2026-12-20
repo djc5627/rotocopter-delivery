@@ -58,7 +58,8 @@ The direction agreed on 2026-12-19: elves go out and gather, fighting the beetle
 - [x] Gather part 1, the Wild layout: spores come from a spore patch across the creek (three at a time, one back every 10 s).
 - [x] Gather part 2, the whack: an empty-handed press whacks a beetle or the raider in front, and a beetle knocked over drops a lamp and flees the board.
 - [x] Bag and stored bins: elves gather into a 3-slot bag of their own, not their hands, and walking into the post office empties it into the bins. The post office's bins are stored on Wild: they hold only what was deposited, and start each day at 0, so packing uses stock that was gathered. Spores come from holding at the spore patch, and fishbowls from a fishing spot on the creek bank. Split and Open are deleted.
-- [ ] Roaming customers (next, after the bag playtest): the houses and their fenced yards go. Customers wander the outside of the board, and the board shrinks toward one screen with a small post office in the middle.
+- [x] Open cottages (replaces "roaming customers", which was dropped on 2026-12-19): Wild's four cottages lose their fences, gates and mailboxes and stand open. Customers wait a step (1 m) out from the door, and a throw that hits them or lands on the open ground in front of the cottage scores 60. Beetles can reach the two cottages across the creek. Not yet playtested (see [spec](specs/open_cottages.md)).
+- [ ] Day flow and money (next): remove the patience meter. Days run about 5 minutes, each with a money target that counts the money earned that day. Money is a new currency earned per delivery (a flat rate at first) and kept between days. Resources reset each day. Once patience goes, cap the waiting customers (or have them leave at the day's end).
 
 ## Version 2: "One full run" (sketch)
 

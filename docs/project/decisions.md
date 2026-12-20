@@ -179,6 +179,10 @@
 | A full bag leaves a drop on the ground | Agreed 2026-12-19 (spec). Commit 5126bab |
 | Stock resets each day; carry-over between days is a later progression step | Agreed 2026-12-19 (spec). Commit eb62c98 |
 | Split and Open are retired: deleted, and Wild is the only board | Agreed 2026-12-19 (spec). Commit a9a2a80 |
+| Roaming customers is dropped. Instead, open cottages: Wild's four cottages keep their spots but lose their fences, gates and mailboxes, and customers stand 1 m out from the doorstep | User's call, 2026-12-19 (open cottages spec). Commits c4f059d, 21177fc |
+| Delivery: a hand-over is +100; a throw that hits the customer or lands on the invisible lawn (about 3 m deep in front of the cottage) is +60 (was +30). No mailbox hold on Wild | User's call, 2026-12-19 (open cottages spec). Commits 8080a3f, ca4e4e2 |
+| No safe area at the cottages: beetles can reach Home2 and Home4 across the creek. A safe area is the fallback if those prove too hard | User's call, 2026-12-19 (open cottages spec) |
+| Next after open cottages: day flow and money. Remove the patience meter; timed days of about 5 minutes with a money target counting the money earned that day; money is a new currency earned per delivery (flat rate at first) and kept between days; resources reset each day; once patience goes, cap the waiting customers (or they leave at day end) | User's call, 2026-12-19 |
 
 ## Open questions
 

@@ -38,13 +38,12 @@ extends Node
 ## while they still want a package, shown by a ProgressRing over their head
 ## (the share left: green, then yellow below patience_yellow, red below
 ## patience_red). It pauses, with the ring hidden, while an elf's hand-over
-## hold on them is in progress (Elf.hand_over_target()), and while
-## patience_enabled is off (the camera's patience toggle, for every spawner in
-## group "customer_spawners"): then it resumes where it stopped. At zero they give up
+## hold on them is in progress (Elf.hand_over_target()): then it resumes
+## where it stopped. At zero they give up
 ## (Character.give_up()), missed goes up and customer_gave_up is emitted; after
 ## give_up_linger they shrink away over give_up_shrink_time and are freed.
 ## lose_customer() makes a waiting customer give up the same way at once (a
-## board thief got away with their package), patience on or off.
+## board thief got away with their package).
 
 ## Emitted when a customer comes out on a doorstep.
 signal customer_spawned(customer: Character, home: Home)
@@ -85,8 +84,6 @@ signal all_done
 @export var catches_throws := false
 
 @export_group("Patience")
-## Off: patience doesn't count down and the rings are hidden (playtest toggle).
-@export var patience_enabled := true
 ## Seconds a customer waits for their package before giving up.
 @export_range(0.1, 300.0, 0.1) var patience_time := 40.0
 ## Share of patience left below which the ring turns yellow.
@@ -401,7 +398,7 @@ func _update_patience(delta: float) -> void:
 			continue
 		var customer := entry as Character
 		var ring: ProgressRing = _rings.get(home)
-		if _stopped or not patience_enabled or _is_being_handed(customer):
+		if _stopped or _is_being_handed(customer):
 			if ring:
 				ring.set_progress(0.0)
 			continue
@@ -413,8 +410,8 @@ func _update_patience(delta: float) -> void:
 
 
 ## Makes the customer waiting at [param home] give up at once, as if their
-## patience ran out (a thief got away with their package), whether or not
-## patience_enabled is on. False, and nothing happens, if no one there is
+## patience ran out (a thief got away with their package). False, and
+## nothing happens, if no one there is
 ## still waiting for a package, or after stop().
 func lose_customer(home: Home) -> bool:
 	if _stopped or home == null or not _waiting.has(home):

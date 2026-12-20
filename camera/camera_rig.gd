@@ -128,9 +128,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		mode = Mode.ZOOM_TO_FIT if mode == Mode.WHOLE_BOARD else Mode.WHOLE_BOARD
 		_refresh_label()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("patience"):
-		set_patience(not patience_on())
-		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("tilt_shift"):
 		_toggle_tilt_shift()
 		get_viewport().set_input_as_handled()
@@ -230,27 +227,8 @@ func _update_blur() -> void:
 
 func _refresh_label() -> void:
 	var mode_name := "whole board" if mode == Mode.WHOLE_BOARD else "zoom to fit"
-	label.text = "Camera: %s · Tilt-shift: %s · Patience: %s\n(Select / C: camera, R3 / T: tilt-shift, D-pad up / P: patience)" % [
-			mode_name, "on" if tilt_shift_on else "off", "on" if patience_on() else "off"]
-
-
-## True if customers' patience counts down (the first CustomerSpawner's
-## patience_enabled; true with no spawner).
-func patience_on() -> bool:
-	for node in get_tree().get_nodes_in_group(&"customer_spawners"):
-		var spawner := node as CustomerSpawner
-		if spawner:
-			return spawner.patience_enabled
-	return true
-
-
-## Turns customers' patience on or off on every CustomerSpawner.
-func set_patience(on: bool) -> void:
-	for node in get_tree().get_nodes_in_group(&"customer_spawners"):
-		var spawner := node as CustomerSpawner
-		if spawner:
-			spawner.patience_enabled = on
-	_refresh_label()
+	label.text = "Camera: %s · Tilt-shift: %s\n(Select / C: camera, R3 / T: tilt-shift)" % [
+			mode_name, "on" if tilt_shift_on else "off"]
 
 
 ## Rotation looking down at pitch, turned by yaw (its -Z is the view line).

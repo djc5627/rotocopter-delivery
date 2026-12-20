@@ -233,7 +233,6 @@ func _build_board(customers := true, list_elves := true) -> void:
 
 	spawner = CustomerSpawner.new()
 	spawner.spawn_seed = TEST_SEED
-	spawner.patience_enabled = false
 	spawner.auto_start = customers
 	board.add_child(spawner)
 	lost = LostPackages.new()

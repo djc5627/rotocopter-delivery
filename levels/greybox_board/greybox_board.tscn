@@ -19,7 +19,6 @@
 [ext_resource type="Script" uid="uid://cid4rqnf0m2r6" path="res://systems/run/run_debug_skip.gd" id="20_skip"]
 [ext_resource type="Script" uid="uid://ddiwf2htbfmo" path="res://systems/delivery/lost_packages.gd" id="22_lost"]
 [ext_resource type="Script" uid="uid://7ttyxbs7ex3d" path="res://systems/board_layout/layout_loader.gd" id="23_loader"]
-[ext_resource type="Script" uid="uid://dudx3iajyon3m" path="res://systems/board_layout/distance_debug.gd" id="28_distances"]
 [ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/wild.tscn" id="28_wild"]
 [ext_resource type="Script" uid="uid://dgp2la7dbogyl" path="res://ui/pause/pause_menu.gd" id="29_pause"]
 [ext_resource type="Script" uid="uid://bo4b3llfcjd30" path="res://systems/pests/pest_spawner.gd" id="30_pests"]
@@ -183,9 +182,6 @@ run = NodePath("../Run")
 results = NodePath("../DayResults")
 
 [node name="TouchControls" parent="." unique_id=2044718356 instance=ExtResource("17_touch")]
-
-[node name="DistanceDebug" type="Node3D" parent="." unique_id=875208982]
-script = ExtResource("28_distances")
 
 [node name="PauseMenu" type="CanvasLayer" parent="." unique_id=2028096128]
 script = ExtResource("29_pause")

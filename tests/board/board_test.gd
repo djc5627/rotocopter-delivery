@@ -18,6 +18,8 @@ const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const TV_SIZE := Vector2i(1920, 1080)
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const BLOCKING_MASK := 1 | (1 << 7)  # world and fences
+## Customers' patience (s), long enough that nobody gives up during the test.
+const LONG_PATIENCE := 1000.0
 ## Open ground on Wild's village side, where player 1 starts the edge walk.
 const OPEN_GROUND := Vector3(-2, 0, 0)
 
@@ -31,6 +33,10 @@ func run() -> void:
 	bottomless_bins()
 	root.size = TV_SIZE
 	await wait_frames(5)
+
+	# Customers wait out the whole test, so only the thief could lose one.
+	for node in level.find_children("*", "CustomerSpawner", true, false):
+		(node as CustomerSpawner).patience_time = LONG_PATIENCE
 
 	# The day starts now, skipping the countdown (day_board_test covers it).
 	var days := level.find_children("*", "Day", true, false)
@@ -324,10 +330,8 @@ func _press() -> void:
 ## True if [param elf]'s body fits at [param point] without touching the
 ## world or fences.
 func _spot_clear(level: Node, elf: Elf, point: Vector3) -> bool:
-	var debug := DistanceDebug.new()
 	var sphere := SphereShape3D.new()
-	sphere.radius = debug.elf_radius(elf)
-	debug.free()
+	sphere.radius = (elf.get_node("Shape").shape as CapsuleShape3D).radius
 	var params := PhysicsShapeQueryParameters3D.new()
 	params.shape = sphere
 	params.collision_mask = BLOCKING_MASK
@@ -371,8 +375,6 @@ func _thief_run(level: Node, thieves: ThiefSpawner, counter: PackageCounter, cus
 	box.item = customers.items[0] if not customers.items.is_empty() else null
 	box.packed = true
 	check("a packed box goes on the counter", counter.add_package(box))
-	# Patience off, so only the thief could lose a customer.
-	customers.patience_enabled = false
 	var missed_before := customers.missed
 	var results: Array[String] = []
 	if deliveries:

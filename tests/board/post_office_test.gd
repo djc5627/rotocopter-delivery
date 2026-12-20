@@ -70,12 +70,10 @@ func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 	var counter := counters[0] as PackageCounter
 
 	var elf := get_first_node_in_group(&"players") as Elf
-	var debug := DistanceDebug.new()
-	var radius := debug.elf_radius(elf)
-	debug.free()
+	var radius := (elf.get_node("Shape").shape as CapsuleShape3D).radius
 	var reach := elf.pickup_range
 	var space := (level as Node3D).get_world_3d().direct_space_state
-	var start := DistanceDebug.counter_point(counter)
+	var start := WalkDistances.counter_point(counter)
 
 	# Open at the front: out from the counter to every gate, and from inside
 	# the room (beside the table) out to the counter point.
@@ -84,7 +82,7 @@ func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 		homes.append(node)
 	var gates := PackedVector3Array()
 	for home in homes:
-		gates.append(DistanceDebug.gate_point(home))
+		gates.append(WalkDistances.gate_point(home))
 	var distances := WalkDistances.measure(space, start, gates, BOUNDS, radius)
 	var unreachable: Array[String] = []
 	for i in homes.size():

@@ -1,0 +1,88 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/props/fishing_spot/fishing_spot.gd" id="1_spot"]
+[ext_resource type="Resource" path="res://data/items/fishbowl.tres" id="2_fish"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.55, 0.38, 0.22, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="Mesh_plank"]
+material = SubResource("Mat_wood")
+size = Vector3(0.7, 0.08, 1.8)
+
+[sub_resource type="StandardMaterial3D" id="Mat_post"]
+albedo_color = Color(0.42, 0.29, 0.17, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="Mesh_post"]
+material = SubResource("Mat_post")
+top_radius = 0.06
+bottom_radius = 0.06
+height = 0.5
+radial_segments = 10
+
+[sub_resource type="StandardMaterial3D" id="Mat_red"]
+albedo_color = Color(0.9, 0.15, 0.12, 1)
+roughness = 0.5
+
+[sub_resource type="SphereMesh" id="Mesh_top"]
+material = SubResource("Mat_red")
+radius = 0.1
+height = 0.1
+radial_segments = 16
+rings = 6
+is_hemisphere = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_white"]
+albedo_color = Color(0.96, 0.96, 0.94, 1)
+roughness = 0.5
+
+[sub_resource type="SphereMesh" id="Mesh_bottom"]
+material = SubResource("Mat_white")
+radius = 0.1
+height = 0.1
+radial_segments = 16
+rings = 6
+is_hemisphere = true
+
+[node name="FishingSpot" type="Node3D"]
+script = ExtResource("1_spot")
+item = ExtResource("2_fish")
+
+[node name="Plank" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, -0.5)
+mesh = SubResource("Mesh_plank")
+
+[node name="PostLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, -0.15, -1.3)
+mesh = SubResource("Mesh_post")
+
+[node name="PostRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, -0.15, -1.3)
+mesh = SubResource("Mesh_post")
+
+[node name="Bobber" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.2)
+
+[node name="Ball" type="Node3D" parent="Bobber"]
+visible = false
+
+[node name="Top" type="MeshInstance3D" parent="Bobber/Ball"]
+mesh = SubResource("Mesh_top")
+
+[node name="Bottom" type="MeshInstance3D" parent="Bobber/Ball"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0)
+mesh = SubResource("Mesh_bottom")
+
+[node name="Alert" type="Label3D" parent="Bobber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+visible = false
+pixel_size = 0.01
+billboard = 1
+no_depth_test = true
+modulate = Color(0.85, 1, 0.3, 1)
+outline_modulate = Color(0.2, 0.05, 0.28, 1)
+text = "!"
+font_size = 160
+outline_size = 48

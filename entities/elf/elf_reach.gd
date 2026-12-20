@@ -5,7 +5,7 @@ extends Node
 ## PackageCounter box, an ItemBin, a PackingTable with an item), the empty
 ## table a carried unpacked item would go on, and the loose package it walks
 ## up (into its hands, or a gathered one into its bag), and what it would
-## gather by holding (gather_target: a harvest bin). Also draws the target
+## gather by holding (gather_target: a harvest bin or a fishing spot). Also draws the target
 ## marker over what a press would use.
 ##
 ## A child of the Elf (node "Reach"). The tuning (pickup_range,
@@ -64,18 +64,29 @@ func bin_in_reach() -> ItemBin:
 
 ## What an empty-handed press would start gathering from by holding (see
 ## ElfGather), or null: a harvest bin (ItemBin.harvest) that can_take(),
-## within pickup_range (flat), picked like pick_target (in front first, then
-## nearest). Null while carrying or with no free bag slot.
+## within pickup_range (flat), or a free FishingSpot the elf could cast at
+## (FishingSpot.can_cast, within the spot's own reach), picked like
+## pick_target (in front first, then nearest). Null while carrying or with no
+## free bag slot. While the elf is fishing, it's always the elf's own spot, so
+## a press reels in (ElfGather.start).
 func gather_target() -> Node3D:
 	var elf := _elf()
+	var own_spot: FishingSpot = elf.gather().fishing_spot() if elf.gather() else null
+	if own_spot:
+		return own_spot
 	if elf.is_carrying() or not elf.bag().has_room():
 		return null
 	var found: Array = []
 	for node in get_tree().get_nodes_in_group(&"item_bins"):
 		var bin := node as ItemBin
-		if bin and bin.harvest and bin.can_take():
+		if bin and bin.harvest and bin.can_take() and _flat_distance(bin) <= elf.pickup_range:
 			found.append(bin)
-	return _best_in_reach(found, elf.pickup_range)
+	for node in get_tree().get_nodes_in_group(&"fishing_spots"):
+		var spot := node as FishingSpot
+		if spot and spot.can_cast(elf):
+			found.append(spot)
+	# Each kind was filtered by its own reach above.
+	return _best_in_reach(found, INF)
 
 
 ## The PackingTable within pickup_range (flat) that the elf would pick: with
@@ -100,9 +111,12 @@ func pick_target() -> Node3D:
 ## The pest or thief an empty-handed press would whack: the nearest active
 ## Hazard (groups "pests" and "thieves") within whack_range (flat) and inside
 ## whack_cone_degrees around the way the elf faces. One right under the elf
-## counts as in front. Null if none.
+## counts as in front. Null if none, and null while the elf is fishing
+## (ElfGather.fishing_spot): its presses then go to the fishing.
 func whack_target() -> Hazard:
 	var elf := _elf()
+	if elf.gather() and elf.gather().fishing_spot():
+		return null
 	var forward := _flat(-elf.global_basis.z)
 	var half_cone := deg_to_rad(elf.whack_cone_degrees) * 0.5
 	var best: Hazard = null

@@ -45,10 +45,10 @@ length = 4.4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6)
 
 [node name="LampBin" parent="PostOffice" index="3"]
-active = false
+stored = true
 
 [node name="SporeJarBin" parent="PostOffice" index="4"]
-active = false
+stored = true
 
 [node name="Homes" type="Node3D" parent="." unique_id=1735897637]
 

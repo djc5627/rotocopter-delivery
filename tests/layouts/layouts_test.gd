@@ -145,12 +145,16 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 		var bin := node as ItemBin
 		if bin.active:
 			bin_ids.append(str(bin.item.id) if bin.item else "")
-	# An item its pests drop needs no bin.
-	if layout.pest_drop:
+	# An item its pests drop needs no bin of its own.
+	if layout.pest_drop and not bin_ids.has(str(layout.pest_drop.id)):
 		bin_ids.append(str(layout.pest_drop.id))
-	bin_ids.sort()
-	check("%s: an active bin (or a pest drop) for each item, no two alike" % tag,
-			bin_ids == item_ids, "bins %s, items %s" % [bin_ids, item_ids])
+	var unique_ids: Array[String] = []
+	for id in bin_ids:
+		if not unique_ids.has(id):
+			unique_ids.append(id)
+	unique_ids.sort()
+	check("%s: an active bin (or a pest drop) for each item" % tag,
+			unique_ids == item_ids, "bins %s, items %s" % [bin_ids, item_ids])
 	var tables := post_office.find_children("*", "PackingTable", true, false)
 	var counters := post_office.find_children("*", "PackageCounter", true, false)
 	var boards := post_office.find_children("*", "OrderBoard", true, false)

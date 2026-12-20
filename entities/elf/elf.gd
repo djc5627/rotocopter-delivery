@@ -403,9 +403,7 @@ func _update_act() -> void:
 func _handle_act() -> void:
 	if not is_carrying():
 		var hazard := _reach.whack_target()
-		if hazard:
-			if _whack_cooldown_left > 0.0:
-				return
+		if hazard and _whack_cooldown_left <= 0.0:
 			if not knock(hazard):
 				_lean(_flat(-global_basis.z))
 			_swing()

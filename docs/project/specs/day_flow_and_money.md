@@ -39,7 +39,7 @@ Every number is a starting value to tune in play.
 - The results screen shows it as "Best: 3 / 5 days", plus "New best!" when beaten.
 
 ### The HUD (top of the screen)
-- **Clock bar:** the day bar becomes a timer. It fills left to right with time elapsed, and the time left shows on it as "3:42". The "Bell" label stays at its right end, and the day label "Monday · 1/5" stays on its left. During the countdown it reads the full time ("5:00").
+- **Clock bar:** the day bar becomes a timer. It fills left to right with time elapsed, and the time left shows on it as "3:42". The day label "Monday · 1/5" stays on its left. During the countdown it reads the full time ("5:00"). (Changed in play, 2026-12-20: the "Bell" label was removed.)
 - **Money:** where the score is now, "$120".
 - **Customers left:** where the strikes were, centred under the bar: "4 customers left" (the day's customers not yet served), and "All served!" once it reaches 0.
 - **No strikes** and no Missed count.
@@ -58,6 +58,8 @@ Every number is a starting value to tune in play.
 
 ### Wild's week (`data/run/layouts/split_week.tres`, renamed `wild_week.tres`)
 Waves at 0, 75, 150 and 225 s. Day length 300 s. Thief delays unchanged.
+
+*Changed in play, 2026-12-20: the waves now come at 30, 90, 150 and 210 s, so the first customers arrive after the elves have had 30 s to gather (see [decisions](../decisions.md)). The times above are the spec's original.*
 
 | Day | Wave sizes | Customers |
 |---|---|---|
@@ -187,7 +189,7 @@ Waves at 0, 75, 150 and 225 s. Day length 300 s. Thief delays unchanged.
   - Rename `data/run/layouts/split_week.tres` to `wild_week.tres` with `git mv`. Its uid stays in the file.
   - Update the path in `levels/greybox_board/layouts/wild.tscn` and any test that names it, then reload Wild.
   - Check the waves match the table above.
-  - `wild_test`: Wild's plan is `wild_week.tres`, five days, waves at 0/75/150/225, with sizes from the table.
+  - `wild_test`: Wild's plan is `wild_week.tres`, five days, waves at 0/75/150/225 (now 30/90/150/210, see the note under Wild's week), with sizes from the table.
 - **Done when:** the full suite passes and a day on Wild plays the waves.
 - **Playtest.**
 

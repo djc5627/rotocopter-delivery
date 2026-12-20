@@ -1,24 +1,21 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://drndrbcfwfok6"]
 
-[ext_resource type="Script" path="res://systems/board_layout/board_layout.gd" id="1_layout"]
-[ext_resource type="Resource" path="res://data/run/layouts/split_week.tres" id="2_week"]
+[ext_resource type="Script" uid="uid://bao2yddcxjq73" path="res://systems/board_layout/board_layout.gd" id="1_layout"]
+[ext_resource type="Resource" uid="uid://bo4ye1y4ou4uo" path="res://data/run/layouts/split_week.tres" id="2_week"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/home.tscn" id="3_home"]
 [ext_resource type="PackedScene" path="res://entities/characters/character.tscn" id="4_character"]
-[ext_resource type="PackedScene" path="res://entities/post_office/post_office.tscn" id="20_post_office"]
-[ext_resource type="Script" path="res://entities/items/delivery_item.gd" id="24_item"]
-[ext_resource type="Resource" path="res://data/items/lamp.tres" id="21_lamp"]
-[ext_resource type="Resource" path="res://data/items/spore_jar.tres" id="22_jar"]
-[ext_resource type="Resource" path="res://data/items/fishbowl.tres" id="23_bowl"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/path_strip.tscn" id="6_path"]
-[ext_resource type="PackedScene" path="res://world/neighbourhood/hedge.tscn" id="7_hedge"]
-[ext_resource type="PackedScene" path="res://world/neighbourhood/gate.tscn" id="8_gate"]
-[ext_resource type="PackedScene" path="res://world/neighbourhood/fence_run.tscn" id="9_fence"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/creek.tscn" id="10_creek"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/bridge.tscn" id="11_bridge"]
 [ext_resource type="PackedScene" path="res://world/props/spore_patch/spore_patch.tscn" id="12_patch"]
-[ext_resource type="Script" path="res://common/components/safe_zone.gd" id="13_safe"]
+[ext_resource type="Script" uid="uid://cb5h4ce3vwjvv" path="res://common/components/safe_zone.gd" id="13_safe"]
+[ext_resource type="PackedScene" path="res://entities/post_office/post_office.tscn" id="20_post_office"]
+[ext_resource type="Resource" path="res://data/items/lamp.tres" id="21_lamp"]
+[ext_resource type="Resource" path="res://data/items/spore_jar.tres" id="22_jar"]
+[ext_resource type="Resource" path="res://data/items/fishbowl.tres" id="23_bowl"]
+[ext_resource type="Script" uid="uid://du08ssmt8efbw" path="res://entities/items/delivery_item.gd" id="24_item"]
 
-[node name="Wild" type="Node3D"]
+[node name="Wild" type="Node3D" unique_id=2009591249]
 script = ExtResource("1_layout")
 id = "wild"
 display_name = "Wild"
@@ -30,149 +27,175 @@ thief_gates = PackedVector3Array(-6.5, 0, -7, 6.5, 0, -7)
 pest_edges = PackedVector3Array(-12.5, 0, 2.2, 12.5, 0, 2.2, -3, 0, 7, 3, 0, 7)
 pest_drop = ExtResource("21_lamp")
 
-[node name="Paths" type="Node3D" parent="."]
+[node name="Paths" type="Node3D" parent="." unique_id=1460881744]
 
-[node name="Path1" parent="Paths" instance=ExtResource("6_path")]
+[node name="Path1" parent="Paths" unique_id=261500779 instance=ExtResource("6_path")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -2.3)
 length = 3.6
 
-[node name="Path2" parent="Paths" instance=ExtResource("6_path")]
+[node name="Path2" parent="Paths" unique_id=448923556 instance=ExtResource("6_path")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 3)
-length = 2
+length = 2.0
 
-[node name="Path3" parent="Paths" instance=ExtResource("6_path")]
+[node name="Path3" parent="Paths" unique_id=686186558 instance=ExtResource("6_path")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2, 0, 2.6)
 length = 4.4
 
-[node name="PostOffice" parent="." instance=ExtResource("20_post_office")]
+[node name="PostOffice" parent="." unique_id=333354125 instance=ExtResource("20_post_office")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6)
 
-[node name="LampBin" parent="PostOffice"]
+[node name="LampBin" parent="PostOffice" index="3"]
 active = false
 
-[node name="SporeJarBin" parent="PostOffice"]
+[node name="SporeJarBin" parent="PostOffice" index="4"]
 active = false
 
-[node name="Homes" type="Node3D" parent="."]
+[node name="Homes" type="Node3D" parent="." unique_id=1735897637]
 
-[node name="Home1" parent="Homes" instance=ExtResource("3_home")]
+[node name="Home1" parent="Homes" unique_id=168173681 instance=ExtResource("3_home")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9.3, 0, -4.5)
 width = 1.6
 depth = 1.5
 wall_height = 1.2
 roof_height = 1.4
-yard_depth = 3
+yard_depth = 3.0
 roof_color = Color(0.82, 0.18, 0.18, 1)
 
-[node name="Home2" parent="Homes" instance=ExtResource("3_home")]
+[node name="Home2" parent="Homes" unique_id=655194551 instance=ExtResource("3_home")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9.3, 0, 5)
 width = 1.6
 depth = 1.5
 wall_height = 1.2
 roof_height = 1.4
-yard_depth = 3
+yard_depth = 3.0
 wall_color = Color(0.95, 0.82, 0.74, 1)
 roof_color = Color(0.98, 0.9, 0.15, 1)
 
-[node name="Home3" parent="Homes" instance=ExtResource("3_home")]
+[node name="Home3" parent="Homes" unique_id=567472454 instance=ExtResource("3_home")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9.3, 0, -4.5)
 width = 1.6
 depth = 1.5
 wall_height = 1.2
 roof_height = 1.4
-yard_depth = 3
+yard_depth = 3.0
 wall_color = Color(0.9, 0.92, 0.8, 1)
 roof_color = Color(0.22, 0.66, 0.28, 1)
 
-[node name="Home4" parent="Homes" instance=ExtResource("3_home")]
+[node name="Home4" parent="Homes" unique_id=2029250213 instance=ExtResource("3_home")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9.3, 0, 5)
 width = 1.6
 depth = 1.5
 wall_height = 1.2
 roof_height = 1.4
-yard_depth = 3
+yard_depth = 3.0
 roof_color = Color(0.56, 0.28, 0.78, 1)
 
-[node name="SporePatch" parent="." instance=ExtResource("12_patch")]
+[node name="SporePatch" parent="." unique_id=1742751041 instance=ExtResource("12_patch")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.4)
 
-[node name="VillageSafeZone" type="Node3D" parent="."]
+[node name="VillageSafeZone" type="Node3D" parent="." unique_id=1255226740]
 script = ExtResource("13_safe")
 size = Vector2(28, 11.8)
 center = Vector2(0, -5.1)
 
-[node name="Bystanders" type="Node3D" parent="."]
+[node name="Bystanders" type="Node3D" parent="." unique_id=1622176699]
 
-[node name="Bystander1" parent="Bystanders" instance=ExtResource("4_character")]
+[node name="Bystander1" parent="Bystanders" unique_id=546479970 instance=ExtResource("4_character")]
 transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -5, 0, -2.5)
 routine = 0
 
-[node name="Bystander2" parent="Bystanders" instance=ExtResource("4_character")]
+[node name="Bystander2" parent="Bystanders" unique_id=358036647 instance=ExtResource("4_character")]
 transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 4, 0, -1.8)
 routine = 0
 
-[node name="Bystander3" parent="Bystanders" instance=ExtResource("4_character")]
+[node name="Bystander3" parent="Bystanders" unique_id=1037798775 instance=ExtResource("4_character")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -4, 0, 5.5)
 routine = 0
 
-[node name="Obstacles" type="Node3D" parent="."]
+[node name="Obstacles" type="Node3D" parent="." unique_id=643993415]
 
-[node name="Creek1" parent="Obstacles" instance=ExtResource("10_creek")]
+[node name="Creek1" parent="Obstacles" unique_id=29572084 instance=ExtResource("10_creek")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -10.1, 0, 0.8)
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
 length = 4.2
 
-[node name="Creek2" parent="Obstacles" instance=ExtResource("10_creek")]
+[node name="Creek2" parent="Obstacles" unique_id=2103810586 instance=ExtResource("10_creek")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -6.1, 0, 0.8)
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
 length = 4.2
 
-[node name="Creek3" parent="Obstacles" instance=ExtResource("10_creek")]
+[node name="Creek3" parent="Obstacles" unique_id=236109617 instance=ExtResource("10_creek")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.1, 0, 0.8)
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
 length = 4.2
 
-[node name="Creek4" parent="Obstacles" instance=ExtResource("10_creek")]
+[node name="Creek4" parent="Obstacles" unique_id=701549992 instance=ExtResource("10_creek")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.9, 0, 0.8)
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
 length = 4.2
 
-[node name="Creek5" parent="Obstacles" instance=ExtResource("10_creek")]
+[node name="Creek5" parent="Obstacles" unique_id=168957681 instance=ExtResource("10_creek")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5.9, 0, 0.8)
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
 length = 4.2
 
-[node name="Creek6" parent="Obstacles" instance=ExtResource("10_creek")]
+[node name="Creek6" parent="Obstacles" unique_id=460483589 instance=ExtResource("10_creek")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9.9, 0, 0.8)
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
 length = 4.2
 drain = true
 
-[node name="Bridge1" parent="Obstacles" instance=ExtResource("11_bridge")]
+[node name="Bridge1" parent="Obstacles" unique_id=732875353 instance=ExtResource("11_bridge")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4, 0, 0.8)
 
-[node name="ElfSpawn1" type="Marker3D" parent="."]
+[node name="ElfSpawn1" type="Marker3D" parent="." unique_id=1109100403]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0, -4.8)
 
-[node name="ElfSpawn2" type="Marker3D" parent="."]
+[node name="ElfSpawn2" type="Marker3D" parent="." unique_id=1890247589]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0, -4.8)
 
-[node name="PestRoutes" type="Node3D" parent="."]
+[node name="PestRoutes" type="Node3D" parent="." unique_id=1008089476]
 
-[node name="Route1" type="Node3D" parent="PestRoutes"]
+[node name="Route1" type="Node3D" parent="PestRoutes" unique_id=444920345]
 
-[node name="P1" type="Marker3D" parent="PestRoutes/Route1"]
+[node name="P1" type="Marker3D" parent="PestRoutes/Route1" unique_id=1322123848]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, 2.6)
 
-[node name="P2" type="Marker3D" parent="PestRoutes/Route1"]
+[node name="P2" type="Marker3D" parent="PestRoutes/Route1" unique_id=417104813]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, 2.6)
 
-[node name="Route2" type="Node3D" parent="PestRoutes"]
+[node name="Route2" type="Node3D" parent="PestRoutes" unique_id=2061972626]
 
-[node name="P1" type="Marker3D" parent="PestRoutes/Route2"]
+[node name="P1" type="Marker3D" parent="PestRoutes/Route2" unique_id=1064261329]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 3.2)
 
-[node name="P2" type="Marker3D" parent="PestRoutes/Route2"]
+[node name="P2" type="Marker3D" parent="PestRoutes/Route2" unique_id=608269429]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 3.2)
 
-[node name="Route3" type="Node3D" parent="PestRoutes"]
+[node name="Route3" type="Node3D" parent="PestRoutes" unique_id=335551191]
 
-[node name="P1" type="Marker3D" parent="PestRoutes/Route3"]
+[node name="P1" type="Marker3D" parent="PestRoutes/Route3" unique_id=221733684]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0, 2.4)
 
-[node name="P2" type="Marker3D" parent="PestRoutes/Route3"]
+[node name="P2" type="Marker3D" parent="PestRoutes/Route3" unique_id=1602210819]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0, 2.4)
+
+[editable path="PostOffice"]

@@ -7,6 +7,12 @@ extends Node
 ## ending (Day clears it at day_started); a box knocked out of the elf's arms
 ## leaves it alone, and beetles ignore it.
 ##
+## Deposit: while the elf stands inside the post office room (the SafeZone
+## child of the node in group "post_office"), each bagged item goes into an
+## active, stored ItemBin (group "item_bins") of that item, and the rest stay
+## in the bag. One FloatingText "+N" per item type deposited, in that item's
+## colour, pops over the elf, several stacked deposit_text_spacing apart.
+##
 ## A child of the Elf (node "Bag"). Its icon row (the "Icons" child, a Node3D
 ## with no Node3D parent, so it's placed in world space) floats icon_height over
 ## the elf with bag_size slots icon_spacing apart, turned to the camera's yaw so
@@ -27,6 +33,12 @@ signal bag_changed(items: Array[DeliveryItem])
 @export_range(0.01, 0.5, 0.01) var empty_disc_radius := 0.1
 ## Colour of the empty-slot disc (keep it faint).
 @export var empty_disc_color := Color(1, 1, 1, 0.3)
+## Height over the elf's origin of the first "+N" deposit popup, in m.
+@export_range(0.0, 6.0, 0.05) var deposit_text_height := 2.7
+## Distance between stacked "+N" popups (one per item type), in m.
+@export_range(0.0, 2.0, 0.05) var deposit_text_spacing := 0.4
+## Font size of the "+N" deposit popups.
+@export_range(8, 512) var deposit_font_size := 64
 
 var _items: Array[DeliveryItem] = []
 
@@ -39,6 +51,8 @@ func _ready() -> void:
 
 ## After the Elf has moved this frame (children process after their parent).
 func _physics_process(_delta: float) -> void:
+	if not _items.is_empty() and in_post_office():
+		deposit()
 	if _icons.visible:
 		_place_icons()
 
@@ -75,6 +89,64 @@ func clear() -> void:
 		return
 	_items.clear()
 	_changed()
+
+
+## True while the elf stands inside the post office room (the rect of the
+## SafeZone child of a node in group "post_office").
+func in_post_office() -> bool:
+	var elf := _elf()
+	if elf == null or not elf.is_inside_tree():
+		return false
+	for office in elf.get_tree().get_nodes_in_group(&"post_office"):
+		var zone := office.get_node_or_null(^"SafeZone") as SafeZone
+		if zone and zone.contains(elf.global_position):
+			return true
+	return false
+
+
+## Puts each bagged item into an active, stored ItemBin of that item (group
+## "item_bins"); items with no such bin stay in the bag, in order. Pops a
+## "+N" per item type deposited. Returns how many went in. Doesn't check
+## the room: the bag calls it while the elf is in the post office.
+func deposit() -> int:
+	var elf := _elf()
+	if _items.is_empty() or elf == null or not elf.is_inside_tree():
+		return 0
+	var kept: Array[DeliveryItem] = []
+	var counts := {}  # DeliveryItem -> how many went in
+	var order: Array[DeliveryItem] = []
+	for item in _items:
+		var bin := _stored_bin_for(item)
+		if bin == null:
+			kept.append(item)
+			continue
+		bin.deposit()
+		if not counts.has(item):
+			counts[item] = 0
+			order.append(item)
+		counts[item] += 1
+	if order.is_empty():
+		return 0
+	_items = kept
+	_changed()
+	var base := elf.global_position + Vector3.UP * deposit_text_height
+	for i in order.size():
+		var item := order[i]
+		FloatingText.spawn(elf, "+%d" % counts[item], base + Vector3.UP * deposit_text_spacing * i,
+				item.color, deposit_font_size)
+	var total := 0
+	for item in order:
+		total += counts[item]
+	return total
+
+
+## The first active, stored bin of [param item] in group "item_bins", or null.
+func _stored_bin_for(item: DeliveryItem) -> ItemBin:
+	for node in get_tree().get_nodes_in_group(&"item_bins"):
+		var bin := node as ItemBin
+		if bin and bin.active and bin.stored and bin.item == item:
+			return bin
+	return null
 
 
 func _changed() -> void:

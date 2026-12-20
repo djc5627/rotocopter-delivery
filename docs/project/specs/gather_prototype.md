@@ -1,5 +1,5 @@
 # Spec: gather prototype (the Wild layout)
-Status: approved (2026-12-19). Branch: `feature/gather-prototype`, started from `main` once the architecture cleanup is merged.
+Status: built (2026-12-19). Branch: `feature/gather-prototype`, started from `main` once the architecture cleanup is merged.
 
 ## Goal
 
@@ -172,3 +172,4 @@ Every number is a starting value to tune in play.
 | 3. The whack | godot-implementer | 137k / 37 | cooldown blocks only whacks and swings, not picking up (carry_test pressed twice quickly); comments rewrapped; also updated `stolen_test` |
 | 4. Beetles drop items and flee | godot-implementer | 132k / 37 | none (comment rewrap); tests split in three files; toss distance and flee beat are constants |
 | 5. Wild without the lamp bin | main session | - | layouts test counts a layout's pest drop as covering its item |
+| 6. Docs | docs-keeper | 173k / 54 | code comments and README line 19 fixed by hand; the cooldown let a beetle in reach block a pickup, against the spec, so `_handle_act` now falls through to picking up (no new test); Wild's post office got `[editable path="PostOffice"]`, since editor saves were dropping the bin overrides; roadmap marks both parts playtested |

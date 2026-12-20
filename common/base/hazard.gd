@@ -19,7 +19,7 @@ extends Node3D
 ## the thief's CharacterBody3D root (no collision) uses none of its physics.
 
 ## Emitted when it's knocked over (at its feet). [param by_throw] is true if a
-## thrown package did it, false for an elf walking into it.
+## thrown package did it, false for an elf's whack.
 signal knocked_down(position: Vector3, by_throw: bool)
 ## Emitted just before it's freed at the board's edge.
 signal gone

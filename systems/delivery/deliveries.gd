@@ -31,14 +31,14 @@ extends Node
 ##   DeliveryRules.goes_to) landed on their lawn or porch, or dropped at their feet.
 ##   As wrong_house, but the popup says "Wrong item!" in red. 0 points.
 ## - "thief": a board thief (group "thieves", watched like the elves)
-##   was knocked over by an elf walking into it (its knocked_down signal).
+##   was knocked over by an elf's whack (its knocked_down signal).
 ## - "thief_bonk": a board thief was knocked over by a thrown package (its
 ##   knocked_down signal, by_throw true): worth more than a knock-over, popup
 ##   "Nice shot!". A package bouncing off one is never graded as a landing.
 ## - "stolen": a board thief got away with a package (its escaped signal). 0
 ##   points, in red: the price is the customer it loses.
 ## - "pest": a pest (group "pests", watched like the thieves) was knocked over
-##   by an elf walking into it (its knocked_down signal). Popup "Shoo!".
+##   by an elf's whack (its knocked_down signal). Popup "Shoo!".
 ## - "pest_bonk": a pest was knocked over by a thrown package (knocked_down,
 ##   by_throw true): popup "Bonk!". A package bouncing off one is never graded
 ##   as a landing.

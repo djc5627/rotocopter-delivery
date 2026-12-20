@@ -121,7 +121,13 @@ func update(delta: float) -> void:
 			_hand_over(customer)
 		return
 	if is_at_mailbox():
-		_ring.set_progress(progress(), SoftLock.home_of(_customer).get_mailbox())
+		var home := SoftLock.home_of(_customer)
+		var mailbox := home.get_mailbox() if home else null
+		if mailbox == null:
+			# The mailbox is gone (no home, or a home without one): no post.
+			cancel()
+			return
+		_ring.set_progress(progress(), mailbox)
 		_stop_greeting()
 		return
 	_ring.set_progress(progress(), _customer)

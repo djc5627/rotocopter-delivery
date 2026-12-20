@@ -64,7 +64,7 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"handed_over": 100,
 	"doorstep": 100,
 	"mailbox": 60,
-	"lawn": 30,
+	"lawn": 60,
 	"window": -20,
 	"bonk": 0,
 	"wrong_house": 0,

@@ -61,7 +61,8 @@ extends Hazard
 ## target again, or goes back to its route.
 ##
 ## With a drop_item, a knock-over instead drops one unpacked item of it
-## (ItemBin.make_item), tossed out of it to land loose about DROP_DISTANCE away
+## (ItemBin.make_item, marked Package.gathered so an elf walking over it bags
+## it), tossed out of it to land loose about DROP_DISTANCE away
 ## (along the knock, so away from the elf) and lie there for drop_lifetime.
 ## After fall_time plus FLEE_DELAY on its back it gets up and flees: leave()
 ## at flee_speed. Leaving, it can't be knocked over, bonked or lunge.
@@ -407,7 +408,7 @@ func knock_down(direction: Vector3, by_throw := false) -> bool:
 	return true
 
 
-## The item it drops (or null): a new unpacked drop_item, tossed out of it
+## The item it drops (or null): a new unpacked, gathered drop_item, tossed out of it
 ## along [param away] (flat, unit) to land loose DROP_DISTANCE from it on flat
 ## ground. Added to its parent, so it stays when the pest is freed.
 func _drop(away: Vector3) -> Package:
@@ -417,6 +418,7 @@ func _drop(away: Vector3) -> Package:
 	var package := ItemBin.make_item(drop_item, load(DROP_SCENE) as PackedScene, drop_lifetime)
 	if package == null:
 		return null
+	package.gathered = true
 	parent.add_child(package)
 	package.landing_mask = DROP_LANDING_MASK
 	var velocity := ThrowArc.launch_velocity(away, DROP_DISTANCE, DROP_ANGLE, Vector3.ZERO,

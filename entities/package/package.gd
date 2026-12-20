@@ -101,6 +101,10 @@ var packed := true:
 		if is_node_ready():
 			_apply_look()
 
+## True for an item gathered in the world (a beetle's drop, Pest._drop): an
+## elf walking over it puts its item in its bag (ElfBag), never in its hands.
+var gathered := false
+
 ## How far behind the launch point the thrower stands, roughly, in m.
 const THROWER_BACK := 0.5
 

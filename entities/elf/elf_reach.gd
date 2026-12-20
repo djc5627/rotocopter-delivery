@@ -4,7 +4,8 @@ extends Node
 ## whack, the thing it would take otherwise (a
 ## PackageCounter box, an ItemBin, a PackingTable with an item), the empty
 ## table a carried unpacked item would go on, and the loose package it walks
-## up. Also draws the target marker over what a press would use.
+## up (into its hands, or a gathered one into its bag). Also draws the target
+## marker over what a press would use.
 ##
 ## A child of the Elf (node "Reach"). The tuning (pickup_range,
 ## facing_cone_degrees, walk_pickup_range, walk_pickup_delay and the
@@ -123,8 +124,10 @@ func action_target() -> Node3D:
 
 ## The nearest loose package within walk_pickup_range (flat, and not far
 ## above or below), or null. A package in any elf's arms isn't loose: it
-## keeps the loose_time it had when picked up, so it's skipped by name.
-func loose_package_in_reach() -> Package:
+## keeps the loose_time it had when picked up, so it's skipped by name. Only
+## packages whose Package.gathered is [param gathered] count: gathered ones go
+## to the bag, every other one to the hands, so neither path takes the other's.
+func loose_package_in_reach(gathered := false) -> Package:
 	var elf := _elf()
 	var best: Package = null
 	var best_distance := elf.walk_pickup_range
@@ -137,7 +140,8 @@ func loose_package_in_reach() -> Package:
 		_set_down = null
 	for node in get_tree().get_nodes_in_group(&"packages"):
 		var package := node as Package
-		if package == null or package.loose_time() < elf.walk_pickup_delay or carried.has(package) \
+		if package == null or package.gathered != gathered or package.is_queued_for_deletion() \
+				or package.loose_time() < elf.walk_pickup_delay or carried.has(package) \
 				or package.is_being_eaten():
 			continue
 		if package == _set_down:

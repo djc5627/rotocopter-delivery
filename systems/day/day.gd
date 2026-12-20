@@ -10,7 +10,8 @@ extends Node
 ## customer spawner must have auto_start off (the level sets it). After
 ## countdown_time it starts the spawner, turns the thief spawner on and the
 ## day runs (RUNNING, day_started). At day_started every bin in group
-## "item_bins" goes back to its start stock (ItemBin.reset_stock()).
+## "item_bins" goes back to its start stock (ItemBin.reset_stock()), and every
+## elf in group "players" has its bag (its "Bag" child, an ElfBag) emptied.
 ##
 ## While RUNNING, each customer who gives up (spawner.customer_gave_up: their
 ## patience ran out, or a thief got away with their package) is a strike
@@ -165,9 +166,13 @@ func _start_day() -> void:
 
 
 ## Every day starts fresh: each bin in group "item_bins" back to its start
-## stock (ItemBin.reset_stock()).
+## stock (ItemBin.reset_stock()), and each player's bag emptied.
 func _on_day_started() -> void:
 	get_tree().call_group(&"item_bins", &"reset_stock")
+	for node in get_tree().get_nodes_in_group(&"players"):
+		var bag := node.get_node_or_null(^"Bag") as ElfBag
+		if bag:
+			bag.clear()
 
 
 func _on_customer_gave_up(_customer: Character, _home: Home) -> void:

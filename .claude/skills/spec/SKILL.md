@@ -68,7 +68,7 @@ signals, groups, and the existing code it calls or extends.
 Rules for steps:
 - One commit each, about 200 lines of change at most.
 - Mark a step **main session** if it edits a shared scene (`levels/`,
-  `cart.tscn`), `project.godot` or the input map, or needs tricky physics
+  `entities/post_office/post_office.tscn`), `project.godot` or the input map, or needs tricky physics
   (ragdolls, joints, chain reactions). Everything else is **implementer**.
 - `[after: n]` lists the steps it depends on; steps with no overlap in
   files or dependencies may run in parallel.

@@ -19,7 +19,8 @@ folder) to copy its style.
 
 - Touch only the files your step lists. If the step can't be done without
   another file, stop and say so instead of editing it.
-- Never edit `levels/`, `entities/player/cart.tscn`, `project.godot`,
+- Never edit `levels/` (the board and its layouts),
+  `entities/post_office/post_office.tscn`, `project.godot`,
   `docs/`, or other features' tests. Never commit.
 - Tunable values are `@export` vars with the spec's defaults. Give reusable
   scripts a `class_name`.

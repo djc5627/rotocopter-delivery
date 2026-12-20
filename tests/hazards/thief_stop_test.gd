@@ -1,7 +1,7 @@
 extends GameTest
-## Stopping the board thief: an empty-handed elf that faces it within
-## knock_range (walking into it), or a thrown package, knocks it over once; one
-## behind the elf, or a press of the button, doesn't. What it stole drops
+## Stopping the board thief: an empty-handed elf's press facing it within
+## whack_range (a whack), or a thrown package, knocks it over once; walking
+## into it, or a press with it behind the elf or out of reach, doesn't. What it stole drops
 ## loose, still addressed, for an elf to walk over, and it runs off the way it
 ## came without ever sending escaped. At the counter, with the thief behind
 ## the elf, a press takes a box and knocks nothing over.
@@ -21,9 +21,9 @@ const COUNTER_AT := Vector3(0, 0, 15)
 const EDGE := Vector3(9, 0, 18)
 const GATE := Vector3(6, 0, 18)
 const AREA := Rect2(-8, 12, 16, 12)
-## How far inside or outside knock_range an elf is put, in m.
+## How far inside or outside whack_range an elf is put, in m.
 const MARGIN := 0.15
-## How far from the thief an elf stands for the walk-into checks, in m.
+## How far from the thief an elf stands for the whack checks, in m.
 const NEAR := 0.8
 ## Where the thief stands to take its target box.
 const TARGET_STAND := Vector3(2, 0, 18)
@@ -46,8 +46,8 @@ var far_target := false
 
 
 func run() -> void:
-	await _walk_into()
-	await _carrier_walks_into()
+	await _whack()
+	await _carrier_faces_it()
 	await _knocks_the_nearest()
 	await _counter_with_a_thief_behind()
 	await _throw()
@@ -56,34 +56,43 @@ func run() -> void:
 	await _knocked_on_the_way_in()
 
 
-## Facing it just out of knock_range, nothing; behind it at NEAR, nothing, even
-## pressing the button; turned to face it at NEAR, it goes down, the elf leans
-## into it, and it stays down for down_time, then runs off.
-func _walk_into() -> void:
+## Facing it just out of whack_range, a press knocks nothing over; behind it
+## at NEAR, nothing, even pressing the button; turned to face it at NEAR,
+## nothing without a press; a press knocks it down, the elf leans into it, and
+## it stays down for down_time, then runs off.
+func _whack() -> void:
 	await _build_world(false)
 	_add_target()
 	await _start_rummaging()
 	# On its +Z side; rotation 0 faces -Z, at the thief.
-	var elf := _add_elf(thief.global_position + Vector3(0, 0, _knock_range() + MARGIN))
+	var elf := _add_elf(thief.global_position + Vector3(0, 0, _whack_range() + MARGIN))
 	await wait_seconds(0.3)
-	check("facing it just out of knock_range doesn't knock it over", elf.faces(thief.global_position)
-			and knocks == 0 and thief.is_active(), "%d knocks" % knocks)
+	await _press()
+	check("facing it just out of whack_range, a press doesn't knock it over", elf.faces(thief.global_position)
+			and elf.act_presses == 1 and knocks == 0 and thief.is_active(), "%d knocks" % knocks)
 
 	elf.global_position = thief.global_position + Vector3(0, 0, NEAR)
 	elf.rotation.y = PI
-	await wait_seconds(0.3)
-	check("with it NEAR behind, nothing happens", NEAR < elf.knock_range and knocks == 0
+	await wait_seconds(elf.whack_cooldown + 0.1)
+	check("with it NEAR behind, nothing happens", NEAR < elf.whack_range and knocks == 0
 			and thief.is_active(), "%d knocks" % knocks)
 	await _press()
-	check("pressing the button with it behind knocks nothing over", elf.act_presses == 1 and knocks == 0
+	check("pressing the button with it behind knocks nothing over", elf.act_presses == 2 and knocks == 0
 			and thief.is_active(), "%d presses, %d knocks" % [elf.act_presses, knocks])
 
 	var visual := elf.get_node("Visual") as Node3D
+	await wait_seconds(maxf(elf.whack_cooldown, elf.knock_lean_time) + 0.1)
 	var rest := visual.transform
 	var at := thief.global_position
+	elf.global_position = thief.global_position + Vector3(0, 0, NEAR)
 	elf.rotation.y = 0.0
+	await wait_seconds(0.3)
+	check("turned to face it, walking into it doesn't knock it over", knocks == 0 and thief.is_active(),
+			"%d knocks" % knocks)
+	Input.action_press("p1_act")
 	await wait_frames(1)
-	check("turned to face it, it's knocked over", knocks == 1 and not thief.is_active()
+	Input.action_release("p1_act")
+	check("a press facing it knocks it over", knocks == 1 and not thief.is_active()
 			and thief.state() == Thief.State.DOWN, "%d knocks, state %d" % [knocks, thief.state()])
 	var leaned := 0.0
 	var lean_towards := Vector3.ZERO
@@ -109,10 +118,10 @@ func _walk_into() -> void:
 	check("back on its feet", (thief.get_node("Visual") as Node3D).basis.is_equal_approx(Basis.IDENTITY))
 
 
-## A carrying elf can't knock it over: with the thief NEAR behind, nothing;
+## A carrying elf doesn't knock it over: with the thief NEAR behind, nothing;
 ## turned to face it, still nothing; just after the box is knocked loose,
-## still nothing (Elf.knock_loose_grace).
-func _carrier_walks_into() -> void:
+## still nothing without a press.
+func _carrier_faces_it() -> void:
 	await _build_world(false)
 	_add_target()
 	await _start_rummaging()
@@ -131,14 +140,15 @@ func _carrier_walks_into() -> void:
 	check("and keeps its box", elf.carried_package() == carried)
 	elf.knock_carried_loose(Vector3.RIGHT, 2.0)
 	await wait_frames(2)
-	check("just after its box is knocked loose, facing it, the elf doesn't knock it over yet",
-			knocks == 0 and thief.is_active() and elf.knock_loose_grace > 0.0,
+	await wait_seconds(0.3)
+	check("after its box is knocked loose, facing it with no press, the elf doesn't knock it over",
+			knocks == 0 and thief.is_active() and not elf.is_carrying() and elf.whack_target() == thief,
 			"%d knocks, state %d" % [knocks, thief.state()])
 
 
-## Two thieves in front, held still, the nearer one second in the group: it
-## goes down first, then the other; one right under the elf is knocked over the
-## way the elf faces.
+## Two thieves in front, held still, the nearer one second in the group: a
+## press whacks it first, the next press (after whack_cooldown) the other; one
+## right under the elf is knocked over the way the elf faces.
 func _knocks_the_nearest() -> void:
 	await _build_world(false)
 	_start_thief()
@@ -151,20 +161,23 @@ func _knocks_the_nearest() -> void:
 	elf.set_physics_process(false)
 	await wait_frames(2)
 	# Rotation 0 faces -Z: both in front.
-	far.global_position = Vector3(0.2, 0, 18.0 - elf.knock_range * 0.8)
-	near.global_position = Vector3(-0.2, 0, 18.0 - elf.knock_range * 0.4)
+	far.global_position = Vector3(0.2, 0, 18.0 - elf.whack_range * 0.8)
+	near.global_position = Vector3(-0.2, 0, 18.0 - elf.whack_range * 0.4)
 	elf.set_physics_process(true)
 	await wait_frames(1)
+	await _press()
 	check("the nearest thief is knocked over first", not near.is_active() and far.is_active(),
 			"near %s, far %s" % [near.is_active(), far.is_active()])
-	await wait_frames(1)
+	await wait_seconds(elf.whack_cooldown)
+	await _press()
 	check("then the next nearest", not far.is_active() and knocks == 2, "%d knocks" % knocks)
+	await wait_seconds(elf.whack_cooldown)
 	# Right on top of it there's no direction to knock it in, so it's the elf's facing.
 	_start_thief()
 	thief.set_physics_process(false)
 	thief.global_position = elf.global_position
 	elf.rotation.y = 0.0
-	await wait_frames(1)
+	await _press()
 	thief.set_physics_process(true)
 	await wait_seconds(thief.fall_time + 0.1)
 	var up := (thief.get_node("Visual") as Node3D).global_basis.y
@@ -181,9 +194,9 @@ func _counter_with_a_thief_behind() -> void:
 	var elf := _add_elf(thief.global_position + Vector3(0.3, 0, 0.3))
 	elf.rotation.y = PI
 	await wait_frames(2)
-	check("there's a counter box in reach, the thief behind within knock_range",
-			elf._counter_package_in_reach() != null and not elf.faces(thief.global_position)
-			and _flat(thief.global_position - elf.global_position).length() <= elf.knock_range)
+	check("there's a counter box in reach, the thief behind within whack_range",
+			elf._counter_package_in_reach() != null and elf.whack_target() == null and thief.is_active()
+			and _flat(thief.global_position - elf.global_position).length() <= elf.whack_range)
 	await _press()
 	check("a press takes a box and knocks nothing over", knocks == 0 and thief.is_active()
 			and elf.is_carrying() and not counter.packages().has(elf.carried_package()),
@@ -245,9 +258,8 @@ func _throws_point_blank() -> void:
 	check("thrown away from a thief right behind, it misses", behind < zone.radius
 			and not elf.is_carrying() and knocks == 0, "from %.2f m, %d knocks" % [behind, knocks])
 	away.free()
-	# Facing it from right up against it: knock_range 0, so walking into it
-	# can't be what knocks it over.
-	elf.knock_range = 0.0
+	# Facing it from right up against it: a carrier's press is a throw, never
+	# a whack.
 	elf.global_position = thief.global_position + Vector3(0, 0, 0.1)
 	elf.rotation.y = 0.0
 	var package := _add_package()
@@ -344,10 +356,10 @@ func _press() -> void:
 	await wait_frames(2)
 
 
-## The default knock_range, before there's an elf to ask.
-func _knock_range() -> float:
+## The default whack_range, before there's an elf to ask.
+func _whack_range() -> float:
 	var elf: Elf = (load(ELF_SCENE) as PackedScene).instantiate()
-	var reach := elf.knock_range
+	var reach := elf.whack_range
 	elf.free()
 	return reach
 

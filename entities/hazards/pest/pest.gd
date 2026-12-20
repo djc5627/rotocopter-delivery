@@ -55,13 +55,19 @@ extends Hazard
 ## or stops being loose, it stops; a knock-over or leave() stops it too.
 ## Stopping always makes the box whole again (Package.stop_eating).
 ##
-## knock_down() (an elf walking into it while facing it, see Elf.knock, or a
-## thrown package on its BonkZone) tips it over in fall_time, ending any
-## wind-up, lunge or meal; it lies there (DOWN, its BonkZone off) for down_time,
-## then gets up and picks a target again, or goes back to its route.
+## knock_down() (an elf's whack, see Elf.knock, or a thrown package on its
+## BonkZone) tips it over in fall_time, ending any wind-up, lunge or meal; it
+## lies there (DOWN, its BonkZone off) for down_time, then gets up and picks a
+## target again, or goes back to its route.
 ##
-## leave() sends it to its nearest edge at patrol_speed, where it's freed
-## (gone).
+## With a drop_item, a knock-over instead drops one unpacked item of it
+## (ItemBin.make_item), tossed out of it to land loose about DROP_DISTANCE away
+## (along the knock, so away from the elf) and lie there for drop_lifetime.
+## After fall_time plus FLEE_DELAY on its back it gets up and flees: leave()
+## at flee_speed. Leaving, it can't be knocked over, bonked or lunge.
+##
+## leave() sends it to its nearest edge at patrol_speed (flee_speed when
+## fleeing), where it's freed (gone).
 ##
 ## It moves like Thief, through what they share in Hazard: by setting
 ## global_position, flat, with no physics body, steering sideways round
@@ -72,16 +78,25 @@ extends Hazard
 ## own walking (a Creek's push), never into a safe zone.
 
 ## Emitted when it has eaten [param package] (at the box). (knocked_down,
-## for an empty-handed elf walking into it or a throw, and gone, are Hazard's.)
+## for an elf's whack or a throw, and gone, are Hazard's.)
 signal ate(position: Vector3, package: Package)
 
-## Speed it patrols its route at (and walks back to it, and leaves), in m/s.
+## Speed it patrols its route at (and walks back to it, and leaves at day's
+## end), in m/s.
 @export_range(0.0, 20.0, 0.1) var patrol_speed := 1.8
 ## Seconds it stands still at each point of its route, facing the way it
 ## walked in, before it walks on to the next.
 @export_range(0.0, 30.0, 0.1) var patrol_pause := 2.5
 ## Speed it chases a target at, in m/s.
 @export_range(0.0, 20.0, 0.1) var chase_speed := 2.4
+## What it drops when knocked over (and then it flees the board). Null: it
+## drops nothing and gets up again after down_time.
+@export var drop_item: DeliveryItem
+## Lifetime (Package.lifetime) of the item it drops: seconds it lies loose
+## before it shrinks away, unless someone picks it up.
+@export_range(0.0, 120.0, 0.5) var drop_lifetime := 20.0
+## Speed it flees to its nearest edge at after dropping its item, in m/s.
+@export_range(0.0, 20.0, 0.1) var flee_speed := 3.5
 
 @export_group("Spotting")
 ## How far (flat, in m) it looks for a target.
@@ -175,6 +190,19 @@ signal ate(position: Vector3, package: Package)
 const SIGHT_WEDGE_COLOR := Color(0.3, 0.08, 0.42)
 ## Arc segments in the sight wedge.
 const SIGHT_WEDGE_SEGMENTS := 16
+## The scene its dropped item is made from (loaded when it drops, not
+## preloaded: the package script refers back to Hazard).
+const DROP_SCENE := "res://entities/package/package.tscn"
+## How far (flat, in m) from it its dropped item lands, on flat ground.
+const DROP_DISTANCE := 1.0
+## Height (m) its dropped item is tossed from, and the toss's angle (degrees).
+const DROP_HEIGHT := 0.4
+const DROP_ANGLE := 55.0
+## Seconds it lies on its back after fall_time before it flees.
+const FLEE_DELAY := 0.5
+## Only world geometry stops its dropped item (physics layer 1): it's a toss,
+## not a throw, so it never bonks a pest, a customer or the thief.
+const DROP_LANDING_MASK := 1
 
 enum State {
 	ENTERING,     ## Out of the trees, walking to its route.
@@ -223,6 +251,13 @@ var _dash_dir := Vector3.ZERO
 var _dash_left := 0.0
 ## The axis (in its own frame) it tips over about while down.
 var _fall_axis := Vector3.RIGHT
+## True from a knock-over that dropped its item until it flees: it won't get
+## up again, it flees.
+var _flees := false
+## Speed it walks off at while LEAVING (patrol_speed, or flee_speed).
+var _leave_speed := 0.0
+## Seconds left of getting up off its back as it starts to flee.
+var _rising := 0.0
 
 ## The sight wedge's material (built in _ready).
 var _wedge_material: StandardMaterial3D
@@ -343,8 +378,10 @@ func eating() -> Package:
 ## Knocks it over, tipping towards [param direction] (world; flattened): it
 ## stops whatever it was doing (a box it was eating is whole again), lies there
 ## for down_time with its BonkZone off, then gets up and picks a target again.
-## [param by_throw] is true when a thrown package hit it (passed on by
-## knocked_down). False, and nothing happens, if it isn't active.
+## With a drop_item it drops one along [param direction] instead, and flees
+## after fall_time + FLEE_DELAY. [param by_throw] is true when a thrown
+## package hit it (passed on by knocked_down). False, and nothing happens, if
+## it isn't active.
 func knock_down(direction: Vector3, by_throw := false) -> bool:
 	if not is_active():
 		return false
@@ -360,18 +397,49 @@ func knock_down(direction: Vector3, by_throw := false) -> bool:
 	away = away.normalized() if away.length_squared() > 0.0001 else Vector3.BACK
 	_fall_axis = Vector3.UP.cross(away).normalized()
 	_update_cues()
+	_flees = drop_item != null
+	if _flees:
+		var toss := _flat(direction)
+		if toss.length_squared() < 0.0001:
+			toss = _flat(-global_basis.z)
+		_drop(toss.normalized())
 	knocked_down.emit(global_position, by_throw)
 	return true
 
 
+## The item it drops (or null): a new unpacked drop_item, tossed out of it
+## along [param away] (flat, unit) to land loose DROP_DISTANCE from it on flat
+## ground. Added to its parent, so it stays when the pest is freed.
+func _drop(away: Vector3) -> Package:
+	var parent := get_parent()
+	if parent == null:
+		return null
+	var package := ItemBin.make_item(drop_item, load(DROP_SCENE) as PackedScene, drop_lifetime)
+	if package == null:
+		return null
+	parent.add_child(package)
+	package.landing_mask = DROP_LANDING_MASK
+	var velocity := ThrowArc.launch_velocity(away, DROP_DISTANCE, DROP_ANGLE, Vector3.ZERO,
+			ThrowArc.default_gravity(), DROP_HEIGHT)
+	package.launch(global_position + Vector3.UP * DROP_HEIGHT, velocity)
+	# Its first frame doesn't look for a hazard it starts inside (its own
+	# BonkZone switches off only at the end of this frame).
+	package.knocked_loose = true
+	return package
+
+
 ## The day's over: it drops what it's doing and walks off at patrol_speed to
 ## its nearest edge, where it's freed (gone). With no edges it's freed at once.
+## (A pest that dropped its item calls it too, then walks at flee_speed.)
 func leave() -> void:
 	if not _started or _state == State.LEAVING:
 		return
 	_stop_eating()
 	_target = null
+	_flees = false
+	_leave_speed = patrol_speed
 	_state = State.LEAVING
+	_state_time = 0.0
 	_calm()
 	# Deferred: this may be called while the physics server is busy.
 	_bonk_zone.set_deferred(&"collision_layer", 0)
@@ -407,7 +475,7 @@ func _physics_process(delta: float) -> void:
 		State.EATING:
 			_update_eating(delta)
 		State.LEAVING:
-			if _move_to(_exit, patrol_speed, delta):
+			if _move_to(_exit, _leave_speed, delta):
 				_go()
 				return
 	# Never pushed into a safe zone (_is_blocked), except while leaving.
@@ -580,13 +648,26 @@ func _stop_eating() -> void:
 
 
 ## Lies knocked over for down_time, then gets up (its BonkZone back on) and
-## picks a target again, or goes back to its route.
+## picks a target again, or goes back to its route. Having dropped its item,
+## it flees instead after fall_time + FLEE_DELAY.
 func _update_down(delta: float) -> void:
 	_state_time += delta
+	if _flees:
+		if _state_time >= fall_time + FLEE_DELAY:
+			_flee()
+		return
 	if _state_time < down_time:
 		return
 	_bonk_zone.set_deferred(&"collision_layer", _bonk_layer)
 	_lose_track()
+
+
+## Gets up off its back and leaves at flee_speed.
+func _flee() -> void:
+	var was_down := _state == State.DOWN
+	leave()
+	_leave_speed = flee_speed
+	_rising = fall_time if was_down else 0.0
 
 
 ## Rests after a lunge, then picks a target again.
@@ -747,6 +828,11 @@ func _hop_duration() -> float:
 func _update_visual(delta: float) -> void:
 	if _state == State.DOWN:
 		_visual.basis = Basis(_fall_axis, PI * 0.5 * _tipped(_state_time))
+	elif _rising > 0.0:
+		# Getting up off its back as it starts to flee, over fall_time.
+		_rising = maxf(_rising - delta, 0.0)
+		var t := _rising / maxf(fall_time, 0.001)
+		_visual.basis = Basis(_fall_axis, PI * 0.5 * (1.0 - (1.0 - t) * (1.0 - t)))
 	elif _state == State.EATING:
 		var dip := 0.5 - 0.5 * cos(TAU * chew_rate * _state_time)
 		_visual.basis = Basis(Vector3.RIGHT, -deg_to_rad(chew_dip_degrees) * dip)

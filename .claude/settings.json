@@ -6,7 +6,22 @@
       "Bash(gh run watch *)",
       "mcp__godot-ai__editor_state",
       "mcp__godot-ai__node_get_properties",
-      "Bash(tasklist *)"
+      "Bash(tasklist *)",
+      "PowerShell(Get-CimInstance Win32_Process *)",
+      "PowerShell(Get-Process *)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|mcp__godot-ai__input_map_manage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/godot_gotchas.js\""
+          }
+        ]
+      }
     ]
   }
 }

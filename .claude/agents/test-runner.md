@@ -21,7 +21,8 @@ GODOT="${GODOT:-E:/Godot/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64
 - If a test fails with a parse error or an unknown `class_name`, the import may
   be stale (new scripts, or a fresh worktree). Run
   `"$GODOT" --headless --path . --import` once, then run the tests again.
-- The run can take a few minutes; use a long timeout (up to 10 minutes).
+- Tests run in parallel; the full suite takes about 20 s here. Use a 5 minute
+  timeout to be safe.
 
 ## Reporting
 

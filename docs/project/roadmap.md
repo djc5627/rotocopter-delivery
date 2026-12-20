@@ -11,7 +11,7 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 - [x] A post office packing loop: customers order a lamp, a spore jar or a fishbowl; elves fetch the item from its bin, pack it at a table, and the box waits at the counter for any customer who ordered that item
 - [x] Delivery tiers: hand it over (a hold with a greeting), the mailbox (a walk-up hold), the lawn (a throw); "Not mine!" for the wrong item; one shared team score
 - [x] Customers come out at random homes with a patience ring, and giving up counts as missed
-- [x] The board thief (now the raider): steals from the post office counter only, and comes in on the post office's side; walk into it or throw at it
+- [x] The board thief (now the raider): steals from the post office counter only, and comes in on the post office's side; whack it or throw at it
 - [x] Slow, deliberate movement: carrying slows you (to 0.75 of walk speed, half with a big box)
 - [x] A day: a 3-2-1 countdown as the morning prep (an untimed prep waits for a reason to prep, see [ideas](ideas.md)), customers in a trickle → peak → last-few rhythm, a bell, and a results screen with "play again"
 - [x] Strikes: each customer lost is a strike, and the third ends the day
@@ -50,6 +50,15 @@ Playtest notes to act on are in [playtests.md](playtests.md); ideas for later ar
 - Does the work divide between players, or does everyone do the same thing?
 - How long should a day be, and how many customers?
 - Is losing a customer to the thief too harsh for a casual player?
+
+## Next: gather and fight
+
+The direction agreed on 2026-12-19: elves go out and gather, fighting the beetles is a choice that drops something useful, and the post office is a place to pack and deliver. The first test is the [gather prototype spec](specs/gather_prototype.md). Its steps come in order, with a playtest after each part. Both parts are built and were playtested on 2026-12-19 (see [playtests](playtests.md)).
+
+- [x] Gather part 1, the Wild layout: spores come from a spore patch across the creek (three at a time, one back every 10 s), and the post office has no spore bin there.
+- [x] Gather part 2, the whack: an empty-handed press whacks a beetle or the raider in front, and a beetle knocked over drops a lamp and flees the board.
+- [ ] Bag and stored bins (next): elves gather into a small bag, not their hands, and it empties into the post office when they reach it. The post office's bins stop regrowing and hold only what was deposited, so packing uses stock that was gathered. The fishbowl needs a source on Wild, or stays a bottomless bin for now. Open: the bag's size, one bag per elf or shared, and the fishbowl's source.
+- [ ] Roaming customers (after the bag playtest): the houses and their fenced yards go. Customers wander the outside of the board, and the board shrinks toward one screen with a small post office in the middle.
 
 ## Version 2: "One full run" (sketch)
 

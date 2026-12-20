@@ -24,9 +24,9 @@ extends CharacterBody3D
 ## not held, spent or flying, loose for walk_pickup_delay, and not being eaten
 ## by a Pest) within walk_pickup_range picks it up, no button needed.
 ##
-## The button does one thing a frame, picked by _handle_act(). It never knocks
-## anything over (see Knocking over below). Empty-handed,
-## it takes a PackageCounter box or a new unpacked item from an ItemBin,
+## The button does one thing a frame, picked by _handle_act(). Empty-handed,
+## it first whacks (see Whacking below); with nothing to whack it takes a
+## PackageCounter box or a new unpacked item from an ItemBin,
 ## within pickup_range (flat), picked by facing: anything inside
 ## facing_cone_degrees ahead beats anything outside it, and the nearest wins
 ## within each (ElfReach, the "Reach" child). A small cone in the elf's colour
@@ -83,17 +83,20 @@ extends CharacterBody3D
 ## so the flight shows the hit or miss (ElfThrow, the "Throw" child). No
 ## carried velocity is added (moving already lowers the odds).
 ##
-## Knocking over, with no button: each physics frame an empty-handed elf,
-## with an active Pest (group "pests") or an active
-## Thief (group "thieves") within knock_range (flat) that it faces
-## (faces(): inside facing_cone_degrees) knocks the nearest such one over, away
-## from the elf, and leans into it (knock(), _update_knocks()). There's no
-## cooldown: one that's down isn't active, so it can't be knocked again until
-## it's up. A carrier can't knock anything over: a pest that touches it (its
+## Whacking: an empty-handed press whacks the nearest active Pest (group
+## "pests") or Thief (group "thieves") within whack_range (flat) and inside
+## whack_cone_degrees around the way the elf faces (ElfReach.whack_target),
+## knocking it over away from the elf and leaning into it (knock()). A target
+## to whack beats anything to pick up or pack, and the target marker shows
+## over it. Walking into one does nothing. Every whack, and an empty-handed
+## press with nothing to whack or pick up, is a swing: the elf leans forward
+## and hops whack_hop ahead over WHACK_HOP_TIME, through its normal movement
+## (so walls stop it). For whack_cooldown after a swing a press that would
+## whack or swing does nothing (one that picks up or packs still works). A
+## carrier never whacks: it throws the box (which bonks what it hits) or sets
+## it down. A pest that touches a carrier (its
 ## lunge, or just being within its hit_range) knocks the box loose
-## (knock_carried_loose), whichever way the elf faces. For knock_loose_grace
-## after that the elf can't knock anything over either, so the pest that just
-## took its box isn't knocked over the next frame.
+## (knock_carried_loose), whichever way the elf faces.
 ##
 ## In a Creek, the water pushes it along (add_push) on top of its own walking,
 ## for that frame's move only, so the push never builds up in its velocity.
@@ -108,6 +111,8 @@ const PLAYERS_LAYER := 1 << 6
 const WORLD_LAYER := 1
 ## Physics layer 8, named "fences": yard fences block walkers, not packages.
 const FENCES_LAYER := 1 << 7
+## Seconds a swing's hop (whack_hop) takes.
+const WHACK_HOP_TIME := 0.1
 
 ## Thrown at a soft-lock target (or lobbed). [param target] is the soft-lock
 ## target ({kind, node, point, odds}) plus hit (bool), aim (Vector3) and, for
@@ -174,17 +179,21 @@ signal package_mailed(package: Package, customer: Character)
 ## Seed for the throw rolls; 0 picks a random one.
 @export var throw_seed := 0
 
-@export_group("Knocking over")
-## How close (flat, in m) a pest or thief the elf faces must be to be knocked
-## over by walking into it.
-@export_range(0.0, 5.0, 0.05) var knock_range := 1.0
-## How far the elf leans into a knock-over, in degrees.
+@export_group("Whacking")
+## How close (flat, in m) a pest or thief must be for an empty-handed press to
+## whack it.
+@export_range(0.0, 5.0, 0.05) var whack_range := 1.5
+## Full width of the cone in front of the elf, in degrees, a pest or thief
+## must be inside to be whacked.
+@export_range(0.0, 360.0, 1.0) var whack_cone_degrees := 140.0
+## How far (in m) a swing hops the elf forward, over WHACK_HOP_TIME.
+@export_range(0.0, 2.0, 0.05) var whack_hop := 0.3
+## Seconds after a swing during which a press can't whack or swing again.
+@export_range(0.0, 3.0, 0.05) var whack_cooldown := 0.4
+## How far the elf leans into a whack (or a swing at nothing), in degrees.
 @export_range(0.0, 60.0, 1.0) var knock_lean_degrees := 22.0
 ## Seconds the lean takes, there and back.
 @export_range(0.02, 2.0, 0.01) var knock_lean_time := 0.25
-## Seconds after a box is knocked out of its arms that the elf can't knock
-## anything over.
-@export_range(0.0, 5.0, 0.05) var knock_loose_grace := 1.0
 
 @export_group("Handing over")
 ## How close (flat, in m, elf to customer) a hold hands the package over.
@@ -228,8 +237,11 @@ var _carried: Package
 var _carried_layer := 0
 var _carried_mask := 0
 var _lean_tween: Tween
-## Seconds left before it can knock anything over again (knock_loose_grace).
-var _knock_grace_left := 0.0
+## Seconds left before a press can whack or swing again (whack_cooldown).
+var _whack_cooldown_left := 0.0
+## Seconds left of the current swing's hop, and its velocity (flat, m/s).
+var _hop_left := 0.0
+var _hop_velocity := Vector3.ZERO
 ## The strongest push (add_push) for this physics frame, cleared once used.
 var _push := Vector3.ZERO
 ## The table this elf is packing at (while the button stays held), or null.
@@ -258,8 +270,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_act()
-	_knock_grace_left = maxf(_knock_grace_left - delta, 0.0)
-	_update_knocks()
+	_whack_cooldown_left = maxf(_whack_cooldown_left - delta, 0.0)
 	if not is_carrying():
 		var loose := _reach.loose_package_in_reach()
 		if loose:
@@ -281,17 +292,18 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= get_gravity().length() * delta
 	if dir.length_squared() > 0.0001:
 		rotation.y = rotate_toward(rotation.y, atan2(-dir.x, -dir.z), turn_speed * delta)
-	if _push == Vector3.ZERO:
+	var extra := _push + _hop_step(delta)
+	_push = Vector3.ZERO
+	if extra == Vector3.ZERO:
 		move_and_slide()
 		return
-	# The push moves it this frame only: the walking velocity is put back
-	# after the slide, so it never builds up.
+	# The push and the hop move it this frame only: the walking velocity is
+	# put back after the slide, so they never build up.
 	var walk := Vector2(velocity.x, velocity.z)
-	velocity += _push
+	velocity += extra
 	move_and_slide()
 	velocity.x = walk.x
 	velocity.z = walk.y
-	_push = Vector3.ZERO
 
 
 ## Pushes the elf by [param push] (world, flat, m/s) on top of its walking,
@@ -381,15 +393,27 @@ func _update_act() -> void:
 
 
 ## What the action button does this press, checked in order: empty-handed,
-## pick up a box from a counter or an item from a bin, or start packing at a
-## table with an item (ElfReach.pick_target, facing first); carrying an unpacked
-## item, put it on an empty table in reach or set it down; carrying a
-## package, start a hand-over hold, shout "Not mine!", throw at the
-## soft-lock target, or lob.
+## whack a pest or thief in reach (ElfReach.whack_target); pick up a box
+## from a counter or an item from a bin, or start packing at a table with an
+## item (ElfReach.pick_target, facing first); or, with none of those, swing
+## at nothing. During whack_cooldown the whack and the swing do nothing
+## (picking up still works); carrying an unpacked item, put it on an empty
+## table in reach or set it down; carrying a package, start a hand-over
+## hold, shout "Not mine!", throw at the soft-lock target, or lob.
 func _handle_act() -> void:
 	if not is_carrying():
+		var hazard := _reach.whack_target()
+		if hazard and _whack_cooldown_left <= 0.0:
+			if not knock(hazard):
+				_lean(_flat(-global_basis.z))
+			_swing()
+			return
 		var target := _reach.pick_target()
 		if target == null:
+			if _whack_cooldown_left > 0.0:
+				return
+			_lean(_flat(-global_basis.z))
+			_swing()
 			return
 		if target is PackingTable:
 			# Starts packing: the hold is counted in _update_packing.
@@ -465,8 +489,7 @@ func _throw_at(target: Dictionary) -> void:
 ## Knocks [param target] (a Hazard: a Pest or a Thief) over, away from the
 ## elf (the way the elf faces if they're on the same spot), by_throw false,
 ## and leans into it. True if it went over; false, and nothing happens, if
-## it's gone or isn't active. Used by walking into it empty-handed
-## (_update_knocks).
+## it's gone or isn't active. Used by a whack (_handle_act).
 func knock(target: Hazard) -> bool:
 	if not is_instance_valid(target):
 		return false
@@ -490,29 +513,32 @@ func faces(point: Vector3) -> bool:
 	return forward.normalized().angle_to(offset.normalized()) <= deg_to_rad(facing_cone_degrees) * 0.5
 
 
-## Empty-handed, knocks over the nearest active pest or board thief within
-## knock_range (flat) that the elf faces, if any (knock()). Carrying, or for
-## knock_loose_grace after its box was knocked loose, nothing.
-func _update_knocks() -> void:
-	if _knock_grace_left > 0.0:
-		return
-	# Carrying, an elf can't knock anything over: it has to drop the box first.
-	if is_carrying():
-		return
-	var best: Hazard = null
-	var best_distance := knock_range
-	var found: Array = get_tree().get_nodes_in_group(&"pests")
-	found.append_array(get_tree().get_nodes_in_group(&"thieves"))
-	for node: Node in found:
-		var hazard := node as Hazard
-		if hazard == null or not hazard.is_active() or not faces(hazard.global_position):
-			continue
-		var distance := _flat_distance(hazard)
-		if distance <= best_distance:
-			best = hazard
-			best_distance = distance
-	if best:
-		knock(best)
+## The pest or thief an empty-handed press would whack now, or null
+## (ElfReach.whack_target; ignores whack_cooldown).
+func whack_target() -> Hazard:
+	return _reach.whack_target()
+
+
+## Starts a swing: whack_cooldown, and a hop of whack_hop the way the elf
+## faces over WHACK_HOP_TIME (_hop_step). The caller leans.
+func _swing() -> void:
+	_whack_cooldown_left = whack_cooldown
+	var forward := _flat(-global_basis.z).normalized()
+	if forward == Vector3.ZERO:
+		forward = Vector3.FORWARD
+	_hop_velocity = forward * (whack_hop / WHACK_HOP_TIME)
+	_hop_left = WHACK_HOP_TIME
+
+
+## The hop's velocity for this frame (scaled down on its last, partial
+## frame so it covers whack_hop exactly), counting it down; zero when not
+## hopping.
+func _hop_step(delta: float) -> Vector3:
+	if _hop_left <= 0.0 or delta <= 0.0:
+		return Vector3.ZERO
+	var share := minf(_hop_left, delta) / delta
+	_hop_left = maxf(_hop_left - delta, 0.0)
+	return _hop_velocity * share
 
 
 ## Knocks the carried package out of the elf's arms (a pest's lunge): any hold
@@ -536,7 +562,6 @@ func knock_carried_loose(direction: Vector3, distance: float) -> Package:
 	package.landing_mask &= ~ElfThrow.MAILBOX_TARGETS_LAYER
 	package.launch(origin, velocity)
 	package.knocked_loose = true
-	_knock_grace_left = knock_loose_grace
 	return package
 
 

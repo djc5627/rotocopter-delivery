@@ -67,7 +67,7 @@ func _check_post_office(layout: Node, index: int) -> void:
 	for local: Vector3 in [Vector3(0, 0, front + 0.5), Vector3(half.x + 0.5, 0, 0)]:
 		var p := office.to_global(local)
 		check("layout %d: post office %s, outside, isn't safe" % [index, local],
-				not SafeZones.contains(self, p), "world %s" % p)
+				_unsafe_or_village(layout, p), "world %s" % p)
 
 
 func _check_yards(layout: Node, index: int) -> void:
@@ -89,15 +89,25 @@ func _check_yards(layout: Node, index: int) -> void:
 				"world %s" % in_yard)
 		var past_fence := base + facing * (home.yard_depth + OUTSIDE)
 		check("%s: %.1f m past the front fence isn't safe" % [tag, OUTSIDE],
-				not SafeZones.contains(self, past_fence), "world %s" % past_fence)
+				_unsafe_or_village(layout, past_fence), "world %s" % past_fence)
 		check("%s: %.1f m past the front fence is safe with a %.1f m margin" % [tag, OUTSIDE, MARGIN],
 				SafeZones.contains(self, past_fence, MARGIN), "world %s" % past_fence)
 		var street := base + facing * (home.yard_depth + 0.6)
 		check("%s: the street in front isn't safe" % tag,
-				not SafeZones.contains(self, street), "world %s" % street)
+				_unsafe_or_village(layout, street), "world %s" % street)
 		var beside := base + facing * home.yard_depth * 0.5 + side * (home.width * 0.5 + OUTSIDE)
 		check("%s: %.1f m past the side fence isn't safe" % [tag, OUTSIDE],
 				not home.yard_contains(beside), "world %s" % beside)
+
+
+## True when [param point] isn't safe, or lies in the layout's own
+## VillageSafeZone (Wild's whole village side is safe, so "outside the room or
+## yard" can't be told apart there).
+func _unsafe_or_village(layout: Node, point: Vector3) -> bool:
+	var village := layout.get_node_or_null(^"VillageSafeZone") as SafeZone
+	if village and village.contains(point):
+		return true
+	return not SafeZones.contains(self, point)
 
 
 ## A home built without a yard never joins "yards" and is never safe; one

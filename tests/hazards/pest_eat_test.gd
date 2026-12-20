@@ -2,10 +2,11 @@ extends GameTest
 ## A pest eating a loose box, and being knocked off it: it settles on a box in
 ## reach and the box's health bar drains over eat_time until the box is gone
 ## (ate) while the pest stays; a box being eaten can't be walked up and no
-## second pest goes for it; the button doesn't knock it off, but an elf
-## facing it up close (walking into it) or a thrown package (from afar, lobbed
-## high over its head, or point blank) does, and the box is whole again and can be picked up; with a pest
-## behind it, a press takes a counter box and knocks nothing over; a
+## second pest goes for it; the button with it behind doesn't knock it off,
+## nor does just facing it up close, but a press facing it (a whack) or a
+## thrown package (from afar, lobbed high over its head, or point blank) does,
+## and the box is whole again and can be picked up; with a pest behind it, a
+## press takes a counter box and knocks nothing over; a
 ## knocked-over pest lies down for down_time, then comes back for the box.
 ##
 ## Each part builds its own bare world (a floor, no safe zones, no customers or
@@ -36,7 +37,7 @@ func run() -> void:
 	await _no_pickup_then_knock_off()
 	await _comes_back()
 	await _one_eater()
-	await _walked_into()
+	await _whacked_off()
 	await _thrown_off()
 	await _lobbed_over()
 	await _thrown_off_point_blank()
@@ -69,10 +70,11 @@ func _eats_it() -> void:
 			"state %d" % pest.state())
 
 
-## An empty-handed elf standing on the box (facing away from the pest, so it
-## doesn't knock it over) doesn't pick it up while it's eaten, and its press
-## does nothing to the pest. Turned to face it, it knocks the pest over: the
-## box is whole again, the bar hides, and the elf picks it up.
+## An empty-handed elf standing on the box (facing away from the pest)
+## doesn't pick it up while it's eaten, and its press does nothing to the pest
+## (a swing at nothing). Turned to face it, still nothing without a press;
+## after whack_cooldown a press knocks the pest over: the box is whole again,
+## the bar hides, and the elf picks it up.
 func _no_pickup_then_knock_off() -> void:
 	await _build_world()
 	var box := _add_loose(BOX_AT)
@@ -95,8 +97,12 @@ func _no_pickup_then_knock_off() -> void:
 	check("the button doesn't knock it off", elf.act_presses == 1 and pest.eating() == box
 			and knocks.is_empty(), "%d presses, state %d, knocks %s" % [elf.act_presses, pest.state(), knocks])
 	_face(elf, Vector3.LEFT)
-	await wait_frames(1)
-	check("facing it, the elf knocks the pest over", pest.state() == Pest.State.DOWN and knocks == [false],
+	await wait_seconds(elf.whack_cooldown + 0.1)
+	check("facing it without a press doesn't knock it off", pest.eating() == box and knocks.is_empty()
+			and elf.whack_target() == pest, "state %d, knocks %s, %.2f m away" % [pest.state(), knocks,
+			_flat(pest.global_position - elf.global_position).length()])
+	await _press()
+	check("facing it, a press knocks the pest over", pest.state() == Pest.State.DOWN and knocks == [false],
 			"state %d, knocks %s" % [pest.state(), knocks])
 	check("the box is whole again", box.eat_progress() == 0.0 and not box.is_being_eaten(),
 			"%.2f" % box.eat_progress())
@@ -116,6 +122,7 @@ func _comes_back() -> void:
 	var elf := _add_elf(pest.global_position + Vector3.LEFT * 0.8)
 	_face(elf, Vector3.RIGHT)
 	await wait_frames(2)
+	await _press()
 	check("knocked over", pest.state() == Pest.State.DOWN and not pest.is_active() and pest.eating() == null,
 			"state %d" % pest.state())
 	elf.global_position = Vector3(-6, 0, 0)
@@ -148,9 +155,9 @@ func _one_eater() -> void:
 			"target %s" % other.target())
 
 
-## An empty-handed elf facing an eating pest 0.8 m away knocks it off: the box
-## is whole again.
-func _walked_into() -> void:
+## An empty-handed elf facing an eating pest 0.8 m away presses and knocks it
+## off: the box is whole again.
+func _whacked_off() -> void:
 	await _build_world()
 	var pest := _add_pest(PEST_AT)
 	var box := _add_loose(BOX_AT)
@@ -160,7 +167,8 @@ func _walked_into() -> void:
 	var elf := _add_elf(pest.global_position + Vector3.BACK * 0.8)
 	_face(elf, Vector3.FORWARD)
 	await wait_frames(2)
-	check("walking into it knocks it off", pest.state() == Pest.State.DOWN and pest.eating() == null
+	await _press()
+	check("a press facing it knocks it off", pest.state() == Pest.State.DOWN and pest.eating() == null
 			and knocks == [false], "state %d, knocks %s" % [pest.state(), knocks])
 	check("and the box is whole again", before > 0.0 and box.eat_progress() == 0.0 and not _bar_shown(box),
 			"%.2f before, %.2f after" % [before, box.eat_progress()])
@@ -227,7 +235,7 @@ func _thrown_off_point_blank() -> void:
 	check("and it stops eating", pest.eating() == null and box.eat_progress() == 0.0 and not box.is_being_eaten())
 
 
-## A pest within knock_range behind the elf and a counter box in reach: the
+## A pest within whack_range behind the elf and a counter box in reach: the
 ## press takes the box and knocks nothing over, and the pest, touching the
 ## elf, knocks the box straight out of its arms.
 func _counter_with_a_pest_behind() -> void:
@@ -236,14 +244,14 @@ func _counter_with_a_pest_behind() -> void:
 	var at := _flat(slot.global_position) + _flat(counter.global_basis.z).normalized() * 0.8
 	var pest := _add_pest(at)
 	await wait_frames(2)
-	# Facing away from the pest (so walking doesn't knock it over), the counter box behind it too.
+	# Facing away from the pest (so a press doesn't whack it), the counter box behind it too.
 	var elf := _add_elf(at + Vector3(0.3, 0, 0.3))
 	_face(elf, Vector3.BACK)
 	await wait_frames(2)
 	var empty := counter.packages().count(null)
-	check("a counter box and the pest (behind, within knock_range) are both in reach",
-			elf._counter_package_in_reach() != null and pest.is_active() and not elf.faces(pest.global_position)
-			and _flat(pest.global_position - elf.global_position).length() <= elf.knock_range)
+	check("a counter box and the pest (behind, within whack_range) are both in reach",
+			elf._counter_package_in_reach() != null and pest.is_active() and elf.whack_target() == null
+			and _flat(pest.global_position - elf.global_position).length() <= elf.whack_range)
 	await _press()
 	check("the press takes a box and knocks nothing over", knocks.is_empty() and pest.is_active()
 			and counter.packages().count(null) == empty + 1,

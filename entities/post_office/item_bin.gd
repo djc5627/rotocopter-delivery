@@ -1,12 +1,22 @@
 class_name ItemBin
 extends Node3D
-## A bin of one DeliveryItem along the post office's back wall (placeholder: a
-## greybox crate with a copy of its item's model on top). It never runs out:
-## take() makes a new unpacked item each time.
+## A bin of one DeliveryItem (placeholder: a greybox crate with a copy of its
+## item's model on top). By default it never runs out: take() makes a new
+## unpacked item each time. With max_stock set it holds that many, starts
+## full, and regrows one every regrow_time while below full (the spore patch).
+## A layout can switch a bin off (active = false): hidden, not solid, and
+## nothing to take.
 ##
-## In group "item_bins", so elves can find it. An empty-handed elf within its
-## pickup_range of the bin takes an unpacked item with its action button
-## (Elf._handle_act), facing first, then nearest, against counters and tables.
+## In group "item_bins" while active, so elves can find it. An empty-handed
+## elf within its pickup_range of the bin takes an unpacked item with its
+## action button (Elf._handle_act), facing first, then nearest, against
+## counters and tables; bins that can't can_take() are skipped.
+##
+## If it has a child node "Stock", its first stock() children are shown and
+## the rest hidden (all shown while bottomless).
+
+## Emitted when the stock changes (a take or a regrow), with the new stock.
+signal stock_changed(stock: int)
 
 ## The item this bin hands out (and shows on top).
 @export var item: DeliveryItem:
@@ -19,35 +29,139 @@ extends Node3D
 ## Lifetime (Package.lifetime) of the items it makes: 0 keeps one lying loose
 ## until someone picks it up.
 @export_range(0.0, 60.0, 0.5) var package_lifetime := 0.0
+## Off: hidden, its body collides with nothing, out of group "item_bins", and
+## take() gives nothing.
+@export var active := true:
+	set(value):
+		active = value
+		if is_node_ready():
+			_apply_active()
+## How many items it holds: -1 is bottomless. 0 or more: it starts full,
+## each take() takes one, and with none left take() gives nothing.
+@export var max_stock := -1:
+	set(value):
+		max_stock = value
+		if is_node_ready():
+			_stock = max_stock
+			_regrow_left = 0.0
+			_show_stock()
+## Seconds for one item to come back while below max_stock. The clock starts
+## when the bin drops below full and doesn't run while full.
+@export_range(0.1, 120.0, 0.1) var regrow_time := 10.0
+## Shows a copy of the item's model on top. Off for bins that show their
+## stock instead (the spore patch's caps).
+@export var show_model := true:
+	set(value):
+		show_model = value
+		if is_node_ready():
+			_show_model()
 
 ## How many items have been taken (tests count them).
 var taken := 0
+
+var _stock := -1
+## Seconds until the next item regrows (only counted while below full).
+var _regrow_left := 0.0
 
 @onready var _model_holder: Node3D = $Model
 
 
 func _ready() -> void:
-	add_to_group(&"item_bins")
+	_stock = max_stock
+	_apply_active()
 	_show_model()
+	_show_stock()
+
+
+func _physics_process(delta: float) -> void:
+	if max_stock < 0 or _stock >= max_stock:
+		return
+	_regrow_left -= delta
+	if _regrow_left > 0.0:
+		return
+	_stock += 1
+	if _stock < max_stock:
+		_regrow_left += regrow_time
+	_show_stock()
+	stock_changed.emit(_stock)
+
+
+## Whether take() would give an item now: active, with an item, and
+## bottomless or with one left.
+func can_take() -> bool:
+	return active and item != null and package_scene != null \
+			and (max_stock < 0 or _stock > 0)
+
+
+## How many items are left: -1 when bottomless.
+func stock() -> int:
+	return -1 if max_stock < 0 else _stock
 
 
 ## A new unpacked Package of the bin's item, not yet in the tree: the caller
-## adds it where it wants it. Null if the bin has no item.
+## adds it where it wants it. Null if can_take() is false.
 func take() -> Package:
-	if item == null or package_scene == null:
+	if not can_take():
 		return null
 	taken += 1
-	var package := package_scene.instantiate() as Package
-	package.lifetime = package_lifetime
+	if max_stock >= 0:
+		if _stock >= max_stock:
+			_regrow_left = regrow_time
+		_stock -= 1
+		_show_stock()
+		stock_changed.emit(_stock)
+	return make_item(item, package_scene, package_lifetime)
+
+
+## A new unpacked Package of [param item] made from [param scene], with
+## Package.lifetime [param lifetime] (0: it lies loose until picked up), not
+## yet in the tree. Null with no item or scene, or if the scene isn't a
+## Package. Bins (take()) and pests' drops (Pest.drop_item) use it.
+static func make_item(item: DeliveryItem, scene: PackedScene, lifetime: float) -> Package:
+	if item == null or scene == null:
+		return null
+	var node := scene.instantiate()
+	var package := node as Package
+	if package == null:
+		node.free()
+		return null
+	package.lifetime = lifetime
 	package.item = item
 	package.packed = false
 	return package
 
 
-## Puts one copy of the item's model on top of the bin (none with no item).
+## Shows or hides the bin, turns its body's collision on or off, and puts it
+## in or out of group "item_bins".
+func _apply_active() -> void:
+	visible = active
+	for shape in find_children("*", "CollisionShape3D", true, false):
+		(shape as CollisionShape3D).set_deferred(&"disabled", not active)
+	if active:
+		add_to_group(&"item_bins")
+	elif is_in_group(&"item_bins"):
+		remove_from_group(&"item_bins")
+
+
+## Puts one copy of the item's model on top of the bin (none with no item,
+## or with show_model off).
 func _show_model() -> void:
 	for child in _model_holder.get_children():
 		_model_holder.remove_child(child)
 		child.queue_free()
-	if item and item.model:
+	_model_holder.visible = show_model
+	if show_model and item and item.model:
 		_model_holder.add_child(item.model.instantiate())
+
+
+## Shows the first stock() children of the "Stock" node (all while
+## bottomless) and hides the rest. Nothing without a "Stock" node.
+func _show_stock() -> void:
+	var holder := get_node_or_null(^"Stock")
+	if holder == null:
+		return
+	var index := 0
+	for child in holder.get_children():
+		if child is Node3D:
+			(child as Node3D).visible = max_stock < 0 or index < _stock
+			index += 1

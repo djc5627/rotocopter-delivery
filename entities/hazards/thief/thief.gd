@@ -24,8 +24,8 @@ extends Hazard
 ## address (Package.address null, as every counter box) loses no customer: its
 ## cost is packing it again.
 ##
-## knock_down() (an empty-handed elf walking into it while facing it, see
-## Elf.knock; or a thrown package, which passes by_throw true) tips it over,
+## knock_down() (an empty-handed elf's whack, see Elf.knock; or a thrown
+## package, which passes by_throw true) tips it over,
 ## once, lurking or not: the package it was carrying drops loose, it lies there
 ## for down_time, then runs off empty-handed and can't be hit or steal again.
 ## knocked_down says which it was (Deliveries scores a throw as

@@ -49,6 +49,7 @@ res://
 
 - **Hand-written `.tscn` node exports:** a line like `counter = NodePath("../Counter")` only resolves if that node's header also lists it in `node_paths=PackedStringArray("counter")`. Without it the export silently loads as null, with no error. Check the export isn't null after editing.
 - **The open editor overwrites hand-edited scenes.** It keeps its own copy of every open scene and saves that copy over the file when the game runs. After editing a `.tscn` by hand while the editor is open, call godot-ai `scene_open(path, force_reload=true)` until it returns `reloaded_from_disk: true` (usually two calls), for every edited scene. If the game breaks at startup for no clear reason, check `git diff` on scenes for a silent overwrite first.
+- **Overrides on an instanced scene's children** (a hand-written `[node name="LampBin" parent="PostOffice"]` with changed properties) are dropped the next time the editor saves, unless the file also has `[editable path="PostOffice"]` (Editable Children). Inherited scenes don't need it.
 - **New `class_name` scripts:** run godot-ai `filesystem_manage` scan (or a headless `--import`) before using the class. `node_create` can't make custom class types: create the base type, then `script_attach`.
 - **Input map:** use godot-ai `input_map_manage` `ensure_binding` (`bind_event` fails). It writes joypad events with `"device": 0`; change them to `-1` (any device) by hand. Deadzones are edited in `project.godot` by hand. Always check `git diff project.godot` afterwards.
 - **Godot binary on this machine:** `E:/Godot/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe` (the `.exe` in the middle is a folder). Use the `_console` binary for headless runs.
@@ -58,7 +59,7 @@ res://
 
 ## Tests
 
-- Run `tests/run_tests.sh` (set `GODOT` to the console binary; on Windows use Git Bash). CI runs it on every push and blocks the `main` build and web deploy on failure.
+- Run `tests/run_tests.sh` (set `GODOT` to the console binary; on Windows use Git Bash). Tests run in parallel (about 20 s for the suite), so each must stand alone: see `tests/CLAUDE.md`. CI runs it on every push and blocks the `main` build and web deploy on failure.
 - Run the tests through the `test-runner` subagent (`.claude/agents/test-runner.md`) rather than in the main conversation: it returns the totals and a short diagnosis per failure, keeping Godot's logs out of context. This is a standing request to use it. To dig into a failure yourself, run `tests/run_tests.sh <filter>` directly; `--quiet` prints only failures and the totals.
 - New behaviour gets a test: a `*_test.gd` in `tests/<feature>/` extending `GameTest` (`tests/test_base.gd`). Tests run at a fixed 60 fps with a fixed seed: wait with `wait_seconds()` / `wait_frames()`, never wall-clock time.
 - When a test fails after a deliberate tuning or design change, update the test to the new intent (read tuned values from the node rather than hard-coding them); if it looks like a real bug, report it instead of loosening the check.

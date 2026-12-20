@@ -19,8 +19,10 @@ extends SceneTree
 ## done.
 ##
 ## The random seed is fixed before run(), so characters behave the same every
-## run, and LayoutLoader.use_saved_choice is off, so a board always loads its
-## first layout. The process exits with code 1 if any check failed, and prints
+## run, and LayoutLoader.use_saved_choice is off and LayoutLoader.start_id is
+## "split", so a board always loads the Split layout (Wild, the gather
+## prototype, is first in the list; tests that check every layout or another
+## one set start_id themselves). The process exits with code 1 if any check failed, and prints
 ## "FAILURES: n" last, which the runner also looks for.
 
 ## Emitted by complete(), for tests driven by their own frame callbacks.
@@ -39,6 +41,8 @@ func _initialize() -> void:
 	seed(TEST_SEED)
 	# Never the player's saved layout: boards load their first one.
 	LayoutLoader.use_saved_choice = false
+	# Split, not the list's first (Wild): the board tests were written for it.
+	LayoutLoader.start_id = "split"
 	# Not deferred: run()'s setup (up to its first await) happens before any
 	# frame callbacks, so frame-driven tests never see it half set up.
 	_begin()

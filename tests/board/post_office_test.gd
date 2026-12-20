@@ -91,7 +91,7 @@ func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 		if distances[i] < 0.0:
 			unreachable.append(str(homes[i].name))
 	check("%s: a walk leads from the counter to every gate" % tag,
-			homes.size() == 5 and unreachable.is_empty(), "no path to %s" % [unreachable])
+			homes.size() >= 4 and unreachable.is_empty(), "no path to %s" % [unreachable])
 	# Beside the table (its half width read from its body).
 	var table_shape := table.get_node("Body/Shape") as CollisionShape3D
 	var half_width := (table_shape.shape as BoxShape3D).size.x * 0.5

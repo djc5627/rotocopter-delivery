@@ -1,6 +1,6 @@
 extends GameTest
 ## The results screen with a Run (DayResults.run): the bell on a day
-## that isn't the last reads "<day> done!" with Day score and Run total rows,
+## that isn't the last reads "<day> done!" with Money today and Run money rows,
 ## no Days or Best row, saves no best, and its "Start <next day>" button
 ## advances RunState without starting a new run. The bell on the last day
 ## reads "Week done!" with Days "2 / 2", Best and "New best!", saves the run
@@ -57,9 +57,9 @@ func _test_bell_between_days() -> void:
 	check("shown after the bell", results.is_showing())
 	check("the bell on day 1 of 2: Firstday done!", results.title_text() == "Firstday done!",
 			"\"%s\"" % results.title_text())
-	check("Day score row is today's points", results.stat_text("Day score") == "70",
-			"\"%s\"" % results.stat_text("Day score"))
-	check("Run total row", results.stat_text("Run total") == "270", "\"%s\"" % results.stat_text("Run total"))
+	check("Money today row is today's money", results.stat_text("Money today") == "$70",
+			"\"%s\"" % results.stat_text("Money today"))
+	check("Run money row", results.stat_text("Run money") == "$270", "\"%s\"" % results.stat_text("Run money"))
 	check("no Score row with a run", results.stat_text("Score") == "", "\"%s\"" % results.stat_text("Score"))
 	check("Served row", results.stat_text("Served") == "0 / %d" % day.day_customers(),
 			"\"%s\"" % results.stat_text("Served"))
@@ -90,10 +90,10 @@ func _test_week_done() -> void:
 	await wait_seconds(day.results_delay + 0.1)
 	check("the bell on the last day: Week done!", results.title_text() == "Week done!",
 			"\"%s\"" % results.title_text())
-	check("week done: Day score row", results.stat_text("Day score") == "50",
-			"\"%s\"" % results.stat_text("Day score"))
-	check("week done: Run total row", results.stat_text("Run total") == "350",
-			"\"%s\"" % results.stat_text("Run total"))
+	check("week done: Money today row", results.stat_text("Money today") == "$50",
+			"\"%s\"" % results.stat_text("Money today"))
+	check("week done: Run money row", results.stat_text("Run money") == "$350",
+			"\"%s\"" % results.stat_text("Run money"))
 	check("week done: Days 2 / 2", results.stat_text("Days") == "2 / 2", "\"%s\"" % results.stat_text("Days"))
 	check("week done: Best shows the run total", results.stat_text("Best") == "350",
 			"\"%s\"" % results.stat_text("Best"))
@@ -126,8 +126,8 @@ func _test_strikes() -> void:
 		check("%s: Three strikes!" % label, results.title_text() == "Three strikes!",
 				"\"%s\"" % results.title_text())
 		check("%s: Days 0 / 2" % label, results.stat_text("Days") == "0 / 2", "\"%s\"" % results.stat_text("Days"))
-		check("%s: Run total row" % label, results.stat_text("Run total") == str(total),
-				"\"%s\"" % results.stat_text("Run total"))
+		check("%s: Run money row" % label, results.stat_text("Run money") == "$%d" % total,
+				"\"%s\"" % results.stat_text("Run money"))
 		var beats := total > old_best
 		check("%s: new best only if it beats the old" % label, results.is_new_best() == beats,
 				"new best %s" % results.is_new_best())

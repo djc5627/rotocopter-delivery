@@ -1,14 +1,14 @@
 extends GameTest
 ## What the board thief costs. On the board it steals packed boxes from the
-## PackageCounter: getting away with one pops "Stolen!" (0 points, red) and
+## PackageCounter: getting away with one pops "Stolen!" ($0, red) and
 ## loses nobody, since counter boxes have no address. An addressed package (a
 ## box addressed to a home, put on the counter by hand) still costs its
 ## customer: getting away with home A's makes A's customer give up at once
 ## (CustomerSpawner.lose_customer): missed goes up by exactly 1, the others
 ## keep waiting, nothing addressed to A is left. An unaddressed box loses nobody. Knocking a thief
-## over scores once: "thief" for a whack (a press), "thief_bonk" (3x the
-## points, "Nice shot!") for a throw, and a package bouncing off one on a
-## waiting customer's lawn is never "lawn". Each part builds its own world, as
+## over is graded once, worth $0 (no money line): "thief" for a whack (a
+## press, "Gotcha!"), "thief_bonk" ("Nice shot!") for a throw, and a package
+## bouncing off one on a waiting customer's lawn is never "lawn". Each part builds its own world, as
 ## in board_thief_test.gd: a floor, homes facing +Z, and a thief coming in
 ## from +X.
 
@@ -191,13 +191,13 @@ func _scores() -> void:
 	world.add_child(customer)
 	home.customer = customer
 	var thief_points: int = deliveries.points.thief
-	check("knocking a thief over scores", thief_points > 0 and deliveries.popup_texts.thief == "Gotcha!",
-			"%d" % thief_points)
+	check("knocking a thief over is worth $0", thief_points == 0 and deliveries.popup_texts.thief == "Gotcha!",
+			"$%d" % thief_points)
 	var bonk_points: int = deliveries.points.thief_bonk
-	check("a throw at a thief is worth 3x a shove", bonk_points == thief_points * 3
+	check("a throw at a thief is worth $0", bonk_points == 0
 			and deliveries.popup_texts.thief_bonk == "Nice shot!"
 			and deliveries.popup_colors.thief_bonk == deliveries.popup_colors.thief,
-			"%d vs %d" % [bonk_points, thief_points])
+			"$%d" % bonk_points)
 
 	# A whack, out on the road: the new elf faces -Z, at the thief.
 	_start_thief()
@@ -210,8 +210,8 @@ func _scores() -> void:
 	check("a whack knocks it over", not thief.is_active())
 	check("a whack scores \"thief\" once", results == ["thief"] and deliveries.score == thief_points,
 			"%s, score %d" % [results, deliveries.score])
-	check("the popup says \"Gotcha! +%d\"" % thief_points, deliveries.last_popup_text
-			== "Gotcha! +%d" % thief_points, deliveries.last_popup_text)
+	check("the popup says just \"Gotcha!\"", deliveries.last_popup_text == "Gotcha!",
+			deliveries.last_popup_text)
 
 	# A throw, at a thief on the lawn.
 	results.clear()
@@ -243,8 +243,8 @@ func _scores() -> void:
 	await wait_seconds(1.5)
 	check("a throw scores \"thief_bonk\" once, not \"thief\" or \"lawn\"", results == ["thief_bonk"]
 			and deliveries.score == thief_points + bonk_points, "%s, score %d" % [results, deliveries.score])
-	check("the popup says \"Nice shot! +%d\"" % bonk_points, deliveries.last_popup_text
-			== "Nice shot! +%d" % bonk_points, deliveries.last_popup_text)
+	check("the popup says just \"Nice shot!\"", deliveries.last_popup_text == "Nice shot!",
+			deliveries.last_popup_text)
 	check("the customer still waits, the package lies loose", customer.wants_package()
 			and is_instance_valid(package) and not package.is_spent() and package.loose_time() > 0.5,
 			"elf carrying %s, wants %s, package %s" % [elf.is_carrying(), customer.wants_package(), ("loose %.2f s, spent %s" % [package.loose_time(),

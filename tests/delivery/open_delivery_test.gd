@@ -3,15 +3,16 @@ extends GameTest
 ## customer_distance 1.0): a CustomerSpawner puts its customer at
 ## customer_spot(); a press where the mailbox would have been starts no hold
 ## (and no error); a straight throw that hits the customer is lawn, worth the lawn
-## points (60 by default); a box landing loose beside the customer is lawn;
-## the hand-over hold still scores its points. Builds its own scene: a floor,
+## pay ($10 by default); a box landing loose beside the customer is lawn;
+## the hand-over hold still pays its money ($12). Builds its own scene: a floor,
 ## one open home facing +Z, a CustomerSpawner, Deliveries and an elf.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-## The lawn's points in the spec (open cottages, 2026-12-19).
-const SPEC_LAWN_POINTS := 60
+## The lawn's and the hand-over's pay in the spec (day flow and money, 2026-12-19).
+const SPEC_LAWN_POINTS := 10
+const SPEC_HAND_OVER_POINTS := 12
 
 var world: Node3D
 var elf: Elf
@@ -114,8 +115,8 @@ func run() -> void:
 	await wait_frames(3)
 	check("the hand-over hold hands it over", customer.has_package and results == ["handed_over"],
 			"has_package %s, %s" % [customer.has_package, results])
-	check("the hand-over scores its points (100)", deliveries.score - score == int(deliveries.points.handed_over)
-			and int(deliveries.points.handed_over) == 100,
+	check("the hand-over pays $%d" % SPEC_HAND_OVER_POINTS, deliveries.score - score
+			== int(deliveries.points.handed_over) and int(deliveries.points.handed_over) == SPEC_HAND_OVER_POINTS,
 			"+%d" % (deliveries.score - score))
 
 

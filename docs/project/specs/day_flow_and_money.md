@@ -214,3 +214,4 @@ Waves at 0, 75, 150 and 225 s. Day length 300 s. Thief delays unchanged.
 |---|---|---|---|
 | 1 | godot-implementer | 194k / 108 | Reloaded `elf.tscn`; CLAUDE.md naming example changed from `soft_lock.gd`. `SoftLock.is_standing` moved into `elf_hand_over.gd`; reach is `Home.CUSTOMER_SPOT_REACH`; the elf's lob and miss exports went too. 91 passed. |
 | 2 | main session (`project.godot`, `greybox_board.tscn`) + godot-implementer (scripts, tests) | 94k / 41 | None. Statics moved to `WalkDistances`; tests use the elf capsule radius and `walk_speed * carry_speed_scale`; `stolen_test` and `board_test` use a long patience instead of the toggle. 91 passed. |
+| 3 | godot-implementer | 105k / 50 | None. Also renamed rows in `run_results_test` and `day_results_test`; HUD keeps `_shown_score`. The no-run "Score" and "Best" rows wait for step 5. 91 passed. |

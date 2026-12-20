@@ -25,9 +25,10 @@ extends CanvasLayer
 ##
 ## With a Run (run) the screen follows the run instead: the title is
 ## "Monday done!" (the bell, not the last day), "Week done!" (the bell on the
-## last day) or "Three strikes!" (run over); the rows are Day score, Served,
-## Strikes, Thieves stopped and Run total, plus Days ("3 / 5", days finished
-## with the bell) and Best (the best run total) when the run ends. The best
+## last day) or "Three strikes!" (run over); the rows are Money today ("$70"),
+## Served, Strikes, Thieves stopped and Run money ("$270"), plus Days
+## ("3 / 5", days finished with the bell) and Best (the best run money) when
+## the run ends. The best
 ## run total is saved (key "best_run", or "best_run_<id>" on a layout other
 ## than Open) only when the run ends. The button
 ## reads "Start Tuesday" between days and "Play again" when the run is over;
@@ -212,7 +213,7 @@ func _show() -> void:
 		child.queue_free()
 	var rows: Array = []
 	if run:
-		rows.append(["Day score", str(score - run.day_start_score())])
+		rows.append(["Money today", "$%d" % (score - run.day_start_score())])
 	else:
 		rows.append(["Score", str(score)])
 	if day:
@@ -220,7 +221,7 @@ func _show() -> void:
 		rows.append(["Strikes", "%d / %d" % [day.strikes, day.max_strikes]])
 		rows.append(["Thieves stopped", str(day.thieves_stopped)])
 	if run:
-		rows.append(["Run total", str(score)])
+		rows.append(["Run money", "$%d" % score])
 		if _run_ending:
 			# Days before today all ended by the bell; today counts if it did.
 			var days_done := RunState.day_index + (0 if out else 1)

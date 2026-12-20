@@ -1,8 +1,9 @@
 class_name Hud
 extends CanvasLayer
-## The greybox board's score display, top centre, big and outlined so it reads
-## from the couch: "Score N" from Deliveries, with "Missed N" smaller under
-## it once a customer has given up (CustomerSpawner). Built in code.
+## The greybox board's money display, top centre, big and outlined so it reads
+## from the couch: "$120" (the team's money, Deliveries.score), with
+## "Missed N" smaller under it once a customer has given up (CustomerSpawner).
+## Built in code.
 ##
 ## With a Day wired (day), a day bar sits above the score, filling left
 ## to right with the share of the day's customers served or lost, with "Bell"
@@ -67,6 +68,8 @@ extends CanvasLayer
 @export_range(1.0, 3.0, 0.05) var strike_pop := 1.8
 
 var _score_label: Label
+## The money the label shows.
+var _shown_score := 0
 var _missed_label: Label
 var _tween: Tween
 var _shown_missed := -1
@@ -118,7 +121,7 @@ func _process(_delta: float) -> void:
 		_show_missed()
 
 
-## The text the score label shows, for tests.
+## The text the money label shows ("$120"), for tests.
 func score_text() -> String:
 	return _score_label.text if _score_label else ""
 
@@ -289,7 +292,8 @@ func _make_label(label_name: String, font_size: int, color: Color) -> Label:
 
 
 func _show_score(score: int) -> void:
-	_score_label.text = "Score %d" % score
+	_shown_score = score
+	_score_label.text = "$%d" % score
 	if day:
 		# A shorter text doesn't shrink the label by itself.
 		_score_label.size = Vector2.ZERO
@@ -305,7 +309,7 @@ func _show_missed() -> void:
 
 
 func _on_score_changed(score: int) -> void:
-	var went_up := score > int(_score_label.text.get_slice(" ", 1))
+	var went_up := score > _shown_score
 	_show_score(score)
 	if _tween:
 		_tween.kill()

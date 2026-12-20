@@ -5,7 +5,10 @@ extends GameTest
 ## customer ("doorstep"); a mailbox hold ("mailbox", given a fresh package);
 ## a straight throw onto the lawn ("lawn", they walk out and pick it up); a
 ## throw at a bystander ("bonk"). Throws onto the lawn and the mailbox of a
-## home with no waiting customer aren't deliveries. Builds its own scene: a
+## home with no waiting customer aren't deliveries. The money table holds the
+## spec's pay: $12 a hand-over, $10 a doorstep, mailbox or lawn delivery, and
+## $0 for everything else (thieves, pests, wrong items, stolen boxes); a $0
+## result pops only its word. Builds its own scene: a
 ## floor, a Home facing +Z with a yard, a customer on its doorstep, a
 ## bystander, an elf (no camera, so W walks toward -Z) and the Deliveries
 ## node, added before the elf.
@@ -15,6 +18,12 @@ const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const BYSTANDER_AT := Vector3(8, 0, 6)
+## The spec's pay (day flow and money, 2026-12-19).
+const SPEC_PAY := {
+	"handed_over": 12, "doorstep": 10, "mailbox": 10, "lawn": 10,
+	"thief": 0, "thief_bonk": 0, "pest": 0, "pest_bonk": 0,
+	"wrong_item": 0, "wrong_house": 0, "stolen": 0, "eaten": 0, "bonk": 0,
+}
 
 var world: Node3D
 var elf: Elf
@@ -40,6 +49,7 @@ func run() -> void:
 			if landed.is_empty():
 				landed = {position = at, collider = collider}, CONNECT_ONE_SHOT))
 
+	_money_table()
 	await _handed_over()
 	await _doorstep()
 	await _mailbox()
@@ -50,9 +60,24 @@ func run() -> void:
 	await _late_elf()
 
 
+## A fresh Deliveries pays the spec's money, and pops "+$N" only for pay.
+func _money_table() -> void:
+	var fresh := Deliveries.new()
+	for result: String in SPEC_PAY:
+		check("pay: %s is $%d" % [result, SPEC_PAY[result]], int(fresh.points.get(result, -1)) == SPEC_PAY[result],
+				"$%d" % int(fresh.points.get(result, -1)))
+	check("pay: no window result", not fresh.points.has("window"), str(fresh.points.keys()))
+	check("pay: a hand-over pops \"Handed over! +$12\"", fresh.popup_text("handed_over") == "Handed over! +$12",
+			fresh.popup_text("handed_over"))
+	check("pay: a whacked beetle pops just \"Shoo!\"", fresh.popup_text("pest") == "Shoo!",
+			fresh.popup_text("pest"))
+	fresh.free()
+
+
 ## Handing over to the customer: served, and a broken window mended.
 func _handed_over() -> void:
 	results.clear()
+	var money := deliveries.score
 	home.break_window(0)
 	check("handed over: a window is broken before", home.is_window_broken(0))
 	_give_package()
@@ -63,6 +88,8 @@ func _handed_over() -> void:
 	await _key(KEY_SPACE, false)
 	await wait_seconds(1.0)
 	_check_once("handed_over", "Handed over!")
+	check("handed over: adds its pay", deliveries.score - money == int(deliveries.points.handed_over),
+			"+$%d" % (deliveries.score - money))
 	check("handed over: the customer is served", customer.has_package)
 	check("handed over: the windows are mended", not home.is_window_broken(0)
 			and not home.is_window_broken(1))

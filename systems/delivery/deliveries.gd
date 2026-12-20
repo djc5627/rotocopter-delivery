@@ -22,54 +22,57 @@ extends Node
 ## - "wrong_house": a package addressed to another home (Package.address)
 ##   landed on a waiting customer's lawn or porch, or dropped at their feet.
 ##   It stays loose where it fell; the customer shouts one of wrong_shouts
-##   ("Not mine!", see DeliveryRules.shout_not_mine) and keeps waiting. 0 points.
+##   ("Not mine!", see DeliveryRules.shout_not_mine) and keeps waiting. $0.
 ## - "wrong_item": an unaddressed package that isn't what a waiting customer
 ##   ordered (another item's box, a plain one, or an unpacked item; see
 ##   DeliveryRules.goes_to) landed on their lawn or porch, or dropped at their feet.
-##   As wrong_house, but the popup says "Wrong item!" in red. 0 points.
+##   As wrong_house, but the popup says "Wrong item!" in red. $0.
 ## - "thief": a board thief (group "thieves", watched like the elves)
 ##   was knocked over by an elf's whack (its knocked_down signal).
 ## - "thief_bonk": a board thief was knocked over by a thrown package (its
-##   knocked_down signal, by_throw true): worth more than a knock-over, popup
-##   "Nice shot!". A package bouncing off one is never graded as a landing.
-## - "stolen": a board thief got away with a package (its escaped signal). 0
-##   points, in red: the price is the customer it loses.
+##   knocked_down signal, by_throw true): popup "Nice shot!". A package
+##   bouncing off one is never graded as a landing.
+## - "stolen": a board thief got away with a package (its escaped signal). $0,
+##   in red: the price is the customer it loses.
 ## - "pest": a pest (group "pests", watched like the thieves) was knocked over
 ##   by an elf's whack (its knocked_down signal). Popup "Shoo!".
 ## - "pest_bonk": a pest was knocked over by a thrown package (knocked_down,
 ##   by_throw true): popup "Bonk!". A package bouncing off one is never graded
 ##   as a landing.
-## - "eaten": a pest finished eating a box (its ate signal). 0 points, in red.
+## - "eaten": a pest finished eating a box (its ate signal). $0, in red.
 ##   (Neither pest result counts as a thief stopped: Day only counts
 ##   "thief" and "thief_bonk".)
+## Only deliveries earn money: thieves and pests are worth $0.
 ## A landing on a home with no waiting customer isn't a delivery: no signal.
 ## A served customer's home gets its windows repaired.
-## Each result adds its points to the shared team score (never below 0), and
-## the popup shows them after the word ("Handed over! +100").
+## Each result adds its money (the points table, in dollars) to the team's
+## money (score, never below 0), and the popup shows it in gold under the word
+## ("Handed over! +$12"). A result worth $0 pops only its word ("Shoo!").
 
 ## A package was delivered (or bonked someone): [param result] is one of the
 ## names above, [param home] the Home (null for a bonk), [param position]
 ## where it happened.
 signal delivered(result: String, home: Home, position: Vector3)
-## The team score changed to [param score].
+## The team's money changed to [param score].
 signal score_changed(score: int)
 
 const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 
-## Points each result adds to the team score (negative ones take away).
+## Money ($) each result adds to the team's money (negative ones take away);
+## a result not listed is worth 0.
 @export var points := {
-	"handed_over": 100,
-	"doorstep": 100,
-	"mailbox": 60,
-	"lawn": 60,
+	"handed_over": 12,
+	"doorstep": 10,
+	"mailbox": 10,
+	"lawn": 10,
 	"bonk": 0,
 	"wrong_house": 0,
 	"wrong_item": 0,
-	"thief": 20,
-	"thief_bonk": 60,
+	"thief": 0,
+	"thief_bonk": 0,
 	"stolen": 0,
-	"pest": 10,
-	"pest_bonk": 30,
+	"pest": 0,
+	"pest_bonk": 0,
 	"eaten": 0,
 }
 ## The popup's word for each result.
@@ -115,11 +118,11 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 @export_range(16, 1024) var popup_font_size := 72
 ## Outline thickness of the popup word.
 @export_range(0, 128) var popup_outline := 16
-## Font size of the points under the word: bigger, they say how you did.
+## Font size of the money under the word: bigger, it says how you did.
 @export_range(16, 1024) var points_font_size := 120
-## Outline thickness of the points.
+## Outline thickness of the money.
 @export_range(0, 128) var points_outline := 24
-## Colour of points gained, and of points lost.
+## Colour of money gained, and of money lost.
 @export var points_gain_color := Color(1.0, 0.86, 0.25)
 @export var points_loss_color := Color(1.0, 0.35, 0.3)
 ## Height above where it happened that the popup starts, in m.
@@ -130,7 +133,7 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 @export_range(0.2, 5.0, 0.1) var popup_time := 1.6
 @export_group("")
 
-## The shared team score: starts at 0, never below 0.
+## The team's money in dollars (the shared score): starts at 0, never below 0.
 var score := 0
 ## The most recent popup's text (empty before the first), for tests.
 var last_popup_text := ""
@@ -333,21 +336,21 @@ func _add_points(amount: int) -> void:
 	score_changed.emit(score)
 
 
-## The popup's text for [param result]: its word, then its points ("+100",
-## "−20"), or just the word for a result worth 0.
+## The popup's text for [param result]: its word, then its money ("+$12",
+## "−$5"), or just the word for a result worth 0.
 func popup_text(result: String) -> String:
 	var text: String = popup_texts.get(result, result)
 	var shown := points_text(result)
 	return text + " " + shown if not shown.is_empty() else text
 
 
-## The points part of the popup ("+100", "−20"), empty for a result worth 0.
+## The money part of the popup ("+$12", "−$5"), empty for a result worth 0.
 func points_text(result: String) -> String:
 	var amount := int(points.get(result, 0))
 	if amount > 0:
-		return "+%d" % amount
+		return "+$%d" % amount
 	if amount < 0:
-		return "−%d" % -amount
+		return "−$%d" % -amount
 	return ""
 
 
@@ -357,7 +360,7 @@ static func shown_popup_text(popup: Label3D) -> String:
 	return popup.text + " " + shown.text if shown else popup.text
 
 
-## Pops the result's word up over [param position], with its points under it,
+## Pops the result's word up over [param position], with its money under it,
 ## bigger and gold (red when lost): outlined, facing the camera, rising and
 ## fading.
 func _popup(result: String, position: Vector3) -> void:

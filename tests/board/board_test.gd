@@ -171,7 +171,7 @@ func run() -> void:
 		check("the Hud is wired to deliveries and the spawner",
 				score_display.deliveries != null and score_display.spawner != null,
 				"%s, %s" % [score_display.deliveries, score_display.spawner])
-		check("the score starts at 0", score_display.score_text() == "Score 0", score_display.score_text())
+		check("the money starts at $0", score_display.score_text() == "$0", score_display.score_text())
 
 	# The whole loop: player 1 takes the item a customer wants from its bin,
 	# packs it at the table, takes the box off the counter, hands it over to
@@ -202,8 +202,8 @@ func run() -> void:
 		check("the hand-over is graded", results == ["handed_over"], str(results))
 		if score_display:
 			await wait_frames(2)
-			var wanted := "Score %d" % deliveries[0].score
-			check("the score display shows the hand-over's points", deliveries[0].score
+			var wanted := "$%d" % deliveries[0].score
+			check("the money display shows the hand-over's pay", deliveries[0].score
 					== deliveries[0].points.handed_over and score_display.score_text() == wanted,
 					"\"%s\", score %d" % [score_display.score_text(), deliveries[0].score])
 			check("missed is hidden while 0", score_display.missed_text() == "",

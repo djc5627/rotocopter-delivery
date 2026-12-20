@@ -90,3 +90,4 @@ Every number is a starting value to tune in play.
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1 | godot-implementer | 44k / 17 | None. Kept its spot formula: the doorstep middle at 0, the front edge plus the distance above 0 (no home uses a value in between). |

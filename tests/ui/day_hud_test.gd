@@ -1,6 +1,6 @@
 extends GameTest
 ## The day's words and marks on screen. DayBanner shows the countdown ("3",
-## "2", ...), "Go!" for the day's go_time, then nothing; "Three strikes!" or
+## "2", ...), "Go!" for the day's go_time, then nothing; "Out of time!" or
 ## "Day done!" when the day ends, until results_due. Hud with a day
 ## wired shows the strike marks ("---", "X--") instead of "Missed N", and a
 ## day bar whose fill is the share of the day's customers served or lost;
@@ -68,22 +68,19 @@ func _test_countdown_and_strikes() -> void:
 	await wait_seconds(day.go_time + 0.1)
 	check("the banner hides after go_time", banner.banner_text() == "", "\"%s\"" % banner.banner_text())
 
-	# A serve, then a strike: the bar fills by one customer each.
+	# The bar follows the day's clock (day_progress()), not serves.
 	var total := spawner.day_customers()
 	var customers := _wanting()
 	check("customers are waiting", customers.size() >= 2, "%d waiting" % customers.size())
 	if customers.size() < 2:
 		return
-	check("the bar is still empty at the start of the day", score.bar_fill() == 0.0, "%.3f" % score.bar_fill())
 	_serve(customers[0])
 	await wait_frames(2)
-	check("the bar fills by one customer after a serve", is_equal_approx(score.bar_fill(), 1.0 / total),
-			"%.3f, wanted %.3f" % [score.bar_fill(), 1.0 / total])
+	check("the bar's fill is the day's progress", score.bar_fill() > 0.0
+			and absf(score.bar_fill() - day.day_progress()) <= 2.0 / FPS / day.day_length,
+			"%.6f, day_progress %.6f (%d customers)" % [score.bar_fill(), day.day_progress(), total])
 	spawner.lose_customer(_home_of(customers[1]))
 	await wait_frames(2)
-	check("one strike shows X--", score.strikes_text() == "X--", "\"%s\"" % score.strikes_text())
-	check("the bar fills by another after a strike", is_equal_approx(score.bar_fill(), 2.0 / total),
-			"%.3f, wanted %.3f" % [score.bar_fill(), 2.0 / total])
 	check("no Missed with a day", score.missed_text() == "", "\"%s\"" % score.missed_text())
 	check("Missed 1 still shows without a day", plain_score.missed_text() == "Missed 1",
 			"\"%s\"" % plain_score.missed_text())
@@ -91,7 +88,7 @@ func _test_countdown_and_strikes() -> void:
 
 	day.end_day(true)
 	await wait_frames(2)
-	check("out of strikes: Three strikes!", banner.banner_text() == "Three strikes!", "\"%s\"" % banner.banner_text())
+	check("out of time: Out of time!", banner.banner_text() == "Out of time!", "\"%s\"" % banner.banner_text())
 	await wait_seconds(day.results_delay + 0.2)
 	check("the banner hides at results_due", banner.banner_text() == "", "\"%s\"" % banner.banner_text())
 

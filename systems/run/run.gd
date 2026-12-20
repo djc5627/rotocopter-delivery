@@ -4,25 +4,25 @@ extends Node
 ##
 ## In _ready it starts a new run if none is going (or today is past the
 ## plan's end), then applies today's DayPlan before Day starts the day:
-## the CustomerSpawner's wave_times, wave_sizes and seed
+## the Day's day_length, the CustomerSpawner's wave_times, wave_sizes and seed
 ## (RunState.day_seed()), the ThiefSpawner's first_delay and interval
 ## (set_delays) and seed (today's seed + 1), and Deliveries' score,
 ## which starts at the run total before today so everything reading
 ## deliveries.score shows the run total. The spawners may already be ready,
 ## so their RNGs are re-seeded too.
 ##
-## When Day ends, the day is recorded in RunState (finish_day). The
-## third strike ends the run (is_run_over(), run_ended(false)); the bell on
+## When Day ends, the day is recorded in RunState (finish_day). Running out
+## of time ends the run (is_run_over(), run_ended(false)); the bell on
 ## the plan's last day wins it (is_week_done(), run_ended(true)); the bell on
 ## any other day lets the run go on (the results screen advances RunState).
 
-## The run is over: [param won] by the bell on the last day, else by the
-## third strike.
+## The run is over: [param won] by the bell on the last day, else by running
+## out of time.
 signal run_ended(won: bool)
 
 ## The run's days, in order.
 @export var plan: RunPlan
-## The board's day; its end is recorded.
+## The board's day: today's length; its end is recorded.
 @export var day: Day
 ## The board's customers: today's waves and seed.
 @export var spawner: CustomerSpawner
@@ -75,12 +75,12 @@ func day_start_score() -> int:
 	return _start_score
 
 
-## Points scored today.
+## Money made today.
 func day_score() -> int:
 	return (deliveries.score if deliveries else 0) - _start_score
 
 
-## Whether the run ended by the third strike today.
+## Whether the run ended by running out of time today.
 func is_run_over() -> bool:
 	return _run_over
 
@@ -102,6 +102,8 @@ func next_day_name() -> String:
 func _apply_day() -> void:
 	var today := RunState.day_plan(plan)
 	var today_seed := RunState.day_seed()
+	if day and today:
+		day.day_length = today.day_length
 	if spawner and today:
 		spawner.wave_times = today.wave_times.duplicate()
 		spawner.wave_sizes = today.wave_sizes.duplicate()
@@ -122,14 +124,14 @@ func _apply_day() -> void:
 		deliveries.score_changed.emit(_start_score)
 
 
-func _on_day_ended(out_of_strikes: bool) -> void:
+func _on_day_ended(out_of_time: bool) -> void:
 	if _recorded:
 		return
 	_recorded = true
 	var customers := day.day_customers() if day else 0
 	RunState.finish_day(RunState.make_record(day_name(), day_score(), day.served,
-			customers, day.strikes, day.thieves_stopped))
-	if out_of_strikes:
+			customers, day.thieves_stopped))
+	if out_of_time:
 		_run_over = true
 		run_ended.emit(false)
 	elif is_last_day():

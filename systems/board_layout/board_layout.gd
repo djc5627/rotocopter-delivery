@@ -18,7 +18,7 @@ extends Node3D
 ## Positions are in board space: the layout and the ThiefSpawner both sit at
 ## the origin.
 
-## Short name, used in save keys ("best_run_<id>"; "open" keeps "best_run").
+## Short name, used in save keys ("best_days_<id>", "best_money_<id>").
 @export var id := "open"
 ## The name shown in the corner stamp.
 @export var display_name := "Open"

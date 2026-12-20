@@ -53,9 +53,11 @@ func run() -> void:
 	check("LostPackages found the counter with the export empty", lost.counter == counter,
 			str(lost.counter))
 
-	# Best key: layout A's id is "open", which keeps the old key.
-	check("best key on Open is best_run", results._best_key() == DayResults.BEST_RUN_KEY,
-			results._best_key())
+	# Best keys: each layout keeps its own, after its id.
+	check("best keys on the first layout end in its id",
+			results.best_days_key() == DayResults.BEST_DAYS_KEY + "_" + a.id
+			and results.best_money_key() == DayResults.BEST_MONEY_KEY + "_" + a.id,
+			"%s / %s" % [results.best_days_key(), results.best_money_key()])
 
 	# Swapping in place under a spawner with customers out would leave it
 	# holding freed homes, so switch on a board whose spawner hasn't started.
@@ -65,7 +67,7 @@ func run() -> void:
 	await wait_frames(3)
 
 	# Switching resets the run and puts the second layout on.
-	RunState.finish_day(RunState.make_record("A-day", 12, 1, 2, 0, 0))
+	RunState.finish_day(RunState.make_record("A-day", 12, 1, 2, 0))
 	RunState.advance()
 	check("run advanced before switching", RunState.day_index == 1 and RunState.run_total == 12,
 			"day %d, total %d" % [RunState.day_index, RunState.run_total])
@@ -81,8 +83,10 @@ func run() -> void:
 		# The spawner found its homes on the first layout; look again.
 		spawner._find_homes()
 		_check_layout(b, stamp)
-		check("best key on another layout is best_run_<id>",
-				results._best_key() == DayResults.BEST_RUN_KEY + "_" + b.id, results._best_key())
+		check("best keys on another layout are best_days_<id> and best_money_<id>",
+				results.best_days_key() == "best_days_" + b.id
+				and results.best_money_key() == "best_money_" + b.id,
+				"%s / %s" % [results.best_days_key(), results.best_money_key()])
 		check("lost packages finds the new counter once the old one is gone",
 				_counter_after_lost(b.get_node("PackageCounter") as PackageCounter))
 

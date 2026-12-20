@@ -1,6 +1,6 @@
 extends GameTest
 ## RunDebugSkip: F2 during a day that isn't the last records the day with
-## its numbers so far (no strikes added) and advances RunState, with no
+## its numbers so far (as a pass) and advances RunState, with no
 ## results screen, while running or counting down; on the last day it ends
 ## the day by the bell ("Week done!"); on the results screen it presses the
 ## button. L3 held then R3 (joypad events, device 0) fires the skip and
@@ -89,8 +89,8 @@ func _test_skip_running() -> void:
 	check("F2 while running: day 1 is recorded", RunState.records.size() == 1, str(RunState.records))
 	if RunState.records.size() == 1:
 		var record: Dictionary = RunState.records[0]
-		check("the record has the numbers so far, no strikes", record.get("name") == "Firstday"
-				and record.get("served") == 1 and record.get("strikes") == 0
+		check("the record has the numbers so far", record.get("name") == "Firstday"
+				and record.get("served") == 1
 				and record.get("score") == points, str(record))
 	check("the run total has the day's score", RunState.run_total == points,
 			"%d, wanted %d" % [RunState.run_total, points])
@@ -126,7 +126,7 @@ func _test_last_day() -> void:
 	await wait_frames(2)
 	await _press_key(KEY_F2)
 	check("F2 on the last day: the day ends by the bell", day.state == Day.State.OVER
-			and not day.out_of_strikes, "state %d" % day.state)
+			and not day.out_of_time, "state %d" % day.state)
 	check("F2 on the last day: week done", board_run.is_week_done())
 	check("F2 on the last day: RunState stays on the last day", RunState.day_index == 2,
 			"day %d" % RunState.day_index)

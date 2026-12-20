@@ -5,14 +5,14 @@ extends RefCounted
 ## Static only: never instanced.
 ##
 ## A run is the days of a RunPlan in order. Each finished day adds a record
-## (see make_record()) and its score to run_total, so run_total is the run's
-## total before today while a day is being played.
+## (see make_record()) and its money to run_total, so run_total is the run's
+## money before today while a day is being played.
 
 ## Whether a run is going (false before the first start and after reset()).
 static var running := false
 ## Today's index in the RunPlan's days (0-based).
 static var day_index := 0
-## The run's total score before today.
+## The run's money before today.
 static var run_total := 0
 ## The run's seed (never 0 while a run is going). Each day's seed comes from
 ## it (day_seed()), so a run replays the same.
@@ -21,7 +21,7 @@ static var run_seed := 0
 static var records: Array[Dictionary] = []
 
 
-## Starts a new run on day 0 with a total of 0 and no records. [param new_seed]
+## Starts a new run on day 0 with $0 and no records. [param new_seed]
 ## 0 picks a random seed (never 0).
 static func start_new_run(new_seed := 0) -> void:
 	running = true
@@ -33,20 +33,20 @@ static func start_new_run(new_seed := 0) -> void:
 		run_seed = randi()
 
 
-## A finished day's record, as finish_day() takes it.
+## A finished day's record, as finish_day() takes it ([param score]: the
+## day's money).
 static func make_record(day_name: String, score: int, served: int, customers: int,
-		strikes: int, thieves_stopped: int) -> Dictionary:
+		thieves_stopped: int) -> Dictionary:
 	return {
 		"name": day_name,
 		"score": score,
 		"served": served,
 		"customers": customers,
-		"strikes": strikes,
 		"thieves_stopped": thieves_stopped,
 	}
 
 
-## Adds today's [param record] (from make_record()) and its score to the run.
+## Adds today's [param record] (from make_record()) and its money to the run.
 static func finish_day(record: Dictionary) -> void:
 	records.append(record)
 	run_total += int(record.get("score", 0))

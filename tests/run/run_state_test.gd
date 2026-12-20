@@ -56,7 +56,7 @@ func _test_run() -> void:
 	# Dirty the state first so start_new_run has something to clear.
 	RunState.day_index = 3
 	RunState.run_total = 999
-	RunState.finish_day(RunState.make_record("Old", 5, 1, 1, 0, 0))
+	RunState.finish_day(RunState.make_record("Old", 5, 1, 1, 0))
 	RunState.start_new_run()
 	check("new run is going", RunState.running)
 	check("new run starts on day 0", RunState.day_index == 0, "%d" % RunState.day_index)
@@ -66,12 +66,12 @@ func _test_run() -> void:
 	check("day 0 is Monday", RunState.day_name(week) == "Monday", RunState.day_name(week))
 	check("day 0 is not the last day", not RunState.is_last_day(week))
 
-	var monday := RunState.make_record("Monday", 120, 9, 11, 1, 2)
+	var monday := RunState.make_record("Monday", 120, 9, 11, 2)
 	RunState.finish_day(monday)
 	check("finish_day adds the score", RunState.run_total == 120, "%d" % RunState.run_total)
 	check("finish_day keeps the record", RunState.records.size() == 1
 			and RunState.records[0] == monday, str(RunState.records))
-	RunState.finish_day(RunState.make_record("Tuesday", 80, 7, 14, 0, 0))
+	RunState.finish_day(RunState.make_record("Tuesday", 80, 7, 14, 0))
 	check("totals add up over days", RunState.run_total == 200, "%d" % RunState.run_total)
 
 	RunState.advance()
@@ -117,7 +117,7 @@ func _day_seeds(count: int) -> Array[int]:
 
 func _test_reset() -> void:
 	RunState.start_new_run(77)
-	RunState.finish_day(RunState.make_record("Monday", 50, 3, 11, 0, 0))
+	RunState.finish_day(RunState.make_record("Monday", 50, 3, 11, 0))
 	RunState.advance()
 	RunState.reset()
 	check("reset: no run going", not RunState.running)

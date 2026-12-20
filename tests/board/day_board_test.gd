@@ -1,7 +1,8 @@
 extends GameTest
 ## The day on the real greybox board: no customers during the countdown, the
-## first after it; three lost customers end the day with "Three strikes!",
-## then the results screen shows the same title. Points DayResults at a test
+## first after it; the clock (shortened here) runs out with customers still
+## waiting and ends the day with "Out of time!", then the results screen
+## shows the same title. Points DayResults at a test
 ## file so the real best score isn't touched, and doesn't reload on Play again.
 ## The board plays a run: a Run with the week plan starts it on Monday.
 
@@ -61,6 +62,8 @@ func run() -> void:
 				spawner.wave_times == monday.wave_times and spawner.wave_sizes == monday.wave_sizes
 				and not monday.wave_times.is_empty(),
 				"%s / %s" % [spawner.wave_times, spawner.wave_sizes])
+		check("the day has Monday's length", day.day_length == monday.day_length,
+				"%.1f, wanted %.1f" % [day.day_length, monday.day_length])
 		check("the thief spawner has Monday's delays",
 				is_equal_approx(thieves.first_delay, monday.thief_first_delay)
 				and is_equal_approx(thieves.interval, monday.thief_interval))
@@ -80,6 +83,8 @@ func run() -> void:
 				"elevation %.1f" % rad_to_deg(-sun.rotation.x))
 
 	check("counting down at the start", day.state == Day.State.COUNTDOWN, "state %d" % day.state)
+	# A short day, so the clock runs out with the first wave still waiting.
+	day.day_length = 1.0
 	check("no customers during the countdown", spawner.waiting_customers().is_empty(),
 			"%d waiting" % spawner.waiting_customers().size())
 	check("no thieves during the countdown", not thieves.enabled)
@@ -91,35 +96,18 @@ func run() -> void:
 	check("the first wave is out", spawner.waiting_customers().size() == spawner.wave_sizes[0],
 			"%d waiting" % spawner.waiting_customers().size())
 	check("thieves may come once the day runs", thieves.enabled)
-	# No thief during the rest: only the lost customers below count.
+	# No thief during the rest.
 	thieves.enabled = false
-	# Until step 5 of the day-flow spec replaces strikes with the clock: bring
-	# the later waves forward so there are three customers to lose.
-	var soon := PackedFloat32Array()
-	for i in spawner.wave_times.size():
-		soon.append(i * 0.5)
-	spawner.wave_times = soon
-
-	for i in day.max_strikes:
-		var waiting := spawner.waiting_customers()
-		if waiting.is_empty():
-			await until(func() -> bool: return not spawner.waiting_customers().is_empty(), 2.0)
-			waiting = spawner.waiting_customers()
-		check("a customer waits to lose (%d)" % (i + 1), not waiting.is_empty())
-		if waiting.is_empty():
-			return
-		spawner.lose_customer(Home.of_customer(waiting[0]))
-		await wait_frames(2)
-		check("strike %d counted" % (i + 1), day.strikes == i + 1, "%d strikes" % day.strikes)
-
-	check("the third strike ends the day", day.state == Day.State.OVER and day.out_of_strikes,
-			"state %d, out_of_strikes %s" % [day.state, day.out_of_strikes])
-	check("the banner says three strikes", banner.banner_text() == "Three strikes!",
+	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length + 0.5)
+	check("the clock runs out with customers waiting: out of time",
+			day.state == Day.State.OVER and day.out_of_time,
+			"state %d, out_of_time %s" % [day.state, day.out_of_time])
+	check("the banner says out of time", banner.banner_text() == "Out of time!",
 			"'%s'" % banner.banner_text())
 	check("no results yet", not results.is_showing())
 	await wait_seconds(day.results_delay + 0.2)
 	check("the results show", results.is_showing())
-	check("the results say three strikes", results.title_text() == "Three strikes!",
+	check("the results say out of time", results.title_text() == "Out of time!",
 			"'%s'" % results.title_text())
 	check("the run is over, so the button plays again", results.button_text() == "Play again",
 			"'%s'" % results.button_text())

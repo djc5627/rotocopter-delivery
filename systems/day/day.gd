@@ -1,8 +1,9 @@
 class_name Day
 extends Node
-## Runs one day on the greybox board: a countdown, then the day's customers,
-## ended by the bell (every customer served or gone) or by max_strikes
-## strikes.
+## Runs one day on the greybox board: a countdown, then a clock of
+## day_length seconds while the day's customers come out in waves. The day
+## ends early by the bell (every wave out and every customer served), or when
+## the clock runs out: out of time if anyone is still waiting or still to come.
 ##
 ## While counting down (COUNTDOWN) the elves can walk but no customer or
 ## thief comes: in _ready it turns the thief spawner off (its first_delay then
@@ -13,23 +14,25 @@ extends Node
 ## "item_bins" goes back to its start stock (ItemBin.reset_stock()), and every
 ## elf in group "players" has its bag (its "Bag" child, an ElfBag) emptied.
 ##
-## While RUNNING, each customer who gives up (spawner.customer_gave_up: their
-## patience ran out, or a thief got away with their package) is a strike
-## (strike_added); the max_strikes-th ends the day (out of strikes). The
-## spawner's all_done (the bell) ends it too. Deliveries' results count
-## as served ("handed_over", "doorstep", "mailbox", "lawn") or thieves
-## stopped ("thief", walked into, or "thief_bonk", a throw).
+## While RUNNING the clock counts down from day_length (read live, so Run
+## may set it after this node's _ready). The spawner's all_done (the bell)
+## ends the day as a pass. When the clock reaches 0 the day ends; it is out
+## of time (out_of_time) if the spawner still has customers left (waiting,
+## held over or still to come), else a pass. Customers giving up
+## (spawner.customer_gave_up) don't count. Deliveries' results count as
+## served ("handed_over", "doorstep", "mailbox", "lawn") or thieves stopped
+## ("thief", walked into, or "thief_bonk", a throw).
 ##
-## end_day() (once): OVER, the spawner stops (no more customers, patience
-## stops), the thief spawner turns off, day_ended is emitted, and
-## results_delay later results_due. Nothing counts after the end.
+## end_day() (once): OVER, the spawner stops (no more customers; those
+## waiting stay where they are), the thief spawner turns off, the pests walk
+## off, day_ended is emitted, and results_delay later results_due. Nothing
+## counts after the end.
 
 ## The countdown is over and the customers start coming.
 signal day_started
-## A customer gave up: [param strikes] is the day's strikes now.
-signal strike_added(strikes: int)
-## The day is over: by the third strike ([param out_of_strikes]) or the bell.
-signal day_ended(out_of_strikes: bool)
+## The day is over: the clock ran out with customers unserved
+## ([param out_of_time]), or the bell.
+signal day_ended(out_of_time: bool)
 ## results_delay after the end: time for the results screen.
 signal results_due
 
@@ -51,22 +54,28 @@ const SERVED_RESULTS: Array[String] = ["handed_over", "doorstep", "mailbox", "la
 @export_range(0.0, 30.0, 0.1) var countdown_time := 3.0
 ## Seconds "Go!" shows once the day starts (read by the banner).
 @export_range(0.0, 10.0, 0.05) var go_time := 0.8
-## Customers lost that end the day.
-@export_range(1, 20) var max_strikes := 3
+## Seconds the day lasts, from "Go!" to the clock running out (Run copies
+## DayPlan.day_length here).
+@export_range(1.0, 1800.0, 1.0) var day_length := 300.0
 ## Seconds after the day ends before the results screen is due.
 @export_range(0.0, 30.0, 0.1) var results_delay := 2.0
 
 var state := State.COUNTDOWN
-## Customers who gave up during the day.
-var strikes := 0
 ## Customers served during the day.
 var served := 0
 ## Thieves knocked over during the day.
 var thieves_stopped := 0
-## Whether the day ended by running out of strikes (valid once OVER).
-var out_of_strikes := false
+## Whether the day ended by the clock running out with customers unserved
+## (valid once OVER).
+var out_of_time := false
+## Never counted: the HUD's strike marks still read these until step 6 of the
+## day-flow spec removes them.
+var strikes := 0
+var max_strikes := 3
 
 var _countdown := 0.0
+## Seconds since "Go!" (stops when the day ends).
+var _elapsed := 0.0
 ## Seconds left before results_due (negative: not counting).
 var _results_wait := -1.0
 
@@ -78,7 +87,6 @@ func _ready() -> void:
 	if pest_spawner:
 		pest_spawner.enabled = false
 	if spawner:
-		spawner.customer_gave_up.connect(_on_customer_gave_up)
 		spawner.all_done.connect(_on_all_done)
 	if deliveries:
 		deliveries.delivered.connect(_on_delivered)
@@ -91,6 +99,11 @@ func _physics_process(delta: float) -> void:
 			_countdown = maxf(_countdown - delta, 0.0)
 			if _countdown <= 0.0:
 				_start_day()
+		State.RUNNING:
+			_elapsed += delta
+			if _elapsed >= day_length:
+				_elapsed = day_length
+				end_day(spawner != null and spawner.customers_left() > 0)
 		State.OVER:
 			if _results_wait >= 0.0:
 				_results_wait -= delta
@@ -104,6 +117,14 @@ func countdown_left() -> float:
 	return _countdown if state == State.COUNTDOWN else 0.0
 
 
+## Seconds left on the day's clock: day_length during the countdown, then
+## counting down to 0; it stops where it was when the day ends.
+func time_left() -> float:
+	if state == State.COUNTDOWN:
+		return day_length
+	return maxf(day_length - _elapsed, 0.0)
+
+
 ## Skips the countdown and starts the day now (for tests). Does nothing once
 ## the day has started.
 func start_now() -> void:
@@ -111,15 +132,15 @@ func start_now() -> void:
 		_start_day()
 
 
-## Ends the day ([param out_of_strikes_now]: by the third strike, else the
-## bell): the spawner stops, thieves stop coming, day_ended is emitted and
-## results_due follows after results_delay. Only once.
-func end_day(out_of_strikes_now: bool) -> void:
+## Ends the day ([param out_of_time_now]: the clock ran out with customers
+## unserved, else a pass): the spawner stops, thieves stop coming, day_ended
+## is emitted and results_due follows after results_delay. Only once.
+func end_day(out_of_time_now: bool) -> void:
 	if state == State.OVER:
 		return
 	state = State.OVER
 	_countdown = 0.0
-	out_of_strikes = out_of_strikes_now
+	out_of_time = out_of_time_now
 	if spawner:
 		spawner.stop()
 	if thief_spawner:
@@ -128,33 +149,37 @@ func end_day(out_of_strikes_now: bool) -> void:
 		pest_spawner.enabled = false
 		pest_spawner.clear()
 	_results_wait = results_delay
-	day_ended.emit(out_of_strikes_now)
+	day_ended.emit(out_of_time_now)
 	if results_delay <= 0.0:
 		_results_wait = -1.0
 		results_due.emit()
 
 
-## The day's customers in all (0 with no spawner or no phases).
+## The day's customers in all (0 with no spawner or no waves).
 func day_customers() -> int:
 	return spawner.day_customers() if spawner else 0
 
 
-## Customers still to serve or lose before the bell (not below 0).
-func customers_to_go() -> int:
-	return maxi(day_customers() - served - strikes, 0)
+## The day's customers not yet served (CustomerSpawner.customers_left()).
+func customers_left() -> int:
+	return spawner.customers_left() if spawner else 0
 
 
-## The share of the day's customers served or lost: 0 before the day starts,
-## 1 at the bell.
+## The share of the day's clock gone: 0 during the countdown, the time
+## elapsed over day_length while running, and 1 once the day has ended
+## (out of time or an early bell).
 func day_progress() -> float:
-	var total := day_customers()
-	if state == State.COUNTDOWN or total <= 0:
-		return 0.0
-	return clampf(1.0 - float(customers_to_go()) / total, 0.0, 1.0)
+	match state:
+		State.COUNTDOWN:
+			return 0.0
+		State.OVER:
+			return 1.0
+	return clampf(_elapsed / maxf(day_length, 0.001), 0.0, 1.0)
 
 
 func _start_day() -> void:
 	_countdown = 0.0
+	_elapsed = 0.0
 	state = State.RUNNING
 	if spawner:
 		spawner.start()
@@ -173,15 +198,6 @@ func _on_day_started() -> void:
 		var bag := node.get_node_or_null(^"Bag") as ElfBag
 		if bag:
 			bag.clear()
-
-
-func _on_customer_gave_up(_customer: Character, _home: Home) -> void:
-	if state != State.RUNNING:
-		return
-	strikes += 1
-	strike_added.emit(strikes)
-	if strikes >= max_strikes:
-		end_day(true)
 
 
 func _on_all_done() -> void:

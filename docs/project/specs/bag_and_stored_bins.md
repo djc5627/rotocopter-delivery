@@ -223,3 +223,4 @@ Every number is a starting value to tune in play.
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1. Tests onto Wild | godot-implementer | 109k / 42 | None. Checks changed to fit Wild: board_test 5 homes and colours became 4 and the deep-yard minimum 3.5 became 3.0 (3.5 only held on Open); day_board_test accepts any `*_week.tres` (Wild plays `split_week`); walk_distances counts the board's homes. wild_test's Split/Open check went here rather than step 2. |

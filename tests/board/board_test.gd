@@ -1,7 +1,7 @@
 extends GameTest
-## The greybox board level: two elves and a PlayerJoin, five homes and a post
+## The greybox board level (Wild): two elves and a PlayerJoin, four homes and a post
 ## office room, the day started (Day.start_now) and its first customers
-## on doorsteps showing the item they want, yards inside the board, five
+## on doorsteps showing the item they want, yards inside the board, four
 ## distinct address colours, the whole loop (player 1 takes a waiting
 ## customer's item from its bin, puts it on the packing table, holds action
 ## until it's packed, takes the box off the counter and hands it over to that
@@ -17,18 +17,17 @@ const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const TV_SIZE := Vector2i(1920, 1080)
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const BLOCKING_MASK := 1 | (1 << 7)  # world and fences
-## Open ground on the Open layout, where player 1 starts the edge walk.
+## Open ground on Wild's village side, where player 1 starts the edge walk.
 const OPEN_GROUND := Vector3(-2, 0, 0)
 
 
 func run() -> void:
 	# A run left over from another test would start the board on a later day.
 	RunState.reset()
-	# The yard, edge and thief checks are tuned to the Open layout, whichever
-	# is the default.
-	LayoutLoader.start_id = "open"
 	var level := load_level(LEVEL)
 	await wait_frames(1)
+	# Every post office bin hands out items, whatever Wild stores.
+	bottomless_bins()
 	root.size = TV_SIZE
 	await wait_frames(5)
 
@@ -60,13 +59,13 @@ func run() -> void:
 	var joins := level.find_children("*", "PlayerJoin", true, false)
 	check("has a PlayerJoin", joins.size() == 1, "found %d" % joins.size())
 
-	# Five homes and a post office room, and three customers on doorsteps.
+	# Wild's four homes and a post office room, and three customers on doorsteps.
 	var homes: Array[Home] = []
 	for node in level.find_children("*", "Home", true, false):
 		homes.append(node)
 	var post_office := level.get_tree().get_first_node_in_group(&"post_office") as Node3D
 	check("has a post office room", post_office != null and not (post_office is Home))
-	check("five homes", homes.size() == 5, "found %d" % homes.size())
+	check("four homes", homes.size() == 4, "found %d" % homes.size())
 
 	var customers: Array[Character] = []
 	var bystanders := 0
@@ -116,9 +115,7 @@ func run() -> void:
 	for home in homes:
 		if not home.has_yard:
 			continue
-		# Home5, at the bottom of the screen, has a shorter yard so the closer
-		# camera shows the whole house (the user's call, 2026-12-18).
-		var min_yard := 2.0 if home.name == "Home5" else 3.5
+		var min_yard := 3.0
 		check("%s has a deep yard" % home.name, home.yard_depth >= min_yard,
 				"%.2f m, at least %.1f" % [home.yard_depth, min_yard])
 		for corner_x: float in [-0.5, 0.5]:
@@ -132,7 +129,8 @@ func run() -> void:
 	# The post office room: bins, a packing table and an empty counter.
 	var counters := level.find_children("*", "PackageCounter", true, false)
 	var tables := level.find_children("*", "PackingTable", true, false)
-	var bins := level.find_children("*", "ItemBin", true, false)
+	# The post office's bins, not the spore patch out in the wild.
+	var bins: Array[Node] = post_office.find_children("*", "ItemBin", true, false) if post_office else []
 	check("a counter, a packing table and bins", counters.size() == 1 and tables.size() == 1
 			and bins.size() == items.size(),
 			"%d counters, %d tables, %d bins" % [counters.size(), tables.size(), bins.size()])
@@ -142,7 +140,7 @@ func run() -> void:
 		var on_counter := counter.packages().filter(func(p: Package) -> bool: return p != null)
 		check("the counter starts empty", on_counter.is_empty(), "%d boxes" % on_counter.size())
 
-	# Five bold, distinct address colours, none an elf's colour.
+	# Four bold, distinct address colours, none an elf's colour.
 	var colors: Array[Color] = []
 	for home in homes:
 		if home != post_office:
@@ -155,7 +153,7 @@ func run() -> void:
 		for elf in elves:
 			if _color_distance(colors[i], elf.color) < 0.3:
 				distinct = false
-	check("five distinct address colours, none an elf's", colors.size() == 5 and distinct, str(colors))
+	check("four distinct address colours, none an elf's", colors.size() == 4 and distinct, str(colors))
 	var deliveries := level.find_children("*", "Deliveries", true, false)
 	check("has a Deliveries", deliveries.size() == 1, "found %d" % deliveries.size())
 	var scores := level.find_children("*", "Hud", true, false)

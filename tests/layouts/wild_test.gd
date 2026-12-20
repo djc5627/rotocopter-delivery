@@ -4,16 +4,13 @@ extends GameTest
 ## the creek is a safe zone so beetles stay in the wild, every beat and pest
 ## edge is out in the wild, and four homes stand two on each side of the
 ## creek, with none where Split's Home5 was. Lamps come from beetles: Wild's
-## post office has no lamp bin and its pests drop lamps, while Split and Open
-## keep all three bins and no pest drop.
+## post office has no lamp bin and its pests drop lamps.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const SPORE_JAR := "res://data/items/spore_jar.tres"
 const LAMP := "res://data/items/lamp.tres"
-const OTHER_LAYOUTS := ["res://levels/greybox_board/layouts/split.tscn",
-		"res://levels/greybox_board/layouts/open.tscn"]
 ## The creek's middle line (z), from Split.
 const CREEK_Z := 0.8
 ## How far beat points and edges keep from the safe village (m).
@@ -49,7 +46,6 @@ func run() -> void:
 	_check_safe_village(loader)
 	_check_homes()
 	_check_lamps(loader)
-	_check_other_layouts()
 	await _check_beetle_stays_out()
 
 
@@ -142,20 +138,6 @@ func _check_lamps(loader: LayoutLoader) -> void:
 	var spawner_drop: DeliveryItem = loader.pest_spawner.drop_item if loader.pest_spawner else null
 	check("Wild's beetles drop lamps", layout.pest_drop == lamp and spawner_drop == lamp,
 			"pest_drop %s, spawner %s" % [layout.pest_drop, spawner_drop])
-
-
-## Split and Open are untouched: three active bins in the post office, no
-## pest drop.
-func _check_other_layouts() -> void:
-	for path: String in OTHER_LAYOUTS:
-		var other := (load(path) as PackedScene).instantiate() as BoardLayout
-		var active := 0
-		for node in other.find_children("*", "ItemBin", true, false):
-			if (node as ItemBin).active:
-				active += 1
-		check("%s: three active bins, no pest drop" % other.id, active == 3 and other.pest_drop == null,
-				"%d active bins, drop %s" % [active, other.pest_drop])
-		other.free()
 
 
 ## A carrier just across the bridge on the village side, a beetle facing it

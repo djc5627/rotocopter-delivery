@@ -1,5 +1,5 @@
 extends GameTest
-## A pest on the greybox board (its first layout, Split): it walks a two-point
+## A pest on the greybox board (Wild): it walks a two-point
 ## beat back and forth, standing patrol_pause at each point facing the way it
 ## walked in; spots only inside its cone of sight (a carrier or a loose box
 ## behind it is ignored); spots an elf carrying a package within spot_range but
@@ -13,14 +13,15 @@ extends GameTest
 ## sight_cone_degrees, following them when they change.
 ##
 ## The day is held in its countdown (Day off) and the thief spawner is
-## off, so no customers or thieves come. The board's elves are borrowed: Elf1
+## off, so no customers or thieves come. Wild's village safe zone is cleared and
+## its beetles drop nothing, so they get up again. The board's elves are borrowed: Elf1
 ## as the carrier, Elf2 left empty-handed in the post office.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-## A two-point beat on open street on Split, between the post office's front
-## and the creeks.
+## A two-point beat on open street on the village side, between the post
+## office's front and the creek (Wild's village safe zone is cleared).
 const BEAT: Array[Vector3] = [Vector3(-2.5, 0, -2.3), Vector3(1.5, 0, -2.3)]
 ## Inside the post office room.
 const INSIDE := Vector3(0, 0, -6)
@@ -43,6 +44,10 @@ func run() -> void:
 		node.process_mode = Node.PROCESS_MODE_DISABLED
 	for node in level.find_children("*", "ThiefSpawner", true, false):
 		(node as ThiefSpawner).enabled = false
+	# The beetles here work the village side, Wild's safe zone, and get up
+	# again after a knock-over.
+	clear_village_safe_zone()
+	no_pest_drop()
 	var elves: Array[Elf] = []
 	for node in get_nodes_in_group(&"players"):
 		if node is Elf:
@@ -344,7 +349,7 @@ func _lose_track() -> void:
 ## crosses the yard, so it presses up against the yard's edge and never in.
 func _safe_edge() -> void:
 	var home := level.find_child("Home1", true, false) as Home
-	check("Split has Home1 with a yard", home != null and home.has_yard)
+	check("Home1 has a yard", home != null and home.has_yard)
 	if home == null:
 		return
 	var side := home.global_basis.x.normalized()

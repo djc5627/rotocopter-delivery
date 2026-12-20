@@ -20,9 +20,10 @@ extends SceneTree
 ##
 ## The random seed is fixed before run(), so characters behave the same every
 ## run, and LayoutLoader.use_saved_choice is off and LayoutLoader.start_id is
-## "split", so a board always loads the Split layout (Wild, the gather
-## prototype, is first in the list; tests that check every layout or another
-## one set start_id themselves). The process exits with code 1 if any check failed, and prints
+## "wild", so a board always loads the Wild layout (tests that check every
+## layout set start_id themselves). Wild differs from the old boards in ways
+## some tests undo with bottomless_bins(), clear_village_safe_zone() and
+## no_pest_drop(). The process exits with code 1 if any check failed, and prints
 ## "FAILURES: n" last, which the runner also looks for.
 
 ## Emitted by complete(), for tests driven by their own frame callbacks.
@@ -41,8 +42,8 @@ func _initialize() -> void:
 	seed(TEST_SEED)
 	# Never the player's saved layout: boards load their first one.
 	LayoutLoader.use_saved_choice = false
-	# Split, not the list's first (Wild): the board tests were written for it.
-	LayoutLoader.start_id = "split"
+	# Wild, the only board the game ships.
+	LayoutLoader.start_id = "wild"
 	# Not deferred: run()'s setup (up to its first await) happens before any
 	# frame callbacks, so frame-driven tests never see it half set up.
 	_begin()
@@ -80,6 +81,39 @@ func disable_pests() -> void:
 		(node as Day).pest_spawner = null
 	for node: Node in get_nodes_in_group(&"pests"):
 		node.free()
+
+
+## Makes every ItemBin in the post office (the node in group "post_office")
+## active and bottomless (max_stock -1), so a packing test can take any item
+## as often as it likes, as the old boards' bins worked. Call once the level
+## is in the tree.
+func bottomless_bins() -> void:
+	for office in get_nodes_in_group(&"post_office"):
+		for node: Node in office.find_children("*", "ItemBin", true, false):
+			var bin := node as ItemBin
+			bin.active = true
+			bin.max_stock = -1
+
+
+## Frees Wild's VillageSafeZone (the whole village side of the creek), for
+## pest tests that need beetles on the village side. Yards and the post
+## office keep their own safe zones. Call once the level is in the tree.
+func clear_village_safe_zone() -> void:
+	for node: Node in root.find_children("VillageSafeZone", "", true, false):
+		node.free()
+
+
+## Clears the drop_item of every PestSpawner and every pest out, so a
+## knocked-over beetle gets up again instead of dropping an item and fleeing
+## (for tests of getting up, down_time and going back to the route). Pests a
+## test instances itself have none unless it sets one. Call once the level
+## is in the tree.
+func no_pest_drop() -> void:
+	for node: Node in root.find_children("*", "PestSpawner", true, false):
+		(node as PestSpawner).drop_item = null
+	for node: Node in get_nodes_in_group(&"pests"):
+		if node is Pest:
+			(node as Pest).drop_item = null
 
 
 ## [param v] with y zeroed: the flat (ground-plane) part of a vector.

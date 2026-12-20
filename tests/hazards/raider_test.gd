@@ -1,15 +1,14 @@
 extends GameTest
 ## The raider: the board thief only raids the counter, never a box lying
-## loose, which it leaves to the pests. Both layouts
-## send it in on the post office's side of the board, and its spawner always
+## loose, which it leaves to the pests. Wild
+## sends it in on the post office's side of the board, and its spawner always
 ## picks the way in whose gate is farthest from the elves.
 
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
 const LAMP := "res://data/items/lamp.tres"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const THIEF_SCENE := "res://entities/hazards/thief/thief.tscn"
-const LAYOUTS := ["res://levels/greybox_board/layouts/split.tscn",
-		"res://levels/greybox_board/layouts/open.tscn"]
+const LAYOUTS := ["res://levels/greybox_board/layouts/wild.tscn"]
 const COUNTER_AT := Vector3(0, 0, 15)
 const EDGE := Vector3(9, 0, 18)
 const GATE := Vector3(6, 0, 18)

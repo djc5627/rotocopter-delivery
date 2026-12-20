@@ -3,7 +3,7 @@ extends GameTest
 ## labels (DistanceDebug). In open ground a 6 m walk, straight or diagonal,
 ## measures about 6 m; a hedge across the way with its end open makes the
 ## walk go round its end; a point boxed in by hedges has no path. On the
-## greybox board, F3 puts a label over each of the Open layout's homes whose
+## greybox board, F3 puts a label over each of the layout's homes whose
 ## time is the distance at the elf's carrying speed and a line in its roof
 ## colour along the walk, and F3 (or D-pad down) again takes them down. The
 ## walk round a hedge is a line from start to end as long as the distance,
@@ -123,12 +123,14 @@ func _f3_labels() -> void:
 			(node as Elf).carry_speed_scale = TEST_CARRY_SCALE
 	var speed := elf.walk_speed * elf.carry_speed_scale
 	var homes := debug.find_homes()
+	var board_homes := level.find_children("*", "Home", true, false).size()
 
 	_press_f3()
 	await wait_frames(3)
 	var labels := debug.get_labels()
 	check("F3 shows a label over each home", debug.is_shown() and labels.size() == homes.size()
-			and homes.size() == 5, "%d labels, %d homes" % [labels.size(), homes.size()])
+			and homes.size() > 0 and homes.size() == board_homes,
+			"%d labels, %d homes found, %d on the board" % [labels.size(), homes.size(), board_homes])
 	for i in debug.results.size():
 		var result: Dictionary = debug.results[i]
 		var home := result.home as Home

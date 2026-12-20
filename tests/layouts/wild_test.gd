@@ -4,9 +4,10 @@ extends GameTest
 ## the creek is a safe zone so beetles stay in the wild, every beat and pest
 ## edge is out in the wild, and four homes stand two on each side of the
 ## creek, with none where Split's Home5 was. Lamps come from beetles: its
-## pests drop lamps. The post office's lamp and spore jar bins are stored
-## (they hold only what's deposited) and hold 0 at the start of a day; the
-## fishbowl bin is bottomless until fishing exists.
+## pests drop lamps. All three post office bins are stored (they hold only
+## what's deposited) and hold 0 at the start of a day. Fishbowls are fished:
+## one FishingSpot of fishbowls on the village bank, inside the safe zone,
+## with its bobber out over the creek.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
@@ -62,9 +63,29 @@ func _check_spores() -> void:
 	check("the patch holds 3 and regrows", patch != null and patch.max_stock == 3 and patch.stock() == 3)
 	var office_spores := layout.get_node_or_null(^"PostOffice/SporeJarBin") as ItemBin
 	_check_stored(office_spores, "spore jar")
-	var office_bowls := layout.get_node_or_null(^"PostOffice/FishbowlBin") as ItemBin
-	check("the post office's fishbowl bin is bottomless", office_bowls != null and office_bowls.active
-			and not office_bowls.stored and office_bowls.stock() < 0)
+	_check_stored(layout.get_node_or_null(^"PostOffice/FishbowlBin") as ItemBin, "fishbowl")
+	_check_fishing()
+
+
+## One FishingSpot of fishbowls, inside the village safe zone, its bobber
+## over the creek's water.
+func _check_fishing() -> void:
+	var spots := get_nodes_in_group(&"fishing_spots")
+	check("one fishing spot", spots.size() == 1, "%d" % spots.size())
+	if spots.size() != 1:
+		return
+	var spot := spots[0] as FishingSpot
+	check("the spot fishes fishbowls", spot.item != null and spot.item.id == &"fishbowl",
+			str(spot.item.id) if spot.item else "none")
+	var zone := layout.get_node_or_null(^"VillageSafeZone") as SafeZone
+	check("the spot is inside the village safe zone", zone != null and zone.contains(spot.global_position),
+			"at %s" % spot.global_position)
+	var bobber := (spot.get_node(^"Bobber") as Node3D).global_position
+	var in_water := false
+	for creek in layout.find_children("*", "Creek", true, false):
+		if (creek as Creek).contains(bobber + Vector3.UP * 0.05):
+			in_water = true
+	check("its bobber is over the creek", in_water, "bobber at %s" % bobber)
 
 
 ## [param bin] is an active, stored post office bin at 0, not harvested.

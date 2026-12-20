@@ -15,7 +15,7 @@ The game starts on the greybox board, the first test of the couch co-op game ([d
 - **Walking is relative to the screen:** up is away from the camera. An elf walks at up to 3 m/s, speeding up and slowing down at 30 m/s², and turns to face its way at 12 rad/s. It keeps facing the way it last walked when it stops. A half-tilted stick walks at half speed.
 - **Bumping:** elves are blocked by homes, the post office, the board's edge, the walls of the layout (hedges, fence runs and gate posts; see [Layouts](#layouts)) and each other, and slide along walls. They don't push characters, and characters block them.
 - **The board:** a 24 m by 15.2 m rectangle of ground, from z -9 at the back to z 6.2 at the front (its front edge was moved 2.8 m in so the closer camera shows it). Around its edge are three loose rows of pine trees, 2.2 m apart, placed by a fixed seed so they look the same every time. Invisible walls 3 m high on the edge keep the elves on the board. Trees have no collision of their own.
-- **Homes:** five greybox homes on Split and Open, four on Wild, built from simple shapes (where they stand depends on the [layout](#layouts)): walls, a prism roof, a door with a window either side, a doorstep and a mailbox post. A home defaults to 3 m wide, 2.5 m deep, 1.9 m walls and a 1.1 m roof, with a 1.4 m door. On Split, Open and Wild they're [cottages](#cottages) instead. A home with a yard has a fenced front yard: the fence is 0.45 m high with a 1 m gate in the middle, and the mailbox stands on the fence line beside the gate. Without a yard, the mailbox post stands out in front of the wall, at (-1.6, 0, 1.8) from the home's origin (the middle of the front wall). Each home has its own bold roof colour (red, yellow, green, purple and teal).
+- **Homes:** four greybox homes on Wild, built from simple shapes (where they stand depends on the [layout](#layouts)): walls, a prism roof, a door with a window either side, a doorstep and a mailbox post. A home defaults to 3 m wide, 2.5 m deep, 1.9 m walls and a 1.1 m roof, with a 1.4 m door. On Wild they're [cottages](#cottages) instead. A home with a yard has a fenced front yard: the fence is 0.45 m high with a 1 m gate in the middle, and the mailbox stands on the fence line beside the gate. Without a yard, the mailbox post stands out in front of the wall, at (-1.6, 0, 1.8) from the home's origin (the middle of the front wall). Each home has its own bold roof colour (red, yellow, green, purple and teal).
 - **Post office:** a roofless sorting room at the board's back edge, with three low walls and an open front. Its item bins, order board, packing table and package counter are described in [The post office](#the-post-office). It isn't a home, and it has no mailbox.
 - **Bystanders:** three mushroom folk stand around the square, placed by each layout. Customers aren't placed by hand; they come from the homes (see below).
 - **Package counter:** a brown counter 4.2 m long along the post office's open front, with four slots for packed boxes (see [The post office](#the-post-office)). Packages wait there; there's no package shelf or pile on the board.
@@ -30,19 +30,17 @@ The game starts on the greybox board, the first test of the couch co-op game ([d
 
 ## Layouts
 
-The square, the camera and the screen are the same in every layout. What changes is where the homes, the post office, the walls and the water are, so trips are longer and routes matter. The board has three layouts, in switching order: Wild, Split, Open. Wild is the default: a new install, or a game with no saved choice, starts on it.
+The square, the camera and the screen are the same in every layout. What changes is where the homes, the post office, the walls and the water are, so trips are longer and routes matter. The board has one layout, Wild. Split and Open were deleted, so every test and every playtest runs on Wild.
 
-- **Wild** (the default): Split's creek and bridge, but the village is on one side and the wild on the other. Two homes stand in the village, behind the creek (Home1 and Home3), and two in the wild, across it (Home2 and Home4); there's no fifth home. The post office's lamp and spore jar bins are switched off, so only the fishbowl bin is inside it. A spore patch stands across the creek in the wild (see [Spore patch](#spore-patch)), and the beetles patrol only the wild side (see [Safe zones](#safe-zones)). Its homes are cottages, as on Split and Open.
-- **Split:** two little neighbourhoods across a creek that runs off the right edge, with one bridge across it. Wading the creek is the other way across. The post office room sits at the back of the board, in the middle.
-- **Open:** a plain square, with the homes around the post office room and paths between them. It has the same post office room and cottages as Split.
+- **Wild** (the only layout): a creek with a bridge across it. The village is on one side and the wild on the other. Two homes stand in the village, behind the creek (Home1 and Home3), and two in the wild, across it (Home2 and Home4). The post office's lamp, spore jar and fishbowl bins are all in the room, and all are stored (see [The post office](#the-post-office)). A spore patch stands across the creek in the wild (see [Spore patch](#spore-patch)), a fishing spot sits on the village bank (see [Fishing spot](#fishing-spot)), and the beetles patrol only the wild side (see [Safe zones](#safe-zones)). Its homes are cottages.
 
-Far side and Winding have been retired (see [decisions](../project/decisions.md)).
+Far side, Winding, Split and Open have been retired (see [decisions](../project/decisions.md)).
 
-**Switching:** hold **N** on the keyboard or **D-pad right** on a controller for a second (1 s) to switch to the next layout, or **B** or **D-pad left** for the previous one (both wrap round the list, so Open's next is Split). On a phone, the next and previous map buttons do the same (see [Phone controls](#phone-controls-on-the-board)). That starts a new run on Monday with a score of 0, and reloads the board. The choice is saved, so the next time the game starts on the layout you last picked. The corner stamp (bottom right) shows the build's version, then the layout's name (e.g. `main · ceb8ea9 · Open`). Holding for less than a second does nothing, so a stray press on the couch doesn't restart the run.
+**Switching:** hold **N** on the keyboard or **D-pad right** on a controller for a second (1 s), or **B** or **D-pad left**, to restart the run on Wild. With one layout there's no other to switch to, and the phone's map buttons don't show (see [Phone controls](#phone-controls-on-the-board)). The restart starts a new run on Monday with a score of 0, and reloads the board. Holding for less than a second does nothing, so a stray press on the couch doesn't restart the run. The layout switch stays in the code for when there's more than one layout again.
 
-**Pacing:** each layout has its own week (see [The run on the board](#the-run-on-the-board)). Split and Open have the same customers, waiting counts and thief times, and the same patience (see the table there). Wild uses Split's week (`data/run/layouts/split_week.tres`).
+**Pacing:** Wild uses Split's week (`data/run/layouts/split_week.tres`), with the same customers, waiting counts, thief times and patience (see the table in [The run on the board](#the-run-on-the-board)).
 
-**Best run:** each layout keeps its own best run total. Open keeps the old key (`best_run`), so today's best carries over, and Split and Wild save as `best_run_split` and `best_run_wild`.
+**Best run:** Wild keeps its best run total under `best_run_wild`. The old `best_run` key, which Open used, is no longer read, so an Open best doesn't carry over.
 
 **Walk distances (F3):** press F3 (D-pad down on a controller, or the "m" button on a phone) to show, over each home, the walking distance from the counter (the spot 1 m in front of the counter's middle) to that home's gate (the middle of its yard's front edge, or 1 m in front of the doorstep for a home without a yard). The label reads e.g. `14.5 m · 9.7 s`: the metres, then the time to carry a package there at carrying speed. Each walk is also drawn as a line along the ground from the counter to the gate, in the home's roof colour. It's worked out around the obstacles once, each time the view is shown. "no path" in red means the home can't be reached on foot (and has no line). F3 works in every build.
 - The walk is measured on a 0.25 m grid over the board. A cell is blocked if an elf's body (its radius, at 0.5 m height) would touch a building or a wall. Diagonal steps count as √2 cells, so the route can't cut corners.
@@ -56,7 +54,7 @@ Pieces are placed by hand in a layout's scene, and can be resized in the inspect
 - **Fence run:** the same wall, 0.45 m high and 0.08 m thick, in the yard fence's colour.
 - **Path strip:** a flat strip of path, 4.0 m long and 1.4 m wide (`width`), decoration only: no collision, and walkable.
 - **Gate:** a gap in a wall, 1.2 m wide, with two posts and a door. The door has no collision: it swings open 90° while an elf is within 1.2 m (`open_range`), and swings shut when no one is near, over 0.25 s (`swing_time`). Gates between two hedges make a walk-through gap.
-- **Creek:** a straight strip of water, 4.0 m long (Split's pieces are 4.2 m) and 1.6 m wide, flowing along its own length. Pieces are placed end to end (a little overlap) for bends. Water is walkable, but:
+- **Creek:** a straight strip of water, 4.0 m long (Wild's pieces are 4.2 m) and 1.6 m wide, flowing along its own length. Pieces are placed end to end (a little overlap) for bends. Water is walkable, but:
   - **Elves** in the water are pushed along the flow at 1.5 m/s (`push_speed`), on top of their own walking: faster with the flow, slower against it, and drifting when they cross it. Carrying makes no difference.
   - **Loose packages** (on the ground or settling, not in the air, in an elf's arms or on the counter) drift along the flow at the same speed, and can be picked up anywhere along the water.
   - **The board thief and the pests** wade across, and are pushed sideways at the same speed, so a getaway over water is slower. They don't steer around the water.
@@ -72,7 +70,7 @@ Pieces are placed by hand in a layout's scene, and can be resized in the inspect
 A run is the week the board plays, one day after another. A new run starts on Monday when the board loads with no run going.
 
 - **Five days:** Monday, Tuesday, Wednesday, Thursday and Friday, each a little busier than the one before. There's no Sunday finale or boss yet.
-- **Each day's numbers:** each day plays as described under [The day on the board](#the-day-on-the-board), with its own numbers from the table below. They're starting values in each layout's week (`data/run/layouts/<layout>_week.tres`), to tune in play. Split, Open and Wild have the same days (Wild's are Split's); they're calmer than the first greybox week (`data/run/greybox_week.tres`), and their patience is 15 s longer than before the packing loop (which was 55 s on Monday and 44 s on Friday). The thief's delays are the first thief's delay after "Go!", then the gap after each thief is gone.
+- **Each day's numbers:** each day plays as described under [The day on the board](#the-day-on-the-board), with its own numbers from the table below. They're starting values in each layout's week (`data/run/layouts/<layout>_week.tres`), to tune in play. Wild's days are Split's week; they're calmer than the first greybox week (`data/run/greybox_week.tres`), and their patience is 15 s longer than before the packing loop (which was 55 s on Monday and 44 s on Friday). The thief's delays are the first thief's delay after "Go!", then the gap after each thief is gone.
 
 | Day | Customers | Phases (customers) | Waiting at once | Patience | Thief: first, then every |
 |---|---|---|---|---|---|
@@ -87,7 +85,7 @@ A run is the week the board plays, one day after another. A new run starts on Mo
 - **Three strikes:** the run is over at once: "Three strikes!" on the results screen, with the run total, Days (the days finished by the bell, for example "2 / 5") and Best. "Play again" starts a new run on Monday. Nothing is carried over to the next run yet; long-term progression will soften that later.
 - **Week done:** the bell on Friday ends the run as a win: "Week done!", with the same rows, Days "5 / 5" and Best. "Play again" starts a new run on Monday.
 - **Run total:** the team score carries from day to day. The score at the top of the screen is the run total, and each day starts from the total so far. The results screen's Day score is what that day added.
-- **Best run:** the best run total is kept on the device in `user://board_best.cfg` (key `best_run` on Open, `best_run_<layout>` on the others; see [Layouts](#layouts)). It's saved only when the run ends, and only if the total is above 0 and beats the saved one. "New best!" shows when it does.
+- **Best run:** the best run total is kept on the device in `user://board_best.cfg` (key `best_run_wild`; see [Layouts](#layouts)). It's saved only when the run ends, and only if the total is above 0 and beats the saved one. "New best!" shows when it does.
 - **Between reloads:** the run is kept in memory, so it survives the reloads between days, but closing the game drops it (there's no menu to quit a run yet). On the web, `?day=N` (1-based, clamped to the week) starts a new run on day N when the board loads with no run going.
 - **Debug skip (for playtesting):** F2, or L3 and R3 pressed together on a controller, skips ahead. The current day ends as if the bell rang (its numbers so far count, and no strikes are added), and the next day starts at once, with no results screen. On Friday it ends the day by the bell instead, so "Week done!" shows. On the results screen it presses the button, once that's armed. On a phone it's a hold button in the top-right corner (see [Phone controls](#phone-controls-on-the-board)). The skip is on in every build for now (`enabled` on `RunDebugSkip`); turn it off before a public release. The L3 and R3 press together leaves aim assist and tilt-shift as they were: a stick press while the other stick is held doesn't toggle either.
 
@@ -106,22 +104,22 @@ A day is one round on the board, and nothing is in play until its countdown ends
 - **Phone controls on the board:** on a phone the board has on-screen controls for player 1's elf (see [Phone controls](#phone-controls-on-the-board)).
 - **When the day ends:** no new customers come out, the waiting customers' patience stops (their rings are hidden), no new thieves come, and the pests walk off the board (see [Pests](#pests)). A thief already out carries on, but nothing it does counts any more. Customers still waiting at the third strike stay on their doorsteps, with no ring, until the board reloads. Elves can still walk and deliver.
 - **Results:** 2 s after the day ends, a results screen appears over the board. Its title is "Monday done!" (the day's name, at the bell), "Week done!" (the bell on Friday) or "Three strikes!" (red). The rows are Day score, Served (for example "11 / 14"), Strikes (for example "2 / 3"), Thieves stopped and Run total. At the end of the run, Days and Best are added, and "New best!" shows if the run beat the best (see [The run on the board](#the-run-on-the-board)). The button reads "Start Tuesday" between days and "Play again" when the run is over. The panel is centred on the screen and scales down (never up) to fit within 92% of the screen's width and height, so it isn't cut off in a short window (a phone in landscape included).
-- **Best run:** kept on the device in `user://board_best.cfg` (key `best_run` on Open, `best_run_<layout>` on the others), and saved only when the run ends (see [The run on the board](#the-run-on-the-board)). Between days, no best shows.
+- **Best run:** kept on the device in `user://board_best.cfg` (key `best_run_wild`), and saved only when the run ends (see [The run on the board](#the-run-on-the-board)). Between days, no best shows.
 - **Start or play again:** pressing the button, Enter, or any elf's action button reloads the board: on to the next day between days, or a new run on Monday after the run ends. A press only counts 0.8 s after the results appear, so one already in flight at the bell doesn't skip the screen. Each elf keeps the controller it had, so no one has to press A to join again. A controller that's no longer connected is forgotten.
 
 ## Cottages
 
-Split, Open and Wild use cottages, not the homes' default size (see [Homes](#the-greybox-board-main-scene)). They free up board space for the post office room.
+The board's homes are cottages, not the homes' default size (see [Homes](#the-greybox-board-main-scene)). They free up board space for the post office room.
 
-- **Size:** 1.6 m wide, 1.5 m deep, 1.2 m walls and a 1.4 m roof, tall and in its roof colour. Split's yards are 3 m deep and Open's are 4 m, except the bottom house's (Home5), which is 1.4 m on Split and 2.4 m on Open so the house sits 1.6 m further up the board, in view of the closer camera (`levels/greybox_board/layouts/split.tscn` and `open.tscn`).
+- **Size:** 1.6 m wide, 1.5 m deep, 1.2 m walls and a 1.4 m roof, tall and in its roof colour. Each yard is 3 m deep (`yard_depth` on each home in `levels/greybox_board/layouts/wild.tscn`).
 - **Parts:** the door, two windows, doorstep, fenced yard and gate all fit. The mailbox stands on the fence line beside the gate: on a cottage, 0.65 m from the middle of the front, which is 0.15 m past the gate's edge, so the post stays clear of the gate path.
 
 ## The post office
 
-The post office is one room, the same on Split, Open and Wild (`entities/post_office/post_office.tscn`). It's the place the packing loop happens: customers order an item, elves fetch it from its bin, pack it at the table and put the box on the counter, ready to deliver.
+The post office is one room (`entities/post_office/post_office.tscn`). It's the place the packing loop happens: customers order an item, elves fetch it from its bin, pack it at the table and put the box on the counter, ready to deliver. Elves bring their gathered items here too, by walking in with them (see [Deposit](#deposit)).
 
 - **Room:** a roofless sorting room 9 m wide and 5.3 m deep, at the back of the board. Low walls (hedge pieces, 0.8 m high, 0.3 m thick) run along the back and both sides. The front, towards the homes, is open across its full width. Hedges block elves and let packages fly over, as described under [Layout pieces](#layout-pieces).
-- **Inside:** along the back wall, the lamp, spore jar and fishbowl bins, 1.6 m apart, with the order board above them. On Wild, the lamp and spore jar bins are switched off, so only the fishbowl bin is there (spores come from the [spore patch](#spore-patch)). About 1.5 m in front of the bins, the packing table stands in the middle of the room. About 1.5 m in front of the table, along the open front, is the package counter, 4.2 m long, so there's about a 2.25 m walk gap at each side.
+- **Inside:** along the back wall, the lamp, spore jar and fishbowl bins, 1.6 m apart, with the order board above them. All three are [stored bins](#stored-bins) on Wild, so they hold only what elves have deposited. Spores still come from the [spore patch](#spore-patch) across the creek, and the bags carry them in. About 1.5 m in front of the bins, the packing table stands in the middle of the room. About 1.5 m in front of the table, along the open front, is the package counter, 4.2 m long, so there's about a 2.25 m walk gap at each side.
 - **Group:** `post_office`. It's not a home.
 
 ### Items and orders
@@ -141,19 +139,37 @@ There are three items, each a small greybox model with a colour:
 
 ### Bins and unpacked items
 
-- **Bins:** one bin per item, showing that item's model on top. An empty-handed elf within 1.4 m takes a new unpacked item with the action button. The post office's bins never run out. A bin can be switched off by a layout (hidden, not in reach), and the [spore patch](#spore-patch) is the one bin that does run out.
-- **Unpacked items:** an unpacked item is just the item's model, carried in the arms like a package. It can't be thrown, lobbed, handed over or posted, and no customer takes one.
+- **Bins:** one bin per item, showing that item's model on top (at 1.5 times its size, `model_scale` on `ItemBin`). An empty-handed elf within 1.4 m takes a new unpacked item with the action button. The post office's bins on Wild are [stored](#stored-bins), so they can run out. A bin can be switched off by a layout (hidden, not in reach), and the [spore patch](#spore-patch) is the bin that's gathered by holding instead.
+- **Unpacked items:** an unpacked item is just the item's model, at 1.5 times its size (`unpacked_scale` on `Package`), carried in the arms like a package. It can't be thrown, lobbed, handed over or posted, and no customer takes one. An item gathered in the world (a beetle's drop) doesn't go to the arms: it goes into the [bag](#the-bag).
 - **Putting it down:** with an unpacked item in hand, the action button puts it on the packing table if the table is within 1.4 m and empty. Otherwise the elf sets it down loose 0.6 m ahead, with no throw. An elf doesn't walk straight back up to an item it has just set down, until it has stepped away once.
 - **Losing one:** an unpacked item that's lost or drains down the creek just vanishes (see [Lost packages](#lost-packages)).
 
+### Stored bins
+
+On Wild, all three post office bins are stored (`stored` on `ItemBin`). A stored bin holds only what elves have deposited (see [Deposit](#deposit)), so there's no item from nothing:
+
+- **Count:** a big number on the front of the bin's crate (a `Count` label, 96 font size, greyed at 0), so it reads from the couch without covering the item. Other bins hide it.
+- **Taking:** an empty-handed press takes one, as with any bin, and the count goes down. At 0 a press does nothing.
+- **No regrow:** a stored bin never refills by itself.
+- **Day reset:** every stored bin goes back to 0 at the start of each day (`start_stock` is 0), so stock never carries over. Carry-over is a later progression step.
+
 ### Spore patch
 
-Wild's spore patch (`world/props/spore_patch/spore_patch.tscn`) is the one bin that runs out: a low, mossy mound across the creek, with the spore jars shown as three mushroom caps on it.
+Wild's spore patch (`world/props/spore_patch/spore_patch.tscn`) is a low, mossy mound across the creek, with the spore jars shown as three mushroom caps on it. It's gathered by holding, not by a press (see [Harvesting](#harvesting)), and it's the one bin that runs out.
 
-- **Stock:** three, and it starts full. An empty-handed elf takes a spore jar from it with the action button, like any bin. The caps show how many are left.
-- **Regrowing:** one comes back every 10 s (`regrow_time`) while it's below three. The clock starts when it drops below full and stops while it's full.
-- **Empty:** with no caps left it can't be taken from, so a press doesn't pick it and it shows no target marker.
+- **Stock:** three, and it starts full. The caps show how many are left.
+- **Regrowing:** one comes back every 10 s (`regrow_time`) while it's below three. The clock starts when it drops below full and stops while it's full. At the start of each day it's full again.
+- **Empty:** with no caps left it can't be harvested, and it shows no target marker.
 - **Look:** no item model on top (`show_model` is off); the caps are the stock.
+
+### Harvesting
+
+Holding the action button at the spore patch harvests it (`harvest` on `ItemBin`, set on the patch):
+
+- **Hold:** an empty-handed elf within 1.4 m (its pickup range) holds the button. A ring over the patch fills over 0.8 s (`harvest_time`), and each full ring puts one spore jar into the elf's bag. Then it starts again while the button stays held.
+- **Stops:** when the button is let go, the bag is full, the patch is empty, or the elf walks out of reach. Letting go resets the ring: unlike packing, the progress isn't kept.
+- **Two elves:** two elves at one patch share one ring.
+- **Presses:** a press at the patch doesn't pick it or swing, and a hazard in whack reach is still whacked first. The target marker shows on the patch when the elf can harvest it.
 
 ### Packing table
 
@@ -192,13 +208,43 @@ The fishbowl packs into a big box, 1.6 times as large (`big_box_scale`). It's sl
 - **Unpacked item:** it's never thrown, handed over or posted, and it never serves a customer (see [Bins and unpacked items](#bins-and-unpacked-items)).
 - **Stays in play:** a customer who gives up never takes their box with them. It stays for the next customer who wants that item.
 
+## The bag
+
+Each elf has a small bag for gathered items (`ElfBag`, a child of the elf, shown as "Bag" in `entities/elf/elf.tscn`). It's how things gathered in the world get to the post office, so an elf can gather several before walking back.
+
+- **Size:** three slots (`bag_size` on `Elf`), one item each, the fishbowl included.
+- **What goes in:** only gathered items. Those are a beetle's dropped lamp (walk over it, see below), a spore jar from the [spore patch](#harvesting), and a caught fish. Items from a post office bin never go into the bag, so an unpacked item can't take a slot it could never be deposited from.
+- **Walking over a drop:** an elf that walks over a dropped item within 0.8 m (`walk_pickup_range`), once it has lain loose for 0.4 s (`walk_pickup_delay`), puts it in the bag. This works even while the elf is carrying a box. A gathered item never goes into the elf's hands: a press doesn't take it either.
+- **Full bag:** a full bag leaves the drop on the ground, where it fades as any loose item does.
+- **Icons:** a row of three slots floats 2.3 m over the elf (`icon_height`), 0.35 m apart (`icon_spacing`), turned to face the camera. A full slot shows a copy of the item's model at 0.4 scale (`icon_scale`). An empty slot is a faint disc (0.1 m radius, `empty_disc_radius`). The row hides when the bag is empty.
+- **Lost:** a bag isn't emptied when a box is knocked out of the elf's arms. It empties only on a deposit, or at the start of a day, when every elf's bag is cleared.
+- **Beetles:** an elf with only a bag isn't a target. Beetles don't go after bags (see [Pests](#pests)).
+
+### Deposit
+
+- **Where:** walking into the post office room (inside its safe zone) empties the bag. No button is needed. Elves deposit every frame while inside, so an item kept in the bag goes in once its bin is stored.
+- **Into which bin:** each item goes into the active, stored bin of its item. An item with no such bin (for example a lamp on a layout where the lamp bin isn't stored) stays in the bag.
+- **Popups:** one "+N" per item type deposited pops over the elf, in that item's colour. They're 2.7 m up (`deposit_text_height`), 0.4 m apart if there are several (`deposit_text_spacing`), in 64 font size.
+
+## Fishing spot
+
+A jetty plank on the village bank of Wild's creek, with a red and white bobber out over the water (`world/props/fishing_spot/fishing_spot.tscn`). It's where fishbowls come from on Wild: the fishbowl bin is stored, so it only gets what's caught and deposited. One elf can fish at a time. It's played with one button:
+
+- **Cast:** an empty-handed elf within 1.4 m (`reach`) holds the button for 0.5 s (`cast_time`), with a ring over the spot. The bobber then lands 1.8 m out, over the water.
+- **Wait:** a random wait of 2 to 5 s (`bite_min`, `bite_max`). The bobber bobs gently while the elf waits. A press during the wait reels in empty: "Too soon!", in grey.
+- **Bite:** the bobber dips and a "!" pops over it. The elf has 0.6 s (`bite_window`) to press.
+- **Caught:** a press in that window puts one fishbowl in the bag, with "Caught!" in the fishbowl's colour.
+- **Got away:** no press in the window gives "Got away!", in grey. A catch with a full bag also shows "Got away!".
+- **Cancel:** letting go mid-cast, walking out of reach, picking something up or filling the bag ends the round with no popup.
+- **Hands:** while an elf is fishing, every press goes to the fishing: it doesn't whack a beetle in reach, pick anything up or swing.
+
 ## Deliveries on the board
 
 Each elf has one action button: A on a controller, or Space for player 1.
 
-- **Getting a package:** empty-handed within 1.4 m (flat) of a counter box, an item bin or a packing table with an item on it, a press takes the one that's in front (see **What a press picks** below). Walking past a counter box doesn't take it.
+- **Getting a package:** empty-handed within 1.4 m (flat) of a counter box, an item bin or a packing table with an item on it, a press takes the one that's in front (see **What a press picks** below). Walking past a counter box doesn't take it. The spore patch is the exception: a press doesn't take from it, and it's harvested by holding (see [Harvesting](#harvesting)).
 - **What a press picks:** when more than one thing is in reach, the elf takes what's in front of it. A cone 120 degrees wide, 60 degrees either side of the way the elf faces (`facing_cone_degrees` on `Elf`), counts as the front. Anything in the cone beats anything outside it, and the nearest wins within each group. Something behind or to the side is only taken when nothing in front is in reach. Something right under the elf counts as in front. Picking covers counter boxes, bins and packing tables. A beetle or the raider in reach is whacked first (see [Whacking](#whacking)), so a press only picks when nothing is there to whack.
-- **Target marker:** a small cone in the elf's colour floats over whatever a press would take now: a package, a bin, a beetle or raider it would whack, or the empty table in reach when the elf carries an unpacked item. It sits 0.6 m above a package, 2.1 m above a packing table and 1.4 m above anything else, bobbing 0.06 m. It's hidden when nothing is in reach, or when the elf carries a packed box. An empty-handed elf also picks up a loose package just by walking over it, once it has lain on the ground for 0.4 s, within 0.8 m, unless another elf is carrying it or a pest is eating it. An elf carries one package at a time, and walks at 0.75 of its walk speed while carrying (2.25 m/s), or at half its walk speed with a big box (1.5 m/s).
+- **Target marker:** a small cone in the elf's colour floats over whatever a press would take now: a package, a bin, a beetle or raider it would whack, or the empty table in reach when the elf carries an unpacked item. It sits 0.6 m above a package, 2.1 m above a packing table and 1.4 m above anything else, bobbing 0.06 m. It's hidden when nothing is in reach, or when the elf carries a packed box. An empty-handed elf also picks up a loose package just by walking over it, once it has lain on the ground for 0.4 s, within 0.8 m, unless another elf is carrying it or a pest is eating it. A gathered item (a beetle's drop) goes into the elf's [bag](#the-bag) instead, even while the elf is carrying. An elf carries one package at a time, and walks at 0.75 of its walk speed while carrying (2.25 m/s), or at half its walk speed with a big box (1.5 m/s).
 - **Handing over:** walk within 1.3 m of a waiting customer who ordered the box's item (or any customer who wants any package) and hold the button for 2.5 s. The customer turns to face the elf and bobs to greet them while a ring fills over their head. Then the package goes straight into their arms. Letting go, or walking out of reach, cancels. A press near a customer starts this hold rather than a throw, so a quick tap there does nothing.
 - **Posting at a mailbox:** within 1.2 m of the mailbox of a waiting customer who ordered the box's item, with no customer in reach, hold the button for 1 s. A big box doesn't fit a mailbox, so there's no mailbox hold for it. The package shrinks into the box and is gone, and the ring fills over the mailbox. With the aim assist off, thrown packages and lobs pass through mailboxes, so the mailbox is otherwise only ever a hold; with the aim assist on, a throw aimed at the right customer's mailbox can land in it and post the package (see Aim assist). A throw into another home's mailbox passes through it and lies loose.
 - **Throwing:** with the aim assist off (the default), a tap throws the package 3.5 m straight ahead on a 50 degree arc, and it's graded where it lands. A package that hits a waiting customer drops at their feet, unbonked, and counts as lawn. With the aim assist on (L, or L3 on a controller), a tap throws at the target the elf is facing, and with no target it lobs the package 2.0 m ahead. A big box (the fishbowl) lobs only 1.0 m ahead, with the aim assist on or off (see [Big boxes](#big-boxes)).
@@ -213,7 +259,7 @@ Beetles and the raider are knocked over by a deliberate press, not by walking in
 - **Target:** an empty-handed press whacks the nearest active beetle or raider within 1.5 m (`whack_range`, flat) and inside a 140 degree cone (`whack_cone_degrees`) round the way the elf faces. Walking into one does nothing. A beetle that's down or fleeing isn't active, so it can't be whacked.
 - **Priority:** a whack target beats anything to pick up or pack, so a beetle in front wins over a bin in reach. The target marker shows over it.
 - **Knock:** the target is knocked over away from the elf, and the elf leans into it for a quarter of a second (`knock_lean_time`). The score is the same as for a knock-over (see [Scoring](#scoring)).
-- **Swing:** every whack, and every empty-handed press with nothing to whack or pick up, is a swing: the elf leans forward and hops 0.3 m (`whack_hop`) the way it faces, over 0.1 s. A hop stops at walls.
+- **Swing:** every whack, and every empty-handed press with nothing to whack or pick up, is a swing: the elf leans forward and hops 0.3 m (`whack_hop`) the way it faces, over 0.1 s. A hop stops at walls. A press in reach of a spore patch or fishing spot isn't a swing: it starts harvesting or fishing (see [Harvesting](#harvesting) and [Fishing spot](#fishing-spot)).
 - **Cooldown:** for 0.4 s after a swing (`whack_cooldown`), a press can't whack or swing. Picking up or packing still works, even with a beetle or the raider in reach.
 - **Carrying:** an elf holding a package never whacks. It throws the box (which bonks what it hits) or sets it down. A beetle's touch or lunge can knock the box loose (see [Pests](#pests)).
 
@@ -250,7 +296,7 @@ On the board, no package is addressed to a home. A packed box goes to any custom
 ### Customers and patience
 
 - Customers wait each at their own home. On the board the day's phases set how many wait at once (see [The day on the board](#the-day-on-the-board)). A new one comes out at a random free home 4 s after a waiting slot frees, whether served or gone. Served customers' windows are mended. Each board customer shows the item they ordered over their head, as a copy of its model (see [The post office](#the-post-office)).
-- Each waiting customer has a patience ring over their head, starting at the day's patience time (70 s on Monday, 59 s on Friday on Split, Open and Wild; see [The run on the board](#the-run-on-the-board)). It's green, turning yellow below half left and red below a quarter left. It pauses while an elf is handing over to that customer, and while patience is switched off.
+- Each waiting customer has a patience ring over their head, starting at the day's patience time (70 s on Monday, 59 s on Friday on Wild; see [The run on the board](#the-run-on-the-board)). It's green, turning yellow below half left and red below a quarter left. It pauses while an elf is handing over to that customer, and while patience is switched off.
 - At zero the customer gives up: they go inside after a 1.5 s linger, shrink away over 0.4 s, and count as missed on the score (a strike on the board). A box of their item stays where it is.
 - **Served customers leave on a balloon.** After a hand-over, a mailbox post or a lawn pick-up (where they grumble first), the customer shouts about their new job ("Promoted!", "A new job!", and so on). A Hollow Post balloon pops out of the package, and the customer strains on tiptoe before it lifts them off, drifting towards the Old Clock. They keep their cap on. Their ragdoll is removed once they're high up.
 - **Patience toggle:** P, or D-pad up on a controller, switches patience off for every customer. Off, the countdown stops and the rings are hidden; on again, it resumes from where it stopped. With patience off on the board, only thieves can cause strikes. It's on by default.
@@ -259,9 +305,9 @@ On the board, no package is addressed to a home. A packed box goes to any custom
 
 A hooded thief, the raider, sneaks in at the board's edge, steals a package from the post office counter and runs off with it. It only comes in on the post office's side.
 
-- **Coming in:** one thief at a time, from one of two points at the board's edge, one on each side of the post office: at x ±12, z -7, on all three layouts. Each has a gate into the open board at x ±6.5, z -7. When one is due, it takes the gate farthest from its nearest elf (flat); a tie is broken at random. A big orange-red "!" bobs over that gate for 1.2 s as a warning, then the thief pops out of the trees, shouts "Hehe!" and walks in at 2.2 m/s (an elf walks at 3 m/s). It can be stopped from the moment it appears.
+- **Coming in:** one thief at a time, from one of two points at the board's edge, one on each side of the post office: at x ±12, z -7. Each has a gate into the open board at x ±6.5, z -7. When one is due, it takes the gate farthest from its nearest elf (flat); a tie is broken at random. A big orange-red "!" bobs over that gate for 1.2 s as a warning, then the thief pops out of the trees, shouts "Hehe!" and walks in at 2.2 m/s (an elf walks at 3 m/s). It can be stopped from the moment it appears.
 - **How often:** the first is due the day's first delay after "Go!", and the next is due the day's interval after the last one is gone (both per day, in the [run table](#the-run-on-the-board); on Tuesday, 25 s and 25 s). The warning shows when a thief is due, so it comes in 1.2 s after that. If there's nothing to steal when its turn comes, it waits until there is, and no warning shows until then.
-- **What it's after:** the package nearest to it (flat) on the post office counter. Only packages inside its steal area count: on all three layouts alike, the board from 9 m either side of the middle and from 7.5 m behind the middle to 6.2 m in front of it. It never takes a loose package lying on the ground (those are the pests' target, see [Pests](#pests)), and never one in an elf's arms, one in the air, or one a customer has claimed. It never goes for anything in a bin, on the packing table, or an unpacked item. If its target is taken or vanishes, it picks another at once. With nothing left, it lurks (see below).
+- **What it's after:** the package nearest to it (flat) on the post office counter. Only packages inside its steal area count: the board from 9 m either side of the middle and from 7.5 m behind the middle to 6.2 m in front of it. It never takes a loose package lying on the ground (those are the pests' target, see [Pests](#pests)), and never one in an elf's arms, one in the air, or one a customer has claimed. It never goes for anything in a bin, on the packing table, or an unpacked item. If its target is taken or vanishes, it picks another at once. With nothing left, it lurks (see below).
 - **Lurking:** with nothing to steal, it walks at 2.2 m/s to a spot by the counter: just past the end of its slots, on the end nearer it (0.8 m past the last slot), and 0.7 m out in front, so never in front of a slot. It shouts "Hmm…" on arrival and waits there, facing the counter. The moment a package is stealable it goes for it. It waits up to 15 s, counted from arriving; then it shouts "Drat!" and leaves empty-handed. With no counter on the board, it leaves at once with "Drat!". A thief that's knocked over while lurking runs off as usual.
 - **Taking it:** it walks to within 0.5 m of the package (in front of the counter slot, or right at a loose one) and rummages for 1 s, rocking from side to side. Then the real package goes over its head, in its house colour, and it shouts "Mine!". If that package goes while it's rummaging, it picks another.
 - **Getting away:** it runs back the way it came, at 2.8 m/s, so players can see where it's headed. At the edge it's gone with the package. The box just disappears, and no customer is lost: its cost is the work of packing it again. Once the day has ended, a thief getting away changes nothing.
@@ -276,7 +322,7 @@ A hooded thief, the raider, sneaks in at the board's edge, steals a package from
 Pests are dark beetles that patrol the streets and go after packages, never after elves. They have no health and can't die. The worst a pest does is eat a box lying loose on the ground, or knock a carried box out of an elf's hands. Elves fend them off by whacking them (see [Whacking](#whacking)), or by throwing a box at them. Safe zones (see below) are the places a pest never steps.
 
 - **Look:** a dark purple-black beetle about 0.9 m long and 0.7 m tall, with six legs, a head and two glowing eyes. Dark colours are for enemies from now on.
-- **Patrol:** it walks a beat of two points at 1.8 m/s, to one, then to the other, and back again. At each point it stands still for 2.5 s (`patrol_pause`), facing the way it walked in, before walking on. Each layout has three beats, along the streets and clear of the yards and the post office. It moves like the board thief: it steers round characters, hops fences and hedges, and is pushed along by creeks.
+- **Patrol:** it walks a beat of two points at 1.8 m/s, to one, then to the other, and back again. At each point it stands still for 2.5 s (`patrol_pause`), facing the way it walked in, before walking on. Wild has three beats, along the streets and clear of the yards and the post office. It moves like the board thief: it steers round characters, hops fences and hedges, and is pushed along by creeks.
 - **Sight:** it only spots what's in front of it: within 5 m (flat, `spot_range`) and inside a 100 degree cone (`sight_cone_degrees`) centred on the way it faces. Something behind it, or off to the side, is safe, so an elf can get round the back. A target right under it counts. A faint flat wedge on the ground shows the cone while it's patrolling.
 - **Alert:** when it spots a target, a "!" pops over its head and it stands still for 0.5 s (`alert_time`), turning to face the target, then it chases.
 - **Targets:** once in its sight (see above), it goes for either:
@@ -300,9 +346,9 @@ Pests are dark beetles that patrol the streets and go after packages, never afte
 
 ### Drops
 
-Where the layout sets a `pest_drop` (Wild: a lamp), a beetle knocked over by a whack or a thrown box drops one unpacked item of it. Split and Open set none, so their beetles drop nothing.
+On Wild, the layout sets a `pest_drop` (a lamp). A beetle knocked over by a whack or a thrown box drops one gathered lamp.
 
-- **The toss:** the item lands loose about 1 m from the beetle, out along the knock (away from the elf). It lies loose for 20 s (`drop_lifetime`), and anyone can pick it up as they would any loose box (see [Deliveries](#deliveries-on-the-board)). Then it shrinks away if nobody has.
+- **The toss:** the item lands loose about 1 m from the beetle, out along the knock (away from the elf). It lies loose for 20 s (`drop_lifetime`), and an elf picks it up by walking over it, into its [bag](#the-bag) (see [Deliveries](#deliveries-on-the-board)). A full bag leaves it on the ground. Then it shrinks away if nobody has.
 - **The flee:** the beetle tips over in 0.2 s, lies on its back for 0.5 s, then gets up and flees to its nearest edge at 3.5 m/s (`flee_speed`), and is gone there. It doesn't go back to its route.
 - **While fleeing:** it can't be knocked over, bonked or lunge.
 - **Replacing it:** a beetle that flees doesn't count as out any more, so a new one comes `spawn_interval` (6 s) after it starts to flee (see [Pest numbers](#pest-numbers)).
@@ -319,7 +365,7 @@ Where the layout sets a `pest_drop` (Wild: a lamp), a beetle knocked over by a w
 
 Pests never step into a safe zone. Elves and the raider go in as before.
 
-- **The post office:** the room, from wall to wall and from the back wall to just in front of the counter. It's the same on all three layouts.
+- **The post office:** the room, from wall to wall and from the back wall to just in front of the counter. It's the same room for everyone (there's one layout now).
 - **Yards:** every home with a yard has a safe zone from wall to wall, covering the house and its fenced front yard, back to the yard's front fence. A home with no yard has none.
 - **The village (Wild):** one zone over the whole village side, 28 m wide and 11.8 m deep, from the back edge to the middle of the creek (z 0.8 m, where the creek runs). Beetles stay in the wild: they keep 0.3 m clear of its edge and lose any target that goes in. The raider ignores it.
 - **What it does:** a pest keeps 0.3 m clear of a zone's edge. If its next step would take it in, it stays put for that frame, or slides along the edge, rather than stalling there. A chasing pest loses track of a target that walks into a zone.
@@ -329,7 +375,7 @@ Pests never step into a safe zone. Elves and the raider go in as before.
 A safety net for packages no one can reach, so a bad throw costs only time.
 
 - **What counts:** a package lying loose (not flying, not in an elf's hands or a thief's, and not claimed or delivered), whose centre is more than 1.0 m above the ground (on a roof), or outside the board (x from -12 to 12 and z from -9 to 9), for 3 s.
-- **What happens:** a box goes back on the package counter: into a free slot, or loose in front of the counter if all four are full. An unpacked item just vanishes. A bin doesn't get it back, so a spore jar lost on Wild's spore patch is one fewer until the patch regrows it.
+- **What happens:** a box goes back on the package counter: into a free slot, or loose in front of the counter if all four are full. An unpacked item just vanishes. A bin doesn't get it back, so a gathered item that's lost on the ground is gone for good.
 - **The timer:** it starts over if the package comes back within reach, or an elf picks it up.
 
 ## Phone controls on the board
@@ -340,7 +386,7 @@ On a phone, the board shows on-screen controls for player 1's elf only (player 2
 - **Right half: the action button.** Any touch on the right half holds the elf's action button for as long as the finger stays down. A quick tap is a press, and a hold covers hand-overs, mailbox posts and packing at the table. A ring (70 px radius) sits under the finger, gold while held. The debug buttons along the top right (below) take touches on them, so a touch there doesn't act the elf.
 - **Debug buttons (for playtesting):** small round buttons (30 px radius) in a row along the top, starting 20 px from the top and right edges and running leftwards 24 px apart. Each shows with the other phone controls only when what it drives is on the board, and the row closes up around a missing one:
   - **Skip (">>")**, whenever the debug skip is on (see [The day on the board](#the-day-on-the-board)). Hold a finger on it for 1 s: a gold ring fills clockwise, and at 1 s the day skips, once, as the debug skip does on a keyboard.
-  - **Next map (">")** and **previous map ("<")**, when the board has more than one layout. Hold for 1 s, with the same filling ring, to switch layout as holding N or B does.
+  - **Next map (">")** and **previous map ("<")**: these need more than one layout, so with Wild as the only one they don't show. (In code, holding them restarts the run, as N or B does.)
   - **Distances ("m")**: a tap shows or hides the walk distances, like F3. Its ring is gold while they show.
 
   Lifting early from a hold button cancels it, and holding on doesn't fire again. A touch where a hidden button would be acts the elf as the rest of the right half does.

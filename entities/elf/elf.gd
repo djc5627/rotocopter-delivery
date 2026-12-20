@@ -22,10 +22,17 @@ extends CharacterBody3D
 ##
 ## Empty-handed, walking over a loose package (group "packages": landed,
 ## not held, spent or flying, loose for walk_pickup_delay, and not being eaten
-## by a Pest) within walk_pickup_range picks it up, no button needed.
+## by a Pest) within walk_pickup_range picks it up, no button needed. A
+## gathered one (Package.gathered, a beetle's drop) never goes into the hands:
+## walking over it puts its item in the elf's bag (ElfBag, the "Bag" child,
+## bag_size slots) and frees it, hands full or not, as long as a slot is free.
 ##
 ## The button does one thing a frame, picked by _handle_act(). Empty-handed,
-## it first whacks (see Whacking below); with nothing to whack it takes a
+## it first whacks (see Whacking below). With nothing to whack, a harvest bin
+## (ItemBin.harvest, the spore patch) in pickup_range, with a free bag slot,
+## starts a harvest hold instead of a swing or a pick-up: held, it bags one
+## item per harvest_time, and letting go loses the progress (ElfGather, the
+## "Gather" child). Otherwise it takes a
 ## PackageCounter box or a new unpacked item from an ItemBin,
 ## within pickup_range (flat), picked by facing: anything inside
 ## facing_cone_degrees ahead beats anything outside it, and the nearest wins
@@ -158,6 +165,8 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.0, 3.0, 0.05) var walk_pickup_range := 0.8
 ## Seconds a package must have lain loose before walking over it picks it up.
 @export_range(0.0, 5.0, 0.05) var walk_pickup_delay := 0.4
+## How many gathered items the elf's bag (ElfBag) holds, one slot each.
+@export_range(0, 10) var bag_size := 3
 ## Share of walk_speed it walks at while carrying a package.
 @export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.75
 ## Share of walk_speed it walks at while carrying a big box (Package.is_big).
@@ -259,6 +268,8 @@ var _packing_item: Package
 @onready var _reach: ElfReach = $Reach
 @onready var _hand_over: ElfHandOver = $HandOver
 @onready var _throw: ElfThrow = $Throw
+@onready var _bag: ElfBag = $Bag
+@onready var _gather: ElfGather = $Gather
 
 
 func _ready() -> void:
@@ -271,6 +282,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_update_act()
 	_whack_cooldown_left = maxf(_whack_cooldown_left - delta, 0.0)
+	_bag_gathered()
 	if not is_carrying():
 		var loose := _reach.loose_package_in_reach()
 		if loose:
@@ -280,6 +292,7 @@ func _physics_process(delta: float) -> void:
 		_handle_act()
 	_hand_over.update(delta)
 	_update_packing(delta)
+	_gather.update(delta)
 	_reach.update_target_marker()
 	var dir := move_direction()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
@@ -304,6 +317,27 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	velocity.x = walk.x
 	velocity.z = walk.y
+
+
+## The elf's bag of gathered items.
+func bag() -> ElfBag:
+	return _bag
+
+
+## The elf's gathering by holding (harvesting).
+func gather() -> ElfGather:
+	return _gather
+
+
+## Walking over a loose gathered package with a free bag slot puts its item in
+## the bag and frees the package (hands full or not).
+func _bag_gathered() -> void:
+	if not _bag.has_room():
+		return
+	var gathered := _reach.loose_package_in_reach(true)
+	if gathered and _bag.add(gathered.item):
+		gathered.remove_from_group(&"packages")
+		gathered.queue_free()
 
 
 ## Pushes the elf by [param push] (world, flat, m/s) on top of its walking,
@@ -393,7 +427,8 @@ func _update_act() -> void:
 
 
 ## What the action button does this press, checked in order: empty-handed,
-## whack a pest or thief in reach (ElfReach.whack_target); pick up a box
+## whack a pest or thief in reach (ElfReach.whack_target); start a harvest
+## hold at a harvest bin (ElfReach.gather_target, ElfGather); pick up a box
 ## from a counter or an item from a bin, or start packing at a table with an
 ## item (ElfReach.pick_target, facing first); or, with none of those, swing
 ## at nothing. During whack_cooldown the whack and the swing do nothing
@@ -407,6 +442,11 @@ func _handle_act() -> void:
 			if not knock(hazard):
 				_lean(_flat(-global_basis.z))
 			_swing()
+			return
+		var gather_target := _reach.gather_target()
+		if gather_target:
+			# Starts a harvest hold: timed by ElfGather.update.
+			_gather.start(gather_target)
 			return
 		var target := _reach.pick_target()
 		if target == null:

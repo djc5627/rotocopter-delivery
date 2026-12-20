@@ -1,5 +1,5 @@
 extends GameTest
-## The elf's whack, on the greybox board (Split) with the pest and thief
+## The elf's whack, on the greybox board (Wild) with the pest and thief
 ## spawners and the day off, and beetles and a raider placed by hand.
 ## Walking into a beetle it faces does nothing; an empty-handed press whacks a
 ## beetle (or the raider) in front within whack_range and whack_cone_degrees,
@@ -15,7 +15,7 @@ const THIEF_SCENE := "res://entities/hazards/thief/thief.tscn"
 const BIN_SCENE := "res://entities/post_office/item_bin.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const LAMP := "res://data/items/lamp.tres"
-## Open street on Split, between the post office's front and the creeks.
+## Open street on the village side, between the post office's front and the creek.
 const SPOT := Vector3(-1.0, 0, -1.5)
 ## Inside the post office room, where the elves wait when not used.
 const INSIDE := Vector3(0, 0, -6)

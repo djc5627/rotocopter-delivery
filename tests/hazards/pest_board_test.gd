@@ -150,7 +150,7 @@ func _switch_clears() -> void:
 	pest.start(spawner.routes[0], spawner.edges)
 	await wait_frames(5)
 	check("a pest is out before the switch", spawner.pests().size() == 1)
-	loader.switch_to(1)
+	loader.switch_to(0)  # Wild again: the board has one layout
 	await wait_frames(2)
 	check("switching layouts sends it off", not is_instance_valid(pest) or pest.state() == Pest.State.LEAVING,
 			"state %s" % (pest.state() if is_instance_valid(pest) else -1))

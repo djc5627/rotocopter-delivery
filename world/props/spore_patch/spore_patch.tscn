@@ -45,6 +45,7 @@ radial_segments = 10
 item = ExtResource("2_jar")
 max_stock = 3
 show_model = false
+harvest = true
 
 [node name="Shape" parent="Body" index="0"]
 shape = SubResource("Shape_mound")

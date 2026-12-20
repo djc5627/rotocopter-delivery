@@ -1,5 +1,5 @@
 extends GameTest
-## A pest's lunge at a carrier on the greybox board (Split), and the elf's
+## A pest's lunge at a carrier on the greybox board (Wild), and the elf's
 ## whack: within lunge_range it winds up for windup_time, then lunges; a
 ## carrier facing away loses the box, which lands loose knock_loose_distance
 ## along the lunge; a carrier facing it loses the box all the same; the elf,
@@ -10,13 +10,15 @@ extends GameTest
 ## press, and not with it behind; and a carrier facing it doesn't either.
 ##
 ## The day is held in its countdown (Day off) and the thief spawner is
-## off, so no customers or thieves come. The board's elves are borrowed: Elf1
+## off, so no customers or thieves come. Wild's village safe zone is cleared and
+## its beetles drop nothing, so they get up again. The board's elves are borrowed: Elf1
 ## as the carrier, Elf2 parked in the post office.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-## Open street on Split, between the post office's front and the creeks.
+## Open street on the village side, between the post office's front and the
+## creek (Wild's village safe zone is cleared).
 const ELF_AT := Vector3(-1.0, 0, -1.5)
 ## Where the pest starts: east of the elf, inside lunge_range.
 const PEST_GAP := 1.5
@@ -37,6 +39,10 @@ func run() -> void:
 		node.process_mode = Node.PROCESS_MODE_DISABLED
 	for node in level.find_children("*", "ThiefSpawner", true, false):
 		(node as ThiefSpawner).enabled = false
+	# The beetles here work the village side, Wild's safe zone, and get up
+	# again after a knock-over.
+	clear_village_safe_zone()
+	no_pest_drop()
 	var elves: Array[Elf] = []
 	for node in get_nodes_in_group(&"players"):
 		if node is Elf:

@@ -19,8 +19,6 @@
 [ext_resource type="Script" uid="uid://cid4rqnf0m2r6" path="res://systems/run/run_debug_skip.gd" id="20_skip"]
 [ext_resource type="Script" uid="uid://ddiwf2htbfmo" path="res://systems/delivery/lost_packages.gd" id="22_lost"]
 [ext_resource type="Script" uid="uid://7ttyxbs7ex3d" path="res://systems/board_layout/layout_loader.gd" id="23_loader"]
-[ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/open.tscn" id="24_open"]
-[ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/split.tscn" id="27_split"]
 [ext_resource type="Script" uid="uid://dudx3iajyon3m" path="res://systems/board_layout/distance_debug.gd" id="28_distances"]
 [ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/wild.tscn" id="28_wild"]
 [ext_resource type="Script" uid="uid://dgp2la7dbogyl" path="res://ui/pause/pause_menu.gd" id="29_pause"]
@@ -69,7 +67,7 @@ size = Vector3(80, 1, 70)
 
 [node name="LayoutLoader" type="Node" parent="." unique_id=336773192 node_paths=PackedStringArray("layout_parent", "run", "thief_spawner", "pest_spawner")]
 script = ExtResource("23_loader")
-layouts = Array[PackedScene]([ExtResource("28_wild"), ExtResource("27_split"), ExtResource("24_open")])
+layouts = Array[PackedScene]([ExtResource("28_wild")])
 layout_parent = NodePath("../Layout")
 run = NodePath("../Run")
 thief_spawner = NodePath("../ThiefSpawner")

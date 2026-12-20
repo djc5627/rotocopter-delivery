@@ -14,6 +14,7 @@
 [ext_resource type="Resource" path="res://data/items/spore_jar.tres" id="22_jar"]
 [ext_resource type="Resource" path="res://data/items/fishbowl.tres" id="23_bowl"]
 [ext_resource type="Script" uid="uid://du08ssmt8efbw" path="res://entities/items/delivery_item.gd" id="24_item"]
+[ext_resource type="PackedScene" path="res://world/props/fishing_spot/fishing_spot.tscn" id="25_fishing"]
 
 [node name="Wild" type="Node3D" unique_id=2009591249]
 script = ExtResource("1_layout")
@@ -45,10 +46,13 @@ length = 4.4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6)
 
 [node name="LampBin" parent="PostOffice" index="3"]
-active = false
+stored = true
 
 [node name="SporeJarBin" parent="PostOffice" index="4"]
-active = false
+stored = true
+
+[node name="FishbowlBin" parent="PostOffice" index="5"]
+stored = true
 
 [node name="Homes" type="Node3D" parent="." unique_id=1735897637]
 
@@ -92,6 +96,9 @@ roof_color = Color(0.56, 0.28, 0.78, 1)
 
 [node name="SporePatch" parent="." unique_id=1742751041 instance=ExtResource("12_patch")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.4)
+
+[node name="FishingSpot" parent="." unique_id=790237486 instance=ExtResource("25_fishing")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 4, 0, -0.6)
 
 [node name="VillageSafeZone" type="Node3D" parent="." unique_id=1255226740]
 script = ExtResource("13_safe")

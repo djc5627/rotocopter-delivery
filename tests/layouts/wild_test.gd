@@ -1,19 +1,19 @@
 extends GameTest
-## The Wild layout (the gather prototype): the post office has no spore bin
-## (spores grow in a patch across the creek), the whole village side behind
+## The Wild layout: spores grow in a patch across the creek, harvested by
+## holding (ItemBin.harvest), the whole village side behind
 ## the creek is a safe zone so beetles stay in the wild, every beat and pest
 ## edge is out in the wild, and four homes stand two on each side of the
-## creek, with none where Split's Home5 was. Lamps come from beetles: Wild's
-## post office has no lamp bin and its pests drop lamps, while Split and Open
-## keep all three bins and no pest drop.
+## creek, with none where Split's Home5 was. Lamps come from beetles: its
+## pests drop lamps. All three post office bins are stored (they hold only
+## what's deposited) and hold 0 at the start of a day. Fishbowls are fished:
+## one FishingSpot of fishbowls on the village bank, inside the safe zone,
+## with its bobber out over the creek.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const SPORE_JAR := "res://data/items/spore_jar.tres"
 const LAMP := "res://data/items/lamp.tres"
-const OTHER_LAYOUTS := ["res://levels/greybox_board/layouts/split.tscn",
-		"res://levels/greybox_board/layouts/open.tscn"]
 ## The creek's middle line (z), from Split.
 const CREEK_Z := 0.8
 ## How far beat points and edges keep from the safe village (m).
@@ -49,27 +49,51 @@ func run() -> void:
 	_check_safe_village(loader)
 	_check_homes()
 	_check_lamps(loader)
-	_check_other_layouts()
 	await _check_beetle_stays_out()
 
 
 func _check_spores() -> void:
 	var jar := load(SPORE_JAR) as DeliveryItem
-	var spore_bins: Array[ItemBin] = []
-	for node in get_nodes_in_group(&"item_bins"):
-		var bin := node as ItemBin
-		if bin and bin.active and bin.item == jar:
-			spore_bins.append(bin)
 	var patch := layout.get_node_or_null(^"SporePatch") as ItemBin
-	check("the only active spore bin is the patch", spore_bins.size() == 1 and spore_bins[0] == patch,
-			"%s" % [spore_bins.map(func(b: ItemBin) -> String: return str(b.get_path()))])
+	check("the patch is a harvest bin of spore jars", patch != null and patch.active
+			and patch.harvest and patch.item == jar and not patch.stored)
 	check("the patch is in the wild, across the creek", patch != null
 			and patch.global_position.z > CREEK_Z + 1.0,
 			"at %s" % (patch.global_position if patch else Vector3.ZERO))
 	check("the patch holds 3 and regrows", patch != null and patch.max_stock == 3 and patch.stock() == 3)
 	var office_spores := layout.get_node_or_null(^"PostOffice/SporeJarBin") as ItemBin
-	check("the post office's spore bin is off", office_spores != null and not office_spores.active
-			and not office_spores.is_in_group(&"item_bins"))
+	_check_stored(office_spores, "spore jar")
+	_check_stored(layout.get_node_or_null(^"PostOffice/FishbowlBin") as ItemBin, "fishbowl")
+	_check_fishing()
+
+
+## One FishingSpot of fishbowls, inside the village safe zone, its bobber
+## over the creek's water.
+func _check_fishing() -> void:
+	var spots := get_nodes_in_group(&"fishing_spots")
+	check("one fishing spot", spots.size() == 1, "%d" % spots.size())
+	if spots.size() != 1:
+		return
+	var spot := spots[0] as FishingSpot
+	check("the spot fishes fishbowls", spot.item != null and spot.item.id == &"fishbowl",
+			str(spot.item.id) if spot.item else "none")
+	var zone := layout.get_node_or_null(^"VillageSafeZone") as SafeZone
+	check("the spot is inside the village safe zone", zone != null and zone.contains(spot.global_position),
+			"at %s" % spot.global_position)
+	var bobber := (spot.get_node(^"Bobber") as Node3D).global_position
+	var in_water := false
+	for creek in layout.find_children("*", "Creek", true, false):
+		if (creek as Creek).contains(bobber + Vector3.UP * 0.05):
+			in_water = true
+	check("its bobber is over the creek", in_water, "bobber at %s" % bobber)
+
+
+## [param bin] is an active, stored post office bin at 0, not harvested.
+func _check_stored(bin: ItemBin, what: String) -> void:
+	check("the post office's %s bin is active and stored, at 0" % what, bin != null and bin.active
+			and bin.stored and not bin.harvest and bin.start_stock == 0 and bin.stock() == 0
+			and bin.is_in_group(&"item_bins"),
+			"stored %s, stock %d" % [bin.stored, bin.stock()] if bin else "missing")
 
 
 func _check_safe_village(loader: LayoutLoader) -> void:
@@ -131,31 +155,10 @@ func _check_homes() -> void:
 
 func _check_lamps(loader: LayoutLoader) -> void:
 	var lamp := load(LAMP) as DeliveryItem
-	var lamp_bins: Array[ItemBin] = []
-	for node in get_nodes_in_group(&"item_bins"):
-		var bin := node as ItemBin
-		if bin and bin.active and bin.item == lamp:
-			lamp_bins.append(bin)
-	check("no active lamp bin in Wild", lamp_bins.is_empty(), "%d" % lamp_bins.size())
-	var office_lamps := layout.get_node_or_null(^"PostOffice/LampBin") as ItemBin
-	check("the post office's lamp bin is off", office_lamps != null and not office_lamps.active)
+	_check_stored(layout.get_node_or_null(^"PostOffice/LampBin") as ItemBin, "lamp")
 	var spawner_drop: DeliveryItem = loader.pest_spawner.drop_item if loader.pest_spawner else null
 	check("Wild's beetles drop lamps", layout.pest_drop == lamp and spawner_drop == lamp,
 			"pest_drop %s, spawner %s" % [layout.pest_drop, spawner_drop])
-
-
-## Split and Open are untouched: three active bins in the post office, no
-## pest drop.
-func _check_other_layouts() -> void:
-	for path: String in OTHER_LAYOUTS:
-		var other := (load(path) as PackedScene).instantiate() as BoardLayout
-		var active := 0
-		for node in other.find_children("*", "ItemBin", true, false):
-			if (node as ItemBin).active:
-				active += 1
-		check("%s: three active bins, no pest drop" % other.id, active == 3 and other.pest_drop == null,
-				"%d active bins, drop %s" % [active, other.pest_drop])
-		other.free()
 
 
 ## A carrier just across the bridge on the village side, a beetle facing it

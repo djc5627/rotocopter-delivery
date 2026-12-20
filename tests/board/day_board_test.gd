@@ -34,9 +34,11 @@ func run() -> void:
 	if board_run:
 		var loader := level.find_children("*", "LayoutLoader", true, false).front() as LayoutLoader
 		var layout_plan: RunPlan = loader.current().plan if loader and loader.current() else null
+		# Wild plays split_week.tres for now, so the file isn't named after it.
 		check("the Run plays the layout's week",
 				layout_plan != null and board_run.plan == layout_plan
-				and board_run.plan.resource_path == "res://data/run/layouts/%s_week.tres" % loader.current().id
+				and board_run.plan.resource_path.begins_with("res://data/run/layouts/")
+				and board_run.plan.resource_path.ends_with("_week.tres")
 				and board_run.day_count() == 5,
 				"plan %s" % board_run.plan)
 		check("the Run is wired to the day, spawners and deliveries",

@@ -1,6 +1,6 @@
 extends GameTest
-## Every layout the board's LayoutLoader lists is playable: five cottages
-## with the five roof colours (Wild: four, Home5's teal gone), a post office room (group "post_office") with
+## The board lists one layout, Wild, and it's playable: four cottages with the
+## first four roof colours, a post office room (group "post_office") with
 ## a bin for each of the layout's items, a packing table, a counter and an
 ## order board, an active bin for each of the layout's items (in the post
 ## office, or Wild's spore patch) or its pests dropping it (Wild's lamps), customer spawners ordering the layout's items, every home's
@@ -9,12 +9,14 @@ extends GameTest
 ## elves' spawn points clear of obstacles. It prints each layout's walk distances (the
 ## same measure as the F3 labels) for the spec's log.
 ##
-## Layouts are swapped in place (reload_on_switch off), saving the choice to
-## a temporary file that's deleted afterwards.
+## A saved choice of a retired layout ("split", its old scene path) falls back
+## to Wild, and switching to index 0 puts Wild on again. Layouts are swapped in
+## place (reload_on_switch off), saving the choice to a temporary file that's
+## deleted afterwards.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const SAVE_PATH := "user://layouts_test_choice.cfg"
-## The five homes' roof colours, the same on every layout.
+## The homes' roof colours, in order.
 const ROOF_COLORS: Array[Color] = [
 	Color(0.82, 0.18, 0.18), Color(0.98, 0.9, 0.15), Color(0.22, 0.66, 0.28),
 	Color(0.56, 0.28, 0.78), Color(0.1, 0.66, 0.66),
@@ -24,9 +26,11 @@ const WORLD_MASK := 1
 ## A cottage's size: width, depth, wall and roof height.
 const COTTAGE := [1.6, 1.5, 1.2, 1.4]
 ## Layouts the board must list, in order.
-const EXPECTED_IDS: Array[String] = ["wild", "split", "open"]
+const EXPECTED_IDS: Array[String] = ["wild"]
 ## Layouts with fewer than five homes (Wild has no Home5).
 const HOME_COUNTS := {"wild": 4}
+## A retired layout's saved choice.
+const RETIRED_PATH := "res://levels/greybox_board/layouts/split.tscn"
 ## Layouts that borrow another layout's week (Wild plays Split's for now).
 const WEEKS := {"wild": "split"}
 
@@ -57,7 +61,23 @@ func run() -> void:
 			continue
 		ids.append(layout.id)
 		_check_layout(level, layout, thieves)
-	check("the board lists every layout, in order", ids == EXPECTED_IDS, "%s" % [ids])
+	check("the board lists only Wild", ids == EXPECTED_IDS, "%s" % [ids])
+
+	# switch_to(0) with one layout puts Wild on again.
+	loader.switch_to(0)
+	await wait_frames(3)
+	check("switch_to(0) puts Wild on again", loader.current() != null and loader.current().id == "wild",
+			loader.current().id if loader.current() else "none")
+
+	# A saved choice of a retired layout falls back to Wild.
+	var config := ConfigFile.new()
+	config.set_value(LayoutLoader.SAVE_SECTION, LayoutLoader.SAVE_PATH_KEY, RETIRED_PATH)
+	config.set_value(LayoutLoader.SAVE_SECTION, LayoutLoader.SAVE_ID_KEY, "split")
+	config.save(SAVE_PATH)
+	LayoutLoader.use_saved_choice = true
+	var chosen := loader._chosen_index()
+	LayoutLoader.use_saved_choice = false
+	check("a saved \"split\" falls back to Wild", chosen == 0, "index %d" % chosen)
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 

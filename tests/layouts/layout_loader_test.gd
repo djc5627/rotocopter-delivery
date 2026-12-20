@@ -27,7 +27,7 @@ var elves: Array[Elf] = []
 
 
 func run() -> void:
-	# Its own test layouts: the list's first, not GameTest's Split.
+	# Its own test layouts: the list's first, not GameTest's Wild.
 	LayoutLoader.start_id = ""
 	RunState.reset()
 	_delete_save()

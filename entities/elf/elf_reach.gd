@@ -4,7 +4,8 @@ extends Node
 ## whack, the thing it would take otherwise (a
 ## PackageCounter box, an ItemBin, a PackingTable with an item), the empty
 ## table a carried unpacked item would go on, and the loose package it walks
-## up (into its hands, or a gathered one into its bag). Also draws the target
+## up (into its hands, or a gathered one into its bag), and what it would
+## gather by holding (gather_target: a harvest bin). Also draws the target
 ## marker over what a press would use.
 ##
 ## A child of the Elf (node "Reach"). The tuning (pickup_range,
@@ -49,14 +50,32 @@ func counter_package_in_reach() -> Package:
 
 ## The ItemBin within pickup_range (flat) that the elf would pick, or null.
 ## Only bins that can_take() count, so an empty or switched-off one never
-## wins the pick or shows the marker.
+## wins the pick or shows the marker. Harvest bins (ItemBin.harvest) never
+## count: they're gathered by holding (gather_target), not taken by a press.
 func bin_in_reach() -> ItemBin:
 	var elf := _elf()
 	var found: Array = []
 	for node in get_tree().get_nodes_in_group(&"item_bins"):
-		if node is ItemBin and (node as ItemBin).can_take():
-			found.append(node)
+		var bin := node as ItemBin
+		if bin and not bin.harvest and bin.can_take():
+			found.append(bin)
 	return _best_in_reach(found, elf.pickup_range) as ItemBin
+
+
+## What an empty-handed press would start gathering from by holding (see
+## ElfGather), or null: a harvest bin (ItemBin.harvest) that can_take(),
+## within pickup_range (flat), picked like pick_target (in front first, then
+## nearest). Null while carrying or with no free bag slot.
+func gather_target() -> Node3D:
+	var elf := _elf()
+	if elf.is_carrying() or not elf.bag().has_room():
+		return null
+	var found: Array = []
+	for node in get_tree().get_nodes_in_group(&"item_bins"):
+		var bin := node as ItemBin
+		if bin and bin.harvest and bin.can_take():
+			found.append(bin)
+	return _best_in_reach(found, elf.pickup_range)
 
 
 ## The PackingTable within pickup_range (flat) that the elf would pick: with
@@ -106,8 +125,8 @@ func whack_target() -> Hazard:
 	return best
 
 
-## What a press now would whack, pick up, pack at or put an item on (see
-## whack_target and pick_target; carrying an unpacked item, the empty table in
+## What a press now would whack, gather from, pick up, pack at or put an item
+## on (see whack_target, gather_target and pick_target, in that order; carrying an unpacked item, the empty table in
 ## reach), shown by the target marker. Null while carrying a packed box, or
 ## with nothing in reach.
 func action_target() -> Node3D:
@@ -116,6 +135,9 @@ func action_target() -> Node3D:
 		var hazard := whack_target()
 		if hazard:
 			return hazard
+		var gather := gather_target()
+		if gather:
+			return gather
 		return pick_target()
 	if elf.is_carrying_unpacked():
 		return table_in_reach(false)

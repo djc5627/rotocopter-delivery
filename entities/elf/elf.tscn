@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://entities/elf/elf_hand_over.gd" id="4_elf_hand_over"]
 [ext_resource type="Script" path="res://entities/elf/elf_throw.gd" id="5_elf_throw"]
 [ext_resource type="Script" path="res://entities/elf/elf_bag.gd" id="6_elf_bag"]
+[ext_resource type="Script" path="res://entities/elf/elf_gather.gd" id="7_elf_gather"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_elf"]
 radius = 0.32
@@ -105,3 +106,6 @@ script = ExtResource("6_elf_bag")
 
 [node name="Icons" type="Node3D" parent="Bag"]
 visible = false
+
+[node name="Gather" type="Node" parent="."]
+script = ExtResource("7_elf_gather")

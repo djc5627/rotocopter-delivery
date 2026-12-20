@@ -21,6 +21,12 @@ extends Node3D
 ## reset_stock() (which Day calls on group "item_bins" at day_started) puts it
 ## back there. Its child Label3D "Count" shows the count, greyed at 0; other
 ## bins hide it.
+##
+## A harvest bin (harvest = true, the spore patch) can't be taken from by a
+## press: ElfReach skips it in bin_in_reach and pick_target. An empty-handed
+## elf with a free bag slot holds its button at it instead (ElfGather): a
+## ProgressRing over the bin (harvest_ring(), added in code the first time
+## it's asked for) fills over harvest_time, then one take() goes into the bag.
 
 ## Emitted when the stock changes (a take, a regrow, a deposit or a reset),
 ## with the new stock.
@@ -69,6 +75,14 @@ signal stock_changed(stock: int)
 			_reset_count()
 ## Colour of the Count label at 0 (greyed); above 0 it's white.
 @export var empty_count_color := Color(0.55, 0.55, 0.55, 0.8)
+## Taken from by holding the button (ElfGather), one item per harvest_time
+## into the elf's bag, never by a press into the hands.
+@export var harvest := false
+## Seconds of holding for one harvested item.
+@export_range(0.05, 10.0, 0.05) var harvest_time := 0.8
+## Height of the harvest ring over the bin's origin, in m (below the target
+## marker).
+@export_range(0.0, 5.0, 0.05) var harvest_ring_height := 0.9
 ## Shows a copy of the item's model on top. Off for bins that show their
 ## stock instead (the spore patch's caps).
 @export var show_model := true:
@@ -83,6 +97,7 @@ var taken := 0
 var _stock := -1
 ## Seconds until the next item regrows (only counted while below full).
 var _regrow_left := 0.0
+var _harvest_ring: ProgressRing
 
 @onready var _model_holder: Node3D = $Model
 
@@ -116,6 +131,17 @@ func can_take() -> bool:
 ## How many items are left: -1 when bottomless.
 func stock() -> int:
 	return -1 if not stored and max_stock < 0 else _stock
+
+
+## The ProgressRing shown while an elf harvests this bin, made (as the child
+## "HarvestRing", hidden) the first time it's asked for.
+func harvest_ring() -> ProgressRing:
+	if not is_instance_valid(_harvest_ring):
+		_harvest_ring = ProgressRing.new()
+		_harvest_ring.name = "HarvestRing"
+		_harvest_ring.height = harvest_ring_height
+		add_child(_harvest_ring)
+	return _harvest_ring
 
 
 ## Adds [param count] items to a stored bin. Does nothing on a bin that

@@ -143,8 +143,9 @@ func _caps() -> void:
 
 
 ## An empty-handed elf facing an empty patch, with a bottomless lamp bin in
-## reach behind it, presses and carries a lamp. Full, the patch in front would
-## win (checked first, so the empty case means something).
+## reach behind it, presses and carries a lamp. Full, the patch in front wins
+## the marker, as something to harvest (checked first, so the empty case means
+## something). The patch is a harvest bin, so a press never takes from it.
 func _elf_skips_empty() -> void:
 	var reach := elf.pickup_range
 	var patch := _bin(PATCH_SCENE, null, SPOT + Vector3(0, 0, -1.0))

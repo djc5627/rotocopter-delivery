@@ -1,5 +1,5 @@
 # Spec: day flow and money
-Status: approved (2026-12-19). Branch: `feature/day-flow-and-money`.
+Status: built (2026-12-19). Branch: `feature/day-flow-and-money`.
 
 ## Goal
 

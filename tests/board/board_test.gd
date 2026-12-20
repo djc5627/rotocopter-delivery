@@ -1,7 +1,8 @@
 extends GameTest
 ## The greybox board level (Wild): two elves and a PlayerJoin, four homes and a post
 ## office room, the day started (Day.start_now) and its first customers
-## on doorsteps showing the item they want, yards inside the board, four
+## a step out from the door showing the item they want, open cottages
+## (no yard or mailbox) whose lawns stay inside the board, four
 ## distinct address colours, the whole loop (player 1 takes a waiting
 ## customer's item from its bin, puts it on the packing table, holds action
 ## until it's packed, takes the box off the counter and hands it over to that
@@ -95,35 +96,36 @@ func run() -> void:
 		var nearest: Home = null
 		var best := INF
 		for home in homes:
-			var d := customer.global_position.distance_to(home.get_doorstep().global_position)
+			var d := customer.global_position.distance_to(home.customer_spot().origin)
 			if d < best:
 				best = d
 				nearest = home
 		check("%s shows the item it wants" % customer.name, customer.wants_package()
 				and items.has(customer.wanted_item) and customer.get_node("Wanted").visible,
 				"wants %s" % [customer.wanted_item.id if customer.wanted_item else &"anything"])
-		check("%s stands on a doorstep" % customer.name, best < 0.5,
-				"%.2f m from %s's doorstep" % [best, nearest.name if nearest else "none"])
+		check("%s stands at a customer spot" % customer.name, best < 0.5,
+				"%.2f m from %s's customer spot" % [best, nearest.name if nearest else "none"])
 		if nearest:
 			used_doorsteps[nearest] = true
-	check("customers are on different doorsteps", used_doorsteps.size() == customers.size(),
-			"%d doorsteps for %d customers" % [used_doorsteps.size(), customers.size()])
+	check("customers are at different homes", used_doorsteps.size() == customers.size(),
+			"%d homes for %d customers" % [used_doorsteps.size(), customers.size()])
 
-	# Every yard stays inside the board.
+	# The cottages stand open: no fence or mailbox, an invisible lawn about
+	# 3 m deep in front, and the lawn stays inside the board.
 	var board_edge := level.get_node("BoardEdge") as BoardEdge
 	var half := board_edge.size * 0.5
 	for home in homes:
-		if not home.has_yard:
-			continue
-		var min_yard := 3.0
-		check("%s has a deep yard" % home.name, home.yard_depth >= min_yard,
-				"%.2f m, at least %.1f" % [home.yard_depth, min_yard])
+		check("%s is open (no yard, no mailbox)" % home.name,
+				not home.has_yard and not home.has_mailbox and home.get_mailbox() == null,
+				"has_yard %s, has_mailbox %s" % [home.has_yard, home.has_mailbox])
+		check("%s has a lawn about 3 m deep" % home.name, home.yard_depth >= 3.0,
+				"%.2f m" % home.yard_depth)
 		for corner_x: float in [-0.5, 0.5]:
 			var back := home.to_global(Vector3(home.width * corner_x, 0, -home.depth))
 			check("%s's back wall is on the board" % home.name,
 					absf(back.x) < half.x and absf(back.z) < half.y, "corner %s" % back)
 			var corner := home.to_global(Vector3(home.width * corner_x, 0, home.yard_depth))
-			check("%s's yard is inside the board" % home.name,
+			check("%s's lawn is inside the board" % home.name,
 					absf(corner.x) < half.x - 0.5 and absf(corner.z) < half.y - 0.5, "corner %s" % corner)
 
 	# The post office room: bins, a packing table and an empty counter.

@@ -7,7 +7,8 @@ extends Node
 ## when it has none), except any in
 ## group "post_office". On start (at once with auto_start, else when start()
 ## is called) it puts a customer (character_scene, a customer standing still)
-## on the doorstep of as many random free homes as the target, facing out, and
+## at the customer spot (Home.customer_spot: the doorstep, or a step out in
+## front of it) of as many random free homes as the target, facing out, and
 ## fills the home's customer slot. A free home has no customer waiting, and no
 ## earlier customer still floating off from it.
 ##
@@ -356,8 +357,7 @@ func _spawn() -> Character:
 		_fill_upcoming()
 	var parent := get_parent()
 	parent.add_child(customer)
-	var doorstep := home.get_doorstep()
-	customer.set_beat(doorstep.global_transform if doorstep else home.global_transform, Vector3.ZERO)
+	customer.set_beat(home.customer_spot(), Vector3.ZERO)
 	home.customer = customer
 	_waiting[home] = customer
 	spawned_count += 1

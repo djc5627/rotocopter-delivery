@@ -4,7 +4,7 @@ extends Node3D
 ## it lands, and draws a ring under the target while the elf carries a package.
 ##
 ## A child of the Elf. Candidates are waiting customers (DOORSTEP), the
-## mailbox of a home whose customer is waiting (MAILBOX), and bystanders:
+## mailbox of a home whose customer is waiting, if it has one (MAILBOX), and bystanders:
 ## characters that aren't customers and are standing up (BYSTANDER). Served
 ## customers, characters lying down and other elves are never targets.
 ##
@@ -120,7 +120,8 @@ static func odds_for(kind: Kind, distance: float, speed: float, walk_speed: floa
 
 
 ## The Home a customer waits at: the one whose customer slot holds it,
-## or else the nearest home whose doorstep is within DOORSTEP_REACH (flat).
+## or else the nearest home whose customer spot (Home.customer_spot, the
+## doorstep's middle on a default home) is within DOORSTEP_REACH (flat).
 ## Null if neither.
 static func home_of(character: Character) -> Home:
 	if character == null or not character.is_inside_tree():
@@ -134,10 +135,9 @@ static func home_of(character: Character) -> Home:
 	var best_distance := DOORSTEP_REACH
 	for node in homes:
 		var home := node as Home
-		var doorstep := home.get_doorstep() if home else null
-		if doorstep == null:
+		if home == null or not home.is_inside_tree():
 			continue
-		var distance := _flat(doorstep.global_position - character.global_position).length()
+		var distance := _flat(home.customer_spot().origin - character.global_position).length()
 		if distance <= best_distance:
 			best = home
 			best_distance = distance

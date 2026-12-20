@@ -2,7 +2,7 @@
 class_name Home
 extends Node3D
 ## A placeholder home built from simple shapes: a box of walls, a prism roof,
-## a door with a window either side, a doorstep and a mailbox post.
+## a door with a window either side, a doorstep and (optionally) a mailbox post.
 ##
 ## Local space: the front wall faces +Z and the origin is on the ground in the
 ## middle of the front wall. Everything is generated from the exports when the
@@ -49,6 +49,15 @@ extends Node3D
 	set(value):
 		mailbox_offset = value
 		_queue_rebuild()
+## Off: no mailbox post (no mesh, collision or mailbox zone), and the lawn
+## zone keeps the width of the house.
+@export var has_mailbox := true:
+	set(value):
+		has_mailbox = value
+		_queue_rebuild()
+## How far in front of the doorstep's front edge a waiting customer stands
+## (m). At 0 they stand on the doorstep's middle. See customer_spot().
+@export_range(0.0, 5.0, 0.05) var customer_distance := 0.0
 
 @export_group("Yard")
 ## A low fence round the front of the lot, with a gate in front of the door.
@@ -210,7 +219,7 @@ func get_wall_shape() -> CollisionShape3D:
 	return _wall_shape
 
 
-## The mailbox post's root node, at mailbox_offset.
+## The mailbox post's root node, at mailbox_offset. Null without a mailbox.
 func get_mailbox() -> Node3D:
 	return _mailbox
 
@@ -218,6 +227,16 @@ func get_mailbox() -> Node3D:
 ## The marker in the middle of the doorstep, facing out (its -Z along +Z).
 func get_doorstep() -> Marker3D:
 	return get_node_or_null("Doorstep") as Marker3D
+
+
+## Where a waiting customer stands, in world space, on the ground and facing
+## out (its -Z along the home's +Z): customer_distance in front of the
+## doorstep's front edge, or at 0 the doorstep's middle (the Doorstep marker).
+func customer_spot() -> Transform3D:
+	var z := doorstep_depth * 0.5
+	if customer_distance > 0.0:
+		z = doorstep_depth + customer_distance
+	return global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, z))
 
 
 func _queue_rebuild() -> void:
@@ -238,6 +257,8 @@ func _rebuild() -> void:
 		_generated.queue_free()
 		_generated = null
 	_fence = null
+	_mailbox = null
+	_mailbox_zone = null
 	_windows.clear()
 
 	_generated = Node3D.new()
@@ -255,7 +276,8 @@ func _rebuild() -> void:
 	_add_roof()
 	_add_front()
 	_add_doorstep()
-	_add_mailbox()
+	if has_mailbox:
+		_add_mailbox()
 	if has_yard:
 		_add_fence()
 	_add_zones()
@@ -455,22 +477,26 @@ func _add_fence_part(part_name: String, size: Vector3, pos: Vector3) -> void:
 ## The delivery zones Delivery.grade reads: a mailbox zone round the mailbox
 ## (targets layer, catches packages in flight), a porch zone over the
 ## doorstep, and a lawn zone over the front yard (reaching the mailbox too).
+## Without a mailbox, no mailbox zone, and the lawn is the house's width.
 func _add_zones() -> void:
-	var mailbox_pos := _mailbox.position
-	var zone_pos := mailbox_pos + Vector3(0, POST_HEIGHT + MAILBOX_SIZE.y * 0.5, 0)
-	if has_yard:
-		# Pushed outward if need be, so it never reaches into the gate gap.
-		var inner := minf(gate_width * 0.5, width * 0.5) + MAILBOX_ZONE_SIZE.x * 0.5
-		zone_pos.x = signf(mailbox_pos.x) * maxf(absf(mailbox_pos.x), inner)
-	_mailbox_zone = _add_zone("MailboxZone", DeliveryZone.Kind.MAILBOX, MAILBOX_ZONE_SIZE, zone_pos)
+	var half_w := width * 0.5
+	var front := maxf(yard_depth, doorstep_depth)
+	if _mailbox:
+		var mailbox_pos := _mailbox.position
+		var zone_pos := mailbox_pos + Vector3(0, POST_HEIGHT + MAILBOX_SIZE.y * 0.5, 0)
+		if has_yard:
+			# Pushed outward if need be, so it never reaches into the gate gap.
+			var inner := minf(gate_width * 0.5, width * 0.5) + MAILBOX_ZONE_SIZE.x * 0.5
+			zone_pos.x = signf(mailbox_pos.x) * maxf(absf(mailbox_pos.x), inner)
+		_mailbox_zone = _add_zone("MailboxZone", DeliveryZone.Kind.MAILBOX, MAILBOX_ZONE_SIZE, zone_pos)
+		# The front yard, widened to take in the mailbox where it stands outside.
+		half_w = maxf(half_w, absf(mailbox_pos.x) + 0.4)
+		front = maxf(front, mailbox_pos.z + 0.4)
 
 	var porch_size := Vector3(door_width + 0.4, PORCH_ZONE_HEIGHT, doorstep_depth)
 	_porch_zone = _add_zone("PorchZone", DeliveryZone.Kind.PORCH, porch_size,
 			Vector3(0, PORCH_ZONE_HEIGHT * 0.5 - 0.5, doorstep_depth * 0.5))
 
-	# The front yard, widened to take in the mailbox where it stands outside.
-	var half_w := maxf(width * 0.5, absf(mailbox_pos.x) + 0.4)
-	var front := maxf(maxf(yard_depth, doorstep_depth), mailbox_pos.z + 0.4)
 	_lawn_zone = _add_zone("LawnZone", DeliveryZone.Kind.LAWN, Vector3(half_w * 2.0, LAWN_ZONE_HEIGHT, front),
 			Vector3(0, LAWN_ZONE_HEIGHT * 0.5 - 0.5, front * 0.5))
 

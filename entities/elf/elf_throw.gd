@@ -86,13 +86,16 @@ func throw_at(target: Dictionary) -> void:
 					aim = target.point
 		SoftLock.Kind.MAILBOX:
 			var home := target.node as Home
-			var zone := home.get_mailbox_zone()
-			if hit:
+			var zone := home.get_mailbox_zone() if home else null
+			var mailbox := home.get_mailbox() if home else null
+			if hit and zone:
 				aim = target.point
 				plan = _plan_throw(origin, aim, func(c: Object, _at: Vector3) -> bool: return c == zone)
 			else:
-				var inward := _flat(-home.global_basis.z).normalized()
-				aim = home.get_mailbox().global_position + inward * elf.miss_scatter
+				# A miss, or a home without a mailbox: onto the lawn.
+				var inward := _flat(-home.global_basis.z).normalized() if home else Vector3.ZERO
+				var from: Vector3 = mailbox.global_position if mailbox else target.point
+				aim = from + inward * elf.miss_scatter
 				plan = _plan_throw(origin, aim, _lands_at(aim))
 		_:
 			var bystander := target.node as Character

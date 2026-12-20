@@ -1,8 +1,9 @@
 extends GameTest
 ## Safe zones, where pests never step: the post office room (a SafeZone under
 ## the post office) and each fenced yard (a Home in group "yards").
-## Checked on every layout of the board with its real, turned homes: points
-## inside the room and each yard are safe, the street isn't, and a point
+## The post office room is checked on every layout of the board. Wild's
+## cottages are open (no yard), so the yard checks run on a turned home the
+## test builds: points inside the room and the yard are safe, the street isn't, and a point
 ## 0.2 m past a yard's front fence is safe only with a 0.3 m margin. A home
 ## without a yard isn't in "yards" and has no safe yard.
 ##
@@ -78,33 +79,38 @@ func _check_yards(layout: Node, index: int) -> void:
 		var tag := "layout %d %s" % [index, home.name]
 		check("%s is in yards" % tag, home.is_in_group("yards") == home.has_yard,
 				"has_yard %s" % home.has_yard)
-		if not home.has_yard:
-			continue
-		# Built from the home's facing, so a rect that ignores the turn fails.
-		var facing := home.global_basis.z.normalized()
-		var side := home.global_basis.x.normalized()
-		var base := home.global_position
-		var in_yard := base + facing * home.yard_depth * 0.5 + side * (home.width * 0.5 - 0.1)
-		check("%s: a point in the yard is safe" % tag, SafeZones.contains(self, in_yard),
-				"world %s" % in_yard)
-		var past_fence := base + facing * (home.yard_depth + OUTSIDE)
-		check("%s: %.1f m past the front fence isn't safe" % [tag, OUTSIDE],
-				_unsafe_or_village(layout, past_fence), "world %s" % past_fence)
-		check("%s: %.1f m past the front fence is safe with a %.1f m margin" % [tag, OUTSIDE, MARGIN],
-				SafeZones.contains(self, past_fence, MARGIN), "world %s" % past_fence)
-		var street := base + facing * (home.yard_depth + 0.6)
-		check("%s: the street in front isn't safe" % tag,
-				_unsafe_or_village(layout, street), "world %s" % street)
-		var beside := base + facing * home.yard_depth * 0.5 + side * (home.width * 0.5 + OUTSIDE)
-		check("%s: %.1f m past the side fence isn't safe" % [tag, OUTSIDE],
-				not home.yard_contains(beside), "world %s" % beside)
+		if home.has_yard:
+			_check_yard(home, layout, tag)
+
+
+## A fenced yard is safe, the street in front of it and past its side fence
+## aren't. [param layout] may be null (a home built by the test).
+func _check_yard(home: Home, layout: Node, tag: String) -> void:
+	# Built from the home's facing, so a rect that ignores the turn fails.
+	var facing := home.global_basis.z.normalized()
+	var side := home.global_basis.x.normalized()
+	var base := home.global_position
+	var in_yard := base + facing * home.yard_depth * 0.5 + side * (home.width * 0.5 - 0.1)
+	check("%s: a point in the yard is safe" % tag, SafeZones.contains(self, in_yard),
+			"world %s" % in_yard)
+	var past_fence := base + facing * (home.yard_depth + OUTSIDE)
+	check("%s: %.1f m past the front fence isn't safe" % [tag, OUTSIDE],
+			_unsafe_or_village(layout, past_fence), "world %s" % past_fence)
+	check("%s: %.1f m past the front fence is safe with a %.1f m margin" % [tag, OUTSIDE, MARGIN],
+			SafeZones.contains(self, past_fence, MARGIN), "world %s" % past_fence)
+	var street := base + facing * (home.yard_depth + 0.6)
+	check("%s: the street in front isn't safe" % tag,
+			_unsafe_or_village(layout, street), "world %s" % street)
+	var beside := base + facing * home.yard_depth * 0.5 + side * (home.width * 0.5 + OUTSIDE)
+	check("%s: %.1f m past the side fence isn't safe" % [tag, OUTSIDE],
+			not home.yard_contains(beside), "world %s" % beside)
 
 
 ## True when [param point] isn't safe, or lies in the layout's own
 ## VillageSafeZone (Wild's whole village side is safe, so "outside the room or
 ## yard" can't be told apart there).
 func _unsafe_or_village(layout: Node, point: Vector3) -> bool:
-	var village := layout.get_node_or_null(^"VillageSafeZone") as SafeZone
+	var village := layout.get_node_or_null(^"VillageSafeZone") as SafeZone if layout else null
 	if village and village.contains(point):
 		return true
 	return not SafeZones.contains(self, point)
@@ -116,6 +122,7 @@ func _check_no_yard() -> void:
 	var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 	home.has_yard = false
 	home.position = Vector3(40, 0, 40)
+	home.rotation.y = PI * 0.5  # turned, like the board's homes
 	root.add_child(home)
 	await wait_frames(2)
 	check("a home with no yard isn't in yards", not home.is_in_group("yards"))
@@ -126,4 +133,5 @@ func _check_no_yard() -> void:
 	await wait_frames(2)
 	check("giving it a yard puts it in yards", home.is_in_group("yards"))
 	check("and its yard is safe then", SafeZones.contains(self, front), "world %s" % front)
+	_check_yard(home, null, "a built home")
 	home.queue_free()

@@ -95,6 +95,9 @@ const REASSIGNED_COLOR := Color(0.72, 1.0, 0.62)
 const CARRY_OFFSET := Vector3(0.0, 1.05, -0.47)
 
 const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
+## How far below the icon's rest point (the Wanted node) the top of the head
+## is, in m: the icon is placed from there (_animate_wanted).
+const HEAD_BELOW_ICON := 0.75
 ## The wanted icon's outline: an inverted hull (see wanted_outline.gdshader).
 const OUTLINE_SHADER := preload("res://entities/characters/wanted_outline.gdshader")
 
@@ -120,7 +123,7 @@ const OUTLINE_SHADER := preload("res://entities/characters/wanted_outline.gdshad
 ## removed (they're high up and far off by then).
 @export_range(1.0, 30.0, 0.5) var lift_time := 4.5
 ## Spin of the package icon, in turns per second.
-@export_range(0.0, 3.0, 0.05) var wanted_spin := 0.35
+@export_range(0.0, 3.0, 0.05) var wanted_spin := 0.0
 ## Shows the package icon over a waiting customer who wants any package (no
 ## wanted_item). The CustomerSpawner turns it off; a customer with a
 ## wanted_item shows that item's icon either way.
@@ -134,10 +137,17 @@ const OUTLINE_SHADER := preload("res://entities/characters/wanted_outline.gdshad
 ## stand on their origin, so this lowers the model into the icon's spot (about
 ## where the package box is centred).
 @export_range(0.0, 2.0, 0.05) var wanted_item_drop := 0.45
-## How far the icon is lifted along the camera's up (the active Camera3D's
-## up direction), in m, so it shows above the head on screen instead of
-## over it. 0: straight above the head only.
-@export_range(0.0, 3.0, 0.05) var wanted_screen_lift := 0.9
+## How far the icon's middle stands from the top of the head, in m, straight
+## up on screen (see _animate_wanted), so it shows above the head instead of
+## over it.
+@export_range(0.0, 3.0, 0.05) var wanted_screen_lift := 1.1
+## Size of the whole icon (the box or the item's model, and its outline).
+@export_range(0.1, 3.0, 0.05) var wanted_icon_scale := 0.8
+## The icon blinks: once every this many seconds it hides for
+## wanted_blink_off seconds. 0: it never blinks.
+@export_range(0.0, 10.0, 0.05) var wanted_blink_period := 1.2
+## How long the icon stays hidden in each blink, in seconds.
+@export_range(0.0, 5.0, 0.05) var wanted_blink_off := 0.3
 ## Colour of the outline round the icon (the box or the item's model).
 @export var wanted_outline_color := Color(1.0, 1.0, 1.0):
 	set(value):
@@ -313,6 +323,8 @@ var _greet_phase := 0.0
 var _mushroom_mesh: Mesh
 @onready var _wanted: Node3D = $Wanted
 @onready var _wanted_rest: Vector3 = _wanted.position
+## The icon's spin round the view's up (wanted_spin), in radians.
+var _wanted_turn := 0.0
 ## This character's icon outline material (wanted_outline_material()).
 var _outline_material: ShaderMaterial
 ## Outline materials by colour and width, shared between characters.
@@ -978,16 +990,60 @@ func wanted_outline_material() -> ShaderMaterial:
 	return _outline_material
 
 
-## Bobs and spins the package icon, lifted wanted_screen_lift along the
-## camera's up so it sits above the head on screen.
+## Places, turns, bobs and blinks the icon. It faces the camera (turned to the
+## active Camera3D's basis, at wanted_icon_scale, spinning wanted_spin turns
+## a second round the view's up), and stands wanted_screen_lift straight up
+## on screen from the top of the head (HEAD_BELOW_ICON under its rest
+## point), so it's centred above the head whatever the perspective: going up
+## in the world instead would lean it outward towards the screen's sides. It bobs along the screen's up too. With no
+## camera it stands at its rest point, upright. Blinking hides its meshes
+## (their render layers, so their visible flag stays as it is) for
+## wanted_blink_off each wanted_blink_period.
 func _animate_wanted(delta: float) -> void:
 	if not _wanted.visible:
 		return
-	_wanted.rotate_y(TAU * wanted_spin * delta)
-	_wanted.position = _wanted_rest + Vector3.UP * sin(_state_time * 3.0 + _wave_phase) * 0.08
+	_wanted_turn = fmod(_wanted_turn + TAU * wanted_spin * delta, TAU)
+	var bob := sin(_state_time * 3.0 + _wave_phase) * 0.08
+	var anchor := to_global(_wanted_rest + Vector3.DOWN * HEAD_BELOW_ICON)
 	var camera := get_viewport().get_camera_3d()
-	if camera and wanted_screen_lift > 0.0:
-		_wanted.global_position += camera.global_basis.y.normalized() * wanted_screen_lift
+	if camera == null:
+		_wanted.position = _wanted_rest + Vector3.UP * bob
+		_wanted.basis = Basis(Vector3.UP, _wanted_turn).scaled(Vector3.ONE * wanted_icon_scale)
+	else:
+		var view := camera.global_basis.orthonormalized()
+		var up := screen_up_at(camera, anchor)
+		_wanted.global_transform = Transform3D(
+				(view * Basis(Vector3.UP, _wanted_turn)).scaled(Vector3.ONE * wanted_icon_scale),
+				anchor + up * (wanted_screen_lift + bob))
+	_blink_wanted()
+
+
+## The world direction that points straight up on screen at [param point]
+## for [param camera] (its up, bent by the perspective), unit length.
+static func screen_up_at(camera: Camera3D, point: Vector3) -> Vector3:
+	var view := camera.global_basis.orthonormalized()
+	if camera.projection != Camera3D.PROJECTION_PERSPECTIVE or not camera.is_inside_tree():
+		return view.y
+	var depth := -(camera.global_transform.affine_inverse() * point).z
+	if depth <= 0.01:
+		return view.y
+	var screen := camera.unproject_position(point)
+	var above := camera.project_position(screen + Vector2.UP * 10.0, depth)
+	var up := above - camera.project_position(screen, depth)
+	return up.normalized() if up.length_squared() > 0.0 else view.y
+
+
+## Whether the icon is in the shown part of its blink.
+func wanted_blink_shown() -> bool:
+	if wanted_blink_period <= 0.0 or wanted_blink_off <= 0.0:
+		return true
+	return fmod(_state_time + _wave_phase, wanted_blink_period) < wanted_blink_period - wanted_blink_off
+
+
+func _blink_wanted() -> void:
+	var layers := 1 if wanted_blink_shown() else 0
+	for node in _wanted.find_children("*", "VisualInstance3D", true, false):
+		(node as VisualInstance3D).layers = layers
 
 
 ## Walks at [param move] (horizontal velocity), with gravity, and animates.

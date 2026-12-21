@@ -13,12 +13,15 @@ extends GameTest
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const SEED := 4321
+const SPORE_JAR := "res://data/items/spore_jar.tres"
+const LAMP := "res://data/items/lamp.tres"
 
 
 func run() -> void:
 	await _test_two_waves()
 	await _test_held_over()
 	await _test_held_over_last()
+	await _test_next_wave_orders()
 
 
 ## Waves at [0, 5] s of [2, 3], with six homes: plenty free all along.
@@ -140,6 +143,33 @@ func _test_held_over_last() -> void:
 
 ## Serves [param customer] by mailbox; with [param send_in] they're freed at
 ## once instead of floating off, so their home is free in a frame or two.
+## With items, upcoming_orders() is the whole next wave: all 3 of wave 1
+## before it's due, then wave 2's 2, then none. The customers take those
+## orders in order.
+func _test_next_wave_orders() -> void:
+	var spawner := _build_world(Vector3(0, 0, 200), 6, false, [1.0, 5.0], [3, 2])
+	spawner.items = [load(SPORE_JAR) as DeliveryItem, load(LAMP) as DeliveryItem]
+	spawner.order_preview = 1
+	spawner.start()
+	await wait_frames(1)
+	var first := spawner.upcoming_orders()
+	check("before wave 1: all 3 of its orders are upcoming", first.size() == spawner.wave_sizes[0],
+			"%d upcoming" % first.size())
+	await wait_seconds(spawner.wave_times[0] + 0.2)
+	var out := _wanting(spawner)
+	var taken: Array = []
+	for customer in out:
+		taken.append(customer.wanted_item)
+	check("wave 1's customers take those orders", out.size() == 3 and taken == Array(first),
+			"%s vs %s" % [taken, first])
+	check("after wave 1: wave 2's 2 orders are upcoming",
+			spawner.upcoming_orders().size() == spawner.wave_sizes[1],
+			"%d upcoming" % spawner.upcoming_orders().size())
+	await wait_seconds(spawner.wave_times[1] - spawner.wave_times[0])
+	check("after the last wave: none upcoming", spawner.upcoming_orders().is_empty(),
+			"%d upcoming" % spawner.upcoming_orders().size())
+
+
 func _serve(customer: Character, send_in: bool) -> void:
 	customer.serve_by_mailbox((load(PACKAGE_SCENE) as PackedScene).instantiate())
 	if send_in:

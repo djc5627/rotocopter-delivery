@@ -195,6 +195,7 @@
 | The item a customer wants is no longer shown over their head: the order board is the main source of who wants what | User's call, 2026-12-20 (playtest) |
 | The HUD's "Bell" label is removed, and the camera is pulled back (`zoom` 1.19 to 1.08) so the HUD sits over the tree line rather than the order board | User's call, 2026-12-20 (playtest, the HUD felt cramped) |
 | Straight throws stay: throwing without the aim assist felt better, so no aim help comes back | User's call, 2026-12-20 (playtest) |
+| With waves, the order board's NEXT tickets show the whole next wave's orders (plus any held over), not just one | Playtest, 2026-12-20: with the first wave 30 s in, players should be able to pack the whole wave ahead. The board still holds 5 tickets, waiting customers first |
 
 ## Open questions
 

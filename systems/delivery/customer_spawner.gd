@@ -72,10 +72,11 @@ signal all_done
 ## with equal odds by the spawner's RNG (after their home); the OrderBoard
 ## shows it (Character.wanted_item). Empty: they take any package.
 @export var items: Array[DeliveryItem] = []
-## How many customers' orders are picked ahead of them coming out, shown on
-## the OrderBoard as "next" tickets (upcoming_orders()), so an elf can pack
-## ahead. Each order is picked when it joins this queue, not when its customer
-## comes out; customers take them in order.
+## With no waves: how many customers' orders are picked ahead of them coming
+## out, shown on the OrderBoard as "next" tickets (upcoming_orders()), so an
+## elf can pack ahead. With waves the whole next wave is shown instead (plus
+## anyone held over). Each order is picked when it joins this queue, not when
+## its customer comes out; customers take them in order.
 @export_range(0, 10) var order_preview := 1
 ## Whether spawned customers catch packages thrown at them (Character.catches_throws).
 ## Off: a throw at them drops at their feet and counts as lawn; only a
@@ -150,14 +151,14 @@ func waiting_customers() -> Array[Character]:
 	return customers
 
 
-## The orders of the next customers to come out, first next: up to
-## order_preview, fewer when the day has fewer customers left to come out, and
-## none with no items or after stop().
+## The orders of the next customers to come out, first next: with waves, the
+## held-over customers' and the whole next wave's; with none, order_preview.
+## None with no items or after stop().
 func upcoming_orders() -> Array[DeliveryItem]:
 	var shown: Array[DeliveryItem] = []
 	if _stopped or items.is_empty():
 		return shown
-	var count := order_preview
+	var count := _preview_count()
 	if _has_waves():
 		count = mini(count, day_customers() - spawned_count)
 	_fill_upcoming()
@@ -366,8 +367,16 @@ func _spawn() -> Character:
 func _fill_upcoming() -> void:
 	if items.is_empty():
 		return
-	while _upcoming.size() < maxi(order_preview, 1):
+	while _upcoming.size() < maxi(_preview_count(), 1):
 		_upcoming.append(items[_rng.randi_range(0, items.size() - 1)])
+
+
+## How many orders upcoming_orders() shows: with waves, the customers held over
+## plus the next wave still to come (0 past the last); else order_preview.
+func _preview_count() -> int:
+	if _has_waves():
+		return _held + _wave_size(_waves_out)
+	return order_preview
 
 
 func _free_homes() -> Array[Home]:

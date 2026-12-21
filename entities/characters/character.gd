@@ -134,6 +134,10 @@ const OUTLINE_SHADER := preload("res://entities/characters/wanted_outline.gdshad
 ## stand on their origin, so this lowers the model into the icon's spot (about
 ## where the package box is centred).
 @export_range(0.0, 2.0, 0.05) var wanted_item_drop := 0.45
+## How far the icon is lifted along the camera's up (the active Camera3D's
+## up direction), in m, so it shows above the head on screen instead of
+## over it. 0: straight above the head only.
+@export_range(0.0, 3.0, 0.05) var wanted_screen_lift := 0.9
 ## Colour of the outline round the icon (the box or the item's model).
 @export var wanted_outline_color := Color(1.0, 1.0, 1.0):
 	set(value):
@@ -142,7 +146,7 @@ const OUTLINE_SHADER := preload("res://entities/characters/wanted_outline.gdshad
 		_update_wanted_outline()
 ## Width of the icon's outline, in m in each mesh's own space (before the
 ## icon's scale: the box is shown 1.7x and an item wanted_item_scale times).
-@export_range(0.0, 0.5, 0.005) var wanted_outline_width := 0.04:
+@export_range(0.0, 0.5, 0.005) var wanted_outline_width := 0.02:
 	set(value):
 		wanted_outline_width = value
 		_outline_material = null
@@ -974,12 +978,16 @@ func wanted_outline_material() -> ShaderMaterial:
 	return _outline_material
 
 
-## Bobs and spins the package icon.
+## Bobs and spins the package icon, lifted wanted_screen_lift along the
+## camera's up so it sits above the head on screen.
 func _animate_wanted(delta: float) -> void:
 	if not _wanted.visible:
 		return
 	_wanted.rotate_y(TAU * wanted_spin * delta)
 	_wanted.position = _wanted_rest + Vector3.UP * sin(_state_time * 3.0 + _wave_phase) * 0.08
+	var camera := get_viewport().get_camera_3d()
+	if camera and wanted_screen_lift > 0.0:
+		_wanted.global_position += camera.global_basis.y.normalized() * wanted_screen_lift
 
 
 ## Walks at [param move] (horizontal velocity), with gravity, and animates.

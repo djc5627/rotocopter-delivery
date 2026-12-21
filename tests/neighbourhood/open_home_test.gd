@@ -4,9 +4,11 @@ extends GameTest
 ## a yard, and its lawn zone is the house's width and yard_depth deep.
 ## customer_spot() stands customer_distance in front of the doorstep's front
 ## edge, facing out; a default home keeps its mailbox and the doorstep spot.
-## Builds its own scene: homes at their own spots, ground at y = 0.
+## Home.of_customer finds a customer's home by its slot, or by its customer
+## spot. Builds its own scene: homes at their own spots, ground at y = 0.
 
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
+const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 
 
 func run() -> void:
@@ -76,6 +78,46 @@ func run() -> void:
 	if marker:
 		check("default home's spot faces like the marker",
 				(-plain_spot.basis.z).dot(-marker.global_basis.z) > 0.99)
+
+	await _of_customer()
+
+
+## Home.of_customer: a home is found through its customer slot (wherever the
+## customer stands), or else through its customer spot (not the doorstep
+## marker, which stands too far back here to reach); a character near no
+## home's spot and in no slot has none.
+func _of_customer() -> void:
+	var home := (load(HOME_SCENE) as PackedScene).instantiate() as Home
+	home.has_mailbox = false
+	home.has_yard = false
+	home.customer_distance = 2.0
+	home.position = Vector3(0, 0, -15)
+	root.add_child(home)
+	var character := (load(CHARACTER_SCENE) as PackedScene).instantiate() as Character
+	character.is_customer = true
+	character.routine = Character.Routine.STAND
+	character.position = Vector3(0, 0, 15)
+	root.add_child(character)
+	await wait_frames(3)
+
+	check("of_customer: no home for a character away from every spot and slot",
+			Home.of_customer(character) == null, "%s" % Home.of_customer(character))
+	home.customer = character
+	check("of_customer: the customer slot finds the home, wherever they stand",
+			Home.of_customer(character) == home, "%s" % Home.of_customer(character))
+
+	home.customer = null
+	var spot := home.customer_spot().origin
+	character.global_position = spot
+	await wait_frames(2)
+	var to_spot := flat(character.global_position - spot).length()
+	var to_doorstep := flat(character.global_position - home.get_doorstep().global_position).length()
+	check("setup: the customer stands on the spot, out of the doorstep marker's reach",
+			to_spot < 0.1 and to_doorstep > Home.CUSTOMER_SPOT_REACH,
+			"%.2f m from the spot, %.2f m from the doorstep (reach %.2f)"
+			% [to_spot, to_doorstep, Home.CUSTOMER_SPOT_REACH])
+	check("of_customer: with the slot empty, the customer spot finds the home",
+			Home.of_customer(character) == home, "%s" % Home.of_customer(character))
 
 
 ## Every descendant of [param node] named [param node_name], internal ones too.

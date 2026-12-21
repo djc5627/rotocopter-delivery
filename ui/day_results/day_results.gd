@@ -1,11 +1,11 @@
 class_name DayResults
 extends CanvasLayer
 ## The results screen at the end of a Day, shown on results_due: the
-## title ("Day done!" warm, or "Three strikes!" red), then big rows: Score,
-## Served ("11 / 14"), Strikes ("2 / 3"), Thieves stopped and Best (the best
-## score on this device), with "New best!" when this day's score beats it,
-## and a big "Play again" button. Built in code, big and outlined so it reads
-## from the couch.
+## title ("Day done!" warm, or "Out of time!" red), then big rows: Money
+## today ("$120"), Served ("11 / 14"), Thieves stopped and Best (the best
+## day's money on this device), with "New best!" when this day's money beats
+## it, and a big "Play again" button. Built in code, big and outlined so it
+## reads from the couch.
 ##
 ## Play again with the button (mouse or touch), ui_accept, or any elf's action
 ## button (an Elf in group "players" whose act_pressed() is true), but only
@@ -13,9 +13,9 @@ extends CanvasLayer
 ## doesn't skip it. It emits play_again once, then (with
 ## reload_on_play_again) reloads the scene.
 ##
-## The best score is kept in a ConfigFile at best_path (section "board", key
-## "best"), saved when the screen shows if this day's score beats it. A score
-## of 0 is never a new best.
+## The best is kept in a ConfigFile at best_path (section "board"). With no
+## run: key "best", the day's money, saved when the screen shows if it beats
+## it. $0 is never a new best.
 ##
 ## The panel is scaled down (never up) to fit within fit_margin of the
 ## visible width and height, after it's laid out and whenever the viewport
@@ -24,23 +24,27 @@ extends CanvasLayer
 ## screen at any size.
 ##
 ## With a Run (run) the screen follows the run instead: the title is
-## "Monday done!" (the bell, not the last day), "Week done!" (the bell on the
-## last day) or "Three strikes!" (run over); the rows are Day score, Served,
-## Strikes, Thieves stopped and Run total, plus Days ("3 / 5", days finished
-## with the bell) and Best (the best run total) when the run ends. The best
-## run total is saved (key "best_run", or "best_run_<id>" on a layout other
-## than Open) only when the run ends. The button
-## reads "Start Tuesday" between days and "Play again" when the run is over;
-## its press calls RunState.advance() or RunState.start_new_run() before the
-## reload.
+## "Monday done!" (a pass, not the last day), "Week done!" (a pass on the
+## last day) or "Out of time!" (run lost); the rows are Money today ("$70"),
+## Served, Thieves stopped and Run money ("$270"), plus Days ("3 / 5", days
+## finished) and Best ("3 / 5 days") when the run ends. The best is the
+## furthest day: the most days finished in one run, with the run's money as
+## the tiebreak. It's kept under best_days_key() and best_money_key()
+## ("best_days" / "best_money", plus "_<id>" when a LayoutLoader has a layout
+## on) and saved only when the run ends. The button reads "Start Tuesday"
+## between days and "Play again" when the run is over; its press calls
+## RunState.advance() or RunState.start_new_run() before the reload.
 
 ## Play again (or Start <day>) was pressed (once), just before the reload.
 signal play_again
 
 const BEST_SECTION := "board"
+## The best day's money (no Run).
 const BEST_KEY := "best"
-## The best run total's key (with a Run).
-const BEST_RUN_KEY := "best_run"
+## With a Run: the most days finished in one run, and that run's money (the
+## tiebreak). A layout's id is added ("best_days_wild").
+const BEST_DAYS_KEY := "best_days"
+const BEST_MONEY_KEY := "best_money"
 
 @export var day: Day
 ## The board's run; with none the screen is the single day's.
@@ -63,6 +67,7 @@ const BEST_RUN_KEY := "best_run"
 @export var text_color := Color(1.0, 0.97, 0.9)
 @export var label_color := Color(0.85, 0.8, 0.75)
 @export var done_color := Color(1.0, 0.85, 0.3)
+## "Out of time!" (the name is kept so scene overrides still apply).
 @export var strikes_color := Color(1.0, 0.35, 0.3)
 @export var new_best_color := Color(0.55, 1.0, 0.5)
 @export var outline_color := Color(0.15, 0.12, 0.18)
@@ -93,7 +98,7 @@ var _final_score := -1
 var _fit_scale := 1.0
 ## The pop-in's share of the fit scale (0.6 to 1).
 var _pop := 1.0
-## With a run: whether this day ended it (week done or three strikes).
+## With a run: whether this day ended it (week done or out of time).
 var _run_ending := false
 
 
@@ -150,18 +155,26 @@ func panel() -> Control:
 	return _panel
 
 
-## Whether this day's score beat the best on this device ("New best!").
+## Whether this beat the best on this device ("New best!"): the day's money
+## with no run, else the run's days and money (only when the run ends).
 func is_new_best() -> bool:
 	return _new_best
 
 
-## The best saved at best_path (0 with none): the best run total with a
-## run, else the best day score.
+## The best day's money saved at best_path, with no run (0 with none).
 func saved_best() -> int:
-	var config := ConfigFile.new()
-	if config.load(best_path) != OK:
-		return 0
-	return int(config.get_value(BEST_SECTION, _best_key(), 0))
+	return _saved(BEST_KEY)
+
+
+## With a run: the most days finished in one run saved at best_path (0 with
+## none).
+func saved_best_days() -> int:
+	return _saved(best_days_key())
+
+
+## With a run: the money of the best run saved at best_path (0 with none).
+func saved_best_money() -> int:
+	return _saved(best_money_key())
 
 
 ## The button's text while showing, else "" (for tests).
@@ -169,19 +182,33 @@ func button_text() -> String:
 	return _button.text if visible else ""
 
 
-## With a run on a layout other than Open (a LayoutLoader in group
-## "layout_loaders"), each layout keeps its own best: "best_run_<id>".
-func _best_key() -> String:
-	if run == null:
-		return BEST_KEY
+## The best days' key: "best_days", or "best_days_<id>" with a layout on (a
+## LayoutLoader in group "layout_loaders"), so each layout keeps its own.
+func best_days_key() -> String:
+	return BEST_DAYS_KEY + _layout_suffix()
+
+
+## The best run money's key: "best_money", or "best_money_<id>" with a layout on.
+func best_money_key() -> String:
+	return BEST_MONEY_KEY + _layout_suffix()
+
+
+func _layout_suffix() -> String:
 	var loader := get_tree().get_first_node_in_group(&"layout_loaders") as LayoutLoader
 	var layout := loader.current() if loader else null
-	if layout and layout.id != "" and layout.id != "open":
-		return BEST_RUN_KEY + "_" + layout.id
-	return BEST_RUN_KEY
+	if layout and layout.id != "":
+		return "_" + layout.id
+	return ""
 
 
-func _on_day_ended(_out_of_strikes: bool) -> void:
+func _saved(key: String) -> int:
+	var config := ConfigFile.new()
+	if config.load(best_path) != OK:
+		return 0
+	return int(config.get_value(BEST_SECTION, key, 0))
+
+
+func _on_day_ended(_out_of_time: bool) -> void:
 	_final_score = deliveries.score if deliveries else 0
 
 
@@ -189,18 +216,30 @@ func _show() -> void:
 	var score := _final_score
 	if score < 0:
 		score = deliveries.score if deliveries else 0
-	var out := day != null and day.out_of_strikes
-	# With a run, score is the run total; the best is the run's, kept only
-	# when the run ends.
+	var out := day != null and day.out_of_time
+	# With a run, score is the run's money; the best is the furthest day,
+	# kept only when the run ends.
 	_run_ending = run != null and (out or run.is_last_day())
-	var keeps_best := run == null or _run_ending
-	var old_best := saved_best()
-	_new_best = keeps_best and score > 0 and score > old_best
-	if _new_best:
-		_save_best(score)
+	# Days before today were all passed; today counts unless it ran out.
+	var days_done := RunState.day_index + (0 if out else 1)
+	var best_text := ""
+	_new_best = false
+	if run == null:
+		var old_best := saved_best()
+		_new_best = score > 0 and score > old_best
+		if _new_best:
+			_save_best({BEST_KEY: score})
+		best_text = "$%d" % maxi(old_best, score)
+	elif _run_ending:
+		var old_days := saved_best_days()
+		var old_money := saved_best_money()
+		_new_best = days_done > old_days or (days_done == old_days and score > old_money)
+		if _new_best:
+			_save_best({best_days_key(): days_done, best_money_key(): score})
+		best_text = "%d / %d days" % [maxi(old_days, days_done), run.day_count()]
 	var title := "Day done!"
 	if out:
-		title = "Three strikes!"
+		title = "Out of time!"
 	elif run and run.is_last_day():
 		title = "Week done!"
 	elif run:
@@ -211,22 +250,16 @@ func _show() -> void:
 		_stats.remove_child(child)
 		child.queue_free()
 	var rows: Array = []
-	if run:
-		rows.append(["Day score", str(score - run.day_start_score())])
-	else:
-		rows.append(["Score", str(score)])
+	rows.append(["Money today", "$%d" % (score - (run.day_start_score() if run else 0))])
 	if day:
 		rows.append(["Served", "%d / %d" % [day.served, day.day_customers()]])
-		rows.append(["Strikes", "%d / %d" % [day.strikes, day.max_strikes]])
 		rows.append(["Thieves stopped", str(day.thieves_stopped)])
 	if run:
-		rows.append(["Run total", str(score)])
+		rows.append(["Run money", "$%d" % score])
 		if _run_ending:
-			# Days before today all ended by the bell; today counts if it did.
-			var days_done := RunState.day_index + (0 if out else 1)
 			rows.append(["Days", "%d / %d" % [days_done, run.day_count()]])
-	if keeps_best:
-		rows.append(["Best", str(maxi(old_best, score))])
+	if best_text != "":
+		rows.append(["Best", best_text])
 	for row: Array in rows:
 		_add_stat(row[0], row[1])
 	_new_best_label.visible = _new_best
@@ -253,13 +286,15 @@ func _play_again_now() -> void:
 		get_tree().reload_current_scene()
 
 
-func _save_best(score: int) -> void:
+## Saves each key -> value of [param values] in best_path's "board" section.
+func _save_best(values: Dictionary) -> void:
 	var config := ConfigFile.new()
 	config.load(best_path)
-	config.set_value(BEST_SECTION, _best_key(), score)
+	for key: String in values:
+		config.set_value(BEST_SECTION, key, values[key])
 	var err := config.save(best_path)
 	if err != OK:
-		push_warning("DayResults: couldn't save the best score to %s (%s)" % [best_path, error_string(err)])
+		push_warning("DayResults: couldn't save the best to %s (%s)" % [best_path, error_string(err)])
 
 
 func _build() -> void:

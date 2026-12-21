@@ -1,104 +1,90 @@
 class_name CustomerSpawner
 extends Node
 ## Keeps customers waiting on the greybox board: waiting_count forever, or a
-## day of phases.
+## day of waves.
 ##
 ## The homes are the Homes in its scene (under its owner, or its parent
 ## when it has none), except any in
 ## group "post_office". On start (at once with auto_start, else when start()
-## is called) it puts a customer (character_scene, a customer standing still)
+## is called) customers come out (character_scene, a customer standing still)
 ## at the customer spot (Home.customer_spot: the doorstep, or a step out in
-## front of it) of as many random free homes as the target, facing out, and
-## fills the home's customer slot. A free home has no customer waiting, and no
-## earlier customer still floating off from it.
+## front of it) of random free homes, facing out, filling each home's
+## customer slot. Each wears its home's roof colour on its cap
+## (Home.address_color(), the colour of its ticket on the OrderBoard). A free
+## home has no customer waiting, and no earlier customer still floating off
+## from it. Homes are picked with the spawner's
+## own RandomNumberGenerator, seeded from spawn_seed (0 = random).
 ##
-## The target is waiting_count with no phases (endless). With phases
-## (phase_customers / phase_waiting, paired by index) the day has
-## day_customers() customers in all, and the target is the waiting count of
-## the phase the next customer (number spawned_count) belongs to. Either way
-## it's capped by the number of homes.
+## With no waves (wave_times empty) it's endless: it keeps waiting_count
+## waiting (capped by the homes). Each physics frame, while waiting + pending
+## respawns is below that, it queues a respawn of respawn_delay, so a new
+## customer comes out respawn_delay after a slot frees. A respawn with no
+## free home waits until one is.
+##
+## With waves (wave_times / wave_sizes, paired by index, times in ascending
+## seconds after start()) the day has day_customers() customers in all. When
+## a wave is due, as many of its customers come out at once as there are
+## free homes; the rest are held over (held_over()) and join the next wave.
+## Customers held over from the last wave come out as homes free, with no
+## delay. respawn_delay isn't used. Customers wait until served: they never
+## give up on their own.
 ##
 ## When a customer is served (has_package) or gone (freed, or gave up), its
-## home's slot is cleared and the home's windows are repaired. Each physics
-## frame it tops up: while waiting + pending respawns is below the target (and,
-## with phases, spawned + pending is below the day's total) it queues a respawn
-## of respawn_delay, so customers come out respawn_delay after a slot frees,
-## and extra ones a phase allows come out respawn_delay apart. A respawn with
-## no free home waits until one is. Homes are picked with the spawner's own
-## RandomNumberGenerator, seeded from spawn_seed (0 = random).
+## home's slot is cleared and the home's windows are repaired.
 ##
-## With phases, all_done is emitted once when every customer of the day has
-## come out and none is still waiting (served or gave up). stop() ends it
-## early: no more customers come out, pending respawns are dropped, and the
-## customers still waiting stay on their doorsteps with their patience stopped
-## and rings hidden (they can still be served, and lose_customer() no longer
-## makes them give up); all_done then never fires.
+## With waves, all_done is emitted once when every wave has come out, none is
+## held over and no customer is still waiting. stop() ends it early: no more
+## customers come out, pending respawns are dropped, and the customers still
+## waiting stay on their doorsteps (they can still be served, and
+## lose_customer() no longer makes them give up); all_done then never fires.
 ##
-## Each spawned customer has patience_time seconds of patience, counting down
-## while they still want a package, shown by a ProgressRing over their head
-## (the share left: green, then yellow below patience_yellow, red below
-## patience_red). It pauses, with the ring hidden, while an elf's hand-over
-## hold on them is in progress (Elf.hand_over_target()), and while
-## patience_enabled is off (the camera's patience toggle, for every spawner in
-## group "customer_spawners"): then it resumes where it stopped. At zero they give up
-## (Character.give_up()), missed goes up and customer_gave_up is emitted; after
-## give_up_linger they shrink away over give_up_shrink_time and are freed.
-## lose_customer() makes a waiting customer give up the same way at once (a
-## board thief got away with their package), patience on or off.
+## lose_customer() makes a waiting customer give up at once (a thief got away
+## with an addressed package): missed goes up and customer_gave_up is
+## emitted; after give_up_linger they shrink away over give_up_shrink_time
+## and are freed.
 
 ## Emitted when a customer comes out on a doorstep.
 signal customer_spawned(customer: Character, home: Home)
-## Emitted when a customer's patience runs out and they give up.
+## Emitted when a customer gives up (lose_customer()).
 signal customer_gave_up(customer: Character, home: Home)
-## Emitted once, with phases, when the whole day's customers have come out and
-## none is still waiting. Never without phases, or after stop().
+## Emitted once, with waves, when every wave has come out and no customer is
+## held over or still waiting. Never without waves, or after stop().
 signal all_done
 
 ## The character made for each customer.
 @export var character_scene: PackedScene = preload("res://entities/characters/character.tscn")
 ## Off: no customer comes out until start() is called.
 @export var auto_start := true
-## How many customers wait at once with no phases (fewer if there aren't
+## How many customers wait at once with no waves (fewer if there aren't
 ## enough homes).
 @export_range(0, 50) var waiting_count := 3
-## Customers in each phase of the day, paired with phase_waiting by index.
-## Empty: endless, keeping waiting_count waiting forever.
-@export var phase_customers := PackedInt32Array()
-## How many customers wait at once during each phase (index as phase_customers).
-@export var phase_waiting := PackedInt32Array()
-## Seconds after a customer is served or gone before a new one comes out.
+## When each wave comes out, in seconds after start(), ascending. Paired with
+## wave_sizes by index. Empty: endless, keeping waiting_count waiting forever.
+@export var wave_times := PackedFloat32Array()
+## How many customers come out in each wave (index as wave_times).
+@export var wave_sizes := PackedInt32Array()
+## With no waves: seconds after a customer is served or gone before a new one
+## comes out.
 @export_range(0.0, 60.0, 0.1) var respawn_delay := 4.0
 ## Seed for picking homes; 0 picks a random one.
 @export var spawn_seed := 0
 ## What customers order: each one who comes out wants one of these, picked
 ## with equal odds by the spawner's RNG (after their home), and shows it over
-## their head (Character.wanted_item). Empty: they take any package.
+## their head (Character.wanted_item); the OrderBoard lists it too. Empty:
+## they take any package (and show no icon).
 @export var items: Array[DeliveryItem] = []
-## How many customers' orders are picked ahead of them coming out, shown on
-## the OrderBoard as "next" tickets (upcoming_orders()), so an elf can pack
-## ahead. Each order is picked when it joins this queue, not when its customer
-## comes out; customers take them in order.
+## With no waves: how many customers' orders are picked ahead of them coming
+## out, shown on the OrderBoard as "next" tickets (upcoming_orders()), so an
+## elf can pack ahead. With waves the whole next wave is shown instead (plus
+## anyone held over). Each order is picked when it joins this queue, not when
+## its customer comes out; customers take them in order.
 @export_range(0, 10) var order_preview := 1
 ## Whether spawned customers catch packages thrown at them (Character.catches_throws).
 ## Off: a throw at them drops at their feet and counts as lawn; only a
 ## hand-over is caught. Spawned customers always keep their cap on the balloon.
 @export var catches_throws := false
 
-@export_group("Patience")
-## Off: patience doesn't count down and the rings are hidden (playtest toggle).
-@export var patience_enabled := true
-## Seconds a customer waits for their package before giving up.
-@export_range(0.1, 300.0, 0.1) var patience_time := 40.0
-## Share of patience left below which the ring turns yellow.
-@export_range(0.0, 1.0, 0.01) var patience_yellow := 0.5
-## Share of patience left below which the ring turns red.
-@export_range(0.0, 1.0, 0.01) var patience_red := 0.25
-@export var patience_green_color := Color(0.3, 0.9, 0.35)
-@export var patience_yellow_color := Color(1.0, 0.85, 0.2)
-@export var patience_red_color := Color(1.0, 0.25, 0.2)
-## Radius of the patience ring, in m: wide enough to circle the foot of the
-## ordered item standing on it (Character.wanted_item_drop).
-@export_range(0.1, 2.0, 0.05) var patience_ring_radius := 0.6
+@export_group("Giving up")
 ## Seconds a customer who gave up stays, complaining, before going inside.
 @export_range(0.0, 10.0, 0.1) var give_up_linger := 1.5
 ## Seconds a customer who gave up takes to shrink away.
@@ -116,20 +102,22 @@ var _homes: Array[Home] = []
 var _waiting := {}
 ## Home → its last customer, still floating off (until freed).
 var _leaving := {}
-## Seconds left on each pending respawn.
+## Seconds left on each pending respawn (no waves only).
 var _pending: Array[float] = []
 var _started := false
 var _homes_found := false
 var _stopped := false
 var _all_done_sent := false
-## Home → seconds of patience left for its waiting customer.
-var _patience := {}
-## Home → the patience ring over its waiting customer.
-var _rings := {}
 ## Customers who gave up, each [customer, seconds since].
 var _giving_up: Array[Array] = []
 ## Orders picked ahead for the next customers to come out, first next.
 var _upcoming: Array[DeliveryItem] = []
+## Seconds since start() (stops counting after stop()).
+var _elapsed := 0.0
+## How many waves have come due.
+var _waves_out := 0
+## Customers whose wave has come but who haven't come out yet.
+var _held := 0
 
 
 func _ready() -> void:
@@ -164,27 +152,15 @@ func waiting_customers() -> Array[Character]:
 	return customers
 
 
-## Seconds of patience left for [param customer] (0 if not waiting).
-func patience_left(customer: Character) -> float:
-	var home := _home_of(customer)
-	return _patience.get(home, 0.0) if home else 0.0
-
-
-## The patience ring over [param customer], or null if not waiting.
-func patience_ring(customer: Character) -> ProgressRing:
-	var home := _home_of(customer)
-	return _rings.get(home) if home else null
-
-
-## The orders of the next customers to come out, first next: up to
-## order_preview, fewer when the day has fewer customers left to come out, and
-## none with no items or after stop().
+## The orders of the next customers to come out, first next: with waves, the
+## held-over customers' and the whole next wave's; with none, order_preview.
+## None with no items or after stop().
 func upcoming_orders() -> Array[DeliveryItem]:
 	var shown: Array[DeliveryItem] = []
 	if _stopped or items.is_empty():
 		return shown
-	var count := order_preview
-	if not phase_customers.is_empty():
+	var count := _preview_count()
+	if _has_waves():
 		count = mini(count, day_customers() - spawned_count)
 	_fill_upcoming()
 	for i in mini(count, _upcoming.size()):
@@ -192,34 +168,51 @@ func upcoming_orders() -> Array[DeliveryItem]:
 	return shown
 
 
-## How many respawns are counting down.
+## How many respawns are counting down (no waves only).
 func pending_count() -> int:
 	return _pending.size()
 
 
-## Starts spawning: the target's customers come out at once. Does nothing if
-## already started.
+## Customers whose wave has come but who couldn't come out yet for want of a
+## free home. They come out with the next wave, or as homes free after the
+## last one.
+func held_over() -> int:
+	return _held
+
+
+## The day's customers not yet served: those still to come out plus those
+## waiting for a package (a customer who gave up is gone, so no longer
+## counted). 0 once the day is done; with no waves, just those waiting.
+func customers_left() -> int:
+	var left := maxi(day_customers() - spawned_count, 0)
+	for customer in waiting_customers():
+		if customer.wants_package():
+			left += 1
+	return left
+
+
+## Starts spawning: with waves, any wave due at 0 s comes out at once; with
+## none, waiting_count come out at once. Does nothing if already started.
 func start() -> void:
 	if _started:
 		return
 	if not _homes_found:
 		_find_homes()
 	_started = true
+	if _has_waves():
+		_update_waves()
+		return
 	for i in _missing():
 		if _spawn() == null:
 			break
 
 
-## Stops the day: no more customers come out, pending respawns are dropped,
-## and the waiting customers' patience stops with their rings hidden. They
-## stay on their doorsteps and can still be served. all_done never fires after.
+## Stops the day: no more customers come out and pending respawns are
+## dropped. The waiting customers stay on their doorsteps and can still be
+## served. all_done never fires after.
 func stop() -> void:
 	_stopped = true
 	_pending.clear()
-	for home: Home in _rings:
-		var ring: ProgressRing = _rings[home]
-		if is_instance_valid(ring):
-			ring.set_progress(0.0)
 
 
 ## Whether stop() has been called.
@@ -227,11 +220,11 @@ func is_stopped() -> bool:
 	return _stopped
 
 
-## The day's customers in all (the sum of phase_customers); 0 means endless.
+## The day's customers in all (the sum of the waves' sizes); 0 means endless.
 func day_customers() -> int:
 	var total := 0
-	for count in phase_customers:
-		total += count
+	for i in wave_times.size():
+		total += _wave_size(i)
 	return total
 
 
@@ -242,28 +235,20 @@ func _start() -> void:
 		start()
 
 
-## The waiting count wanted now: waiting_count with no phases, else the
-## waiting count of the next customer's phase. Capped by the homes.
-func _target() -> int:
-	var target := waiting_count
-	if not phase_customers.is_empty():
-		target = 0
-		var end := 0
-		for i in phase_customers.size():
-			end += phase_customers[i]
-			if spawned_count < end:
-				target = phase_waiting[i] if i < phase_waiting.size() else 0
-				break
-	return mini(target, _homes.size())
+func _has_waves() -> bool:
+	return not wave_times.is_empty()
 
 
-## How many more customers to queue now (waiting + pending below the target,
-## and with phases, spawned + pending below the day's total).
+## The size of wave [param index] (0 past the end of wave_sizes).
+func _wave_size(index: int) -> int:
+	return maxi(wave_sizes[index], 0) if index < wave_sizes.size() else 0
+
+
+## With no waves: how many more customers to queue now (waiting + pending
+## below waiting_count, capped by the homes).
 func _missing() -> int:
-	var missing := _target() - _waiting.size() - _pending.size()
-	if not phase_customers.is_empty():
-		missing = mini(missing, day_customers() - spawned_count - _pending.size())
-	return maxi(missing, 0)
+	var target := mini(waiting_count, _homes.size())
+	return maxi(target - _waiting.size() - _pending.size(), 0)
 
 
 func _find_homes() -> void:
@@ -289,34 +274,51 @@ static func _is_post_office(node: Node) -> bool:
 func _physics_process(delta: float) -> void:
 	if not _started:
 		return
-	_update_patience(delta)
 	_check_customers()
 	_update_giving_up(delta)
 	if not _stopped:
-		for i in _missing():
-			_pending.append(respawn_delay)
-		for i in range(_pending.size() - 1, -1, -1):
-			_pending[i] -= delta
-			if _pending[i] <= 0.0 and _spawn() != null:
-				_pending.remove_at(i)
+		if _has_waves():
+			_elapsed += delta
+			_update_waves()
+		else:
+			for i in _missing():
+				_pending.append(respawn_delay)
+			for i in range(_pending.size() - 1, -1, -1):
+				_pending[i] -= delta
+				if _pending[i] <= 0.0 and _spawn() != null:
+					_pending.remove_at(i)
 		_check_all_done()
 	for home: Home in _leaving.keys():
 		if not is_instance_valid(_leaving[home]):
 			_leaving.erase(home)
 
 
-## With phases, emits all_done once the day's customers have all come out and
-## none is waiting.
-func _check_all_done() -> void:
-	if _all_done_sent or phase_customers.is_empty():
+## Adds each wave now due to the held-over customers, and puts out as many of
+## them as there are free homes: at a wave's time, or any time after the last
+## wave.
+func _update_waves() -> void:
+	var due := false
+	while _waves_out < wave_times.size() and _elapsed >= wave_times[_waves_out]:
+		_held += _wave_size(_waves_out)
+		_waves_out += 1
+		due = true
+	if not due and _waves_out < wave_times.size():
 		return
-	if spawned_count >= day_customers() and _waiting.is_empty() and _pending.is_empty():
+	while _held > 0 and _spawn() != null:
+		_held -= 1
+
+
+## With waves, emits all_done once every wave has come out and no customer is
+## held over or waiting.
+func _check_all_done() -> void:
+	if _all_done_sent or not _has_waves():
+		return
+	if _waves_out >= wave_times.size() and _held == 0 and _waiting.is_empty():
 		_all_done_sent = true
 		all_done.emit()
 
 
-## Clears the slot of each customer served or gone (the top-up then queues a
-## respawn).
+## Clears the slot of each customer served or gone.
 func _check_customers() -> void:
 	for home: Home in _waiting.keys():
 		var entry: Variant = _waiting[home]
@@ -325,10 +327,6 @@ func _check_customers() -> void:
 		if not gone and not customer.has_package and not customer.gave_up:
 			continue
 		_waiting.erase(home)
-		_patience.erase(home)
-		if _rings.has(home):
-			(_rings[home] as Node).queue_free()
-			_rings.erase(home)
 		if is_instance_valid(home):
 			if gone or home.customer == customer or not is_instance_valid(home.customer):
 				home.customer = null
@@ -351,6 +349,7 @@ func _spawn() -> Character:
 	customer.catches_throws = catches_throws
 	customer.balloon_keeps_hat = true
 	customer.show_wanted_icon = false
+	customer.customer_cap_color = home.address_color()
 	if not items.is_empty():
 		_fill_upcoming()
 		customer.wanted_item = _upcoming.pop_front()
@@ -361,13 +360,6 @@ func _spawn() -> Character:
 	home.customer = customer
 	_waiting[home] = customer
 	spawned_count += 1
-	var ring := ProgressRing.new()
-	ring.name = "PatienceRing"
-	ring.radius = patience_ring_radius
-	add_child(ring)
-	_rings[home] = ring
-	_patience[home] = patience_time
-	_show_patience(home, customer)
 	customer_spawned.emit(customer, home)
 	return customer
 
@@ -377,8 +369,16 @@ func _spawn() -> Character:
 func _fill_upcoming() -> void:
 	if items.is_empty():
 		return
-	while _upcoming.size() < maxi(order_preview, 1):
+	while _upcoming.size() < maxi(_preview_count(), 1):
 		_upcoming.append(items[_rng.randi_range(0, items.size() - 1)])
+
+
+## How many orders upcoming_orders() shows: with waves, the customers held over
+## plus the next wave still to come (0 past the last); else order_preview.
+func _preview_count() -> int:
+	if _has_waves():
+		return _held + _wave_size(_waves_out)
+	return order_preview
 
 
 func _free_homes() -> Array[Home]:
@@ -392,30 +392,9 @@ func _free_homes() -> Array[Home]:
 	return free
 
 
-## Counts down each waiting customer's patience (paused during a hand-over
-## hold on them) and makes them give up at zero.
-func _update_patience(delta: float) -> void:
-	for home: Home in _waiting.keys():
-		var entry: Variant = _waiting[home]
-		if not is_instance_valid(entry) or not (entry as Character).wants_package():
-			continue
-		var customer := entry as Character
-		var ring: ProgressRing = _rings.get(home)
-		if _stopped or not patience_enabled or _is_being_handed(customer):
-			if ring:
-				ring.set_progress(0.0)
-			continue
-		_patience[home] = maxf(_patience.get(home, 0.0) - delta, 0.0)
-		if _patience[home] > 0.0:
-			_show_patience(home, customer)
-			continue
-		_give_up(home, customer)
-
-
-## Makes the customer waiting at [param home] give up at once, as if their
-## patience ran out (a thief got away with their package), whether or not
-## patience_enabled is on. False, and nothing happens, if no one there is
-## still waiting for a package, or after stop().
+## Makes the customer waiting at [param home] give up at once (a thief got
+## away with their addressed package). False, and nothing happens, if no one
+## there is still waiting for a package, or after stop().
 func lose_customer(home: Home) -> bool:
 	if _stopped or home == null or not _waiting.has(home):
 		return false
@@ -433,21 +412,6 @@ func _give_up(home: Home, customer: Character) -> void:
 	missed += 1
 	_giving_up.append([customer, 0.0])
 	customer_gave_up.emit(customer, home)
-
-
-## Shows the share of patience left over [param customer], coloured by it.
-func _show_patience(home: Home, customer: Character) -> void:
-	var ring: ProgressRing = _rings.get(home)
-	if ring == null:
-		return
-	var share: float = _patience.get(home, 0.0) / patience_time if patience_time > 0.0 else 0.0
-	if share >= patience_yellow:
-		ring.set_color(patience_green_color)
-	elif share >= patience_red:
-		ring.set_color(patience_yellow_color)
-	else:
-		ring.set_color(patience_red_color)
-	ring.set_progress(share, customer)
 
 
 ## Lets each customer who gave up linger, then shrinks them away and frees them.
@@ -474,19 +438,3 @@ func _update_giving_up(delta: float) -> void:
 		if t >= 1.0:
 			_giving_up.remove_at(i)
 			character.queue_free()
-
-
-## True while an elf's hand-over hold on [param customer] is in progress.
-func _is_being_handed(customer: Character) -> bool:
-	for node in get_tree().get_nodes_in_group(&"players"):
-		var elf := node as Elf
-		if elf and elf.hand_over_target() == customer:
-			return true
-	return false
-
-
-func _home_of(customer: Character) -> Home:
-	for home: Home in _waiting:
-		if _waiting[home] == customer:
-			return home
-	return null

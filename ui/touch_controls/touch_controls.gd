@@ -35,9 +35,7 @@ extends CanvasLayer
 ##   it for skip_hold_time calls skip() once;
 ## - next map (">") and previous map ("<"): a LayoutLoader (group
 ##   "layout_loaders") with more than one layout; holding for
-##   layout_hold_time calls next_layout() or previous_layout() once;
-## - distances ("m"): a DistanceDebug (group "distance_debugs"); a tap
-##   toggles it, and its ring is gold while it shows.
+##   layout_hold_time calls next_layout() or previous_layout() once.
 ## While a hold button is held a gold ring fills clockwise; lifting early
 ## cancels. A finger on a button never moves or acts the elf.
 
@@ -77,7 +75,6 @@ extends CanvasLayer
 const SKIP := &"skip"
 const NEXT_MAP := &"next_map"
 const PREVIOUS_MAP := &"previous_map"
-const DISTANCES := &"distances"
 
 ## True on a touch device we're playing on: the controls and prompt apply.
 var _phone := false
@@ -293,10 +290,6 @@ func _fire(id: StringName) -> void:
 			var loader := layout_loader()
 			if loader:
 				loader.previous_layout()
-		DISTANCES:
-			var debug := distance_debug()
-			if debug:
-				debug.toggle()
 	_overlay.queue_redraw()
 
 
@@ -350,15 +343,6 @@ func layout_loader() -> LayoutLoader:
 	return null
 
 
-## The board's DistanceDebug, or null.
-func distance_debug() -> DistanceDebug:
-	for node in get_tree().get_nodes_in_group(&"distance_debugs"):
-		var debug := node as DistanceDebug
-		if debug and not debug.is_queued_for_deletion():
-			return debug
-	return null
-
-
 ## The debug buttons on show, from the top-right corner leftwards (empty
 ## while the controls hide).
 func debug_buttons() -> Array[StringName]:
@@ -370,8 +354,6 @@ func debug_buttons() -> Array[StringName]:
 	if layout_loader():
 		ids.append(NEXT_MAP)
 		ids.append(PREVIOUS_MAP)
-	if distance_debug():
-		ids.append(DISTANCES)
 	return ids
 
 
@@ -488,16 +470,14 @@ func _draw_overlay() -> void:
 		_draw_button(id)
 
 
-## A debug button: a faint ring with its mark (">>", ">", "<" or "m"); while
-## a hold button is held, a gold ring fills clockwise from the top. The
-## distances ring is gold while the distances show.
+## A debug button: a faint ring with its mark (">>", ">" or "<"); while
+## a hold button is held, a gold ring fills clockwise from the top.
 func _draw_button(id: StringName) -> void:
 	var c := button_center(id)
 	var r := skip_radius
 	var held := _button_finger != -1 and _button_id == id
 	_overlay.draw_circle(c, r, Color(ring_color, ring_color.a * (0.8 if held else 0.4)))
-	var on := id == DISTANCES and distance_debug() != null and distance_debug().is_shown()
-	_overlay.draw_arc(c, r, 0.0, TAU, 40, held_color if on else ring_color, 3.0, true)
+	_overlay.draw_arc(c, r, 0.0, TAU, 40, ring_color, 3.0, true)
 	var h := r * 0.32
 	match id:
 		SKIP:
@@ -507,12 +487,6 @@ func _draw_button(id: StringName) -> void:
 			_draw_triangle(c + Vector2(h * 0.7, 0.0), h, 1.0)
 		PREVIOUS_MAP:
 			_draw_triangle(c - Vector2(h * 0.7, 0.0), h, -1.0)
-		DISTANCES:
-			var font := ThemeDB.fallback_font
-			var size := int(r * 0.9)
-			var text_size := font.get_string_size("m", HORIZONTAL_ALIGNMENT_LEFT, -1, size)
-			_overlay.draw_string(font, c + Vector2(-text_size.x * 0.5, size * 0.3), "m",
-					HORIZONTAL_ALIGNMENT_LEFT, -1, size, knob_color)
 	if held and _hold_time(id) > 0.0:
 		var end := -PI * 0.5 + TAU * button_progress(id)
 		_overlay.draw_arc(c, r + 4.0, -PI * 0.5, end, 40, held_color, 6.0, true)

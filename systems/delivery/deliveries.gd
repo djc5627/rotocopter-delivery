@@ -1,79 +1,78 @@
 class_name Deliveries
 extends Node
-## Grades every package an elf on the greybox board throws, lobs or hands
+## Grades every package an elf on the greybox board throws or hands
 ## over, does what the result means, and pops a big floating word over it.
 ##
 ## Watches every Elf in group "players" (checked each frame, so ones that
 ## join later too) for package_thrown and package_handed_over, and each
 ## thrown package for its landed signal. Results (emitted once each through delivered):
 ## - "handed_over": a hold completed; the customer has caught it already.
-## - "doorstep": a package was caught by a waiting customer (a doorstep hit,
-##   or a lob that hit them). Only customers with catches_throws catch.
+## - "doorstep": a thrown package was caught by a waiting customer. Only
+##   customers with catches_throws catch.
 ## - "lawn" too: it hit a waiting customer who doesn't catch throws and
 ##   dropped at their feet: they pick it up.
-## - "mailbox": an elf held at a waiting customer's mailbox and posted it
-##   (or, with the soft lock on, a mailbox caught a throw). The posted
-##   package is gone, so the customer is given a fresh one of the same item
-##   (serve_by_mailbox).
-##   A free throw that lands in a mailbox's zone without being caught is lawn,
+## - "mailbox": an elf held at a waiting customer's mailbox and posted it.
+##   The posted package is gone, so the customer is given a fresh one of the
+##   same item (serve_by_mailbox).
+##   A throw that lands in a mailbox's zone without being caught is lawn,
 ##   and so is a big box (Package.is_big) landing in one: it doesn't fit.
-## - "lawn": it landed loose on a waiting customer's lawn or porch (a mailbox
-##   miss or a lob): they walk out, grumble and pick it up (claim).
-## - "window": a doorstep miss. The window it was aimed at breaks, the
-##   customer shouts and keeps waiting.
+## - "lawn": it landed loose on a waiting customer's lawn or porch: they walk
+##   out, grumble and pick it up (claim).
 ## - "bonk": it hit anyone else (their own knock-down does the rest).
 ## - "wrong_house": a package addressed to another home (Package.address)
 ##   landed on a waiting customer's lawn or porch, or dropped at their feet.
 ##   It stays loose where it fell; the customer shouts one of wrong_shouts
-##   ("Not mine!", see DeliveryRules.shout_not_mine) and keeps waiting. 0 points.
+##   ("Not mine!", see DeliveryRules.shout_not_mine) and keeps waiting. $0.
 ## - "wrong_item": an unaddressed package that isn't what a waiting customer
 ##   ordered (another item's box, a plain one, or an unpacked item; see
 ##   DeliveryRules.goes_to) landed on their lawn or porch, or dropped at their feet.
-##   As wrong_house, but the popup says "Wrong item!" in red. 0 points.
+##   As wrong_house, but the popup says "Wrong item!" in red. $0.
 ## - "thief": a board thief (group "thieves", watched like the elves)
 ##   was knocked over by an elf's whack (its knocked_down signal).
 ## - "thief_bonk": a board thief was knocked over by a thrown package (its
-##   knocked_down signal, by_throw true): worth more than a knock-over, popup
-##   "Nice shot!". A package bouncing off one is never graded as a landing.
-## - "stolen": a board thief got away with a package (its escaped signal). 0
-##   points, in red: the price is the customer it loses.
+##   knocked_down signal, by_throw true): popup "Nice shot!". A package
+##   bouncing off one is never graded as a landing.
+## - "stolen": a board thief got away with a package (its escaped signal). $0,
+##   in red: the price is the customer it loses.
 ## - "pest": a pest (group "pests", watched like the thieves) was knocked over
 ##   by an elf's whack (its knocked_down signal). Popup "Shoo!".
 ## - "pest_bonk": a pest was knocked over by a thrown package (knocked_down,
 ##   by_throw true): popup "Bonk!". A package bouncing off one is never graded
 ##   as a landing.
-## - "eaten": a pest finished eating a box (its ate signal). 0 points, in red.
+## - "eaten": a pest finished eating a box (its ate signal). $0, in red.
 ##   (Neither pest result counts as a thief stopped: Day only counts
 ##   "thief" and "thief_bonk".)
+## Only deliveries earn money: thieves and pests are worth $0.
 ## A landing on a home with no waiting customer isn't a delivery: no signal.
 ## A served customer's home gets its windows repaired.
-## Each result adds its points to the shared team score (never below 0), and
-## the popup shows them after the word ("Handed over! +100", "Window! −20").
+## Each result adds its money (the points table, in dollars) to the team's
+## money (score, never below 0), and the popup shows it in gold under the word
+## ("Handed over! +$12"). A result worth $0 pops only its word ("Shoo!").
 
 ## A package was delivered (or bonked someone): [param result] is one of the
 ## names above, [param home] the Home (null for a bonk), [param position]
 ## where it happened.
 signal delivered(result: String, home: Home, position: Vector3)
-## The team score changed to [param score].
+## The team's money changed to [param score].
 signal score_changed(score: int)
 
 const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 
-## Points each result adds to the team score (negative ones take away).
+## Money ($) each result adds to the team's money (negative ones take away);
+## a result not listed is worth 0.
 @export var points := {
-	"handed_over": 100,
-	"doorstep": 100,
-	"mailbox": 60,
-	"lawn": 60,
-	"window": -20,
+	"handed_over": 12,
+	"doorstep": 10,
+	"mailbox": 10,
+	"lawn": 10,
 	"bonk": 0,
 	"wrong_house": 0,
 	"wrong_item": 0,
-	"thief": 20,
-	"thief_bonk": 60,
+	"thief": 0,
+	"thief_bonk": 0,
 	"stolen": 0,
-	"pest": 10,
-	"pest_bonk": 30,
+	"pest": 0,
+	"pest_bonk": 0,
 	"eaten": 0,
 }
 ## The popup's word for each result.
@@ -82,7 +81,6 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"doorstep": "Doorstep!",
 	"mailbox": "Mailbox!",
 	"lawn": "Lawn…",
-	"window": "Window!",
 	"bonk": "Bonk!",
 	"wrong_house": "Not mine!",
 	"wrong_item": "Wrong item!",
@@ -99,7 +97,6 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"doorstep": Color(0.55, 1.0, 0.5),
 	"mailbox": Color(1.0, 0.9, 0.3),
 	"lawn": Color(0.75, 0.88, 1.0),
-	"window": Color(1.0, 0.4, 0.3),
 	"bonk": Color(1.0, 0.65, 0.25),
 	"wrong_house": Color(0.7, 0.7, 0.72),
 	"wrong_item": Color(1.0, 0.3, 0.25),
@@ -110,8 +107,6 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"pest_bonk": Color(0.55, 1.0, 0.5),
 	"eaten": Color(1.0, 0.3, 0.25),
 }
-## What a customer shouts when their window breaks.
-@export var window_shouts: Array[String] = ["My window!", "Oi! My window!", "That's coming out of your pay!"]
 ## What a customer shouts when a package for another home (or the wrong
 ## item) lands at theirs.
 @export var wrong_shouts: Array[String] = ["Not mine!"]
@@ -123,11 +118,11 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 @export_range(16, 1024) var popup_font_size := 72
 ## Outline thickness of the popup word.
 @export_range(0, 128) var popup_outline := 16
-## Font size of the points under the word: bigger, they say how you did.
+## Font size of the money under the word: bigger, it says how you did.
 @export_range(16, 1024) var points_font_size := 120
-## Outline thickness of the points.
+## Outline thickness of the money.
 @export_range(0, 128) var points_outline := 24
-## Colour of points gained, and of points lost.
+## Colour of money gained, and of money lost.
 @export var points_gain_color := Color(1.0, 0.86, 0.25)
 @export var points_loss_color := Color(1.0, 0.35, 0.3)
 ## Height above where it happened that the popup starts, in m.
@@ -138,7 +133,7 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 @export_range(0.2, 5.0, 0.1) var popup_time := 1.6
 @export_group("")
 
-## The shared team score: starts at 0, never below 0.
+## The team's money in dollars (the shared score): starts at 0, never below 0.
 var score := 0
 ## The most recent popup's text (empty before the first), for tests.
 var last_popup_text := ""
@@ -223,21 +218,17 @@ func _on_thief_escaped(position: Vector3) -> void:
 func _on_package_thrown(package: Package, target: Dictionary) -> void:
 	if not is_instance_valid(package):
 		return
-	# The doorstep's home, looked up now while the customer is surely there.
-	var info := target.duplicate()
-	if info.get("kind", -1) == SoftLock.Kind.DOORSTEP:
-		info.home = SoftLock.home_of(info.get("node") as Character)
-	package.landed.connect(_on_landed.bind(package, info), CONNECT_ONE_SHOT)
+	package.landed.connect(_on_landed.bind(package, target.duplicate()), CONNECT_ONE_SHOT)
 
 
 func _on_package_handed_over(_package: Package, customer: Character) -> void:
-	var home := SoftLock.home_of(customer)
+	var home := Home.of_customer(customer)
 	_serve(home)
 	_result("handed_over", home, customer.global_position)
 
 
 func _on_package_mailed(package: Package, customer: Character) -> void:
-	var home := SoftLock.home_of(customer)
+	var home := Home.of_customer(customer)
 	if not is_instance_valid(customer) or not customer.wants_package():
 		return
 	customer.serve_by_mailbox(_fresh_package(package))
@@ -246,7 +237,7 @@ func _on_package_mailed(package: Package, customer: Character) -> void:
 	_result("mailbox", home, mailbox.global_position if mailbox else customer.global_position)
 
 
-func _on_landed(position: Vector3, collider: Object, package: Package, target: Dictionary) -> void:
+func _on_landed(position: Vector3, collider: Object, package: Package, _target: Dictionary) -> void:
 	# Bounced off a hazard (a thief or a pest): its knocked_down signal scores
 	# it, not the landing.
 	if Hazard.from_collider(collider):
@@ -254,11 +245,11 @@ func _on_landed(position: Vector3, collider: Object, package: Package, target: D
 	var character := Character.from_collider(collider)
 	if character:
 		if is_instance_valid(package) and character.carried_package() == package:
-			var home := SoftLock.home_of(character)
+			var home := Home.of_customer(character)
 			_serve(home)
 			_result("doorstep", home, position)
 		elif is_instance_valid(package) and character.wants_package() and not character.catches_throws:
-			var home := SoftLock.home_of(character)
+			var home := Home.of_customer(character)
 			if not DeliveryRules.goes_to(package, home, character):
 				_wrong(package, character, home, position)
 				return
@@ -268,11 +259,6 @@ func _on_landed(position: Vector3, collider: Object, package: Package, target: D
 		else:
 			_result("bonk", null, position)
 		return
-	# A doorstep miss hits the front wall, where the porch zone also reaches:
-	# it's a window, never a porch landing.
-	if target.get("kind", -1) == SoftLock.Kind.DOORSTEP and target.get("hit", true) == false:
-		_break_window(target, position)
-		return
 	var grade := Delivery.grade(get_viewport().get_world_3d().direct_space_state, position, collider)
 	var home := grade.home as Home
 	if home == null:
@@ -281,7 +267,7 @@ func _on_landed(position: Vector3, collider: Object, package: Package, target: D
 	if not is_instance_valid(customer) or not customer.wants_package():
 		return
 	if not DeliveryRules.goes_to(package, home, customer):
-		# ElfThrow.throw_at keeps another home's mailbox from catching it, so it lies loose.
+		# Throws pass through mailboxes, so it lies loose where it fell.
 		_wrong(package, customer, home, position)
 		return
 	var tier: Delivery.Tier = grade.tier
@@ -299,31 +285,6 @@ func _on_landed(position: Vector3, collider: Object, package: Package, target: D
 			customer.claim(package)
 			_serve(home)
 			_result("lawn", home, position)
-
-
-## A doorstep miss landed: breaks the window it was aimed at (or the nearest)
-## and the customer shouts, still waiting.
-func _break_window(target: Dictionary, position: Vector3) -> void:
-	var home := target.get("home") as Home
-	if not is_instance_valid(home):
-		return
-	var customer := home.customer
-	if not is_instance_valid(customer) or not customer.wants_package():
-		return
-	var window: int = target.get("window", -1)
-	var points := home.get_window_points()
-	if window < 0 or window >= points.size():
-		window = -1
-		var best := INF
-		for i in points.size():
-			var distance := points[i].distance_to(position)
-			if distance < best:
-				best = distance
-				window = i
-	if window >= 0:
-		home.break_window(window)
-	customer.shout_angrily(window_shouts.pick_random() if not window_shouts.is_empty() else "")
-	_result("window", home, position)
 
 
 ## A package not for [param customer] landed at theirs: they shout and keep
@@ -375,21 +336,21 @@ func _add_points(amount: int) -> void:
 	score_changed.emit(score)
 
 
-## The popup's text for [param result]: its word, then its points ("+100",
-## "−20"), or just the word for a result worth 0.
+## The popup's text for [param result]: its word, then its money ("+$12",
+## "−$5"), or just the word for a result worth 0.
 func popup_text(result: String) -> String:
 	var text: String = popup_texts.get(result, result)
 	var shown := points_text(result)
 	return text + " " + shown if not shown.is_empty() else text
 
 
-## The points part of the popup ("+100", "−20"), empty for a result worth 0.
+## The money part of the popup ("+$12", "−$5"), empty for a result worth 0.
 func points_text(result: String) -> String:
 	var amount := int(points.get(result, 0))
 	if amount > 0:
-		return "+%d" % amount
+		return "+$%d" % amount
 	if amount < 0:
-		return "−%d" % -amount
+		return "−$%d" % -amount
 	return ""
 
 
@@ -399,7 +360,7 @@ static func shown_popup_text(popup: Label3D) -> String:
 	return popup.text + " " + shown.text if shown else popup.text
 
 
-## Pops the result's word up over [param position], with its points under it,
+## Pops the result's word up over [param position], with its money under it,
 ## bigger and gold (red when lost): outlined, facing the camera, rising and
 ## fading.
 func _popup(result: String, position: Vector3) -> void:

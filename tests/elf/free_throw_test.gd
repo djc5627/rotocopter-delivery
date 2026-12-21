@@ -1,8 +1,6 @@
 extends GameTest
-## Aim assist off (SoftLock.enabled false): the aim_assist action on the board
-## camera switches it and the label says so. With it off, a waiting customer
-## right in front is no soft-lock target and no ring shows; a tap throws
-## straight ahead, free_throw_distance, with no target kind. Deliveries
+## A tap throws straight ahead, free_throw_distance, with no target kind,
+## even with a waiting customer right in front. Deliveries
 ## grades it where it lands: on the yard's lawn or porch the customer walks out
 ## and picks it up ("lawn"); at a customer with catches_throws they catch it
 ## ("doorstep"); at a board customer (catches_throws off) it drops at their
@@ -15,7 +13,6 @@ const ELF_SCENE := "res://entities/elf/elf.tscn"
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-const CAMERA_SCENE := "res://camera/camera_rig.tscn"
 
 var world: Node3D
 var elf: Elf
@@ -27,9 +24,6 @@ var thrown: Array = []
 
 
 func run() -> void:
-	SoftLock.enabled = true
-	await _camera_toggle()
-	SoftLock.enabled = false
 	_build_scene()
 	await wait_frames(3)
 	deliveries.delivered.connect(func(result: String, _home: Home, _at: Vector3) -> void:
@@ -105,33 +99,6 @@ func run() -> void:
 	Input.action_release("p1_left")
 	check("walking over a loose package picks it up", elf.carried_package() == loose)
 
-	SoftLock.enabled = true
-	_new_customer()
-	await wait_frames(3)
-	elf._pick_up((load(PACKAGE_SCENE) as PackedScene).instantiate())
-	_place(customer.global_position + Vector3(0, 0, elf.free_throw_distance), Vector3.FORWARD)
-	await wait_frames(2)
-	check("with aim assist back on, the same spot locks the customer",
-			(elf.get_node("SoftLock") as SoftLock).target().get("node") == customer)
-
-
-## The camera's aim_assist action flips SoftLock.enabled and the label shows it.
-func _camera_toggle() -> void:
-	var camera := (load(CAMERA_SCENE) as PackedScene).instantiate() as CameraRig
-	root.add_child(camera)
-	await wait_frames(1)
-	var press := InputEventAction.new()
-	press.action = &"aim_assist"
-	press.pressed = true
-	camera._unhandled_input(press)
-	check("aim_assist switches the soft lock off", not SoftLock.enabled)
-	check("the camera label says aim assist is off", camera.label.text.contains("Aim assist: off"),
-			camera.label.text)
-	camera._unhandled_input(press)
-	check("aim_assist switches it back on", SoftLock.enabled)
-	camera.queue_free()
-	await wait_frames(1)
-
 
 ## Puts a package in the elf's arms, stands it free_throw_distance short of
 ## [param aim] facing it (from +Z), and taps the button.
@@ -139,10 +106,6 @@ func _throw_to(aim: Vector3) -> void:
 	elf._pick_up((load(PACKAGE_SCENE) as PackedScene).instantiate())
 	_place(aim + Vector3(0, 0, elf.free_throw_distance), Vector3.FORWARD)
 	await wait_frames(2)
-	var soft_lock := elf.get_node("SoftLock") as SoftLock
-	check("no soft-lock target with aim assist off", soft_lock.target().is_empty())
-	var ring := soft_lock.get_node("Ring") as MeshInstance3D
-	check("no ring with aim assist off", not ring.visible)
 	await _key(KEY_SPACE, true)
 	await _key(KEY_SPACE, false)
 	check("the tap throws", not elf.is_carrying() and not thrown.is_empty())

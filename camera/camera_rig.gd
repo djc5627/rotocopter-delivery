@@ -12,8 +12,7 @@ extends Node3D
 ##
 ## The tilt_shift action toggles a depth-of-field blur (a
 ## CameraAttributesPractical on the Camera3D) that keeps a band either side of
-## the look-at point sharp. The aim_assist action switches every elf's soft
-## lock on or off (SoftLock.enabled). A label in the top-left shows the settings.
+## the look-at point sharp. A label in the top-left shows the settings.
 ##
 ## Both sticks pressed in together (L3 + R3) is RunDebugSkip's chord, so it
 ## mustn't change either setting: a stick press (L3 or R3) while the other
@@ -38,7 +37,7 @@ enum Mode { WHOLE_BOARD, ZOOM_TO_FIT }
 @export_range(0.0, 10.0, 0.1) var margin := 1.0
 ## How much closer than the whole-board framing it sits: 1 frames the whole
 ## board_size rectangle; above 1 everything is bigger and the edges are cropped.
-@export_range(0.5, 3.0, 0.01) var zoom := 1.19
+@export_range(0.5, 3.0, 0.01) var zoom := 1.08
 ## Where on the board (x, z, in metres from its centre) the whole-board view
 ## looks; negative z moves the view up the board, towards the far side.
 @export var focus := Vector2(0, -1.5)
@@ -123,20 +122,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			held[stick] = &""
-			if event.is_action_pressed("aim_assist"):
-				held[stick] = &"aim_assist"
-			elif event.is_action_pressed("tilt_shift"):
+			if event.is_action_pressed("tilt_shift"):
 				held[stick] = &"tilt_shift"
 	if event.is_action_pressed("camera_mode"):
 		mode = Mode.ZOOM_TO_FIT if mode == Mode.WHOLE_BOARD else Mode.WHOLE_BOARD
 		_refresh_label()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("aim_assist"):
-		SoftLock.enabled = not SoftLock.enabled
-		_refresh_label()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("patience"):
-		set_patience(not patience_on())
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("tilt_shift"):
 		_toggle_tilt_shift()
@@ -157,12 +147,9 @@ func _toggle_tilt_shift() -> void:
 	_refresh_label()
 
 
-## Toggles [param action]'s setting back (aim_assist or tilt_shift).
+## Toggles [param action]'s setting back (tilt_shift; &"" does nothing).
 func _undo_toggle(action: StringName) -> void:
-	if action == &"aim_assist":
-		SoftLock.enabled = not SoftLock.enabled
-		_refresh_label()
-	elif action == &"tilt_shift":
+	if action == &"tilt_shift":
 		_toggle_tilt_shift()
 
 
@@ -240,28 +227,8 @@ func _update_blur() -> void:
 
 func _refresh_label() -> void:
 	var mode_name := "whole board" if mode == Mode.WHOLE_BOARD else "zoom to fit"
-	label.text = "Camera: %s · Tilt-shift: %s · Aim assist: %s · Patience: %s\n(Select / C: camera, R3 / T: tilt-shift, L3 / L: aim assist, D-pad up / P: patience)" % [
-			mode_name, "on" if tilt_shift_on else "off", "on" if SoftLock.enabled else "off",
-			"on" if patience_on() else "off"]
-
-
-## True if customers' patience counts down (the first CustomerSpawner's
-## patience_enabled; true with no spawner).
-func patience_on() -> bool:
-	for node in get_tree().get_nodes_in_group(&"customer_spawners"):
-		var spawner := node as CustomerSpawner
-		if spawner:
-			return spawner.patience_enabled
-	return true
-
-
-## Turns customers' patience on or off on every CustomerSpawner.
-func set_patience(on: bool) -> void:
-	for node in get_tree().get_nodes_in_group(&"customer_spawners"):
-		var spawner := node as CustomerSpawner
-		if spawner:
-			spawner.patience_enabled = on
-	_refresh_label()
+	label.text = "Camera: %s · Tilt-shift: %s\n(Select / C: camera, R3 / T: tilt-shift)" % [
+			mode_name, "on" if tilt_shift_on else "off"]
 
 
 ## Rotation looking down at pitch, turned by yaw (its -Z is the view line).

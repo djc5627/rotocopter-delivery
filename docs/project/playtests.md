@@ -4,20 +4,27 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## To act on
 
-- **Packing playtest** (December 2026, the packing build): four things are built on `feature/packing` and still to test in play, and the fifth is still open.
-  - The ordered-item icons over customers and the order board tickets were unreadable from the couch. Built: tried at 3 times bigger, then tuned in play to about twice the size (3 times the item's model), with the item standing on the patience ring (see [mechanics](../built/mechanics.md#the-post-office)).
+- **Packing playtest** (December 2026, the packing build): three things are built on `feature/packing` and still to test in play, and the fourth is still open.
   - The post office room was cramped. Built: a wider room, about 9 × 5.3 m (see [mechanics](../built/mechanics.md#the-post-office)).
   - Picking up from the bin behind while trying to pack. Built: a press takes what's in front first, with a marker over what it would take (see [mechanics](../built/mechanics.md#deliveries-on-the-board)).
   - Rarely able to pack ahead. Built: the next customer's order shows on the board as a grey NEXT ticket (see [mechanics](../built/mechanics.md#the-post-office)).
   - The walk from the post office to the customer is the least interesting part. A big box was the worst: too slow, and too heavy to throw ahead. Stopgap built: carrying is faster (0.75 of walk speed, half with a big box). The real fix is to be specced separately: customer waves with carried stacks next, then customers who move about (see [ideas](ideas.md)).
 
 - **"Not mine!" isn't really tested yet** (addressed-packages playtest): the board isn't hectic enough to bring a package to the wrong house by accident, and homes are close enough that a customer never gave up mid-carry. Check whether either feels unfair once the game is busier.
-- **Addressed packages, known gaps:** the aim assist (soft lock) can still target a house the package isn't for, and a customer who catches throws would catch a package that isn't theirs (off for the board's customers, so only for customers set up to catch).
+- **Addressed packages, known gap:** a customer who catches throws would catch a package that isn't theirs (off for the board's customers, so only for customers set up to catch).
 
 - **Trees hide things ahead.** Keep trees back from where characters stand, and check the camera height.
-- **Faces are hidden under the big hats.** From the high three-quarter camera, the mushroom folk's caps from the old version cover their faces. Characters need a redesign that keeps faces visible, with lots of expression, clear emotions and dramatic movement: that's where the charm comes from.
+- **Faces are hidden under the big hats.** From the high three-quarter camera, the mushroom folk's caps from the old version cover their faces. Characters need a redesign that keeps faces visible, with lots of expression, clear emotions and dramatic movement: that's where the charm comes from. (Customers have worn no cap since 2026-12-21; bystanders still do, so this stays open.)
 
 ## Acted on
+
+- **Packing playtest, item icons** (the packing build, moved from "To act on"): the ordered-item icons over customers and the order board tickets were unreadable from the couch. Acted on for the icon over customers, 2026-12-21: it's now a flat 2D speech bubble over the head, in place of the 3D icon (see [mechanics](../built/mechanics.md#the-post-office)). The order board tickets are unchanged, at 2.4 times the item.
+
+- **Day flow build, follow-up** (`feature/day-flow-and-money`, 2026-12-21): the first wave moved from 30 s to 5 s, and the day's beetles are out at "Go!" (see [decisions](decisions.md) and [mechanics](../built/mechanics.md#the-day-on-the-board)).
+
+- **First playtest of the day flow and money build** (December 2026, `feature/day-flow-and-money`, 2026-12-20): customers waiting from the start felt odd before any resources were gathered; the item icon over each customer's head was unneeded, since the order board is the main source of who wants what; the customers' caps all looked like the red-roofed house's; the HUD felt cramped, with the top elements over the order board; throwing without the aim assist felt better. Acted on: the first wave comes 30 s in, with waves at 30, 90, 150 and 210 s; the item icon over customers is removed; caps take the home's roof colour; the "Bell" label is removed and the camera is pulled back (`zoom` 1.08) so the HUD sits over the tree line; straight throws stay (see [mechanics](../built/mechanics.md#the-day-on-the-board) and [decisions](decisions.md)). Not yet re-checked in play.
+
+- **Addressed packages, aim assist gap** (addressed-packages playtest): the aim assist could target a house the package wasn't for. Acted on: the aim assist is removed entirely, so throws go straight ahead (`feature/day-flow-and-money`; see [mechanics](../built/mechanics.md#deliveries-on-the-board)).
 
 - **Pests and packages, thinking out loud** (December 2026, the pests build): the beetles are a good extra layer, and a box as a weapon against them is liked. Four thoughts for later. (1) Walking a box up to the customer gives little over throwing it onto the lawn, so the hand-over could go. (2) The houses take a lot of the small screen for what they are, so fences and yards could be smaller or other shapes. (3) Packages are unlimited, so they're not interesting to keep: limited stock, or gathering. (4) Stock should never run out, since running out would be a dumb way to lose. Acted on: (3) the post office's bins on Wild hold only what elves gather (spore patch, beetle drops, fishing) and start each day empty (`feature/bag-and-stored-bins`, v0.16.0; see [mechanics](../built/mechanics.md#stored-bins)). (2) Wild's cottages are open, with no fences, gates or mailboxes, and the user liked it in play (`feature/open-cottages`, v0.17.0; see [mechanics](../built/mechanics.md#cottages)). (1) The hand-over stays, worth more than a throw (+100 against +60), by the user's choice in the open cottages spec. (4) Every source refills (the patch regrows, beetles keep coming, fishing never runs dry), so stock can run low but not out for good; how a day is won or lost is the day flow and money spec's to settle (see [roadmap](roadmap.md)).
 

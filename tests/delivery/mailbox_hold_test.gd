@@ -6,7 +6,7 @@ extends GameTest
 ## Deliveries grades it "mailbox". Letting go early cancels. A free throw
 ## into the mailbox isn't caught by it and counts as lawn. Builds its own
 ## scene: a floor, a Home facing +Z with a 4 m yard, a customer on its
-## doorstep, Deliveries and an elf, with the soft lock off (the default).
+## doorstep, Deliveries and an elf.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
@@ -24,7 +24,6 @@ var mailed: Array = []
 
 
 func run() -> void:
-	SoftLock.enabled = false
 	_build_scene()
 	await wait_frames(3)
 	elf.package_thrown.connect(func(_p: Package, _t: Dictionary) -> void: thrown += 1)

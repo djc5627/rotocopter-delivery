@@ -2,17 +2,17 @@ extends GameTest
 ## Delivering at an open home (has_mailbox = false, has_yard = false,
 ## customer_distance 1.0): a CustomerSpawner puts its customer at
 ## customer_spot(); a press where the mailbox would have been starts no hold
-## (and no error); with the aim assist on, the soft lock picks the customer,
-## never a mailbox; a throw that hits the customer is lawn, worth the lawn
-## points (60 by default); a box landing loose beside the customer is lawn;
-## the hand-over hold still scores its points. Builds its own scene: a floor,
+## (and no error); a straight throw that hits the customer is lawn, worth the lawn
+## pay ($10 by default); a box landing loose beside the customer is lawn;
+## the hand-over hold still pays its money ($12). Builds its own scene: a floor,
 ## one open home facing +Z, a CustomerSpawner, Deliveries and an elf.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-## The lawn's points in the spec (open cottages, 2026-12-19).
-const SPEC_LAWN_POINTS := 60
+## The lawn's and the hand-over's pay in the spec (day flow and money, 2026-12-19).
+const SPEC_LAWN_POINTS := 10
+const SPEC_HAND_OVER_POINTS := 12
 
 var world: Node3D
 var elf: Elf
@@ -25,7 +25,6 @@ var thrown := 0
 
 
 func run() -> void:
-	SoftLock.enabled = false
 	_build_scene()
 	await wait_frames(3)
 	elf.package_mailed.connect(func(_p: Package, _c: Character) -> void: mailed += 1)
@@ -61,23 +60,8 @@ func run() -> void:
 			and elf.hand_over_target() == null, "progress %.2f, %d mailed" % [held_progress, mailed])
 	await wait_seconds(1.5)
 
-	# The aim assist locks the customer, never a mailbox.
-	SoftLock.enabled = true
+	# A straight throw that hits the customer (who doesn't catch): lawn, the lawn points.
 	_give_package()
-	var lock := elf.get_node("SoftLock") as SoftLock
-	var kinds: Array = []
-	for from: Vector3 in [Vector3(0, 0, 5), Vector3(-1.6, 0, 4.0), Vector3(1.6, 0, 4.0)]:
-		_place(home.to_global(from), home.global_position + Vector3(0, 0, 1.8) - home.to_global(from))
-		await wait_frames(2)
-		var target := lock.target()
-		kinds.append(target.get("kind", -1))
-		check("soft lock from %s locks the customer" % from, target.get("node") == customer
-				and target.get("kind", -1) == SoftLock.Kind.DOORSTEP,
-				"kind %s, node %s" % [target.get("kind", -1), target.get("node")])
-		check("soft lock from %s offers no mailbox" % from, lock._candidates().all(
-				func(c: Dictionary) -> bool: return c.kind != SoftLock.Kind.MAILBOX))
-
-	# A throw that hits the customer (who doesn't catch): lawn, the lawn points.
 	var fresh := Deliveries.new()
 	var default_lawn := int(fresh.points.lawn)
 	fresh.free()
@@ -85,8 +69,7 @@ func run() -> void:
 			"%d" % default_lawn)
 	results.clear()
 	var score := deliveries.score
-	elf.forced_roll = 0.0
-	_place(home.to_global(Vector3(0, 0, 5)), Vector3(0, 0, -1))
+	_place(customer.global_position + home.global_basis.z * elf.free_throw_distance, -home.global_basis.z)
 	await wait_frames(2)
 	await _key(KEY_SPACE, true)
 	await _key(KEY_SPACE, false)
@@ -95,8 +78,6 @@ func run() -> void:
 	check("a throw hitting the customer is lawn", results == ["lawn"], str(results))
 	check("it scores the lawn points", deliveries.score - score == int(deliveries.points.lawn),
 			"+%d, lawn %d" % [deliveries.score - score, deliveries.points.lawn])
-	elf.forced_roll = -1.0
-	SoftLock.enabled = false
 
 	# A box landing loose 2 m in front of the door, beside the customer: lawn.
 	customer = await _next_customer(customer)
@@ -134,8 +115,8 @@ func run() -> void:
 	await wait_frames(3)
 	check("the hand-over hold hands it over", customer.has_package and results == ["handed_over"],
 			"has_package %s, %s" % [customer.has_package, results])
-	check("the hand-over scores its points (100)", deliveries.score - score == int(deliveries.points.handed_over)
-			and int(deliveries.points.handed_over) == 100,
+	check("the hand-over pays $%d" % SPEC_HAND_OVER_POINTS, deliveries.score - score
+			== int(deliveries.points.handed_over) and int(deliveries.points.handed_over) == SPEC_HAND_OVER_POINTS,
 			"+%d" % (deliveries.score - score))
 
 

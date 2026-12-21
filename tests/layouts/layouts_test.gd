@@ -6,8 +6,8 @@ extends GameTest
 ## office, or Wild's spore patch) or its pests dropping it (Wild's lamps), customer spawners ordering the layout's items, every home's
 ## gate reachable on foot from the counter, every counter slot inside the
 ## thieves' steal area, the thieves' ways in clear of buildings, and the
-## elves' spawn points clear of obstacles. It prints each layout's walk distances (the
-## same measure as the F3 labels) for the spec's log.
+## elves' spawn points clear of obstacles. It prints each layout's walk distances
+## (WalkDistances, with the elf's carrying speed) for the spec's log.
 ##
 ## A saved choice of a retired layout ("split", its old scene path) falls back
 ## to Wild, and switching to index 0 puts Wild on again. Layouts are swapped in
@@ -31,8 +31,8 @@ const EXPECTED_IDS: Array[String] = ["wild"]
 const HOME_COUNTS := {"wild": 4}
 ## A retired layout's saved choice.
 const RETIRED_PATH := "res://levels/greybox_board/layouts/split.tscn"
-## Layouts that borrow another layout's week (Wild plays Split's for now).
-const WEEKS := {"wild": "split"}
+## Layouts that borrow another layout's week (none now: Wild has its own).
+const WEEKS := {}
 
 
 func run() -> void:
@@ -166,20 +166,18 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 	var counter := counters.front() as PackageCounter
 
 	# Every home reachable from the counter.
-	var elf := get_first_node_in_group(&"players")
-	var debug := DistanceDebug.new()
-	var speed := debug.carry_speed(elf)
-	var radius := debug.elf_radius(elf)
-	debug.free()
+	var elf := get_first_node_in_group(&"players") as Elf
+	var speed := elf.walk_speed * elf.carry_speed_scale
+	var radius := (elf.get_node("Shape").shape as CapsuleShape3D).radius
 	var gates := PackedVector3Array()
 	for home in homes:
-		gates.append(DistanceDebug.gate_point(home))
-	var distances := WalkDistances.measure(space, DistanceDebug.counter_point(counter), gates,
+		gates.append(WalkDistances.gate_point(home))
+	var distances := WalkDistances.measure(space, WalkDistances.counter_point(counter), gates,
 			Rect2(-12, -9, 24, 15.2), radius)
 	var unreachable: Array[String] = []
 	var report: Array[String] = []
 	for i in homes.size():
-		report.append("%s %s" % [homes[i].name, DistanceDebug.label_text(distances[i], speed)])
+		report.append("%s %s" % [homes[i].name, WalkDistances.label_text(distances[i], speed)])
 		if distances[i] < 0.0:
 			unreachable.append(str(homes[i].name))
 	print("  %s walk distances: %s" % [tag, ", ".join(report)])

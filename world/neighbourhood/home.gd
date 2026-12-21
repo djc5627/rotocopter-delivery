@@ -115,6 +115,9 @@ const PORCH_ZONE_HEIGHT := 2.0
 const LAWN_ZONE_HEIGHT := 2.5
 const BROKEN_WINDOW_COLOR := Color(0.1, 0.11, 0.14)
 const CRACK_COLOR := Color(1, 1, 1)
+## of_customer's fallback: a customer within this (flat, in m) of a home's
+## customer spot counts as waiting there.
+const CUSTOMER_SPOT_REACH := 1.5
 
 ## The customer waiting at this home, or null. Set by the customer spawner.
 var customer: Character
@@ -130,6 +133,31 @@ var _lawn_zone: DeliveryZone
 var _windows: Array[MeshInstance3D] = []
 var _broken: Array[bool] = [false, false]
 var _rebuild_queued := false
+
+
+## The Home [param character] waits at: the one whose customer slot holds
+## it, or else the nearest home whose customer spot (customer_spot()) is
+## within CUSTOMER_SPOT_REACH (flat). Null if neither.
+static func of_customer(character: Character) -> Home:
+	if character == null or not character.is_inside_tree():
+		return null
+	var homes := character.get_tree().root.find_children("*", "Home", true, false)
+	for node in homes:
+		var home := node as Home
+		if home and home.customer == character:
+			return home
+	var best: Home = null
+	var best_distance := CUSTOMER_SPOT_REACH
+	for node in homes:
+		var home := node as Home
+		if home == null or not home.is_inside_tree():
+			continue
+		var offset := home.customer_spot().origin - character.global_position
+		var distance := Vector2(offset.x, offset.z).length()
+		if distance <= best_distance:
+			best = home
+			best_distance = distance
+	return best
 
 
 func _ready() -> void:

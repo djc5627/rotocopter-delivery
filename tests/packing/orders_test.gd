@@ -1,9 +1,10 @@
 extends GameTest
 ## Orders. A CustomerSpawner with items gives each customer it puts out a
 ## wanted_item from the list, rolled with its own seeded RNG; over 30 customers
-## each item comes up. The Wanted icon over their head holds a copy of that
-## item's model (the package box hidden), and shows even with show_wanted_icon
-## off. Only a packed box of their item serves them: handed over it's
+## each item comes up. They show that item overhead (shows_wanted_icon(): the
+## CustomerIcons bubble, with ItemPicture's picture of the item's model) even
+## with show_wanted_icon off, and carry no 3D copy of the model. Only a packed
+## box of their item serves them: handed over it's
 ## "handed_over"; another item's box at the hand-over starts no hold and they
 ## shout "Not mine!"; an unpacked item of the right kind is never handed over
 ## (the press sets it down). Another item's box lobbed onto their lawn is
@@ -11,7 +12,7 @@ extends GameTest
 ## item's box there is "lawn". Posted in their mailbox, they get a fresh box of
 ## their item. A customer giving up leaves a box of their item lying loose
 ## where it is. A spawner with no items makes customers who take any package.
-## Builds its own worlds (soft lock off, so a tap away from anyone is a free
+## Builds its own worlds (a tap away from anyone is a
 ## throw straight ahead). Customers in the delivery checks have their
 ## wanted_item set by hand to a small item (big boxes have their own rules).
 
@@ -38,7 +39,6 @@ var landed := {}
 
 
 func run() -> void:
-	SoftLock.enabled = false
 	lamp = load(LAMP) as DeliveryItem
 	jar = load(SPORE_JAR) as DeliveryItem
 	bowl = load(FISHBOWL) as DeliveryItem
@@ -80,7 +80,6 @@ func _rolls() -> void:
 	var roll_spawner := CustomerSpawner.new()
 	roll_spawner.spawn_seed = SPAWN_SEED
 	roll_spawner.waiting_count = 30
-	roll_spawner.patience_time = 300.0
 	roll_spawner.items = items
 	w.add_child(roll_spawner)
 	await wait_frames(3)
@@ -116,7 +115,6 @@ func _no_items() -> void:
 	var plain_spawner := CustomerSpawner.new()
 	plain_spawner.spawn_seed = SPAWN_SEED
 	plain_spawner.waiting_count = 1
-	plain_spawner.patience_time = 300.0
 	w.add_child(plain_spawner)
 	await wait_frames(3)
 	var customer := home.customer
@@ -125,8 +123,7 @@ func _no_items() -> void:
 		w.queue_free()
 		return
 	check("no items: they want no item in particular", customer.wanted_item == null)
-	check("no items: no icon over them (the patience ring says it)",
-			not customer.get_node("Wanted").visible)
+	check("no items: no icon over them", not customer.shows_wanted_icon())
 	var plain := _package(null, true)
 	var boxed := _package(lamp, true)
 	var unpacked := _package(lamp, false)
@@ -139,18 +136,29 @@ func _no_items() -> void:
 	await wait_frames(2)
 
 
-## The Wanted icon holds the wanted item's model, and switches with it.
+## The icon shows over a waiting customer with an item even with
+## show_wanted_icon off, follows the item, and is no 3D copy of its model;
+## each item has its own picture.
 func _icon() -> void:
 	var customer := await _customer(homes[0], lamp)
 	if customer == null:
 		return
 	check("icon: shown over a waiting customer, with show_wanted_icon off",
-			customer.get_node("Wanted").visible and not customer.show_wanted_icon)
-	check("icon: holds the lamp's model, and not the package box", _shows(customer, lamp)
-			and not (customer.get_node("Wanted/Box") as Node3D).visible, _icon_text(customer))
+			customer.shows_wanted_icon() and not customer.show_wanted_icon)
+	check("icon: shows the lamp", _shows(customer, lamp), _icon_text(customer))
+	check("icon: no 3D icon or copy of the lamp's model on the customer",
+			not customer.has_node("Wanted") and not _has_model_copy(customer, lamp), _icon_text(customer))
 	customer.wanted_item = jar
-	check("icon: switches to the spore jar's model", _shows(customer, jar) and not _shows(customer, lamp),
+	check("icon: switches to the spore jar", _shows(customer, jar) and not _shows(customer, lamp),
 			_icon_text(customer))
+	check("icon: no copy of the spore jar's model on the customer",
+			not _has_model_copy(customer, jar), _icon_text(customer))
+	var pictures := [ItemPicture.texture_for(lamp.model), ItemPicture.texture_for(jar.model),
+			ItemPicture.package_texture()]
+	check("icon: the lamp, the spore jar and a package each have their own picture",
+			pictures.all(func(p: Texture2D) -> bool: return p != null)
+			and pictures[0] != pictures[1] and pictures[0] != pictures[2] and pictures[1] != pictures[2]
+			and ItemPicture.texture_for(lamp.model) == pictures[0], str(pictures))
 	customer.wanted_item = lamp
 
 
@@ -307,17 +315,21 @@ func _customer(home: Home, item: DeliveryItem) -> Character:
 	return customer
 
 
-## True if [param customer]'s Wanted icon holds [param item]'s model.
+## True if [param customer] shows a bubble for [param item].
 func _shows(customer: Character, item: DeliveryItem) -> bool:
-	for child in customer.get_node("Wanted").get_children():
-		if child.scene_file_path == item.model.resource_path and not child.is_queued_for_deletion():
-			return true
-	return false
+	return customer.shows_wanted_icon() and customer.wanted_item == item
+
+
+## True if a copy of [param item]'s model sits anywhere under [param customer].
+func _has_model_copy(customer: Character, item: DeliveryItem) -> bool:
+	return customer.find_children("*", "", true, false).any(func(n: Node) -> bool:
+		return n.scene_file_path == item.model.resource_path and not n.is_queued_for_deletion())
 
 
 func _icon_text(customer: Character) -> String:
-	return str(customer.get_node("Wanted").get_children().map(
-			func(n: Node) -> String: return "%s %s" % [n.name, n.scene_file_path]))
+	return "shows %s, wants %s, children %s" % [customer.shows_wanted_icon(),
+			customer.wanted_item.id if customer.wanted_item else &"anything",
+			customer.get_children().map(func(n: Node) -> String: return String(n.name))]
 
 
 ## Stands the elf beside [param customer] facing them and holds the button
@@ -398,7 +410,6 @@ func _build_world() -> void:
 	spawner = CustomerSpawner.new()
 	spawner.spawn_seed = SPAWN_SEED
 	spawner.waiting_count = 3
-	spawner.patience_time = 300.0
 	spawner.respawn_delay = 0.5
 	spawner.items = items
 	world.add_child(spawner)

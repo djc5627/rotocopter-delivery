@@ -1,12 +1,12 @@
 extends GameTest
 ## Run: with no run going it starts one on day 0 and applies day 0's
-## DayPlan (the spawner's phases, waiting, patience and seed, the thief
+## DayPlan (the day's length, the spawner's waves and seed, the thief
 ## spawner's delays and seed, re-seeding RNGs whose _ready already ran). On a
-## later day it applies that day's numbers and the score starts at the run
-## total, so day_score() is today's points only. The day's end is recorded
-## in RunState; the bell on the last day wins the run (run_ended(true)), the
-## third strike ends it (run_ended(false)), and the bell on another day does
-## neither. Builds its own worlds like tests/day/board_day_test.gd, with a
+## later day it applies that day's numbers and the money starts at the run
+## total, so day_score() is today's money only; the money carries from one
+## day to the next. The day's end is recorded in RunState; the bell on the
+## last day wins the run (run_ended(true)), running out of time ends it
+## (run_ended(false)), and the bell on another day does neither. Builds its own worlds like tests/day/board_day_test.gd, with a
 ## two-day plan made in code; the spawners are added before the Run, so
 ## their _ready has run when it applies the day.
 
@@ -15,7 +15,6 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const HOME_COUNT := 6
 const SEED := 2468
 ## The world's own values, which the plan's must replace.
-const WORLD_PATIENCE := 300.0
 const WORLD_THIEF_DELAY := 20.0
 
 var world: Node3D
@@ -34,7 +33,7 @@ func run() -> void:
 	plan = _make_plan()
 	await _test_first_day()
 	await _test_second_day()
-	await _test_strikes()
+	await _test_out_of_time()
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
@@ -43,18 +42,20 @@ func run() -> void:
 
 func _make_plan() -> RunPlan:
 	var result := RunPlan.new()
-	result.days.append(_make_day("Firstday", [2, 3], [2, 3], 120.0, 7.0, 9.0))
-	result.days.append(_make_day("Secondday", [3, 4], [3, 2], 90.0, 5.0, 6.0))
+	# Day 0 is short so it can run out of time quickly; neither is the
+	# world's own day_length.
+	result.days.append(_make_day("Firstday", [0.0, 0.5], [3, 2], 7.0, 9.0, 1.5))
+	result.days.append(_make_day("Secondday", [0.0, 40.0], [3, 4], 5.0, 6.0, 250.0))
 	return result
 
 
-func _make_day(day_name: String, customers: Array, waiting: Array, patience: float,
-		first: float, interval: float) -> DayPlan:
+func _make_day(day_name: String, times: Array, sizes: Array,
+		first: float, interval: float, length: float) -> DayPlan:
 	var result := DayPlan.new()
 	result.day_name = day_name
-	result.phase_customers = PackedInt32Array(customers)
-	result.phase_waiting = PackedInt32Array(waiting)
-	result.patience_time = patience
+	result.day_length = length
+	result.wave_times = PackedFloat32Array(times)
+	result.wave_sizes = PackedInt32Array(sizes)
 	result.thief_first_delay = first
 	result.thief_interval = interval
 	return result
@@ -79,7 +80,7 @@ func _test_first_day() -> void:
 	check("day 0: score starts at 0", deliveries.score == 0 and board_run.day_start_score() == 0,
 			"%d" % deliveries.score)
 
-	# One strike and one serve, then the bell.
+	# A give-up and a serve, then the bell.
 	day.start_now()
 	await wait_frames(2)
 	var customers := _wanting()
@@ -96,7 +97,7 @@ func _test_first_day() -> void:
 	if RunState.records.size() == 1:
 		var record: Dictionary = RunState.records[0]
 		check("the record has the day's numbers", record.get("name") == "Firstday"
-				and record.get("served") == 1 and record.get("strikes") == 1
+				and record.get("served") == 1 and not record.has("strikes")
 				and record.get("score") == points and record.get("customers") == today.customer_count(),
 				str(record))
 	check("the run total has the day's score", RunState.run_total == points,
@@ -104,6 +105,14 @@ func _test_first_day() -> void:
 	check("the bell on day 0 of 2: run_ended doesn't fire", ended.is_empty(), str(ended))
 	check("the bell on day 0 of 2: not week done, not run over",
 			not board_run.is_week_done() and not board_run.is_run_over())
+
+	# The next day (as the results screen's button would) starts with the
+	# money made so far.
+	RunState.advance()
+	await _build_world()
+	check("the money carries to the next day", deliveries.score == points
+			and board_run.day_start_score() == points and board_run.day_score() == 0,
+			"%d, start %d, wanted %d" % [deliveries.score, board_run.day_start_score(), points])
 
 
 ## Day 1 with a run total of 500: day 1's numbers apply, the score starts at
@@ -147,38 +156,29 @@ func _test_second_day() -> void:
 			and RunState.records[0].get("score") == points, str(RunState.records))
 
 
-## Three strikes on day 0 of 2: the run is over (run_ended(false)).
-func _test_strikes() -> void:
+## Day 0 of 2 runs out of time with its customers waiting: the run is over
+## (run_ended(false)).
+func _test_out_of_time() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
 	await _build_world()
-	# Lose them one by one; the next phase may need respawn_delay.
 	day.start_now()
-	for i in day.max_strikes:
-		await wait_frames(2)
-		var customers := _wanting()
-		if customers.is_empty():
-			# The next one comes after respawn_delay.
-			await wait_seconds(spawner.respawn_delay + 0.2)
-			customers = _wanting()
-		if customers.is_empty():
-			break
-		spawner.lose_customer(_home_of(customers[0]))
-	check("three strikes end the day", day.state == Day.State.OVER and day.out_of_strikes,
-			"%d strikes" % day.strikes)
-	check("three strikes: run over, not week done", board_run.is_run_over() and not board_run.is_week_done())
-	check("three strikes: run_ended(false)", ended == [false], str(ended))
-	check("three strikes: the day is recorded with its strikes", RunState.records.size() == 1
-			and RunState.records[0].get("strikes") == day.max_strikes, str(RunState.records))
+	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length + 0.5)
+	check("the clock runs out: the day ends out of time", day.state == Day.State.OVER and day.out_of_time,
+			"state %d, %.2f s left" % [day.state, day.time_left()])
+	check("out of time: run over, not week done", board_run.is_run_over() and not board_run.is_week_done())
+	check("out of time: run_ended(false)", ended == [false], str(ended))
+	check("out of time: the day is recorded", RunState.records.size() == 1
+			and RunState.records[0].get("name") == "Firstday", str(RunState.records))
 
 
 ## The spawners have [param today]'s numbers and today's seeds (RNGs too).
 func _check_applied(today: DayPlan, label: String) -> void:
-	check("%s: spawner phases" % label, spawner.phase_customers == today.phase_customers
-			and spawner.phase_waiting == today.phase_waiting,
-			"%s / %s" % [spawner.phase_customers, spawner.phase_waiting])
-	check("%s: spawner patience" % label, spawner.patience_time == today.patience_time,
-			"%.1f" % spawner.patience_time)
+	check("%s: day length" % label, day.day_length == today.day_length,
+			"%.1f, wanted %.1f" % [day.day_length, today.day_length])
+	check("%s: spawner waves" % label, spawner.wave_times == today.wave_times
+			and spawner.wave_sizes == today.wave_sizes,
+			"%s / %s" % [spawner.wave_times, spawner.wave_sizes])
 	var today_seed := RunState.day_seed()
 	check("%s: spawner seed is today's, non-zero" % label, today_seed != 0
 			and spawner.spawn_seed == today_seed and spawner._rng.seed == today_seed,
@@ -236,9 +236,8 @@ func _build_world() -> void:
 	spawner.spawn_seed = SEED
 	spawner.auto_start = false
 	spawner.respawn_delay = 1.0
-	spawner.patience_time = WORLD_PATIENCE
-	spawner.phase_customers = PackedInt32Array([6])
-	spawner.phase_waiting = PackedInt32Array([3])
+	spawner.wave_times = PackedFloat32Array([0.0])
+	spawner.wave_sizes = PackedInt32Array([6])
 	world.add_child(spawner)
 	thieves = ThiefSpawner.new()
 	thieves.spawn_seed = SEED

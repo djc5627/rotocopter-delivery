@@ -6,7 +6,7 @@ extends GameTest
 ## distinct address colours, the whole loop (player 1 takes a waiting
 ## customer's item from its bin, puts it on the packing table, holds action
 ## until it's packed, takes the box off the counter and hands it over to that
-## customer, which brings the next customer out), everything in view of the
+## customer, with no new customer until the next wave), everything in view of the
 ## whole-board camera, the edge stopping an elf, the board as the main scene,
 ## and a thief spawner whose ways in are clear, with a thief that steals a box
 ## from the real counter and gets away without losing a customer. Characters
@@ -37,6 +37,9 @@ func run() -> void:
 	check("has one Day", days.size() == 1, "found %d" % days.size())
 	if days.size() == 1:
 		(days[0] as Day).start_now()
+	# The first wave comes some way into the day: bring it out now.
+	for found in level.find_children("*", "CustomerSpawner", true, false):
+		_pull_first_wave(found as CustomerSpawner)
 	await wait_frames(3)
 
 	# Thieves come only in the thief run at the end (starting the day turned
@@ -80,12 +83,13 @@ func run() -> void:
 			bystanders += 1
 	var spawner := level.find_children("*", "CustomerSpawner", true, false)
 	check("has a CustomerSpawner", spawner.size() == 1, "found %d" % spawner.size())
-	# The first phase of the day's waiting count (waiting_count with no phases).
+	# The first wave's size (waiting_count with no waves), capped by the homes.
 	var waiting := 3
 	var items: Array[DeliveryItem] = []
 	if spawner.size() == 1:
 		var first: CustomerSpawner = spawner[0]
-		waiting = first.phase_waiting[0] if not first.phase_waiting.is_empty() else first.waiting_count
+		waiting = first.wave_sizes[0] if not first.wave_sizes.is_empty() else first.waiting_count
+		waiting = mini(waiting, first.get_homes().size())
 		items = first.items
 	check("customers order items", not items.is_empty())
 	check("the spawner brings out %d customers" % waiting, customers.size() == waiting,
@@ -101,7 +105,7 @@ func run() -> void:
 				best = d
 				nearest = home
 		check("%s shows the item it wants" % customer.name, customer.wants_package()
-				and items.has(customer.wanted_item) and customer.get_node("Wanted").visible,
+				and items.has(customer.wanted_item) and customer.shows_wanted_icon(),
 				"wants %s" % [customer.wanted_item.id if customer.wanted_item else &"anything"])
 		check("%s stands at a customer spot" % customer.name, best < 0.5,
 				"%.2f m from %s's customer spot" % [best, nearest.name if nearest else "none"])
@@ -165,7 +169,7 @@ func run() -> void:
 		check("the Hud is wired to deliveries and the spawner",
 				score_display.deliveries != null and score_display.spawner != null,
 				"%s, %s" % [score_display.deliveries, score_display.spawner])
-		check("the score starts at 0", score_display.score_text() == "Score 0", score_display.score_text())
+		check("the money starts at $0", score_display.score_text() == "$0", score_display.score_text())
 
 	# The whole loop: player 1 takes the item a customer wants from its bin,
 	# packs it at the table, takes the box off the counter, hands it over to
@@ -177,7 +181,7 @@ func run() -> void:
 		var p1 := elves[0]
 		var home_spot := p1.global_position
 		var customer := customers[0]
-		var their_home := SoftLock.home_of(customer)
+		var their_home := Home.of_customer(customer)
 		var theirs := await _pack_order(level, p1, customer.wanted_item, bins, table, counter)
 		check("player 1 carries a packed box of the customer's item", theirs != null
 				and p1.carried_package() == theirs and theirs.packed and theirs.item == customer.wanted_item)
@@ -196,8 +200,8 @@ func run() -> void:
 		check("the hand-over is graded", results == ["handed_over"], str(results))
 		if score_display:
 			await wait_frames(2)
-			var wanted := "Score %d" % deliveries[0].score
-			check("the score display shows the hand-over's points", deliveries[0].score
+			var wanted := "$%d" % deliveries[0].score
+			check("the money display shows the hand-over's pay", deliveries[0].score
 					== deliveries[0].points.handed_over and score_display.score_text() == wanted,
 					"\"%s\", score %d" % [score_display.score_text(), deliveries[0].score])
 			check("missed is hidden while 0", score_display.missed_text() == "",
@@ -208,8 +212,9 @@ func run() -> void:
 			var character := node as Character
 			if character and character.wants_package():
 				now_waiting += 1
-		check("a new customer comes out after the delay", now_waiting == waiting,
-				"%d waiting" % now_waiting)
+		check("serving doesn't bring a new customer before the next wave", now_waiting == waiting - 1,
+				"%d waiting, %d before; %.1f s in, next wave at %s" % [now_waiting, waiting,
+				spawner[0]._elapsed, spawner[0].wave_times])
 		p1.global_position = home_spot
 		p1.rotation = Vector3.ZERO
 		await wait_frames(2)
@@ -324,10 +329,8 @@ func _press() -> void:
 ## True if [param elf]'s body fits at [param point] without touching the
 ## world or fences.
 func _spot_clear(level: Node, elf: Elf, point: Vector3) -> bool:
-	var debug := DistanceDebug.new()
 	var sphere := SphereShape3D.new()
-	sphere.radius = debug.elf_radius(elf)
-	debug.free()
+	sphere.radius = (elf.get_node("Shape").shape as CapsuleShape3D).radius
 	var params := PhysicsShapeQueryParameters3D.new()
 	params.shape = sphere
 	params.collision_mask = BLOCKING_MASK
@@ -371,8 +374,6 @@ func _thief_run(level: Node, thieves: ThiefSpawner, counter: PackageCounter, cus
 	box.item = customers.items[0] if not customers.items.is_empty() else null
 	box.packed = true
 	check("a packed box goes on the counter", counter.add_package(box))
-	# Patience off, so only the thief could lose a customer.
-	customers.patience_enabled = false
 	var missed_before := customers.missed
 	var results: Array[String] = []
 	if deliveries:
@@ -417,3 +418,17 @@ func _key(code: Key, pressed: bool) -> void:
 	event.physical_keycode = code
 	event.pressed = pressed
 	Input.parse_input_event(event)
+
+
+## Moves [param spawner]'s waves earlier so the first is due now (the gaps
+## between waves stay), instead of waiting out its delay. Returns how many
+## seconds they moved.
+func _pull_first_wave(spawner: CustomerSpawner) -> float:
+	var times := spawner.wave_times.duplicate()
+	if times.is_empty():
+		return 0.0
+	var shift := times[0]
+	for i in times.size():
+		times[i] -= shift
+	spawner.wave_times = times
+	return shift

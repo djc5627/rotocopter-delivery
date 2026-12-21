@@ -2,11 +2,20 @@ class_name PestSpawner
 extends Node3D
 ## Sends pests (Pest) onto the board and keeps up to the day's number out.
 ##
-## It waits for the day's first customer (customer_spawner's customer_spawned):
-## the first pest comes first_delay seconds after that, then one more every
-## spawn_interval seconds while fewer than max_for_day() are out. Pests leaving
-## (Pest.State.LEAVING) don't count, so one that flees after dropping its item
-## (Pest.drop_item) is replaced spawn_interval after it starts to flee.
+## start_day() (Day calls it as the day starts) puts the day's pests out at
+## once: max_for_day() of them, each already standing on a point of its route
+## and patrolling (Pest.start with on_route), not coming in from an edge. The
+## nth pest on a route stands on its point n (wrapped), so two on one beat
+## start at opposite ends. After that, one more comes every spawn_interval
+## seconds while fewer than max_for_day() are out, popping out at an edge.
+## Pests leaving (Pest.State.LEAVING) don't count, so one that flees after
+## dropping its item (Pest.drop_item) is replaced spawn_interval after it
+## starts to flee.
+##
+## Without start_day() (a setup with no Day) it waits for the day's first
+## customer (customer_spawner's customer_spawned) instead: the first pest
+## comes first_delay seconds after that, from an edge, then one more every
+## spawn_interval as above.
 ##
 ## Each pest it sends gets its drop_item (null: they drop nothing).
 ##
@@ -21,7 +30,7 @@ extends Node3D
 ##
 ## With enabled off the countdown stays where it is (a customer heard while off
 ## still starts it). clear() sends every pest off (Pest.leave()) and waits for
-## the next first customer again.
+## the next start_day() or first customer again.
 
 ## Emitted when a pest comes out, after Pest.start().
 signal pest_came(pest: Pest)
@@ -32,7 +41,8 @@ signal pest_came(pest: Pest)
 @export var pest_scene: PackedScene = preload("res://entities/hazards/pest/pest.tscn")
 ## Most pests out at once, one per day (Monday first); past the end, the last.
 @export var max_by_day := PackedInt32Array([2, 2, 3, 3, 4])
-## Seconds after the day's first customer before the first pest comes.
+## Seconds after the day's first customer before the first pest comes, when
+## start_day() wasn't called (it puts the day's pests out at once).
 @export_range(0.0, 600.0, 0.1) var first_delay := 5.0
 ## Seconds between pests after the first, until the day's maximum is out.
 @export_range(0.0, 600.0, 0.1) var spawn_interval := 6.0
@@ -41,7 +51,7 @@ signal pest_came(pest: Pest)
 ## What each pest it sends drops when knocked over (Pest.drop_item); null
 ## for none. LayoutLoader sets it from the layout's pest_drop.
 @export var drop_item: DeliveryItem
-## Its customers: the first one out starts the countdown.
+## Its customers: without start_day(), the first one out starts the countdown.
 @export var customer_spawner: CustomerSpawner:
 	set(value):
 		_disconnect_customers()
@@ -57,7 +67,8 @@ var edges := PackedVector3Array()
 var _rng := RandomNumberGenerator.new()
 ## The day index (set_day).
 var _day := 0
-## Whether the day's first customer has come out (since _ready or clear()).
+## Whether the day has started for it (start_day(), or the day's first
+## customer came out) since _ready or clear().
 var _heard := false
 ## Seconds left before the next pest is due (counts only once _heard).
 var _wait := 0.0
@@ -114,13 +125,32 @@ func time_until_due() -> float:
 	return _wait
 
 
-## Whether the day's first customer has come out since _ready or clear().
+## Whether the day has started for it since _ready or clear(): start_day(),
+## or the day's first customer came out.
 func heard_customer() -> bool:
 	return _heard
 
 
+## Starts the day: puts out pests until max_for_day() are out (not counting
+## leaving ones), each already on its route and patrolling (see the class
+## doc), then sends replacements one at a time every spawn_interval. Fills up
+## even if a customer already started the countdown.
+func start_day() -> void:
+	_heard = true
+	var out := _out_per_route()
+	var total := 0
+	for count in out:
+		total += count
+	while total < max_for_day():
+		if not _send(out, true):
+			break
+		out = _out_per_route()
+		total += 1
+	_wait = spawn_interval
+
+
 ## Sends every pest off to its nearest edge, and waits for the next day's
-## first customer again.
+## start_day() or first customer again.
 func clear() -> void:
 	for pest in pests():
 		pest.leave()
@@ -179,8 +209,10 @@ func _out_per_route() -> Array[int]:
 
 
 ## Sends a pest onto the route with the fewest pests ([param out] per route),
-## ties picked at random. False if none could be sent.
-func _send(out: Array[int]) -> bool:
+## ties picked at random. With [param on_route] it's put straight onto the
+## route's point [code]out[route][/code] (the nth pest there on point n)
+## instead of coming in from an edge. False if none could be sent.
+func _send(out: Array[int], on_route := false) -> bool:
 	if routes.is_empty() or pest_scene == null:
 		return false
 	var fewest := out.min() as int
@@ -199,6 +231,6 @@ func _send(out: Array[int]) -> bool:
 	pest.drop_item = drop_item
 	add_child(pest)
 	_route_of[pest] = route
-	pest.start(routes[route], edges)
+	pest.start(routes[route], edges, on_route, out[route])
 	pest_came.emit(pest)
 	return true

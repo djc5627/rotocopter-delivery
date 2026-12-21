@@ -63,8 +63,8 @@ extends CharacterBody3D
 ## child). Carrying, within mailbox_range of a waiting customer's mailbox
 ## (and no customer in reach), a press starts a shorter hold the same way:
 ## held for mailbox_hold_time it posts the package (package_mailed), with
-## the ring over the mailbox. Lobs and free
-## throws pass through mailboxes, so a mailbox is only ever a hold.
+## the ring over the mailbox. Throws
+## pass through mailboxes, so a mailbox is only ever a hold.
 ## A package addressed to a home (Package.address) only starts a hold on that
 ## home's customer or mailbox; a box of an item only on a customer who ordered
 ## that item (Character.wanted_item) or anything; a plain unaddressed one on
@@ -73,22 +73,15 @@ extends CharacterBody3D
 ## wrong_shouts (at most once per wrong_shout_cooldown).
 ## A carried package never counts as loose, so no other elf walks it out of
 ## its arms.
-## Carrying, with a SoftLock target, a tap
-## throws at it; with none, it lobs the package lob_distance ahead, where it
-## lands loose. With the soft lock switched off (SoftLock.enabled), every
-## throw goes straight ahead, free_throw_distance, and is graded where it lands. While carrying, the package sits frozen in its arms
-## (CarryPoint), touching nothing, and the elf walks at carry_speed_scale of
-## walk_speed.
+## Carrying, with no hold in reach, a tap throws the package straight ahead,
+## free_throw_distance, where it lands loose and is graded where it lands
+## (ElfThrow, the "Throw" child). No carried velocity is added. While
+## carrying, the package sits frozen in its arms (CarryPoint), touching
+## nothing, and the elf walks at carry_speed_scale of walk_speed.
 ##
 ## A big box (Package.is_big) is held a little further out and lower, slows
-## the elf to big_carry_speed_scale, lobs (or free-throws) only
-## big_lob_distance, never locks a mailbox or anything past
-## SoftLock.big_throw_range, and doesn't fit mailboxes: no mailbox hold, and
-## every throw of it falls through mailbox zones. Hand-overs work as usual.
-##
-## A throw rolls against the target's odds (or uses forced_roll) and is traced
-## so the flight shows the hit or miss (ElfThrow, the "Throw" child). No
-## carried velocity is added (moving already lowers the odds).
+## the elf to big_carry_speed_scale, is thrown only big_lob_distance, and
+## doesn't fit mailboxes: no mailbox hold. Hand-overs work as usual.
 ##
 ## Whacking: an empty-handed press whacks the nearest active Pest (group
 ## "pests") or Thief (group "thieves") within whack_range (flat) and inside
@@ -121,11 +114,9 @@ const FENCES_LAYER := 1 << 7
 ## Seconds a swing's hop (whack_hop) takes.
 const WHACK_HOP_TIME := 0.1
 
-## Thrown at a soft-lock target (or lobbed). [param target] is the soft-lock
-## target ({kind, node, point, odds}) plus hit (bool), aim (Vector3) and, for
-## a doorstep miss, window (the index of the window it's aimed at). A lob
-## sends just {aim}. Emitted right after launch, so the package's landed
-## signal can still be connected.
+## Thrown straight ahead. [param target] is {aim}: where it should land on
+## flat ground. Emitted right after launch, so the package's landed signal
+## can still be connected.
 signal package_thrown(package: Package, target: Dictionary)
 ## A hold at a waiting customer completed: they caught [param package].
 signal package_handed_over(package: Package, customer: Character)
@@ -171,22 +162,15 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.75
 ## Share of walk_speed it walks at while carrying a big box (Package.is_big).
 @export_range(0.1, 1.0, 0.01) var big_carry_speed_scale := 0.5
-## How far ahead (flat, in m, from the elf) a lob lands on flat ground.
-@export_range(0.1, 10.0, 0.1) var lob_distance := 2.0
-## How far ahead (flat, in m, from the elf) a big box's lob (or free throw)
-## lands on flat ground.
+## How far ahead (flat, in m, from the elf) a big box's throw lands on flat
+## ground.
 @export_range(0.1, 10.0, 0.1) var big_lob_distance := 1.0
 ## How far ahead (flat, in m, from the elf) an unpacked item is set down.
 @export_range(0.0, 3.0, 0.05) var set_down_distance := 0.6
-## How far ahead (flat, in m, from the elf) a throw lands with the soft lock
-## switched off.
+## How far ahead (flat, in m, from the elf) a throw lands on flat ground.
 @export_range(0.1, 15.0, 0.1) var free_throw_distance := 3.5
-## Launch angle above horizontal for throws and lobs, in degrees.
+## Launch angle above horizontal for throws, in degrees.
 @export_range(5.0, 85.0, 1.0) var throw_angle := 50.0
-## How far (in m) a missed mailbox or bystander throw lands from them.
-@export_range(0.0, 5.0, 0.05) var miss_scatter := 1.2
-## Seed for the throw rolls; 0 picks a random one.
-@export var throw_seed := 0
 
 @export_group("Whacking")
 ## How close (flat, in m) a pest or thief must be for an empty-handed press to
@@ -220,9 +204,6 @@ signal package_mailed(package: Package, customer: Character)
 ## Seconds before the same customer shouts "Not mine!" again.
 @export_range(0.0, 10.0, 0.05) var wrong_shout_cooldown := 1.0
 @export_group("")
-
-## Tests only: when 0 or above, used instead of the throw's random roll.
-var forced_roll := -1.0
 
 ## The controller driving this elf, or -1 for none. Setting it ignores that
 ## controller's action button until it's released, so the join press doesn't act.
@@ -264,7 +245,6 @@ var _packing_item: Package
 @onready var _hat: MeshInstance3D = $Visual/Hat
 @onready var _ring: MeshInstance3D = $Visual/Ring
 @onready var _carry_point: Marker3D = $CarryPoint
-@onready var _soft_lock: SoftLock = get_node_or_null("SoftLock") as SoftLock
 @onready var _reach: ElfReach = $Reach
 @onready var _hand_over: ElfHandOver = $HandOver
 @onready var _throw: ElfThrow = $Throw
@@ -434,7 +414,7 @@ func _update_act() -> void:
 ## at nothing. During whack_cooldown the whack and the swing do nothing
 ## (picking up still works); carrying an unpacked item, put it on an empty
 ## table in reach or set it down; carrying a package, start a hand-over
-## hold, shout "Not mine!", throw at the soft-lock target, or lob.
+## hold, shout "Not mine!", or throw it straight ahead.
 func _handle_act() -> void:
 	if not is_carrying():
 		var hazard := _reach.whack_target()
@@ -480,10 +460,6 @@ func _handle_act() -> void:
 		# The package is for another home: no hold, no throw, just a complaint.
 		DeliveryRules.shout_not_mine(wrong, wrong_shouts, wrong_shout_cooldown)
 		return
-	var target := _soft_lock.target() if _soft_lock else {}
-	if not target.is_empty():
-		_throw_at(target)
-		return
 	_throw.lob()
 
 
@@ -518,12 +494,6 @@ func _mailbox_customer_in_reach(wrong: bool = false) -> Character:
 ## tests call it).
 func _wrong_customer_in_reach() -> Character:
 	return _hand_over.wrong_customer_in_reach()
-
-
-## Throws the carried package at [param target] (a SoftLock target)
-## (ElfThrow.throw_at; tests call it).
-func _throw_at(target: Dictionary) -> void:
-	_throw.throw_at(target)
 
 
 ## Knocks [param target] (a Hazard: a Pest or a Thief) over, away from the

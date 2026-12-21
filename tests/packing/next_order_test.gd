@@ -3,7 +3,7 @@ extends GameTest
 ## of the customers who'll take them (upcoming_orders()), and the next
 ## customer to come out wants the first of them. The OrderBoard shows each
 ## upcoming order after the waiting tickets as a "next" ticket: grey, with the
-## item's model, marked NEXT. With phases, no more are shown than customers
+## item's picture (ItemPicture), marked NEXT. With waves, no more are shown than customers
 ## left to come out, and none on the last customer. Builds its own world:
 ## homes, a board and a spawner keeping one customer waiting.
 
@@ -31,11 +31,9 @@ func run() -> void:
 	var spawner := CustomerSpawner.new()
 	spawner.spawn_seed = 97
 	spawner.items = items
-	spawner.patience_time = 300.0
-	spawner.respawn_delay = 0.5
-	# Two customers in the day, one waiting at a time.
-	spawner.phase_customers = PackedInt32Array([2])
-	spawner.phase_waiting = PackedInt32Array([1])
+	# Two customers in the day, in two waves of one.
+	spawner.wave_times = PackedFloat32Array([0.0, 1.0])
+	spawner.wave_sizes = PackedInt32Array([1, 1])
 	w.add_child(spawner)
 	var order: Array = []
 	spawner.customer_spawned.connect(func(customer: Character, _home: Home) -> void:
@@ -53,10 +51,10 @@ func run() -> void:
 		w.queue_free()
 		return
 	var next := board.next_tickets()[0]
-	check("the next ticket shows the upcoming item", board.ticket_model(next) != null
-			and board.ticket_model(next).scene_file_path == upcoming[0].model.resource_path,
-			"%s vs %s" % [board.ticket_model(next).scene_file_path if board.ticket_model(next) else "none",
-				upcoming[0].model.resource_path])
+	var expected_picture := ItemPicture.texture_for(upcoming[0].model)
+	check("the next ticket shows the upcoming item's picture", board.ticket_picture(next) != null
+			and board.ticket_picture(next) == expected_picture,
+			"%s vs %s" % [board.ticket_picture(next), expected_picture])
 	check("it's grey and marked NEXT", board.ticket_color(next) == board.next_color
 			and next.get_node_or_null("Next") is Label3D,
 			"colour %s" % board.ticket_color(next))
@@ -69,7 +67,9 @@ func run() -> void:
 	var box := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
 	box.item = first.wanted_item
 	first.serve_by_mailbox(box)
-	await wait_seconds(spawner.respawn_delay + 0.3)
+	await until(func() -> bool: return order.size() == 2, spawner.wave_times[1] + 1.0)
+	# The board catches up on its next frames.
+	await wait_seconds(0.3)
 	check("the second customer came out", order.size() == 2, "%d" % order.size())
 	if order.size() == 2:
 		var second: Character = order[1]

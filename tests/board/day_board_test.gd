@@ -1,7 +1,11 @@
 extends GameTest
-## The day on the real greybox board: no customers during the countdown, the
-## first after it; three lost customers end the day with "Three strikes!",
-## then the results screen shows the same title. Points DayResults at a test
+## The day on the real greybox board: no customers during the countdown or
+## just after it (the first wave comes wave_times[0] into the day), the day's
+## beetles already out patrolling right after it, and the
+## order board shows that wave's orders as NEXT tickets; then the first wave
+## (pulled forward here rather than waited for) comes out; the clock (shortened here) runs out with customers still
+## waiting and ends the day with "Out of time!", then the results screen
+## shows the same title. Points DayResults at a test
 ## file so the real best score isn't touched, and doesn't reload on Play again.
 ## The board plays a run: a Run with the week plan starts it on Monday.
 
@@ -34,7 +38,6 @@ func run() -> void:
 	if board_run:
 		var loader := level.find_children("*", "LayoutLoader", true, false).front() as LayoutLoader
 		var layout_plan: RunPlan = loader.current().plan if loader and loader.current() else null
-		# Wild plays split_week.tres for now, so the file isn't named after it.
 		check("the Run plays the layout's week",
 				layout_plan != null and board_run.plan == layout_plan
 				and board_run.plan.resource_path.begins_with("res://data/run/layouts/")
@@ -57,11 +60,12 @@ func run() -> void:
 		check("a new run starts on Monday", RunState.running and board_run.day_name() == "Monday",
 				"'%s', running %s" % [board_run.day_name(), RunState.running])
 		var monday: DayPlan = board_run.plan.days[0]
-		check("the spawner has Monday's phases and patience",
-				spawner.phase_customers == monday.phase_customers
-				and spawner.phase_waiting == monday.phase_waiting
-				and is_equal_approx(spawner.patience_time, monday.patience_time),
-				"%s / %s / %.1f" % [spawner.phase_customers, spawner.phase_waiting, spawner.patience_time])
+		check("the spawner has Monday's waves",
+				spawner.wave_times == monday.wave_times and spawner.wave_sizes == monday.wave_sizes
+				and not monday.wave_times.is_empty(),
+				"%s / %s" % [spawner.wave_times, spawner.wave_sizes])
+		check("the day has Monday's length", day.day_length == monday.day_length,
+				"%.1f, wanted %.1f" % [day.day_length, monday.day_length])
 		check("the thief spawner has Monday's delays",
 				is_equal_approx(thieves.first_delay, monday.thief_first_delay)
 				and is_equal_approx(thieves.interval, monday.thief_interval))
@@ -81,6 +85,8 @@ func run() -> void:
 				"elevation %.1f" % rad_to_deg(-sun.rotation.x))
 
 	check("counting down at the start", day.state == Day.State.COUNTDOWN, "state %d" % day.state)
+	# A short day, so the clock runs out with the first wave still waiting.
+	day.day_length = 1.0
 	check("no customers during the countdown", spawner.waiting_customers().is_empty(),
 			"%d waiting" % spawner.waiting_customers().size())
 	check("no thieves during the countdown", not thieves.enabled)
@@ -89,35 +95,58 @@ func run() -> void:
 
 	await wait_seconds(day.countdown_time + 0.2)
 	check("the day runs after the countdown", day.state == Day.State.RUNNING, "state %d" % day.state)
-	check("the first customer is out", spawner.waiting_customers().size() == spawner.phase_waiting[0],
+	check("the first wave comes later in the day", spawner.wave_times[0] > 0.5, str(spawner.wave_times))
+	check("no customer out right after the countdown", spawner.waiting_customers().is_empty(),
+			"%d waiting" % spawner.waiting_customers().size())
+	var pest_spawner := level.find_children("*", "PestSpawner", true, false).front() as PestSpawner
+	var pests: Array[Pest] = []
+	if pest_spawner:
+		pests = pest_spawner.pests()
+	check("the day's beetles are out right after the countdown, patrolling", pest_spawner != null
+			and pests.size() == pest_spawner.max_for_day() and pests.size() > 0
+			and pests.all(func(p: Pest) -> bool: return p.state() == Pest.State.PATROLLING),
+			"%d pests, max %d" % [pests.size(), pest_spawner.max_for_day() if pest_spawner else -1])
+	var boards := level.find_children("*", "OrderBoard", true, false)
+	var board := boards.front() as OrderBoard if boards.size() > 0 else null
+	var upcoming := spawner.upcoming_orders().size()
+	check("the order board shows the first wave as NEXT tickets", board != null and upcoming > 0
+			and board.next_tickets().size() == upcoming and board.tickets().is_empty(),
+			"%d next, %d upcoming, %d waiting tickets" % [board.next_tickets().size() if board else -1,
+			upcoming, board.tickets().size() if board else -1])
+	_pull_first_wave(spawner)
+	await wait_frames(3)
+	check("the first wave is out", spawner.waiting_customers().size() == spawner.wave_sizes[0],
 			"%d waiting" % spawner.waiting_customers().size())
 	check("thieves may come once the day runs", thieves.enabled)
-	# No thief during the rest: only the lost customers below count.
+	# No thief during the rest.
 	thieves.enabled = false
-
-	for i in day.max_strikes:
-		var waiting := spawner.waiting_customers()
-		if waiting.is_empty():
-			await wait_seconds(spawner.respawn_delay + 0.5)
-			waiting = spawner.waiting_customers()
-		check("a customer waits to lose (%d)" % (i + 1), not waiting.is_empty())
-		if waiting.is_empty():
-			return
-		spawner.lose_customer(SoftLock.home_of(waiting[0]))
-		await wait_frames(2)
-		check("strike %d counted" % (i + 1), day.strikes == i + 1, "%d strikes" % day.strikes)
-
-	check("the third strike ends the day", day.state == Day.State.OVER and day.out_of_strikes,
-			"state %d, out_of_strikes %s" % [day.state, day.out_of_strikes])
-	check("the banner says three strikes", banner.banner_text() == "Three strikes!",
+	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length + 0.5)
+	check("the clock runs out with customers waiting: out of time",
+			day.state == Day.State.OVER and day.out_of_time,
+			"state %d, out_of_time %s" % [day.state, day.out_of_time])
+	check("the banner says out of time", banner.banner_text() == "Out of time!",
 			"'%s'" % banner.banner_text())
 	check("no results yet", not results.is_showing())
 	await wait_seconds(day.results_delay + 0.2)
 	check("the results show", results.is_showing())
-	check("the results say three strikes", results.title_text() == "Three strikes!",
+	check("the results say out of time", results.title_text() == "Out of time!",
 			"'%s'" % results.title_text())
 	check("the run is over, so the button plays again", results.button_text() == "Play again",
 			"'%s'" % results.button_text())
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(BEST_PATH))
 	RunState.reset()
+
+
+## Moves [param spawner]'s waves earlier so the first is due now (the gaps
+## between waves stay), instead of waiting out its delay. Returns how many
+## seconds they moved.
+func _pull_first_wave(spawner: CustomerSpawner) -> float:
+	var times := spawner.wave_times.duplicate()
+	if times.is_empty():
+		return 0.0
+	var shift := times[0]
+	for i in times.size():
+		times[i] -= shift
+	spawner.wave_times = times
+	return shift

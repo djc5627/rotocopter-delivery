@@ -9,9 +9,8 @@
 [sub_resource type="Resource" id="Resource_b_day"]
 script = ExtResource("3_day_plan")
 day_name = "B-day"
-phase_customers = PackedInt32Array(3)
-phase_waiting = PackedInt32Array(2)
-patience_time = 70.0
+wave_times = PackedFloat32Array(0, 30)
+wave_sizes = PackedInt32Array(2, 1)
 thief_first_delay = 45.0
 thief_interval = 45.0
 

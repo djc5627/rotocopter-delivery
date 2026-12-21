@@ -1,11 +1,12 @@
 extends GameTest
 ## DaySky: in the countdown the sun is at sunrise elevation and yaw; once the
-## countdown ends, before anyone is served, the target is dawn_length and the
-## sun eases out of the sunrise (no warmth, grade hidden); at day
-## progress 0.5 it eases to noon elevation, yaw 0 and the noon colour; once
-## the day ends (here by strikes, at progress 0.5) it eases to sunset (yaw
-## near sunset_yaw, sunset colour, low energy) and the sky's horizon is
-## tinted. Serving one customer doesn't jump the sun in one frame. The
+## countdown ends, at the day's first moments, the target is dawn_length and
+## the sun eases out of the sunrise (no warmth, grade hidden); at half time
+## (day progress 0.5) it eases to noon elevation, yaw 0 and the noon colour;
+## once the day ends (here out of time, put in by hand at half time) progress
+## is 1 and it eases to sunset (yaw near sunset_yaw, sunset colour, low
+## energy) and the sky's horizon is tinted. The early bell's jump to 1 doesn't
+## jump the sun in one frame. The
 ## scene's Environment, Sky and sky material are never changed (DaySky works
 ## on a copy). The day grade is the sunrise grade (visible) in the countdown,
 ## hidden (alpha 0) at noon, the sunset grade after the end, and hidden with
@@ -49,7 +50,7 @@ func run() -> void:
 ## Countdown at sunrise, noon at progress 0.5, sunset after the end, and the
 ## scene's environment untouched.
 func _test_through_the_day() -> void:
-	await _build_world([4], [4])
+	await _build_world([4])
 	await wait_frames(3)
 	check("countdown: state COUNTDOWN", day.state == Day.State.COUNTDOWN, "state %d" % day.state)
 	check("countdown: sun at sunrise elevation", _near(_elevation(), sky.sunrise_elevation),
@@ -70,7 +71,7 @@ func _test_through_the_day() -> void:
 			world_env.environment != original_env and world_env.environment.sky != original_sky
 			and world_env.environment.sky.sky_material != original_material)
 
-	# The countdown ends, nobody served yet: the sunrise is over.
+	# The countdown ends: the sunrise is over.
 	day.start_now()
 	await wait_frames(1)
 	check("day started: progress still 0", is_zero_approx(day.day_progress()), "%.2f" % day.day_progress())
@@ -84,10 +85,11 @@ func _test_through_the_day() -> void:
 	check("day started: noon colour", _color_near(sun.light_color, sky.noon_color),
 			"%s, want %s" % [sun.light_color, sky.noon_color])
 
-	# Half the day's customers served: progress 0.5.
-	for i in spawner.day_customers() / 2:
-		deliveries.delivered.emit("mailbox", null, Vector3.ZERO)
-	check("half served: progress 0.5", is_equal_approx(day.day_progress(), 0.5), "%.2f" % day.day_progress())
+	# Half time: progress 0.5. The day is very long so the clock barely
+	# moves while the sun settles; its elapsed time is put at half by hand.
+	day._elapsed = day.day_length * 0.5
+	await wait_frames(1)
+	check("half time: progress 0.5", absf(day.day_progress() - 0.5) < 0.001, "%.4f" % day.day_progress())
 	await wait_seconds(sky.ease_time * SETTLE_EASES)
 	check("midday: sun near noon elevation", _near(_elevation(), sky.noon_elevation),
 			"%.2f, want %.2f" % [_elevation(), sky.noon_elevation])
@@ -101,11 +103,10 @@ func _test_through_the_day() -> void:
 			and not sky.grade_rect.is_visible_in_tree(),
 			"%s, visible %s" % [_grade(), sky.grade_rect.is_visible_in_tree()])
 
-	# Out of strikes with the day half done: the sun still goes to sunset.
+	# Out of time (ended by hand at half time): the sun goes to sunset.
 	day.end_day(true)
 	await wait_seconds(sky.ease_time * SETTLE_EASES)
-	check("after the end: progress still 0.5", is_equal_approx(day.day_progress(), 0.5),
-			"%.2f" % day.day_progress())
+	check("after the end: progress 1", day.day_progress() == 1.0, "%.2f" % day.day_progress())
 	check("after the end: sun near sunset yaw", _near(_yaw(), sky.sunset_yaw),
 			"%.2f, want %.2f" % [_yaw(), sky.sunset_yaw])
 	check("after the end: sun low again", _near(_elevation(), sky.sunrise_elevation),
@@ -143,7 +144,7 @@ func _test_through_the_day() -> void:
 ## The grade multiplies over the 3D, ignores the mouse, fills the screen and
 ## sits under every HUD layer (layer >= 0).
 func _test_grade_setup() -> void:
-	await _build_world([2], [2])
+	await _build_world([2])
 	var hud_layers: Array[CanvasLayer] = []
 	for layer_index in [0, 1, 5]:
 		var hud := CanvasLayer.new()
@@ -172,7 +173,7 @@ func _test_grade_setup() -> void:
 ## Warmth is 1 at the ends, 0 through plain daylight and partway in the
 ## middle of the dawn; elevation is noon elevation in daylight.
 func _test_warmth_shape() -> void:
-	await _build_world([2], [2])
+	await _build_world([2])
 	await wait_frames(1)
 	check("shape: warmth 1 at t = 0", is_equal_approx(sky.warmth_at(0.0), 1.0), "%.3f" % sky.warmth_at(0.0))
 	check("shape: warmth 1 at t = 1", is_equal_approx(sky.warmth_at(1.0), 1.0), "%.3f" % sky.warmth_at(1.0))
@@ -196,23 +197,24 @@ func _test_warmth_shape() -> void:
 	check("shape: grade clear at t = 0.3", is_zero_approx(sky.grade_color().a), "%s" % sky.grade_color())
 
 
-## One serve of a two-customer day moves the target from 0 to 0.5; in one
-## frame the sun turns only a little, then it gets there.
+## Early in the day the bell rings (end_day(false)): the target jumps to 1;
+## in one frame the sun turns only a little, then it gets to sunset.
 func _test_no_jump() -> void:
-	await _build_world([2], [2])
+	await _build_world([2])
 	day.start_now()
-	await wait_frames(3)
+	await wait_seconds(sky.ease_time * SETTLE_EASES)
 	var before := _sun_direction()
-	deliveries.delivered.emit("mailbox", null, Vector3.ZERO)
-	check("one serve: target jumps to 0.5", is_equal_approx(sky.target_time(), 0.5), "%.2f" % sky.target_time())
+	day.end_day(false)
+	check("the early bell: target jumps to 1", is_equal_approx(sky.target_time(), 1.0),
+			"%.2f" % sky.target_time())
 	await wait_frames(1)
 	var turned := rad_to_deg(before.angle_to(_sun_direction()))
-	check("one serve: the sun turns only a little in one frame", turned < 3.0,
+	check("the early bell: the sun turns only a little in one frame", turned < 3.0,
 			"%.2f degrees" % turned)
-	check("one serve: the sun starts moving", turned > 0.0, "%.4f degrees" % turned)
+	check("the early bell: the sun starts moving", turned > 0.0, "%.4f degrees" % turned)
 	await wait_seconds(sky.ease_time * SETTLE_EASES)
-	check("one serve: the sun gets to noon", _near(_elevation(), sky.noon_elevation)
-			and _near(_yaw(), 0.0), "elevation %.2f, yaw %.2f" % [_elevation(), _yaw()])
+	check("the early bell: the sun gets to sunset", _near(_yaw(), sky.sunset_yaw),
+			"yaw %.2f, want %.2f" % [_yaw(), sky.sunset_yaw])
 
 
 func _elevation() -> float:
@@ -244,9 +246,10 @@ func _color_near(a: Color, b: Color) -> bool:
 
 
 ## Clears the last world and builds a new one: a floor, HOME_COUNT homes, a
-## spawner with the given phases, deliveries, the day, a sun, a
-## WorldEnvironment and the DaySky.
-func _build_world(customers: Array, waiting: Array) -> void:
+## spawner with one wave of the given size at the start, deliveries, a very
+## long day (so its clock barely moves the sun), a sun, a WorldEnvironment
+## and the DaySky.
+func _build_world(sizes: Array) -> void:
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
@@ -268,15 +271,15 @@ func _build_world(customers: Array, waiting: Array) -> void:
 	spawner = CustomerSpawner.new()
 	spawner.spawn_seed = SEED
 	spawner.auto_start = false
-	spawner.patience_time = 300.0
-	spawner.phase_customers = PackedInt32Array(customers)
-	spawner.phase_waiting = PackedInt32Array(waiting)
+	spawner.wave_times = PackedFloat32Array([0.0])
+	spawner.wave_sizes = PackedInt32Array(sizes)
 	world.add_child(spawner)
 	deliveries = Deliveries.new()
 	world.add_child(deliveries)
 	day = Day.new()
 	day.spawner = spawner
 	day.deliveries = deliveries
+	day.day_length = 100000.0
 	world.add_child(day)
 
 	sun = DirectionalLight3D.new()

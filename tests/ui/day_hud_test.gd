@@ -1,13 +1,14 @@
 extends GameTest
 ## The day's words and marks on screen. DayBanner shows the countdown ("3",
-## "2", ...), "Go!" for the day's go_time, then nothing; "Three strikes!" or
+## "2", ...), "Go!" for the day's go_time, then nothing; "Out of time!" or
 ## "Day done!" when the day ends, until results_due. Hud with a day
-## wired shows the strike marks ("---", "X--") instead of "Missed N", and a
-## day bar whose fill is the share of the day's customers served or lost;
-## without a day there's no bar and "Missed N" shows as before. Builds its
-## own worlds: a floor, a row of Homes, a CustomerSpawner (auto_start
-## off), a Deliveries, a Day, a DayBanner and two Huds (one
-## with the day, one without).
+## wired shows a clock bar whose fill is day_progress(), the time left on it
+## ("m:ss", rounded up: "5:00" in the countdown), and the customers left
+## centred under it ("6 customers left", "All served!" at 0), with no strike
+## marks, no "Bell" label and no "Missed N"; without a day there's no bar
+## and "Missed N" shows as before. Builds its own worlds: a floor, a row of Homes, a
+## CustomerSpawner (auto_start off), a Deliveries, a Day, a DayBanner and two
+## Huds (one with the day, one without).
 ##
 ## With a Run wired (a two-day plan made in code, added after the banner
 ## and scores so their _ready comes first), the banner shows the day's name
@@ -20,7 +21,6 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const HOME_COUNT := 6
 const SEED := 1357
 const RESPAWN := 1.0
-const PATIENCE := 300.0
 
 var world: Node3D
 var day: Day
@@ -37,7 +37,10 @@ var board_run: Run
 
 func run() -> void:
 	RunState.reset()
-	await _test_countdown_and_strikes()
+	_test_clock_text()
+	await _test_countdown_and_clock()
+	await _test_clock_counts_down()
+	await _test_customers_left()
 	await _test_bell()
 	await _test_run_day_name()
 	await _test_run_second_day()
@@ -47,14 +50,35 @@ func run() -> void:
 	RunState.reset()
 
 
-func _test_countdown_and_strikes() -> void:
+## Hud.clock_text: "m:ss", rounded up to the whole second.
+func _test_clock_text() -> void:
+	check("222 s reads 3:42", Hud.clock_text(222.0) == "3:42", "\"%s\"" % Hud.clock_text(222.0))
+	check("59.5 s reads 1:00 (rounded up)", Hud.clock_text(59.5) == "1:00", "\"%s\"" % Hud.clock_text(59.5))
+	check("300 s reads 5:00", Hud.clock_text(300.0) == "5:00", "\"%s\"" % Hud.clock_text(300.0))
+	check("0 s reads 0:00", Hud.clock_text(0.0) == "0:00", "\"%s\"" % Hud.clock_text(0.0))
+
+
+func _test_countdown_and_clock() -> void:
 	await _build_world()
 	await wait_frames(2)
 	check("the banner reads 3 at the start", banner.banner_text() == "3", "\"%s\"" % banner.banner_text())
-	check("no strikes at the start", score.strikes_text() == "---", "\"%s\"" % score.strikes_text())
+	var full := _clock(day.day_length)
+	check("the bar reads the full day during the countdown", score.time_text() == full,
+			"\"%s\", wanted \"%s\" (day_length %.1f)" % [score.time_text(), full, day.day_length])
+	var total := spawner.day_customers()
+	var wanted_left := "%d customers left" % total
+	check("every customer is left during the countdown", score.customers_text() == wanted_left,
+			"\"%s\", wanted \"%s\"" % [score.customers_text(), wanted_left])
+	var strike_nodes := score.find_children("*trike*", "", true, false)
+	check("no strike marks", strike_nodes.is_empty(), "%s" % [strike_nodes])
+	var bell_labels := score.find_children("*", "Label", true, false).filter(
+			func(label: Label) -> bool: return label.name == "Bell" or label.text.contains("Bell"))
+	check("no Bell label by the bar", bell_labels.is_empty(), "%s" % [bell_labels])
 	check("the bar is empty during the countdown", score.bar_fill() == 0.0, "%.3f" % score.bar_fill())
 	check("no bar without a day", plain_score.bar_fill() == -1.0, "%.3f" % plain_score.bar_fill())
-	check("no strike marks without a day", plain_score.strikes_text() == "", "\"%s\"" % plain_score.strikes_text())
+	check("no clock or customers left without a day",
+			plain_score.time_text() == "" and plain_score.customers_text() == "",
+			"\"%s\" / \"%s\"" % [plain_score.time_text(), plain_score.customers_text()])
 	_check_no_day_shown("no run, counting down")
 
 	await wait_seconds(1.0)
@@ -69,22 +93,30 @@ func _test_countdown_and_strikes() -> void:
 	await wait_seconds(day.go_time + 0.1)
 	check("the banner hides after go_time", banner.banner_text() == "", "\"%s\"" % banner.banner_text())
 
-	# A serve, then a strike: the bar fills by one customer each.
-	var total := spawner.day_customers()
+	# The bar follows the day's clock (day_progress()), not serves.
 	var customers := _wanting()
 	check("customers are waiting", customers.size() >= 2, "%d waiting" % customers.size())
 	if customers.size() < 2:
 		return
-	check("the bar is still empty at the start of the day", score.bar_fill() == 0.0, "%.3f" % score.bar_fill())
+	var left_before := day.customers_left()
 	_serve(customers[0])
 	await wait_frames(2)
-	check("the bar fills by one customer after a serve", is_equal_approx(score.bar_fill(), 1.0 / total),
-			"%.3f, wanted %.3f" % [score.bar_fill(), 1.0 / total])
+	check("the bar's fill is the day's progress", score.bar_fill() > 0.0
+			and absf(score.bar_fill() - day.day_progress()) <= 2.0 / FPS / day.day_length,
+			"%.6f, day_progress %.6f (%d customers)" % [score.bar_fill(), day.day_progress(), total])
+	# Between two whole seconds, so a label stuck at the full day can't pass;
+	# the label may still be a frame behind the physics clock.
+	await wait_seconds(0.5)
+	check("the time left is down from the full day", day.time_left() < day.day_length - 0.5
+			and score.time_text() != _clock(day.day_length)
+			and score.time_text() in [_clock(day.time_left()), _clock(day.time_left() + 1.0 / FPS)],
+			"\"%s\", %.2f s left" % [score.time_text(), day.time_left()])
+	wanted_left = "%d customers left" % (left_before - 1)
+	check("serving one counts the customers left down", day.customers_left() == left_before - 1
+			and score.customers_text() == wanted_left,
+			"\"%s\", wanted \"%s\"" % [score.customers_text(), wanted_left])
 	spawner.lose_customer(_home_of(customers[1]))
 	await wait_frames(2)
-	check("one strike shows X--", score.strikes_text() == "X--", "\"%s\"" % score.strikes_text())
-	check("the bar fills by another after a strike", is_equal_approx(score.bar_fill(), 2.0 / total),
-			"%.3f, wanted %.3f" % [score.bar_fill(), 2.0 / total])
 	check("no Missed with a day", score.missed_text() == "", "\"%s\"" % score.missed_text())
 	check("Missed 1 still shows without a day", plain_score.missed_text() == "Missed 1",
 			"\"%s\"" % plain_score.missed_text())
@@ -92,7 +124,7 @@ func _test_countdown_and_strikes() -> void:
 
 	day.end_day(true)
 	await wait_frames(2)
-	check("out of strikes: Three strikes!", banner.banner_text() == "Three strikes!", "\"%s\"" % banner.banner_text())
+	check("out of time: Out of time!", banner.banner_text() == "Out of time!", "\"%s\"" % banner.banner_text())
 	await wait_seconds(day.results_delay + 0.2)
 	check("the banner hides at results_due", banner.banner_text() == "", "\"%s\"" % banner.banner_text())
 
@@ -133,17 +165,21 @@ func _test_run_day_name() -> void:
 	check("the day sits level with the bar", absf(label.get_center().y - bar.get_center().y) < 2.0,
 			"label %s, bar %s" % [label, bar])
 	# The middle stays clear: the score is off to the left under the day, the
-	# strikes right under the bar's middle.
+	# customers left right under the bar's middle.
 	var score_rect := score.score_label_rect()
 	check("the score sits left of the bar, under the day",
 			score_rect.size.x > 0.0 and score_rect.end.x < bar.position.x
 			and score_rect.position.y >= label.get_center().y,
 			"score %s, day %s, bar %s" % [score_rect, label, bar])
-	var strikes := score.strikes_rect()
-	check("the strikes sit centred right under the bar",
-			strikes.size.x > 0.0 and absf(strikes.get_center().x - bar.get_center().x) < 2.0
-			and strikes.position.y >= bar.end.y - 6.0 and strikes.position.y < bar.end.y + 20.0,
-			"strikes %s, bar %s" % [strikes, bar])
+	var left_rect := score.customers_rect()
+	check("the customers left sit centred right under the bar",
+			left_rect.size.x > 0.0 and absf(left_rect.get_center().x - bar.get_center().x) < 2.0
+			and left_rect.position.y >= bar.end.y - 6.0 and left_rect.position.y < bar.end.y + 20.0,
+			"customers left %s, bar %s" % [left_rect, bar])
+	var clock_rect := score.time_rect()
+	check("the time sits centred on the bar",
+			clock_rect.size.x > 0.0 and clock_rect.get_center().distance_to(bar.get_center()) < 2.0,
+			"time %s, bar %s" % [clock_rect, bar])
 	check("no day without a day bar", plain_score.day_text() == "", "\"%s\"" % plain_score.day_text())
 
 	day.start_now()
@@ -174,6 +210,53 @@ func _test_run_second_day() -> void:
 			"\"%s\"" % score.day_text())
 
 
+## A 222 s day reads 3:42 on the bar while counting down and for its first
+## second (rounded up), then 3:41.
+func _test_clock_counts_down() -> void:
+	await _build_world()
+	day.day_length = 222.0
+	await wait_frames(2)
+	check("222 s: counting down reads 3:42", score.time_text() == "3:42", "\"%s\"" % score.time_text())
+	day.start_now()
+	await wait_seconds(0.5)
+	check("222 s: half a second in still reads 3:42", score.time_text() == "3:42",
+			"\"%s\", %.2f s left" % [score.time_text(), day.time_left()])
+	await wait_seconds(1.0)
+	check("222 s: a second and a half in reads 3:41", score.time_text() == "3:41",
+			"\"%s\", %.2f s left" % [score.time_text(), day.time_left()])
+
+
+## One wave of 3: "3 customers left", then 2, 1 ("1 customer left"), and
+## "All served!" once the last is served (the bell ends the day; it stays).
+func _test_customers_left() -> void:
+	await _build_world(false, PackedInt32Array([3]))
+	day.start_now()
+	await wait_frames(3)
+	var customers := _wanting()
+	check("one wave of 3 is out", customers.size() == 3, "%d waiting" % customers.size())
+	check("3 customers left", score.customers_text() == "3 customers left", "\"%s\"" % score.customers_text())
+	if customers.size() != 3:
+		return
+	_serve(customers[0])
+	await wait_frames(2)
+	check("serving one of 3: 2 customers left", score.customers_text() == "2 customers left",
+			"\"%s\"" % score.customers_text())
+	_serve(customers[1])
+	await wait_frames(2)
+	check("serving two of 3: 1 customer left", score.customers_text() == "1 customer left",
+			"\"%s\"" % score.customers_text())
+	_serve(customers[2])
+	await wait_frames(2)
+	check("serving all 3: All served!", score.customers_text() == "All served!"
+			and day.customers_left() == 0, "\"%s\", %d left" % [score.customers_text(), day.customers_left()])
+
+
+## [param seconds] as "m:ss", rounded up, worked out here rather than by Hud.
+func _clock(seconds: float) -> String:
+	var whole := int(ceil(seconds))
+	return "%d:%02d" % [whole / 60, whole % 60]
+
+
 ## Neither the banner nor either score shows a day (no Run).
 func _check_no_day_shown(label: String) -> void:
 	check("%s: no day's name on the banner" % label, banner.day_name_text() == "",
@@ -192,9 +275,8 @@ func _make_plan() -> RunPlan:
 func _make_day(day_name: String) -> DayPlan:
 	var result := DayPlan.new()
 	result.day_name = day_name
-	result.phase_customers = PackedInt32Array([6])
-	result.phase_waiting = PackedInt32Array([3])
-	result.patience_time = PATIENCE
+	result.wave_times = PackedFloat32Array([0.0, 60.0])
+	result.wave_sizes = PackedInt32Array([3, 3])
 	return result
 
 
@@ -215,10 +297,11 @@ func _home_of(customer: Character) -> Home:
 
 
 ## Clears the last world and builds a new one: a floor, HOME_COUNT homes, a
-## spawner of 6 customers (3 waiting at once), deliveries, the day, the
-## banner and the two score displays; [param with_run] adds a Run last,
-## wired to the banner and the day-wired score.
-func _build_world(with_run := false) -> void:
+## spawner of 6 customers (two waves of 3, or one wave per entry of
+## [param sizes], 60 s apart), deliveries, the day, the banner and the two
+## score displays; [param with_run] adds a Run last, wired to the banner and
+## the day-wired score.
+func _build_world(with_run := false, sizes := PackedInt32Array([3, 3])) -> void:
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
@@ -242,9 +325,11 @@ func _build_world(with_run := false) -> void:
 	spawner.spawn_seed = SEED
 	spawner.auto_start = false
 	spawner.respawn_delay = RESPAWN
-	spawner.patience_time = PATIENCE
-	spawner.phase_customers = PackedInt32Array([6])
-	spawner.phase_waiting = PackedInt32Array([3])
+	var times := PackedFloat32Array()
+	for i in sizes.size():
+		times.append(i * 60.0)
+	spawner.wave_times = times
+	spawner.wave_sizes = sizes
 	world.add_child(spawner)
 	deliveries = Deliveries.new()
 	world.add_child(deliveries)

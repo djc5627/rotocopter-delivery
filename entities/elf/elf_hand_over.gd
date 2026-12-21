@@ -121,7 +121,7 @@ func update(delta: float) -> void:
 			_hand_over(customer)
 		return
 	if is_at_mailbox():
-		var home := SoftLock.home_of(_customer)
+		var home := Home.of_customer(_customer)
 		var mailbox := home.get_mailbox() if home else null
 		if mailbox == null:
 			# The mailbox is gone (no home, or a home without one): no post.
@@ -147,12 +147,12 @@ func customer_in_reach(wrong: bool = false) -> Character:
 	var package := elf.carried_package()
 	for node in get_tree().get_nodes_in_group(&"characters"):
 		var character := node as Character
-		if character == null or not character.wants_package() or not SoftLock.is_standing(character):
+		if character == null or not character.wants_package() or not _is_standing(character):
 			continue
 		var distance := _flat(character.global_position - elf.global_position).length()
 		if distance > best_distance:
 			continue
-		if DeliveryRules.goes_to(package, SoftLock.home_of(character), character) == wrong:
+		if DeliveryRules.goes_to(package, Home.of_customer(character), character) == wrong:
 			continue
 		best = character
 		best_distance = distance
@@ -174,7 +174,7 @@ func mailbox_customer_in_reach(wrong: bool = false) -> Character:
 		var character := node as Character
 		if character == null or not character.wants_package():
 			continue
-		var home := SoftLock.home_of(character)
+		var home := Home.of_customer(character)
 		var mailbox := home.get_mailbox() if home else null
 		if mailbox == null or DeliveryRules.goes_to(package, home, character) == wrong:
 			continue
@@ -211,7 +211,7 @@ func _stop_greeting() -> void:
 func _post(customer: Character) -> void:
 	var elf := _elf()
 	var package := elf._let_go()
-	var home := SoftLock.home_of(customer)
+	var home := Home.of_customer(customer)
 	var mailbox := home.get_mailbox() if home else null
 	package.freeze = true
 	package.set_physics_process(false)
@@ -242,6 +242,13 @@ func _hand_over(customer: Character) -> void:
 
 func _elf() -> Elf:
 	return get_parent() as Elf
+
+
+## True for a character on its feet: not lying down, getting up, or being
+## carried off by its balloon.
+static func _is_standing(character: Character) -> bool:
+	return character.state != Character.State.DOWN and character.state != Character.State.GETTING_UP \
+			and character.state != Character.State.INFLATING and character.state != Character.State.LIFTING
 
 
 static func _flat(v: Vector3) -> Vector3:

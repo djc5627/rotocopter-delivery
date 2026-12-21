@@ -4,13 +4,23 @@ extends Node3D
 ## back wall: one ticket per waiting customer, oldest on the left.
 ##
 ## Each ticket is a small panel in its customer's roof colour
-## (Home.address_color()) with a copy of their wanted_item's model on
-## it (a panel only for a customer who wants any package). The board faces
-## its local +Z, so its left (for someone standing in front) is local -X:
-## ticket 0 sits at the left end and each later one ticket_spacing to its
-## right. It shows the oldest max_tickets; the rest wait their turn off the
-## board. A ticket goes when its customer is served or gives up (no longer
-## wants_package(), or freed), and the row closes up.
+## (Home.address_color()) with the flat picture of their wanted_item on it
+## (ItemPicture, the same picture as the customer's speech bubble; a
+## package's picture for a customer who takes any package), unshaded and
+## casting no shadow. The board faces its local +Z, so its left (for someone
+## standing in front) is local -X: ticket 0 sits at the left end and each
+## later one ticket_spacing to its right. It shows the oldest max_tickets; the
+## rest wait their turn off the board. A ticket goes when its customer is
+## served or gives up (no longer wants_package(), or freed), and the row
+## closes up.
+##
+## To read well from the board camera looking down, the board's face (the
+## Face node, holding the backing and tickets) tilts back about its bottom
+## edge, which sits at the board's origin minus half the backing's height:
+## with face_camera on it turns each frame to face the current Camera3D's
+## view direction (pitch only, staying level left to right), else (or with
+## no camera) it leans back face_tilt_degrees. The board's own origin and
+## transform don't move.
 ##
 ## It finds its customers itself, so it works dropped into a layout scene: the
 ## spawner export if set, else every CustomerSpawner in group
@@ -20,7 +30,7 @@ extends Node3D
 ##
 ## After the waiting customers' tickets, in the slots left, come "next"
 ## tickets: the spawners' upcoming_orders() (orders picked for customers yet
-## to come out), each a grey panel marked NEXT with the item on it, so an elf
+## to come out), each a grey panel marked NEXT with the item's picture, so an elf
 ## can pack ahead. When that customer comes out, theirs becomes a normal
 ## ticket in their roof colour.
 
@@ -33,12 +43,20 @@ extends Node3D
 @export var ticket_size := Vector2(1.2, 1.4)
 ## Distance between neighbouring tickets' middles, in m.
 @export_range(0.1, 3.0, 0.05) var ticket_spacing := 1.3
-## Scale of the item model on a ticket (the models are up to about 0.5 m tall).
-@export_range(0.1, 6.0, 0.05) var model_scale := 2.4
+## Width of the item's picture on a ticket, as a share of the ticket's width.
+@export_range(0.1, 1.5, 0.01) var picture_share := 0.9
 ## Margin of backing board around the row of tickets, in m.
 @export_range(0.0, 1.0, 0.01) var board_margin := 0.1
 ## Panel colour of a "next" ticket (an order whose customer hasn't come out).
 @export var next_color := Color(0.62, 0.62, 0.66)
+## Turns the face each frame to face the current camera's view direction
+## (pitch only). Off, or with no camera, it leans back face_tilt_degrees.
+@export var face_camera := true
+## How far the face leans back from upright, in degrees, when not following
+## the camera (65 faces the board camera's usual 65 degree pitch).
+@export_range(0.0, 89.0, 0.5) var face_tilt_degrees := 65.0
+## Most the face leans back when following the camera, in degrees.
+@export_range(0.0, 89.0, 0.5) var max_face_tilt := 80.0
 
 ## The customers it knows are waiting, oldest first: each [customer, home].
 var _entries: Array[Array] = []
@@ -47,12 +65,44 @@ var _tickets := {}
 ## The "next" tickets shown after the waiting ones, first next.
 var _next_tickets: Array[Node3D] = []
 
-@onready var _ticket_holder: Node3D = $Tickets
-@onready var _backing: MeshInstance3D = $Backing
+@onready var _face: Node3D = $Face
+@onready var _ticket_holder: Node3D = $Face/Tickets
+@onready var _backing: MeshInstance3D = $Face/Backing
 
 
 func _ready() -> void:
 	_size_backing()
+	# Pivot about the bottom edge of the backing's front.
+	var half := ticket_size.y * 0.5 + board_margin
+	_face.position = Vector3(0.0, -half, 0.0)
+	_backing.position = Vector3(0.0, half, -0.025)
+	_ticket_holder.position = Vector3(0.0, half, 0.0)
+	_update_face()
+
+
+func _process(_delta: float) -> void:
+	_update_face()
+
+
+## How far the face leans back from upright now, in degrees.
+func face_tilt() -> float:
+	return -rad_to_deg(_face.rotation.x)
+
+
+## The way the face points, in world space.
+func face_normal() -> Vector3:
+	return _face.global_basis.z.normalized()
+
+
+## Leans the face back to face the camera (or by face_tilt_degrees).
+func _update_face() -> void:
+	var tilt := face_tilt_degrees
+	var camera := get_viewport().get_camera_3d() if face_camera and is_inside_tree() else null
+	if camera:
+		# Towards the camera, against its view direction, in the board's space.
+		var back := global_basis.orthonormalized().inverse() * camera.global_basis.z.normalized()
+		tilt = clampf(rad_to_deg(atan2(back.y, back.z)), 0.0, max_face_tilt)
+	_face.rotation = Vector3(-deg_to_rad(tilt), 0.0, 0.0)
 
 
 ## The tickets on the board now, left (oldest) to right.
@@ -82,9 +132,10 @@ func ticket_color(ticket: Node3D) -> Color:
 	return (panel.material_override as StandardMaterial3D).albedo_color
 
 
-## The item model on [param ticket], or null if its customer wants no item.
-func ticket_model(ticket: Node3D) -> Node3D:
-	return ticket.get_node_or_null("Item") as Node3D
+## The item picture shown on [param ticket] (ItemPicture's texture), or null.
+func ticket_picture(ticket: Node3D) -> Texture2D:
+	var picture := ticket.get_node_or_null("Picture") as Sprite3D
+	return picture.texture if picture else null
 
 
 func _physics_process(_delta: float) -> void:
@@ -176,7 +227,8 @@ func _update_next_tickets(used: int) -> void:
 		label.text = "NEXT"
 		label.font_size = 64
 		label.outline_size = 16
-		# Just above the panel, clear of a tall item.
+		label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Just above the panel.
 		label.position = Vector3(0.0, ticket_size.y * 0.5 + 0.12, 0.04)
 		ticket.add_child(label)
 		_ticket_holder.add_child(ticket)
@@ -191,7 +243,8 @@ func _slot_x(i: int) -> float:
 	return (i - (max_tickets - 1) * 0.5) * ticket_spacing
 
 
-## A ticket: a thin panel in the home's roof colour (white with no home).
+## A ticket: a thin panel in the home's roof colour (white with no home),
+## with an empty picture in front of it (filled by _show_item).
 func _make_ticket(home: Home) -> Node3D:
 	var ticket := Node3D.new()
 	ticket.name = "Ticket"
@@ -206,28 +259,25 @@ func _make_ticket(home: Home) -> Node3D:
 	mat.roughness = 1.0
 	panel.material_override = mat
 	ticket.add_child(panel)
+	var picture := Sprite3D.new()
+	picture.name = "Picture"
+	picture.shaded = false
+	picture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	picture.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	picture.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	picture.pixel_size = ticket_size.x * picture_share / float(ItemPicture.size)
+	# Just in front of the panel's face.
+	picture.position = Vector3(0.0, 0.0, 0.03)
+	ticket.add_child(picture)
 	return ticket
 
 
-## Puts one copy of [param item]'s model on [param ticket] (none for no item),
-## replacing another item's.
+## Shows [param item]'s picture on [param ticket] (a package's for no item).
 func _show_item(ticket: Node3D, item: DeliveryItem) -> void:
-	var model := item.model if item else null
-	var current := ticket.get_node_or_null("Item")
-	if current and model and current.scene_file_path == model.resource_path:
-		return
-	if current == null and model == null:
-		return
-	if current:
-		ticket.remove_child(current)
-		current.queue_free()
-	if model:
-		var copy := model.instantiate() as Node3D
-		copy.name = "Item"
-		copy.scale = Vector3.ONE * model_scale
-		# Models stand on their origin: stand it on the panel's lower part, in front.
-		copy.position = Vector3(0.0, -ticket_size.y * 0.42, 0.12)
-		ticket.add_child(copy)
+	var picture := ticket.get_node("Picture") as Sprite3D
+	var texture := ItemPicture.texture_for(item.model if item else null)
+	if picture.texture != texture:
+		picture.texture = texture
 
 
 func _size_backing() -> void:

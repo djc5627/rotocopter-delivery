@@ -1,9 +1,8 @@
 extends GameTest
-## TouchControls' debug button row: skip, next map, previous map and
-## distances, from the top-right corner leftwards, each shown only when what
-## it drives is on the board. Holding next or previous for layout_hold_time
-## switches once (lifting early cancels); a tap on distances toggles the
-## DistanceDebug; no button acts the elf.
+## TouchControls' debug button row: skip, next map and previous map, from
+## the top-right corner leftwards, each shown only when what it drives is on
+## the board. Holding next or previous for layout_hold_time switches once
+## (lifting early cancels); no button acts the elf.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const CONTROLS_SCENE := "res://ui/touch_controls/touch_controls.tscn"
@@ -23,8 +22,6 @@ func run() -> void:
 			+ "func previous_layout() -> void:\n\tpreviouses += 1\n") as LayoutLoader
 	world.add_child(loader)
 	loader.layouts = [PackedScene.new()] as Array[PackedScene]
-	var debug := _fake(DistanceDebug, "func measure() -> void:\n\tpass\n") as DistanceDebug
-	world.add_child(debug)
 	await wait_frames(2)
 	check("one layout: no map buttons", not touch.is_button_shown(TouchControls.NEXT_MAP)
 			and not touch.is_button_shown(TouchControls.PREVIOUS_MAP), str(touch.debug_buttons()))
@@ -35,8 +32,8 @@ func run() -> void:
 
 	var ids := touch.debug_buttons()
 	var expected: Array[StringName] = [TouchControls.SKIP, TouchControls.NEXT_MAP,
-			TouchControls.PREVIOUS_MAP, TouchControls.DISTANCES]
-	check("all four buttons show, skip first", ids == expected, str(ids))
+			TouchControls.PREVIOUS_MAP]
+	check("all three buttons show, skip first", ids == expected, str(ids))
 	var screen := root.get_visible_rect().size
 	var ok := true
 	for i in ids.size():
@@ -50,15 +47,6 @@ func run() -> void:
 	check("skip stays in the corner", touch.skip_button_center().x > screen.x * 0.85)
 
 	var presses := elf.act_presses
-	# Distances: a tap toggles.
-	var at_distances := touch.button_center(TouchControls.DISTANCES)
-	await _touch(0, at_distances, true)
-	await _touch(0, at_distances, false)
-	check("a tap on distances shows them", debug.is_shown())
-	await _touch(0, at_distances, true)
-	await _touch(0, at_distances, false)
-	check("another tap hides them", not debug.is_shown())
-
 	# Previous: half a hold does nothing, a full hold switches back once.
 	var at_previous := touch.button_center(TouchControls.PREVIOUS_MAP)
 	await _touch(0, at_previous, true)
@@ -97,7 +85,7 @@ func _fake(base: GDScript, body: String) -> Node:
 	var script := GDScript.new()
 	script.source_code = "extends \"%s\"\n%s" % [base.resource_path, body]
 	script.reload()
-	var node := Node3D.new() if base == DistanceDebug else Node.new()
+	var node := Node.new()
 	node.set_script(script)
 	return node
 

@@ -5,17 +5,18 @@ extends Node
 ## Inputs: F2 on the keyboard, or both sticks pressed in together (L3 + R3)
 ## on any controller, firing when the second stick goes down while the first
 ## is still held on the same controller. (CameraRig ignores the second
-## stick's press and undoes the first's toggle, so the chord leaves aim
-## assist and tilt-shift as they were.) Read in _input, as CameraRig marks
-## stick presses handled.
+## stick's press and undoes the first's toggle, so the chord leaves
+## tilt-shift as it was.) Read in _input, as CameraRig marks stick presses
+## handled.
 ##
 ## What it does:
 ## - during a day (countdown or running) that isn't the last: the day ends
-##   as if the bell rang (Day.end_day(false), so Run records it
-##   with the numbers so far, no strikes added), its results screen is
+##   as an early bell, a pass (Day.end_day(false), so Run records it
+##   with the numbers so far), its results screen is
 ##   dropped, RunState.advance() moves to the next day, skipped is emitted
 ##   and (with reload_on_skip) the scene reloads;
-## - during the last day: the day ends by the bell, so "Week done!" shows;
+## - during the last day: the day ends as an early bell, so "Week done!"
+##   shows;
 ## - on the results screen: what its button does (DayResults' own press,
 ##   after its arm_delay);
 ## - between the day's end and the results screen: nothing.

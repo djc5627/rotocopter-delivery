@@ -11,9 +11,12 @@ extends CharacterBody3D
 ## package came from, shouts and shakes a fist, then goes to grab its cap and
 ## walks back to its beat.
 ##
-## A customer (is_customer) waves both fists over its head with a package
-## icon bobbing above it until it gets its package (the wanted_item's model
-## instead, when it ordered one). Hitting a waiting
+## A customer (is_customer) waves both fists over its head until it gets its
+## package. While it waits, the CustomerIcons overlay shows a speech bubble
+## above its head (head_top()) with a picture of its wanted_item, or of a
+## package when it takes any (see shows_wanted_icon()); the post office's
+## order board lists it too. Customers wear no cap (customer_wears_cap off).
+## Hitting a waiting
 ## customer delivers it: unlike anyone else they aren't knocked back. They
 ## stand their ground, catch the package with a squash, turn to the thrower
 ## and shout about their new job as a Hollow Post balloon (Balloon) pops
@@ -94,7 +97,8 @@ const CARRY_OFFSET := Vector3(0.0, 1.05, -0.47)
 const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 
 @export_group("Customer")
-## Waiting for a package: waves for it and shows a package icon overhead.
+## Waiting for a package: waves for it, with a bubble overhead showing what
+## it wants (CustomerIcons).
 @export var is_customer := false:
 	set(value):
 		is_customer = value
@@ -114,28 +118,21 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 ## Seconds after lift-off before the customer, package and balloon are
 ## removed (they're high up and far off by then).
 @export_range(1.0, 30.0, 0.5) var lift_time := 4.5
-## Spin of the package icon, in turns per second.
-@export_range(0.0, 3.0, 0.05) var wanted_spin := 0.35
-## Shows the package icon over a waiting customer. Off on the greybox board,
-## where the patience ring over their head says they're waiting.
-@export var show_wanted_icon := true:
-	set(value):
-		show_wanted_icon = value
-		_update_wanted()
-## How much larger than the item itself the wanted icon shows its model.
-@export_range(0.5, 10.0, 0.05) var wanted_item_scale := 3.0
-## How far below the icon's middle the wanted item stands, in m: the default
-## stands it on the patience ring (ProgressRing.height), which circles its foot.
-@export_range(0.0, 2.0, 0.05) var wanted_item_drop := 0.45
+## Shows the bubble (a package picture) over a waiting customer who wants any
+## package (no wanted_item). The CustomerSpawner turns it off; a customer with
+## a wanted_item shows that item's picture either way (shows_wanted_icon()).
+@export var show_wanted_icon := true
+## Height of the top of the head above the feet, in m, for a normal build:
+## the top of the Body capsule (Visual/Body at 1.0 m, 0.85 m tall, so 1.425)
+## and a hair over. The bubble overhead points its tail here (head_top()).
+## Taller and shorter builds shift it.
+@export_range(0.0, 5.0, 0.01) var head_top_height := 1.45
 
 ## The item this customer ordered (set by the CustomerSpawner), or null for
-## one who takes any package. With one, the icon overhead is a copy of the
-## item's model instead of the package, and it shows while they wait even
-## with show_wanted_icon off.
-var wanted_item: DeliveryItem:
-	set(value):
-		wanted_item = value
-		_update_wanted()
+## one who takes any package. With one, the bubble overhead shows the item's
+## picture instead of a package's, even with show_wanted_icon off. The post
+## office's order board lists it too.
+var wanted_item: DeliveryItem
 
 ## A waiting customer catches a package thrown at them. Off (the greybox
 ## board), it drops at their feet instead and they pick it up (Package and
@@ -157,11 +154,19 @@ var wanted_item: DeliveryItem:
 ## Body shape. AUTO keeps customers normal and picks one for each bystander by
 ## node name. Shown in game only.
 @export var build := Build.AUTO
-## Cap colour for customers: the classic red, so they stand out.
+## Cap colour for customers. The CustomerSpawner sets it to their home's
+## roof colour (Home.address_color(), their ticket's colour on the order
+## board) as it puts them out; the classic red is the default.
 @export var customer_cap_color := Color(0.85, 0.25, 0.25):
 	set(value):
 		customer_cap_color = value
 		_update_cap()
+## Whether customers wear a cap. Off: their cap is hidden, so the bubble
+## over them stands out (bystanders always wear theirs).
+@export var customer_wears_cap := false:
+	set(value):
+		customer_wears_cap = value
+		_update_hat()
 ## Cap colours for everyone else. Each bystander gets one, picked from its
 ## node name, so it stays the same every run and in the editor.
 @export var bystander_cap_colors: Array[Color] = [
@@ -279,8 +284,9 @@ var _greet_phase := 0.0
 @onready var _cap: MeshInstance3D = $Visual/Cap
 ## The cap's own mushroom mesh, kept for switching back to it.
 var _mushroom_mesh: Mesh
-@onready var _wanted: Node3D = $Wanted
-@onready var _wanted_rest: Vector3 = _wanted.position
+## How much higher than head_top_height the top of the head is for this
+## character's build (set by _apply_build), in m.
+var _head_top_shift := 0.0
 
 
 ## The character a collider belongs to: the character itself, or one of its
@@ -477,9 +483,7 @@ func _physics_process(delta: float) -> void:
 	_state_time += delta
 	if state == State.COLLECTING:
 		_update_collecting(delta)
-		_animate_wanted(delta)
 		return
-	_animate_wanted(delta)
 	match state:
 		State.DOWN:
 			_update_down(delta)
@@ -777,12 +781,17 @@ func _rest_fists() -> void:
 	_fist_left.position = _fist_left_rest
 
 
-## Shows the package icon only while waiting for a package.
 ## The colour this character's cap should be.
 func cap_color() -> Color:
 	if is_customer or bystander_cap_colors.is_empty():
 		return customer_cap_color
 	return bystander_cap_colors[absi(hash(String(name))) % bystander_cap_colors.size()]
+
+
+## Whether this character's cap shows: always for bystanders, and for
+## customers only with customer_wears_cap.
+func wears_cap() -> bool:
+	return not is_customer or customer_wears_cap
 
 
 ## The hat shape this character wears (AUTO resolved).
@@ -827,6 +836,7 @@ func _update_hat() -> void:
 		return
 	if _mushroom_mesh == null:
 		_mushroom_mesh = _cap.mesh
+	_cap.visible = wears_cap()
 	var style := resolved_hat()
 	_cap.mesh = _mushroom_mesh if style == HatStyle.MUSHROOM else CharacterLook.hat_mesh(style)
 	for spot: Node in _cap.get_children():
@@ -835,7 +845,7 @@ func _update_hat() -> void:
 
 
 ## Resizes the body for its Build, keeping the feet where they are, and moves
-## the face, fists, cap and package icon to match. Once, at the start, and in
+## the face, fists, cap and head_top() to match. Once, at the start, and in
 ## game only.
 func _apply_build() -> void:
 	if Engine.is_editor_hint():
@@ -867,51 +877,28 @@ func _apply_build() -> void:
 				node.position.x += widen * signf(node.position.x)
 	_fist_rest = _fist.position
 	_fist_left_rest = _fist_left.position
-	_wanted.position.y += top_shift
-	_wanted_rest = _wanted.position
+	_head_top_shift = top_shift
 
 
+## Puts the fists down once it stops waiting for a package.
 func _update_wanted() -> void:
 	if not is_node_ready():
 		return
-	_wanted.visible = wants_package() and (show_wanted_icon or wanted_item != null)
-	_update_wanted_model()
 	if not wants_package():
 		_rest_fists()
 
 
-## The icon shows the package box, or one copy of the wanted item's model in
-## its place (scaled by wanted_item_scale, standing wanted_item_drop below
-## the icon's middle).
-func _update_wanted_model() -> void:
-	var box := _wanted.get_node_or_null("Box") as Node3D
-	if box:
-		box.visible = wanted_item == null
-	var model := wanted_item.model if wanted_item else null
-	var kept := false
-	for child in _wanted.get_children():
-		if child == box:
-			continue
-		if model and not kept and child.scene_file_path == model.resource_path:
-			kept = true
-			continue
-		_wanted.remove_child(child)
-		child.queue_free()
-	if model and not kept:
-		var copy := model.instantiate() as Node3D
-		copy.name = "Item"
-		copy.scale = Vector3.ONE * wanted_item_scale
-		# Models stand on their origin: stand it on the patience ring.
-		copy.position = Vector3.DOWN * wanted_item_drop
-		_wanted.add_child(copy)
+## True while this customer waits and shows a bubble overhead saying what it
+## wants (the CustomerIcons overlay): its wanted_item's picture, or a
+## package's when it has none and show_wanted_icon is on.
+func shows_wanted_icon() -> bool:
+	return wants_package() and (show_wanted_icon or wanted_item != null)
 
 
-## Bobs and spins the package icon.
-func _animate_wanted(delta: float) -> void:
-	if not _wanted.visible:
-		return
-	_wanted.rotate_y(TAU * wanted_spin * delta)
-	_wanted.position = _wanted_rest + Vector3.UP * sin(_state_time * 3.0 + _wave_phase) * 0.08
+## The top of the head, in world space (head_top_height above the feet,
+## shifted for the build): where the bubble overhead is anchored.
+func head_top() -> Vector3:
+	return to_global(Vector3.UP * (head_top_height + _head_top_shift))
 
 
 ## Walks at [param move] (horizontal velocity), with gravity, and animates.

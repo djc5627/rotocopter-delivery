@@ -1,8 +1,9 @@
 extends GameTest
 ## Deliveries scores the pests (group "pests", watched like the thieves):
-## a shove (knocked_down, by_throw false) is "pest", "Shoo! +10" in the
-## thief's green; a throw (by_throw true) is "pest_bonk", "Bonk! +30", green
-## too; a box eaten (ate) is "eaten", 0 points, "Eaten!" in the stolen red.
+## a shove (knocked_down, by_throw false) is "pest", "Shoo!" in the thief's
+## green; a throw (by_throw true) is "pest_bonk", "Bonk!", green too; a box
+## eaten (ate) is "eaten", "Eaten!" in the stolen red. All three are worth $0,
+## so their popups have no money line.
 ## A package bouncing off a pest's BonkZone on a waiting customer's lawn is
 ## never graded as a landing (Deliveries._on_landed), while the same
 ## landing with no pest in the way is "lawn". Builds a small world: a floor,
@@ -36,14 +37,18 @@ func _scores() -> void:
 	pest.knocked_down.emit(pest.global_position, false)
 	check("a shove scores \"pest\" once", results == ["pest"] and deliveries.score == shove,
 			"%s, score %d" % [results, deliveries.score])
-	check("shove is +10 \"Shoo!\"", deliveries.last_popup_text == "Shoo! +10", deliveries.last_popup_text)
+	check("shove is $0", shove == 0, "$%d" % shove)
+	check("shove pops just \"Shoo!\"", deliveries.last_popup_text == "Shoo!" and not _has_money_line(),
+			deliveries.last_popup_text)
 
 	results.clear()
 	var bonk: int = deliveries.points.pest_bonk
 	pest.knocked_down.emit(pest.global_position, true)
 	check("a throw scores \"pest_bonk\" once", results == ["pest_bonk"] and deliveries.score == shove + bonk,
 			"%s, score %d" % [results, deliveries.score])
-	check("throw is +30 \"Bonk!\"", deliveries.last_popup_text == "Bonk! +30", deliveries.last_popup_text)
+	check("throw is $0", bonk == 0, "$%d" % bonk)
+	check("throw pops just \"Bonk!\"", deliveries.last_popup_text == "Bonk!" and not _has_money_line(),
+			deliveries.last_popup_text)
 
 	results.clear()
 	pest.ate.emit(pest.global_position, null)
@@ -95,6 +100,15 @@ func _bounce_off() -> void:
 	deliveries._on_landed(lawn, null, package, {})
 	await wait_frames(2)
 	check("the same landing with no pest is \"lawn\"", results == ["lawn"], "%s" % [results])
+
+
+## Whether the newest popup has a money line under its word.
+func _has_money_line() -> bool:
+	var newest: Label3D = null
+	for child in deliveries.get_children():
+		if child is Label3D:
+			newest = child
+	return newest == null or newest.get_node_or_null("Points") != null
 
 
 func _package(home: Home, at: Vector3) -> Package:

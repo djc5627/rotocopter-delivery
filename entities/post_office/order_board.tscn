@@ -13,8 +13,12 @@ size = Vector3(3.7, 0.8, 0.05)
 [node name="OrderBoard" type="Node3D"]
 script = ExtResource("1_board")
 
-[node name="Backing" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.025)
+[node name="Face" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.8, 0)
+
+[node name="Backing" type="MeshInstance3D" parent="Face"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -0.025)
 mesh = SubResource("Mesh_board")
 
-[node name="Tickets" type="Node3D" parent="."]
+[node name="Tickets" type="Node3D" parent="Face"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)

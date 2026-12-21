@@ -1,22 +1,29 @@
 extends GameTest
 ## Deliveries: each way a package reaches a customer has its result,
-## emitted once through delivered with a popup. A doorstep miss breaks the
-## window and the customer keeps waiting ("window"); handing over then serves
-## them and mends it ("handed_over"); a doorstep hit ("doorstep"); a mailbox
-## catch ("mailbox", given a fresh package); a mailbox miss on the lawn
-## ("lawn", they walk out and pick it up); a bystander hit ("bonk"). Lobs onto
-## the lawn and into the mailbox of a home with no waiting customer aren't
-## deliveries. Builds its own scene: a floor, a Home facing +Z with a
-## yard, a customer on its doorstep, a bystander, an elf (no camera, so W
-## walks toward -Z) and the Deliveries node, added before the elf.
+## emitted once through delivered with a popup. Handing over serves them and
+## mends any broken window ("handed_over"); a straight throw caught by the
+## customer ("doorstep"); a mailbox hold ("mailbox", given a fresh package);
+## a straight throw onto the lawn ("lawn", they walk out and pick it up); a
+## throw at a bystander ("bonk"). Throws onto the lawn and the mailbox of a
+## home with no waiting customer aren't deliveries. The money table holds the
+## spec's pay: $12 a hand-over, $10 a doorstep, mailbox or lawn delivery, and
+## $0 for everything else (thieves, pests, wrong items, stolen boxes); a $0
+## result pops only its word. Builds its own scene: a
+## floor, a Home facing +Z with a yard, a customer on its doorstep, a
+## bystander, an elf (no camera, so W walks toward -Z) and the Deliveries
+## node, added before the elf.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const BYSTANDER_AT := Vector3(8, 0, 6)
-const HIT := 0.0
-const MISS := 0.99
+## The spec's pay (day flow and money, 2026-12-19).
+const SPEC_PAY := {
+	"handed_over": 12, "doorstep": 10, "mailbox": 10, "lawn": 10,
+	"thief": 0, "thief_bonk": 0, "pest": 0, "pest_bonk": 0,
+	"wrong_item": 0, "wrong_house": 0, "stolen": 0, "eaten": 0, "bonk": 0,
+}
 
 var world: Node3D
 var elf: Elf
@@ -27,11 +34,11 @@ var deliveries: Deliveries
 var results: Array = []
 var thrown: Array = []
 var landed := {}
+## The elf's own mailbox_range, before the test turns holds off for throws.
+var mailbox_range := 0.0
 
 
 func run() -> void:
-	# Written for aim assist on (it defaults to off).
-	SoftLock.enabled = true
 	_build_scene()
 	await wait_frames(3)
 	deliveries.delivered.connect(func(result: String, at_home: Home, at: Vector3) -> void:
@@ -42,7 +49,7 @@ func run() -> void:
 			if landed.is_empty():
 				landed = {position = at, collider = collider}, CONNECT_ONE_SHOT))
 
-	await _window()
+	_money_table()
 	await _handed_over()
 	await _doorstep()
 	await _mailbox()
@@ -53,26 +60,26 @@ func run() -> void:
 	await _late_elf()
 
 
-## A doorstep miss: the aimed-at window breaks, the customer still waits.
-func _window() -> void:
-	results.clear()
-	var result := await _throw(MISS, customer.global_position, Vector3(0, 0, 1), 2.0)
-	if result.is_empty():
-		return
-	var window: int = result.target.get("window", -1)
-	check("window: it was a doorstep miss", result.target.get("kind") == SoftLock.Kind.DOORSTEP
-			and result.target.get("hit") == false and window >= 0, str(result.target.get("hit")))
-	await wait_seconds(1.0)
-	_check_once("window", "Window!")
-	check("window: the window it was aimed at breaks", home.is_window_broken(window), "window %d" % window)
-	check("window: the customer still waits", customer.wants_package()
-			and home.customer == customer)
+## A fresh Deliveries pays the spec's money, and pops "+$N" only for pay.
+func _money_table() -> void:
+	var fresh := Deliveries.new()
+	for result: String in SPEC_PAY:
+		check("pay: %s is $%d" % [result, SPEC_PAY[result]], int(fresh.points.get(result, -1)) == SPEC_PAY[result],
+				"$%d" % int(fresh.points.get(result, -1)))
+	check("pay: no window result", not fresh.points.has("window"), str(fresh.points.keys()))
+	check("pay: a hand-over pops \"Handed over! +$12\"", fresh.popup_text("handed_over") == "Handed over! +$12",
+			fresh.popup_text("handed_over"))
+	check("pay: a whacked beetle pops just \"Shoo!\"", fresh.popup_text("pest") == "Shoo!",
+			fresh.popup_text("pest"))
+	fresh.free()
 
 
-## Handing over to the customer from the window miss: served, windows mended.
+## Handing over to the customer: served, and a broken window mended.
 func _handed_over() -> void:
 	results.clear()
-	check("handed over: a window is broken before", home.is_window_broken(0) or home.is_window_broken(1))
+	var money := deliveries.score
+	home.break_window(0)
+	check("handed over: a window is broken before", home.is_window_broken(0))
 	_give_package()
 	_place(customer.global_position + Vector3(0, 0, 1.0), Vector3(0, 0, -1))
 	await wait_frames(2)
@@ -81,6 +88,8 @@ func _handed_over() -> void:
 	await _key(KEY_SPACE, false)
 	await wait_seconds(1.0)
 	_check_once("handed_over", "Handed over!")
+	check("handed over: adds its pay", deliveries.score - money == int(deliveries.points.handed_over),
+			"+$%d" % (deliveries.score - money))
 	check("handed over: the customer is served", customer.has_package)
 	check("handed over: the windows are mended", not home.is_window_broken(0)
 			and not home.is_window_broken(1))
@@ -90,7 +99,7 @@ func _doorstep() -> void:
 	_new_customer()
 	await wait_frames(2)
 	results.clear()
-	var result := await _throw(HIT, customer.global_position, Vector3(0, 0, 1), 2.0)
+	var result := await _throw(customer.global_position, Vector3(0, 0, 1))
 	if result.is_empty():
 		return
 	await wait_seconds(1.0)
@@ -99,31 +108,38 @@ func _doorstep() -> void:
 			and customer.carried_package() == result.package)
 
 
+## Held at the mailbox: posted, and the customer gets a fresh package.
 func _mailbox() -> void:
 	_new_customer()
 	await wait_frames(2)
 	results.clear()
-	var result := await _throw(HIT, home.get_mailbox().global_position, Vector3(0, 0, 1), 3.5)
-	if result.is_empty():
-		return
-	check("mailbox: the mailbox zone caught it", result.collider == home.get_mailbox_zone(),
-			_name(result.collider))
+	elf.mailbox_range = mailbox_range
+	_give_package()
+	var posted := elf.carried_package()
+	_place(home.get_mailbox().global_position + Vector3(0, 0, 0.8), Vector3(0, 0, -1))
+	await wait_frames(2)
+	check("mailbox: the elf is at the mailbox", elf.is_at_mailbox())
+	await _key(KEY_SPACE, true)
+	await wait_seconds(elf.mailbox_hold_time + 0.2)
+	await _key(KEY_SPACE, false)
+	elf.mailbox_range = 0.0
 	await wait_frames(5)
 	check("mailbox: the customer is served with a fresh package", customer.has_package
-			and customer.carried_package() != null and customer.carried_package() != result.package)
+			and customer.carried_package() != null and customer.carried_package() != posted)
 	await wait_seconds(1.0)
 	_check_once("mailbox", "Mailbox!")
 
 
+## Thrown onto the lawn beside the customer: they walk out and pick it up.
 func _lawn() -> void:
 	_new_customer()
 	await wait_frames(2)
 	results.clear()
-	var result := await _throw(MISS, home.get_mailbox().global_position, Vector3(0, 0, 1), 3.5)
+	var result := await _throw(customer.global_position + Vector3(1.3, 0, 0.9), Vector3(0, 0, 1))
 	if result.is_empty():
 		return
-	check("lawn: it was a mailbox miss", result.target.get("kind") == SoftLock.Kind.MAILBOX
-			and result.target.get("hit") == false)
+	check("lawn: it landed on the ground", Character.from_collider(result.collider) == null,
+			_name(result.collider))
 	await wait_frames(2)
 	check("lawn: the customer goes to pick it up", customer.state == Character.State.COLLECTING,
 			"state %d" % customer.state)
@@ -142,7 +158,7 @@ func _lawn() -> void:
 
 func _bonk() -> void:
 	results.clear()
-	var result := await _throw(HIT, bystander.global_position, Vector3(1, 0, 0), 3.0)
+	var result := await _throw(bystander.global_position, Vector3(1, 0, 0))
 	if result.is_empty():
 		return
 	await wait_seconds(1.0)
@@ -151,9 +167,9 @@ func _bonk() -> void:
 			"state %d" % bystander.state)
 
 
-## With no waiting customer, lobs onto the lawn and the mailbox are graded on
-## this home but deliver nothing. Lobs pass through the mailbox's zone (posting
-## is a hold), so one onto the mailbox lands as lawn.
+## With no waiting customer, throws onto the lawn and the mailbox are graded
+## on this home but deliver nothing. Throws pass through the mailbox's zone
+## (posting is a hold), so one onto the mailbox lands as lawn.
 func _no_customer() -> void:
 	if is_instance_valid(customer) and customer.wants_package():
 		customer.queue_free()
@@ -243,16 +259,15 @@ func _has_popup(text: String) -> bool:
 	return false
 
 
-## Throws at whatever the elf locks onto from [param distance] out from
-## [param toward] along [param out], standing still, with [param roll] forced.
-## Returns {package, target, position, collider}, or {}.
-func _throw(roll: float, toward: Vector3, out: Vector3, distance: float) -> Dictionary:
+## Throws straight at [param toward] from free_throw_distance out along
+## [param out], standing still. Returns {package, target, position,
+## collider}, or {}.
+func _throw(toward: Vector3, out: Vector3) -> Dictionary:
 	_give_package()
-	elf.forced_roll = roll
 	thrown.clear()
 	landed = {}
 	var dir := _flat(out).normalized()
-	var press_at := toward + dir * distance
+	var press_at := toward + dir * elf.free_throw_distance
 	press_at.y = 0.0
 	_place(press_at, -dir)
 	await wait_frames(2)
@@ -269,13 +284,13 @@ func _throw(roll: float, toward: Vector3, out: Vector3, distance: float) -> Dict
 	return result
 
 
-## Lobs so the package comes down at [param at]: the elf stands lob_distance
-## out along +Z, facing -Z, with nothing to lock onto.
+## Throws so the package comes down at [param at]: the elf stands
+## free_throw_distance out along +Z, facing -Z.
 func _lob_onto(at: Vector3) -> Dictionary:
 	_give_package()
 	thrown.clear()
 	landed = {}
-	var place := at + Vector3(0, 0, elf.lob_distance)
+	var place := at + Vector3(0, 0, elf.free_throw_distance)
 	place.y = 0.0
 	_place(place, Vector3(0, 0, -1))
 	await wait_frames(2)
@@ -333,7 +348,8 @@ func _build_scene() -> void:
 	world.add_child(deliveries)
 	elf = (load(ELF_SCENE) as PackedScene).instantiate()
 	elf.position = Vector3(10, 0, 12)
-	# Throws here start beside the mailbox: no mailbox holds (mailbox_hold_test has those).
+	# Throws here start beside the mailbox: no mailbox holds, except in _mailbox().
+	mailbox_range = elf.mailbox_range
 	elf.mailbox_range = 0.0
 	world.add_child(elf)
 	_new_customer()

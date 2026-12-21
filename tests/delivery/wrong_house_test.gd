@@ -6,7 +6,7 @@ extends GameTest
 ## "wrong_house" (0 points, "Not mine!" popup, the package stays loose); onto
 ## A's lawn it's "lawn". An unaddressed package hands over to anyone. A
 ## carried package can't be walked out of an elf's arms by another elf.
-## Builds its own world (soft lock off, so a tap far from anyone is a free
+## Builds its own world (a tap far from anyone is a
 ## throw straight ahead).
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
@@ -26,7 +26,6 @@ var landed := {}
 
 
 func run() -> void:
-	SoftLock.enabled = false
 	_build_houses()
 	await wait_frames(3)
 	deliveries.delivered.connect(func(result: String, _h: Home, _at: Vector3) -> void:

@@ -1,19 +1,20 @@
 extends GameTest
-## Walk distances (WalkDistances on a grid round the obstacles) and the F3
-## labels (DistanceDebug). In open ground a 6 m walk, straight or diagonal,
-## measures about 6 m; a hedge across the way with its end open makes the
-## walk go round its end; a point boxed in by hedges has no path. On the
-## greybox board, F3 puts a label over each of the layout's homes whose
-## time is the distance at the elf's carrying speed and a line in its roof
-## colour along the walk, and F3 (or D-pad down) again takes them down. The
-## walk round a hedge is a line from start to end as long as the distance,
-## round the hedge's open end; a boxed-in point has no line.
+## Walk distances (WalkDistances on a grid round the obstacles). In open
+## ground a 6 m walk, straight or diagonal, measures about 6 m; a hedge
+## across the way with its end open makes the walk go round its end; a point
+## boxed in by hedges has no path. The walk round a hedge is a line from
+## start to end as long as the distance, round the hedge's open end; a
+## boxed-in point has no line. On the greybox board, the walk from the
+## counter point to each of the layout's homes ends at its gate point, and
+## label_text gives its distance and the time at the elf's carrying speed.
 ## The small worlds are a flat floor (top at y 0) and hedges, measured over
 ## BOUNDS.
 
 const HEDGE_SCENE := "res://world/neighbourhood/hedge.tscn"
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const BOUNDS := Rect2(-8, -8, 16, 16)
+## The board's ground (x by z), for the walk grid.
+const BOARD_BOUNDS := Rect2(-12, -9, 24, 15.2)
 const ELF_RADIUS := 0.32  # the elf's capsule (elf.tscn)
 ## A carrying scale that isn't the elf's default, so a hard-coded speed fails.
 const TEST_CARRY_SCALE := 0.4
@@ -25,7 +26,7 @@ func run() -> void:
 	await _open_ground()
 	await _round_a_hedge()
 	await _boxed_in()
-	await _f3_labels()
+	await _board_walks()
 
 
 ## 6 m along an axis and 6 m on a diagonal both measure about 6 m.
@@ -102,102 +103,65 @@ func _boxed_in() -> void:
 			"%d and %d points" % [(boxed[0].points as PackedVector3Array).size(), (boxed[1].points as PackedVector3Array).size()])
 
 
-## F3 on the greybox board: a label per home, time = distance at carrying
-## speed; F3 again hides them.
-func _f3_labels() -> void:
+## On the greybox board: each of the layout's homes has its gate point
+## (WalkDistances.gate_point) in front of it on the ground (its yard's front
+## edge, or 1 m past the doorstep), a walk from the counter point to it ends
+## there, and its
+## label_text is the distance and the time at the elf's carrying speed.
+func _board_walks() -> void:
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
 	RunState.reset()
 	var level := load_level(LEVEL)
-	var debug := DistanceDebug.new()
-	debug.name = "DistanceDebug"
-	level.add_child(debug)
 	await wait_frames(3)
-	var elf := debug._first_in_group(&"players") as Elf
-	check("the board has an elf", elf != null)
-	if elf == null:
+	var elf := get_first_node_in_group(&"players") as Elf
+	var counter := get_first_node_in_group(&"package_counters") as PackageCounter
+	var loader := get_first_node_in_group(&"layout_loaders") as LayoutLoader
+	check("the board has an elf, a counter and a layout", elf != null and counter != null
+			and loader != null and loader.current() != null)
+	if elf == null or counter == null or loader == null or loader.current() == null:
 		return
 	for node in get_nodes_in_group(&"players"):
 		if node is Elf:
 			(node as Elf).carry_speed_scale = TEST_CARRY_SCALE
 	var speed := elf.walk_speed * elf.carry_speed_scale
-	var homes := debug.find_homes()
-	var board_homes := level.find_children("*", "Home", true, false).size()
-
-	_press_f3()
-	await wait_frames(3)
-	var labels := debug.get_labels()
-	check("F3 shows a label over each home", debug.is_shown() and labels.size() == homes.size()
-			and homes.size() > 0 and homes.size() == board_homes,
-			"%d labels, %d homes found, %d on the board" % [labels.size(), homes.size(), board_homes])
-	for i in debug.results.size():
-		var result: Dictionary = debug.results[i]
-		var home := result.home as Home
-		var distance: float = result.distance
-		var label := labels[i] if i < labels.size() else null
-		var expected := "%.1f m · %.1f s" % [distance, distance / speed]
+	var radius := (elf.get_node("Shape").shape as CapsuleShape3D).radius
+	var homes: Array[Home] = []
+	for node in loader.current().find_children("*", "Home", true, false):
+		if not node.is_in_group(&"post_office"):
+			homes.append(node as Home)
+	check("the layout has homes", homes.size() > 0, "%d" % homes.size())
+	var gates := PackedVector3Array()
+	for home in homes:
+		gates.append(WalkDistances.gate_point(home))
+	var routes := WalkDistances.routes((level as Node3D).get_world_3d().direct_space_state,
+			WalkDistances.counter_point(counter), gates, BOARD_BOUNDS, radius)
+	for i in homes.size():
+		var home := homes[i]
+		var gate := WalkDistances.gate_point(home)
+		var gate_local := home.to_local(Vector3(gate.x, home.global_position.y, gate.z))
+		var expected_local := Vector3(0, 0, home.yard_depth) if home.has_yard \
+				else Vector3(0, 0, home.doorstep_depth + 1.0)
+		check("%s's gate point is in front of it, on the ground" % home.name,
+				gate_local.distance_to(expected_local) < 0.01 and absf(gate.y) < 0.001,
+				"local %s, expected %s, y %.2f" % [gate_local, expected_local, gate.y])
+		var distance: float = routes[i].distance
+		var points: PackedVector3Array = routes[i].points
 		check("%s is reachable from the counter" % home.name, distance > 0.0, "%.2f m" % distance)
-		check("%s's time is its distance at carrying speed" % home.name,
-				distance > 0.0 and is_equal_approx(result.time, distance / speed)
-				and label != null and label.text == expected,
-				"label '%s', expected '%s' at %.2f m/s" % [label.text if label else "", expected, speed])
-		check("%s's label is over the home" % home.name, label != null
-				and Vector2(label.global_position.x, label.global_position.z).distance_to(
-				Vector2(home.global_position.x, home.global_position.z)) < 0.01
-				and label.global_position.y > home.wall_height)
-
-	var paths := debug.get_paths()
-	check("F3 draws a line to each home", paths.size() == homes.size(), "%d lines" % paths.size())
-	for i in mini(paths.size(), debug.results.size()):
-		var home := debug.results[i].home as Home
-		var material := paths[i].material_override as StandardMaterial3D
-		check("%s's line is its roof colour" % home.name, material != null
-				and material.albedo_color.is_equal_approx(home.roof_color),
-				str(material.albedo_color if material else null))
-		var points: PackedVector3Array = debug.results[i].points
-		check("%s's line ends at its gate" % home.name, points.size() >= 2
-				and _flat(points[points.size() - 1]).distance_to(_flat(DistanceDebug.gate_point(home))) < 0.01)
-
-	_press_f3()
-	await wait_frames(2)
-	check("F3 again hides the labels and lines", not debug.is_shown() and debug.get_labels().is_empty()
-			and debug.get_paths().is_empty(),
-			"%d labels, %d lines" % [debug.get_labels().size(), debug.get_paths().size()])
-
-	_press_pad(JOY_BUTTON_DPAD_DOWN)
-	await wait_frames(3)
-	check("D-pad down shows them", debug.is_shown() and debug.get_labels().size() == homes.size(),
-			"%d labels" % debug.get_labels().size())
-	_press_pad(JOY_BUTTON_DPAD_DOWN)
-	await wait_frames(2)
-	check("D-pad down again hides them", not debug.is_shown())
-
-
-func _press_pad(button: JoyButton) -> void:
-	var joy := InputEventJoypadButton.new()
-	joy.button_index = button
-	joy.device = 0
-	joy.pressed = true
-	root.push_input(joy)
-	var release := joy.duplicate() as InputEventJoypadButton
-	release.pressed = false
-	root.push_input(release)
+		check("%s's walk ends at its gate" % home.name, points.size() >= 2
+				and _flat(points[points.size() - 1]).distance_to(_flat(WalkDistances.gate_point(home))) < 0.01,
+				"%d points" % points.size())
+		var expected := "%.1f m · %.1f s" % [distance, distance / speed]
+		var text := WalkDistances.label_text(distance, speed)
+		check("%s's label text is its distance and time at carrying speed" % home.name,
+				distance > 0.0 and text == expected, "'%s', expected '%s'" % [text, expected])
+	check("no path reads \"no path\"", WalkDistances.label_text(WalkDistances.NO_PATH, speed) == "no path",
+			WalkDistances.label_text(WalkDistances.NO_PATH, speed))
 
 
 func _flat(point: Vector3) -> Vector2:
 	return Vector2(point.x, point.z)
-
-
-func _press_f3() -> void:
-	var key := InputEventKey.new()
-	key.physical_keycode = KEY_F3
-	key.keycode = KEY_F3
-	key.pressed = true
-	root.push_input(key)
-	var release := key.duplicate() as InputEventKey
-	release.pressed = false
-	root.push_input(release)
 
 
 func _measure(from: Vector3, targets: PackedVector3Array) -> Array[float]:

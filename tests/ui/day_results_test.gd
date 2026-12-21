@@ -1,10 +1,10 @@
 extends GameTest
 ## The results screen at the end of a day (DayResults): hidden during the day
-## and until results_due, then the title ("Three strikes!" or "Day done!") and
-## the rows Score, Served ("served / total"), Strikes ("n / max"), Thieves
-## stopped and Best. The best score is kept in a ConfigFile (a test-only file
-## here, deleted at the start and end): a score that beats it shows "New
-## best!" and is saved; a lower one or 0 isn't. Play again (an elf's action
+## and until results_due, then the title ("Out of time!" or "Day done!") and
+## the rows Money today ("$120"), Served ("served / total"), Thieves stopped
+## and Best ("$120"), with no Strikes row. The best day's money is kept in a
+## ConfigFile (a test-only file here, deleted at the start and end): money
+## that beats it shows "New best!" and is saved; less, or $0, isn't. Play again (an elf's action
 ## button) does nothing before arm_delay, then emits play_again once.
 ## The panel is scaled down to fit fit_margin of the visible rect after the
 ## pop-in and after a viewport resize, but never scaled up (a tiny panel, or
@@ -15,12 +15,12 @@ extends GameTest
 ## square base shows a 648 x 648 visible rect, and changing it resizes the
 ## viewport like a window resize does.
 ## Builds its own worlds: a floor, an Elf (player 1), a CustomerSpawner with
-## a day's phases but no homes (never started), a Deliveries, a Day
+## a day's waves but no homes (never started), a Deliveries, a Day
 ## and a DayResults with reload_on_play_again off.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const BEST_PATH := "user://day_results_test_best.cfg"
-const PHASES := [3, 8, 3]
+const WAVE_SIZES := [3, 8, 3]
 ## The stretch base for a short screen (the UI's shorter side is 648 px).
 const SHORT_BASE := Vector2i(648, 648)
 
@@ -34,7 +34,7 @@ var play_again_count := 0
 
 func run() -> void:
 	_delete_best()
-	await _test_strikes_and_new_best()
+	await _test_out_of_time_and_new_best()
 	await _test_bell_and_old_best()
 	await _test_zero_score()
 	await _test_play_again()
@@ -46,32 +46,31 @@ func run() -> void:
 	_delete_best()
 
 
-func _test_strikes_and_new_best() -> void:
+func _test_out_of_time_and_new_best() -> void:
 	await _build_world()
 	await wait_frames(3)
 	check("hidden at the start of the day", not results.is_showing())
 	deliveries.score = 120
 	day.served = 11
-	day.strikes = day.max_strikes
 	day.thieves_stopped = 2
 	day.end_day(true)
 	await wait_frames(2)
 	check("still hidden right after the day ends", not results.is_showing())
 	await wait_seconds(day.results_delay + 0.1)
 	check("shown after results_due", results.is_showing())
-	check("out of strikes: Three strikes!", results.title_text() == "Three strikes!",
+	check("out of time: Out of time!", results.title_text() == "Out of time!",
 			"\"%s\"" % results.title_text())
-	check("Score row", results.stat_text("Score") == "120", "\"%s\"" % results.stat_text("Score"))
+	check("Money today row", results.stat_text("Money today") == "$120",
+			"\"%s\"" % results.stat_text("Money today"))
+	check("no Score row", results.stat_text("Score") == "", "\"%s\"" % results.stat_text("Score"))
 	var served := "11 / %d" % day.day_customers()
 	check("Served row reads served / total", day.day_customers() > 0 and results.stat_text("Served") == served,
 			"\"%s\", wanted \"%s\"" % [results.stat_text("Served"), served])
-	var strikes := "%d / %d" % [day.max_strikes, day.max_strikes]
-	check("Strikes row reads n / max", results.stat_text("Strikes") == strikes,
-			"\"%s\", wanted \"%s\"" % [results.stat_text("Strikes"), strikes])
+	check("no Strikes row", results.stat_text("Strikes") == "", "\"%s\"" % results.stat_text("Strikes"))
 	check("Thieves stopped row", results.stat_text("Thieves stopped") == "2",
 			"\"%s\"" % results.stat_text("Thieves stopped"))
 	check("no file: 120 is a new best", results.is_new_best())
-	check("Best shows 120", results.stat_text("Best") == "120", "\"%s\"" % results.stat_text("Best"))
+	check("Best shows $120", results.stat_text("Best") == "$120", "\"%s\"" % results.stat_text("Best"))
 	check("the file holds 120", _file_best() == 120, "%d" % _file_best())
 
 
@@ -82,16 +81,14 @@ func _test_bell_and_old_best() -> void:
 	day.end_day(false)
 	await wait_seconds(day.results_delay + 0.1)
 	check("the bell: Day done!", results.title_text() == "Day done!", "\"%s\"" % results.title_text())
-	check("Strikes row with none", results.stat_text("Strikes") == "0 / %d" % day.max_strikes,
-			"\"%s\"" % results.stat_text("Strikes"))
 	check("80 under the best isn't a new best", not results.is_new_best())
-	check("Best still shows 120", results.stat_text("Best") == "120", "\"%s\"" % results.stat_text("Best"))
+	check("Best still shows $120", results.stat_text("Best") == "$120", "\"%s\"" % results.stat_text("Best"))
 	check("the file still holds 120", _file_best() == 120, "%d" % _file_best())
 	check("no run: the button reads Play again", results.button_text() == "Play again",
 			"\"%s\"" % results.button_text())
-	check("no run: no Run total or Day score rows", results.stat_text("Run total") == ""
-			and results.stat_text("Day score") == "",
-			"\"%s\" / \"%s\"" % [results.stat_text("Run total"), results.stat_text("Day score")])
+	check("no run: no Run money or Days rows", results.stat_text("Run money") == ""
+			and results.stat_text("Days") == "",
+			"\"%s\" / \"%s\"" % [results.stat_text("Run money"), results.stat_text("Days")])
 
 
 func _test_zero_score() -> void:
@@ -103,7 +100,7 @@ func _test_zero_score() -> void:
 	await wait_seconds(day.results_delay + 0.1)
 	check("shown with a score of 0", results.is_showing())
 	check("a score of 0 is never a new best", not results.is_new_best())
-	check("Best shows 0", results.stat_text("Best") == "0", "\"%s\"" % results.stat_text("Best"))
+	check("Best shows $0", results.stat_text("Best") == "$0", "\"%s\"" % results.stat_text("Best"))
 	check("no file saved for 0", not FileAccess.file_exists(BEST_PATH))
 
 
@@ -245,7 +242,7 @@ func _on_play_again() -> void:
 
 
 ## Clears the last world and builds a new one: a floor, an elf, a spawner
-## with the day's phases (no homes, never started), deliveries, the day and
+## with the day's waves (no homes, never started), deliveries, the day and
 ## the results screen (with small fonts and margins if [param tiny]).
 func _build_world(tiny := false) -> void:
 	if is_instance_valid(world):
@@ -266,8 +263,8 @@ func _build_world(tiny := false) -> void:
 	world.add_child(elf)
 	var spawner := CustomerSpawner.new()
 	spawner.auto_start = false
-	spawner.phase_customers = PackedInt32Array(PHASES)
-	spawner.phase_waiting = PackedInt32Array([1, 3, 2])
+	spawner.wave_times = PackedFloat32Array([0.0, 75.0, 150.0])
+	spawner.wave_sizes = PackedInt32Array(WAVE_SIZES)
 	world.add_child(spawner)
 	deliveries = Deliveries.new()
 	world.add_child(deliveries)

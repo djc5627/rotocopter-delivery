@@ -1,22 +1,22 @@
 extends GameTest
-## Throwing at a soft-lock target: the roll (forced_roll here) decides hit or
-## miss, and the flight only shows it. A hit at a doorstep customer is caught,
-## at a mailbox it's caught by the mailbox zone, at a bystander it knocks them
-## down. A miss at a customer ends at a window of their home, at a mailbox on
-## the lawn miss_scatter in from it, at a bystander on the ground miss_scatter
-## beside them. Each is thrown standing still and walking at full speed (no
-## carried velocity), and the doorstep throws cross the yard fence. Also
-## checks package_thrown and Character.serve_by_mailbox(). Builds its own
-## scene: a floor, a Home facing +Z with a yard, a customer on its
-## doorstep, a bystander and an elf (no camera, so W walks toward -Z).
+## Throwing: carrying a package, a tap out of hold reach throws it straight
+## ahead, landing free_throw_distance ahead on flat ground, standing still or
+## walking at full speed (no carried velocity), with package_thrown sending
+## just {aim}. Thrown straight at a waiting customer who catches throws
+## (across the yard fence on the diagonals) it's caught; at a bystander it
+## knocks them down. A big box goes only big_lob_distance. Also checks
+## Character.serve_by_mailbox(). Builds its own scene: a floor, a Home facing
+## +Z with a yard, a customer on its doorstep, a bystander and an elf (no
+## camera, so W walks toward -Z).
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
+const FISHBOWL := "res://data/items/fishbowl.tres"
 const BYSTANDER_AT := Vector3(8, 0, 6)
-const HIT := 0.0
-const MISS := 0.99
+## Open ground, clear of the home, the customer and the bystander.
+const OPEN_SPOT := Vector3(-10, 0, 20)
 
 var world: Node3D
 var elf: Elf
@@ -28,12 +28,10 @@ var landed := {}
 
 
 func run() -> void:
-	# Written for aim assist on (it defaults to off).
-	SoftLock.enabled = true
 	_build_scene()
 	await wait_frames(3)
 	elf.package_thrown.connect(func(package: Package, target: Dictionary) -> void:
-		thrown.append([package, target])
+		thrown.append([package, target, elf.global_position, _flat(-elf.global_basis.z).normalized()])
 		package.landed.connect(func(at: Vector3, collider: Object) -> void:
 			if landed.is_empty():
 				landed = {position = at, collider = collider}, CONNECT_ONE_SHOT))
@@ -41,138 +39,89 @@ func run() -> void:
 
 	for moving: bool in [false, true]:
 		var how := "walking" if moving else "standing"
-		for approach: Array in _doorstep_approaches():
-			await _doorstep_hit(moving, "%s %s" % [how, approach[0]], approach)
-			await _doorstep_miss(moving, "%s %s" % [how, approach[0]], approach)
-		await _mailbox_hit(moving, how)
-		await _mailbox_miss(moving, how)
-		await _bystander_hit(moving, how)
-		await _bystander_miss(moving, how)
+		await _open_ground(moving, how)
+		for approach: Array in _customer_approaches():
+			await _at_customer(moving, "%s %s" % [how, approach[0]], approach)
+		await _at_bystander(moving, how)
+	await _big_box()
 	await _serve_by_mailbox()
 
 
-## Ways up to the customer: [label, out, distance, walking keys, fence between].
-## The diagonals cross the yard's side fences; straight on comes up the path
-## through the gate, the nearest just outside hand_over_range.
-func _doorstep_approaches() -> Array:
+## Ways up to the customer: [label, out, walking keys, fence between]. The
+## diagonals cross the yard's side fences; straight on comes up the path
+## through the gate.
+func _customer_approaches() -> Array:
 	return [
-		["from the right", Vector3(1, 0, 1), 4.2, [KEY_W, KEY_A], true],
-		["from the left", Vector3(-1, 0, 1), 4.2, [KEY_W, KEY_D], true],
-		["straight on at 2 m", Vector3(0, 0, 1), 2.0, [KEY_W], false],
-		["straight on, just out of hand-over range", Vector3(0, 0, 1), elf.hand_over_range + 0.3, [KEY_W], false],
+		["from the right", Vector3(1, 0, 1), [KEY_W, KEY_A], true],
+		["from the left", Vector3(-1, 0, 1), [KEY_W, KEY_D], true],
+		["straight on", Vector3(0, 0, 1), [KEY_W], false],
 	]
 
 
-func _doorstep_hit(moving: bool, how: String, approach: Array) -> void:
-	_new_customer()
-	await wait_frames(2)
-	var result := await _throw(HIT, moving, customer.global_position, approach[1], approach[2],
-			approach[3], approach[4])
+## In the open, the throw lands free_throw_distance ahead of where the elf
+## let go, and package_thrown names that point as its aim, with no kind.
+func _open_ground(moving: bool, how: String) -> void:
+	var result := await _throw(moving, OPEN_SPOT, Vector3(0, 0, 1), [KEY_W])
 	if result.is_empty():
 		return
 	var target: Dictionary = result.target
-	check("%s: the doorstep throw targets the customer" % how,
-			target.get("kind") == SoftLock.Kind.DOORSTEP and target.get("node") == customer, _describe(target))
-	check("%s: package_thrown says it's a hit, aimed at the chest" % how, target.get("hit") == true
-			and (target.get("aim", Vector3.INF) as Vector3).is_equal_approx(target.get("point", Vector3.ZERO)),
-			"hit %s, aim %s" % [target.get("hit"), target.get("aim")])
+	check("%s: package_thrown sends just an aim" % how, target.size() == 1 and target.has("aim"), str(target))
+	var offset := _flat((result.position as Vector3) - (result.from as Vector3))
+	var ahead := offset.dot(result.forward)
+	var aside := (offset - (result.forward as Vector3) * ahead).length()
+	check("%s: it lands about free_throw_distance ahead" % how,
+			absf(ahead - elf.free_throw_distance) < 0.3 and aside < 0.05,
+			"%.2f m ahead (want %.2f), %.2f aside" % [ahead, elf.free_throw_distance, aside])
+	check("%s: it lands where package_thrown aimed" % how,
+			_flat((result.position as Vector3) - (target.get("aim", Vector3.INF) as Vector3)).length() < 0.3,
+			"landed %s, aim %s" % [result.position, target.get("aim")])
+	await wait_frames(10)
+	var package: Variant = result.package
+	check("%s: it lies loose" % how, is_instance_valid(package) and not (package as Package).is_spent()
+			and not (package as Package).is_held() and (package as Package).loose_time() >= 0.0)
+	if is_instance_valid(package):
+		(package as Package).queue_free()
+
+
+func _at_customer(moving: bool, how: String, approach: Array) -> void:
+	_new_customer()
+	await wait_frames(2)
+	var result := await _throw(moving, customer.global_position, approach[1], approach[2], approach[3])
+	if result.is_empty():
+		return
 	await wait_frames(5)
-	check("%s: a doorstep hit is caught" % how, customer.has_package
+	check("%s: a straight throw at the customer is caught" % how, customer.has_package
 			and customer.carried_package() == result.package, "landed on %s, has_package %s"
 			% [_name(result.collider), customer.has_package])
 
 
-func _doorstep_miss(moving: bool, how: String, approach: Array) -> void:
-	_new_customer()
-	await wait_frames(2)
-	var result := await _throw(MISS, moving, customer.global_position, approach[1], approach[2],
-			approach[3], approach[4])
-	if result.is_empty():
-		return
-	var target: Dictionary = result.target
-	check("%s: package_thrown says it's a doorstep miss" % how, target.get("kind") == SoftLock.Kind.DOORSTEP
-			and target.get("hit") == false and target.has("window"), _describe(target))
-	var points := home.get_window_points()
-	var window: int = target.get("window", -1)
-	var at: Vector3 = result.position
-	var to_window := at.distance_to(points[window]) if window >= 0 and window < points.size() else INF
-	check("%s: a doorstep miss ends at the window it names" % how, to_window < 0.4
-			and Character.from_collider(result.collider) == null and not result.collider is DeliveryZone,
-			"%.2f m from window %d, hit %s" % [to_window, window, _name(result.collider)])
-	await wait_seconds(0.5)
-	check("%s: after a doorstep miss the customer still waits" % how, customer.wants_package())
-
-
-func _mailbox_hit(moving: bool, how: String) -> void:
-	_new_customer()
-	await wait_frames(2)
-	var mailbox := home.get_mailbox().global_position
-	var result := await _throw(HIT, moving, mailbox, Vector3(0, 0, 1), 3.5, [KEY_W])
-	if result.is_empty():
-		return
-	var target: Dictionary = result.target
-	check("%s: the throw targets the mailbox" % how, target.get("kind") == SoftLock.Kind.MAILBOX
-			and target.get("node") == home and target.get("hit") == true, _describe(target))
-	check("%s: a mailbox hit is caught by the mailbox zone" % how,
-			result.collider == home.get_mailbox_zone() and (result.package as Package).is_spent(),
-			"hit %s" % _name(result.collider))
-
-
-func _mailbox_miss(moving: bool, how: String) -> void:
-	# The customer from the mailbox hit is still waiting (nothing served them).
-	if not customer.wants_package():
-		_new_customer()
-	await wait_frames(2)
-	var mailbox := home.get_mailbox().global_position
-	var result := await _throw(MISS, moving, mailbox, Vector3(0, 0, 1), 3.5, [KEY_W])
-	if result.is_empty():
-		return
-	var target: Dictionary = result.target
-	var expected := mailbox - home.global_basis.z.normalized() * elf.miss_scatter
-	check("%s: package_thrown says it's a mailbox miss aimed at the lawn" % how,
-			target.get("kind") == SoftLock.Kind.MAILBOX and target.get("hit") == false
-			and (target.get("aim", Vector3.INF) as Vector3).distance_to(expected) < 0.01,
-			"aim %s, expected %s" % [target.get("aim"), expected])
-	var at: Vector3 = result.position
-	check("%s: a mailbox miss lands within 0.5 m of the lawn point" % how,
-			at.distance_to(expected) < 0.5 and not result.collider is DeliveryZone
-			and Character.from_collider(result.collider) == null,
-			"landed %s, expected %s, on %s" % [at, expected, _name(result.collider)])
-	check("the lawn point is on the lawn", _in_zone(home.get_lawn_zone(), expected))
-	await wait_frames(10)
-	var package: Variant = result.package
-	check("%s: a mailbox miss lies loose" % how, is_instance_valid(package) and not (package as Package).is_spent()
-			and not (package as Package).is_held() and (package as Package).loose_time() >= 0.0)
-
-
-func _bystander_hit(moving: bool, how: String) -> void:
+func _at_bystander(moving: bool, how: String) -> void:
 	_new_bystander()
 	await wait_frames(2)
-	var result := await _throw(HIT, moving, bystander.global_position, Vector3(1, 0, 0), 3.0, [KEY_A])
+	var result := await _throw(moving, bystander.global_position, Vector3(1, 0, 0), [KEY_A])
 	if result.is_empty():
 		return
-	var target: Dictionary = result.target
-	check("%s: the throw targets the bystander" % how, target.get("kind") == SoftLock.Kind.BYSTANDER
-			and target.get("node") == bystander and target.get("hit") == true, _describe(target))
 	await wait_frames(2)
-	check("%s: a bystander hit knocks them down" % how, bystander.state == Character.State.DOWN,
+	check("%s: a straight throw at a bystander knocks them down" % how,
+			bystander.state == Character.State.DOWN,
 			"state %d, hit %s" % [bystander.state, _name(result.collider)])
 
 
-func _bystander_miss(moving: bool, how: String) -> void:
-	_new_bystander()
-	await wait_frames(2)
-	var result := await _throw(MISS, moving, bystander.global_position, Vector3(1, 0, 0), 3.0, [KEY_A])
+## A big box goes only big_lob_distance ahead.
+func _big_box() -> void:
+	var box: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
+	box.item = load(FISHBOWL) as DeliveryItem
+	box.packed = true
+	check("big box: a fishbowl box is big", box.is_big())
+	if elf.is_carrying():
+		elf._let_go().queue_free()
+	elf._pick_up(box)
+	var result := await _throw(false, OPEN_SPOT, Vector3(0, 0, 1), [KEY_W])
 	if result.is_empty():
 		return
-	var at: Vector3 = result.position
-	var aside := _flat(at - bystander.global_position).length()
-	check("%s: a bystander miss lands about miss_scatter beside them" % how,
-			absf(aside - elf.miss_scatter) < 0.5 and Character.from_collider(result.collider) == null,
-			"%.2f m away (want %.2f), on %s" % [aside, elf.miss_scatter, _name(result.collider)])
-	await wait_frames(5)
-	check("%s: after a miss the bystander is still standing" % how, bystander.state != Character.State.DOWN,
-			"state %d" % bystander.state)
+	var ahead := _flat((result.position as Vector3) - (result.from as Vector3)).dot(result.forward)
+	check("big box: it lands about big_lob_distance ahead", absf(ahead - elf.big_lob_distance) < 0.3,
+			"%.2f m ahead (want %.2f)" % [ahead, elf.big_lob_distance])
 
 
 func _serve_by_mailbox() -> void:
@@ -191,17 +140,18 @@ func _serve_by_mailbox() -> void:
 			and customer.state == Character.State.LIFTING, "state %d" % (customer.state if is_instance_valid(customer) else -1))
 
 
-## Gives the elf a package and throws it at whatever it's locked on (with
-## [param roll] forced), from [param distance] (flat) out from [param toward]
-## along [param out]. Standing still, it's placed there facing in; moving, it
-## walks in holding [param keys] from further out and presses on the way.
-## Returns {package, target, position, collider}, or {} if nothing happened.
-func _throw(roll: float, moving: bool, toward: Vector3, out: Vector3, distance: float,
-		keys: Array, fence_between: bool = false) -> Dictionary:
+## Gives the elf a package (if it has none) and throws it at [param toward]
+## from free_throw_distance out along [param out]. Standing still, it's
+## placed there facing in; moving, it walks in holding [param keys] from
+## further out and presses on the way. Returns {package, target, from,
+## forward, position, collider} (from and forward: the elf's position and
+## facing as it threw), or {} if nothing happened.
+func _throw(moving: bool, toward: Vector3, out: Vector3, keys: Array,
+		fence_between: bool = false) -> Dictionary:
 	_give_package()
-	elf.forced_roll = roll
 	thrown.clear()
 	landed = {}
+	var distance := elf.free_throw_distance
 	var dir := _flat(out).normalized()
 	var press_at := toward + dir * distance
 	press_at.y = 0.0
@@ -239,10 +189,11 @@ func _throw(roll: float, moving: bool, toward: Vector3, out: Vector3, distance: 
 			break
 		await wait_frames(1)
 	check("the throw lands", not landed.is_empty())
+	elf.velocity = Vector3.ZERO
 	if landed.is_empty():
 		return {}
-	elf.velocity = Vector3.ZERO
-	return {package = package, target = target, position = landed.position, collider = landed.collider}
+	return {package = package, target = target, from = thrown[0][2], forward = thrown[0][3],
+			position = landed.position, collider = landed.collider}
 
 
 func _give_package() -> void:
@@ -273,16 +224,7 @@ func _new_bystander() -> void:
 
 
 func _build_scene() -> void:
-	world = Node3D.new()
-	root.add_child(world)
-	var floor := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(80, 1, 80)
-	shape.shape = box
-	shape.position = Vector3.DOWN * 0.5
-	floor.add_child(shape)
-	world.add_child(floor)
+	world = make_world(Vector3(80, 1, 80))
 	home = (load(HOME_SCENE) as PackedScene).instantiate()
 	home.has_yard = true
 	world.add_child(home)
@@ -293,18 +235,6 @@ func _build_scene() -> void:
 	world.add_child(elf)
 	_new_customer()
 	_new_bystander()
-
-
-func _in_zone(zone: DeliveryZone, point: Vector3) -> bool:
-	var query := PhysicsPointQueryParameters3D.new()
-	query.position = point + Vector3.UP * 0.1
-	query.collide_with_areas = true
-	query.collide_with_bodies = false
-	query.collision_mask = zone.collision_layer
-	for hit in elf.get_world_3d().direct_space_state.intersect_point(query):
-		if hit.collider == zone:
-			return true
-	return false
 
 
 ## Puts the elf at [param at], facing [param facing] (flat), standing still.
@@ -326,12 +256,6 @@ func _name(collider: Object) -> String:
 	if character:
 		return "character %s" % character.name
 	return (collider as Node).name if collider is Node else str(collider)
-
-
-func _describe(t: Dictionary) -> String:
-	if not t.has("kind"):
-		return "no target"
-	return "%s %s, odds %.2f, hit %s" % [SoftLock.Kind.keys()[t.kind], (t.node as Node).name, t.odds, t.get("hit")]
 
 
 func _key_now(code: Key, pressed: bool) -> void:

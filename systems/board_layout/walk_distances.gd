@@ -74,6 +74,35 @@ static func routes(space: PhysicsDirectSpaceState3D, from: Vector3, targets: Pac
 	return result
 
 
+## Where a delivery walk starts: 1 m in front of the middle of [param counter]
+## (a PackageCounter; its front faces its local +Z, out of the post office),
+## on the ground.
+static func counter_point(counter: Node3D) -> Vector3:
+	var front := counter.global_basis.z
+	front.y = 0.0
+	var point := counter.global_position + front.normalized()
+	point.y = 0.0
+	return point
+
+
+## Where a delivery walk ends: the middle of the yard's front edge (its
+## gate), or 1 m in front of the doorstep for a home without a yard.
+static func gate_point(home: Home) -> Vector3:
+	var local := Vector3(0, 0, home.yard_depth) if home.has_yard \
+			else Vector3(0, 0, home.doorstep_depth + 1.0)
+	var point := home.to_global(local)
+	point.y = 0.0
+	return point
+
+
+## "14.5 m · 9.7 s" for [param distance] metres at [param speed] m/s, or
+## "no path" for a negative distance.
+static func label_text(distance: float, speed: float) -> String:
+	if distance < 0.0:
+		return "no path"
+	return "%.1f m · %.1f s" % [distance, distance / speed]
+
+
 ## The walk from [param from] to [param to] through node [param goal]'s
 ## parents, with points in the middle of straight runs dropped.
 static func _trace(from: Vector3, to: Vector3, goal: int, parent: PackedInt32Array,

@@ -1,11 +1,11 @@
 extends GameTest
 ## RunDebugSkip: F2 during a day that isn't the last records the day with
-## its numbers so far (no strikes added) and advances RunState, with no
+## its numbers so far (as a pass) and advances RunState, with no
 ## results screen, while running or counting down; on the last day it ends
 ## the day by the bell ("Week done!"); on the results screen it presses the
 ## button. L3 held then R3 (joypad events, device 0) fires the skip and
-## leaves aim assist and tilt-shift as they were; L3 or R3 alone still
-## toggles them. With enabled off nothing happens. The ?day=N parse is
+## leaves tilt-shift as it was; R3 alone still toggles it, and L3 alone
+## changes nothing. With enabled off nothing happens. The ?day=N parse is
 ## tested directly. Builds its own worlds like tests/run/board_run_test.gd
 ## with a three-day plan made in code, plus DayResults (reload off, a test
 ## best file), the board camera and the RunDebugSkip (reload off).
@@ -28,11 +28,9 @@ var skip: RunDebugSkip
 var plan: RunPlan
 var skipped_count := 0
 var play_again_count := 0
-var soft_lock_before := true
 
 
 func run() -> void:
-	soft_lock_before = SoftLock.enabled
 	_delete_best()
 	plan = _make_plan()
 	_test_parse()
@@ -46,7 +44,6 @@ func run() -> void:
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
-	SoftLock.enabled = soft_lock_before
 	RunState.reset()
 	_delete_best()
 
@@ -56,9 +53,8 @@ func _make_plan() -> RunPlan:
 	for day_name in ["Firstday", "Secondday", "Thirdday"]:
 		var today := DayPlan.new()
 		today.day_name = day_name
-		today.phase_customers = PackedInt32Array([2, 2])
-		today.phase_waiting = PackedInt32Array([2, 2])
-		today.patience_time = 120.0
+		today.wave_times = PackedFloat32Array([0.0, 60.0])
+		today.wave_sizes = PackedInt32Array([2, 2])
 		today.thief_first_delay = 60.0
 		today.thief_interval = 60.0
 		result.days.append(today)
@@ -93,8 +89,8 @@ func _test_skip_running() -> void:
 	check("F2 while running: day 1 is recorded", RunState.records.size() == 1, str(RunState.records))
 	if RunState.records.size() == 1:
 		var record: Dictionary = RunState.records[0]
-		check("the record has the numbers so far, no strikes", record.get("name") == "Firstday"
-				and record.get("served") == 1 and record.get("strikes") == 0
+		check("the record has the numbers so far", record.get("name") == "Firstday"
+				and record.get("served") == 1
 				and record.get("score") == points, str(record))
 	check("the run total has the day's score", RunState.run_total == points,
 			"%d, wanted %d" % [RunState.run_total, points])
@@ -130,7 +126,7 @@ func _test_last_day() -> void:
 	await wait_frames(2)
 	await _press_key(KEY_F2)
 	check("F2 on the last day: the day ends by the bell", day.state == Day.State.OVER
-			and not day.out_of_strikes, "state %d" % day.state)
+			and not day.out_of_time, "state %d" % day.state)
 	check("F2 on the last day: week done", board_run.is_week_done())
 	check("F2 on the last day: RunState stays on the last day", RunState.day_index == 2,
 			"day %d" % RunState.day_index)
@@ -143,43 +139,41 @@ func _test_last_day() -> void:
 			and RunState.records.is_empty(), "day %d, %d records" % [RunState.day_index, RunState.records.size()])
 
 
-## [param first] held, then [param second] pressed: the skip fires and aim
-## assist and tilt-shift end as they were before the chord.
+## [param first] held, then [param second] pressed: the skip fires and
+## tilt-shift ends as it was before the chord.
 func _test_chord(first: JoyButton, second: JoyButton) -> void:
 	var label := "L3 then R3" if first == JOY_BUTTON_LEFT_STICK else "R3 then L3"
 	RunState.reset()
 	RunState.start_new_run(SEED)
 	await _build_world()
-	SoftLock.enabled = true
 	var tilt_before := camera.tilt_shift_on
 	await _joy(first, true)
-	var changed := SoftLock.enabled != true or camera.tilt_shift_on != tilt_before
-	check("%s: the first stick toggles its setting" % label, changed,
-			"aim assist %s, tilt-shift %s" % [SoftLock.enabled, camera.tilt_shift_on])
+	if first == JOY_BUTTON_RIGHT_STICK:
+		check("%s: R3 first toggles tilt-shift" % label, camera.tilt_shift_on != tilt_before,
+				"%s" % camera.tilt_shift_on)
+	else:
+		check("%s: L3 first changes nothing" % label, camera.tilt_shift_on == tilt_before,
+				"%s" % camera.tilt_shift_on)
 	await _joy(second, true)
 	check("%s: the skip fires" % label, skipped_count == 1 and RunState.day_index == 1,
 			"%d skips, day %d" % [skipped_count, RunState.day_index])
-	check("%s: aim assist is as before" % label, SoftLock.enabled == true, "%s" % SoftLock.enabled)
 	check("%s: tilt-shift is as before" % label, camera.tilt_shift_on == tilt_before, "%s" % camera.tilt_shift_on)
 	await _joy(second, false)
 	await _joy(first, false)
 
 
-## L3 alone toggles aim assist, R3 alone tilt-shift; neither skips.
+## L3 alone changes nothing, R3 alone toggles tilt-shift; neither skips.
 func _test_single_sticks() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
 	await _build_world()
-	SoftLock.enabled = true
 	var tilt_before := camera.tilt_shift_on
 	await _joy(JOY_BUTTON_LEFT_STICK, true)
 	await _joy(JOY_BUTTON_LEFT_STICK, false)
-	check("L3 alone toggles aim assist", SoftLock.enabled == false, "%s" % SoftLock.enabled)
 	check("L3 alone leaves tilt-shift", camera.tilt_shift_on == tilt_before, "%s" % camera.tilt_shift_on)
 	await _joy(JOY_BUTTON_RIGHT_STICK, true)
 	await _joy(JOY_BUTTON_RIGHT_STICK, false)
 	check("R3 alone toggles tilt-shift", camera.tilt_shift_on != tilt_before, "%s" % camera.tilt_shift_on)
-	check("R3 alone leaves aim assist", SoftLock.enabled == false, "%s" % SoftLock.enabled)
 	check("single sticks don't skip", skipped_count == 0 and RunState.day_index == 0,
 			"%d skips, day %d" % [skipped_count, RunState.day_index])
 

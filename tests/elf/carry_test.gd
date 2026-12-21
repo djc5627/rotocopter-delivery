@@ -1,8 +1,8 @@
 extends GameTest
 ## Carrying on foot: an empty-handed elf taps act within pickup_range of a
 ## PackageCounter's box to pick up one box, which sits in its arms and follows
-## it. While carrying it walks at walk_speed × carry_speed_scale, and a tap lobs
-## the package about lob_distance ahead, where it lands loose. Builds its own
+## it. While carrying it walks at walk_speed × carry_speed_scale, and a tap throws
+## the package about free_throw_distance ahead, where it lands loose. Builds its own
 ## small scene: a floor, an elf and a counter of boxes facing +X (no camera, so
 ## D walks toward +X).
 
@@ -22,8 +22,6 @@ var landed_at := Vector3.INF
 
 
 func run() -> void:
-	# Written for aim assist on (it defaults to off).
-	SoftLock.enabled = true
 	_build_scene()
 	await wait_frames(3)
 	# Filled once its _ready has sized its slots.
@@ -77,7 +75,7 @@ func run() -> void:
 			and package.get_node("Mesh").scale.is_equal_approx(Vector3.ONE),
 			"valid %s" % is_instance_valid(package))
 
-	# A tap with nothing targeted lobs it lob_distance ahead, where it lands loose.
+	# A tap with no hold in reach throws it free_throw_distance ahead, where it lands loose.
 	var from := elf.global_position
 	var forward := -elf.global_basis.z
 	package.landed.connect(func(at: Vector3, _collider: Object) -> void: landed_at = at, CONNECT_ONE_SHOT)
@@ -92,8 +90,8 @@ func run() -> void:
 	var offset := landed_at - from
 	var ahead := Vector3(offset.x, 0, offset.z).dot(forward)
 	var aside := Vector3(offset.x, 0, offset.z).length_squared() - ahead * ahead
-	check("the lob lands about lob_distance ahead", absf(ahead - elf.lob_distance) < 0.3 and aside < 0.05,
-			"landed %.2f m ahead (want %.2f), at %s" % [ahead, elf.lob_distance, landed_at])
+	check("the throw lands about free_throw_distance ahead", absf(ahead - elf.free_throw_distance) < 0.3
+			and aside < 0.05, "landed %.2f m ahead (want %.2f), at %s" % [ahead, elf.free_throw_distance, landed_at])
 	await wait_frames(10)
 	check("the lobbed package lies loose", is_instance_valid(package) and not package.is_flying()
 			and not package.is_held() and not package.is_spent() and package.loose_time() >= 0.0,

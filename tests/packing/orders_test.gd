@@ -3,7 +3,7 @@ extends GameTest
 ## wanted_item from the list, rolled with its own seeded RNG; over 30 customers
 ## each item comes up. The Wanted icon over their head holds a copy of that
 ## item's model (the package box hidden), and shows even with show_wanted_icon
-## off; every mesh of that copy wears the icon's yellow outline (a
+## off; every mesh of that copy wears the icon's white outline (a
 ## material_overlay in the customer's wanted_outline_color). Only a packed box of their item serves them: handed over it's
 ## "handed_over"; another item's box at the hand-over starts no hold and they
 ## shout "Not mine!"; an unpacked item of the right kind is never handed over
@@ -146,12 +146,12 @@ func _icon() -> void:
 			customer.get_node("Wanted").visible and not customer.show_wanted_icon)
 	check("icon: holds the lamp's model, and not the package box", _shows(customer, lamp)
 			and not (customer.get_node("Wanted/Box") as Node3D).visible, _icon_text(customer))
-	check("icon: every mesh of the lamp's model has the yellow outline", _outline_text(customer) == "",
+	check("icon: every mesh of the lamp's model has the white outline", _outline_text(customer) == "",
 			_outline_text(customer))
 	customer.wanted_item = jar
 	check("icon: switches to the spore jar's model", _shows(customer, jar) and not _shows(customer, lamp),
 			_icon_text(customer))
-	check("icon: every mesh of the spore jar's model has the yellow outline", _outline_text(customer) == "",
+	check("icon: every mesh of the spore jar's model has the white outline", _outline_text(customer) == "",
 			_outline_text(customer))
 	customer.wanted_item = lamp
 
@@ -318,11 +318,11 @@ func _shows(customer: Character, item: DeliveryItem) -> bool:
 
 
 ## "" if the visible meshes in [param customer]'s Wanted icon (3 or more)
-## all wear an outline overlay in its wanted_outline_color (the yellow
+## all wear an outline overlay in its wanted_outline_color (the white
 ## default); else what's wrong.
 func _outline_text(customer: Character) -> String:
-	if not customer.wanted_outline_color.is_equal_approx(Color(1.0, 0.85, 0.2)):
-		return "outline colour %s, not yellow" % customer.wanted_outline_color
+	if not customer.wanted_outline_color.is_equal_approx(Color.WHITE):
+		return "outline colour %s, not white" % customer.wanted_outline_color
 	var meshes := customer.get_node("Wanted").find_children("*", "MeshInstance3D", true, false).filter(
 			func(m: MeshInstance3D) -> bool: return m.is_visible_in_tree() and not m.is_queued_for_deletion())
 	if meshes.size() < 3:

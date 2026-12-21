@@ -14,7 +14,8 @@ extends CharacterBody3D
 ## A customer (is_customer) waves both fists over its head with a package
 ## icon bobbing above it until it gets its package (the wanted_item's model
 ## instead, when it ordered one; the post office's order board lists it too).
-## The icon has a yellow outline (wanted_outline_color) so it reads clearly.
+## The icon has a white outline (wanted_outline_color) so it reads clearly.
+## Customers wear no cap (customer_wears_cap off), so the icon stands out.
 ## Hitting a waiting
 ## customer delivers it: unlike anyone else they aren't knocked back. They
 ## stand their ground, catch the package with a squash, turn to the thrower
@@ -134,7 +135,7 @@ const OUTLINE_SHADER := preload("res://entities/characters/wanted_outline.gdshad
 ## where the package box is centred).
 @export_range(0.0, 2.0, 0.05) var wanted_item_drop := 0.45
 ## Colour of the outline round the icon (the box or the item's model).
-@export var wanted_outline_color := Color(1.0, 0.85, 0.2):
+@export var wanted_outline_color := Color(1.0, 1.0, 1.0):
 	set(value):
 		wanted_outline_color = value
 		_outline_material = null
@@ -183,6 +184,12 @@ var wanted_item: DeliveryItem:
 	set(value):
 		customer_cap_color = value
 		_update_cap()
+## Whether customers wear a cap. Off: their cap is hidden, so the item
+## icon over them stands out (bystanders always wear theirs).
+@export var customer_wears_cap := false:
+	set(value):
+		customer_wears_cap = value
+		_update_hat()
 ## Cap colours for everyone else. Each bystander gets one, picked from its
 ## node name, so it stays the same every run and in the editor.
 @export var bystander_cap_colors: Array[Color] = [
@@ -809,6 +816,12 @@ func cap_color() -> Color:
 	return bystander_cap_colors[absi(hash(String(name))) % bystander_cap_colors.size()]
 
 
+## Whether this character's cap shows: always for bystanders, and for
+## customers only with customer_wears_cap.
+func wears_cap() -> bool:
+	return not is_customer or customer_wears_cap
+
+
 ## The hat shape this character wears (AUTO resolved).
 func resolved_hat() -> HatStyle:
 	if hat_style != HatStyle.AUTO:
@@ -851,6 +864,7 @@ func _update_hat() -> void:
 		return
 	if _mushroom_mesh == null:
 		_mushroom_mesh = _cap.mesh
+	_cap.visible = wears_cap()
 	var style := resolved_hat()
 	_cap.mesh = _mushroom_mesh if style == HatStyle.MUSHROOM else CharacterLook.hat_mesh(style)
 	for spot: Node in _cap.get_children():

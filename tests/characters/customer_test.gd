@@ -1,6 +1,6 @@
 extends GameTest
 ## Customers wave with a package icon; other folk don't. Every mesh of the
-## icon (the box and its strings) wears the yellow outline: a material_overlay
+## icon (the box and its strings) wears the white outline: a material_overlay
 ## whose outline_color is the character's wanted_outline_color.
 
 const CHARACTER := "res://entities/characters/character.tscn"
@@ -59,5 +59,5 @@ static func _outlined(c: Character, m: MeshInstance3D) -> bool:
 		return false
 	var color: Variant = overlay.get_shader_parameter(&"outline_color")
 	return color is Color and (color as Color).is_equal_approx(c.wanted_outline_color) \
-			and c.wanted_outline_color.is_equal_approx(Color(1.0, 0.85, 0.2)) \
+			and c.wanted_outline_color.is_equal_approx(Color.WHITE) \
 			and float(overlay.get_shader_parameter(&"width")) > 0.0

@@ -1,5 +1,7 @@
 extends GameTest
-## A customer's cap takes their home's roof colour (Home.address_color(), the
+## Customers wear no cap by default (customer_wears_cap off: the Cap node is
+## hidden, on the head and when knocked flying); bystanders wear theirs.
+## The cap still takes their home's roof colour (Home.address_color(), the
 ## colour of their ticket on the OrderBoard), set by the CustomerSpawner as it
 ## puts them out. A bystander keeps its own colour. The cap keeps the colour
 ## when a knock flings it off and when the balloon lifts them away with it on
@@ -50,6 +52,9 @@ func run() -> void:
 		check("%s's customer wears its roof colour" % home.name,
 				_cap_color(customer).is_equal_approx(home.address_color()),
 				"cap %s, roof %s" % [_cap_color(customer), home.address_color()])
+		check("%s's customer wears no cap" % home.name, not customer.customer_wears_cap
+				and not customer.wears_cap() and not _cap_shown(customer))
+	check("the bystander wears its cap", bystander.wears_cap() and _cap_shown(bystander))
 	check("the bystander keeps its own cap colour", _cap_color(bystander).is_equal_approx(bystander_before)
 			and _cap_color(bystander).is_equal_approx(bystander.cap_color())
 			and not ROOFS.any(func(c: Color) -> bool: return c.is_equal_approx(_cap_color(bystander))),
@@ -63,6 +68,7 @@ func run() -> void:
 			and knocked._ragdoll.has_loose_hat(), "state %d" % knocked.state)
 	check("the flying cap keeps the roof colour", _cap_color(knocked).is_equal_approx(homes[0].address_color()),
 			str(_cap_color(knocked)))
+	check("the flying cap stays hidden", not _cap_shown(knocked))
 
 	# Lifted by the balloon with the cap on: still the roof colour.
 	var lifted := homes[1].customer
@@ -74,6 +80,12 @@ func run() -> void:
 			and not lifted._ragdoll.has_loose_hat())
 	check("the lifted cap keeps the roof colour", _cap_color(lifted).is_equal_approx(homes[1].address_color()),
 			str(_cap_color(lifted)))
+
+
+## Whether the Cap mesh is drawn, wherever it is (on the head or flying).
+func _cap_shown(folk: Character) -> bool:
+	var cap := folk.find_child("Cap", true, false) as MeshInstance3D
+	return cap != null and cap.is_visible_in_tree()
 
 
 ## The colour the cap is drawn in, wherever it is (on the head, on the

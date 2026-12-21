@@ -1,8 +1,10 @@
 extends GameTest
 ## Orders. A CustomerSpawner with items gives each customer it puts out a
 ## wanted_item from the list, rolled with its own seeded RNG; over 30 customers
-## each item comes up. Nothing over their head shows it (no Wanted icon, no
-## copy of the item's model on them): the OrderBoard does. Only a packed box of their item serves them: handed over it's
+## each item comes up. The Wanted icon over their head holds a copy of that
+## item's model (the package box hidden), and shows even with show_wanted_icon
+## off; every mesh of that copy wears the icon's yellow outline (a
+## material_overlay in the customer's wanted_outline_color). Only a packed box of their item serves them: handed over it's
 ## "handed_over"; another item's box at the hand-over starts no hold and they
 ## shout "Not mine!"; an unpacked item of the right kind is never handed over
 ## (the press sets it down). Another item's box lobbed onto their lawn is
@@ -54,7 +56,7 @@ func run() -> void:
 			if landed.is_empty():
 				landed = {position = at, collider = collider}, CONNECT_ONE_SHOT))
 
-	await _no_icon()
+	await _icon()
 	await _hand_over_match()
 	await _hand_over_wrong()
 	await _unpacked()
@@ -65,7 +67,7 @@ func run() -> void:
 
 
 ## 30 customers from a seeded spawner with the three items: each wants one
-## from the list, each item comes up, and none shows its item overhead.
+## from the list, each item comes up, and each shows its item overhead.
 func _rolls() -> void:
 	var w := Node3D.new()
 	w.position = Vector3(0, 0, 500)
@@ -85,25 +87,25 @@ func _rolls() -> void:
 	check("rolls: 30 customers came out", customers.size() == 30, "%d" % customers.size())
 	var counts := {}
 	var outside := 0
-	var with_icon := 0
+	var wrong_icon := 0
 	for customer in customers:
 		var wanted := customer.wanted_item
 		if wanted == null or not items.has(wanted):
 			outside += 1
 			continue
 		counts[wanted.id] = int(counts.get(wanted.id, 0)) + 1
-		if _shows(customer, wanted):
-			with_icon += 1
+		if not _shows(customer, wanted):
+			wrong_icon += 1
 	check("rolls: every customer wants an item from the list", outside == 0, "%d without" % outside)
 	check("rolls: each of the three items comes up", counts.size() == 3
 			and counts.values().all(func(n: int) -> bool: return n > 0), str(counts))
-	check("rolls: no customer shows their item overhead", with_icon == 0, "%d with an icon" % with_icon)
+	check("rolls: each customer shows their item overhead", wrong_icon == 0, "%d wrong" % wrong_icon)
 	w.queue_free()
 	await wait_frames(2)
 
 
 ## A spawner with no items: customers want nothing in particular, show no
-## icon, and a plain package or any packed box goes to them.
+## icon (as before), and a plain package or any packed box goes to them.
 func _no_items() -> void:
 	var w := Node3D.new()
 	w.position = Vector3(500, 0, 0)
@@ -121,7 +123,8 @@ func _no_items() -> void:
 		w.queue_free()
 		return
 	check("no items: they want no item in particular", customer.wanted_item == null)
-	check("no items: no icon over them", not customer.has_node("Wanted"), _icon_text(customer))
+	check("no items: no icon over them",
+			not customer.get_node("Wanted").visible)
 	var plain := _package(null, true)
 	var boxed := _package(lamp, true)
 	var unpacked := _package(lamp, false)
@@ -134,20 +137,22 @@ func _no_items() -> void:
 	await wait_frames(2)
 
 
-## No icon over a waiting customer: no Wanted node and no copy of the wanted
-## item's model on them, even after their order changes.
-func _no_icon() -> void:
+## The Wanted icon holds the wanted item's model, and switches with it.
+func _icon() -> void:
 	var customer := await _customer(homes[0], lamp)
 	if customer == null:
 		return
-	await wait_frames(2)
-	check("no icon: a waiting customer has no Wanted icon", customer.wants_package()
-			and not customer.has_node("Wanted"), _icon_text(customer))
-	check("no icon: no copy of the lamp's model on them", not _shows(customer, lamp), _icon_text(customer))
+	check("icon: shown over a waiting customer, with show_wanted_icon off",
+			customer.get_node("Wanted").visible and not customer.show_wanted_icon)
+	check("icon: holds the lamp's model, and not the package box", _shows(customer, lamp)
+			and not (customer.get_node("Wanted/Box") as Node3D).visible, _icon_text(customer))
+	check("icon: every mesh of the lamp's model has the yellow outline", _outline_text(customer) == "",
+			_outline_text(customer))
 	customer.wanted_item = jar
-	await wait_frames(2)
-	check("no icon: none of the spore jar's either, after the order changes", not _shows(customer, jar),
+	check("icon: switches to the spore jar's model", _shows(customer, jar) and not _shows(customer, lamp),
 			_icon_text(customer))
+	check("icon: every mesh of the spore jar's model has the yellow outline", _outline_text(customer) == "",
+			_outline_text(customer))
 	customer.wanted_item = lamp
 
 
@@ -304,18 +309,35 @@ func _customer(home: Home, item: DeliveryItem) -> Character:
 	return customer
 
 
-## True if a copy of [param item]'s model is anywhere on [param customer].
+## True if [param customer]'s Wanted icon holds [param item]'s model.
 func _shows(customer: Character, item: DeliveryItem) -> bool:
-	for child in customer.find_children("*", "", true, false):
+	for child in customer.get_node("Wanted").get_children():
 		if child.scene_file_path == item.model.resource_path and not child.is_queued_for_deletion():
 			return true
 	return false
 
 
-## The customer's nodes made from a scene, or named Wanted, for details.
+## "" if the visible meshes in [param customer]'s Wanted icon (3 or more)
+## all wear an outline overlay in its wanted_outline_color (the yellow
+## default); else what's wrong.
+func _outline_text(customer: Character) -> String:
+	if not customer.wanted_outline_color.is_equal_approx(Color(1.0, 0.85, 0.2)):
+		return "outline colour %s, not yellow" % customer.wanted_outline_color
+	var meshes := customer.get_node("Wanted").find_children("*", "MeshInstance3D", true, false).filter(
+			func(m: MeshInstance3D) -> bool: return m.is_visible_in_tree() and not m.is_queued_for_deletion())
+	if meshes.size() < 3:
+		return "only %d visible meshes" % meshes.size()
+	var bare := []
+	for m: MeshInstance3D in meshes:
+		var overlay := m.material_overlay as ShaderMaterial
+		var color: Variant = overlay.get_shader_parameter(&"outline_color") if overlay else null
+		if not (color is Color and (color as Color).is_equal_approx(customer.wanted_outline_color)):
+			bare.append("%s %s" % [m.name, m.material_overlay])
+	return "" if bare.is_empty() else "without the outline: %s" % [bare]
+
+
 func _icon_text(customer: Character) -> String:
-	return str(customer.find_children("*", "", true, false).filter(
-			func(n: Node) -> bool: return n.scene_file_path != "" or n.name == "Wanted").map(
+	return str(customer.get_node("Wanted").get_children().map(
 			func(n: Node) -> String: return "%s %s" % [n.name, n.scene_file_path]))
 
 

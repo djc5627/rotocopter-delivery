@@ -6,8 +6,10 @@ extends Hazard
 ## start() pops it out of the trees at the edge nearest its route's first
 ## point; it walks to its route's nearest point and patrols the route at
 ## patrol_speed, point to point in order and round again (two points: back and
-## forth). At each point it stands still for patrol_pause, facing the way it
-## walked in, then walks on to the next.
+## forth). start() with on_route skips the entrance: it's already standing on
+## a point of its route, patrolling (the pests out when the day starts). At
+## each point it stands still for patrol_pause, facing the way it walked in,
+## then walks on to the next.
 ##
 ## It only sees in front: within spot_range (flat) and inside sight_cone_degrees
 ## (full width) round the way it faces (a target right under it counts). There
@@ -332,7 +334,12 @@ func _exit_tree() -> void:
 ## first point of [param route] (world, a loop), or at that point with no
 ## edges, pops out of the ground and walks to the route's nearest point to
 ## patrol from there. Call once, after adding it to the tree.
-func start(route: PackedVector3Array, edges: PackedVector3Array) -> void:
+##
+## With [param on_route] it's already out instead (the day's first pests):
+## it stands on point [param point] of the route (wrapped round its size),
+## fully up, facing the next point, and patrols on from there (PATROLLING).
+## [param edges] are still where it leaves by.
+func start(route: PackedVector3Array, edges: PackedVector3Array, on_route := false, point := 0) -> void:
 	_route = route
 	_edges = edges
 	_started = true
@@ -340,6 +347,9 @@ func start(route: PackedVector3Array, edges: PackedVector3Array) -> void:
 	_target = null
 	_pause_left = 0.0
 	visible = true
+	if on_route and not route.is_empty():
+		_start_on_route(posmod(point, route.size()))
+		return
 	var from := route[0] if not route.is_empty() else global_position
 	if not edges.is_empty():
 		from = _nearest(edges, from)
@@ -350,6 +360,19 @@ func start(route: PackedVector3Array, edges: PackedVector3Array) -> void:
 		if not inward.is_zero_approx():
 			global_rotation = Vector3(0.0, atan2(-inward.x, -inward.z), 0.0)
 	_sunk = hide_depth
+	_update_visual(0.0)
+
+
+## Stands it on route point [param index], fully up and patrolling, facing the
+## next point (start() with on_route).
+func _start_on_route(index: int) -> void:
+	_state = State.PATROLLING
+	global_position = _route[index]
+	_route_index = (index + 1) % _route.size()
+	var ahead := _flat(_route[_route_index] - _route[index])
+	if not ahead.is_zero_approx():
+		global_rotation = Vector3(0.0, atan2(-ahead.x, -ahead.z), 0.0)
+	_sunk = 0.0
 	_update_visual(0.0)
 
 

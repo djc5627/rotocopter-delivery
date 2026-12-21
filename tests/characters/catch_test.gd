@@ -47,7 +47,7 @@ func _physics_process(_delta: float) -> bool:
 	if frame < 60 * 4:
 		return false
 	check("customer caught it", caught_frame > 0)
-	check("customer has its package", folk.has_package)
+	check("customer has its package, icon gone", folk.has_package and not folk.get_node("Wanted").visible)
 	check("package held for a while (%d frames)" % held_frames, held_frames > 30)
 	check("package stayed at the chest (max gap %.2f m)" % max_gap, max_gap < 0.25)
 	check("package flew with them (%.1f m)" % package_travel, package_travel > 1.5)

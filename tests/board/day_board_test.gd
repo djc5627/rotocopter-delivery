@@ -1,6 +1,7 @@
 extends GameTest
 ## The day on the real greybox board: no customers during the countdown or
-## just after it (the first wave comes wave_times[0] into the day), but the
+## just after it (the first wave comes wave_times[0] into the day), the day's
+## beetles already out patrolling right after it, and the
 ## order board shows that wave's orders as NEXT tickets; then the first wave
 ## (pulled forward here rather than waited for) comes out; the clock (shortened here) runs out with customers still
 ## waiting and ends the day with "Out of time!", then the results screen
@@ -97,6 +98,14 @@ func run() -> void:
 	check("the first wave comes later in the day", spawner.wave_times[0] > 0.5, str(spawner.wave_times))
 	check("no customer out right after the countdown", spawner.waiting_customers().is_empty(),
 			"%d waiting" % spawner.waiting_customers().size())
+	var pest_spawner := level.find_children("*", "PestSpawner", true, false).front() as PestSpawner
+	var pests: Array[Pest] = []
+	if pest_spawner:
+		pests = pest_spawner.pests()
+	check("the day's beetles are out right after the countdown, patrolling", pest_spawner != null
+			and pests.size() == pest_spawner.max_for_day() and pests.size() > 0
+			and pests.all(func(p: Pest) -> bool: return p.state() == Pest.State.PATROLLING),
+			"%d pests, max %d" % [pests.size(), pest_spawner.max_for_day() if pest_spawner else -1])
 	var boards := level.find_children("*", "OrderBoard", true, false)
 	var board := boards.front() as OrderBoard if boards.size() > 0 else null
 	var upcoming := spawner.upcoming_orders().size()

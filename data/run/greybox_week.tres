@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Resource_monday"]
 script = ExtResource("2_day_plan")
 day_name = "Monday"
-wave_times = PackedFloat32Array(30, 90, 150, 210)
+wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(2, 3, 3, 2)
 thief_first_delay = 25.0
 thief_interval = 25.0
@@ -14,13 +14,13 @@ thief_interval = 25.0
 [sub_resource type="Resource" id="Resource_tuesday"]
 script = ExtResource("2_day_plan")
 day_name = "Tuesday"
-wave_times = PackedFloat32Array(30, 90, 150, 210)
+wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(2, 3, 3, 3)
 
 [sub_resource type="Resource" id="Resource_wednesday"]
 script = ExtResource("2_day_plan")
 day_name = "Wednesday"
-wave_times = PackedFloat32Array(30, 90, 150, 210)
+wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(3, 3, 3, 3)
 thief_first_delay = 18.0
 thief_interval = 18.0
@@ -28,7 +28,7 @@ thief_interval = 18.0
 [sub_resource type="Resource" id="Resource_thursday"]
 script = ExtResource("2_day_plan")
 day_name = "Thursday"
-wave_times = PackedFloat32Array(30, 90, 150, 210)
+wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(3, 4, 3, 3)
 thief_first_delay = 16.0
 thief_interval = 16.0
@@ -36,7 +36,7 @@ thief_interval = 16.0
 [sub_resource type="Resource" id="Resource_friday"]
 script = ExtResource("2_day_plan")
 day_name = "Friday"
-wave_times = PackedFloat32Array(30, 90, 150, 210)
+wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(3, 4, 4, 3)
 thief_first_delay = 15.0
 thief_interval = 14.0

@@ -2,9 +2,9 @@ extends GameTest
 ## Pests on the real greybox board. Each layout has 2 or more pest routes, each a
 ## two-point beat 4 to 7 m long, every
 ## point on the board and every stretch of every loop (and the walk in from
-## each edge to each route's first point) clear of the safe zones. Once the
-## day starts and its first customer is out, a pest comes first_delay later
-## and patrols; the bell sends every pest off, and switching layouts clears
+## each edge to each route's first point) clear of the safe zones. As the
+## day starts the day's pests (max_for_day()) are already out, patrolling
+## their routes; the bell sends every pest off, and switching layouts clears
 ## them too.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
@@ -114,18 +114,11 @@ func _leg_crosses(from: Vector3, to: Vector3, margin: float) -> bool:
 func _comes_and_goes() -> void:
 	day.start_now()
 	check("the day's start switches the spawner on", spawner.enabled)
-	# The first wave comes some way into the day: bring it out now.
-	_pull_first_wave(level.get_node("Characters/CustomerSpawner") as CustomerSpawner)
-	for i in 15 * FPS:
-		if spawner.heard_customer():
-			break
-		await wait_frames(1)
-	check("a customer comes out", spawner.heard_customer())
-	check("no pest yet, just after the first customer", spawner.pests().is_empty(),
-			"%d pests" % spawner.pests().size())
-	await wait_seconds(spawner.first_delay + 1.0)
 	var pests := spawner.pests()
-	check("a pest within first_delay + 1 s of the first customer", pests.size() >= 1, "%d pests" % pests.size())
+	check("the day's pests are out as it starts, patrolling", pests.size() == spawner.max_for_day()
+			and pests.size() > 0 and pests.all(func(p: Pest) -> bool: return p.state() == Pest.State.PATROLLING),
+			"%d pests (max %d), states %s" % [pests.size(), spawner.max_for_day(),
+			pests.map(func(p: Pest) -> int: return p.state())])
 	if pests.is_empty():
 		return
 	await wait_seconds(4.0)
@@ -158,16 +151,3 @@ func _switch_clears() -> void:
 			"state %s" % (pest.state() if is_instance_valid(pest) else -1))
 	check("and the new layout's routes are in place", spawner.routes == loader.current().pest_routes())
 
-
-## Moves [param spawner]'s waves earlier so the first is due now (the gaps
-## between waves stay), instead of waiting out its delay. Returns how many
-## seconds they moved.
-func _pull_first_wave(spawner: CustomerSpawner) -> float:
-	var times := spawner.wave_times.duplicate()
-	if times.is_empty():
-		return 0.0
-	var shift := times[0]
-	for i in times.size():
-		times[i] -= shift
-	spawner.wave_times = times
-	return shift

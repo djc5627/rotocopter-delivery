@@ -17,7 +17,7 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const SPORE_JAR := "res://data/items/spore_jar.tres"
 const LAMP := "res://data/items/lamp.tres"
 const WEEK := "res://data/run/layouts/wild_week.tres"
-const WAVE_TIMES := [30.0, 90.0, 150.0, 210.0]
+const WAVE_TIMES := [5.0, 90.0, 150.0, 210.0]
 ## Each day's wave sizes, Monday to Friday.
 const WEEK_SIZES := [[2, 3, 3, 2], [2, 3, 3, 3], [3, 3, 3, 3], [3, 4, 3, 3], [3, 4, 4, 3]]
 ## The creek's middle line (z), from Split.

@@ -69,8 +69,9 @@ signal all_done
 ## Seed for picking homes; 0 picks a random one.
 @export var spawn_seed := 0
 ## What customers order: each one who comes out wants one of these, picked
-## with equal odds by the spawner's RNG (after their home); the OrderBoard
-## shows it (Character.wanted_item). Empty: they take any package.
+## with equal odds by the spawner's RNG (after their home), and shows it over
+## their head (Character.wanted_item); the OrderBoard lists it too. Empty:
+## they take any package (and show no icon).
 @export var items: Array[DeliveryItem] = []
 ## With no waves: how many customers' orders are picked ahead of them coming
 ## out, shown on the OrderBoard as "next" tickets (upcoming_orders()), so an
@@ -347,6 +348,7 @@ func _spawn() -> Character:
 	customer.routine = Character.Routine.STAND
 	customer.catches_throws = catches_throws
 	customer.balloon_keeps_hat = true
+	customer.show_wanted_icon = false
 	customer.customer_cap_color = home.address_color()
 	if not items.is_empty():
 		_fill_upcoming()

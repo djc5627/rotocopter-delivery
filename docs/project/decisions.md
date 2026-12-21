@@ -190,12 +190,15 @@
 | HUD: a clock bar (time left as m:ss), money and customers left replace the day bar and strikes | User's call, 2026-12-19 (day flow and money spec) |
 | The aim assist (soft lock), window misses, the patience toggle (P / D-pad up) and the F3 distance view (with the phone's distances button) are removed entirely | User's call, 2026-12-19 (day flow and money spec) |
 | `split_week.tres` is renamed `wild_week.tres` | Rename, 2026-12-19 (day flow and money spec) |
-| Wild's first wave comes 30 s after "Go!", so waves are at 30, 90, 150 and 210 s: customers waiting from the start felt odd before any resources were gathered. Replaces the 0, 75, 150 and 225 s waves; the NEXT tickets on the order board let elves pack ahead meanwhile | User's call, 2026-12-20 (playtest) |
+| Wild's first wave comes 30 s after "Go!", so waves are at 30, 90, 150 and 210 s: customers waiting from the start felt odd before any resources were gathered. Replaces the 0, 75, 150 and 225 s waves; the NEXT tickets on the order board let elves pack ahead meanwhile | User's call, 2026-12-20 (playtest) *Superseded 2026-12-21: first wave at 5 s.* |
 | Customer caps take their home's roof colour, matching their ticket on the order board, so customers don't all look like they belong to the red-roofed house | User's call, 2026-12-20 (playtest) |
-| The item a customer wants is no longer shown over their head: the order board is the main source of who wants what | User's call, 2026-12-20 (playtest) |
+| The item a customer wants is no longer shown over their head: the order board is the main source of who wants what | User's call, 2026-12-20 (playtest) *Superseded 2026-12-21: the icon is back, with a yellow outline.* |
 | The HUD's "Bell" label is removed, and the camera is pulled back (`zoom` 1.19 to 1.08) so the HUD sits over the tree line rather than the order board | User's call, 2026-12-20 (playtest, the HUD felt cramped) |
 | Straight throws stay: throwing without the aim assist felt better, so no aim help comes back | User's call, 2026-12-20 (playtest) |
 | With waves, the order board's NEXT tickets show the whole next wave's orders (plus any held over), not just one | Playtest, 2026-12-20: with the first wave 30 s in, players should be able to pack the whole wave ahead. The board still holds 5 tickets, waiting customers first |
+| The first wave comes 5 s after "Go!" (waves at 5, 90, 150 and 210 s): the 30 s wait for the first customer felt too long | User's call, 2026-12-21 (playtest) |
+| The day's beetles are already out on their routes at "Go!" instead of coming one at a time after the first customer; ones that leave are still replaced from the trees | User's call, 2026-12-21 (playtest) |
+| The item icon over waiting customers is back, with a yellow outline; the order board stays too. With only the board, what customers wanted was more confusing than fun | User's call, 2026-12-21 (playtest) |
 
 ## Open questions
 

@@ -9,8 +9,9 @@ extends Node
 ## thief comes: in _ready it turns the thief spawner off (its first_delay then
 ## counts from the day's start, since its countdown pauses while off), and the
 ## customer spawner must have auto_start off (the level sets it). After
-## countdown_time it starts the spawner, turns the thief spawner on and the
-## day runs (RUNNING, day_started). At day_started every bin in group
+## countdown_time it starts the spawner, turns the thief spawner on, puts the
+## day's pests out (PestSpawner.start_day()) and the day runs (RUNNING,
+## day_started). At day_started every bin in group
 ## "item_bins" goes back to its start stock (ItemBin.reset_stock()), and every
 ## elf in group "players" has its bag (its "Bag" child, an ElfBag) emptied.
 ##
@@ -45,8 +46,8 @@ const SERVED_RESULTS: Array[String] = ["handed_over", "doorstep", "mailbox", "la
 @export var spawner: CustomerSpawner
 ## The board's thieves: off until the day starts, and again after it ends.
 @export var thief_spawner: ThiefSpawner
-## Pests come out once the day starts (after its first customer), and are
-## sent off at the bell.
+## The day's pests are put out on their routes as the day starts
+## (PestSpawner.start_day()), and are sent off at the bell.
 @export var pest_spawner: PestSpawner
 ## The board's delivery results (served, thieves stopped).
 @export var deliveries: Deliveries
@@ -183,6 +184,7 @@ func _start_day() -> void:
 		thief_spawner.enabled = true
 	if pest_spawner:
 		pest_spawner.enabled = true
+		pest_spawner.start_day()
 	day_started.emit()
 
 

@@ -1,12 +1,14 @@
 extends GameTest
 ## The CustomerIcons overlay: one bubble per customer that shows what it
 ## wants (Character.shows_wanted_icon()), none for a bystander or a customer
-## with show_wanted_icon off and no item. A bubble's centre stands lift
-## pixels straight above the customer's head on screen, holds ItemPicture's
-## picture of the wanted item (the same texture for two customers wanting the
-## same item, the package picture for one who takes anything), pulses within
-## 1 +- pulse_amount, ignores the mouse, and goes once its customer is served
-## or freed.
+## with show_wanted_icon off and no item. Character.head_top() is the top of
+## the Body capsule; a bubble's drawn tail tip stands head_gap pixels straight
+## above it on screen, its round part straight above that. It holds
+## ItemPicture's picture of the wanted item (the same texture for two
+## customers wanting the same item, the package picture for one who takes
+## anything), pulses smoothly within 1 +- pulse_amount and draws at the scale
+## it reports, can't catch the mouse (a Node2D, not a Control), and goes once
+## its customer is served or freed.
 
 const CHARACTER := "res://entities/characters/character.tscn"
 const LAMP := "res://data/items/lamp.tres"
@@ -39,16 +41,28 @@ func run() -> void:
 	check("no bubble for a customer with show_wanted_icon off and no item",
 			icons.bubble_for(hidden) == null and hidden.wants_package())
 
+	# The head top is the top of the body capsule.
+	var body := lamp_a.get_node("Visual/Body") as MeshInstance3D
+	var capsule := body.mesh as CapsuleMesh
+	var body_top := body.global_position.y + capsule.height * 0.5 * body.global_basis.get_scale().y
+	check("head_top() is the top of the body capsule", absf(lamp_a.head_top().y - body_top) < 0.1,
+			"head_top %.2f m, capsule top %.2f m" % [lamp_a.head_top().y, body_top])
+
 	for c: Character in [lamp_a, anything]:
 		var bubble := icons.bubble_for(c)
 		if bubble == null:
 			continue
 		var head := camera.unproject_position(c.head_top())
-		var centre := bubble.position + bubble.size * 0.5
-		check("%s: bubble centred over the head" % c.name, absf(centre.x - head.x) < 2.0,
-				"centre x %.1f, head x %.1f" % [centre.x, head.x])
-		check("%s: bubble lift px above the head" % c.name, absf((head.y - centre.y) - icons.lift) < 3.0,
-				"%.1f px above, lift %.1f" % [head.y - centre.y, icons.lift])
+		var tip := bubble.tail_tip()
+		var centre := bubble.centre()
+		check("%s: tail tip straight above the head" % c.name, absf(tip.x - head.x) < 2.0,
+				"tip x %.1f, head x %.1f" % [tip.x, head.x])
+		check("%s: tail tip just above the head" % c.name, head.y - tip.y > 0.0
+				and head.y - tip.y <= icons.head_gap + 1.0,
+				"%.1f px above, head_gap %.1f" % [head.y - tip.y, icons.head_gap])
+		check("%s: round part straight above the tip" % c.name, absf(centre.x - tip.x) < 0.5
+				and centre.y < tip.y - icons.bubble_size * 0.5,
+				"centre %s, tip %s" % [centre, tip])
 
 	var bubble_a := icons.bubble_for(lamp_a)
 	var bubble_b := icons.bubble_for(lamp_b)
@@ -56,24 +70,36 @@ func run() -> void:
 	if bubble_a and bubble_b and bubble_any:
 		var lamp_picture := ItemPicture.texture_for(lamp.model)
 		check("the lamp customers' bubbles show the lamp's picture, the same texture",
-				bubble_a.picture.texture == lamp_picture and bubble_b.picture.texture == lamp_picture,
-				"%s, %s, %s" % [bubble_a.picture.texture, bubble_b.picture.texture, lamp_picture])
+				bubble_a.texture == lamp_picture and bubble_b.texture == lamp_picture,
+				"%s, %s, %s" % [bubble_a.texture, bubble_b.texture, lamp_picture])
 		check("the anything customer's bubble shows the package picture",
-				bubble_any.picture.texture == ItemPicture.package_texture()
-				and bubble_any.picture.texture != lamp_picture, str(bubble_any.picture.texture))
-		check("bubbles and pictures ignore the mouse",
-				[bubble_a, bubble_a.picture, bubble_any, bubble_any.picture].all(
-				func(c: Control) -> bool: return c.mouse_filter == Control.MOUSE_FILTER_IGNORE))
+				bubble_any.texture == ItemPicture.package_texture()
+				and bubble_any.texture != lamp_picture, str(bubble_any.texture))
+		check("bubbles can't catch the mouse (not Controls)",
+				icons.bubbles().all(func(b: Node) -> bool:
+					return not b is Control and b.find_children("*", "Control", true, false).is_empty()))
 
 		var low := INF
 		var high := -INF
+		var biggest_step := 0.0
+		var last := bubble_a.pulse
+		var draw_mismatch := 0.0
+		var dt := 1.0 / FPS
 		for i in ceili(icons.pulse_period * FPS) + 2:
 			await wait_frames(1)
-			low = minf(low, bubble_a.scale.x)
-			high = maxf(high, bubble_a.scale.x)
+			low = minf(low, bubble_a.pulse)
+			high = maxf(high, bubble_a.pulse)
+			biggest_step = maxf(biggest_step, absf(bubble_a.pulse - last))
+			last = bubble_a.pulse
+			draw_mismatch = maxf(draw_mismatch, absf(bubble_a.drawn_scale - bubble_a.pulse))
 		check("the bubble pulses within 1 +- pulse_amount",
 				high - low > icons.pulse_amount and low >= 1.0 - icons.pulse_amount - 0.001
 				and high <= 1.0 + icons.pulse_amount + 0.001, "%.3f to %.3f" % [low, high])
+		var smooth := icons.pulse_amount * TAU / icons.pulse_period * dt * 1.5
+		check("the pulse changes smoothly frame to frame", biggest_step <= smooth,
+				"biggest step %.4f, allowed %.4f" % [biggest_step, smooth])
+		check("the bubble is drawn at the scale it reports", draw_mismatch < 0.0001,
+				"off by up to %.4f" % draw_mismatch)
 
 	lamp_a.has_package = true
 	lamp_b.queue_free()

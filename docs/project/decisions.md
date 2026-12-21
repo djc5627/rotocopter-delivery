@@ -201,6 +201,7 @@
 | The item icon over waiting customers is back, with a yellow outline; the order board stays too. With only the board, what customers wanted was more confusing than fun | User's call, 2026-12-21 (playtest) *Outline made white, 2026-12-21. Superseded 2026-12-21: replaced by the speech bubble row below.* |
 | Customers wear no cap (bystanders keep theirs), and the icon's outline is white instead of yellow | User's call, 2026-12-21 (playtest). *Outline superseded 2026-12-21: the bubble has a thin dark edge (see the speech bubble row below).* |
 | The customer's item icon is a flat 2D speech bubble on a screen overlay (white bubble, tail down, item picture rendered from its model), pulsing gently instead of blinking. Replaces the 3D icon over the head, which was hard to read from above and cast shadows | User's call, 2026-12-21 (playtest) |
+| The order board's tickets show the same flat item pictures as the speech bubbles, and the board leans back to face the camera so it reads from the board view | User's call, 2026-12-21 (playtest) |
 
 ## Open questions
 

@@ -1,8 +1,10 @@
 extends GameTest
 ## Order board. An OrderBoard finds the waiting customers of the spawners in
 ## group "customer_spawners" by itself and shows one ticket each, oldest on
-## the left (local -X, rising x), in their home's roof colour with a copy of
-## their wanted item's model. Serving the middle customer removes their ticket
+## the left (local -X, rising x), in their home's roof colour with their
+## wanted item's flat picture (the same ItemPicture texture as the speech
+## bubble, no 3D copy of the model), and its face turns to face the camera.
+## Serving the middle customer removes their ticket
 ## and the row closes up; a customer giving up removes theirs. With more than
 ## max_tickets waiting, only the oldest max_tickets show, and the next one
 ## comes on when one goes. Builds its own worlds: homes with distinct roof
@@ -15,6 +17,9 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const ITEMS := ["res://data/items/lamp.tres", "res://data/items/spore_jar.tres",
 		"res://data/items/fishbowl.tres"]
 const SPAWN_SEED := 2468
+## The test camera's pitch, unlike the board's face_tilt_degrees default, so
+## a face that follows the camera shows.
+const CAMERA_PITCH := 52.0
 const ROOFS := [Color(0.9, 0.2, 0.2), Color(0.2, 0.7, 0.3), Color(0.25, 0.4, 0.95),
 		Color(0.95, 0.8, 0.2), Color(0.7, 0.3, 0.8), Color(0.2, 0.8, 0.85),
 		Color(0.95, 0.5, 0.15), Color(0.5, 0.5, 0.5), Color(0.6, 0.35, 0.2), Color(0.1, 0.1, 0.4)]
@@ -56,13 +61,22 @@ func _three() -> void:
 			colours_ok = false
 			detail += "ticket %d colour %s, roof %s; " % [i, board.ticket_color(ticket),
 					home.address_color() if home else null]
-		var model := board.ticket_model(ticket)
-		if customer.wanted_item == null or model == null \
-				or model.scene_file_path != customer.wanted_item.model.resource_path:
+		var picture := board.ticket_picture(ticket)
+		if customer.wanted_item == null or picture == null \
+				or picture != ItemPicture.texture_for(customer.wanted_item.model):
 			items_ok = false
-			detail += "ticket %d item %s; " % [i, model.scene_file_path if model else "none"]
+			detail += "ticket %d picture %s; " % [i, picture]
+		var meshes := ticket.find_children("*", "MeshInstance3D", true, false)
+		if meshes.size() != 1 or meshes[0].name != "Panel":
+			items_ok = false
+			detail += "ticket %d meshes %s; " % [i, meshes.map(func(n: Node) -> String: return n.name)]
 	check("three: each ticket in its customer's roof colour", colours_ok, detail)
-	check("three: each ticket shows its customer's item", items_ok, detail)
+	check("three: each ticket shows its customer's item picture, no model copy", items_ok, detail)
+	var camera: Camera3D = w.camera
+	var facing := rad_to_deg(board.face_normal().angle_to(camera.global_basis.z))
+	check("three: the board's face points at the camera", facing < 3.0,
+			"%.1f degrees off, tilted %.1f, fixed tilt %.1f" % [facing, board.face_tilt(),
+				board.face_tilt_degrees])
 
 	# Serve the middle one through the mailbox serve.
 	var slot_x: Array[float] = []
@@ -126,13 +140,18 @@ func _too_many() -> void:
 
 
 ## A world of [param home_count] homes (each its own roof colour) on a floor,
-## an OrderBoard with no spawner set, and a spawner keeping [param waiting]
-## waiting. Returns {world, board, spawner, order} (order fills as customers
-## come out).
+## a camera looking down at CAMERA_PITCH, an OrderBoard with no spawner set,
+## and a spawner keeping [param waiting] waiting. Returns {world, board,
+## spawner, order, camera} (order fills as customers come out).
 func _world(home_count: int, waiting: int) -> Dictionary:
 	var w := Node3D.new()
 	root.add_child(w)
 	w.add_child(_floor())
+	var camera := Camera3D.new()
+	w.add_child(camera)
+	camera.rotation_degrees = Vector3(-CAMERA_PITCH, 0, 0)
+	camera.position = Vector3(0, 20, 5)
+	camera.current = true
 	for i in home_count:
 		var home: Home = (load(HOME_SCENE) as PackedScene).instantiate()
 		home.name = "Home%d" % i
@@ -151,7 +170,7 @@ func _world(home_count: int, waiting: int) -> Dictionary:
 	var order: Array = []
 	spawner.customer_spawned.connect(func(customer: Character, _home: Home) -> void:
 		order.append(customer))
-	return {world = w, board = board, spawner = spawner, order = order}
+	return {world = w, board = board, spawner = spawner, order = order, camera = camera}
 
 
 func _home_of(spawner: CustomerSpawner, customer: Character) -> Home:
@@ -174,12 +193,12 @@ func _xs(board: OrderBoard) -> String:
 	return str(board.tickets().map(func(t: Node3D) -> float: return t.position.x))
 
 
-## Ticket nodes under the board's Tickets holder not queued for deletion.
+## Ticket nodes under the board's Face/Tickets holder not queued for deletion.
 ## Live waiting-ticket nodes under the board ("next" tickets not counted).
 func _live_children(board: OrderBoard) -> int:
 	var count := 0
 	var next := board.next_tickets()
-	for child in board.get_node("Tickets").get_children():
+	for child in board.get_node("Face/Tickets").get_children():
 		if not child.is_queued_for_deletion() and not next.has(child):
 			count += 1
 	return count

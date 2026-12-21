@@ -122,10 +122,11 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 ## package (no wanted_item). The CustomerSpawner turns it off; a customer with
 ## a wanted_item shows that item's picture either way (shows_wanted_icon()).
 @export var show_wanted_icon := true
-## Height of the top of the head above the feet, in m, for a normal build
-## (where a cap's top would be, just above the waving fists): the bubble
-## overhead is anchored there (head_top()). Taller and shorter builds shift it.
-@export_range(0.0, 5.0, 0.05) var head_top_height := 2.0
+## Height of the top of the head above the feet, in m, for a normal build:
+## the top of the Body capsule (Visual/Body at 1.0 m, 0.85 m tall, so 1.425)
+## and a hair over. The bubble overhead points its tail here (head_top()).
+## Taller and shorter builds shift it.
+@export_range(0.0, 5.0, 0.01) var head_top_height := 1.45
 
 ## The item this customer ordered (set by the CustomerSpawner), or null for
 ## one who takes any package. With one, the bubble overhead shows the item's

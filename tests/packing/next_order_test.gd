@@ -3,7 +3,7 @@ extends GameTest
 ## of the customers who'll take them (upcoming_orders()), and the next
 ## customer to come out wants the first of them. The OrderBoard shows each
 ## upcoming order after the waiting tickets as a "next" ticket: grey, with the
-## item's model, marked NEXT. With waves, no more are shown than customers
+## item's picture (ItemPicture), marked NEXT. With waves, no more are shown than customers
 ## left to come out, and none on the last customer. Builds its own world:
 ## homes, a board and a spawner keeping one customer waiting.
 
@@ -51,10 +51,10 @@ func run() -> void:
 		w.queue_free()
 		return
 	var next := board.next_tickets()[0]
-	check("the next ticket shows the upcoming item", board.ticket_model(next) != null
-			and board.ticket_model(next).scene_file_path == upcoming[0].model.resource_path,
-			"%s vs %s" % [board.ticket_model(next).scene_file_path if board.ticket_model(next) else "none",
-				upcoming[0].model.resource_path])
+	var expected_picture := ItemPicture.texture_for(upcoming[0].model)
+	check("the next ticket shows the upcoming item's picture", board.ticket_picture(next) != null
+			and board.ticket_picture(next) == expected_picture,
+			"%s vs %s" % [board.ticket_picture(next), expected_picture])
 	check("it's grey and marked NEXT", board.ticket_color(next) == board.next_color
 			and next.get_node_or_null("Next") is Label3D,
 			"colour %s" % board.ticket_color(next))

@@ -22,6 +22,7 @@
 [ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/wild.tscn" id="28_wild"]
 [ext_resource type="Script" uid="uid://dgp2la7dbogyl" path="res://ui/pause/pause_menu.gd" id="29_pause"]
 [ext_resource type="Script" uid="uid://bo4b3llfcjd30" path="res://systems/pests/pest_spawner.gd" id="30_pests"]
+[ext_resource type="Script" uid="uid://rj3g0fg18nge" path="res://ui/customer_icons/customer_icons.gd" id="31_icons"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -155,6 +156,9 @@ color = Color(0.2, 0.45, 1, 1)
 script = ExtResource("6_join")
 
 [node name="CameraRig" parent="." unique_id=228055826 instance=ExtResource("7_camera")]
+
+[node name="CustomerIcons" type="CanvasLayer" parent="."]
+script = ExtResource("31_icons")
 
 [node name="Hud" type="CanvasLayer" parent="." unique_id=2065772458 node_paths=PackedStringArray("deliveries", "spawner", "day", "run")]
 script = ExtResource("11_score")

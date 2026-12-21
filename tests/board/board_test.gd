@@ -105,7 +105,7 @@ func run() -> void:
 				best = d
 				nearest = home
 		check("%s shows the item it wants" % customer.name, customer.wants_package()
-				and items.has(customer.wanted_item) and customer.get_node("Wanted").visible,
+				and items.has(customer.wanted_item) and customer.shows_wanted_icon(),
 				"wants %s" % [customer.wanted_item.id if customer.wanted_item else &"anything"])
 		check("%s stands at a customer spot" % customer.name, best < 0.5,
 				"%.2f m from %s's customer spot" % [best, nearest.name if nearest else "none"])

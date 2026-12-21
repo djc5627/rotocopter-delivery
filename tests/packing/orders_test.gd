@@ -1,10 +1,10 @@
 extends GameTest
 ## Orders. A CustomerSpawner with items gives each customer it puts out a
 ## wanted_item from the list, rolled with its own seeded RNG; over 30 customers
-## each item comes up. The Wanted icon over their head holds a copy of that
-## item's model (the package box hidden), and shows even with show_wanted_icon
-## off; every mesh of that copy wears the icon's white outline (a
-## material_overlay in the customer's wanted_outline_color). Only a packed box of their item serves them: handed over it's
+## each item comes up. They show that item overhead (shows_wanted_icon(): the
+## CustomerIcons bubble, with ItemPicture's picture of the item's model) even
+## with show_wanted_icon off, and carry no 3D copy of the model. Only a packed
+## box of their item serves them: handed over it's
 ## "handed_over"; another item's box at the hand-over starts no hold and they
 ## shout "Not mine!"; an unpacked item of the right kind is never handed over
 ## (the press sets it down). Another item's box lobbed onto their lawn is
@@ -123,8 +123,7 @@ func _no_items() -> void:
 		w.queue_free()
 		return
 	check("no items: they want no item in particular", customer.wanted_item == null)
-	check("no items: no icon over them",
-			not customer.get_node("Wanted").visible)
+	check("no items: no icon over them", not customer.shows_wanted_icon())
 	var plain := _package(null, true)
 	var boxed := _package(lamp, true)
 	var unpacked := _package(lamp, false)
@@ -137,22 +136,29 @@ func _no_items() -> void:
 	await wait_frames(2)
 
 
-## The Wanted icon holds the wanted item's model, and switches with it.
+## The icon shows over a waiting customer with an item even with
+## show_wanted_icon off, follows the item, and is no 3D copy of its model;
+## each item has its own picture.
 func _icon() -> void:
 	var customer := await _customer(homes[0], lamp)
 	if customer == null:
 		return
 	check("icon: shown over a waiting customer, with show_wanted_icon off",
-			customer.get_node("Wanted").visible and not customer.show_wanted_icon)
-	check("icon: holds the lamp's model, and not the package box", _shows(customer, lamp)
-			and not (customer.get_node("Wanted/Box") as Node3D).visible, _icon_text(customer))
-	check("icon: every mesh of the lamp's model has the white outline", _outline_text(customer) == "",
-			_outline_text(customer))
+			customer.shows_wanted_icon() and not customer.show_wanted_icon)
+	check("icon: shows the lamp", _shows(customer, lamp), _icon_text(customer))
+	check("icon: no 3D icon or copy of the lamp's model on the customer",
+			not customer.has_node("Wanted") and not _has_model_copy(customer, lamp), _icon_text(customer))
 	customer.wanted_item = jar
-	check("icon: switches to the spore jar's model", _shows(customer, jar) and not _shows(customer, lamp),
+	check("icon: switches to the spore jar", _shows(customer, jar) and not _shows(customer, lamp),
 			_icon_text(customer))
-	check("icon: every mesh of the spore jar's model has the white outline", _outline_text(customer) == "",
-			_outline_text(customer))
+	check("icon: no copy of the spore jar's model on the customer",
+			not _has_model_copy(customer, jar), _icon_text(customer))
+	var pictures := [ItemPicture.texture_for(lamp.model), ItemPicture.texture_for(jar.model),
+			ItemPicture.package_texture()]
+	check("icon: the lamp, the spore jar and a package each have their own picture",
+			pictures.all(func(p: Texture2D) -> bool: return p != null)
+			and pictures[0] != pictures[1] and pictures[0] != pictures[2] and pictures[1] != pictures[2]
+			and ItemPicture.texture_for(lamp.model) == pictures[0], str(pictures))
 	customer.wanted_item = lamp
 
 
@@ -309,36 +315,21 @@ func _customer(home: Home, item: DeliveryItem) -> Character:
 	return customer
 
 
-## True if [param customer]'s Wanted icon holds [param item]'s model.
+## True if [param customer] shows a bubble for [param item].
 func _shows(customer: Character, item: DeliveryItem) -> bool:
-	for child in customer.get_node("Wanted").get_children():
-		if child.scene_file_path == item.model.resource_path and not child.is_queued_for_deletion():
-			return true
-	return false
+	return customer.shows_wanted_icon() and customer.wanted_item == item
 
 
-## "" if the visible meshes in [param customer]'s Wanted icon (3 or more)
-## all wear an outline overlay in its wanted_outline_color (the white
-## default); else what's wrong.
-func _outline_text(customer: Character) -> String:
-	if not customer.wanted_outline_color.is_equal_approx(Color.WHITE):
-		return "outline colour %s, not white" % customer.wanted_outline_color
-	var meshes := customer.get_node("Wanted").find_children("*", "MeshInstance3D", true, false).filter(
-			func(m: MeshInstance3D) -> bool: return m.is_visible_in_tree() and not m.is_queued_for_deletion())
-	if meshes.size() < 3:
-		return "only %d visible meshes" % meshes.size()
-	var bare := []
-	for m: MeshInstance3D in meshes:
-		var overlay := m.material_overlay as ShaderMaterial
-		var color: Variant = overlay.get_shader_parameter(&"outline_color") if overlay else null
-		if not (color is Color and (color as Color).is_equal_approx(customer.wanted_outline_color)):
-			bare.append("%s %s" % [m.name, m.material_overlay])
-	return "" if bare.is_empty() else "without the outline: %s" % [bare]
+## True if a copy of [param item]'s model sits anywhere under [param customer].
+func _has_model_copy(customer: Character, item: DeliveryItem) -> bool:
+	return customer.find_children("*", "", true, false).any(func(n: Node) -> bool:
+		return n.scene_file_path == item.model.resource_path and not n.is_queued_for_deletion())
 
 
 func _icon_text(customer: Character) -> String:
-	return str(customer.get_node("Wanted").get_children().map(
-			func(n: Node) -> String: return "%s %s" % [n.name, n.scene_file_path]))
+	return "shows %s, wants %s, children %s" % [customer.shows_wanted_icon(),
+			customer.wanted_item.id if customer.wanted_item else &"anything",
+			customer.get_children().map(func(n: Node) -> String: return String(n.name))]
 
 
 ## Stands the elf beside [param customer] facing them and holds the button

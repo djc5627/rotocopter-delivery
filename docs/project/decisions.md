@@ -200,6 +200,7 @@
 | The day's beetles are already out on their routes at "Go!" instead of coming one at a time after the first customer; ones that leave are still replaced from the trees | User's call, 2026-12-21 (playtest) |
 | The item icon over waiting customers is back, with a yellow outline; the order board stays too. With only the board, what customers wanted was more confusing than fun | User's call, 2026-12-21 (playtest) *Outline made white, 2026-12-21.* |
 | Customers wear no cap (bystanders keep theirs), and the icon's outline is white instead of yellow | User's call, 2026-12-21 (playtest) |
+| The customer's item icon is a flat 2D speech bubble on a screen overlay (white bubble, tail down, item picture rendered from its model), pulsing gently instead of blinking. Replaces the 3D icon over the head, which was hard to read from above and cast shadows | User's call, 2026-12-21 (playtest) |
 
 ## Open questions
 

@@ -11,11 +11,11 @@ extends CharacterBody3D
 ## package came from, shouts and shakes a fist, then goes to grab its cap and
 ## walks back to its beat.
 ##
-## A customer (is_customer) waves both fists over its head with a package
-## icon bobbing above it until it gets its package (the wanted_item's model
-## instead, when it ordered one; the post office's order board lists it too).
-## The icon has a white outline (wanted_outline_color) so it reads clearly.
-## Customers wear no cap (customer_wears_cap off), so the icon stands out.
+## A customer (is_customer) waves both fists over its head until it gets its
+## package. While it waits, the CustomerIcons overlay shows a speech bubble
+## above its head (head_top()) with a picture of its wanted_item, or of a
+## package when it takes any (see shows_wanted_icon()); the post office's
+## order board lists it too. Customers wear no cap (customer_wears_cap off).
 ## Hitting a waiting
 ## customer delivers it: unlike anyone else they aren't knocked back. They
 ## stand their ground, catch the package with a squash, turn to the thrower
@@ -95,14 +95,10 @@ const REASSIGNED_COLOR := Color(0.72, 1.0, 0.62)
 const CARRY_OFFSET := Vector3(0.0, 1.05, -0.47)
 
 const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
-## How far below the icon's rest point (the Wanted node) the top of the head
-## is, in m: the icon is placed from there (_animate_wanted).
-const HEAD_BELOW_ICON := 0.75
-## The wanted icon's outline: an inverted hull (see wanted_outline.gdshader).
-const OUTLINE_SHADER := preload("res://entities/characters/wanted_outline.gdshader")
 
 @export_group("Customer")
-## Waiting for a package: waves for it and shows a package icon overhead.
+## Waiting for a package: waves for it, with a bubble overhead showing what
+## it wants (CustomerIcons).
 @export var is_customer := false:
 	set(value):
 		is_customer = value
@@ -122,54 +118,20 @@ const OUTLINE_SHADER := preload("res://entities/characters/wanted_outline.gdshad
 ## Seconds after lift-off before the customer, package and balloon are
 ## removed (they're high up and far off by then).
 @export_range(1.0, 30.0, 0.5) var lift_time := 4.5
-## Spin of the package icon, in turns per second.
-@export_range(0.0, 3.0, 0.05) var wanted_spin := 0.0
-## Shows the package icon over a waiting customer who wants any package (no
-## wanted_item). The CustomerSpawner turns it off; a customer with a
-## wanted_item shows that item's icon either way.
-@export var show_wanted_icon := true:
-	set(value):
-		show_wanted_icon = value
-		_update_wanted()
-## How much larger than the item itself the wanted icon shows its model.
-@export_range(0.5, 10.0, 0.05) var wanted_item_scale := 3.0
-## How far below the icon's middle the wanted item stands, in m. Item models
-## stand on their origin, so this lowers the model into the icon's spot (about
-## where the package box is centred).
-@export_range(0.0, 2.0, 0.05) var wanted_item_drop := 0.45
-## How far the icon's middle stands from the top of the head, in m, straight
-## up on screen (see _animate_wanted), so it shows above the head instead of
-## over it.
-@export_range(0.0, 3.0, 0.05) var wanted_screen_lift := 1.1
-## Size of the whole icon (the box or the item's model, and its outline).
-@export_range(0.1, 3.0, 0.05) var wanted_icon_scale := 0.8
-## The icon blinks: once every this many seconds it hides for
-## wanted_blink_off seconds. 0: it never blinks.
-@export_range(0.0, 10.0, 0.05) var wanted_blink_period := 1.2
-## How long the icon stays hidden in each blink, in seconds.
-@export_range(0.0, 5.0, 0.05) var wanted_blink_off := 0.3
-## Colour of the outline round the icon (the box or the item's model).
-@export var wanted_outline_color := Color(1.0, 1.0, 1.0):
-	set(value):
-		wanted_outline_color = value
-		_outline_material = null
-		_update_wanted_outline()
-## Width of the icon's outline, in m in each mesh's own space (before the
-## icon's scale: the box is shown 1.7x and an item wanted_item_scale times).
-@export_range(0.0, 0.5, 0.005) var wanted_outline_width := 0.02:
-	set(value):
-		wanted_outline_width = value
-		_outline_material = null
-		_update_wanted_outline()
+## Shows the bubble (a package picture) over a waiting customer who wants any
+## package (no wanted_item). The CustomerSpawner turns it off; a customer with
+## a wanted_item shows that item's picture either way (shows_wanted_icon()).
+@export var show_wanted_icon := true
+## Height of the top of the head above the feet, in m, for a normal build
+## (where a cap's top would be, just above the waving fists): the bubble
+## overhead is anchored there (head_top()). Taller and shorter builds shift it.
+@export_range(0.0, 5.0, 0.05) var head_top_height := 2.0
 
 ## The item this customer ordered (set by the CustomerSpawner), or null for
-## one who takes any package. With one, the icon overhead is a copy of the
-## item's model instead of the package, and it shows while they wait even
-## with show_wanted_icon off. The post office's order board lists it too.
-var wanted_item: DeliveryItem:
-	set(value):
-		wanted_item = value
-		_update_wanted()
+## one who takes any package. With one, the bubble overhead shows the item's
+## picture instead of a package's, even with show_wanted_icon off. The post
+## office's order board lists it too.
+var wanted_item: DeliveryItem
 
 ## A waiting customer catches a package thrown at them. Off (the greybox
 ## board), it drops at their feet instead and they pick it up (Package and
@@ -198,8 +160,8 @@ var wanted_item: DeliveryItem:
 	set(value):
 		customer_cap_color = value
 		_update_cap()
-## Whether customers wear a cap. Off: their cap is hidden, so the item
-## icon over them stands out (bystanders always wear theirs).
+## Whether customers wear a cap. Off: their cap is hidden, so the bubble
+## over them stands out (bystanders always wear theirs).
 @export var customer_wears_cap := false:
 	set(value):
 		customer_wears_cap = value
@@ -321,14 +283,9 @@ var _greet_phase := 0.0
 @onready var _cap: MeshInstance3D = $Visual/Cap
 ## The cap's own mushroom mesh, kept for switching back to it.
 var _mushroom_mesh: Mesh
-@onready var _wanted: Node3D = $Wanted
-@onready var _wanted_rest: Vector3 = _wanted.position
-## The icon's spin round the view's up (wanted_spin), in radians.
-var _wanted_turn := 0.0
-## This character's icon outline material (wanted_outline_material()).
-var _outline_material: ShaderMaterial
-## Outline materials by colour and width, shared between characters.
-static var _outline_materials := {}
+## How much higher than head_top_height the top of the head is for this
+## character's build (set by _apply_build), in m.
+var _head_top_shift := 0.0
 
 
 ## The character a collider belongs to: the character itself, or one of its
@@ -525,9 +482,7 @@ func _physics_process(delta: float) -> void:
 	_state_time += delta
 	if state == State.COLLECTING:
 		_update_collecting(delta)
-		_animate_wanted(delta)
 		return
-	_animate_wanted(delta)
 	match state:
 		State.DOWN:
 			_update_down(delta)
@@ -889,7 +844,7 @@ func _update_hat() -> void:
 
 
 ## Resizes the body for its Build, keeping the feet where they are, and moves
-## the face, fists, cap and package icon to match. Once, at the start, and in
+## the face, fists, cap and head_top() to match. Once, at the start, and in
 ## game only.
 func _apply_build() -> void:
 	if Engine.is_editor_hint():
@@ -921,129 +876,28 @@ func _apply_build() -> void:
 				node.position.x += widen * signf(node.position.x)
 	_fist_rest = _fist.position
 	_fist_left_rest = _fist_left.position
-	_wanted.position.y += top_shift
-	_wanted_rest = _wanted.position
+	_head_top_shift = top_shift
 
 
-## Shows the package icon only while waiting for a package.
+## Puts the fists down once it stops waiting for a package.
 func _update_wanted() -> void:
 	if not is_node_ready():
 		return
-	_wanted.visible = wants_package() and (show_wanted_icon or wanted_item != null)
-	_update_wanted_model()
 	if not wants_package():
 		_rest_fists()
 
 
-## The icon shows the package box, or one copy of the wanted item's model in
-## its place (scaled by wanted_item_scale, standing wanted_item_drop below
-## the icon's middle). Every mesh in it gets the outline (_update_wanted_outline).
-func _update_wanted_model() -> void:
-	var box := _wanted.get_node_or_null("Box") as Node3D
-	if box:
-		box.visible = wanted_item == null
-	var model := wanted_item.model if wanted_item else null
-	var kept := false
-	for child in _wanted.get_children():
-		if child == box:
-			continue
-		if model and not kept and child.scene_file_path == model.resource_path:
-			kept = true
-			continue
-		_wanted.remove_child(child)
-		child.queue_free()
-	if model and not kept:
-		var copy := model.instantiate() as Node3D
-		copy.name = "Item"
-		copy.scale = Vector3.ONE * wanted_item_scale
-		# Models stand on their origin: lower it into the icon's spot.
-		copy.position = Vector3.DOWN * wanted_item_drop
-		_wanted.add_child(copy)
-	_update_wanted_outline()
+## True while this customer waits and shows a bubble overhead saying what it
+## wants (the CustomerIcons overlay): its wanted_item's picture, or a
+## package's when it has none and show_wanted_icon is on.
+func shows_wanted_icon() -> bool:
+	return wants_package() and (show_wanted_icon or wanted_item != null)
 
 
-## Puts the outline (a shared OUTLINE_SHADER material for wanted_outline_color
-## and wanted_outline_width) on every mesh under the icon as its
-## material_overlay: the box and its strings, and each mesh of the item copy
-## (over any overlay the model had: it's only the icon's copy).
-func _update_wanted_outline() -> void:
-	# Not in the editor, so the scene isn't saved with the overlay in it.
-	if not is_node_ready() or Engine.is_editor_hint():
-		return
-	var outline := wanted_outline_material()
-	for node in _wanted.find_children("*", "MeshInstance3D", true, false):
-		(node as MeshInstance3D).material_overlay = outline
-
-
-## The outline material for this character's wanted_outline_color and
-## wanted_outline_width, shared by every character with the same two.
-func wanted_outline_material() -> ShaderMaterial:
-	if _outline_material == null:
-		var key := "%s/%f" % [wanted_outline_color.to_html(), wanted_outline_width]
-		_outline_material = _outline_materials.get(key) as ShaderMaterial
-		if _outline_material == null:
-			_outline_material = ShaderMaterial.new()
-			_outline_material.shader = OUTLINE_SHADER
-			_outline_material.set_shader_parameter(&"outline_color", wanted_outline_color)
-			_outline_material.set_shader_parameter(&"width", wanted_outline_width)
-			_outline_materials[key] = _outline_material
-	return _outline_material
-
-
-## Places, turns, bobs and blinks the icon. It faces the camera (turned to the
-## active Camera3D's basis, at wanted_icon_scale, spinning wanted_spin turns
-## a second round the view's up), and stands wanted_screen_lift straight up
-## on screen from the top of the head (HEAD_BELOW_ICON under its rest
-## point), so it's centred above the head whatever the perspective: going up
-## in the world instead would lean it outward towards the screen's sides. It bobs along the screen's up too. With no
-## camera it stands at its rest point, upright. Blinking hides its meshes
-## (their render layers, so their visible flag stays as it is) for
-## wanted_blink_off each wanted_blink_period.
-func _animate_wanted(delta: float) -> void:
-	if not _wanted.visible:
-		return
-	_wanted_turn = fmod(_wanted_turn + TAU * wanted_spin * delta, TAU)
-	var bob := sin(_state_time * 3.0 + _wave_phase) * 0.08
-	var anchor := to_global(_wanted_rest + Vector3.DOWN * HEAD_BELOW_ICON)
-	var camera := get_viewport().get_camera_3d()
-	if camera == null:
-		_wanted.position = _wanted_rest + Vector3.UP * bob
-		_wanted.basis = Basis(Vector3.UP, _wanted_turn).scaled(Vector3.ONE * wanted_icon_scale)
-	else:
-		var view := camera.global_basis.orthonormalized()
-		var up := screen_up_at(camera, anchor)
-		_wanted.global_transform = Transform3D(
-				(view * Basis(Vector3.UP, _wanted_turn)).scaled(Vector3.ONE * wanted_icon_scale),
-				anchor + up * (wanted_screen_lift + bob))
-	_blink_wanted()
-
-
-## The world direction that points straight up on screen at [param point]
-## for [param camera] (its up, bent by the perspective), unit length.
-static func screen_up_at(camera: Camera3D, point: Vector3) -> Vector3:
-	var view := camera.global_basis.orthonormalized()
-	if camera.projection != Camera3D.PROJECTION_PERSPECTIVE or not camera.is_inside_tree():
-		return view.y
-	var depth := -(camera.global_transform.affine_inverse() * point).z
-	if depth <= 0.01:
-		return view.y
-	var screen := camera.unproject_position(point)
-	var above := camera.project_position(screen + Vector2.UP * 10.0, depth)
-	var up := above - camera.project_position(screen, depth)
-	return up.normalized() if up.length_squared() > 0.0 else view.y
-
-
-## Whether the icon is in the shown part of its blink.
-func wanted_blink_shown() -> bool:
-	if wanted_blink_period <= 0.0 or wanted_blink_off <= 0.0:
-		return true
-	return fmod(_state_time + _wave_phase, wanted_blink_period) < wanted_blink_period - wanted_blink_off
-
-
-func _blink_wanted() -> void:
-	var layers := 1 if wanted_blink_shown() else 0
-	for node in _wanted.find_children("*", "VisualInstance3D", true, false):
-		(node as VisualInstance3D).layers = layers
+## The top of the head, in world space (head_top_height above the feet,
+## shifted for the build): where the bubble overhead is anchored.
+func head_top() -> Vector3:
+	return to_global(Vector3.UP * (head_top_height + _head_top_shift))
 
 
 ## Walks at [param move] (horizontal velocity), with gravity, and animates.

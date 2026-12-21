@@ -59,7 +59,13 @@ Every number is a starting value to tune in play.
 ### Wild's week (`data/run/layouts/split_week.tres`, renamed `wild_week.tres`)
 Waves at 0, 75, 150 and 225 s. Day length 300 s. Thief delays unchanged.
 
-*Changed in play, 2026-12-20: the waves now come at 30, 90, 150 and 210 s, so the first customers arrive after the elves have had 30 s to gather (see [decisions](../decisions.md)). The times above are the spec's original.*
+*Changed in play, 2026-12-20: the first wave moved to 30 s, so the first customers arrive after the elves have had a little time to gather. Changed in play again, 2026-12-21: the first wave is at 5 s, so the waves now come at 5, 90, 150 and 210 s (the wave sizes are unchanged). Waiting 30 s for the first customer felt too long. The times above are the spec's original (see [decisions](../decisions.md)).*
+
+*Other playtest changes on this branch, after the spec (the rest of the decisions are in [decisions](../decisions.md)):*
+- *2026-12-21: the day's beetles are already out on their routes at "Go!", not coming one at a time after the first customer. Ones that leave are still replaced every 6 s.*
+- *2026-12-21: the customer's wanted item is a flat 2D speech bubble over the head (`CustomerIcons`, ui/customer_icons/), which replaces the 3D icon and its outline shader and blink. It's a white bubble with a thin dark edge, centred over the head on screen, and it pulses gently.*
+- *2026-12-21: customers wear no cap (`customer_wears_cap` off). Bystanders keep theirs.*
+- *2026-12-20: the order board's NEXT tickets show the whole next wave's orders, not just one, so elves can pack the wave ahead.*
 
 | Day | Wave sizes | Customers |
 |---|---|---|
@@ -189,7 +195,7 @@ Waves at 0, 75, 150 and 225 s. Day length 300 s. Thief delays unchanged.
   - Rename `data/run/layouts/split_week.tres` to `wild_week.tres` with `git mv`. Its uid stays in the file.
   - Update the path in `levels/greybox_board/layouts/wild.tscn` and any test that names it, then reload Wild.
   - Check the waves match the table above.
-  - `wild_test`: Wild's plan is `wild_week.tres`, five days, waves at 0/75/150/225 (now 30/90/150/210, see the note under Wild's week), with sizes from the table.
+  - `wild_test`: Wild's plan is `wild_week.tres`, five days, waves at 0/75/150/225 (now 5/90/150/210, see the note under Wild's week), with sizes from the table.
 - **Done when:** the full suite passes and a day on Wild plays the waves.
 - **Playtest.**
 

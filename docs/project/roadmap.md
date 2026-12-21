@@ -41,7 +41,7 @@ Playtest notes to act on are in [playtests.md](playtests.md); ideas for later ar
 | A casual player is lost or overwhelmed | Slower start, fewer customers, clearer popups and rings |
 | Everyone does the same job | More pull towards other jobs: the thief, passing |
 | Hard to tell what's happening | Bigger characters, bolder colours, louder reactions |
-| Too easy, nothing to do | More customers, shorter patience, thieves more often |
+| Too easy, nothing to do | More customers, waves closer together, thieves more often |
 | Frustrating | More warning on threats, gentler costs |
 
 **Juice to add:** a bonk thunk with a little freeze and a camera nudge, flying hats, happy hops and angry stomps, a cheerful bell, sounds for everything.
@@ -58,7 +58,7 @@ The direction agreed on 2026-12-19: elves go out and gather, fighting the beetle
 - [x] Gather part 1, the Wild layout: spores come from a spore patch across the creek (three at a time, one back every 10 s).
 - [x] Gather part 2, the whack: an empty-handed press whacks a beetle or the raider in front, and a beetle knocked over drops a lamp and flees the board.
 - [x] Bag and stored bins: elves gather into a 3-slot bag of their own, not their hands, and walking into the post office empties it into the bins. The post office's bins are stored on Wild: they hold only what was deposited, and start each day at 0, so packing uses stock that was gathered. Spores come from holding at the spore patch, and fishbowls from a fishing spot on the creek bank. Split and Open are deleted.
-- [x] Open cottages (replaces "roaming customers", which was dropped on 2026-12-19): Wild's four cottages lose their fences, gates and mailboxes and stand open. Customers wait a step (1 m) out from the door, and a throw that hits them or lands on the open ground in front of the cottage scores 60. Beetles can reach the two cottages across the creek. Not yet playtested (see [spec](specs/open_cottages.md)).
+- [x] Open cottages (replaces "roaming customers", which was dropped on 2026-12-19): Wild's four cottages lose their fences, gates and mailboxes and stand open. Customers wait a step (1 m) out from the door, and a throw that hits them or lands on the open ground in front of the cottage pays $10 (a hand-over $12). Beetles can reach the two cottages across the creek. Liked in play (see [spec](specs/open_cottages.md)).
 - [x] Day flow and money: patience, strikes and the aim assist are gone. A day is 5 minutes with customers in four waves, and every customer must be served before the clock runs out (or the run is lost). Money ($12 a hand-over, $10 a doorstep, mailbox or lawn delivery) replaces the score, carries within a run, and the best is the furthest day. There's no money target per day, and no spending yet (see [spec](specs/day_flow_and_money.md)).
 
 ## Version 2: "One full run" (sketch)
@@ -69,7 +69,7 @@ The direction agreed on 2026-12-19: elves go out and gather, fighting the beetle
 - [ ] Passing a package to a teammate
 - [ ] A second troublemaker (mushroom birds harassing carriers), announced in the newspaper
 - [ ] Basic newspaper: headline, forecast, one notice
-- [x] Game over when a day runs out of time (it was the third strike), and a quick restart
+- [x] Game over when a day runs out of time with a customer still unserved (strikes are gone; see Day flow and money), and a quick restart
 - [ ] Bare-basics hub: start a run, the Hollow Post counter, a placeholder shop stall
 - [ ] Faces that read from the high camera (test a few head and hat shapes on the TV)
 - [ ] Up to 4 players, with fewer customers for fewer players

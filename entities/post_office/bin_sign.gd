@@ -14,14 +14,14 @@ extends Node3D
 ## Width and height of the sticker, in m.
 @export_range(0.1, 2.0, 0.01) var sticker_size := 0.7
 ## Its middle, on the boards.
-@export var sticker_at := Vector3(-0.27, 0.03, 0.06)
+@export var sticker_at := Vector3(-0.32, 0.03, 0.06)
 @export_group("Number")
 ## The number's middle, on the boards.
-@export var number_at := Vector3(0.3, 0.0, 0.05)
+@export var number_at := Vector3(0.31, 0.0, 0.05)
 ## The size of its font, in m.
 @export_range(0.05, 2.0, 0.01) var number_size := 0.5
 ## The most room it has across, in m: a longer number is drawn smaller.
-@export_range(0.05, 2.0, 0.01) var number_room := 0.42
+@export_range(0.05, 2.0, 0.01) var number_room := 0.4
 @export var number_color := Color(0.96, 0.91, 0.8)
 ## How solid the number is at 0.
 @export_range(0.0, 1.0, 0.05) var faded := 0.4

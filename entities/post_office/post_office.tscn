@@ -9,27 +9,39 @@
 [ext_resource type="Script" path="res://common/components/safe_zone.gd" id="9_safe"]
 [ext_resource type="Resource" path="res://data/items/log.tres" id="10_log"]
 [ext_resource type="Script" path="res://common/components/deposit_zone.gd" id="11_deposit"]
+[ext_resource type="PackedScene" path="res://entities/post_office/holders/crate.tscn" id="20_crate"]
+[ext_resource type="PackedScene" path="res://entities/post_office/holders/basket.tscn" id="20_basket"]
+[ext_resource type="PackedScene" path="res://entities/post_office/holders/barrel.tscn" id="20_barrel"]
+[ext_resource type="PackedScene" path="res://entities/post_office/holders/rack.tscn" id="20_rack"]
 
 [node name="PostOffice" type="Node3D" groups=["post_office"]]
 
 [node name="LampBin" parent="." instance=ExtResource("2_bin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.25, 0, -2.3)
 item = ExtResource("6_lamp")
+holder = ExtResource("20_crate")
+sign_crooked = -4.0
 stored = true
 
 [node name="SporeJarBin" parent="." instance=ExtResource("2_bin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.75, 0, -2.3)
 item = ExtResource("7_jar")
+holder = ExtResource("20_basket")
+sign_crooked = 3.0
 stored = true
 
 [node name="FishbowlBin" parent="." instance=ExtResource("2_bin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 0, -2.3)
 item = ExtResource("8_bowl")
+holder = ExtResource("20_barrel")
+sign_crooked = -2.5
 stored = true
 
 [node name="WoodBin" parent="." instance=ExtResource("2_bin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.25, 0, -2.3)
 item = ExtResource("10_log")
+holder = ExtResource("20_rack")
+sign_crooked = 4.0
 stored = true
 start_stock = 3
 hand_out = false

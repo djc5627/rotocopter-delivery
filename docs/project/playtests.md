@@ -14,9 +14,12 @@ What playing the game has shown, and what to do about it. Add notes as they come
 - **Addressed packages, known gap:** a customer who catches throws would catch a package that isn't theirs (off for the board's customers, so only for customers set up to catch).
 
 - **Trees hide things ahead.** Keep trees back from where characters stand, and check the camera height.
-- **Toy board** (`feature/look-test`, 2026-12-22, built but not yet played): questions for the playtest. Is 6 spores too many (two spore rocks of three)? Is the first spore rock, 1.1 m from a beetle's beat, too close? Can people tell packages apart from across the room? Are the customers eerie without being off-putting?
+- **Toy board** (`feature/look-test`, 2026-12-22, built; tried on a phone, but these questions not answered yet): Is 6 spores too many (two spore rocks of three)? Is the first spore rock, 1.1 m from a beetle's beat, too close? Can people tell packages apart from across the room? Are the customers eerie without being off-putting? The user's first look on a phone (web build, 2026-12-22) said it "looks really good on mobile"; the questions above are still open.
+- **Web hitch** (2026-12-22, `feature/look-test`): once on the dev PC, before the graphics presets, a frame took about 84 ms. The cause isn't known. Watch for it, using the Graphics menu's FPS counter.
 
 ## Acted on
+
+- **Web build lag and phone controls** (web build on a phone, 2026-12-22, `feature/look-test`): a little laggy at first. Acted on with Graphics presets (High, Medium, Low) and one-pass sun shadows, after which the user said "the frame rate is very good". Use was too far in to reach: the joystick and both buttons now rest by the screen's sides, the Graphics button is top-left on a phone held sideways, and a pause button sits beside skip. The user's reply: "looks good to me" (see [mechanics](../built/mechanics.md#phone-controls-on-the-board)).
 
 - **Faces are hidden under the big hats** (`feature/look-test`, 2026-12-22, moved from "To act on"): acted on in part. Customers now wear small headgear, one of three looks (sprouts, lank hair, a bowler too small), with faces drawn on toy heads, and bystanders are off the map. Whether the faces read from the couch still needs a playtest (see [mechanics](../built/mechanics.md#customers-and-waves)).
 - **Second playtest of the boxes and bins** (2026-12-22, `feature/crates`): liked a lot better. It's simpler in a good way and less cumbersome. Asked for: throwing an item off the ground into a nearby box, more room between the parts of the post office, and an outline about half as thick. All three built the same day.

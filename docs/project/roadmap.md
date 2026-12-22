@@ -145,7 +145,7 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 ### Still planned, not yet placed
 
 - Up to 4 players, with fewer customers for fewer players
-- **The toy look on the rest of the board:** done for the post office and its bins, items and boxes, the spore rocks, trees, water, elves and customers (see the [toy board spec](specs/toy_board.md)). Still to do: bridges and the jetty, beetles and the raider. Models are ToyParts scenes made in the editor (see [mechanics](../built/mechanics.md#making-a-model)), with Blender for one-off props
+- **The toy look on the rest of the board:** done for the post office and its bins, items and boxes, the spore rocks, trees, water, elves and customers (see the [toy board spec](specs/toy_board.md)). Still to do: bridges, the jetty and the fishing spot, beetles and the raider. Models are ToyParts scenes made in the editor (see [mechanics](../built/mechanics.md#making-a-model)), with Blender for one-off props
 - Faces that read from the high camera (test a few head and hat shapes on the TV)
 - Basic newspaper: headline, forecast, one notice
 - The Sunday finale and the Postmaster

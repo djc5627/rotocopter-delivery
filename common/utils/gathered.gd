@@ -5,8 +5,9 @@ extends RefCounted
 ##
 ## give() is the one rule for all of them. The item hops into the nearest open
 ## box with room on the ground, within Elf.box_catch_range (flat) of the elf, of
-## what it came from or of where it would land (box_for()), and with none it lands loose on the ground (drop()), where it
-## stays until it's picked up or its lifetime is over.
+## what it came from or of where it would land (box_for()), and with none it
+## lands loose on the ground (drop()). It stays there until it's picked up, an elf
+## carrying a box takes it in (ElfGrab.sweep) or its lifetime is over.
 
 ## How far (flat, in m) from what it came from an item lands, unless the caller
 ## says where: clear of the spore patch's mound.

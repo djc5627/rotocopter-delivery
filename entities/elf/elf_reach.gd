@@ -130,25 +130,19 @@ func counter_of(package: Package) -> PackageCounter:
 
 ## What Grab would take, or null. Empty-handed: the best (in front first, then
 ## nearest) thing on the ground, a counter or a table, or item bin, in
-## pickup_range. Holding an open box: the loose item in front it would scoop up,
-## one that fits (Package.can_take_in). Holding anything else: nothing.
+## pickup_range. Holding anything: nothing (a carried open box fills by itself,
+## ElfGrab.sweep).
 func grab_target() -> Node3D:
 	var elf := _elf()
-	var carried := elf.carried_package()
-	var found: Array = []
-	if carried == null:
-		found.append_array(_grabbable())
-		for node in get_tree().get_nodes_in_group(&"packing_tables"):
-			if node is PackingTable:
-				found.append((node as PackingTable).current())
-		found.append(bin_in_reach())
-		return _best_in_reach(found, elf.pickup_range)
-	if not carried.is_open_box():
+	if elf.is_carrying():
 		return null
-	for each in loose_packages():
-		if each.is_item() and carried.can_take_in(each.item):
-			found.append(each)
-	return _best_in_front(found)
+	var found: Array = []
+	found.append_array(_grabbable())
+	for node in get_tree().get_nodes_in_group(&"packing_tables"):
+		if node is PackingTable:
+			found.append((node as PackingTable).current())
+	found.append(bin_in_reach())
+	return _best_in_reach(found, elf.pickup_range)
 
 
 ## What Grab would put the carried thing in or on, only counting what's in

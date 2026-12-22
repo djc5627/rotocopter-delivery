@@ -93,7 +93,8 @@ signal eaten
 @export_range(0.0, 2.0, 0.01) var hop_time := 0.25
 @export_range(0.0, 2.0, 0.05) var hop_height := 0.6
 ## How close (flat, in m) a thrown item (seeks_box) must pass or land for an open
-## box to pull it in.
+## box to pull it in, and a loose one must lie to a box an elf carries
+## (ElfGrab.sweep).
 @export_range(0.0, 5.0, 0.05) var box_pull_range := 1.5
 
 @export_group("Health bar")

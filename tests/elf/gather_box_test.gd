@@ -3,7 +3,7 @@ extends GameTest
 ## ground within box_catch_range of the elf, of what it came from or of where it
 ## would land, whatever is in the box, whether they're harvested, fished, chopped
 ## or whacked out of a beetle; else loose on the ground, clear of each other.
-## Never a full box, or one in someone's arms. What's
+## Never a full box. One in someone's arms takes it once it has landed close by. What's
 ## thrown out of a beetle lands on the ground.
 ##
 ## A bare world: the elf at the origin facing -Z, with what it gathers from in
@@ -123,8 +123,8 @@ func _refused() -> void:
 			"%d, %d, %d loose" % [full.count, lamps.count, _loose(JAR).size()])
 
 
-## A box in another elf's arms gets nothing, and set down in the same place it
-## gets the next jar.
+## A box in another elf's arms gets the jar once it has landed (ElfGrab.sweep), and
+## set down in the same place it gets the next one.
 func _in_arms() -> void:
 	await _build()
 	var other := (load(ELF_SCENE) as PackedScene).instantiate() as Elf
@@ -135,14 +135,14 @@ func _in_arms() -> void:
 	await wait_frames(2)
 	other._pick_up(box)
 	await _harvest(1)
-	check("a box in another elf's arms gets nothing", box.count == 0 and _loose(JAR).size() == 1
-			and flat(box.global_position - elf.global_position).length() <= elf.box_catch_range,
+	await wait_frames(2)
+	check("a box in another elf's arms takes in the jar that lands by it", box.count == 1 and _loose(JAR).is_empty(),
 			"%d in it, %d loose" % [box.count, _loose(JAR).size()])
 	other.touch_grab = true
 	await wait_frames(2)
 	other.touch_grab = false
 	await _harvest(1)
-	check("set down, it gets the next", not other.is_carrying() and box.count == 1, "%d in it" % box.count)
+	check("set down, it gets the next", not other.is_carrying() and box.count == 2, "%d in it" % box.count)
 
 
 ## A whacked beetle's lamp goes into the box near the elf, and lasts there. The

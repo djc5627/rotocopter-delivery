@@ -1,9 +1,9 @@
 extends GameTest
-## The whole loop on the board, by player 1's button presses only. It takes a
-## starting box, sets it down by the spore patch and harvests 3 jars into it,
+## The whole loop on the board, by player 1's button presses only. It makes a
+## box at the table, sets it down by the spore patch and harvests 3 jars into it,
 ## picks it up with one tap and walks into the post office, where the jars go in
 ## their bin by themselves. It sets the box down, takes a jar from the bin, puts it
-## on the table and seals it with one wood, takes the package off the counter and
+## on the table and seals it with one more wood, takes the package off the counter and
 ## hands it to a customer who wants a spore jar, for $12.
 ##
 ## The elf is put at each place in turn, but walks the last bit into the post
@@ -50,17 +50,17 @@ func run() -> void:
 		return
 	var customer: Character = waiting[0]
 
-	# The starting box on the left.
-	var box: Package = null
-	for node in get_nodes_in_group(&"packages"):
-		if (node as Package).is_open_box() and (node as Package).global_position.x < 0.0:
-			box = node
-	check("setup: there's a starting box", box != null)
+	# There are no boxes to start with, only the day's wood.
+	check("setup: the day's 3 wood", wood.stock() == 3, "%d" % wood.stock())
+	var shape := (table.get_node("Body/Shape") as CollisionShape3D).shape as BoxShape3D
+	var by_table := table.to_global(Vector3(-shape.size.x * 0.5 - 0.45, 0, 0))
+	await _stand(p1, by_table, table.global_position)
+	await _hold(KEY_F, table.craft_time + 0.2)
+	var box := p1.carried_package()
+	check("held Use at the empty table makes a box from one wood", box != null and box.is_open_box()
+			and box.count == 0 and wood.stock() == 2, "%d wood" % wood.stock())
 	if box == null:
 		return
-	await _stand(p1, box.global_position + Vector3(0, 0, 0.8), box.global_position)
-	await _tap(KEY_SPACE)
-	check("a tap takes the starting box", p1.carried_package() == box)
 
 	# Set down beside the spore patch, then harvested into.
 	await _stand(p1, patch.global_position + Vector3(-1.0, 0, 0), patch.global_position + Vector3(-2.0, 0, 0))
@@ -93,13 +93,11 @@ func run() -> void:
 	await _tap(KEY_SPACE)
 	check("a tap at the bin takes a jar", p1.is_carrying() and p1.carried_package().is_item()
 			and p1.carried_package().item == jar and jars.stock() == 2, "%d in the bin" % jars.stock())
-	var shape := (table.get_node("Body/Shape") as CollisionShape3D).shape as BoxShape3D
-	await _stand(p1, table.to_global(Vector3(-shape.size.x * 0.5 - 0.45, 0, 0)), table.global_position)
+	await _stand(p1, by_table, table.global_position)
 	await _tap(KEY_SPACE)
 	check("the jar goes on the table", table.current() != null and not p1.is_carrying())
-	check("setup: the day's 3 wood", wood.stock() == 3, "%d" % wood.stock())
 	await _hold(KEY_F, table.pack_time + 0.2)
-	check("sealing it takes one wood", wood.stock() == 2 and table.is_empty(), "%d wood" % wood.stock())
+	check("sealing it takes one wood", wood.stock() == 1 and table.is_empty(), "%d wood" % wood.stock())
 	var package := counter.packages()[0]
 	check("and puts a package on the counter", package != null and package.is_sealed() and package.item == jar)
 	if package == null:

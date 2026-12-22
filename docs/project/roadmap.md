@@ -86,7 +86,8 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 - [x] **A box holds up to 3 items, in any mix** (one kind only until 2026-12-22). What's inside reads from the items poking out of it and the bubble over it, with a stamp on its side when they're all the same
 - [x] **Bins behind the packing table** (lamp, spore jar, fishbowl, wood): what elves carry into the post office goes in by itself, and a tap of Grab takes one item out. Boxes are for gathering only
 - [x] **Whole, not one at a time:** a tap of Grab lifts a box whole, and Use throws it whole. Dumping is gone
-- [x] Boxes are made at the empty packing table from one wood (a log from the wood bin)
+- [x] **A carried box fills by itself** from loose items lying near it
+- [x] Boxes are made at the empty packing table from one wood (a log from the wood bin). There are none to start with
 - [x] A speech bubble shows a box's contents over the box an elf is carrying or its Grab is for
 - [x] Thrown boxes knock enemies over (hurting them comes in step 3)
 

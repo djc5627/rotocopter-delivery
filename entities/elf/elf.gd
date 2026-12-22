@@ -34,12 +34,12 @@ extends CharacterBody3D
 ## facing_cone_degrees ahead beats anything outside it, and the nearest wins
 ## within each.
 ## Holding something, only what's inside that cone counts: an item goes in an
-## open box it fits or on an empty PackingTable, an open box scoops up a loose
-## item, and a package is handed over (below) or goes on a free counter slot.
+## open box it fits or on an empty PackingTable, and a package is handed over (below) or goes on a free counter slot.
 ## With none of those it's set down, loose and upright, set_down_distance ahead,
 ## at least set_down_spacing from anything else lying there.
 ##
-## Nothing is picked up by walking over it. What the elf gathers (a harvested
+## Nothing goes into empty hands by walking over it, but a carried open box takes
+## in loose items lying near it by itself (ElfGrab.sweep). What the elf gathers (a harvested
 ## spore, a caught fish, a chopped log, a whacked beetle's lamp) hops into the
 ## best open box on the ground within box_catch_range, or lands on the ground
 ## (Gathered).
@@ -294,6 +294,7 @@ func _physics_process(delta: float) -> void:
 		_grab.press()
 	elif _use_pressed:
 		_handle_use()
+	_grab.sweep()
 	_hand_over.update(delta)
 	_update_packing(delta)
 	_gather.update(delta)

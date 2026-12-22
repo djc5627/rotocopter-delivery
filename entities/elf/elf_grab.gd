@@ -17,10 +17,12 @@ extends Node
 ## applies:
 ## - an item: into the best open box it fits or onto an empty table (one that
 ##   isn't packable doesn't go there);
-## - an open box: scoops up one loose item that fits;
 ## - a package: starts a hold at the customer it's for (ElfHandOver), else a
 ##   wrong customer shouts "Not mine!", else onto a free counter slot;
-## and with none of those it's set down (_set_down).
+## and with none of those, or holding an open box, it's set down (_set_down).
+##
+## A carried open box needs no press to fill: sweep(), every frame, takes in what
+## lies near it.
 
 ## What a set-down thing can't be put inside or behind: the world and fences.
 const SOLID_LAYERS := Elf.WORLD_LAYER | Elf.FENCES_LAYER
@@ -45,10 +47,6 @@ func press() -> void:
 		return
 	if carried.is_sealed() and _start_hand_over():
 		return
-	if target is Package:
-		if carried.take_in((target as Package).item):
-			_remove(target as Package)
-		return
 	var onto := elf.put_target()
 	if onto == null:
 		_set_down()
@@ -64,6 +62,29 @@ func press() -> void:
 		elf._let_go()
 		if not (onto as PackingTable).place(carried):
 			elf._pick_up(carried)
+
+
+## Pulls loose items near a carried open box into it, nearest first, while it has
+## room: everything within Package.box_pull_range (flat) of the box that lies on
+## the ground and isn't being eaten.
+func sweep() -> void:
+	var elf := _elf()
+	var box := elf.carried_package()
+	if box == null or not box.is_open_box() or box.count >= box.box_capacity:
+		return
+	var distances := {}
+	for thing in elf.reach().loose_packages():
+		var offset := thing.global_position - box.global_position
+		var distance := Vector2(offset.x, offset.z).length()
+		if thing.is_item() and not thing.is_being_eaten() and distance <= box.box_pull_range:
+			distances[thing] = distance
+	var near := distances.keys()
+	near.sort_custom(func(a: Package, b: Package) -> bool: return distances[a] < distances[b])
+	for thing: Package in near:
+		if not box.take_in(thing.item):
+			return
+		box.hop_in_from(thing.item, thing.global_position)
+		_remove(thing)
 
 
 ## Takes [param target] (from ElfReach.grab_target) into the elf's arms.

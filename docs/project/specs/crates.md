@@ -279,7 +279,7 @@ Playtest, 2026-12-22: the markers were far too small to see. The box did two job
 
 **Grab always moves a whole thing; Use always works or throws.** There's no hold-to-lift and no taking one item out of a box.
 
-- **Box:** a tap picks up any box, full or empty, on the press. Gathering into a box nearby, putting a held item in a box in front, and scooping up a loose item that fits stay as they are. Boxes don't go on the table or the counter.
+- **Box:** a tap picks up any box, full or empty, on the press. Gathering into a box nearby, putting a held item in a box in front, and scooping up a loose item that fits stay as they are. *Since 2026-12-22 a carried box takes in loose items near it with no press, in place of the scoop.* Boxes don't go on the table or the counter.
 - **Use with anything in the arms throws it.** A box with items in it is thrown whole and lands upright with its contents. Dumping goes.
 - **Bins:** four stored bins behind the table: lamp, spore jar, fishbowl, wood. They hold only what was put in them, show their count, and have no limit. Empty-handed Grab takes one item. The wood bin isn't a Grab target: the table uses its wood.
 - **Stock resets each morning.** The wood bin starts each day with `start_stock` 3, the others with 0.
@@ -292,7 +292,7 @@ Playtest, 2026-12-22: the markers were far too small to see. The box did two job
 - **Making a box:** holding Use at the empty table for `craft_time` takes one wood and puts an empty box in the arms of the elf who finished it. With no wood: "Needs wood!".
 - Finishing either one needs a new press before the table does anything more, for every elf holding, so sealing never runs on into making a box.
 - **The counter takes packages only.**
-- **Mornings:** open boxes stay where they were left, empty. Then there are at least as many boxes as elves: any missing ones stand on the ground at the front of the post office. That covers Monday too. Unsold packages are gone, like loose items.
+- **Mornings:** open boxes stay where they were left, empty. Then there are at least as many boxes as elves: any missing ones stand on the ground at the front of the post office. That covers Monday too. *Superseded 2026-12-22: no boxes are given out.* Unsold packages are gone, like loose items.
 - An open box that's lost or drained comes back to the ground in front of the counter, with what's in it.
 
 **Outline:** what Grab or Use is for gets a thick outline in the elf's colour, the same for both buttons, with a thin dark edge. With two elves at one thing, both colours show, one round the other. It shows through elves standing in front. What a package would be handed to (the customer) is outlined too. The cone and the diamond go.

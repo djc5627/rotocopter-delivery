@@ -195,8 +195,7 @@ Only the open boxes on the board are kept for the next morning (`BoxKeeper` on t
 - **Saved when the day is left:** the open boxes are recorded when the results screen's button is pressed, or the debug skip is used, not at the bell. Elves can still move things behind the results screen.
 - **Morning:** every open box comes back **empty**, where it was left: on the ground, or set down where an elf was holding it, at the same spot and turn.
 - **Gone:** loose items (on the ground, in an elf's arms or on the packing table), what was in any box, and every package: an unsold one on the counter, and one the raider was still running off with.
-- **Starting boxes:** after the saved boxes are back, new empty boxes are added until there's one for each elf. They stand on the ground by the post office, on the first of its six spots (`starting_spots`, either side of the counter, then in front of it) with nothing within 0.7 m (`starting_clearance`) and no elf there.
-- **Monday:** a new run, or a map switch, clears the saved boxes, so every elf starts with one box from the starting spots. The wood bin starts the day with 3 wood (see [Bins](#bins)).
+- **No starting boxes:** a new run, or a map switch, clears the saved boxes, so Monday starts with none, and none are added on later days. Elves make their first ones at the packing table: the wood bin starts each day with 3 wood (see [Bins](#bins)).
 
 ## Cottages
 
@@ -310,7 +309,7 @@ Everything an elf carries or leaves lying is one of three things, and the game t
 ### Open boxes
 
 - **Look:** an open box is the cardboard box with no lid and its two long flaps folded out. Its items stand in it in a row, sticking well out of the top, one model per item (a model wider than 0.24 m, `open_item_width`, is shrunk to fit; a long one, such as a log, is stood on end). The item's sticker is stamped big on both long sides while everything in it is one kind. A mixed or empty box has no stamp.
-- **Filling:** an open box takes any item while it has room, whatever is in it. That goes for boxes on the ground, but not one in another elf's arms.
+- **Filling:** an open box takes any item while it has room, whatever is in it. A carried one takes in loose items near it by itself (see [Holding something](#holding-something)).
 - **Carrying:** an elf carrying an open box walks at 0.75 of its walk speed (2.25 m/s), whatever is in it.
 - **Upright:** an open box stays upright. It doesn't tumble when it's knocked loose or thrown; it lands and lies flat.
 - **Knocked out of the arms:** it keeps what's in it, and lands loose.
@@ -319,7 +318,7 @@ Everything an elf carries or leaves lying is one of three things, and the game t
 ### Contents bubbles
 
 - **What:** a white speech bubble, like the customers' but without the pulse, shows what's in a box: one sticker per item, up to 3 (`max_pictures`). An empty box has none, and a loose item or a plain package has none.
-- **When:** over the box or package an elf is holding, and over the box its Grab is for (a box it's about to scoop from or put an item into). Walking up to a box shows what's in it, and walking away hides it. One bubble per box, even with two elves at it.
+- **When:** over the box or package an elf is holding, and over the box its Grab is for (a box it's about to pick up or put an item into). Walking up to a box shows what's in it, and walking away hides it. One bubble per box, even with two elves at it.
 - **Look:** the tail points at the box (`BoxBubbles`, `ui/box_bubbles/`). Over a carried box it sits above that box, or level with the elf's hat if that's higher on screen.
 
 ## Hands: Grab and Use
@@ -349,7 +348,7 @@ Each elf has two buttons. **Grab** is for hands: taking, putting down, putting i
 | Nothing | - | Swing (see [Whacking](#whacking)) |
 
 - **Use checks in this order:** whack, chop, harvest or fish, table work, swing. Grab picks the best of everything it could take: in front first, then nearest.
-- **Nothing is picked up by walking over it.** Every pick-up is a Grab.
+- **Empty hands pick nothing up by walking over it.** That takes a Grab. Only a carried open box takes things in by itself (see below).
 - **A box is always lifted whole.** A tap of Grab takes the whole box, full or empty, on the press. Nothing is taken out of a box one item at a time, and there's no hold to lift.
 - **Outlines:** what each button is for is outlined (see [Outlines](#outlines)).
 
@@ -360,7 +359,7 @@ Only things in the elf's facing cone count here (`facing_cone_degrees`, 120 degr
 | Holding | Grab (first that applies) | Use |
 |---|---|---|
 | Item | 1. Into the best open box on the ground in front that it fits, or onto the empty packing table in front if it's packable, whichever is nearer. 2. Set it down | Throw it |
-| Open box, full or empty | 1. Scoop up one loose item in front that fits it. 2. Set it down | Throw it, whole, with what's in it |
+| Open box, full or empty | Set it down | Throw it, whole, with what's in it |
 | Package | 1. Customer who ordered it in reach, in front: hold to hand over. 2. Another waiting customer in front: "Not mine!". 3. A free counter slot. 4. Set it down | Throw it |
 
 - **Only packages go on the counter.** Items and boxes never do, and boxes never go on the packing table either.
@@ -369,6 +368,7 @@ Only things in the elf's facing cone count here (`facing_cone_degrees`, 120 degr
 - **Setting down** puts it `set_down_distance` (0.6 m) ahead, upright, on the ground. If another box or item already lies there, it goes to the nearest free spot at least `set_down_spacing` (0.7 m) from any other, so boxes never overlap. The search reaches 2.5 m. Elves walk through set-down boxes and items.
 - **Setting a package down** on a customer's lawn isn't a delivery. Only a throw or a hand-over is, as today.
 - **Throwing** (Use with anything in hand) sends it `free_throw_distance` (3.5 m) ahead on a 50 degree arc (`throw_angle`). An item goes into an open box near its path (see below), or lands loose; it never ages, and neither does an empty box. An open box lands upright with what's in it, and lies there until someone picks it up. Only a sealed package is graded where it lands. A big box lobs only 1.0 m (see [Big boxes](#big-boxes)). A throw knocks over a beetle or the raider in the way, the same way as a package does (see [Pests](#pests) and [Board thief](#board-thief)).
+- **A carried box fills by itself:** while an elf carries an open box with room, every loose item on the ground within 1.5 m of the box (`box_pull_range`, flat, all round) hops in with no press, nearest first, until it holds 3 (`ElfGrab.sweep`). It leaves packages, other boxes, and an item a beetle is eating. A box on the ground only catches what's gathered or thrown near it, not what already lies there.
 - **Throwing into a box:** a thrown item is pulled into the nearest open box it fits, on the ground or in a teammate's arms, if it lands within 1.5 m of it (`box_pull_range` on the package, flat) or flies past it that close. It hops in as a gathered item does. A box behind the thrower doesn't catch what flies away from it. A teammate keeps hold of the box that catches. Boxes and packages are never pulled in, and nor is anything knocked out of an elf's arms.
 - **No dumping:** a box is always whole. Use throws it with its contents, and Grab lifts it with them.
 

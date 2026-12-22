@@ -104,18 +104,6 @@ func no_pest_drop() -> void:
 			(node as Pest).drop_item = null
 
 
-## Frees the board's BoxKeeper and every open box lying about, for board tests
-## where a starting box would get in the way (what an elf gathers near one goes
-## in it). Call once the level is in the tree: with the keeper gone, none are put
-## out later either. Boxes in an elf's arms go too.
-func clear_boxes() -> void:
-	for node: Node in get_nodes_in_group(&"box_keepers"):
-		node.free()
-	for node: Node in get_nodes_in_group(&"packages"):
-		if (node as Package).is_open_box():
-			node.free()
-
-
 ## [param v] with y zeroed: the flat (ground-plane) part of a vector.
 func flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)

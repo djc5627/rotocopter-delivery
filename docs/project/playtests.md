@@ -5,7 +5,7 @@ What playing the game has shown, and what to do about it. Add notes as they come
 ## To act on
 
 - **Packing playtest** (December 2026, the packing build): three things are built on `feature/packing` and still to test in play, and the fourth is still open.
-  - The post office room was cramped. Built: a wider room, about 9 × 5.3 m (see [mechanics](../built/mechanics.md#the-post-office)).
+  - The post office room was cramped. Built: a wider room, about 9 × 5.3 m, since replaced by the open stand (see [mechanics](../built/mechanics.md#the-post-office)).
   - Picking up from the bin behind while trying to pack. Built: a press takes what's in front first, with a marker over what it would take (see [mechanics](../built/mechanics.md#deliveries-on-the-board)).
   - Rarely able to pack ahead. Built: the next customer's order shows on the board as a grey NEXT ticket (see [mechanics](../built/mechanics.md#the-post-office)).
   - The walk from the post office to the customer is the least interesting part. A big box was the worst: too slow, and too heavy to throw ahead. Stopgap built: carrying is faster (0.75 of walk speed, half with a big box). The real fix is to be specced separately: customer waves with carried stacks next, then customers who move about (see [ideas](ideas.md)).

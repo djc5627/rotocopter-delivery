@@ -215,6 +215,11 @@
 | A run starts with no boxes: Monday opens with chopping. Overnight, boxes stay where they were left and their contents go | User's call, 2026-12-21 (crates spec). Players keep the post office they laid out, and stock is still fresh each day |
 | Grab (A) picks up, puts down, puts in and gives: tap a filled box for one item, hold to lift it, hold at a customer to hand over. Use (X) works, dumps a filled box, and throws anything else held | User's call, 2026-12-21 (crates spec) |
 | Beetles leave boxes on the ground alone | User's call, 2026-12-21 (crates spec). Setting a box down to gather is safe; combat brings the danger |
+| The stand's bins, counter and board sit a little further apart than the spec: bins at z -1.35, counter at z 1.5, board post at z -1.85, safe zone 7 by 4 m (spec: -1.2, 1.3, -1.5, 7 by 3.6 m) | Made while building, 2026-12-21 (new map), not the user's call. The spec's gaps were too narrow for an elf (0.64 m wide) to fit between the bins, table and counter |
+| The side bridge and the woods' path sit at z -8.1, not -6.5 | Made while building, 2026-12-21 (new map), not the user's call. The leaning order board hid them from the board camera |
+| The raider's gates are in the town and outside its steal area, which covers only the post office stand and its approaches, so it only ever takes boxes from the counter | Made while building, 2026-12-21 (new map), not the user's call |
+| Trees are 1.15 m tall, so the target marker at 1.4 m clears them. A stump stays solid, so nobody stands where it grows back | Made while building, 2026-12-21 (new map), not the user's call |
+| An unpacked item (a log, or a gathered one) that lands in the pond vanishes; a packed box goes back to the counter | Made while building, 2026-12-21 (new map), not the user's call. The same drain rule as the creek's end, from the spec |
 
 ## Open questions
 

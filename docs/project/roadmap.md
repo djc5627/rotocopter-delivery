@@ -71,10 +71,10 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 
 ### 1. The new map
 
-- [ ] A board in zones: the **town** (the cottages and their customers) in one corner, the **woods** (a safe resource: trees to chop for logs) in another, the **danger zone** (the spore rock, guarded by beetles, behind the creek with two bridges) in another, and the pond (fishing) or a space kept for later in the fourth
-- [ ] The post office as compact as it can be, in the middle, so every trip is short and everything passes through it
-- [ ] Beetles stay in the danger zone, so the delivery routes are calm. The raider stays as the post office's only threat
-- [ ] The whack chops trees
+- [x] A board in zones: the **town** (the cottages and their customers) in one corner, the **woods** (a safe resource: trees to chop for logs) in another, the **danger zone** (the spore rock, guarded by beetles, behind the creek with two bridges) in another, and the pond (fishing) or a space kept for later in the fourth
+- [x] The post office as compact as it can be, in the middle, so every trip is short and everything passes through it
+- [x] Beetles stay in the danger zone, so the delivery routes are calm. The raider stays as the post office's only threat
+- [x] The whack chops trees
 
 **Why first:** every later step needs the zones, and moving the beetles off the streets fixes what felt annoying about them.
 **The playtest asks:** does a zoned board read well on the TV, is there room enough, and does the fixed camera still hold?

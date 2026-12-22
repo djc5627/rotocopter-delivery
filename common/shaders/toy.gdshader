@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_disabled;
+#include "res://common/shaders/toy.gdshaderinc"
 // The handmade toy look, for anything solid: one colour that runs from darker
 // and slightly cooler at the bottom of the mesh to lighter and slightly warmer
 // at the top, with soft light and no shine. Make one with ToyMaterial.make().
@@ -16,10 +17,6 @@ uniform float shade : hint_range(0.0, 1.0) = 0.34;
  * share either way. 0 for a colour that means something. */
 uniform float variation : hint_range(0.0, 0.08) = 0.0;
 
-const vec3 COOL = vec3(0.88, 0.95, 1.12);
-const float LIFT = 1.12;
-const vec3 WARM = vec3(0.03, 0.025, 0.0);
-
 varying float height;
 varying flat float brightness;
 
@@ -34,21 +31,11 @@ void vertex() {
 	brightness = 1.0 + wave * variation;
 }
 
-vec3 to_linear(vec3 c) {
-	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
-}
-
-vec3 to_srgb(vec3 c) {
-	return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, c * 12.92, lessThan(c, vec3(0.0031308)));
-}
-
 void fragment() {
 	// Compatibility (the web) hands colours over, and wants ALBEDO, in sRGB. The
 	// maths is done in linear there too, or its gradient comes out stronger.
 	vec3 base = OUTPUT_IS_SRGB ? to_linear(base_color.rgb) : base_color.rgb;
-	vec3 low = base * (1.0 - shade) * COOL;
-	vec3 high = base * LIFT + WARM;
-	vec3 color = mix(low, high, smoothstep(0.0, 1.0, height));
+	vec3 color = toy_gradient(base, height, shade);
 	color = clamp(color * brightness, 0.0, 1.0);
 	ALBEDO = OUTPUT_IS_SRGB ? to_srgb(color) : color;
 	ROUGHNESS = 0.8;

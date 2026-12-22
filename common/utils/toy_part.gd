@@ -114,6 +114,8 @@ static var _materials: Dictionary[Array, ShaderMaterial] = {}
 var _dirty := true
 ## A rebuild is coming at the end of the frame.
 var _queued := false
+## ToyJoin draws it as part of a bigger mesh.
+var _joined := false
 
 
 ## A new LATHE part: see [member profile]. Turn it by [param turn] (degrees).
@@ -198,6 +200,14 @@ func ensure_built() -> void:
 	material_override = _shared_material(color, bounds.position.y, bounds.end.y, shade, vary)
 
 
+## Stops drawing itself for good: a joined mesh does it now (ToyJoin).
+func leave_to_joined() -> void:
+	_joined = true
+	_dirty = false
+	mesh = null
+	material_override = null
+
+
 func _enter_tree() -> void:
 	ensure_built()
 
@@ -226,6 +236,8 @@ func _show_if(property: Dictionary, used: bool) -> void:
 
 
 func _changed() -> void:
+	if _joined:
+		return
 	_dirty = true
 	if is_inside_tree() and not _queued:
 		_queued = true

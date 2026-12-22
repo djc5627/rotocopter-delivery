@@ -15,8 +15,8 @@ extends RigidBody3D
 ## feet (no bonk) and lands loose there. So does an item or an open box
 ## thrown at any waiting customer.
 ##
-## A package that lands loose can be picked back up by an elf walking over
-## it; one a customer or mailbox has taken is spent and never can. Every package is in group "packages".
+## A package that lands loose can be picked back up with Grab; one a customer
+## or mailbox has taken is spent and never can. Every package is in group "packages".
 ##
 ## A package can be addressed to one Home: its box takes that home's
 ## address colour, and only that home's customer takes it. Unaddressed
@@ -37,7 +37,8 @@ extends RigidBody3D
 ##   child packages. Its items stand in a row sticking out of the top, and its
 ##   two long flaps, folded down over the sides, are stamped with the item's
 ##   picture. It never tumbles: it flies, lands and lies upright. No customer
-##   catches it, and nothing counts it as a package.
+##   catches it, and nothing counts it as a package. Dumped out of one
+##   (ElfThrow.dump), an item hops to where it lies (tip_out_from()).
 ## - is_sealed(): a package to deliver (a plain one too).
 ##
 ## A Pest can eat a loose package: start_eating() settles one eater on it (only
@@ -84,6 +85,10 @@ signal contents_changed
 ## The widest an item standing in an open box shows, in m: a wider model is
 ## shrunk to this.
 @export_range(0.05, 0.6, 0.01) var open_item_width := 0.24
+## Seconds an item takes to hop out of a box that's dumped, for show.
+@export_range(0.0, 1.0, 0.01) var tip_out_time := 0.2
+## How high that hop goes, in m.
+@export_range(0.0, 2.0, 0.05) var tip_out_height := 0.3
 
 @export_group("Health bar")
 ## Width of the health bar shown while a pest eats it, in m.
@@ -824,6 +829,20 @@ func _get_caught(point: Vector3, collider: Object, character: Character) -> void
 	character.catch(self, point, hit_velocity)
 	_squash()
 	landed.emit(point, collider)
+
+
+## Shows it hopping from [param from] (world: the box it was dumped out of) to
+## where it is. Only the mesh hops: the body already lies there, loose.
+func tip_out_from(from: Vector3) -> void:
+	if tip_out_time <= 0.0:
+		return
+	var hop := func(share: float) -> void:
+		_mesh.global_position = from.lerp(global_position, share) \
+				+ Vector3.UP * tip_out_height * sin(share * PI)
+	hop.call(0.0)
+	var tween := create_tween()
+	tween.tween_method(hop, 0.0, 1.0, tip_out_time)
+	tween.tween_property(_mesh, "position", Vector3.ZERO, 0.0)
 
 
 ## A quick squash and stretch, like the box crumpling on impact.

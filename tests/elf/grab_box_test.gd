@@ -436,35 +436,26 @@ func _solid() -> void:
 	wall.free()
 
 
-## An open box at an empty table is set down (the table takes no boxes yet), a
-## packable item goes on it, and facing away the item goes on the ground.
+## An empty box and a box with one lamp go on the empty table in front, and on
+## the ground when the elf faces away (box_table_test covers the rest).
 func _table() -> void:
 	for count: int in [0, 1]:
 		await _reset()
 		var table := add_scene(TABLE_SCENE, AHEAD * 1.1, world) as PackingTable
 		var box := _box(LAMP if count else null, count, PARKED)
 		elf._pick_up(box)
+		elf.rotation.y = PI
 		await wait_frames(2)
-		check("setup: the empty table is in reach in front", elf.faces(table.global_position)
-				and flat(table.global_position - elf.global_position).length() <= elf.pickup_range)
 		await _press()
-		check("an open box with %d in it is set down at an empty table" % count, not elf.is_carrying()
-				and table.is_empty() and box.loose_time() >= 0.0 and box.count == count)
+		check("facing away from the table, a box with %d in it is set down" % count, not elf.is_carrying()
+				and table.is_empty() and box.loose_time() >= 0.0)
+		elf._pick_up(box)
+		elf.rotation.y = 0.0
+		await wait_frames(2)
+		await _press()
+		check("facing it, the box goes on whole", table.current() == box and not elf.is_carrying()
+				and box.count == count)
 		table.free()
-	await _reset()
-	var table := add_scene(TABLE_SCENE, AHEAD * 1.1, world) as PackingTable
-	var item := _thing(LAMP, false, PARKED)
-	elf._pick_up(item)
-	elf.rotation.y = PI
-	await wait_frames(2)
-	await _press()
-	check("facing away from the table, an item is set down", not elf.is_carrying() and table.is_empty())
-	elf._pick_up(item)
-	elf.rotation.y = 0.0
-	await wait_frames(2)
-	await _press()
-	check("facing it, the item goes on", table.current() == item and not elf.is_carrying())
-	table.free()
 
 
 ## Beside the customer it's for, a package is set down at once when the elf

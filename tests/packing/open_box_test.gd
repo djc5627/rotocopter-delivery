@@ -156,7 +156,7 @@ func _seals() -> void:
 
 
 ## The thief leaves open boxes; they rest on the counter, not in it; and the
-## table doesn't take one yet.
+## table takes one with one item in it, but not with two.
 func _on_the_counter() -> void:
 	var world := make_world()
 	var counter := add_scene(COUNTER_SCENE, Vector3.ZERO, world) as PackageCounter
@@ -173,9 +173,12 @@ func _on_the_counter() -> void:
 	var bottom := filled.global_position.y - filled.box_size().y * 0.5
 	check("an open box rests on the counter", absf(bottom - counter.counter_height) < 0.01,
 			"bottom at %.2f m, top at %.2f m" % [bottom, counter.counter_height])
-	var held := _box(lamp, 1)
-	world.add_child(held)
-	check("the table refuses an open box", not table.place(held) and table.is_empty() and held.get_parent() == world)
+	var two := _box(lamp, 2)
+	var one := _box(lamp, 1)
+	world.add_child(two)
+	world.add_child(one)
+	check("the table refuses an open box of 2", not table.place(two) and table.is_empty() and two.get_parent() == world)
+	check("it takes an open box of 1", table.place(one) and table.current() == one and one.count == 1)
 	world.free()
 	await wait_frames(1)
 

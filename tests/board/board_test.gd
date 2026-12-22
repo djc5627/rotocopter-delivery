@@ -4,8 +4,8 @@ extends GameTest
 ## a step out from the door showing the item they want, open cottages
 ## (no yard or mailbox) whose lawns stay inside the board, four
 ## distinct address colours, the whole loop (player 1 takes a waiting
-## customer's item from its bin, puts it on the packing table, holds action
-## until it's packed, takes the box off the counter and hands it over to that
+## customer's item from its bin, puts a box of it on the packing table, holds
+## Use until it's sealed, takes the box off the counter and hands it over to that
 ## customer, with no new customer until the next wave), everything in view of the
 ## whole-board camera, the edge stopping an elf, the board as the main scene,
 ## and a thief spawner whose ways in are clear, with a thief that steals a box
@@ -258,8 +258,9 @@ func run() -> void:
 			"main scene %s" % main_scene)
 
 
-## Player 1 fetches [param item] from its bin, puts it on [param table], holds
-## action until it's packed and takes the box off [param counter]. Returns the
+## Player 1 fetches [param item] from its bin, puts an open box with one
+## (made by the test) on [param table], holds Use until it's sealed and takes
+## the package off [param counter]. Returns the
 ## box in its arms (null if a step failed; each step is checked).
 func _pack_order(level: Node, p1: Elf, item: DeliveryItem, bins: Array, table: PackingTable,
 		counter: PackageCounter) -> Package:
@@ -279,6 +280,11 @@ func _pack_order(level: Node, p1: Elf, item: DeliveryItem, bins: Array, table: P
 	var held := p1.carried_package()
 	check("player 1 takes an unpacked %s from its bin" % item.id,
 			held != null and held.item == item and not held.packed)
+	if held:
+		held.free()
+	# It needs a box: one with the item in it already.
+	held = make_open_box(item, 1, OPEN_GROUND, level)
+	p1._pick_up(held)
 
 	# Beside the table (the gap in front of it is the elf's width).
 	var table_shape := table.get_node("Body/Shape") as CollisionShape3D
@@ -289,20 +295,20 @@ func _pack_order(level: Node, p1: Elf, item: DeliveryItem, bins: Array, table: P
 	p1.look_at(Vector3(table.global_position.x, at_table.y, table.global_position.z))
 	await wait_frames(2)
 	await _press()
-	check("player 1 puts it on the packing table", not p1.is_carrying() and table.current() == held,
+	check("player 1 puts the box on the packing table", not p1.is_carrying() and table.current() == held,
 			"carrying %s" % p1.is_carrying())
 
 	var packed: Array[Package] = []
 	table.item_packed.connect(func(package: Package) -> void: packed.append(package))
 	_key(KEY_F, true)
 	await wait_seconds(table.pack_time * 0.5)
-	check("holding action packs it", packed.is_empty() and table.progress() > 0.3,
+	check("holding Use works on it", packed.is_empty() and table.progress() > 0.3,
 			"progress %.2f" % table.progress())
 	await wait_seconds(table.pack_time * 0.5 + 0.3)
 	_key(KEY_F, false)
 	await wait_frames(2)
 	var box: Package = packed[0] if packed.size() == 1 else null
-	check("it's packed into a box on the counter", box != null and box.packed and box.item == item
+	check("it's sealed into a package on the counter", box != null and box.is_sealed() and box.item == item
 			and counter.packages().has(box), "%d packed" % packed.size())
 	if box == null:
 		return null

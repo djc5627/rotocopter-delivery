@@ -5,7 +5,7 @@ extends GameTest
 ## stump, which a press and Use's marker ignore, until regrow_time later.
 ## A press within whack_cooldown, or a carrier's, leaves the tree alone, and a
 ## beetle in reach is whacked first. The day's start makes every tree full. A
-## log can't go on a packing table; a lamp can. Builds its own world: a floor
+## log goes on a packing table; a loose lamp doesn't. Builds its own world: a floor
 ## and an elf (no camera, so up is -Z), with a fresh tree for each part. The
 ## presses are driven with touch_use, the walking with keys.
 
@@ -170,7 +170,8 @@ func _beetle_first() -> void:
 	pest.free()
 
 
-## A carrier at a tree in reach: Use doesn't chop, and Grab sets its item down.
+## A carrier at a tree in reach: Use throws its item and doesn't chop, and Grab
+## sets the item down.
 func _carrier() -> void:
 	await _reset()
 	check("setup: empty-handed, the tree is the target", elf.use_target() == tree)
@@ -178,8 +179,11 @@ func _carrier() -> void:
 	await wait_frames(2)
 	check("no target for a carrier", elf.use_marker_target() == null, "target %s" % elf.use_marker_target())
 	await _press()
-	check("a carrier's Use doesn't chop, and keeps the item", tree.hits() == 0 and elf.is_carrying(),
+	check("a carrier's Use throws the item, with no chop", tree.hits() == 0 and not elf.is_carrying(),
 			"%d hits, carrying %s" % [tree.hits(), elf.is_carrying()])
+	await _reset()
+	_give(LAMP)
+	await wait_frames(2)
 	await _grab()
 	check("a carrier's Grab sets the item down, with no chop", tree.hits() == 0 and not elf.is_carrying(),
 			"%d hits, carrying %s" % [tree.hits(), elf.is_carrying()])
@@ -214,8 +218,8 @@ func _day_start() -> void:
 	stump.free()
 
 
-## Facing an empty table, a press with a log sets it down; with a lamp it goes
-## on the table.
+## Facing an empty table, a press with a log puts it on; a lamp stays in the
+## hands (it needs a box).
 func _table() -> void:
 	await _reset()
 	var table := add_scene(TABLE_SCENE, Vector3(-8, 0, 0), world) as PackingTable
@@ -224,21 +228,21 @@ func _table() -> void:
 	elf.rotation.y = -PI * 0.5
 	var log_package := _give(LOG)
 	await wait_frames(2)
-	check("no marker over the table with a log", elf.target_marker_target() == null,
-			"target %s" % elf.target_marker_target())
+	check("the marker shows over the table with a log", elf.put_target() == table
+			and elf.target_marker_target() == table, "target %s" % elf.target_marker_target())
 	await _grab()
-	check("a press with a log sets it down, the table stays empty", table.is_empty() and not elf.is_carrying()
-			and is_instance_valid(log_package) and log_package.is_in_group(&"packages")
-			and log_package.loose_time() >= 0.0, "on table %s, carrying %s" % [table.current(), elf.is_carrying()])
-	check("the table itself refuses a log", not table.place(log_package) and table.is_empty())
+	check("a press with a log puts it on the table", table.current() == log_package and not elf.is_carrying(),
+			"on table %s, carrying %s" % [table.current(), elf.is_carrying()])
 	log_package.free()
 	elf.global_position = side
 	var lamp := _give(LAMP)
 	await wait_frames(2)
-	check("the marker shows over the table with a lamp", elf.put_target() == table
-			and elf.target_marker_target() == table, "target %s" % elf.target_marker_target())
+	check("no marker over the table with a lamp", elf.target_marker_target() == null,
+			"target %s" % elf.target_marker_target())
 	await _grab()
-	check("a press with a lamp puts it on the table", table.current() == lamp, "on table %s" % table.current())
+	check("a press with a lamp keeps it in the hands", table.is_empty() and elf.carried_package() == lamp,
+			"on table %s, carrying %s" % [table.current(), elf.carried_package()])
+	check("the table itself refuses a lamp", not table.place(lamp) and table.is_empty())
 	table.free()
 
 

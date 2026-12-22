@@ -1,8 +1,8 @@
 extends GameTest
 ## Grab and Use each do their own work. Use beside a beetle whacks it and Grab
 ## doesn't; Grab beside a bin takes from it and Use doesn't. With a package,
-## Use throws it and Grab sets it down at the feet (a big box too). With an
-## unpacked item Use does nothing. Beside the right customer, holding Grab
+## Use throws it and Grab sets it down at the feet (a big box too). An
+## unpacked item goes the same two ways. Beside the right customer, holding Grab
 ## hands over and Use throws. Both on one frame: only Grab. The keys are Space
 ## and F for player 1, Enter and "/" (or numpad 0) for player 2, and joining
 ## with A or X triggers neither button until it's released.
@@ -114,8 +114,11 @@ func _item() -> void:
 	var item := _give(load(LAMP) as DeliveryItem, false)
 	await wait_frames(2)
 	await _tap("p1_use")
-	check("Use with an unpacked item keeps it", elf.carried_package() == item and thrown == 0
+	check("Use throws an unpacked item", not elf.is_carrying() and thrown == 1 and item.is_flying()
 			and elf.use_presses == 1, "carrying %s, %d thrown" % [elf.carried_package(), thrown])
+	await _reset()
+	_give(load(LAMP) as DeliveryItem, false)
+	await wait_frames(2)
 	await _tap("p1_grab")
 	check("Grab sets it down", not elf.is_carrying() and thrown == 0)
 

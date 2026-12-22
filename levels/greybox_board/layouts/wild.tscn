@@ -3,7 +3,6 @@
 [ext_resource type="Script" uid="uid://bao2yddcxjq73" path="res://systems/board_layout/board_layout.gd" id="1_layout"]
 [ext_resource type="Resource" uid="uid://bo4ye1y4ou4uo" path="res://data/run/layouts/wild_week.tres" id="2_week"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/home.tscn" id="3_home"]
-[ext_resource type="PackedScene" path="res://entities/characters/character.tscn" id="4_character"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/path_strip.tscn" id="6_path"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/creek.tscn" id="10_creek"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/bridge.tscn" id="11_bridge"]
@@ -54,7 +53,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.2)
 length = 4.2
 
 [node name="FrontBridgePath" parent="Paths" instance=ExtResource("6_path")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.1, 0, -0.6)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.1, 0, -0.1)
 length = 6.2
 
 [node name="PondPath" parent="Paths" instance=ExtResource("6_path")]
@@ -66,28 +65,20 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.35, 0, -8.1)
 length = 6.3
 
 [node name="StandPath" parent="Paths" instance=ExtResource("6_path")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, -6.7)
-length = 4.2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, -7.5)
+length = 2.6
 
 [node name="PostOffice" parent="." unique_id=333354125 instance=ExtResource("20_post_office")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
-
-[node name="LampBin" parent="PostOffice"]
-stored = true
-
-[node name="SporeJarBin" parent="PostOffice"]
-stored = true
-
-[node name="FishbowlBin" parent="PostOffice"]
-stored = true
 
 [node name="Homes" type="Node3D" parent="." unique_id=1735897637]
 
 [node name="Home1" parent="Homes" unique_id=168173681 instance=ExtResource("3_home")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9.3, 0, 3.6)
+style = 1
 width = 1.6
 depth = 1.5
-wall_height = 1.2
+wall_height = 1.32
 roof_height = 1.4
 has_mailbox = false
 customer_distance = 1.0
@@ -97,9 +88,10 @@ roof_color = Color(0.82, 0.18, 0.18, 1)
 
 [node name="Home2" parent="Homes" unique_id=655194551 instance=ExtResource("3_home")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0, -0.6)
+style = 1
 width = 1.6
 depth = 1.5
-wall_height = 1.2
+wall_height = 1.32
 roof_height = 1.4
 has_mailbox = false
 customer_distance = 1.0
@@ -110,9 +102,10 @@ roof_color = Color(0.98, 0.9, 0.15, 1)
 
 [node name="Home3" parent="Homes" unique_id=567472454 instance=ExtResource("3_home")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -0.6)
+style = 1
 width = 1.6
 depth = 1.5
-wall_height = 1.2
+wall_height = 1.32
 roof_height = 1.4
 has_mailbox = false
 customer_distance = 1.0
@@ -123,9 +116,10 @@ roof_color = Color(0.22, 0.66, 0.28, 1)
 
 [node name="Home4" parent="Homes" unique_id=2029250213 instance=ExtResource("3_home")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3.2, 0, 4.2)
+style = 1
 width = 1.6
 depth = 1.5
-wall_height = 1.2
+wall_height = 1.32
 roof_height = 1.4
 has_mailbox = false
 customer_distance = 1.0
@@ -134,7 +128,10 @@ yard_depth = 3.0
 roof_color = Color(0.56, 0.28, 0.78, 1)
 
 [node name="SporePatch" parent="." unique_id=1742751041 instance=ExtResource("12_patch")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 0, -6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.9, 0, -6.7)
+
+[node name="SporePatch2" parent="." instance=ExtResource("12_patch")]
+transform = Transform3D(0.669131, 0, -0.743145, 0, 1, 0, 0.743145, 0, 0.669131, 10, 0, -5.5)
 
 [node name="FishingSpot" parent="." unique_id=790237486 instance=ExtResource("25_fishing")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6.3, 0, 3.4)
@@ -152,33 +149,19 @@ center = Vector2(8.25, 2)
 [node name="Woods" type="Node3D" parent="."]
 
 [node name="Tree1" parent="Woods" instance=ExtResource("28_tree")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.8, 0, -7.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.7, 0, -7.3)
 
 [node name="Tree2" parent="Woods" instance=ExtResource("28_tree")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.2, 0, -8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.2, 0, -7.9)
 
 [node name="Tree3" parent="Woods" instance=ExtResource("28_tree")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8, 0, -7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.9, 0, -7.1)
 
 [node name="Tree4" parent="Woods" instance=ExtResource("28_tree")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.6, 0, -5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 0, -4.9)
 
 [node name="Tree5" parent="Woods" instance=ExtResource("28_tree")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 0, -4.6)
-
-[node name="Bystanders" type="Node3D" parent="." unique_id=1622176699]
-
-[node name="Bystander1" parent="Bystanders" unique_id=546479970 instance=ExtResource("4_character")]
-transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -6.4, 0, -0.2)
-routine = 0
-
-[node name="Bystander2" parent="Bystanders" unique_id=358036647 instance=ExtResource("4_character")]
-transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, -9.2, 0, 5.6)
-routine = 0
-
-[node name="Bystander3" parent="Bystanders" unique_id=1037798775 instance=ExtResource("4_character")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.2, 0, 5.6)
-routine = 0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.9, 0, -4.7)
 
 [node name="Obstacles" type="Node3D" parent="." unique_id=643993415]
 
@@ -233,10 +216,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -8.1)
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 5.5, 0, -2.5)
 
 [node name="ElfSpawn1" type="Marker3D" parent="." unique_id=1109100403]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0, -2.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, -2.1)
 
 [node name="ElfSpawn2" type="Marker3D" parent="." unique_id=1890247589]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0, -2.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0, -2.1)
 
 [node name="PestRoutes" type="Node3D" parent="." unique_id=1008089476]
 
@@ -255,5 +238,3 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -4.2)
 
 [node name="P2" type="Marker3D" parent="PestRoutes/Route2" unique_id=608269429]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -4.2)
-
-[editable path="PostOffice"]

@@ -26,14 +26,14 @@ func run() -> void:
 			at.x > screen.x * 0.85 and at.y < screen.y * 0.25, str(at))
 
 	# Lifting early cancels.
-	var presses := elf.act_presses
+	var presses := elf.grab_presses
 	await _touch(0, at, true)
 	await wait_seconds(touch.skip_hold_time * 0.5)
 	var progress := touch.skip_progress()
 	check("half a hold fills about half the ring", progress > 0.3 and progress < 0.8, "%.2f" % progress)
 	check("half a hold doesn't skip", skip.get("calls") == 0, str(skip.get("calls")))
-	check("the button doesn't act the elf", elf.act_presses == presses and not elf.act_held(),
-			"%d presses" % (elf.act_presses - presses))
+	check("the button doesn't act the elf", elf.grab_presses == presses and not elf.grab_held(),
+			"%d presses" % (elf.grab_presses - presses))
 	await _touch(0, at, false)
 	check("lifting resets the ring", touch.skip_progress() == 0.0)
 	await wait_seconds(touch.skip_hold_time)
@@ -46,16 +46,16 @@ func run() -> void:
 	await wait_seconds(touch.skip_hold_time * 2.0)
 	check("holding on skips only once", skip.get("calls") == 1, str(skip.get("calls")))
 	await _touch(0, at, false)
-	check("still no action from the button", elf.act_presses == presses,
-			"%d presses" % (elf.act_presses - presses))
+	check("still no action from the button", elf.grab_presses == presses,
+			"%d presses" % (elf.grab_presses - presses))
 
 	# A disabled skip hides the button; a touch there is the action half again.
 	skip.enabled = false
 	await wait_frames(2)
 	check("no button with the skip disabled", not touch.is_skip_button_shown())
 	await _touch(1, at, true)
-	check("the corner acts the elf without the button", elf.act_held() and elf.act_presses == presses + 1,
-			"held %s" % elf.act_held())
+	check("the corner acts the elf without the button", elf.grab_held() and elf.grab_presses == presses + 1,
+			"held %s" % elf.grab_held())
 	await _touch(1, at, false)
 
 

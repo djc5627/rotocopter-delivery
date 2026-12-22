@@ -1,0 +1,188 @@
+class_name BoxBubbles
+extends CanvasLayer
+## Speech bubbles over boxes, showing what's in them.
+##
+## Each frame it finds the elves (group "players") and shows one bubble over
+## the box or package each one holds, and one over the box its Grab is for
+## (Elf.shown_grab_target(), what's outlined: what Grab would take, else what it
+## would put its load in). So walking up to a box shows what's in it and walking
+## away hides it. Two elves at one box share its bubble.
+##
+## A bubble holds one sticker per item (ItemPicture) side by side, at most
+## max_pictures: an open box's items, or a sealed package's one. A loose item,
+## an empty box and a plain package have no bubble.
+##
+## The tail's tip floats over the box: box_height above it on the ground or a
+## counter. Over one in an elf's arms it's held_box_height above the box, or
+## level with hat_height over the elf or its hat_tip if that's higher on screen,
+## so it covers neither the box nor the hat whichever way the elf faces. Drawn like
+## CustomerIcons' bubbles (flat, Node2Ds, under the HUD, after the camera has
+## moved) but smaller and without the pulse. Sizes are in the base window's
+## pixels (the canvas_items stretch scales them).
+
+## Height of the bubble's round part, in pixels. With one picture it's a circle.
+@export_range(8.0, 256.0, 1.0) var bubble_size := 28.0
+## Sideways distance between neighbouring pictures, in pixels.
+@export_range(4.0, 256.0, 1.0) var picture_spacing := 22.0
+## Width and height of each picture, in pixels.
+@export_range(4.0, 256.0, 1.0) var picture_size := 23.0
+## The most pictures one bubble shows.
+@export_range(1, 20) var max_pictures := 3
+## How far the tail reaches below the round part, in pixels.
+@export_range(0.0, 100.0, 1.0) var tail_length := 6.0
+## Width of the tail where it meets the round part, in pixels.
+@export_range(0.0, 100.0, 1.0) var tail_width := 10.0
+## Width of the border round the bubble and its tail, in pixels.
+@export_range(0.0, 20.0, 0.5) var border_width := 2.0
+@export var fill_color := Color(1.0, 1.0, 1.0)
+@export var border_color := Color(0.12, 0.1, 0.14, 0.75)
+## How far the tail's tip is above the middle of a box that isn't carried, in m:
+## clear of it, what stands in it and its outline.
+@export_range(0.0, 3.0, 0.05) var box_height := 0.7
+## The least the tail's tip is above the middle of a carried box, in m.
+@export_range(0.0, 3.0, 0.05) var held_box_height := 0.45
+## The least it's above the feet of the elf carrying it, in m.
+@export_range(0.0, 4.0, 0.05) var hat_height := 1.9
+## Just over the tip of the carrying elf's hat, from its feet, in m. The hat leans
+## back (+Z), so when the elf faces the camera its tip is higher on screen.
+@export var hat_tip := Vector3(0.0, 1.75, 0.52)
+
+## Bubbles by their box's instance id.
+var _bubbles := {}
+
+
+func _init() -> void:
+	# Over the 3D view, under the HUD (layer 1) and every menu.
+	layer = 0
+	# After the CameraRig (10) has moved the camera this frame.
+	process_priority = 20
+
+
+func _process(_delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	var shown := {}
+	var elves: Array[Elf] = []
+	for node in get_tree().get_nodes_in_group(&"players"):
+		var elf := node as Elf
+		if elf and not elf.is_queued_for_deletion():
+			elves.append(elf)
+	for elf in elves:
+		var held := elf.carried_package()
+		if is_instance_valid(held):
+			_show(held, [held.global_position + Vector3.UP * held_box_height,
+					elf.global_position + Vector3.UP * hat_height,
+					elf.global_transform * hat_tip], camera, shown)
+	for elf in elves:
+		var box := elf.shown_grab_target() as Package
+		if box:
+			_show(box, [box.global_position + Vector3.UP * box_height], camera, shown)
+	for id: int in _bubbles.keys():
+		if not shown.has(id):
+			var old := _bubbles[id] as Bubble
+			_bubbles.erase(id)
+			old.queue_free()
+
+
+## The bubble showing over [param box], or null if it has none.
+func bubble_for(box: Package) -> Bubble:
+	if not is_instance_valid(box):
+		return null
+	var bubble := _bubbles.get(box.get_instance_id()) as Bubble
+	return bubble if bubble and bubble.visible else null
+
+
+## Every bubble showing now.
+func bubbles() -> Array[Bubble]:
+	var found: Array[Bubble] = []
+	for bubble: Bubble in _bubbles.values():
+		if bubble.visible:
+			found.append(bubble)
+	return found
+
+
+## The pictures for what's in [param box], one per item, at most max_pictures.
+func pictures_for(box: Package) -> Array[Texture2D]:
+	var pictures: Array[Texture2D] = []
+	var inside := box.contents()
+	if box.is_sealed() and box.item != null:
+		inside.append(box.item)
+	for each in inside.slice(0, max_pictures):
+		pictures.append(ItemPicture.sticker_for(each.model))
+	return pictures
+
+
+## Puts [param box]'s bubble with its tip at the first of [param points] (in the
+## world), raised on screen to the highest of them, and notes it in
+## [param shown], unless it has one this frame or there's nothing to show.
+func _show(box: Package, points: Array[Vector3], camera: Camera3D, shown: Dictionary) -> void:
+	var id := box.get_instance_id()
+	if shown.has(id) or box.is_queued_for_deletion():
+		return
+	var pictures := pictures_for(box)
+	if pictures.is_empty():
+		return
+	shown[id] = true
+	var bubble := _bubbles.get(id) as Bubble
+	if bubble == null:
+		bubble = Bubble.new()
+		bubble.name = "Bubble"
+		bubble.overlay = self
+		_bubbles[id] = bubble
+		add_child(bubble)
+	bubble.visible = camera != null and not points.any(camera.is_position_behind)
+	if not bubble.visible:
+		return
+	bubble.pictures = pictures
+	var tip := camera.unproject_position(points[0])
+	for point in points:
+		tip.y = minf(tip.y, camera.unproject_position(point).y)
+	bubble.position = tip
+	# Picks up new contents, and colours and sizes tuned in the inspector.
+	bubble.queue_redraw()
+
+
+## One bubble, drawn from its overlay's colours and sizes. Its origin
+## (position) is the tail's tip; the round part sits above it.
+class Bubble:
+	extends Node2D
+
+	var overlay: BoxBubbles
+	## The pictures drawn, left to right.
+	var pictures: Array[Texture2D] = []
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	## The round part with its border, in the overlay's (screen) space.
+	func rect() -> Rect2:
+		var body := _body().grow(overlay.border_width)
+		return Rect2(position + body.position, body.size)
+
+	func _draw() -> void:
+		var body := _body()
+		var border := overlay.border_width
+		if border > 0.0:
+			_draw_part(body.grow(border), overlay.tail_length + border * 0.5,
+					overlay.tail_width * 0.5 + border, overlay.border_color)
+		_draw_part(body, overlay.tail_length, overlay.tail_width * 0.5, overlay.fill_color)
+		var middle := body.get_center()
+		var side := overlay.picture_size
+		for i in pictures.size():
+			var at := middle + Vector2.RIGHT * (i - (pictures.size() - 1) * 0.5) * overlay.picture_spacing
+			draw_texture_rect(pictures[i], Rect2(at - Vector2.ONE * side * 0.5, Vector2.ONE * side), false)
+
+	## The round part without its border, from the tip.
+	func _body() -> Rect2:
+		var width := overlay.bubble_size + maxi(pictures.size() - 1, 0) * overlay.picture_spacing
+		var bottom := overlay.tail_length + overlay.border_width * 1.5
+		return Rect2(-width * 0.5, -bottom - overlay.bubble_size, width, overlay.bubble_size)
+
+	## A pill filling [param pill], and a tail [param length] long under it.
+	func _draw_part(pill: Rect2, length: float, half_width: float, color: Color) -> void:
+		var style := StyleBoxFlat.new()
+		style.bg_color = color
+		style.set_corner_radius_all(ceili(pill.size.y * 0.5))
+		style.corner_detail = 12
+		draw_style_box(style, pill)
+		var radius := pill.size.y * 0.5
+		draw_colored_polygon(CustomerIcons.Bubble._tail(pill.get_center(), radius, length, half_width), color)

@@ -45,6 +45,14 @@ res://
 - For a feature of about 3 or more steps, plan it with `/spec` before writing code, then build each step the spec marks "implementer" with the `godot-implementer` subagent and review its diff before committing. This is a standing request to use it.
 - When context gets long, suggest the user run `/handoff` (only they can start it). It writes the work's state, decisions and next steps to the gitignored `.claude/handoffs/` for a fresh session.
 
+## Visual style
+
+Anything players see follows `docs/design/visual-style.md`: a handmade toy diorama. Read it, and look at its pictures, before making or changing a model, character, effect or UI.
+
+- Build models from `ToyPart`s with a `ToyModel` root, at the level of detail of the post office props. No plain boxes, detailed textures, shine or dark outlines on objects.
+- Before calling it done, look at a picture of it from the game's own camera, on Forward+ and on Compatibility (the web build).
+- A placeholder is fine while testing an idea: say so in the report and list it in the roadmap.
+
 ## Godot gotchas
 
 - **Hand-written `.tscn` node exports:** a line like `counter = NodePath("../Counter")` only resolves if that node's header also lists it in `node_paths=PackedStringArray("counter")`. Without it the export silently loads as null, with no error. Check the export isn't null after editing.

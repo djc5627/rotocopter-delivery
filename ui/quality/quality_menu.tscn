@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/quality/quality_menu.gd" id="1_menu"]
+
+[node name="QualityMenu" type="CanvasLayer"]
+layer = 60
+script = ExtResource("1_menu")

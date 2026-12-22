@@ -47,14 +47,14 @@ Several jobs run at once, spread around the board and linked to each other, so s
 
 | Job | What it is |
 |---|---|
-| **Gathering** | Bring back what orders need: fish at the pond, harvest spores in the danger zone, and chop trees in the woods for logs (to make boxes from, planned). |
+| **Gathering** | Bring back what orders need: fish at the pond, harvest spores in the danger zone, and chop trees in the woods for wood (to seal packages and make boxes with). |
 | **Packing** | Pack the ordered item into a box at the table. A calm, low-skill home-base job. |
 | **Delivering** | Get a packed box to a customer who ordered what's in it. The core fun. |
 | **Passing** | Throw a package to a teammate, so someone at the post office can feed someone out on the street. The most co-op verb. Not built yet. |
 | **Fighting** | Whack beetles in the danger zone to get at the spores and what they drop. A risk you choose, not one that follows you home. |
 | **Defending** | Stop the raider (the thief) stealing boxes from the post office counter. |
 | **Tidying** | Pick up dropped or stolen packages, clear a blocked path. |
-| **Mischief** | Bonk bystanders for laughs. |
+| **Mischief** | Bonk bystanders for laughs. Off for now: there are none on the map. |
 
 The chain **gather → pack → deliver → build** is this game's version of *PlateUp!*'s order → cook → serve → clean. Building isn't in yet (see [the plan ahead](../project/roadmap.md#the-plan-ahead)).
 
@@ -65,8 +65,7 @@ The jobs don't divide themselves: everyone ends up doing the same thing unless s
 *PlateUp!*-small, so anyone can play:
 
 - **Stick:** move.
-- **One action button** (today) that does what fits where you are: pick up, pack or hand over (a short hold), gather, whack, or throw.
-- **Two buttons** (planned, and the most there will be): **Grab** is for hands (pick up, put down, put in, give) and **Use** is for work and getting rid of things (whack, chop, gather, pack, throw). See the [crates spec](../project/specs/crates.md).
+- **Two buttons** (the most there will be): **Grab** is for hands (pick up, put down, put in, give) and **Use** is for work and getting rid of things (whack, chop, gather, pack, throw). See the [crates spec](../project/specs/crates.md).
 
 ## Moving around
 
@@ -104,7 +103,7 @@ Aiming is about **who and where**, not whether you can hit them.
 
 - **A throw goes straight ahead**, a short way, and is graded where it lands. You aim by facing.
 - **No aim help.** An aim assist was tried and removed: it took away control, and throwing straight felt better.
-- **Bonking:** a throw that hits anyone else bonks them, with a funny ragdoll reaction. Bystanders are for mischief; troublemakers get knocked over. A thrown box is always a way to hit an enemy.
+- **Bonking:** a throw that hits anyone else bonks them, with a funny ragdoll reaction. Bystanders are for mischief (none on the map for now); troublemakers get knocked over. A thrown box is always a way to hit an enemy.
 - **Passing** to a teammate (they catch it) is planned, not built.
 
 ## A day
@@ -155,7 +154,7 @@ It's split into **zones, each with its own job**, so players spread out and ever
 | **Post office** | Packing, in the middle, so every trip is short and everything passes through it |
 
 - **A diorama, not to scale**, like *Animal Crossing*, *Untitled Goose Game* or *Overcooked*'s outdoor levels. Shrink buildings and distances, not characters: homes are one to two times a character's height. The forest helps: mushroom houses, hollow stumps, burrows under roots, a teapot cottage.
-- **The post office** is an open stand with no walls, the landmark everyone orbits: a packing table and a counter where packed boxes wait. It stays small.
+- **The post office** is an open stand with no walls, the landmark everyone orbits: bins that fill from what you carry in, a packing table and a counter where packed boxes wait. It stays small.
 - **Homes are open cottages** round a square: no fences, gates or mailboxes. Only the fronts matter. Backs and roofs can be squat.
 - **Trees around the edge** frame the board and hide where the world stops. The raider and new beetles come out of them.
 - **No empty space:** every bit of ground is a path, a place to stand or decoration at the edge.

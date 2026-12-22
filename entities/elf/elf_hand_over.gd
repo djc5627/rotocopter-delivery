@@ -1,12 +1,13 @@
 class_name ElfHandOver
 extends Node
-## The elf's holds: carrying a package, a press in reach of a waiting
+## The elf's holds: carrying a package, Grab in reach of a waiting
 ## customer the package is for arms a hold; held for hand_over_time it hands
 ## the package over (Character.catch), with a ProgressRing filling over the
 ## customer, who greets the elf meanwhile. In reach of such a customer's
 ## mailbox instead (and no customer in reach), the hold is shorter
 ## (mailbox_hold_time) and posts the package. Letting go, walking out of
-## range or switching between customer and mailbox cancels it.
+## range or switching between customer and mailbox cancels it. Only customers
+## and mailboxes the elf faces (Elf.faces) count, so turning away cancels it too.
 ##
 ## A child of the Elf (node "HandOver"). The tuning (hand_over_range,
 ## hand_over_time, mailbox_range, mailbox_hold_time) stays on the Elf and is
@@ -39,10 +40,19 @@ func _exit_tree() -> void:
 	_stop_greeting()
 
 
-## True when a press now would arm a hold (a customer or mailbox the carried
+## True when Grab now would arm a hold (a customer or mailbox the carried
 ## package is for is in reach).
 func has_target() -> bool:
 	return _customer != null
+
+
+## Where Grab would start a hold now: the customer the carried package is for,
+## or their mailbox. Null with neither in reach.
+func holds_at() -> Node3D:
+	if _customer == null or not _at_mailbox:
+		return _customer
+	var home := Home.of_customer(_customer)
+	return home.get_mailbox() if home else null
 
 
 ## Arms a hold at this frame's target (a press in reach; see has_target).
@@ -76,7 +86,7 @@ func is_at_mailbox() -> bool:
 ## not holding.
 func target() -> Character:
 	var elf := _elf()
-	if _armed and elf.act_held() and elf.is_carrying() and is_instance_valid(_customer):
+	if _armed and elf.grab_held() and elf.is_carrying() and is_instance_valid(_customer):
 		return _customer
 	return null
 
@@ -92,7 +102,7 @@ func find_target() -> void:
 	var elf := _elf()
 	_customer = null
 	_at_mailbox = false
-	if not elf.is_carrying() or elf.is_carrying_unpacked():
+	if not elf.is_carrying() or not elf.carried_package().is_sealed():
 		return
 	_customer = customer_in_reach()
 	if _customer:
@@ -106,7 +116,7 @@ func find_target() -> void:
 ## leaving range, cancels it.
 func update(delta: float) -> void:
 	var elf := _elf()
-	if not (_armed and elf.act_held() and _customer and elf.is_carrying()
+	if not (_armed and elf.grab_held() and _customer and elf.is_carrying()
 			and is_at_mailbox() == _armed_at_mailbox):
 		cancel()
 		return
@@ -137,8 +147,8 @@ func update(delta: float) -> void:
 	_greeted.greet(elf.global_position)
 
 
-## The nearest waiting customer within hand_over_range (flat) that the
-## carried package is for, or null. With [param wrong], the nearest it isn't
+## The nearest waiting customer within hand_over_range (flat), in front, that
+## the carried package is for, or null. With [param wrong], the nearest it isn't
 ## for instead.
 func customer_in_reach(wrong: bool = false) -> Character:
 	var elf := _elf()
@@ -150,7 +160,7 @@ func customer_in_reach(wrong: bool = false) -> Character:
 		if character == null or not character.wants_package() or not _is_standing(character):
 			continue
 		var distance := _flat(character.global_position - elf.global_position).length()
-		if distance > best_distance:
+		if distance > best_distance or not elf.faces(character.global_position):
 			continue
 		if DeliveryRules.goes_to(package, Home.of_customer(character), character) == wrong:
 			continue
@@ -160,7 +170,7 @@ func customer_in_reach(wrong: bool = false) -> Character:
 
 
 ## The waiting customer whose mailbox is nearest, within mailbox_range
-## (flat, elf to post), that the carried package is for, or null. With
+## (flat, elf to post) and in front, that the carried package is for, or null. With
 ## [param wrong], the nearest it isn't for instead.
 func mailbox_customer_in_reach(wrong: bool = false) -> Character:
 	var elf := _elf()
@@ -179,16 +189,18 @@ func mailbox_customer_in_reach(wrong: bool = false) -> Character:
 		if mailbox == null or DeliveryRules.goes_to(package, home, character) == wrong:
 			continue
 		var distance := _flat(mailbox.global_position - elf.global_position).length()
-		if distance <= best_distance:
+		if distance <= best_distance and elf.faces(mailbox.global_position):
 			best = character
 			best_distance = distance
 	return best
 
 
 ## The waiting customer (or customer whose mailbox is) in hold reach that the
-## carried package is not for (another home's, or another item), or null.
+## carried package is not for (another home's, or another item), or null. Null
+## too while carrying anything but a sealed package.
 func wrong_customer_in_reach() -> Character:
-	if _elf().carried_package() == null:
+	var package := _elf().carried_package()
+	if package == null or not package.is_sealed():
 		return null
 	var wrong := customer_in_reach(true)
 	return wrong if wrong else mailbox_customer_in_reach(true)

@@ -6,32 +6,46 @@ extends RigidBody3D
 ## lands where the landing marker said. When the arc hits something it
 ## switches to normal physics for a short tumble, then removes itself. A
 ## character it hits gets bonked, and the package bounces back off them. A
-## customer waiting for a package catches it instead: the package is held
+## customer waiting for a package catches a sealed one instead: the package is held
 ## (jointed to their ragdoll) and doesn't age while they hold it. A
 ## Thief it hits gets knocked over and the package bounces off it, loose,
 ## not spent, to be picked up and delivered.
 ##
 ## A customer with catches_throws off doesn't catch it: it drops at their
-## feet (no bonk) and lands loose there.
+## feet (no bonk) and lands loose there. So does an item or an open box
+## thrown at any waiting customer.
 ##
-## A package that lands loose can be picked back up by an elf walking over
-## it; one a customer or mailbox has taken is spent and never can. Every package is in group "packages".
+## A package that lands loose can be picked back up with Grab; one a customer
+## or mailbox has taken is spent and never can. Every package is in group "packages".
 ##
 ## A package can be addressed to one Home: its box takes that home's
 ## address colour, and only that home's customer takes it. Unaddressed
-## (address null) packages keep the paper colour and go to anyone.
+## (address null) packages keep the cardboard's own colour and go to anyone.
 ##
 ## A package can also carry a DeliveryItem. Unpacked (packed false), it's just
-## the item's model, with no box. Packed, it's a paper box with a band in the
-## item's colour and a small copy of the item on the lid; a big item's box is
+## the item's model, with no box. Packed, it's a cardboard box with flaps in the
+## item's colour and the item's sticker on top (PackageLook); a big item's box is
 ## big_box_scale times as large (mesh and collision shape, never the node's
-## scale). With no item it looks and acts as a plain package.
+## scale). With no item it's a plain package: a paper box tied with string.
+##
+## Exactly one of these is true at any time:
+## - is_item(): one loose thing with no box. seal() makes it a package.
+## - is_open_box(): a box with no lid (open), holding count items of any
+##   mix of kinds, up to box_capacity. contents() lists them; item is the first
+##   (null while empty). take_in() and empty_out() change what's in it. The
+##   contents are only a list, never child packages. Its items stand in a row
+##   sticking out of the top, and its two long flaps, folded down over the
+##   sides, are stamped with the item's sticker while they're all one kind. It never tumbles: it flies, lands and lies upright. No customer
+##   catches it, and nothing counts it as a package. A gathered item
+##   (Gathered) hops into one (hop_in_from()), or to where it lies on the ground
+##   (tip_out_from()).
+## - is_sealed(): a package to deliver (a plain one too).
 ##
 ## A Pest can eat a loose package: start_eating() settles one eater on it (only
 ## one at a time), eat() drains it over the eater's eat_time, and a health bar
 ## (HealthBar, two billboarded quads built in code: green above half, yellow
 ## above a quarter, red below) floats over it meanwhile. A box being eaten
-## doesn't age away and isn't picked up by walking over it (Elf). stop_eating()
+## doesn't age away and can't be picked up. stop_eating()
 ## makes it whole again and hides the bar. Fully eaten, it emits eaten, an
 ## addressed package's customer gives up at once (as when a Thief gets
 ## away with it), and it vanishes. A thrown package hitting a Pest's BonkZone
@@ -64,6 +78,24 @@ signal eaten
 ## How much larger an unpacked item's model shows than the model itself, so a
 ## loose or carried item reads about as big as a package.
 @export_range(0.5, 3.0, 0.05) var unpacked_scale := 1.5
+## How many items an open box holds.
+@export_range(1, 20) var box_capacity := 3
+## The widest an item standing in an open box shows, in m: a wider model is
+## shrunk to this.
+@export_range(0.05, 0.6, 0.01) var open_item_width := 0.24
+## Seconds an item takes to hop onto the ground from what it was gathered from,
+## for show.
+@export_range(0.0, 1.0, 0.01) var tip_out_time := 0.2
+## How high that hop goes, in m.
+@export_range(0.0, 2.0, 0.05) var tip_out_height := 0.3
+## Seconds a gathered item takes to arc into an open box, for show, and how high
+## the arc goes, in m.
+@export_range(0.0, 2.0, 0.01) var hop_time := 0.25
+@export_range(0.0, 2.0, 0.05) var hop_height := 0.6
+## How close (flat, in m) a thrown item (seeks_box) must pass or land for an open
+## box to pull it in, and a loose one must lie to a box an elf carries
+## (ElfGrab.sweep).
+@export_range(0.0, 5.0, 0.05) var box_pull_range := 1.5
 
 @export_group("Health bar")
 ## Width of the health bar shown while a pest eats it, in m.
@@ -81,41 +113,90 @@ signal eaten
 @export_group("")
 
 ## The home this package is for, or null for one any customer takes. Tints
-## the box to the home's address colour (null restores the paper colour).
+## the box to the home's address colour (null restores its own colour).
 var address: Home:
 	set(value):
 		address = value
 		if is_node_ready():
 			_apply_look()
 
-## What's inside, or null for a plain package. Changes the look (see the
-## class docs).
+## What's inside, or null for a plain package or an empty open box. Changes
+## the look (see the class docs). For an open box it's the first thing in it;
+## setting it fills the box with that kind (one, if it was empty).
 var item: DeliveryItem:
+	get:
+		return _item
 	set(value):
-		item = value
-		if is_node_ready():
-			_apply_look()
+		var held := _count
+		if _open:
+			held = maxi(_count, 1) if value else 0
+		_set_state(value, held, _open, _packed)
 
-## False while the item is still unpacked: just the item, no box. Only
-## matters with an item.
-var packed := true:
+## False for an open box, and while the item is still unpacked: just the item,
+## no box. With no item and not open it's always true (a plain package).
+## Setting it true closes an open box.
+var packed: bool:
+	get:
+		return not _open and (_packed or _item == null)
 	set(value):
-		packed = value
-		if is_node_ready():
-			_apply_look()
+		_set_state(_item, 0 if value and _open else _count, _open and not value, value)
 
-## True for an item gathered in the world (a beetle's drop, Pest._drop): an
-## elf walking over it puts its item in its bag (ElfBag), never in its hands.
-var gathered := false
+## True for an open box. Opening something with an item in it leaves one of the
+## item in the box; setting it false closes the lid.
+## item, count and open can be set in any order, before the tree too.
+var open: bool:
+	get:
+		return _open
+	set(value):
+		if value == _open:
+			return
+		if value:
+			_set_state(_item, maxi(_count, 1) if _item else _count, true, false)
+		else:
+			_set_state(_item, 0, false, true)
 
+## How many items an open box holds, 0 to box_capacity (always 0 for anything
+## else). Setting it lower takes out the last ones in, higher adds more of item,
+## and to 0 clears its item.
+var count: int:
+	get:
+		return _count if _open and _item else 0
+	set(value):
+		var held := clampi(value, 0, box_capacity)
+		var kept := contents().slice(0, held)
+		while not kept.is_empty() and kept.size() < held:
+			kept.append(_item)
+		_set_state(null if _open and held == 0 else _item, held, _open, _packed, kept)
+
+## A model this many times wider than it's tall (a log) is stood on end in an
+## open box.
+const STAND_ON_END_RATIO := 1.5
+## How far in front of and behind the row's middle every other item in an open
+## box stands, in m, so neighbours don't run into each other.
+const OPEN_ITEM_STAGGER := 0.05
 ## How far behind the launch point the thrower stands, roughly, in m.
 const THROWER_BACK := 0.5
 
+## Set for a throw by an elf: an open box close to where an item passes or lands
+## pulls it in (box_pull_range). Off again once it lands.
+var seeks_box := false
+## True while an elf carries it (set by the Elf).
+var in_arms := false
 ## Set after launch() when it was knocked out of an elf's arms rather than
 ## thrown (Elf.knock_carried_loose): its next flight then doesn't hit a pest or
 ## board thief it starts inside of (the one that knocked it loose). Cleared on
 ## that flight's first frame.
 var knocked_loose := false
+
+## Behind item, count, open and packed: only _set_state() changes them.
+var _item: DeliveryItem
+var _count := 0
+## Everything in the open box, in the order it went in (empty: _count of _item).
+var _mix: Array[DeliveryItem] = []
+var _open := false
+var _packed := true
+## What the open box's models show now.
+var _shown: Array[DeliveryItem] = []
 
 var _origin := Vector3.ZERO
 var _velocity := Vector3.ZERO
@@ -143,25 +224,100 @@ var _health_fill_material: StandardMaterial3D
 
 @onready var _mesh: Node3D = $Mesh
 @onready var _shape: CollisionShape3D = $Shape
-@onready var _band: MeshInstance3D = $Mesh/Band
-@onready var _lid: Node3D = $Mesh/Lid
+@onready var _look: PackageLook = $Mesh/Look
 @onready var _item_holder: Node3D = $Mesh/Item
-## The scene's (shared) small box mesh and shape, and per-package big copies.
+@onready var _open_box: Node3D = $Mesh/OpenBox
+@onready var _open_items: Node3D = $Mesh/OpenBox/Items
+@onready var _padding: Node3D = $Mesh/OpenBox/Padding
+@onready var _stamps: Array[MeshInstance3D] = [
+	$Mesh/OpenBox/FlapFront/Stamp, $Mesh/OpenBox/FlapBack/Stamp]
+## The scene's (shared) plain box mesh and small box shape, and a per-package big
+## copy of the shape.
 @onready var _box_mesh: Mesh = (_mesh as MeshInstance3D).mesh
-@onready var _box_shape: Shape3D = _shape.shape
-var _big_box_mesh: BoxMesh
+@onready var _box_shape := _shape.shape as BoxShape3D
 var _big_box_shape: BoxShape3D
-## The box dressing's transforms at the small size, scaled up for a big box.
-var _dressing_transforms := {}
 
 
 func _ready() -> void:
 	add_to_group(&"packages")
 	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	freeze = true
-	for node: Node3D in [$Mesh/StringA, $Mesh/StringB, _band, _lid]:
-		_dressing_transforms[node] = node.transform
 	_apply_look()
+
+
+## True for a loose item with no box.
+func is_item() -> bool:
+	return item != null and not packed and not open
+
+
+## True for a box with no lid, empty or not.
+func is_open_box() -> bool:
+	return open
+
+
+## True for a package ready to deliver, or a plain one.
+func is_sealed() -> bool:
+	return packed and not open
+
+
+## Whether take_in([param new_item]) would work: an open box with
+## room left, whatever is in it.
+func can_take_in(new_item: DeliveryItem) -> bool:
+	return open and new_item != null and count < box_capacity
+
+
+## Everything in the open box, in the order it went in (empty for anything else).
+func contents() -> Array[DeliveryItem]:
+	if count == 0:
+		return []
+	if not _mix.is_empty():
+		return _mix.duplicate()
+	var all: Array[DeliveryItem] = []
+	all.resize(count)
+	all.fill(item)
+	return all
+
+
+## Puts one [param new_item] in the open box. False, and nothing happens, if
+## it doesn't fit (can_take_in()).
+func take_in(new_item: DeliveryItem) -> bool:
+	if not can_take_in(new_item):
+		return false
+	var all := contents()
+	all.append(new_item)
+	_set_state(all[0], all.size(), true, false, all)
+	return true
+
+
+## Empties the open box: its items are gone. Does nothing to anything else.
+func empty_out() -> void:
+	if open:
+		count = 0
+
+
+## Boxes up a loose item: it's now a package of that item (a big box for a big
+## one). False, and nothing happens, for anything else.
+func seal() -> bool:
+	if not is_item():
+		return false
+	packed = true
+	return true
+
+
+## Changes what it is and holds in one go, then the look. [param mix] is what's
+## in an open box, or empty for new_count of new_item.
+func _set_state(new_item: DeliveryItem, new_count: int, new_open: bool, new_packed: bool,
+		mix: Array[DeliveryItem] = []) -> void:
+	var was_open := _open
+	_item = new_item
+	_count = new_count
+	_mix = mix
+	_open = new_open
+	_packed = new_packed
+	if is_node_ready():
+		if _open and not was_open:
+			_stand_upright()
+		_apply_look()
 
 
 ## True for a packed box of a big item.
@@ -169,15 +325,17 @@ func is_big() -> bool:
 	return item != null and item.big and packed
 
 
-## True while it shows the box (not for an unpacked item).
+## True while it shows a box, open or not (not for an unpacked item).
 func shows_box() -> bool:
-	return (_mesh as MeshInstance3D).mesh != null
+	return not is_item()
 
 
-## The box's size (zero while unpacked).
+## The box's size, the same as its collision shape's (zero while unpacked). An
+## open box's is the small box's, without its flaps or what sticks out of it.
 func box_size() -> Vector3:
-	var box := (_mesh as MeshInstance3D).mesh
-	return box.get_aabb().size if box else Vector3.ZERO
+	if is_item():
+		return Vector3.ZERO
+	return _box_shape.size * (big_box_scale if is_big() else 1.0)
 
 
 ## Starts the flight. Call right after adding the package to the tree.
@@ -190,7 +348,40 @@ func launch(origin: Vector3, velocity: Vector3) -> void:
 	_age_after_landing = 0.0
 	_mesh.scale = Vector3.ONE
 	global_position = origin
+	_stand_upright()
 	_spin_axis = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized()
+
+
+## Pulls a thrown item into the nearest open box it fits, on the ground
+## or in a teammate's arms, within box_pull_range (flat): one ahead of where it was thrown from that it's
+## just passing, or with [param at_rest] any. Freed if it goes in.
+func _seek_box(at_rest: bool) -> void:
+	var way := Vector2(_velocity.x, _velocity.z)
+	var here := Vector2(global_position.x, global_position.z)
+	var best: Package = null
+	var best_distance := box_pull_range
+	for node in get_tree().get_nodes_in_group(&"packages"):
+		var box := node as Package
+		if box == null or not box.can_take_in(item) or box.is_queued_for_deletion():
+			continue
+		# In a teammate's arms (the thrower's are empty), or lying loose.
+		if not box.in_arms and (box.loose_time() < 0.0 or box.freeze):
+			continue
+		var at := Vector2(box.global_position.x, box.global_position.z)
+		if not at_rest and ((at - Vector2(_origin.x, _origin.z)).dot(way) <= 0.0 or (at - here).dot(way) > 0.0):
+			continue
+		var distance := at.distance_to(here)
+		if distance <= best_distance:
+			best = box
+			best_distance = distance
+	if best == null:
+		return
+	best.take_in(item)
+	best.hop_in_from(item, global_position)
+	_flying = false
+	# Out of its group at once, so nothing else goes for it this frame.
+	remove_from_group(&"packages")
+	queue_free()
 
 
 func is_flying() -> bool:
@@ -381,33 +572,93 @@ func vanish() -> void:
 	tween.tween_callback(queue_free)
 
 
-## Shows the box or the item, sized and dressed for the item, then tints.
+## Shows the box or the item, sized and dressed for the item and the address.
 func _apply_look() -> void:
 	var box := _mesh as MeshInstance3D
-	var unpacked := item != null and not packed
-	var big := is_big()
-	if unpacked:
-		box.mesh = null
-	elif big:
-		box.mesh = _big_mesh()
+	var plain := item == null and not open
+	lock_rotation = open
+	_shape.shape = _big_shape() if is_big() else _box_shape
+	box.material_override = null
+	if is_sealed() and item:
+		var card := address.address_color() if address else _look.cardboard
+		box.mesh = _look.dress(item, box_size(), big_box_scale if is_big() else 1.0, card)
+		box.material_override = ToyJoin.material()
 	else:
-		box.mesh = _box_mesh
-	_shape.shape = _big_shape() if big else _box_shape
-	var scale_by := big_box_scale if big else 1.0
-	for node: Node3D in _dressing_transforms:
-		node.transform = (_dressing_transforms[node] as Transform3D).scaled(Vector3.ONE * scale_by)
-	var plain := item == null
+		_look.undress()
+		box.mesh = _box_mesh if plain else null
+		if plain and address:
+			var tinted := _box_mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+			tinted.albedo_color = address.address_color()
+			box.material_override = tinted
 	$Mesh/StringA.visible = plain
 	$Mesh/StringB.visible = plain
-	_band.visible = not plain and not unpacked
-	if _band.visible:
-		var band_material := _band.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
-		band_material.albedo_color = item.color
-		_band.material_override = band_material
-	_set_model(_lid, item.model if not plain and not unpacked else null)
-	_set_model(_item_holder, item.model if unpacked else null)
+	_set_model(_item_holder, item.model if is_item() else null)
 	_item_holder.scale = Vector3.ONE * unpacked_scale
-	_apply_address_tint()
+	_apply_open_look()
+
+
+## Shows the open box, with one model per item in it and, while they're all one
+## kind, its sticker stamped on both long sides, or hides it.
+func _apply_open_look() -> void:
+	_open_box.visible = open
+	var inside := contents()
+	_padding.visible = not inside.is_empty()
+	if inside == _shown:
+		return
+	_shown = inside
+	for child in _open_items.get_children():
+		_open_items.remove_child(child)
+		child.queue_free()
+	var stamp: StandardMaterial3D = null
+	for i in inside.size():
+		if inside[i].model:
+			_open_items.add_child(_standing_model(inside[i].model, i))
+	var one_kind := inside.all(func(each: DeliveryItem) -> bool: return DeliveryRules.same_item(each, inside[0]))
+	if not inside.is_empty() and one_kind and inside[0].model:
+		stamp = PackageLook.sticker_material(ItemPicture.sticker_for(inside[0].model))
+	for node in _stamps:
+		node.visible = stamp != null
+		node.material_override = stamp
+
+
+## A copy of [param model] for place [param i] in the open box's row: stood on
+## end if it's long, shrunk to open_item_width if it's wider.
+func _standing_model(model: PackedScene, i: int) -> Node3D:
+	var node := model.instantiate() as Node3D
+	var bounds := ItemPicture._bounds(node, Transform3D.IDENTITY)
+	var turn := Basis.IDENTITY
+	if bounds.size.x > bounds.size.y * STAND_ON_END_RATIO:
+		turn = Basis(Vector3.BACK, PI * 0.5)
+		bounds = Transform3D(turn, Vector3.ZERO) * bounds
+	var fit := minf(1.0, open_item_width / maxf(maxf(bounds.size.x, bounds.size.z), 0.01))
+	var at := Vector3.ZERO
+	if count > 1:
+		# The row fills the box, but two don't stand further apart than they're wide.
+		var gap := minf((box_size().x - open_item_width) / (count - 1), open_item_width)
+		at.x = (i - (count - 1) * 0.5) * gap
+		at.z = OPEN_ITEM_STAGGER * (1.0 if i % 2 == 0 else -1.0)
+	var foot := Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
+	node.transform = Transform3D(turn.scaled(Vector3.ONE * fit), at - foot * fit)
+	return node
+
+
+## Turns an open box upright, keeping the way it faces, so it lies flat. (It
+## can't turn by itself while loose: lock_rotation.) Does nothing to anything
+## else.
+func _stand_upright() -> void:
+	if not open or not is_inside_tree():
+		return
+	_mesh.basis = Basis.IDENTITY.scaled(_mesh.scale)
+	global_basis = _upright(global_basis)
+	angular_velocity = Vector3.ZERO
+
+
+## [param from] turned upright, facing the same way.
+static func _upright(from: Basis) -> Basis:
+	var facing := Vector3(from.z.x, 0.0, from.z.z)
+	if facing.length_squared() < 0.0001:
+		return Basis.IDENTITY
+	return Basis(Vector3.UP, atan2(facing.x, facing.z))
 
 
 ## Puts one copy of [param model] under [param holder], or none for null.
@@ -422,13 +673,6 @@ func _set_model(holder: Node3D, model: PackedScene) -> void:
 		holder.add_child(model.instantiate())
 
 
-func _big_mesh() -> BoxMesh:
-	if _big_box_mesh == null:
-		_big_box_mesh = _box_mesh.duplicate() as BoxMesh
-		_big_box_mesh.size *= big_box_scale
-	return _big_box_mesh
-
-
 func _big_shape() -> BoxShape3D:
 	if _big_box_shape == null:
 		_big_box_shape = _box_shape.duplicate() as BoxShape3D
@@ -436,24 +680,11 @@ func _big_shape() -> BoxShape3D:
 	return _big_box_shape
 
 
-## Box tint: a per-package copy of the box material in the address's colour,
-## or none (the scene's shared paper material) when unaddressed.
-func _apply_address_tint() -> void:
-	var box := _mesh as MeshInstance3D
-	if box == null:
-		return
-	if address == null or box.mesh == null:
-		box.material_override = null
-		return
-	var tinted := box.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
-	tinted.albedo_color = address.address_color()
-	box.material_override = tinted
-
-
 ## Let go by whoever held it: tumbles and ages away as if it had landed.
 func release() -> void:
 	_held = false
 	_age_after_landing = 0.0
+	_stand_upright()
 	freeze = false
 	collision_layer = 2
 	collision_mask = 1
@@ -495,7 +726,7 @@ func _fly(delta: float) -> void:
 			_bonk_hazard(hit.position, hit.collider)
 		elif Character.from_collider(hit.collider):
 			var character := Character.from_collider(hit.collider)
-			if character.wants_package() and character.catches_throws:
+			if character.wants_package() and character.catches_throws and is_sealed():
 				_get_caught(hit.position, hit.collider, character)
 			elif character.wants_package():
 				_drop_at(hit.position, hit.collider)
@@ -503,9 +734,17 @@ func _fly(delta: float) -> void:
 				_bonk(hit.position, hit.collider)
 		else:
 			_land(hit.position, hit.collider)
+		if seeks_box and is_item():
+			_seek_box(true)
+		seeks_box = false
 		return
 	global_position = to
-	_mesh.rotate(_spin_axis, TAU * flight_spin * delta)
+	if seeks_box and is_item():
+		_seek_box(false)
+		if is_queued_for_deletion():
+			return
+	if not open:
+		_mesh.rotate(_spin_axis, TAU * flight_spin * delta)
 	if _flight_time >= max_flight_time:
 		queue_free()
 
@@ -521,6 +760,7 @@ func _land(point: Vector3, collider: Object) -> void:
 	linear_velocity = ThrowArc.velocity_at(_velocity, _flight_time, _gravity) * bounce_keep
 	linear_velocity.y = absf(linear_velocity.y) * 0.5
 	angular_velocity = _spin_axis * TAU * flight_spin
+	_stand_upright()
 	landed.emit(point, collider)
 
 
@@ -532,8 +772,9 @@ func _bonk(point: Vector3, collider: Object) -> void:
 	_bounce_off(point, collider, hit_velocity)
 
 
-## Hit a waiting customer who doesn't catch throws: drops at their feet,
-## no bonk, and reports the landing (on them).
+## Hit a waiting customer who doesn't catch throws, or any waiting one with
+## something that isn't a sealed package: drops at their feet, no bonk, and
+## reports the landing (on them).
 func _drop_at(point: Vector3, collider: Object) -> void:
 	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
 	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z).normalized()
@@ -544,6 +785,7 @@ func _drop_at(point: Vector3, collider: Object) -> void:
 	freeze = false
 	linear_velocity = -flat * 0.5
 	angular_velocity = _spin_axis * TAU * flight_spin
+	_stand_upright()
 	_squash()
 	landed.emit(point, collider)
 
@@ -596,6 +838,7 @@ func _bounce_off(point: Vector3, collider: Object, hit_velocity: Vector3) -> voi
 	freeze = false
 	linear_velocity = -flat * bonk_rebound + Vector3.UP * bonk_pop
 	angular_velocity = _spin_axis * TAU * flight_spin * 2.0
+	_stand_upright()
 	_squash()
 	landed.emit(point, collider)
 
@@ -607,6 +850,38 @@ func _get_caught(point: Vector3, collider: Object, character: Character) -> void
 	character.catch(self, point, hit_velocity)
 	_squash()
 	landed.emit(point, collider)
+
+
+## Shows it hopping from [param from] (world: what it was
+## gathered from) to where it is. Only the mesh hops: the body already lies there, loose.
+func tip_out_from(from: Vector3) -> void:
+	if tip_out_time <= 0.0:
+		return
+	var hop := func(share: float) -> void:
+		_mesh.global_position = from.lerp(global_position, share) \
+				+ Vector3.UP * tip_out_height * sin(share * PI)
+	hop.call(0.0)
+	var tween := create_tween()
+	tween.tween_method(hop, 0.0, 1.0, tip_out_time)
+	tween.tween_property(_mesh, "position", Vector3.ZERO, 0.0)
+
+
+## Shows a copy of [param new_item] arcing from [param from] (world) into the
+## open box, wherever that is by then. Only for show: take_in() counts it.
+func hop_in_from(new_item: DeliveryItem, from: Vector3) -> void:
+	if hop_time <= 0.0 or new_item == null or new_item.model == null:
+		return
+	var copy := new_item.model.instantiate() as Node3D
+	copy.name = "HoppingIn"
+	copy.top_level = true
+	add_child(copy, true)
+	copy.scale = Vector3.ONE * unpacked_scale
+	var hop := func(share: float) -> void:
+		copy.global_position = from.lerp(global_position, share) + Vector3.UP * hop_height * sin(share * PI)
+	hop.call(0.0)
+	var tween := copy.create_tween()
+	tween.tween_method(hop, 0.0, 1.0, hop_time)
+	tween.tween_callback(copy.queue_free)
 
 
 ## A quick squash and stretch, like the box crumpling on impact.

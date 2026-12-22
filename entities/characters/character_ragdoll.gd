@@ -18,8 +18,6 @@ extends Node3D
 const TORSO_PARTS: Array[String] = ["Body", "EyeL", "EyeR", "Grin", "Fist", "FistL"]
 const LEG_PARTS: Array[String] = ["LegL", "LegR"]
 const CAP_PART := "Cap"
-## Where a held package sits, in the torso's space (in front of the chest).
-const HOLD_OFFSET := Vector3(0.0, 0.05, -0.47)
 ## How far a held package can wobble on its joint, in degrees.
 const HOLD_WOBBLE := 20.0
 
@@ -28,6 +26,8 @@ var torso: RigidBody3D
 var hat: RigidBody3D
 ## The package being hugged, or null.
 var held: RigidBody3D
+## Where its middle is held, in the torso's space (in front of the chest).
+var hold_offset := Vector3.ZERO
 
 var _legs: Array[RigidBody3D] = []
 var _joints: Array[Joint3D] = []
@@ -63,12 +63,20 @@ func knock_down(visual: Node3D, velocity: Vector3, spin: Vector3, hat_velocity: 
 
 	var body_mesh := visual.get_node("Body") as Node3D
 	torso = _make_body("Torso", body_mesh.global_transform, 1.0, material)
-	# Match the body mesh (characters come in different builds).
+	# Match the body (characters come in different builds, and customers in
+	# different looks).
 	var torso_shape := CapsuleShape3D.new()
+	var torso_at := Transform3D.IDENTITY
 	var capsule := (body_mesh as MeshInstance3D).mesh as CapsuleMesh if body_mesh is MeshInstance3D else null
 	torso_shape.radius = capsule.radius if capsule else 0.3
 	torso_shape.height = capsule.height if capsule else 0.85
-	_add_shape(torso, torso_shape, Transform3D.IDENTITY)
+	var look := body_mesh.get_node_or_null(NodePath(CustomerLook.NODE_NAME)) as CustomerLook
+	if look:
+		var bottom := CustomerLook.TORSO_BOTTOM + look.up()
+		torso_shape.radius = CustomerLook.TORSO_RADIUS
+		torso_shape.height = look.crown() - bottom
+		torso_at.origin.y = (look.crown() + bottom) * 0.5 - body_mesh.position.y
+	_add_shape(torso, torso_shape, torso_at)
 	for part: String in TORSO_PARTS:
 		_carry(visual.get_node_or_null(part), torso)
 	torso.linear_velocity = velocity
@@ -113,12 +121,14 @@ func knock_down(visual: Node3D, velocity: Vector3, spin: Vector3, hat_velocity: 
 
 ## Holds [param package] against the chest, jointed to the torso so it
 ## tumbles with it (with a little wobble). Call after knock_down.
-func hold(package: RigidBody3D) -> void:
+func hold(package: Package) -> void:
 	if torso == null:
 		return
 	let_go()
 	held = package
-	var at := torso.global_transform * Transform3D(Basis.IDENTITY, HOLD_OFFSET)
+	# The torso's middle is the body's.
+	hold_offset = Character.carry_offset(package) - _body_home()
+	var at := torso.global_transform * Transform3D(Basis.IDENTITY, hold_offset)
 	package.global_transform = at
 	package.linear_velocity = torso.linear_velocity
 	package.angular_velocity = torso.angular_velocity
@@ -136,8 +146,13 @@ func hold(package: RigidBody3D) -> void:
 		var fist := torso.get_node_or_null(fist_name) as Node3D
 		if fist:
 			fist.visible = true
-			var x := 0.25 if fist_name == "Fist" else -0.25
-			fist.transform = Transform3D(Basis.IDENTITY, HOLD_OFFSET + Vector3(x, 0.02, 0.06))
+			var side := 1.0 if fist_name == "Fist" else -1.0
+			fist.transform = Transform3D(Basis.IDENTITY, hold_offset + Character.hug_reach(package) * side)
+
+
+## Where the body's middle is on the character when it's standing.
+func _body_home() -> Vector3:
+	return (_homes[torso.get_node(^"Body")][1] as Transform3D).origin
 
 
 ## Stops holding the package and returns it (or null if there wasn't one).

@@ -1,7 +1,10 @@
 class_name ItemBin
 extends Node3D
-## A bin of one DeliveryItem (placeholder: a greybox crate with a copy of its
-## item's model on top). By default it never runs out: take() makes a new
+## A bin of one DeliveryItem: an ItemHolder that fills up with the item's own
+## model, and a BinSign behind it with the item's sticker and the count. With no
+## holder it's a greybox crate with a copy of the model on top.
+##
+## By default it never runs out: take() makes a new
 ## unpacked item each time. With max_stock set it holds that many, starts
 ## full, and regrows one every regrow_time while below full (the spore patch).
 ## A layout can switch a bin off (active = false): hidden, not solid, and
@@ -9,7 +12,7 @@ extends Node3D
 ##
 ## In group "item_bins" while active, so elves can find it. An empty-handed
 ## elf within its pickup_range of the bin takes an unpacked item with its
-## action button (Elf._handle_act), facing first, then nearest, against
+## Grab button (ElfGrab), facing first, then nearest, against
 ## counters and tables; bins that can't can_take() are skipped.
 ##
 ## If it has a child node "Stock", its first stock() children are shown and
@@ -17,16 +20,22 @@ extends Node3D
 ##
 ## A stored bin (stored = true) only holds what was deposited: deposit()
 ## raises its count and take() lowers it, with no cap and no regrow
-## (max_stock and regrow_time are ignored). It starts at start_stock, and
-## reset_stock() (which Day calls on group "item_bins" at day_started) puts it
-## back there. Its child Label3D "Count" shows the count, greyed at 0; other
-## bins hide it.
+## (max_stock and regrow_time are ignored). It starts each day at start_stock:
+## the board is loaded afresh every morning. reset_stock() leaves it alone,
+## since elves can already deposit during the countdown before day_started. Its
+## child Label3D "Count" shows the count, greyed at 0; other bins hide it, as
+## does one with a holder, whose sign has the number.
+## The post office's bins are stored ones, filled by its DepositZone.
+##
+## With hand_out off (the wood bin) an elf's Grab never takes from it; take()
+## and deposit() still work.
 ##
 ## A harvest bin (harvest = true, the spore patch) can't be taken from by a
-## press: ElfReach skips it in bin_in_reach and pick_target. An empty-handed
-## elf with a free bag slot holds its button at it instead (ElfGather): a
+## press: ElfReach skips it in bin_in_reach and grab_target. An empty-handed
+## elf holds its Use button at it instead (ElfGather): a
 ## ProgressRing over the bin (harvest_ring(), added in code the first time
-## it's asked for) fills over harvest_time, then one take() goes into the bag.
+## it's asked for) fills over harvest_time, then one item goes into a box
+## nearby or on the ground (Gathered).
 
 ## Emitted when the stock changes (a take, a regrow, a deposit or a reset),
 ## with the new stock.
@@ -38,6 +47,21 @@ signal stock_changed(stock: int)
 		item = value
 		if is_node_ready():
 			_show_model()
+			_show_holder()
+## What it looks like: an ItemHolder scene (holders/), coloured for the item.
+## Empty is the plain crate. What it collides with is the same either way.
+@export var holder: PackedScene:
+	set(value):
+		holder = value
+		if is_node_ready():
+			_show_model()
+			_show_holder()
+## How far its sign hangs crooked, in degrees (only with a holder).
+@export_range(-15.0, 15.0, 0.1) var sign_crooked := 2.0:
+	set(value):
+		sign_crooked = value
+		if is_node_ready():
+			_show_holder()
 ## The package scene take() makes.
 @export var package_scene: PackedScene = preload("res://entities/package/package.tscn")
 ## Lifetime (Package.lifetime) of the items it makes: 0 keeps one lying loose
@@ -67,7 +91,7 @@ signal stock_changed(stock: int)
 		stored = value
 		if is_node_ready():
 			_reset_count()
-## What a stored bin holds at the start of each day (reset_stock()).
+## What a stored bin holds at the start of each day (when the board loads).
 @export_range(0, 99) var start_stock := 0:
 	set(value):
 		start_stock = value
@@ -75,13 +99,16 @@ signal stock_changed(stock: int)
 			_reset_count()
 ## Colour of the Count label at 0 (greyed); above 0 it's white.
 @export var empty_count_color := Color(0.55, 0.55, 0.55, 0.8)
-## Taken from by holding the button (ElfGather), one item per harvest_time
-## into the elf's bag, never by a press into the hands.
+## Whether an elf's Grab takes from it (ElfReach.bin_in_reach). Off, only code
+## calling take() does.
+@export var hand_out := true
+## Taken from by holding Use (ElfGather), one item per harvest_time into a box
+## nearby or onto the ground, never by a press into the hands.
 @export var harvest := false
 ## Seconds of holding for one harvested item.
 @export_range(0.05, 10.0, 0.05) var harvest_time := 0.8
-## Height of the harvest ring over the bin's origin, in m (below the target
-## marker).
+## Height of the harvest ring over the bin's origin, in m. With a holder it's
+## higher if it has to be, to clear what's in it and the sign.
 @export_range(0.0, 5.0, 0.05) var harvest_ring_height := 0.9
 ## How much larger than the model itself the copy on top shows.
 @export_range(0.5, 3.0, 0.05) var model_scale := 1.5:
@@ -90,12 +117,18 @@ signal stock_changed(stock: int)
 		if is_node_ready():
 			_show_model()
 ## Shows a copy of the item's model on top. Off for bins that show their
-## stock instead (the spore patch's caps).
+## stock instead (the spore patch's caps). A bin with a holder never does.
 @export var show_model := true:
 	set(value):
 		show_model = value
 		if is_node_ready():
 			_show_model()
+
+const SIGN := preload("res://entities/post_office/bin_sign.tscn")
+## How far over a full holder the harvest ring is, in m, and the lowest that
+## keeps it in front of the sign.
+const RING_CLEARANCE := 0.12
+const RING_OVER_SIGN := 1.1
 
 ## How many items have been taken (tests count them).
 var taken := 0
@@ -104,6 +137,9 @@ var _stock := -1
 ## Seconds until the next item regrows (only counted while below full).
 var _regrow_left := 0.0
 var _harvest_ring: ProgressRing
+## What the holder export made: null without one.
+var _holder: ItemHolder
+var _sign: BinSign
 
 @onready var _model_holder: Node3D = $Model
 
@@ -111,6 +147,7 @@ var _harvest_ring: ProgressRing
 func _ready() -> void:
 	_apply_active()
 	_show_model()
+	_show_holder()
 	_reset_count()
 
 
@@ -145,8 +182,8 @@ func harvest_ring() -> ProgressRing:
 	if not is_instance_valid(_harvest_ring):
 		_harvest_ring = ProgressRing.new()
 		_harvest_ring.name = "HarvestRing"
-		_harvest_ring.height = harvest_ring_height
 		add_child(_harvest_ring)
+		_place_harvest_ring()
 	return _harvest_ring
 
 
@@ -160,11 +197,19 @@ func deposit(count := 1) -> void:
 	stock_changed.emit(_stock)
 
 
-## Puts the bin back to its start of day: a stored bin to start_stock, a
-## max_stock bin to full (its regrow clock stopped). A bottomless bin is
-## unchanged.
+## Where a deposited item goes in (world): the bin's top, where its model sits, or
+## the top of what's in its holder.
+func top_position() -> Vector3:
+	if _holder:
+		return to_global(Vector3.UP * _holder.top())
+	return _model_holder.global_position
+
+
+## Fills a max_stock bin and stops its regrow clock (Day calls it on group
+## "item_bins" at day_started). A bottomless bin is unchanged, and so is a
+## stored one: what went in before "Go!" stays.
 func reset_stock() -> void:
-	if not stored and max_stock < 0:
+	if stored or max_stock < 0:
 		return
 	_reset_count()
 	stock_changed.emit(_stock)
@@ -219,19 +264,51 @@ func _apply_active() -> void:
 		remove_from_group(&"item_bins")
 
 
+## Makes the holder and its sign anew for the item, showing the stock, in place
+## of the plain crate; or shows the crate if there's no holder.
+func _show_holder() -> void:
+	for old: Node3D in [_holder, _sign]:
+		if old:
+			remove_child(old)
+			old.queue_free()
+	_holder = holder.instantiate() as ItemHolder if holder else null
+	_sign = null
+	($Crate as Node3D).visible = _holder == null
+	if _holder:
+		_holder.name = "Holder"
+		_holder.hold(item)
+		add_child(_holder)
+		_sign = SIGN.instantiate()
+		_sign.crooked = sign_crooked
+		_sign.show_item(item)
+		add_child(_sign)
+	_place_harvest_ring()
+	_show_stock()
+
+
+## Puts the harvest ring, if there is one, clear of the holder and its sign.
+func _place_harvest_ring() -> void:
+	if not is_instance_valid(_harvest_ring):
+		return
+	_harvest_ring.height = harvest_ring_height
+	if _holder:
+		_harvest_ring.height = maxf(harvest_ring_height,
+				maxf(_holder.full_top() + RING_CLEARANCE, RING_OVER_SIGN))
+
+
 ## Puts one copy of the item's model on top of the bin (none with no item,
-## or with show_model off).
+## with show_model off or with a holder).
 func _show_model() -> void:
 	for child in _model_holder.get_children():
 		_model_holder.remove_child(child)
 		child.queue_free()
-	_model_holder.visible = show_model
+	_model_holder.visible = show_model and holder == null
 	_model_holder.scale = Vector3.ONE * model_scale
-	if show_model and item and item.model:
+	if _model_holder.visible and item and item.model:
 		_model_holder.add_child(item.model.instantiate())
 
 
-## Sets the count to where a day starts (start_stock when stored, else
+## Sets the count to where a bin starts (start_stock when stored, else
 ## max_stock), stops the regrow clock and shows it.
 func _reset_count() -> void:
 	_stock = start_stock if stored else max_stock
@@ -241,19 +318,22 @@ func _reset_count() -> void:
 
 ## Shows the first stock() children of the "Stock" node (all while
 ## bottomless) and hides the rest, and the count on the "Count" label (shown
-## only while stored).
+## only while stored). With a holder, that and its sign show it instead.
 func _show_stock() -> void:
 	var label := get_node_or_null(^"Count") as Label3D
 	if label:
-		label.visible = stored
+		label.visible = stored and _holder == null
 		label.text = str(_stock)
 		label.modulate = empty_count_color if _stock <= 0 else Color.WHITE
-	var holder := get_node_or_null(^"Stock")
-	if holder == null:
+	if _holder:
+		_holder.show_stock(stock())
+		_sign.show_stock(stock())
+	var shown := get_node_or_null(^"Stock")
+	if shown == null:
 		return
 	var bottomless := stock() < 0
 	var index := 0
-	for child in holder.get_children():
+	for child in shown.get_children():
 		if child is Node3D:
 			(child as Node3D).visible = bottomless or index < _stock
 			index += 1

@@ -2,79 +2,49 @@
 
 [ext_resource type="Script" path="res://world/props/tree/choppable_tree.gd" id="1_tree"]
 [ext_resource type="Resource" path="res://data/items/log.tres" id="2_log"]
-
-[sub_resource type="StandardMaterial3D" id="Mat_bark"]
-albedo_color = Color(0.55, 0.28, 0.2, 1)
-roughness = 1.0
-
-[sub_resource type="CylinderMesh" id="Mesh_trunk"]
-material = SubResource("Mat_bark")
-top_radius = 0.2
-bottom_radius = 0.26
-height = 0.7
-radial_segments = 12
-
-[sub_resource type="StandardMaterial3D" id="Mat_leaves"]
-albedo_color = Color(0.18, 0.48, 0.32, 1)
-roughness = 1.0
-
-[sub_resource type="CylinderMesh" id="Mesh_crown"]
-material = SubResource("Mat_leaves")
-top_radius = 0.0
-bottom_radius = 0.85
-height = 1.9
-radial_segments = 16
-
-[sub_resource type="StandardMaterial3D" id="Mat_cut"]
-albedo_color = Color(0.85, 0.68, 0.45, 1)
-roughness = 1.0
-
-[sub_resource type="CylinderMesh" id="Mesh_stump"]
-material = SubResource("Mat_bark")
-top_radius = 0.3
-bottom_radius = 0.34
-height = 0.26
-radial_segments = 12
-
-[sub_resource type="CylinderMesh" id="Mesh_stump_top"]
-material = SubResource("Mat_cut")
-top_radius = 0.26
-bottom_radius = 0.26
-height = 0.02
-radial_segments = 12
+[ext_resource type="Script" path="res://world/props/tree/pine_model.gd" id="3_pine"]
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="4_part"]
 
 [sub_resource type="CylinderShape3D" id="Shape_trunk"]
 height = 1.0
-radius = 0.45
+radius = 0.35
 
 [sub_resource type="CylinderShape3D" id="Shape_stump"]
 height = 0.25
-radius = 0.45
+radius = 0.35
 
 [node name="ChoppableTree" type="Node3D"]
 script = ExtResource("1_tree")
 item = ExtResource("2_log")
 
 [node name="Full" type="Node3D" parent="."]
-
-[node name="Trunk" type="MeshInstance3D" parent="Full"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
-mesh = SubResource("Mesh_trunk")
-
-[node name="Crown" type="MeshInstance3D" parent="Full"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
-mesh = SubResource("Mesh_crown")
+script = ExtResource("3_pine")
+height = 2.57
+radius = 0.56
+crown_base = 0.82
+tiers = 4
+lean = 3.0
+trunk_width = 0.482
+notch = true
+crown_color = Color(0.56, 0.68, 0.27, 1)
+trunk_color = Color(0.5, 0.34, 0.22, 1)
 
 [node name="Stump" type="Node3D" parent="."]
 visible = false
 
 [node name="Wood" type="MeshInstance3D" parent="Stump"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13, 0)
-mesh = SubResource("Mesh_stump")
+script = ExtResource("4_part")
+profile = PackedVector2Array(0.27, 0, 0.19, 0.15, 0.175, 0.25)
+segments = 12
+color = Color(0.5, 0.34, 0.22, 1)
+vary = true
 
 [node name="Cut" type="MeshInstance3D" parent="Stump"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.26, 0)
-mesh = SubResource("Mesh_stump_top")
+script = ExtResource("4_part")
+profile = PackedVector2Array(0.155, 0.24, 0.16, 0.258, 0.145, 0.27, 0, 0.272)
+segments = 12
+color = Color(0.86, 0.68, 0.46, 1)
+shade = 0.0
 
 [node name="Body" type="StaticBody3D" parent="."]
 collision_mask = 0

@@ -82,6 +82,9 @@ signal escaped(position: Vector3)
 @export_range(0.0, 20.0, 0.1) var rummage_rate := 4.0
 ## Size of the shout text.
 @export_range(8, 512) var shout_font_size := 110
+## How far it's lifted while it lies knocked over, in m, so it isn't half in the
+## ground.
+@export_range(0.0, 1.0, 0.01) var down_lift := 0.42
 @export_group("")
 
 enum State {
@@ -134,8 +137,8 @@ static func from_collider(collider: Object) -> Thief:
 
 
 ## Every package a thief may take inside [param area] (world x by z): the
-## packed boxes on a PackageCounter (group "package_counters"). Not an
-## unpacked item (is_unpacked()), nor anything lying loose, in an elf's arms
+## sealed packages on a PackageCounter (group "package_counters"). Not an
+## unpacked item or an open box, nor anything lying loose, in an elf's arms
 ## or in the air. Items in a bin or on a packing table are never seen.
 static func stealable(tree: SceneTree, area: Rect2) -> Array[Package]:
 	var result: Array[Package] = []
@@ -144,14 +147,9 @@ static func stealable(tree: SceneTree, area: Rect2) -> Array[Package]:
 		if counter == null or counter.is_queued_for_deletion():
 			continue
 		for package in counter.packages():
-			if package and not is_unpacked(package) and _is_inside(package, area):
+			if package and package.is_sealed() and _is_inside(package, area):
 				result.append(package)
 	return result
-
-
-## True for an unpacked item (an item, no box yet): the thief never takes one.
-static func is_unpacked(package: Package) -> bool:
-	return package.item != null and not package.packed
 
 
 static func _is_inside(package: Package, area: Rect2) -> bool:
@@ -475,7 +473,9 @@ func _hop_duration() -> float:
 func _update_visual(delta: float) -> void:
 	_visual.position.y = _rise_and_hop(delta, pop_speed, hop_height)
 	if _state == State.DOWN:
-		_visual.basis = Basis(_fall_axis, PI * 0.5 * _tipped(_down_elapsed))
+		var tipped := _tipped(_down_elapsed)
+		_visual.basis = Basis(_fall_axis, PI * 0.5 * tipped)
+		_visual.position.y += down_lift * tipped
 	else:
 		_visual.rotation = Vector3(0.0, 0.0, deg_to_rad(rummage_degrees) * sin(TAU * rummage_rate * _rummaged) \
 				if _state == State.TAKING else 0.0)

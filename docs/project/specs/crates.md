@@ -1,5 +1,5 @@
 # Spec: crates and two buttons
-Status: draft. Branch: `feature/crates`, cut from `main` **after `feature/new-map` is merged**.
+Status: built (2026-12-21); round 2 built (2026-12-22, after the first playtest, see [Round 2](#round-2-after-the-first-playtest), which wins wherever it differs from the rules before it). Played and liked the same day. The tweaks that followed (boxes hold any mix, thrown items go in boxes, a carried box fills itself, no starting boxes, the fishbowl packs into a normal box, a roomier post office, a 3 px outline) win over this spec too: see `docs/project/decisions.md`. Branch: `feature/crates`, cut from `main` **after `feature/new-map` is merged**.
 
 **Needs from the [new map](new_map.md):** `ChoppableTree`, `data/items/log.tres`, `DeliveryItem.packable` and the open post office stand. Don't start before they're on `main`.
 
@@ -78,7 +78,7 @@ Only things inside the facing cone (`facing_cone_degrees`) count here, so an elf
 - Exports on `Package`: `@export box_capacity := 3`. On `Elf`: `@export lift_hold_time := 0.4` (s), `@export set_down_spacing := 0.7` (m), `@export box_catch_range := 1.8` (m).
 - **It reads at a glance:** an open box is the paper box with no lid and flaps folded out. Its items stand in it in a row, sticking well out of the top, one model per item. A big stamp of the item's picture (`ItemPicture`) is on its two long sides. An empty box has no stamp.
 - Carrying an open box slows an elf like a small package (`carry_speed_scale`), whatever is in it.
-- Big items (the fishbowl) fit an open box like any other, their models shrunk to fit. The package becomes a big box when it's sealed, as today.
+- Big items (the fishbowl) fit an open box like any other, their models shrunk to fit. The package becomes a big box when it's sealed, as today. *Superseded 2026-12-22: the fishbowl's package is the same size as the others.*
 - An open box stays upright: it doesn't tumble when knocked loose or thrown.
 - A box knocked out of an elf's arms keeps what's in it.
 - Boxes and items on the ground last until someone picks them up. Only a beetle's lamp on the ground still goes after its `drop_lifetime` (20 s); in a box it lasts.
@@ -230,7 +230,7 @@ The suite passes and the board is playable after every step.
   - an empty box on the table can't be sealed: `pack_time` of holding Use does nothing;
   - a log doesn't go into a box on the table;
   - letting go halfway keeps the ring; two elves take half the time;
-  - sealing a fishbowl gives a big box.
+  - sealing a fishbowl gives a big box. *Superseded 2026-12-22: a normal one.*
 
 ### 7. Gathering into boxes; the bag goes (implementer) [after: 4]
 - Files: `common/utils/gathered.gd` (new), `entities/elf/elf_gather.gd`, `elf.gd`, `elf.tscn`, `elf_reach.gd`, `elf_bag.gd` (deleted, with its `.uid`), `entities/package/package.gd` (`gathered` removed), `world/props/fishing_spot/fishing_spot.gd`, `world/props/tree/choppable_tree.gd`, `entities/hazards/pest/pest.gd` (`_drop`; a whack passes the elf on), `systems/day/day.gd` (no bag to clear), `tests/elf/gather_box_test.gd`, `tests/elf/harvest_test.gd`, `tests/props/fishing_test.gd`, `tests/props/tree_test.gd`, `tests/hazards/pest_drop_test.gd`, `pest_drop_spawn_test.gd`, `pest_drop_pickup_test.gd`; delete `tests/elf/bag_test.gd` and `bag_deposit_test.gd`.
@@ -271,14 +271,70 @@ The suite passes and the board is playable after every step.
 - Done when: walking up to a box shows what's in it, and walking away hides it.
 - Tests: no bubble with no elf near; one with 3 pictures over a box of 3 in Grab reach; none over an empty box; it follows a carried box; two elves at one box give one bubble.
 
+## Round 2: after the first playtest
+
+Playtest, 2026-12-22: the markers were far too small to see. The box did two jobs that both wanted the tap (carry it out gathering, take things out of it at home), so it was never clear which button did what, and using boxes as bins at home was clunky. User's calls: **the box is only for gathering**, the bins come back, walking into the post office with a box empties it by itself, and an outline replaces the markers, with no labels.
+
+### Rules
+
+**Grab always moves a whole thing; Use always works or throws.** There's no hold-to-lift and no taking one item out of a box.
+
+- **Box:** a tap picks up any box, full or empty, on the press. Gathering into a box nearby, putting a held item in a box in front, and scooping up a loose item that fits stay as they are. *Since 2026-12-22 a carried box takes in loose items near it with no press, in place of the scoop.* Boxes don't go on the table or the counter.
+- **Use with anything in the arms throws it.** A box with items in it is thrown whole and lands upright with its contents. Dumping goes.
+- **Bins:** four stored bins behind the table: lamp, spore jar, fishbowl, wood. They hold only what was put in them, show their count, and have no limit. Empty-handed Grab takes one item. The wood bin isn't a Grab target: the table uses its wood.
+- **Stock resets each morning.** The wood bin starts each day with `start_stock` 3, the others with 0.
+- **Auto-deposit,** inside the post office's own rectangle (its `SafeZone` node, 7 by 4 m; *now 7 by 5.6 m, 2026-12-22*):
+  - a box carried in, or landing there, empties into the bins of its kind. The box stays in the arms, or where it lies;
+  - a loose item carried in goes in its bin, unless the elf took it from a bin or the table and hasn't let go of it since;
+  - a loose item lying there goes in its bin, so setting one down puts it back.
+  - The bin counts it at once; a copy arcs over to the bin for show. Anything with no stored bin of its kind stays as it is.
+- **Packing:** Grab puts a packable item on the empty table, and takes it back. Holding Use for `pack_time` seals it and takes **one wood** from the wood bin when it finishes. With no wood, a Use press pops "Needs wood!" and nothing fills.
+- **Making a box:** holding Use at the empty table for `craft_time` takes one wood and puts an empty box in the arms of the elf who finished it. With no wood: "Needs wood!".
+- Finishing either one needs a new press before the table does anything more, for every elf holding, so sealing never runs on into making a box.
+- **The counter takes packages only.**
+- **Mornings:** open boxes stay where they were left, empty. Then there are at least as many boxes as elves: any missing ones stand on the ground at the front of the post office. That covers Monday too. *Superseded 2026-12-22: no boxes are given out.* Unsold packages are gone, like loose items.
+- An open box that's lost or drained comes back to the ground in front of the counter, with what's in it.
+
+**Outline:** what Grab or Use is for gets a thick outline in the elf's colour, the same for both buttons, with a thin dark edge. With two elves at one thing, both colours show, one round the other. It shows through elves standing in front. What a package would be handed to (the customer) is outlined too. The cone and the diamond go.
+
+### Steps
+
+| Step | Files | Tests |
+|---|---|---|
+| 12. Bins and auto-deposit | `item_bin.gd`/`.tscn` (stored code back), `common/components/deposit_zone.gd`, `post_office.tscn` | `deposit_zone_test`: a carried box of 3 empties and stays in the arms; also one picked up inside, and one that lands there; not in the village's safe zone; not into the spore patch; an item from a bin stays in the hands, one from outside goes in; a set-down item goes back |
+| 13. The table works with wood | `packing_table.gd`, `elf.gd`, `elf_reach.gd`, `elf_grab.gd` | `wood_table_test`: sealing takes one wood on finishing, not before; none and it pops "Needs wood!"; an empty table makes a box into the arms; two elves holding through a seal don't make a box; letting go keeps the ring |
+| 14. One-tap boxes | `elf_grab.gd`, `elf_reach.gd`, `elf_throw.gd`, `elf.gd`, `package_counter.gd` | `grab_box_test`: a tap lifts a box of 3 whole on the press; Use throws it whole; a box never goes on the counter or table |
+| 15. Starting boxes | `box_keeper.gd` | `box_keeper_test`: Monday has one per elf; a box left in the woods is still there, plus one; five stay five; an unsold package is gone. *Superseded 2026-12-22: no starting boxes, so Monday has none.* |
+| 16. Outlines | `common/utils/outline_mesh.gd`, `entities/elf/elf_outline.gd`, `elf_reach.gd`, `box_bubbles.gd` | `outline_test`: follows Grab's and Use's targets, hides with none, survives its target being freed, two elves show two widths; looked at in the web renderer |
+| 17. The whole loop | `box_loop_test` | from a starting box: gather, walk in, seal with one wood, hand over for $12, by presses only |
+
 ## Out of scope / open questions
 
 - **Recipes:** several ingredients in one box, ticking them off on the order tickets, and undoing a mixed box: step 4 of the plan. So are box types.
 - **Throwing boxes to a teammate** and carrying a stack: step 5 of the plan.
 - **Hearts and enemy health:** step 3 of the plan. Until then a beetle only knocks things out of your hands.
-- Playtest questions: is tap or hold clear to a casual player, or does it need a small ring? Is one log per box right (Monday has 10 customers, so at least 10 logs)? Is a Monday that opens with chopping too slow? Is a 3-slot counter enough with open boxes on it?
+- Wood: is the cost right? A package takes one wood, and so does an extra box. Monday has 10 customers and starts with 3 wood, so at least 7 logs.
+- Round 2 questions (for the first hand playtest):
+  - Does holding Use at the empty table at the start waste wood by accident?
+  - Is 3 starting wood right?
+  - Is the outline alone enough to tell which button does what?
+  - Is the empty table's constant outline distracting?
 
 ## Log
 
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1. Two buttons | main session | - | the "both buttons at once" check couldn't fail at first: now done at a counter box. Not in the file list: `day_results.gd` (either button plays on). Until step 4 there's one target marker (Use's target first), and until step 5 Use does nothing with an unpacked item |
+| 2. Two buttons on the phone | godot-implementer | 65k / 9 | none |
+| 3. The open box | godot-implementer | 158k / 24 | none; stamps sit on the long flaps, folded over the sides, so the camera sees them |
+| 9. Beetles and boxes | godot-implementer | 108k / 14 | none |
+| 4. Grab and boxes | godot-implementer | 240k / 33 | stale comments; `make_open_box` added to `GameTest` |
+| 5. Dump and throw | godot-implementer | 122k / 15 | none |
+| 6. Making and sealing boxes | godot-implementer | 159k / 24 | stale docs in `delivery_item.gd` |
+| 11. Contents bubbles | godot-implementer | 96k / 16 | bubble overlapped the markers over the table |
+| 10. Boxes overnight | main session | - | built before step 8: nothing in it needed the bins gone. A box a raider was running off with comes back to the counter |
+| 7. Gathering into boxes | godot-implementer | 227k / 33 | none; its free-spot search is close to `ElfGrab`'s, left as two |
+| 8. The post office without bins | main session | - | plain `ItemBin`s that a press takes from still work (tests use them), but nothing on the board is one |
+| 12. Bins and auto-deposit | godot-implementer | 176k / 22 | none |
+| 13, 14, 15 and 17. The table with wood, one-tap boxes, starting boxes, the whole loop | godot-implementer | 334k / 40 | items from the table skipped boxes; a reference loop between PackingTable and Elf crashed Godot on quit |
+| 16. Outlines | main session | - | - |

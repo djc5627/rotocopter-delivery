@@ -1,7 +1,7 @@
 class_name BoardLayout
 extends Node3D
 ## The root of a layout scene: one arrangement of the board's post office,
-## homes, bystanders and kit pieces. A LayoutLoader instances it into the
+## homes and kit pieces. A LayoutLoader instances it into the
 ## board and applies what it exports here: the run's plan, what customers
 ## order, the thief spawner's steal area and ways in, and the elves' spawn
 ## points, and what its pests drop (pest_drop).
@@ -10,7 +10,7 @@ extends Node3D
 ## entities/post_office/post_office.tscn, group "post_office": an open
 ## stand with item bins, a packing table and the
 ## package counter at its open front), Homes (5 cottage-sized Homes),
-## Bystanders, Obstacles (kit pieces), two Marker3Ds, ElfSpawn1 and
+## Obstacles (kit pieces), two Marker3Ds, ElfSpawn1 and
 ## ElfSpawn2, where players 1 and 2 start, and PestRoutes: one Node3D per pest
 ## route (Route1, Route2, ...), each holding the Marker3Ds of its loop in
 ## order, along the streets and clear of the yards and the post office.

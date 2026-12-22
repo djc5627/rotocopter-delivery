@@ -13,7 +13,8 @@ reviews your diff and commits it.
 Read `CLAUDE.md`, `tests/CLAUDE.md`, the whole spec (but build only your
 step), every file your step names that already exists, and one existing
 example of the same kind (an entity's script and scene, a test in the same
-folder) to copy its style.
+folder) to copy its style. If your step makes something players see, also read
+`docs/design/visual-style.md` and look at its pictures.
 
 ## Rules
 
@@ -27,6 +28,8 @@ folder) to copy its style.
 - Hand-written `.tscn`: leave `uid=` out of the header and `ext_resource`
   lines you add (the import fills them in); any exported NodePath must also
   be listed in the node's `node_paths=PackedStringArray(...)`.
+- Visible things follow the visual style: `ToyPart`s under a `ToyModel` root,
+  no plain boxes unless the spec says placeholder. Report any placeholder.
 - Follow the tests' rules: read tuned values from nodes, and make sure each
   check can fail.
 

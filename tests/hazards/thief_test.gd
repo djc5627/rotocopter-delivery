@@ -83,16 +83,14 @@ func _steals_from_the_counter() -> void:
 
 	# An elf right beside it, raised so the package is within its pickup height.
 	var elf := _add_elf(thief.global_position)
-	# take() zeroed the package's loose time, so don't let the delay protect it.
-	elf.walk_pickup_delay = 0.0
 	var took := false
 	var closest := INF
 	for i in 50:
 		elf.global_position = thief.global_position + Vector3(0.4, 1.0, 0)
 		await wait_frames(1)
-		took = took or elf.is_carrying()
+		took = took or elf.grab_target() == nearest
 		closest = minf(closest, _flat(nearest.global_position - elf.global_position).length())
-	check("an elf beside it doesn't pick the package up", not took and closest < elf.walk_pickup_range
+	check("an elf beside it can't grab the package", not took and closest < elf.pickup_range
 			and nearest.loose_time() >= 0.0, "closest %.2f m" % closest)
 	elf.queue_free()
 	check("still carried after longer than its lifetime", 50.0 / FPS > lifetime
@@ -145,10 +143,10 @@ func _what_is_stealable() -> void:
 	outside.add_package(out_box)
 	check("a box on a counter outside the area is left alone", outside.packages().has(out_box)
 			and not _stealable().has(out_box))
-	# An item on the counter: only once it's packed may it be taken.
+	# Only sealed ones may be taken. (The counter takes nothing else: unpacked there.)
 	var unpacked := _box()
-	unpacked.packed = false
 	counter.add_package(unpacked)
+	unpacked.packed = false
 	check("an unpacked item on the counter is left alone", counter.packages().has(unpacked)
 			and not _stealable().has(unpacked))
 	var loose := _add_loose(Vector3(2, 0.3, 18))

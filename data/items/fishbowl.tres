@@ -1,12 +1,11 @@
-[gd_resource type="Resource" script_class="DeliveryItem" format=3]
+[gd_resource type="Resource" script_class="DeliveryItem" format=3 uid="uid://btnk04tv8687y"]
 
-[ext_resource type="Script" path="res://entities/items/delivery_item.gd" id="1_item"]
+[ext_resource type="Script" uid="uid://du08ssmt8efbw" path="res://entities/items/delivery_item.gd" id="1_item"]
 [ext_resource type="PackedScene" path="res://entities/items/models/fishbowl.tscn" id="2_model"]
 
 [resource]
 script = ExtResource("1_item")
 id = &"fishbowl"
 display_name = "Fishbowl"
-color = Color(0.3, 0.55, 0.95, 1)
-big = true
+color = Color(0.25, 0.66, 0.74, 1)
 model = ExtResource("2_model")

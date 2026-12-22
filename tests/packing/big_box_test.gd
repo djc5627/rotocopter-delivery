@@ -1,5 +1,6 @@
 extends GameTest
-## Big boxes. Carrying a packed fishbowl box (Package.is_big), the elf walks at
+## Big boxes. No item in the game is big, so this uses a fishbowl made big
+## (make_big_item). Carrying its packed box (Package.is_big), the elf walks at
 ## big_carry_speed_scale of walk_speed (slower than with a small box), holds
 ## it so its back sits no closer to the body than a small box's, and throws
 ## it only big_lob_distance ahead. At a mailbox it gets no hold (a small box
@@ -37,7 +38,7 @@ var landed := {}
 func run() -> void:
 	lamp = load(LAMP) as DeliveryItem
 	jar = load(SPORE_JAR) as DeliveryItem
-	bowl = load(FISHBOWL) as DeliveryItem
+	bowl = make_big_item(FISHBOWL)
 
 	_build_world()
 	await wait_frames(3)
@@ -95,8 +96,8 @@ func _lob() -> void:
 	await wait_frames(2)
 	var from := elf.global_position
 	landed = {}
-	await _key(KEY_SPACE, true)
-	await _key(KEY_SPACE, false)
+	await _key(KEY_F, true)
+	await _key(KEY_F, false)
 	await _wait_landed()
 	check("%s: the box lands" % label, not landed.is_empty())
 	if not landed.is_empty():
@@ -136,7 +137,6 @@ func _mailbox() -> void:
 	check("mailbox: pressing starts no hold", elf.hand_over_target() == null)
 	await wait_seconds(elf.mailbox_hold_time + 0.3)
 	await _key(KEY_SPACE, false)
-	await _wait_landed()
 	await wait_seconds(0.3)
 	check("mailbox: nothing is posted", mailed == 0 and not results.has("mailbox"),
 			"mailed %d, %s" % [mailed, results])

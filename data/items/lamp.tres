@@ -1,12 +1,11 @@
-[gd_resource type="Resource" script_class="DeliveryItem" format=3]
+[gd_resource type="Resource" script_class="DeliveryItem" format=3 uid="uid://cmbwjmafb12of"]
 
-[ext_resource type="Script" path="res://entities/items/delivery_item.gd" id="1_item"]
+[ext_resource type="Script" uid="uid://du08ssmt8efbw" path="res://entities/items/delivery_item.gd" id="1_item"]
 [ext_resource type="PackedScene" path="res://entities/items/models/lamp.tscn" id="2_model"]
 
 [resource]
 script = ExtResource("1_item")
 id = &"lamp"
 display_name = "Lamp"
-color = Color(0.98, 0.84, 0.2, 1)
-big = false
+color = Color(0.93, 0.66, 0.2, 1)
 model = ExtResource("2_model")

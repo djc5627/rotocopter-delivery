@@ -3,9 +3,9 @@ extends GameTest
 ## office room, the day started (Day.start_now) and its first customers
 ## a step out from the door showing the item they want, open cottages
 ## (no yard or mailbox) whose lawns stay inside the board, four
-## distinct address colours, the whole loop (player 1 takes a waiting
-## customer's item from its bin, puts it on the packing table, holds action
-## until it's packed, takes the box off the counter and hands it over to that
+## distinct address colours, packing and delivering (player 1 takes
+## a waiting customer's item from its bin, puts it on the packing table, holds
+## Use until it's sealed with one wood, takes the box off the counter and hands it over to that
 ## customer, with no new customer until the next wave), everything in view of the
 ## whole-board camera, the edge stopping an elf, the board as the main scene,
 ## and a thief spawner whose ways in are clear, with a thief that steals a box
@@ -27,8 +27,6 @@ func run() -> void:
 	RunState.reset()
 	var level := load_level(LEVEL)
 	await wait_frames(1)
-	# Every post office bin hands out items, whatever Wild stores.
-	bottomless_bins()
 	root.size = TV_SIZE
 	await wait_frames(5)
 
@@ -94,7 +92,7 @@ func run() -> void:
 	check("customers order items", not items.is_empty())
 	check("the spawner brings out %d customers" % waiting, customers.size() == waiting,
 			"found %d" % customers.size())
-	check("three bystanders", bystanders == 3, "found %d" % bystanders)
+	check("no bystanders", bystanders == 0, "found %d" % bystanders)
 	var used_doorsteps := {}
 	for customer in customers:
 		var nearest: Home = null
@@ -132,14 +130,11 @@ func run() -> void:
 			check("%s's lawn is inside the board" % home.name,
 					absf(corner.x) < half.x - 0.5 and absf(corner.z) < half.y - 0.5, "corner %s" % corner)
 
-	# The post office room: bins, a packing table and an empty counter.
+	# The post office room: a packing table and an empty counter.
 	var counters := level.find_children("*", "PackageCounter", true, false)
 	var tables := level.find_children("*", "PackingTable", true, false)
-	# The post office's bins, not the spore patch out in the wild.
-	var bins: Array[Node] = post_office.find_children("*", "ItemBin", true, false) if post_office else []
-	check("a counter, a packing table and bins", counters.size() == 1 and tables.size() == 1
-			and bins.size() == items.size(),
-			"%d counters, %d tables, %d bins" % [counters.size(), tables.size(), bins.size()])
+	check("a counter and a packing table", counters.size() == 1 and tables.size() == 1,
+			"%d counters, %d tables" % [counters.size(), tables.size()])
 	var counter: PackageCounter = counters[0] if counters.size() == 1 else null
 	var table: PackingTable = tables[0] if tables.size() == 1 else null
 	if counter:
@@ -171,8 +166,7 @@ func run() -> void:
 				"%s, %s" % [score_display.deliveries, score_display.spawner])
 		check("the money starts at $0", score_display.score_text() == "$0", score_display.score_text())
 
-	# The whole loop: player 1 takes the item a customer wants from its bin,
-	# packs it at the table, takes the box off the counter, hands it over to
+	# Player 1 seals what a customer wants at the table, takes the box off the counter, hands it over to
 	# that customer, and the next customer comes out after the spawner's delay.
 	if counter and table and customers.size() > 0 and deliveries.size() == 1 and spawner.size() == 1:
 		var results: Array = []
@@ -182,7 +176,7 @@ func run() -> void:
 		var home_spot := p1.global_position
 		var customer := customers[0]
 		var their_home := Home.of_customer(customer)
-		var theirs := await _pack_order(level, p1, customer.wanted_item, bins, table, counter)
+		var theirs := await _pack_order(level, p1, customer.wanted_item, table, counter)
 		check("player 1 carries a packed box of the customer's item", theirs != null
 				and p1.carried_package() == theirs and theirs.packed and theirs.item == customer.wanted_item)
 		# Out from the customer's home, so the elf stands in front of them.
@@ -258,27 +252,28 @@ func run() -> void:
 			"main scene %s" % main_scene)
 
 
-## Player 1 fetches [param item] from its bin, puts it on [param table], holds
-## action until it's packed and takes the box off [param counter]. Returns the
+## Player 1 takes one [param item] from its bin (the test puts it there), puts it
+## on [param table], holds Use until it's sealed and takes
+## the package off [param counter]. Returns the
 ## box in its arms (null if a step failed; each step is checked).
-func _pack_order(level: Node, p1: Elf, item: DeliveryItem, bins: Array, table: PackingTable,
+func _pack_order(level: Node, p1: Elf, item: DeliveryItem, table: PackingTable,
 		counter: PackageCounter) -> Package:
-	var bin: ItemBin = null
-	for node in bins:
-		if (node as ItemBin).item == item:
-			bin = node
-	check("a bin of the customer's item", bin != null, "wants %s" % [item.id if item else &"anything"])
+	# Gathering is covered by box_loop_test: start with one in the bin.
+	var bin := (table.get_parent().get_node(^"DepositZone") as DepositZone).bin_for(item)
+	check("there's a bin for %s" % item.id, bin != null)
 	if bin == null:
 		return null
-	# In front of the bin, in the room.
-	var at_bin := bin.to_global(Vector3(0, 0, 0.75))
-	check("the spot in front of the %s bin is clear" % item.id, _spot_clear(level, p1, at_bin), "%s" % at_bin)
-	p1.global_position = at_bin
+	bin.deposit(1)
+	p1.global_position = bin.global_position + Vector3(0, 0, 0.75)
+	p1.look_at(bin.global_position)
 	await wait_frames(2)
 	await _press()
 	var held := p1.carried_package()
-	check("player 1 takes an unpacked %s from its bin" % item.id,
-			held != null and held.item == item and not held.packed)
+	check("player 1 takes it out of its bin", held != null and held.item == item and bin.stock() == 0,
+			"carrying %s, %d in the bin" % [held, bin.stock()])
+	var wood := table.wood()
+	check("the table's wood is the post office's", wood != null and wood.name == &"WoodBin")
+	var wood_before := wood.stock() if wood else 0
 
 	# Beside the table (the gap in front of it is the elf's width).
 	var table_shape := table.get_node("Body/Shape") as CollisionShape3D
@@ -286,6 +281,7 @@ func _pack_order(level: Node, p1: Elf, item: DeliveryItem, bins: Array, table: P
 	var at_table := table.to_global(Vector3(-(half_width + 0.45), 0, 0))
 	check("the spot beside the table is clear", _spot_clear(level, p1, at_table), "%s" % at_table)
 	p1.global_position = at_table
+	p1.look_at(Vector3(table.global_position.x, at_table.y, table.global_position.z))
 	await wait_frames(2)
 	await _press()
 	check("player 1 puts it on the packing table", not p1.is_carrying() and table.current() == held,
@@ -293,16 +289,17 @@ func _pack_order(level: Node, p1: Elf, item: DeliveryItem, bins: Array, table: P
 
 	var packed: Array[Package] = []
 	table.item_packed.connect(func(package: Package) -> void: packed.append(package))
-	_key(KEY_SPACE, true)
+	_key(KEY_F, true)
 	await wait_seconds(table.pack_time * 0.5)
-	check("holding action packs it", packed.is_empty() and table.progress() > 0.3,
+	check("holding Use works on it", packed.is_empty() and table.progress() > 0.3,
 			"progress %.2f" % table.progress())
 	await wait_seconds(table.pack_time * 0.5 + 0.3)
-	_key(KEY_SPACE, false)
+	_key(KEY_F, false)
 	await wait_frames(2)
 	var box: Package = packed[0] if packed.size() == 1 else null
-	check("it's packed into a box on the counter", box != null and box.packed and box.item == item
+	check("it's sealed into a package on the counter", box != null and box.is_sealed() and box.item == item
 			and counter.packages().has(box), "%d packed" % packed.size())
+	check("for one wood", wood != null and wood.stock() == wood_before - 1)
 	if box == null:
 		return null
 

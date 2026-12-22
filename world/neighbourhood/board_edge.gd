@@ -35,18 +35,24 @@ extends Node3D
 	set(value):
 		wall_height = value
 		_queue_rebuild()
-@export var trunk_color := Color(0.62, 0.27, 0.22):
+@export var trunk_color := Color(0.55, 0.28, 0.22):
 	set(value):
 		trunk_color = value
 		_queue_rebuild()
-@export var canopy_color := Color(0.3, 0.58, 0.38):
+@export var canopy_color := Color(0.25, 0.54, 0.35):
 	set(value):
 		canopy_color = value
 		_queue_rebuild()
 
-const TRUNK_HEIGHT := 0.8
-const CANOPY_HEIGHT := 2.6
-const CANOPY_RADIUS := 0.9
+## Sizes of a tree before its random scale, in m. The trunk ends inside the
+## canopy, which starts CANOPY_START up.
+const TRUNK_HEIGHT := 1.0
+const TRUNK_RADIUS := 0.3
+const CANOPY_START := 0.7
+const CANOPY_HEIGHT := 2.8
+const CANOPY_RADIUS := 1.02
+## How much darker the canopies are at the bottom (ToyMaterial).
+const CANOPY_SHADE := 0.45
 const WALL_THICKNESS := 1.0
 const WORLD_LAYER := 1  # physics layer 1, named "world" in Project Settings
 ## The first row sits this many tree_spacings out from the edge; each further
@@ -161,19 +167,10 @@ func _add_trees() -> void:
 			transforms.append(Transform3D(tree_basis, base))
 
 	_tree_transforms = transforms
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.12
-	trunk.bottom_radius = 0.18
-	trunk.height = TRUNK_HEIGHT
-	trunk.radial_segments = 6
-	var canopy := CylinderMesh.new()
-	canopy.top_radius = 0.0
-	canopy.bottom_radius = CANOPY_RADIUS
-	canopy.height = CANOPY_HEIGHT
-	canopy.radial_segments = 7
-
-	trunks = _make_multimesh("Trunks", trunk, trunk_color, transforms, TRUNK_HEIGHT * 0.5)
-	canopies = _make_multimesh("Canopies", canopy, canopy_color, transforms, TRUNK_HEIGHT + CANOPY_HEIGHT * 0.5)
+	trunks = _make_multimesh("Trunks", ToyMesh.trunk(TRUNK_HEIGHT, TRUNK_RADIUS),
+			ToyMaterial.make(trunk_color, 0.0, TRUNK_HEIGHT), transforms, 0.0)
+	canopies = _make_multimesh("Canopies", ToyMesh.pine(CANOPY_HEIGHT, CANOPY_RADIUS),
+			ToyMaterial.make(canopy_color, 0.0, CANOPY_HEIGHT, CANOPY_SHADE), transforms, CANOPY_START)
 	_generated.add_child(trunks)
 	_generated.add_child(canopies)
 
@@ -213,7 +210,7 @@ func _ring_point(s: float, out: float, offset: float) -> Vector3:
 
 
 ## One MultiMesh for every tree part, lifted by [param lift] (before scaling).
-func _make_multimesh(node_name: String, mesh: Mesh, color: Color, transforms: Array[Transform3D], lift: float) -> MultiMeshInstance3D:
+func _make_multimesh(node_name: String, mesh: Mesh, material: Material, transforms: Array[Transform3D], lift: float) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
@@ -223,8 +220,5 @@ func _make_multimesh(node_name: String, mesh: Mesh, color: Color, transforms: Ar
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = node_name
 	mmi.multimesh = mm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 1.0
-	mmi.material_override = mat
+	mmi.material_override = material
 	return mmi

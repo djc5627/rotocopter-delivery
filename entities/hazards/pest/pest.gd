@@ -1,7 +1,8 @@
 class_name Pest
 extends Hazard
 ## A pest: a dark beetle that patrols the streets of the greybox board and goes
-## after packages, never elves (see docs/project/specs/pests.md).
+## after what elves carry (see docs/project/specs/pests.md). It leaves everything
+## on the ground alone, unless eats_boxes is on.
 ##
 ## start() pops it out of the trees at the edge nearest its route's first
 ## point; it walks to its route's nearest point and patrols the route at
@@ -13,8 +14,8 @@ extends Hazard
 ##
 ## It only sees in front: within spot_range (flat) and inside sight_cone_degrees
 ## (full width) round the way it faces (a target right under it counts). There
-## it picks a target: an elf carrying a package, or a loose package (see
-## loose_packages()), which scores bait_bonus closer than it really is. The
+## it picks a target: an elf carrying anything or, with eats_boxes, a loose
+## package (see loose_packages()), which scores bait_bonus closer than it really is. The
 ## lowest score wins; a target inside a safe zone (SafeZones) never counts, and
 ## an empty-handed elf is never one. On spotting one (ALERTED) it stands still
 ## and turns to face it for alert_time, then chases at chase_speed, still
@@ -44,12 +45,12 @@ extends Hazard
 ## it's active (and not entering or lunging), every carrier within hit_range,
 ## outside a safe zone, loses its box, tossed away from the pest
 ## (_touch_carriers). Hit or miss, it rests for
-## lunge_recover_time (RECOVERING), then picks a target again (the loose box,
-## usually). If the carrier stops being a target during the wind-up, it loses
+## lunge_recover_time (RECOVERING), then picks a target again (with eats_boxes,
+## usually the loose box). If the carrier stops being a target during the wind-up, it loses
 ## track instead.
 ##
-## Within eat_range of a loose box it's chasing, it stops on the spot and eats
-## it (EATING): it faces the box and bobs its head at chew_rate while the box
+## With eats_boxes, within eat_range of a loose box it's chasing, it stops on
+## the spot and eats it (EATING): it faces the box and bobs its head at chew_rate while the box
 ## drains over eat_time (Package.start_eating, Package.eat), its health bar
 ## showing. A box being eaten is no other pest's target (loose_packages()).
 ## When the box is all eaten it's gone (ate), and the pest stays and picks a
@@ -62,10 +63,11 @@ extends Hazard
 ## lies there (DOWN, its BonkZone off) for down_time, then gets up and picks a
 ## target again, or goes back to its route.
 ##
-## With a drop_item, a knock-over instead drops one unpacked item of it
-## (ItemBin.make_item, marked Package.gathered so an elf walking over it bags
-## it), tossed out of it to land loose about DROP_DISTANCE away
-## (along the knock, so away from the elf) and lie there for drop_lifetime.
+## With a drop_item, a knock-over instead drops one unpacked item of it. From an
+## elf's whack it hops into a box near that elf, if there is one (Gathered), and
+## there it lasts. Otherwise, and always from a throw, it lands loose about
+## DROP_DISTANCE away (along the knock, so away from the elf) and lies there for
+## drop_lifetime.
 ## After fall_time plus FLEE_DELAY on its back it gets up and flees: leave()
 ## at flee_speed. Leaving, it can't be knocked over, bonked or lunge.
 ##
@@ -133,6 +135,9 @@ signal ate(position: Vector3, package: Package)
 @export_range(0.0, 5.0, 0.05) var eat_range := 0.6
 
 @export_group("Eating")
+## Whether it goes after loose packages and eats them. Off, it never notices
+## anything on the ground, only elves carrying something.
+@export var eats_boxes := false
 ## Seconds it takes to eat a whole box.
 @export_range(0.1, 60.0, 0.1) var eat_time := 6.0
 ## How far (flat, in m) past eat_range its box may be moved before it stops
@@ -177,8 +182,8 @@ signal ate(position: Vector3, package: Package)
 @export_range(0.0, 0.5, 0.005) var windup_shake := 0.05
 ## Shakes per second while winding up.
 @export_range(0.0, 40.0, 0.5) var windup_shake_rate := 9.0
-## How many times brighter its eyes flash at the peak of each wind-up flash.
-@export_range(1.0, 20.0, 0.1) var windup_eye_flash := 4.0
+## The colour its eyes flash while winding up.
+@export var windup_eye_color := Color(1.0, 0.12, 0.08)
 ## Eye flashes per second while winding up.
 @export_range(0.0, 20.0, 0.1) var windup_flash_rate := 5.0
 ## How opaque the sight wedge on the ground in front of it is (0 to 1).
@@ -187,25 +192,21 @@ signal ate(position: Vector3, package: Package)
 		sight_wedge_alpha = value
 		if _wedge_material:
 			_wedge_material.albedo_color.a = value
+## How far it's lifted while it lies knocked over, in m, so it isn't half in the
+## ground.
+@export_range(0.0, 1.0, 0.01) var down_lift := 0.3
 @export_group("")
 
 ## The sight wedge's colour (its alpha is sight_wedge_alpha).
 const SIGHT_WEDGE_COLOR := Color(0.3, 0.08, 0.42)
 ## Arc segments in the sight wedge.
 const SIGHT_WEDGE_SEGMENTS := 16
-## The scene its dropped item is made from (loaded when it drops, not
-## preloaded: the package script refers back to Hazard).
-const DROP_SCENE := "res://entities/package/package.tscn"
 ## How far (flat, in m) from it its dropped item lands, on flat ground.
 const DROP_DISTANCE := 1.0
-## Height (m) its dropped item is tossed from, and the toss's angle (degrees).
+## Height (m) its dropped item comes out at.
 const DROP_HEIGHT := 0.4
-const DROP_ANGLE := 55.0
 ## Seconds it lies on its back after fall_time before it flees.
 const FLEE_DELAY := 0.5
-## Only world geometry stops its dropped item (physics layer 1): it's a toss,
-## not a throw, so it never bonks a pest, a customer or the thief.
-const DROP_LANDING_MASK := 1
 
 enum State {
 	ENTERING,     ## Out of the trees, walking to its route.
@@ -232,7 +233,7 @@ var _pause_left := 0.0
 var _edges := PackedVector3Array()
 ## Where it's leaving to (the nearest edge, once leave() is called).
 var _exit := Vector3.ZERO
-## What it's after: an Elf carrying a package, or a loose Package (may have
+## What it's after: an Elf carrying something, or a loose Package (may have
 ## been freed: check with _is_target).
 var _target: Node3D
 ## Seconds it's been walking, for the walking bob (0 while standing).
@@ -244,9 +245,9 @@ var _moved := false
 var _slide_dir := Vector3.ZERO
 var _slide_left := 0.0
 ## Its own copy of the eye material, so its eyes can flash alone, and the
-## eyes' resting emission energy.
+## eyes' resting colour.
 var _eye_material: StandardMaterial3D
-var _eye_energy := 1.0
+var _eye_color := Color.WHITE
 ## Seconds in the current alert, wind-up, lunge, rest, meal or time down.
 var _state_time := 0.0
 ## The way (flat, unit) it's lunging, and the m left to go.
@@ -285,9 +286,9 @@ static func from_collider(collider: Object) -> Pest:
 
 ## Every loose package a pest may go for: in group "packages" and lying on the
 ## ground (Package.loose_time() not negative, so not flying, held, spent, or
-## claimed by a customer), not in an elf's arms, not an unpacked item, not
-## being eaten (one eater per box), and not being freed. Counter boxes are
-## out of "packages", so never seen. Safe zones aren't checked
+## claimed by a customer), not in an elf's arms, sealed (not an item or an
+## open box), not being eaten (one eater per box), and not being freed. Counter
+## boxes are out of "packages", so never seen. Safe zones aren't checked
 ## here.
 static func loose_packages(tree: SceneTree) -> Array[Package]:
 	var result: Array[Package] = []
@@ -300,7 +301,7 @@ static func loose_packages(tree: SceneTree) -> Array[Package]:
 	for node in tree.get_nodes_in_group(&"packages"):
 		var package := node as Package
 		if package == null or package.is_queued_for_deletion() or package.loose_time() < 0.0 \
-				or in_arms.has(package) or Thief.is_unpacked(package) or package.is_being_eaten():
+				or in_arms.has(package) or not package.is_sealed() or package.is_being_eaten():
 			continue
 		result.append(package)
 	return result
@@ -312,7 +313,7 @@ func _ready() -> void:
 	var eye := $Visual/EyeLeft as MeshInstance3D
 	_eye_material = (eye.mesh.surface_get_material(0) as StandardMaterial3D).duplicate()
 	eye.material_override = _eye_material
-	_eye_energy = _eye_material.emission_energy_multiplier
+	_eye_color = _eye_material.albedo_color
 	($Visual/EyeRight as MeshInstance3D).material_override = _eye_material
 	_wedge_material = StandardMaterial3D.new()
 	_wedge_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -404,9 +405,10 @@ func eating() -> Package:
 ## for down_time with its BonkZone off, then gets up and picks a target again.
 ## With a drop_item it drops one along [param direction] instead, and flees
 ## after fall_time + FLEE_DELAY. [param by_throw] is true when a thrown
-## package hit it (passed on by knocked_down). False, and nothing happens, if
+## package hit it (passed on by knocked_down), and [param by] is the elf that
+## whacked it, whose drop it is. False, and nothing happens, if
 ## it isn't active.
-func knock_down(direction: Vector3, by_throw := false) -> bool:
+func knock_down(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
 	if not is_active():
 		return false
 	_stop_eating()
@@ -426,31 +428,23 @@ func knock_down(direction: Vector3, by_throw := false) -> bool:
 		var toss := _flat(direction)
 		if toss.length_squared() < 0.0001:
 			toss = _flat(-global_basis.z)
-		_drop(toss.normalized())
+		_drop(toss.normalized(), by)
 	knocked_down.emit(global_position, by_throw)
 	return true
 
 
-## The item it drops (or null): a new unpacked, gathered drop_item, tossed out of it
-## along [param away] (flat, unit) to land loose DROP_DISTANCE from it on flat
-## ground. Added to its parent, so it stays when the pest is freed.
-func _drop(away: Vector3) -> Package:
-	var parent := get_parent()
-	if parent == null:
-		return null
-	var package := ItemBin.make_item(drop_item, load(DROP_SCENE) as PackedScene, drop_lifetime)
-	if package == null:
-		return null
-	package.gathered = true
-	parent.add_child(package)
-	package.landing_mask = DROP_LANDING_MASK
-	var velocity := ThrowArc.launch_velocity(away, DROP_DISTANCE, DROP_ANGLE, Vector3.ZERO,
-			ThrowArc.default_gravity(), DROP_HEIGHT)
-	package.launch(global_position + Vector3.UP * DROP_HEIGHT, velocity)
-	# Its first frame doesn't look for a hazard it starts inside (its own
-	# BonkZone switches off only at the end of this frame).
-	package.knocked_loose = true
-	return package
+## Drops its drop_item: to [param by], the elf that whacked it (Gathered.give:
+## a box nearby, else the ground), or on the ground with none. On the ground it
+## lies loose for drop_lifetime, DROP_DISTANCE from it along [param away]
+## (flat, unit) or at the nearest free spot. Beside the pest, not under it, so
+## it stays when the pest is freed.
+func _drop(away: Vector3, by: Elf) -> void:
+	var from := global_position + Vector3.UP * DROP_HEIGHT
+	var land := global_position + away * DROP_DISTANCE
+	if by:
+		Gathered.give(by, drop_item, from, drop_lifetime, land)
+	else:
+		Gathered.drop(get_parent(), drop_item, from, land, drop_lifetime)
 
 
 ## The day's over: it drops what it's doing and walks off at patrol_speed to
@@ -619,7 +613,7 @@ func _update_lunging(delta: float) -> void:
 ## rests.
 func _hit(elf: Elf) -> void:
 	elf.knock_carried_loose(_dash_dir, knock_loose_distance)
-	# The box is flying now: once it lands, _spot() after the rest finds it.
+	# The box is flying now: with eats_boxes, _spot() finds it after the rest.
 	_recover()
 
 
@@ -724,7 +718,7 @@ func _calm() -> void:
 	if _visual:
 		_visual.position.x = 0.0
 	if _eye_material:
-		_eye_material.emission_energy_multiplier = _eye_energy
+		_color_eyes(_eye_color)
 
 
 ## Gives up on its target and walks back to the nearest point of its route
@@ -749,6 +743,8 @@ func _best_target() -> Node3D:
 			if score < best_score:
 				best = elf
 				best_score = score
+	if not eats_boxes:
+		return best
 	for package in loose_packages(get_tree()):
 		if _is_target(package, spot_range) and _in_sight(package):
 			var score := _score(package)
@@ -775,8 +771,8 @@ func _score(node: Node3D) -> float:
 
 
 ## True while [param node] (untyped: it may have been freed) is a target
-## within [param reach] (flat, m): an elf carrying a package, or a loose
-## package (loose_packages()), and not in a safe zone.
+## within [param reach] (flat, m): an elf carrying something or, with
+## eats_boxes, a loose package (loose_packages()), and not in a safe zone.
 func _is_target(node: Variant, reach: float) -> bool:
 	if not is_instance_valid(node):
 		return false
@@ -787,7 +783,7 @@ func _is_target(node: Variant, reach: float) -> bool:
 		if not (spot as Elf).is_carrying():
 			return false
 	elif spot is Package:
-		if not loose_packages(get_tree()).has(spot):
+		if not eats_boxes or not loose_packages(get_tree()).has(spot):
 			return false
 	else:
 		return false
@@ -851,13 +847,16 @@ func _hop_duration() -> float:
 ## Rises out of the ground, hops, bobs as it walks, dips its head as it eats,
 ## and tips over while down.
 func _update_visual(delta: float) -> void:
+	var tipped := 0.0
 	if _state == State.DOWN:
-		_visual.basis = Basis(_fall_axis, PI * 0.5 * _tipped(_state_time))
+		tipped = _tipped(_state_time)
+		_visual.basis = Basis(_fall_axis, PI * 0.5 * tipped)
 	elif _rising > 0.0:
 		# Getting up off its back as it starts to flee, over fall_time.
 		_rising = maxf(_rising - delta, 0.0)
 		var t := _rising / maxf(fall_time, 0.001)
-		_visual.basis = Basis(_fall_axis, PI * 0.5 * (1.0 - (1.0 - t) * (1.0 - t)))
+		tipped = 1.0 - (1.0 - t) * (1.0 - t)
+		_visual.basis = Basis(_fall_axis, PI * 0.5 * tipped)
 	elif _state == State.EATING:
 		var dip := 0.5 - 0.5 * cos(TAU * chew_rate * _state_time)
 		_visual.basis = Basis(Vector3.RIGHT, -deg_to_rad(chew_dip_degrees) * dip)
@@ -866,13 +865,18 @@ func _update_visual(delta: float) -> void:
 	var rise := _rise_and_hop(delta, pop_speed, hop_height)
 	_walked = _walked + delta if _moved else 0.0
 	var bob := walk_bob * absf(sin(TAU * walk_bob_rate * 0.5 * _walked))
-	_visual.position.y = rise + bob
+	_visual.position.y = rise + bob + down_lift * tipped
 	if _state == State.WINDING_UP:
 		# The telegraph: a side-to-side shake (in its own frame) and flashing eyes.
 		_visual.position.x = windup_shake * sin(TAU * windup_shake_rate * _state_time)
 		var flash := 0.5 - 0.5 * cos(TAU * windup_flash_rate * _state_time)
-		_eye_material.emission_energy_multiplier = _eye_energy * lerpf(1.0, windup_eye_flash, flash)
+		_color_eyes(_eye_color.lerp(windup_eye_color, flash))
 	_update_cues()
+
+
+func _color_eyes(color: Color) -> void:
+	_eye_material.albedo_color = color
+	_eye_material.emission = color
 
 
 ## Shows the "!" only while ALERTED, and the sight wedge only while it's

@@ -17,22 +17,28 @@ extends CanvasLayer
 ## Left half of the screen: a joystick that appears where the thumb lands (a
 ## ring of joystick_radius with a knob clamped inside it). Its vector (length
 ## 0 to 1, up is negative y, zero within joystick_deadzone) walks the elf
-## through Elf.touch_move. Right half: any finger there holds the elf's
-## action button (Elf.touch_act) until it lifts, so a tap is a press and a
-## hold covers hand-overs and mailbox posts; a faint ring sits under it, gold
-## while held. One finger on each half works at once. Both are set on the elf
-## every physics frame (before the elves read them) and cleared when no
+## through Elf.touch_move. Right half: two buttons side by side, split by
+## grab_share. The outer part, by the screen's edge, is Grab (Elf.touch_grab);
+## the inner part, by the middle, is Use (Elf.touch_use). A finger landing
+## anywhere in a part holds that button until it lifts, even if it slides out
+## of the part, so a tap is a press; a gold ring sits under it. One finger on
+## the joystick and one on each button all work at once. They are set on the
+## elf every physics frame (before the elves read them) and cleared when no
 ## finger is down or the controls hide.
 ##
-## Idle, a faint joystick and action ring mark each half.
+## Idle, a faint joystick marks the left half, and a faint ring with its
+## name ("Use", "Grab") marks each button.
 ## The fingers are read in _input without handling the events, so buttons
-## underneath (the results screen's Play again) still take taps.
+## underneath (the results screen's Play again) still take taps. A touch on a
+## node in the group "touch_blockers" (QualityMenu) is left to it.
 ##
 ## Debug buttons: small round buttons in a row under the order tickets
 ## (OrderTickets), from the right edge leftwards, each shown only when what it drives is on the
 ## board:
 ## - skip (">>"): an enabled RunDebugSkip (group "run_debug_skips"); holding
 ##   it for skip_hold_time calls skip() once;
+## - pause: a PauseMenu (group "pause_menus"); a tap pauses, and another (its
+##   mark is then a play sign) resumes;
 ## - next map (">") and previous map ("<"): a LayoutLoader (group
 ##   "layout_loaders") with more than one layout; holding for
 ##   layout_hold_time calls next_layout() or previous_layout() once.
@@ -48,11 +54,19 @@ extends CanvasLayer
 @export_range(10.0, 400.0, 1.0) var joystick_radius := 110.0
 ## Joystick tilt (0 to 1) below which the elf doesn't move.
 @export_range(0.0, 0.9, 0.01) var joystick_deadzone := 0.15
-## Radius of the ring under the action finger, in pixels.
+## Radius of the Grab and Use rings, in pixels.
 @export_range(10.0, 300.0, 1.0) var action_ring_radius := 70.0
-## Where the idle joystick and action ring rest, as a share of each half
-## (x across the half, y down the screen).
-@export var rest_ratio := Vector2(0.35, 0.7)
+## Size of the names in the Grab and Use rings, in pixels.
+@export_range(8, 96, 1) var label_font_size := 32
+## Gap from the screen's sides to the idle joystick (left) and Grab ring
+## (right), in pixels.
+@export_range(0.0, 300.0, 1.0) var side_margin := 24.0
+## Gap between the idle Grab and Use rings, in pixels. The right half splits
+## in the middle of it: Grab on the outside, Use from there to the middle.
+@export_range(0.0, 200.0, 1.0) var action_gap := 20.0
+## How far down the screen the joystick and both rings rest, as a share of its
+## height.
+@export_range(0.0, 1.0, 0.01) var rest_height := 0.7
 @export var ring_color := Color(1, 1, 1, 0.25)
 @export var knob_color := Color(1, 1, 1, 0.45)
 @export var held_color := Color(1, 0.82, 0.3, 0.6)
@@ -76,6 +90,7 @@ extends CanvasLayer
 @export_range(1.0, 3.0, 0.05) var skip_touch_slack := 1.4
 
 const SKIP := &"skip"
+const PAUSE := &"pause"
 const NEXT_MAP := &"next_map"
 const PREVIOUS_MAP := &"previous_map"
 
@@ -91,12 +106,16 @@ var _controls_shown := false
 var _move_finger := -1
 var _move_origin := Vector2.ZERO
 var _move_at := Vector2.ZERO
-## Index of the finger holding the action, or -1.
-var _act_finger := -1
-var _act_at := Vector2.ZERO
-## True from an action touch until the next physics frame, so a tap that lifts
+## Index of the finger holding Grab, or -1.
+var _grab_finger := -1
+var _grab_at := Vector2.ZERO
+## True from a touch on Grab until the next physics frame, so a tap that lifts
 ## before then still presses.
-var _tap_pending := false
+var _grab_tap_pending := false
+## The same three for Use.
+var _use_finger := -1
+var _use_at := Vector2.ZERO
+var _use_tap_pending := false
 ## Index of the finger on a debug button, or -1.
 var _button_finger := -1
 ## Which button that finger is on.
@@ -161,6 +180,10 @@ func _refresh() -> void:
 	_controls_shown = show_controls
 	_overlay.visible = show_controls
 	_set_paused(portrait)
+	# On a phone the graphics button goes to the top, clear of the thumbs, in
+	# place of the camera's key hints, which are no use there.
+	get_tree().call_group(&"touch_blockers", &"set_at_top", _phone and not portrait)
+	get_tree().set_group(&"key_hints", &"visible", not _phone)
 	if show_controls:
 		_layout(screen)
 	else:
@@ -237,8 +260,11 @@ func _input(event: InputEvent) -> void:
 		elif touch.index == _move_finger:
 			_move_finger = -1
 			_overlay.queue_redraw()
-		elif touch.index == _act_finger:
-			_act_finger = -1
+		elif touch.index == _grab_finger:
+			_grab_finger = -1
+			_overlay.queue_redraw()
+		elif touch.index == _use_finger:
+			_use_finger = -1
 			_overlay.queue_redraw()
 		return
 	var drag := event as InputEventScreenDrag
@@ -246,8 +272,11 @@ func _input(event: InputEvent) -> void:
 		if drag.index == _move_finger:
 			_move_at = drag.position
 			_overlay.queue_redraw()
-		elif drag.index == _act_finger:
-			_act_at = drag.position
+		elif drag.index == _grab_finger:
+			_grab_at = drag.position
+			_overlay.queue_redraw()
+		elif drag.index == _use_finger:
+			_use_at = drag.position
 			_overlay.queue_redraw()
 
 
@@ -286,6 +315,10 @@ func _fire(id: StringName) -> void:
 			var skip := debug_skip()
 			if skip:
 				skip.skip()
+		PAUSE:
+			var menu := pause_menu()
+			if menu:
+				menu.set_paused(not menu.is_paused(), "Tap the play button to resume")
 		NEXT_MAP:
 			var loader := layout_loader()
 			if loader:
@@ -302,8 +335,10 @@ func _physics_process(_delta: float) -> void:
 	if elf == null:
 		return
 	elf.touch_move = joystick_vector()
-	elf.touch_act = is_act_held() or _tap_pending
-	_tap_pending = false
+	elf.touch_grab = is_grab_held() or _grab_tap_pending
+	elf.touch_use = is_use_held() or _use_tap_pending
+	_grab_tap_pending = false
+	_use_tap_pending = false
 
 
 ## Player 1's elf (group "players", player_index 1), or null.
@@ -324,9 +359,42 @@ func joystick_vector() -> Vector2:
 	return tilt if tilt.length() >= joystick_deadzone else Vector2.ZERO
 
 
-## True while a finger holds the action half.
-func is_act_held() -> bool:
-	return _act_finger != -1
+## True while a finger holds Grab.
+func is_grab_held() -> bool:
+	return _grab_finger != -1
+
+
+## True while a finger holds Use.
+func is_use_held() -> bool:
+	return _use_finger != -1
+
+
+## Where the right half splits, in pixels: Use to the left, Grab to the right.
+func split_x() -> float:
+	return grab_center().x - action_ring_radius - action_gap * 0.5
+
+
+## Where the idle Grab ring rests, in pixels: by the right edge.
+func grab_center() -> Vector2:
+	return Vector2(_right_edge - side_margin - action_ring_radius, _rest_y())
+
+
+## Where the idle Use ring rests, in pixels: just inside Grab.
+func use_center() -> Vector2:
+	return grab_center() + Vector2.LEFT * (action_ring_radius * 2.0 + action_gap)
+
+
+## Where the idle joystick rests, in pixels: by the left edge.
+func joystick_center() -> Vector2:
+	return Vector2(_left_edge + side_margin + joystick_radius, _rest_y())
+
+
+func _middle_x() -> float:
+	return get_viewport().get_visible_rect().size.x * 0.5
+
+
+func _rest_y() -> float:
+	return get_viewport().get_visible_rect().size.y * rest_height
 
 
 ## The board's enabled RunDebugSkip, or null.
@@ -336,6 +404,11 @@ func debug_skip() -> RunDebugSkip:
 		if skip and skip.enabled:
 			return skip
 	return null
+
+
+## The board's PauseMenu, or null.
+func pause_menu() -> PauseMenu:
+	return get_tree().get_first_node_in_group(&"pause_menus") as PauseMenu
 
 
 ## The board's LayoutLoader when it has more than one layout, or null.
@@ -355,6 +428,8 @@ func debug_buttons() -> Array[StringName]:
 		return ids
 	if debug_skip():
 		ids.append(SKIP)
+	if pause_menu():
+		ids.append(PAUSE)
 	if layout_loader():
 		ids.append(NEXT_MAP)
 		ids.append(PREVIOUS_MAP)
@@ -409,6 +484,9 @@ func _button_at(at: Vector2) -> StringName:
 
 
 func _finger_down(index: int, at: Vector2) -> void:
+	for blocker in get_tree().get_nodes_in_group(&"touch_blockers"):
+		if blocker.blocks_touch(at):
+			return
 	if _button_finger == -1:
 		var id := _button_at(at)
 		if id != &"":
@@ -421,60 +499,73 @@ func _finger_down(index: int, at: Vector2) -> void:
 				_fire(id)
 			_overlay.queue_redraw()
 			return
-	var middle := get_viewport().get_visible_rect().size.x * 0.5
-	if at.x < middle:
+	if at.x < _middle_x():
 		if _move_finger == -1 and at.x >= _left_edge:
 			_move_finger = index
 			_move_origin = at
 			_move_at = at
-	elif _act_finger == -1 and at.x <= _right_edge:
-		_act_finger = index
-		_tap_pending = true
-		_act_at = at
+	elif at.x < split_x():
+		if _use_finger == -1:
+			_use_finger = index
+			_use_tap_pending = true
+			_use_at = at
+	elif _grab_finger == -1 and at.x <= _right_edge:
+		_grab_finger = index
+		_grab_tap_pending = true
+		_grab_at = at
 	_overlay.queue_redraw()
 
 
-## Forgets both fingers and clears the elf's touch input.
+## Forgets every finger and clears the elf's touch input.
 func _lift_all() -> void:
 	_move_finger = -1
-	_act_finger = -1
+	_grab_finger = -1
+	_use_finger = -1
 	_button_finger = -1
 	_button_id = &""
 	_button_held = 0.0
-	_tap_pending = false
+	_grab_tap_pending = false
+	_use_tap_pending = false
 	var elf := player_elf() if is_inside_tree() else null
 	if elf:
 		elf.touch_move = Vector2.ZERO
-		elf.touch_act = false
+		elf.touch_grab = false
+		elf.touch_use = false
 	if _overlay:
 		_overlay.queue_redraw()
 
 
 func _draw_overlay() -> void:
-	var screen := get_viewport().get_visible_rect().size
-	var middle := screen.x * 0.5
 	# Joystick: where the thumb landed, or resting faintly in the left half.
 	var center := _move_origin
 	var knob := Vector2.ZERO
 	if _move_finger == -1:
-		center = Vector2(lerpf(_left_edge, middle, rest_ratio.x), screen.y * rest_ratio.y)
+		center = joystick_center()
 	else:
 		knob = (_move_at - _move_origin).limit_length(joystick_radius)
 	_overlay.draw_circle(center, joystick_radius, Color(ring_color, ring_color.a * 0.4))
 	_overlay.draw_arc(center, joystick_radius, 0.0, TAU, 64, ring_color, 4.0, true)
 	_overlay.draw_circle(center + knob, joystick_radius * 0.4, knob_color)
-	# Action: under the finger (gold), or resting faintly in the right half.
-	if _act_finger == -1:
-		var rest := Vector2(lerpf(_right_edge, middle, rest_ratio.x), screen.y * rest_ratio.y)
-		_overlay.draw_arc(rest, action_ring_radius, 0.0, TAU, 48, ring_color, 4.0, true)
-	else:
-		_overlay.draw_circle(_act_at, action_ring_radius, Color(held_color, held_color.a * 0.4))
-		_overlay.draw_arc(_act_at, action_ring_radius, 0.0, TAU, 48, held_color, 5.0, true)
+	_draw_action("Use", is_use_held(), _use_at if is_use_held() else use_center())
+	_draw_action("Grab", is_grab_held(), _grab_at if is_grab_held() else grab_center())
 	for id in debug_buttons():
 		_draw_button(id)
 
 
-## A debug button: a faint ring with its mark (">>", ">" or "<"); while
+## The Grab or Use ring with its name in it: gold while held, faint at rest.
+func _draw_action(label: String, held: bool, at: Vector2) -> void:
+	if held:
+		_overlay.draw_circle(at, action_ring_radius, Color(held_color, held_color.a * 0.4))
+		_overlay.draw_arc(at, action_ring_radius, 0.0, TAU, 48, held_color, 5.0, true)
+	else:
+		_overlay.draw_arc(at, action_ring_radius, 0.0, TAU, 48, ring_color, 4.0, true)
+	var font := _overlay.get_theme_default_font()
+	var baseline := (font.get_ascent(label_font_size) - font.get_descent(label_font_size)) * 0.5
+	_overlay.draw_string(font, at + Vector2(-action_ring_radius, baseline), label,
+			HORIZONTAL_ALIGNMENT_CENTER, action_ring_radius * 2.0, label_font_size, knob_color)
+
+
+## A debug button: a faint ring with its mark (">>", two bars, ">" or "<"); while
 ## a hold button is held, a gold ring fills clockwise from the top.
 func _draw_button(id: StringName) -> void:
 	var c := button_center(id)
@@ -487,6 +578,13 @@ func _draw_button(id: StringName) -> void:
 		SKIP:
 			for dx: float in [-h * 0.9, h * 0.5]:
 				_draw_triangle(c + Vector2(dx + h, 0.0), h, 1.0)
+		PAUSE:
+			if pause_menu().is_paused():
+				_draw_triangle(c + Vector2(h * 0.9, 0.0), h * 1.2, 1.0)
+			else:
+				for side: float in [-1.0, 1.0]:
+					var bar := Vector2(h * 0.6, h * 2.2)
+					_overlay.draw_rect(Rect2(c + Vector2(side * h * 0.65, 0.0) - bar * 0.5, bar), knob_color)
 		NEXT_MAP:
 			_draw_triangle(c + Vector2(h * 0.7, 0.0), h, 1.0)
 		PREVIOUS_MAP:

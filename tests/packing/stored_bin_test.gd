@@ -3,9 +3,9 @@ extends GameTest
 ## thief spawner off. A stored bin with start_stock 0 gives nothing; deposit(2)
 ## lets two takes through and not a third; it never regrows; its Count label
 ## shows the count (greyed at 0) and is hidden on a bottomless bin;
-## reset_stock() and the Day's day_started put stored and max_stock bins back
-## to their start; and an elf's press at a stored bin with stock carries an
-## unpacked item.
+## reset_stock() and the Day's day_started fill a max_stock bin and leave what
+## was deposited before "Go!" in a stored one; an elf's press at a stored bin
+## with stock carries an unpacked item, and with hand_out off takes nothing.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const BIN_SCENE := "res://entities/post_office/item_bin.tscn"
@@ -47,6 +47,7 @@ func run() -> void:
 	await _label_hidden_when_bottomless()
 	await _reset()
 	await _elf_picks()
+	await _no_hand_out()
 
 
 ## Starts empty: nothing to take. deposit(2): two takes, then nothing. The
@@ -119,8 +120,8 @@ func _label_hidden_when_bottomless() -> void:
 	bin.queue_free()
 
 
-## reset_stock() puts a stored bin back to start_stock and a max_stock bin back
-## to full; so does the Day's day_started.
+## reset_stock() fills a max_stock bin and leaves a stored one alone (elves can
+## deposit before "Go!"); so does the Day's day_started.
 func _reset() -> void:
 	var stored := _bin(true, 2, SPOT + Vector3(6, 0, 0))
 	var limited := _bin(false, 0, SPOT + Vector3(8, 0, 0))
@@ -130,13 +131,11 @@ func _reset() -> void:
 			"stock %d, start %d" % [stored.stock(), stored.start_stock])
 
 	await _move_away(stored, limited)
+	var held := stored.stock()
 	stored.reset_stock()
 	limited.reset_stock()
-	check("reset_stock() puts a stored bin back to start_stock",
-			stored.stock() == stored.start_stock,
-			"stock %d, start %d" % [stored.stock(), stored.start_stock])
-	check("the label follows the reset", (stored.get_node("Count") as Label3D).text \
-			== str(stored.start_stock), "text '%s'" % (stored.get_node("Count") as Label3D).text)
+	check("reset_stock() leaves a stored bin alone", stored.stock() == held,
+			"stock %d, %d before" % [stored.stock(), held])
 	check("reset_stock() fills a max_stock bin", limited.stock() == limited.max_stock,
 			"stock %d, max %d" % [limited.stock(), limited.max_stock])
 
@@ -144,11 +143,11 @@ func _reset() -> void:
 	check("the board has a Day", not days.is_empty())
 	if not days.is_empty():
 		await _move_away(stored, limited)
+		held = stored.stock()
 		(days[0] as Day).day_started.emit()
 		await wait_frames(1)
-		check("day_started puts a stored bin back to start_stock",
-				stored.stock() == stored.start_stock,
-				"stock %d, start %d" % [stored.stock(), stored.start_stock])
+		check("day_started leaves a stored bin alone", stored.stock() == held,
+				"stock %d, %d before" % [stored.stock(), held])
 		check("day_started fills a max_stock bin", limited.stock() == limited.max_stock,
 				"stock %d, max %d" % [limited.stock(), limited.max_stock])
 	stored.queue_free()
@@ -190,6 +189,30 @@ func _elf_picks() -> void:
 			"carrying %s" % (carried.item.resource_path if carried and carried.item else "nothing"))
 	check("the carried item is unpacked", carried != null and not carried.packed)
 	check("the stored bin went down by one", bin.stock() == 1, "stock %d" % bin.stock())
+	if carried:
+		carried.free()
+	bin.free()
+
+
+## With hand_out off a press at the bin takes nothing, though take() and
+## deposit() work; switched on, the same press does.
+func _no_hand_out() -> void:
+	var bin := _bin(true, 2, SPOT + Vector3(0, 0, -1.0))
+	bin.hand_out = false
+	elf.global_position = SPOT
+	elf.rotation.y = 0.0
+	await wait_frames(2)
+	check("hand_out off: Grab isn't for the bin", elf.grab_target() == null, "%s" % elf.grab_target())
+	await _press()
+	check("a press takes nothing", not elf.is_carrying() and bin.stock() == 2, "stock %d" % bin.stock())
+	bin.deposit(1)
+	var package := bin.take()
+	check("deposit() and take() still work", package != null and bin.stock() == 2, "stock %d" % bin.stock())
+	if package:
+		package.free()
+	bin.hand_out = true
+	await _press()
+	check("switched on, a press takes one", elf.is_carrying() and bin.stock() == 1, "stock %d" % bin.stock())
 
 
 ## Instances an item bin holding lamps at [param at] under the level, stored

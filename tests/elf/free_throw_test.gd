@@ -5,7 +5,10 @@ extends GameTest
 ## and picks it up ("lawn"); at a customer with catches_throws they catch it
 ## ("doorstep"); at a board customer (catches_throws off) it drops at their
 ## feet, unbonked, graded "lawn", and they float off with their cap on
-## (balloon_keeps_hat). Walking over a loose package picks it up.
+## (balloon_keeps_hat). Walking over a loose package doesn't pick
+## it up; Grab beside it does. A thrown log or an empty box is never graded or
+## caught: it lies on the lawn past its lifetime, and the customer keeps
+## waiting, where a package is a delivery.
 ## Builds its own scene: a floor, a Home facing +Z with a yard, a
 ## customer on its doorstep, an elf and Deliveries.
 
@@ -13,6 +16,8 @@ const ELF_SCENE := "res://entities/elf/elf.tscn"
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
+const LOG := preload("res://data/items/log.tres")
+const LAMP := preload("res://data/items/lamp.tres")
 
 var world: Node3D
 var elf: Elf
@@ -45,6 +50,8 @@ func run() -> void:
 	check("landing in the yard is graded lawn", results == ["lawn"], "%s" % [results])
 	check("the customer goes to pick it up", customer.state == Character.State.COLLECTING
 			or customer.has_package, "state %d" % customer.state)
+
+	await _not_a_package(aim)
 
 	# Straight at a fresh customer who catches throws (the old route's way).
 	_new_customer()
@@ -81,7 +88,7 @@ func run() -> void:
 	check("they keep their cap on the balloon", customer._ragdoll != null and customer._ragdoll.hat == null
 			and _has_cap(customer))
 
-	# Walking over a loose package picks it up.
+	# Walking over a loose package doesn't pick it up, and Grab does.
 	var loose: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
 	# It stays until picked up.
 	loose.lifetime = 0.0
@@ -92,22 +99,63 @@ func run() -> void:
 	await wait_seconds(1.0)
 	check("a package away from the elf isn't picked up", not elf.is_carrying())
 	Input.action_press("p1_left")
-	for i in 120:
-		if elf.is_carrying():
-			break
-		await wait_frames(1)
+	var over := await until(func() -> bool:
+		return flat(loose.global_position - elf.global_position).length() < 0.2, 2.0)
 	Input.action_release("p1_left")
-	check("walking over a loose package picks it up", elf.carried_package() == loose)
-
-
-## Puts a package in the elf's arms, stands it free_throw_distance short of
-## [param aim] facing it (from +Z), and taps the button.
-func _throw_to(aim: Vector3) -> void:
-	elf._pick_up((load(PACKAGE_SCENE) as PackedScene).instantiate())
-	_place(aim + Vector3(0, 0, elf.free_throw_distance), Vector3.FORWARD)
-	await wait_frames(2)
+	await wait_frames(5)
+	check("walking over a loose package doesn't pick it up", over and not elf.is_carrying(),
+			"over it %s, carrying %s" % [over, elf.carried_package()])
 	await _key(KEY_SPACE, true)
 	await _key(KEY_SPACE, false)
+	check("Grab there picks it up", elf.carried_package() == loose)
+
+
+## At one waiting customer who ordered a lamp: a log and an empty box, each on
+## the lawn and right at them, deliver nothing; then a lamp package in the same
+## spot does.
+func _not_a_package(lawn: Vector3) -> void:
+	_new_customer()
+	customer.wanted_item = LAMP
+	await wait_frames(3)
+	for at_customer: bool in [false, true]:
+		for boxed: bool in [false, true]:
+			var label := "%s thrown %s" % ["an empty box" if boxed else "a log",
+					"at a waiting customer" if at_customer else "on their lawn"]
+			var load_ := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
+			if boxed:
+				load_.open = true
+			else:
+				load_.item = LOG
+				load_.packed = false
+			load_.lifetime = 0.5
+			results.clear()
+			thrown.clear()
+			await _throw_to(customer.global_position if at_customer else lawn, load_)
+			check("%s is reported as thrown" % label, thrown.size() == 1 and thrown[0][0] == load_)
+			await wait_seconds(2.5)
+			check("%s isn't graded" % label, results.is_empty(), "%s" % [results])
+			check("%s leaves them waiting" % label, customer.wants_package() and not customer.has_package
+					and customer.state != Character.State.DOWN, "state %d" % customer.state)
+			check("%s lies there past its lifetime" % label, is_instance_valid(load_) and load_.loose_time() > 0.6)
+			if is_instance_valid(load_):
+				load_.free()
+	var package := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
+	package.item = LAMP
+	results.clear()
+	thrown.clear()
+	await _throw_to(lawn, package)
+	await wait_seconds(2.0)
+	check("a package of what they ordered, on the same spot, is graded", results == ["lawn"], "%s" % [results])
+
+
+## Puts [param load_] (a new package when null) in the elf's arms, stands it free_throw_distance short of
+## [param aim] facing it (from +Z), and taps the button.
+func _throw_to(aim: Vector3, load_: Package = null) -> void:
+	elf._pick_up(load_ if load_ else (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package)
+	_place(aim + Vector3(0, 0, elf.free_throw_distance), Vector3.FORWARD)
+	await wait_frames(2)
+	await _key(KEY_F, true)
+	await _key(KEY_F, false)
 	check("the tap throws", not elf.is_carrying() and not thrown.is_empty())
 
 

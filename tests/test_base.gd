@@ -22,8 +22,7 @@ extends SceneTree
 ## run, and LayoutLoader.use_saved_choice is off and LayoutLoader.start_id is
 ## "wild", so a board always loads the Wild layout (tests that check every
 ## layout set start_id themselves). Wild differs from the old boards in ways
-## some tests undo with bottomless_bins(), clear_village_safe_zone() and
-## no_pest_drop(). The process exits with code 1 if any check failed, and prints
+## some tests undo with clear_village_safe_zone() and no_pest_drop(). The process exits with code 1 if any check failed, and prints
 ## "FAILURES: n" last, which the runner also looks for.
 
 ## Emitted by complete(), for tests driven by their own frame callbacks.
@@ -83,19 +82,6 @@ func disable_pests() -> void:
 		node.free()
 
 
-## Makes every ItemBin in the post office (the node in group "post_office")
-## active and bottomless (not stored, max_stock -1), so a packing test can take any item
-## as often as it likes, as the old boards' bins worked. Call once the level
-## is in the tree.
-func bottomless_bins() -> void:
-	for office in get_nodes_in_group(&"post_office"):
-		for node: Node in office.find_children("*", "ItemBin", true, false):
-			var bin := node as ItemBin
-			bin.active = true
-			bin.stored = false
-			bin.max_stock = -1
-
-
 ## Frees Wild's VillageSafeZone and PondSafeZone (everywhere but the danger
 ## zone), for pest tests that need beetles outside it. Yards and the post
 ## office keep their own safe zones. Call once the level is in the tree.
@@ -153,6 +139,34 @@ func add_scene(path: String, at: Vector3, parent: Node = null) -> Node:
 		(node as Node3D).position = at
 	(parent if parent else root).add_child(node)
 	return node
+
+
+## A copy of the item at [param path] that packs into a big box, for tests of the
+## big box's rules: none of the game's own items is big.
+func make_big_item(path := "res://data/items/fishbowl.tres") -> DeliveryItem:
+	var item := (load(path) as DeliveryItem).duplicate() as DeliveryItem
+	item.big = true
+	return item
+
+
+## An open box holding [param count] of [param item] (null and 0: an empty
+## one), lying loose and upright on the ground at [param at], where it stays.
+## Added under [param parent] (the root when null).
+func make_open_box(item: DeliveryItem, count: int, at: Vector3, parent: Node = null) -> Package:
+	var box := (load("res://entities/package/package.tscn") as PackedScene).instantiate() as Package
+	box.lifetime = 0.0
+	box.open = true
+	box.item = item
+	box.count = count
+	box.position = at + Vector3.UP * 0.23
+	(parent if parent else root).add_child(box)
+	# Loose, with its own collisions (release() sets others).
+	var layer := box.collision_layer
+	var mask := box.collision_mask
+	box.release()
+	box.collision_layer = layer
+	box.collision_mask = mask
+	return box
 
 
 ## Throws a fresh package.tscn from [param from] so its arc comes down

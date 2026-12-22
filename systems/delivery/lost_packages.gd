@@ -3,10 +3,11 @@ extends Node
 ## The safety net for packages no one can reach: a loose package that rests
 ## more than max_height above the ground (on a roof, on the kiosk) or outside
 ## board_area for return_delay seconds is sent back:
-## - an unpacked item (an item with no box yet) just vanishes: the bins never
-##   run out;
-## - anything else goes back on the counter (PackageCounter.return_package: a
-##   free slot, or loose in front of it when it's full);
+## - an unpacked item (an item with no box yet) just vanishes: elves can
+##   gather more;
+## - a package goes back on the counter, or loose in front of it when it's full,
+##   and an open box, with what's in it, to the ground in front of it
+##   (PackageCounter.return_package);
 ## - with no counter, it just vanishes.
 ##
 ## Watches group "packages" each physics frame. Only loose ones count:
@@ -19,7 +20,7 @@ extends Node
 ## Works in global coordinates with the ground at y = 0, so the board is
 ## expected at the world origin.
 
-## Emitted when a lost package is sent back, just before it goes back on the
+## Emitted when a lost package is sent back, just before it goes back to the
 ## counter (or vanishes).
 signal package_returned(package: Package)
 
@@ -84,7 +85,7 @@ func _find_counter() -> void:
 
 func _return(package: Package) -> void:
 	package_returned.emit(package)
-	if package.item != null and not package.packed:
+	if package.is_item():
 		package.vanish()
 		return
 	_find_counter()

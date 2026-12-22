@@ -64,24 +64,33 @@ func run() -> void:
 
 ## A carrier facing away: the pest winds up for windup_time, lunges, and the
 ## box lands loose knock_loose_distance from the elf along the lunge; the pest
-## then goes for it.
+## then (with eats_boxes) goes for it.
 func _wind_up_and_knock_loose() -> void:
 	await _setup(Vector3.LEFT)
+	pest.eats_boxes = true
 	check("the carrier faces away from the pest", not elf.faces(pest.global_position))
 	var box := elf.carried_package()
 	var expected := ELF_AT + Vector3.LEFT * pest.knock_loose_distance
+	var eye := (pest.get_node("Visual/EyeLeft") as MeshInstance3D).material_override as StandardMaterial3D
+	var calm := eye.albedo_color
+	var reddest := calm
 	var winding := 0
 	var lunged := false
 	for i in 2 * FPS:
 		await wait_frames(1)
 		if pest.state() == Pest.State.WINDING_UP:
 			winding += 1
+			if eye.albedo_color.g < reddest.g:
+				reddest = eye.albedo_color
 		elif pest.state() == Pest.State.LUNGING:
 			lunged = true
 			break
 	var wanted := roundi(pest.windup_time * FPS)
 	check("it winds up for windup_time", absi(winding - wanted) <= 2, "%d frames, wanted %d" % [winding, wanted])
 	check("then lunges", lunged, "state %d" % pest.state())
+	check("its eyes flash another colour as it winds up, and go back", reddest.is_equal_approx(pest.windup_eye_color)
+			and not calm.is_equal_approx(reddest) and eye.albedo_color.is_equal_approx(calm),
+			"%s, then %s, then %s" % [calm, reddest, eye.albedo_color])
 	for i in FPS:
 		await wait_frames(1)
 		if not elf.is_carrying():
@@ -130,9 +139,9 @@ func _facing_lunge_knocks_loose_not_over() -> void:
 	check("the elf, empty-handed and facing it in whack_range, doesn't knock it over without a press",
 			not knocked and in_reach > FPS / 2, "%d frames in reach, state %d" % [in_reach, pest.state()])
 	_keep_in_reach()
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_frames(1)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	check("a press, facing it within whack_range, knocks it over", pest.state() == Pest.State.DOWN,
 			"state %d" % pest.state())
 	var down := 0
@@ -181,9 +190,9 @@ func _facing(carrying: bool) -> void:
 	if carrying:
 		return
 	check("empty-handed, the press would whack it", elf.whack_target() == pest)
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_frames(1)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	check("empty-handed, a press facing it knocks it over", pest.state() == Pest.State.DOWN,
 			"state %d" % pest.state())
 
@@ -200,13 +209,13 @@ func pest_hit_range() -> float:
 ## press counts, and nothing is knocked over.
 func _button_does_nothing() -> void:
 	await _setup(Vector3.LEFT, false, 0.8)
-	var presses := elf.act_presses
-	Input.action_press("p1_act")
+	var presses := elf.use_presses
+	Input.action_press("p1_use")
 	await wait_frames(2)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_frames(2)
-	check("pressing the button beside a pest behind knocks nothing over", elf.act_presses == presses + 1
-			and pest.is_active(), "%d presses, state %d" % [elf.act_presses - presses, pest.state()])
+	check("pressing the button beside a pest behind knocks nothing over", elf.use_presses == presses + 1
+			and pest.is_active(), "%d presses, state %d" % [elf.use_presses - presses, pest.state()])
 
 
 ## Puts Elf1 at ELF_AT facing [param facing], with a fresh box when

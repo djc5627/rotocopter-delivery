@@ -14,8 +14,8 @@ extends Node
 ## in a static var, player_index -> joypad id: set when a controller joins,
 ## erased when it disconnects. On _ready (deferred, since elves join "players"
 ## in their own _ready) each elf gets its remembered controller back if it's
-## still connected and no other elf has it. The elf ignores a held A until
-## it's released, so the Play again press doesn't act.
+## still connected and no other elf has it. The elf ignores a held A or X
+## until it's released, so the Play again press doesn't act.
 
 ## Emitted when [param elf] is given controller [param joypad_id].
 signal joined(elf: Elf, joypad_id: int)

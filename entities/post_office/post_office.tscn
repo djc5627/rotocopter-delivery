@@ -7,29 +7,57 @@
 [ext_resource type="Resource" path="res://data/items/spore_jar.tres" id="7_jar"]
 [ext_resource type="Resource" path="res://data/items/fishbowl.tres" id="8_bowl"]
 [ext_resource type="Script" path="res://common/components/safe_zone.gd" id="9_safe"]
+[ext_resource type="Resource" path="res://data/items/log.tres" id="10_log"]
+[ext_resource type="Script" path="res://common/components/deposit_zone.gd" id="11_deposit"]
+[ext_resource type="PackedScene" path="res://entities/post_office/holders/crate.tscn" id="20_crate"]
+[ext_resource type="PackedScene" path="res://entities/post_office/holders/basket.tscn" id="20_basket"]
+[ext_resource type="PackedScene" path="res://entities/post_office/holders/barrel.tscn" id="20_barrel"]
+[ext_resource type="PackedScene" path="res://entities/post_office/holders/rack.tscn" id="20_rack"]
 
 [node name="PostOffice" type="Node3D" groups=["post_office"]]
 
 [node name="LampBin" parent="." instance=ExtResource("2_bin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, -1.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.25, 0, -2.3)
 item = ExtResource("6_lamp")
+holder = ExtResource("20_crate")
+sign_crooked = -4.0
+stored = true
 
 [node name="SporeJarBin" parent="." instance=ExtResource("2_bin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.75, 0, -2.3)
 item = ExtResource("7_jar")
+holder = ExtResource("20_basket")
+sign_crooked = 3.0
+stored = true
 
 [node name="FishbowlBin" parent="." instance=ExtResource("2_bin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, -1.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 0, -2.3)
 item = ExtResource("8_bowl")
+holder = ExtResource("20_barrel")
+sign_crooked = -2.5
+stored = true
+
+[node name="WoodBin" parent="." instance=ExtResource("2_bin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.25, 0, -2.3)
+item = ExtResource("10_log")
+holder = ExtResource("20_rack")
+sign_crooked = 4.0
+stored = true
+start_stock = 3
+hand_out = false
 
 [node name="PackingTable" parent="." instance=ExtResource("3_table")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.1)
 
 [node name="PackageCounter" parent="." instance=ExtResource("4_counter")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.9)
 slot_count = 3
 
 [node name="SafeZone" type="Node3D" parent="."]
 script = ExtResource("9_safe")
-size = Vector2(7, 4)
-center = Vector2(0, 0)
+size = Vector2(7, 5.6)
+center = Vector2(0, -0.3)
+
+[node name="DepositZone" type="Node" parent="." node_paths=PackedStringArray("zone")]
+script = ExtResource("11_deposit")
+zone = NodePath("../SafeZone")

@@ -1,9 +1,9 @@
 extends GameTest
 ## Handing over: carrying, within hand_over_range of a waiting customer, the
-## button only starts a hold. Held for hand_over_time, the customer catches
+## Grab button only starts a hold. Held for hand_over_time, the customer catches
 ## the package (no flight) and package_handed_over is emitted; a progress
 ## ring fills over the customer meanwhile. Letting go, or walking out of
-## range, cancels, and the elf keeps the package. Out of range, the same tap
+## range, cancels, and the elf keeps the package. Out of range, a tap of Use
 ## throws. Builds its own scene: a floor, a Home facing +Z with a
 ## customer on its doorstep, and an elf (no camera).
 
@@ -117,8 +117,8 @@ func run() -> void:
 	elf._pick_up((load(PACKAGE_SCENE) as PackedScene).instantiate())
 	_place(elf.hand_over_range + 0.5)
 	await wait_frames(2)
-	await _key(KEY_SPACE, true)
-	await _key(KEY_SPACE, false)
+	await _key(KEY_F, true)
+	await _key(KEY_F, false)
 	check("just out of hand-over range a tap throws", thrown == 1 and not elf.is_carrying(),
 			"%d thrown" % thrown)
 

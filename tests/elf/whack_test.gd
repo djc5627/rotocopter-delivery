@@ -4,7 +4,7 @@ extends GameTest
 ## Walking into a beetle it faces does nothing; an empty-handed press whacks a
 ## beetle (or the raider) in front within whack_range and whack_cone_degrees,
 ## knocking it over and scoring "pest" (or "thief"); one out of reach or
-## behind isn't; the whack beats taking from a bin (and action_target() is the
+## behind isn't; the whack beats taking from a bin (and use_target() is the
 ## beetle); a press at nothing hops the elf whack_hop forward; a second press
 ## within whack_cooldown does nothing, after it it works; a carrier's press
 ## never whacks.
@@ -105,15 +105,15 @@ func _whack_pest() -> void:
 	var pest := _add_pest(SPOT + Vector3.FORWARD * 1.3)
 	await wait_frames(1)
 	check("setup: 1.3 m is inside whack_range", 1.3 <= elf.whack_range, "whack_range %.2f" % elf.whack_range)
-	check("the marker shows over the beetle", elf.target_marker_target() == pest,
-			"marker over %s" % elf.target_marker_target())
+	check("the marker shows over the beetle", elf.shown_use_target() == pest,
+			"marker over %s" % elf.shown_use_target())
 	var visual := elf.get_node("Visual") as Node3D
 	var leaned := 0.0
-	await _key(KEY_SPACE, true)
+	await _key(KEY_F, true)
 	for i in 6:
 		leaned = maxf(leaned, visual.global_basis.y.angle_to(Vector3.UP))
 		await wait_frames(1)
-	await _key(KEY_SPACE, false)
+	await _key(KEY_F, false)
 	check("a press whacks a beetle 1.3 m in front: it's DOWN", pest.state() == Pest.State.DOWN
 			and knocks == [false], "state %d, knocks %s" % [pest.state(), knocks])
 	check("the elf leans into it", leaned > deg_to_rad(elf.knock_lean_degrees * 0.5),
@@ -155,7 +155,7 @@ func _out_of_reach() -> void:
 			"state %d, knocks %s" % [pest.state(), knocks])
 
 
-## A beetle and a lamp bin both in reach in front: action_target() is the
+## A beetle and a lamp bin both in reach in front: use_target() is the
 ## beetle, and the press knocks it over, leaving the elf empty-handed.
 func _priority() -> void:
 	await _reset()
@@ -165,9 +165,9 @@ func _priority() -> void:
 	level.add_child(bin)
 	var pest := _add_pest(SPOT + Vector3(0.4, 0, -1.2))
 	await wait_frames(2)
-	check("setup: the bin is in pickup reach, in front", elf._reach.pick_target() == bin,
-			"pick %s" % elf._reach.pick_target())
-	check("action_target() is the beetle", elf.action_target() == pest, "target %s" % elf.action_target())
+	check("setup: the bin is in pickup reach, in front", elf.grab_target() == bin,
+			"pick %s" % elf.grab_target())
+	check("use_target() is the beetle", elf.use_target() == pest, "target %s" % elf.use_target())
 	await _press()
 	check("the press knocks the beetle over", pest.state() == Pest.State.DOWN and knocks == [false],
 			"state %d, knocks %s" % [pest.state(), knocks])
@@ -179,16 +179,16 @@ func _priority() -> void:
 ## no move input, and leans it forward.
 func _swing() -> void:
 	await _reset()
-	check("setup: nothing in reach", elf.action_target() == null, "target %s" % elf.action_target())
+	check("setup: nothing in reach", elf.use_target() == null, "target %s" % elf.use_target())
 	var from := elf.global_position
 	var forward := flat(-elf.global_basis.z).normalized()
 	var visual := elf.get_node("Visual") as Node3D
 	var leaned := 0.0
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	for i in 12:
 		await wait_frames(1)
 		leaned = maxf(leaned, visual.global_basis.y.angle_to(Vector3.UP))
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_seconds(0.3)
 	var moved := flat(elf.global_position - from)
 	var along := moved.dot(forward)
@@ -237,14 +237,14 @@ func _carrying() -> void:
 	await wait_frames(1)
 	check("setup: carrying, with a beetle 1 m in front outside its hit_range",
 			elf.is_carrying() and pest.is_active() and 1.0 > pest.hit_range)
-	var presses := elf.act_presses
-	Input.action_press("p1_act")
+	var presses := elf.use_presses
+	Input.action_press("p1_use")
 	await wait_frames(2)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	var let_go := not elf.is_carrying()
 	await wait_seconds(1.0)
-	check("the carrier's press acts as before (the box leaves its arms)", elf.act_presses == presses + 1
-			and let_go, "%d presses, carrying %s" % [elf.act_presses - presses, not let_go])
+	check("the carrier's press acts as before (the box leaves its arms)", elf.use_presses == presses + 1
+			and let_go, "%d presses, carrying %s" % [elf.use_presses - presses, not let_go])
 	check("a carrier's press never whacks", not knocks.has(false), "knocks %s" % [knocks])
 
 
@@ -290,8 +290,8 @@ func _face(direction: Vector3) -> void:
 
 
 func _press() -> void:
-	await _key(KEY_SPACE, true)
-	await _key(KEY_SPACE, false)
+	await _key(KEY_F, true)
+	await _key(KEY_F, false)
 
 
 func _key(code: Key, pressed: bool) -> void:

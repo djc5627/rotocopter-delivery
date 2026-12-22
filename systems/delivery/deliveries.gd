@@ -5,7 +5,8 @@ extends Node
 ##
 ## Watches every Elf in group "players" (checked each frame, so ones that
 ## join later too) for package_thrown and package_handed_over, and each
-## thrown package for its landed signal. Results (emitted once each through delivered):
+## thrown package for its landed signal (only sealed ones: a thrown item or open
+## box is never graded). Results (emitted once each through delivered):
 ## - "handed_over": a hold completed; the customer has caught it already.
 ## - "doorstep": a thrown package was caught by a waiting customer. Only
 ##   customers with catches_throws catch.
@@ -24,7 +25,7 @@ extends Node
 ##   It stays loose where it fell; the customer shouts one of wrong_shouts
 ##   ("Not mine!", see DeliveryRules.shout_not_mine) and keeps waiting. $0.
 ## - "wrong_item": an unaddressed package that isn't what a waiting customer
-##   ordered (another item's box, a plain one, or an unpacked item; see
+##   ordered (another item's box, or a plain one; see
 ##   DeliveryRules.goes_to) landed on their lawn or porch, or dropped at their feet.
 ##   As wrong_house, but the popup says "Wrong item!" in red. $0.
 ## - "thief": a board thief (group "thieves", watched like the elves)
@@ -216,7 +217,7 @@ func _on_thief_escaped(position: Vector3) -> void:
 
 
 func _on_package_thrown(package: Package, target: Dictionary) -> void:
-	if not is_instance_valid(package):
+	if not is_instance_valid(package) or not package.is_sealed():
 		return
 	package.landed.connect(_on_landed.bind(package, target.duplicate()), CONNECT_ONE_SHOT)
 

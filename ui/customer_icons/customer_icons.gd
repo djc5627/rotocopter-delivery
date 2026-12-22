@@ -4,9 +4,10 @@ extends CanvasLayer
 ##
 ## Each frame it finds the characters (group "characters") whose
 ## Character.shows_wanted_icon() is true and keeps one bubble for each: a
-## round white bubble with a soft dark border and a small tail pointing down
-## at the customer, with a picture of their wanted_item inside (ItemPicture,
-## or a package's picture for a customer who takes any package). The tail's
+## round bubble in their wanted_item's colour, with a soft dark border and a
+## small tail pointing down at the customer, and the item's sticker inside
+## (ItemPicture). A customer who takes any package has a plain one in fill_color
+## with a package's sticker. The tail's
 ## tip stands head_gap pixels straight up on screen from the top of the
 ## customer's head (Character.head_top() through the current Camera3D), and
 ## the bubble pulses gently about that tip (pulse_amount, pulse_period, each
@@ -23,7 +24,7 @@ extends CanvasLayer
 ## them). The bubbles never catch mouse or touch input.
 
 ## Diameter of the bubble's round part, in pixels.
-@export_range(8.0, 256.0, 1.0) var bubble_size := 40.0
+@export_range(8.0, 256.0, 1.0) var bubble_size := 46.0
 ## Gap between the tail's tip and the top of the head, in pixels.
 @export_range(0.0, 100.0, 0.5) var head_gap := 3.0
 ## How far the tail reaches below the round part, in pixels.
@@ -32,12 +33,13 @@ extends CanvasLayer
 @export_range(0.0, 100.0, 1.0) var tail_width := 14.0
 ## Width of the border round the bubble and its tail, in pixels.
 @export_range(0.0, 20.0, 0.5) var border_width := 2.0
+## The bubble of a customer who takes any package. The others' are in their
+## item's colour.
 @export var fill_color := Color(1.0, 1.0, 1.0)
-## A soft dark border, so the white bubble shows on light ground too.
+## A soft dark border, so the bubble shows on any ground.
 @export var border_color := Color(0.12, 0.1, 0.14, 0.75)
-## Share of the round part's inner diameter the picture fills (the picture
-## has a margin of its own round the item, so a bit over 1 still fits).
-@export_range(0.1, 1.5, 0.01) var picture_share := 1.09
+## Share of the round part's inner diameter the sticker fills.
+@export_range(0.1, 1.5, 0.01) var picture_share := 0.86
 ## How much the bubble grows and shrinks (share of its size).
 @export_range(0.0, 0.5, 0.01) var pulse_amount := 0.05
 ## Seconds per pulse.
@@ -54,6 +56,26 @@ func _init() -> void:
 	layer = 0
 	# After the CameraRig (10) has moved the camera this frame.
 	process_priority = 20
+
+
+func _ready() -> void:
+	# Deferred, so the layout has set what its customers order.
+	_preload_stickers.call_deferred()
+
+
+## Has every item on this board's sticker drawn as it loads, not when a customer
+## first wants it.
+func _preload_stickers() -> void:
+	if not is_inside_tree():
+		return
+	var items: Array[DeliveryItem] = []
+	for node in get_tree().get_nodes_in_group(&"customer_spawners"):
+		if node is CustomerSpawner:
+			items.append_array((node as CustomerSpawner).items)
+	for node in get_tree().get_nodes_in_group(&"item_bins"):
+		if node is ItemBin:
+			items.append((node as ItemBin).item)
+	ItemPicture.preload_stickers(items)
 
 
 func _process(delta: float) -> void:
@@ -124,7 +146,8 @@ func _place(bubble: Bubble, customer: Character, camera: Camera3D) -> void:
 		return
 	bubble.visible = true
 	var item := customer.wanted_item
-	bubble.texture = ItemPicture.texture_for(item.model if item else null)
+	bubble.texture = ItemPicture.sticker_for(item.model if item else null)
+	bubble.fill = item.color if item else fill_color
 	bubble.position = tip_for(camera.unproject_position(head))
 	bubble.pulse = pulse_scale(_time, bubble.phase)
 	# Picks up the pulse, and colours and sizes tuned in the inspector.
@@ -138,8 +161,10 @@ class Bubble:
 	extends Node2D
 
 	var overlay: CustomerIcons
-	## The item's picture, drawn centred in the round part.
+	## The item's sticker, drawn centred in the round part.
 	var texture: Texture2D
+	## The colour of the round part and its tail (set each frame by the overlay).
+	var fill := Color.WHITE
 	## Where in its pulse this bubble is (turns), so they don't pulse together.
 	var phase := 0.0
 	## The scale to draw at (set each frame by the overlay).
@@ -148,7 +173,7 @@ class Bubble:
 	var drawn_scale := 0.0
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 	func _draw() -> void:
 		if overlay == null:
@@ -161,9 +186,9 @@ class Bubble:
 		if border > 0.0:
 			draw_circle(centre, radius + border, overlay.border_color, true, -1.0, true)
 			draw_colored_polygon(_outer_tail(), overlay.border_color)
-		draw_circle(centre, radius, overlay.fill_color, true, -1.0, true)
+		draw_circle(centre, radius, fill, true, -1.0, true)
 		draw_colored_polygon(_tail(centre, radius, overlay.tail_length, overlay.tail_width * 0.5),
-				overlay.fill_color)
+				fill)
 		if texture:
 			var inner := maxf(overlay.bubble_size - border * 2.0, 1.0) * overlay.picture_share
 			draw_texture_rect(texture, Rect2(centre - Vector2.ONE * inner * 0.5, Vector2.ONE * inner), false)

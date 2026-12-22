@@ -1,8 +1,8 @@
 @tool
 class_name Bridge
 extends Node3D
-## A plank bridge for board layouts: a deck across a creek, flush with the
-## ground, with no collision and no ramps. Elves and the board thief on it get
+## A rough plank bridge for board layouts: a deck across a creek, flush with the
+## ground, with a post at each corner, no collision and no ramps. Elves and the board thief on it get
 ## no push from the water (Creek asks covers()); loose packages under it still
 ## drift.
 ##
@@ -24,15 +24,21 @@ extends Node3D
 		width = value
 		_queue_rebuild()
 
-## Top of the deck above the origin, in m (above the creek's water).
-const DECK_TOP := 0.05
-const PLANK_THICKNESS := 0.04
-## Planks per metre of span, and the gap between them (m).
-const PLANKS_PER_METRE := 5.0
-const PLANK_GAP := 0.03
-const PLANK_COLOR := Color(0.58, 0.42, 0.28)
-const BEAM_COLOR := Color(0.42, 0.3, 0.2)
-const BEAM_WIDTH := 0.1
+## The middle of the planks above the origin, and how thick they are, in m. Their
+## top is just above the creek's water.
+const DECK_HEIGHT := 0.025
+const PLANK_THICKNESS := 0.07
+## About how much of the span each plank takes, and the gap between them (m).
+const PLANK_PITCH := 0.3
+const PLANK_GAP := 0.035
+## The logs along the deck's sides: how thick, and how far in from the edge (m).
+const LOG_RADIUS := 0.07
+const LOG_INSET := 0.14
+## The corner posts: how tall and thick, and how far out from the deck's sides, so
+## nothing stands where elves walk (m).
+const POST_HEIGHT := 0.4
+const POST_RADIUS := 0.125
+const POST_OUT := 0.08
 
 var _generated: Node3D
 var _rebuild_queued := false
@@ -72,34 +78,22 @@ func _rebuild() -> void:
 	# Internal and ownerless: hidden from the scene dock, never saved.
 	add_child(_generated, false, Node.INTERNAL_MODE_FRONT)
 
-	var plank_material := _material(PLANK_COLOR)
-	var count := maxi(1, roundi(length * PLANKS_PER_METRE))
+	for side: int in [-1, 1]:
+		var z := side * (width * 0.5 - LOG_INSET)
+		_generated.add_child(ToyPart.tube(Vector3(-length * 0.5 - 0.06, 0, z), Vector3(length * 0.5 + 0.06, 0, z),
+				LOG_RADIUS, LOG_RADIUS, RoughWood.BARK))
+	var count := maxi(1, roundi(length / PLANK_PITCH))
 	var pitch := length / count
-	var plank := BoxMesh.new()
-	plank.size = Vector3(maxf(pitch - PLANK_GAP, 0.02), PLANK_THICKNESS, width)
 	for i in count:
-		var mi := MeshInstance3D.new()
-		mi.name = "Plank%d" % i
-		mi.mesh = plank
-		mi.material_override = plank_material
-		mi.position = Vector3(-length * 0.5 + pitch * (i + 0.5), DECK_TOP - PLANK_THICKNESS * 0.5, 0)
-		_generated.add_child(mi)
-
-	# Two beams along the span, at the deck's edges.
-	var beam := BoxMesh.new()
-	beam.size = Vector3(length, PLANK_THICKNESS, BEAM_WIDTH)
-	var beam_material := _material(BEAM_COLOR)
-	for sign_z: float in [-1.0, 1.0]:
-		var mi := MeshInstance3D.new()
-		mi.name = "Beam" + ("Back" if sign_z < 0 else "Front")
-		mi.mesh = beam
-		mi.material_override = beam_material
-		mi.position = Vector3(0, DECK_TOP + PLANK_THICKNESS * 0.5 - 0.01, sign_z * (width * 0.5 - BEAM_WIDTH * 0.5))
-		_generated.add_child(mi)
-
-
-func _material(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 1.0
-	return material
+		RoughWood.add_plank(_generated, i, Vector3(maxf(pitch - PLANK_GAP, 0.02), PLANK_THICKNESS, width),
+				Vector3(-length * 0.5 + pitch * (i + 0.5), DECK_HEIGHT, 0), LOG_INSET)
+	# A hole mended with a new board.
+	_generated.add_child(ToyPart.box(Vector3(pitch * 2.0, 0.035, 0.24), RoughWood.PALE,
+			Vector3(length * 0.13, 0.07, width * 0.12), Vector3(0, 14, 0), 0.016, 0.1))
+	for end: int in [-1, 1]:
+		for side: int in [-1, 1]:
+			RoughWood.add_post(_generated, Vector3(end * (length * 0.5 - 0.1), 0, side * (width * 0.5 + POST_OUT)),
+					POST_HEIGHT + 0.06 * RoughWood.crooked(end + 2 * side, 5), POST_RADIUS,
+					Vector3(side * 2.4, 0, end * -2.2), true)
+	if not Engine.is_editor_hint():
+		ToyJoin.join(_generated)

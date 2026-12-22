@@ -271,8 +271,8 @@ func _throw(toward: Vector3, out: Vector3) -> Dictionary:
 	press_at.y = 0.0
 	_place(press_at, -dir)
 	await wait_frames(2)
-	await _key(KEY_SPACE, true)
-	await _key(KEY_SPACE, false)
+	await _key(KEY_F, true)
+	await _key(KEY_F, false)
 	if thrown.is_empty():
 		check("the tap throws", false, "carrying %s" % elf.is_carrying())
 		return {}
@@ -294,8 +294,8 @@ func _lob_onto(at: Vector3) -> Dictionary:
 	place.y = 0.0
 	_place(place, Vector3(0, 0, -1))
 	await wait_frames(2)
-	await _key(KEY_SPACE, true)
-	await _key(KEY_SPACE, false)
+	await _key(KEY_F, true)
+	await _key(KEY_F, false)
 	if thrown.is_empty() or thrown[0][1].has("kind"):
 		check("the tap lobs", false, "thrown %d" % thrown.size())
 		return {}

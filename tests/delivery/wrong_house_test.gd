@@ -5,7 +5,7 @@ extends GameTest
 ## waiting; at A's customer it hands over. Lobbed onto B's lawn it's
 ## "wrong_house" (0 points, "Not mine!" popup, the package stays loose); onto
 ## A's lawn it's "lawn". An unaddressed package hands over to anyone. A
-## carried package can't be walked out of an elf's arms by another elf.
+## carried package can't be taken out of an elf's arms by another elf.
 ## Builds its own world (a tap far from anyone is a
 ## throw straight ahead).
 
@@ -46,29 +46,37 @@ func run() -> void:
 	await wait_frames(2)
 
 
-## Another elf walking up to a carried package (one picked up by walking over
-## it, so it has lain loose a while) doesn't take it out of the carrier's arms.
+## Another elf pressing Grab at a carried package (one picked up off the ground,
+## so it has lain loose a while) doesn't take it out of the carrier's arms.
 func _carried_stays_carried() -> void:
 	var package := _package(null)
 	world.add_child(package)
 	package.global_position = Vector3(0, 0.15, 8)
-	await wait_seconds(elf.walk_pickup_delay + 0.2)
+	await wait_seconds(0.5)
 	_place(Vector3(0, 0, 8.3), Vector3(0, 0, -1))
 	await wait_frames(3)
-	check("walking over a loose package picks it up", elf.carried_package() == package)
-	check("the carried package had lain loose long enough to be walked over",
-			package.loose_time() >= elf.walk_pickup_delay, "loose %.2f s" % package.loose_time())
+	await _key(KEY_SPACE, true)
+	await _key(KEY_SPACE, false)
+	check("Grab picks up a loose package", elf.carried_package() == package)
+	check("the carried package still counts as having lain loose", package.loose_time() > 0.0,
+			"loose %.2f s" % package.loose_time())
 	var other: Elf = (load(ELF_SCENE) as PackedScene).instantiate()
 	other.player_index = 2
 	world.add_child(other)
 	var box := package.global_position
 	var away := _flat(box - elf.global_position).normalized()
 	other.global_position = Vector3(box.x, 0, box.z) + away * 0.6
+	other.look_at(Vector3(box.x, 0, box.z))
 	await wait_frames(10)
 	var near := _flat(package.global_position - other.global_position).length()
-	check("the other elf stands within walk_pickup_range of the carried package",
-			near <= other.walk_pickup_range, "%.2f m" % near)
-	check("the carrier keeps its package", elf.carried_package() == package and not other.is_carrying(),
+	check("the other elf faces the carried package, within pickup_range",
+			near <= other.pickup_range and other.faces(package.global_position), "%.2f m" % near)
+	other.touch_grab = true
+	await wait_frames(2)
+	other.touch_grab = false
+	await wait_frames(2)
+	check("the carrier keeps its package", other.grab_presses == 1
+			and elf.carried_package() == package and not other.is_carrying(),
 			"carrier has %s, other carrying %s" % [elf.carried_package(), other.is_carrying()])
 	other.queue_free()
 	if elf.is_carrying():
@@ -186,8 +194,8 @@ func _lob_onto(package: Package, at: Vector3) -> bool:
 	await wait_frames(2)
 	check("lob: no customer or mailbox in hold reach", elf._wrong_customer_in_reach() == null
 			and elf.hand_over_target() == null and not elf.is_at_mailbox())
-	await _key(KEY_SPACE, true)
-	await _key(KEY_SPACE, false)
+	await _key(KEY_F, true)
+	await _key(KEY_F, false)
 	for i in 240:
 		if not landed.is_empty():
 			break

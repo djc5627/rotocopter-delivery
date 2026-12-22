@@ -8,16 +8,16 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 
 - [x] The greybox board: one screen, a fixed, close three-quarter camera (its edges are cropped a little), homes and a post office, trees around the edge (the fenced yards are gone on Wild, where the cottages stand open)
 - [x] Two elves on one keyboard or controllers (press a button to join), a stick and one action button
-- [x] A post office packing loop: customers order a lamp, a spore jar or a fishbowl; elves fetch the item from its bin, pack it at a table, and the box waits at the counter for any customer who ordered that item
+- [x] A post office packing loop: customers order a lamp, a spore jar or a fishbowl; elves fetch the item from its bin (the bins came back in step 2 of the plan ahead), pack it at a table, and the box waits at the counter for any customer who ordered that item
 - [x] Delivery tiers: hand it over (a hold with a greeting), the mailbox (a walk-up hold), the lawn (a throw); "Not mine!" for the wrong item; one shared team money ($12 a hand-over, $10 for the doorstep, mailbox or lawn)
 - [x] Customers come out at random homes and wait until served (no patience; see Day flow and money)
 - [x] The board thief (now the raider): steals from the post office counter only, and comes in through the town (since the new map, from the board's left and front edges); whack it or throw at it
-- [x] Slow, deliberate movement: carrying slows you (to 0.75 of walk speed, half with a big box)
+- [x] Slow, deliberate movement: carrying slows you (to 0.75 of walk speed)
 - [x] A day: a 3-2-1 countdown as the morning prep (an untimed prep waits for a reason to prep, see [ideas](ideas.md)), customers in four waves at set times on a 5-minute clock, a bell (early once everyone is served), and a results screen with "play again"
 - [x] Time: a day is a 5-minute clock with customers in waves, and the day ends early when all are served (strikes went with the patience, see Day flow and money)
-- [ ] Placeholder / existing art only
+- [x] Simple art only: the toy look on the ground, trees and homes (done, see the [look test](specs/look_test.md)), and the post office, items, boxes, spore rocks, water, elves, customers, beetles, the raider, bridges, the jetty and the fishing spot (done, see the [toy board spec](specs/toy_board.md))
 
-Already built for the solo cart game and reused: the characters, ragdolls and balloons, packages and their arcs, the delivery popups, the homes, and the thief's look.
+Already built for the solo cart game and reused: the characters, ragdolls and balloons, packages and their arcs, the delivery popups, and the homes.
 
 Playtest notes to act on are in [playtests.md](playtests.md); ideas for later are in [ideas.md](ideas.md).
 
@@ -57,7 +57,7 @@ The direction agreed on 2026-12-19, built and playtested before the plan ahead b
 
 - [x] Gather part 1, the Wild layout: spores come from a spore patch across the creek (three at a time, one back every 10 s).
 - [x] Gather part 2, the whack: an empty-handed press whacks a beetle or the raider in front, and a beetle knocked over drops a lamp and flees the board.
-- [x] Bag and stored bins: elves gather into a 3-slot bag of their own, not their hands, and walking into the post office empties it into the bins. The post office's bins are stored on Wild: they hold only what was deposited, and start each day at 0, so packing uses stock that was gathered. Spores come from holding at the spore patch, and fishbowls from a fishing spot on the creek bank (on the new map, the pond's bank). Split and Open are deleted.
+- [x] Bag and stored bins (the bag went in step 2 of the plan ahead, and the stored bins came back in its round 2): elves gather into a 3-slot bag of their own, not their hands, and walking into the post office empties it into the bins. The post office's bins are stored on Wild: they hold only what was deposited, and start each day at 0, so packing uses stock that was gathered. Spores come from holding at the spore patch, and fishbowls from a fishing spot on the creek bank (on the new map, the pond's bank). Split and Open are deleted.
 - [x] Open cottages (replaces "roaming customers", which was dropped on 2026-12-19): Wild's four cottages lose their fences, gates and mailboxes and stand open. Customers wait a step (1 m) out from the door, and a throw that hits them or lands on the open ground in front of the cottage pays $10 (a hand-over $12). Beetles could reach the two cottages across the creek (on the new map the town is a safe zone, so they can't). Liked in play (see [spec](specs/open_cottages.md)).
 - [x] Day flow and money: patience, strikes and the aim assist are gone. A day is 5 minutes with customers in four waves, and every customer must be served before the clock runs out (or the run is lost). Money ($12 a hand-over, $10 a doorstep, mailbox or lawn delivery) replaces the score, carries within a run, and the best is the furthest day. There's no money target per day, and no spending yet (see [spec](specs/day_flow_and_money.md)).
 
@@ -81,18 +81,19 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 
 ### 2. Crates and two buttons
 
-- [ ] **Hands hold one thing:** an item, a crate or a package. The bag goes
-- [ ] **Two buttons:** Grab (pick up, put down, put into) and Use (empty-handed: whack, chop, mine; holding something: throw or dump)
-- [ ] **A crate holds up to 3 of one kind.** What's inside reads from the items poking out of it and a big stamp on its side, with no icons over heads. Mixed contents only ever exist in a sealed package
-- [ ] **A crate set down is a bin:** grab one item out of it. Players lay out their own post office with the crates they bring back
-- [ ] **Dump, don't pick:** Use tips a whole crate out, so there's never a choice of which item to take
-- [ ] Boxes are made from logs at the table
-- [ ] A speech bubble shows a box's contents only while an elf is next to it or carrying it
-- [ ] Thrown boxes still knock enemies over (and hurt them, from step 3)
+- [x] **Hands hold one thing:** an item, a crate or a package. The bag goes
+- [x] **Two buttons:** Grab (pick up, put down, put into) and Use (empty-handed: whack, chop, harvest, make and seal at the table; holding something: throw)
+- [x] **A box holds up to 3 items, in any mix** (one kind only until 2026-12-22). What's inside reads from the items poking out of it and the bubble over it, with a stamp on its side when they're all the same
+- [x] **Bins behind the packing table** (lamp, spore jar, fishbowl, wood): what elves carry into the post office goes in by itself, and a tap of Grab takes one item out. Boxes are for gathering only
+- [x] **Whole, not one at a time:** a tap of Grab lifts a box whole, and Use throws it whole. Dumping is gone
+- [x] **A carried box fills by itself** from loose items lying near it
+- [x] Boxes are made at the empty packing table from one wood (a log from the wood bin). There are none to start with
+- [x] A speech bubble shows a box's contents over the box an elf is carrying or its Grab is for
+- [x] Thrown boxes knock enemies over (hurting them comes in step 3)
 
 **Why here:** combat needs it (empty hands to swing, dropping what you hold when knocked out), and so do recipes (ingredients go into a box).
 **The playtest asks:** is it simple enough for a casual player, and can you tell what's in each crate without squinting?
-**Planned in:** [the crates spec](specs/crates.md).
+**Planned in:** [the crates spec](specs/crates.md). Round 2 (2026-12-22, after the first playtest) is built, and was liked on its first playtest the same day.
 
 ### 3. Combat
 

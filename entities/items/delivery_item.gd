@@ -1,11 +1,12 @@
 class_name DeliveryItem
 extends Resource
 ## Something a customer can order: a lamp, a spore jar, a fishbowl. An elf
-## fetches it unpacked from its bin, packs it at the table, and delivers the
-## box. A Package with this item shows the model (unpacked) or a paper box
-## banded in [member color] with a small copy of the model on the lid
-## (packed). A big item packs into a bigger box (Package.big_box_scale). An
-## item that isn't packable (a log) is only ever carried as it is.
+## gathers it, brings it to its bin at the post office, seals one into a package
+## at the packing table and delivers that. A Package with this item shows the model (loose, or standing in
+## an open box) or a paper box banded in [member color] with a small copy of the
+## model on the lid (sealed). A big item seals into a bigger box
+## (Package.big_box_scale). An item that isn't packable (a log) is the wood that
+## packages and boxes are made of: it never goes on the table itself.
 
 ## Short unique name, e.g. &"lamp".
 @export var id: StringName = &""
@@ -14,8 +15,10 @@ extends Resource
 ## The item's colour: its box band, and how it reads at a glance.
 @export var color := Color.WHITE
 ## Packs into a big box: slow to carry, short to throw, too big for a mailbox.
+## No item is one for now.
 @export var big := false
-## Whether a PackingTable takes it. Off for a log.
+## Whether it can be sealed into a package. Off for a log, the wood a
+## PackingTable works with.
 @export var packable := true
 ## A small greybox scene of the item, its origin at the bottom middle.
 @export var model: PackedScene

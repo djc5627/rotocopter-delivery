@@ -1,46 +1,65 @@
 class_name PackingTable
 extends Node3D
-## The post office's packing table (placeholder: a greybox table), where an
-## unpacked item becomes a packed box.
+## The post office's packing table (a sawn stump with tools on it), where items
+## are sealed into packages and boxes are made, both out of the wood in the
+## post office's wood bin (wood()).
 ##
-## Holds one unpacked item at a time: an elf carrying one puts it on top with
-## its action button (place(), from Elf._handle_act); an item that isn't
-## DeliveryItem.packable (a log) doesn't go on. The item on the table is
-## frozen, touching nothing and out of group "packages", like a counter box.
+## Holds one loose packable item at a time: an elf carrying one puts it on top
+## with its Grab button, and an empty-handed one takes it back (ElfGrab). Boxes,
+## packages and logs don't go on (can_place()). What's on it is frozen, touching
+## nothing and out of group "packages", like a counter box, so nothing but an elf
+## at the table goes for it.
 ##
-## Empty-handed elves in reach holding their action button pack it: each one
-## calls pack(delta) every physics frame it holds, so one elf fills the
-## ProgressRing over the table in pack_time and each extra elf adds the same
-## rate again. Letting go pauses the ring and keeps the progress. When it's
-## full the item becomes a packed box of the same item and goes into the
-## first free slot of the counter (or the nearest PackageCounter with room);
-## with none free it drops loose drop_offset in front of the table. The table
-## is then free for the next item.
+## Empty-handed elves in reach holding Use work at it: each one calls
+## work(delta, its _pick_up) every physics frame it holds, so one elf fills the
+## ProgressRing over the table in pack_time (an item on it) or craft_time (an
+## empty table) and each extra elf adds the same rate again. Finishing takes one
+## wood. The item then becomes a package: it goes into the first free slot of the
+## counter (or the nearest PackageCounter with room), or with none free drops
+## loose drop_offset in front of the table. At an empty table it's an empty open
+## box, in the arms of the elf whose work finished it.
+##
+## Letting go pauses the ring and keeps the progress, and so does running out of
+## wood; putting an item on or taking it off loses it. Any of those two, and
+## finishing, also starts a new job(): an elf's hold only counts for the job it
+## was started on, so each needs a new press for the next.
 ##
 ## In group "packing_tables", so elves can find it.
 
-## Emitted when packing finishes: [param package] is now a packed box, on the
-## counter or loose in front of the table.
+## Emitted when an item is sealed: [param package] is now a package, on the
+## counter or loose in front of the table. Not for a box that's made.
 signal item_packed(package: Package)
 
-## Seconds one elf takes to pack an item. Each extra elf holding adds the
+## Seconds one elf takes to make a box at the empty table. Each extra elf holding
+## adds the same rate again.
+@export_range(0.1, 10.0, 0.05) var craft_time := 1.5
+## Seconds one elf takes to seal the item on it. Each extra elf holding adds the
 ## same rate again.
 @export_range(0.1, 10.0, 0.05) var pack_time := 1.5
-## Where (local, +Z is the front) the packed box drops when the counter is full.
+## Where (local, +Z is the front) the package drops when the counter is full.
 @export var drop_offset := Vector3(0.0, 0.0, 0.9)
-## The counter packed boxes go to. Null uses the nearest PackageCounter with room.
+## The counter packages go to. Null uses the nearest PackageCounter with room.
 @export var counter: PackageCounter
-## Lifetime (Package.lifetime) of a packed box dropped loose: 0 keeps it
-## lying until someone picks it up.
+## The bin the wood comes from. Null uses the nearest stored one of something that
+## isn't packable (logs) in the same post office (under this table's parent).
+@export var wood_bin: ItemBin
+## Lifetime (Package.lifetime) of a package dropped loose, or of what's
+## taken off the table: 0 keeps it lying until someone picks it up.
 @export_range(0.0, 60.0, 0.5) var package_lifetime := 0.0
 ## Height of the table top (where the item rests), in m.
 @export_range(0.1, 3.0, 0.05) var table_height := 0.8
-## The package scene whose collision layer and mask a dropped box gets back.
+## The scene of a box made here, whose collision layer and mask an item gets back
+## when it leaves the table.
 @export var package_scene: PackedScene = preload("res://entities/package/package.tscn")
+## What pops up over the table when there's no wood to work with.
+@export var needs_wood_text := "Needs wood!"
+## How high over the table (m) that starts.
+@export_range(0.0, 4.0, 0.05) var needs_wood_height := 1.5
 
 var _item: Package
-## Packing done so far, 0 to 1.
+## Work done so far, 0 to 1.
 var _progress := 0.0
+var _job := 0
 var _package_layer := 2
 var _package_mask := 17
 
@@ -57,7 +76,7 @@ func _ready() -> void:
 			sample.free()
 
 
-## The unpacked item on the table, or null.
+## The item on the table, or null.
 func current() -> Package:
 	return _item if is_instance_valid(_item) else null
 
@@ -67,18 +86,51 @@ func is_empty() -> bool:
 	return current() == null
 
 
-## How far packing has got (0 to 1).
+## How far the work on it has got (0 to 1).
 func progress() -> float:
 	return _progress
 
 
-## Puts unpacked [param package] on the table: frozen, touching nothing, not
-## ageing and out of group "packages". Returns false (and leaves it alone) if
-## the table is taken, or it isn't an unpacked item, or not a packable one.
+## A number for what there is to do now: it changes when an item goes on or comes
+## off, and when a package or a box is finished.
+func job() -> int:
+	return _job
+
+
+## The bin the wood comes from (see wood_bin), or null.
+func wood() -> ItemBin:
+	if is_instance_valid(wood_bin):
+		return wood_bin
+	var best: ItemBin = null
+	var best_distance := INF
+	for node in get_parent().find_children("*", "ItemBin", true, false):
+		var bin := node as ItemBin
+		if not bin.stored or not bin.active or bin.item == null or bin.item.packable:
+			continue
+		var distance := global_position.distance_squared_to(bin.global_position)
+		if distance < best_distance:
+			best = bin
+			best_distance = distance
+	return best
+
+
+## True if there's wood for a package or a box.
+func has_wood() -> bool:
+	var bin := wood()
+	return bin != null and bin.can_take()
+
+
+## True if [param package] could go on the table now: the table is empty and
+## it's a loose packable item.
+func can_place(package: Package) -> bool:
+	return is_instance_valid(package) and is_empty() and package.is_item() and package.item.packable
+
+
+## Puts [param package] on the table: frozen, touching nothing, not ageing and
+## out of group "packages". Returns false (and leaves it alone) if it can't go on
+## (can_place()).
 func place(package: Package) -> bool:
-	if not is_instance_valid(package) or not is_empty():
-		return false
-	if package.item == null or package.packed or not package.item.packable:
+	if not can_place(package):
 		return false
 	if package.get_parent():
 		package.get_parent().remove_child(package)
@@ -94,32 +146,68 @@ func place(package: Package) -> bool:
 	package.global_transform = Transform3D(global_basis,
 			to_global(Vector3(0.0, table_height, 0.0)) + global_basis.y.normalized() * _half_height(package))
 	_item = package
-	_progress = 0.0
-	_ring.set_progress(0.0)
+	_next_job()
 	return true
 
 
-## One elf's packing for [param delta] seconds: adds delta / pack_time.
-## Returns true on the call that finishes the item (it's then packed and on
-## its way to the counter). Does nothing with an empty table.
-func pack(delta: float) -> bool:
-	if is_empty():
+## Takes [param package] off the table, back in group "packages" with its own
+## collisions, ready for Elf._pick_up (still parented to the table). Returns
+## null if it isn't what's on the table.
+func take(package: Package) -> Package:
+	if package == null or package != current():
+		return null
+	_item = null
+	_next_job()
+	# release() zeroes the time it has lain; then it's frozen again.
+	_set_loose(package)
+	package.freeze = true
+	return package
+
+
+## One elf's work for [param delta] seconds: on the item on the table, or on a box
+## at the empty table. Returns true on the call that finishes it. A finished box
+## goes to [param give_box] (called with the Package), which puts it in that elf's
+## arms. With no wood nothing happens, and the progress stays.
+##
+## Not the Elf itself: Elf refers to this class, and with this one referring back
+## Godot often crashes while quitting.
+func work(delta: float, give_box: Callable) -> bool:
+	if not has_wood():
 		return false
-	_progress += delta / pack_time
+	_progress += delta / (craft_time if is_empty() else pack_time)
 	if _progress < 1.0:
 		_ring.set_progress(_progress, self)
 		return false
-	_finish()
+	# It's used up: only its count matters.
+	wood().take().free()
+	if is_empty():
+		_make_box(give_box)
+	else:
+		_seal()
 	return true
 
 
-## The item becomes a packed box: onto the counter, or loose in front.
-func _finish() -> void:
+## Pops up needs_wood_text over the table.
+func ask_for_wood() -> void:
+	FloatingText.spawn(self, needs_wood_text, global_position + Vector3.UP * needs_wood_height,
+			Color.WHITE, 48)
+
+
+## Makes a new empty box and hands it to [param give_box].
+func _make_box(give_box: Callable) -> void:
+	_next_job()
+	var box := package_scene.instantiate() as Package
+	box.open = true
+	box.lifetime = 0.0
+	give_box.call(box)
+
+
+## The item becomes a package: onto the counter, or loose in front.
+func _seal() -> void:
 	var package := _item
 	_item = null
-	_progress = 0.0
-	_ring.set_progress(0.0)
-	package.packed = true
+	_next_job()
+	package.seal()
 	var to := _counter_with_room()
 	if to and to.add_package(package):
 		item_packed.emit(package)
@@ -129,13 +217,25 @@ func _finish() -> void:
 	package.angular_velocity = Vector3.ZERO
 	package.global_transform = Transform3D(global_basis,
 			to_global(drop_offset) + Vector3.UP * (package.box_size().y * 0.5 + 0.05))
+	_set_loose(package)
+	item_packed.emit(package)
+
+
+## Loose from now, with its own collisions, lifetime and group back.
+func _set_loose(package: Package) -> void:
 	package.release()
 	package.lifetime = package_lifetime
 	package.collision_layer = _package_layer
 	package.collision_mask = _package_mask
 	if not package.is_in_group(&"packages"):
 		package.add_to_group(&"packages")
-	item_packed.emit(package)
+
+
+## There's something else to do now: no progress, and every hold is over.
+func _next_job() -> void:
+	_job += 1
+	_progress = 0.0
+	_ring.set_progress(0.0)
 
 
 ## The counter export if it has room, else the nearest PackageCounter with
@@ -156,8 +256,8 @@ func _counter_with_room() -> PackageCounter:
 	return best
 
 
-## Half the height of [param package]'s collision shape (an unpacked item
-## keeps the small box's shape, and its model stands on that shape's bottom).
+## Half the height of [param package]'s collision shape (an item has the small
+## box's, and its model stands on that shape's bottom).
 func _half_height(package: Package) -> float:
 	var shape := package.get_node_or_null("Shape") as CollisionShape3D
 	if shape and shape.shape is BoxShape3D:

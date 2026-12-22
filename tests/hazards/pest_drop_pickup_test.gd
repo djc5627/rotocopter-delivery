@@ -1,9 +1,9 @@
 extends GameTest
 ## A beetle's dropped item: a box thrown point blank at a beetle with a
 ## drop_item knocks it over and it drops one loose unpacked item (as a whack
-## does, see pest_drop_test.gd). The drop is gathered (Package.gathered): an
-## elf walking over it puts it in its bag, not its hands, and it's freed. One
-## nobody touches is gone after drop_lifetime.
+## does, see pest_drop_test.gd). An elf walking over the drop doesn't take it,
+## and its Grab does, after which it lasts. One nobody touches is gone after drop_lifetime. (A whacked
+## beetle's drop going into a box: tests/elf/gather_box_test.gd.)
 ##
 ## A bare world (a floor, no safe zones), beetles on one-point routes with an
 ## edge, so they flee off after dropping.
@@ -27,11 +27,13 @@ func run() -> void:
 
 
 ## A box thrown from inside its BonkZone knocks it over (by throw): within 1 s
-## one loose unpacked, gathered lamp lies within 2 m of it. An elf walking
-## onto it bags it: its hands stay empty and the lamp is freed.
+## one loose unpacked lamp lies within 2 m of it. An elf standing on it doesn't
+## take it, until it presses Grab.
 func _thrown_then_picked_up() -> void:
 	var at := Vector3(0, 0, 0)
 	var pest := _add_pest(at, Vector3(0, 0, -6))
+	pest.drop_lifetime = 3.0
+	var pest_lifetime := pest.drop_lifetime
 	var from := at + Vector3(0, 0.8, -0.3)
 	var zone := (pest.get_node("BonkZone/Shape") as CollisionShape3D).shape as CylinderShape3D
 	var thrown: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
@@ -49,21 +51,22 @@ func _thrown_then_picked_up() -> void:
 	if drops.size() != 1:
 		return
 	var drop := drops[0]
-	check("the dropped lamp is gathered", drop.gathered)
-	# Just beside it, then onto it.
-	var elf: Elf = (load(ELF_SCENE) as PackedScene).instantiate()
-	elf.position = flat(drop.global_position) + Vector3(elf.walk_pickup_range + 0.5, 0, 0)
-	world.add_child(elf)
-	elf.rotation.y = 0.0
-	await wait_frames(3)
-	check("setup: nothing bagged beside it", elf.bag().items().is_empty())
-	elf.global_position = flat(drop.global_position)
-	await until(func() -> bool: return not elf.bag().items().is_empty(), 0.5)
-	await wait_frames(1)
-	check("an elf on the dropped lamp bags it", elf.bag().items().size() == 1 and elf.bag().items()[0] == lamp,
-			"bag %s" % [elf.bag().items()])
-	check("its hands stay empty", not elf.is_carrying(), "carrying %s" % elf.carried_package())
-	check("and the lamp is freed", not is_instance_valid(drop), "still there")
+	var elf := add_scene(ELF_SCENE, flat(drop.global_position), world) as Elf
+	await wait_seconds(1.0)
+	check("an elf standing on the dropped lamp doesn't take it", is_instance_valid(drop)
+			and drop.loose_time() > 1.0 and not elf.is_carrying(), "carrying %s" % elf.carried_package())
+	Input.action_press("p1_grab")
+	await wait_frames(2)
+	Input.action_release("p1_grab")
+	check("its Grab does", elf.carried_package() == drop, "carrying %s" % elf.carried_package())
+	await wait_frames(2)
+	Input.action_press("p1_grab")
+	await wait_frames(2)
+	Input.action_release("p1_grab")
+	check("setup: set down again", not elf.is_carrying() and drop.loose_time() >= 0.0)
+	await wait_seconds(pest_lifetime + 0.5)
+	check("once handled it no longer ages away", is_instance_valid(drop) and not drop.is_queued_for_deletion())
+	elf.free()
 
 
 ## A beetle with a short drop_lifetime, knocked over: its lamp still lies there

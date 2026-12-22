@@ -1,8 +1,9 @@
 extends GameTest
 ## The elf (Elf) walks with its player's keys or its controller's stick,
 ## relative to the camera; turns to face its way; stops when released; is
-## blocked by static bodies; never goes over walk_speed. Builds its own small
-## scene: a floor, a camera looking along -Z, two elves and a wall.
+## blocked by static bodies; never goes over walk_speed. Its hat and ring wear
+## its colour, and its hands go out to what it carries and back. Builds its own
+## small scene: a floor, a camera looking along -Z, two elves and a wall.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const START_1 := Vector3(-3, 0, 0)
@@ -133,6 +134,66 @@ func run() -> void:
 	var z := elf1.global_position.z
 	check("reaches the wall but stays in front of it", z < WALL_FACE_Z + radius + 0.2 and z > WALL_FACE_Z + radius * 0.5,
 			"z %.2f (wall face %.1f, radius %.2f)" % [z, WALL_FACE_Z, radius])
+
+	await _reset()
+	await _check_colors()
+	await _check_hands(false)
+	await _check_hands(true)
+
+
+func _check_colors() -> void:
+	for part: String in ["Hat", "Ring"]:
+		check("%s takes each elf's colour" % part, _drawn(elf1, part).is_equal_approx(elf1.color)
+				and _drawn(elf2, part).is_equal_approx(elf2.color),
+				"%s and %s" % [_drawn(elf1, part), _drawn(elf2, part)])
+		check("%s tells the two elves apart" % part, not _drawn(elf1, part).is_equal_approx(_drawn(elf2, part)))
+	var hand := _drawn(elf1, "HandL")
+	var before := elf1.color
+	elf1.color = Color(0.8, 0.1, 0.6)
+	await wait_frames(2)
+	for part: String in ["Hat", "Ring"]:
+		check("%s changes with the colour" % part, _drawn(elf1, part).is_equal_approx(elf1.color),
+				"%s" % _drawn(elf1, part))
+		check("the other elf's %s doesn't" % part, _drawn(elf2, part).is_equal_approx(elf2.color))
+	check("nor do the hands", _drawn(elf1, "HandL").is_equal_approx(hand))
+	elf1.color = before
+
+
+## The colour [param elf]'s [param part] is drawn in.
+func _drawn(elf: Elf, part: String) -> Color:
+	var material := (elf.get_node("Visual/" + part) as MeshInstance3D).material_override as ShaderMaterial
+	return material.get_shader_parameter(&"base_color")
+
+
+## Picks up a small or a [param big] box and puts it down again.
+func _check_hands(big: bool) -> void:
+	var size := "big" if big else "small"
+	var hands: Array[Node3D] = [elf1.get_node("Visual/HandL"), elf1.get_node("Visual/HandR")]
+	var rest: Array[Vector3] = [hands[0].position, hands[1].position]
+	var item := (load("res://data/items/lamp.tres") as DeliveryItem).duplicate() as DeliveryItem
+	item.big = big
+	var package := (load("res://entities/package/package.tscn") as PackedScene).instantiate() as Package
+	package.item = item
+	elf1.get_parent().add_child(package)
+	elf1._pick_up(package)
+	# Longer than the furthest either hand has to go.
+	var moving := 1.5 / elf1.hand_speed
+	await wait_seconds(moving)
+	check("setup: it carries a %s box" % size, elf1.carried_package() == package and package.is_big() == big)
+	var half := package.box_size().x * 0.5
+	for i in 2:
+		var at := elf1.to_local(hands[i].global_position)
+		var radius := (hands[i] as MeshInstance3D).get_aabb().size.x * 0.5
+		check("a hand goes forward to the %s box" % size, at.z < rest[i].z - 0.2, "from %s to %s" % [rest[i], at])
+		# Its middle is no further in than the box's side, and it still touches it.
+		var outside := at.x * signf(rest[i].x) - half
+		check("it's at the %s box's side" % size, outside > -0.001 and outside < radius,
+				"%.3f m outside it, hand radius %.3f" % [outside, radius])
+	var let_go := elf1._let_go()
+	await wait_seconds(moving)
+	check("the hands go back when the %s box is let go" % size, hands[0].position.is_equal_approx(rest[0])
+			and hands[1].position.is_equal_approx(rest[1]), "%s and %s" % [hands[0].position, hands[1].position])
+	let_go.free()
 
 
 func _build_scene() -> void:

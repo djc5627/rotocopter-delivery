@@ -1,17 +1,18 @@
 extends GameTest
 ## The CustomerIcons overlay: one bubble per customer that shows what it
 ## wants (Character.shows_wanted_icon()), none for a bystander or a customer
-## with show_wanted_icon off and no item. Character.head_top() is the top of
-## the Body capsule; a bubble's drawn tail tip stands head_gap pixels straight
+## with show_wanted_icon off and no item. A bubble's drawn tail tip stands
+## head_gap pixels straight
 ## above it on screen, its round part straight above that. It holds
-## ItemPicture's picture of the wanted item (the same texture for two
-## customers wanting the same item, the package picture for one who takes
-## anything), pulses smoothly within 1 +- pulse_amount and draws at the scale
+## ItemPicture's sticker of the wanted item (the same texture for two
+## customers wanting the same item, the package's for one who takes anything)
+## on a fill in the item's colour (white for anything), pulses smoothly within 1 +- pulse_amount and draws at the scale
 ## it reports, can't catch the mouse (a Node2D, not a Control), and goes once
 ## its customer is served or freed.
 
 const CHARACTER := "res://entities/characters/character.tscn"
 const LAMP := "res://data/items/lamp.tres"
+const JAR := "res://data/items/spore_jar.tres"
 
 
 func run() -> void:
@@ -41,13 +42,6 @@ func run() -> void:
 	check("no bubble for a customer with show_wanted_icon off and no item",
 			icons.bubble_for(hidden) == null and hidden.wants_package())
 
-	# The head top is the top of the body capsule.
-	var body := lamp_a.get_node("Visual/Body") as MeshInstance3D
-	var capsule := body.mesh as CapsuleMesh
-	var body_top := body.global_position.y + capsule.height * 0.5 * body.global_basis.get_scale().y
-	check("head_top() is the top of the body capsule", absf(lamp_a.head_top().y - body_top) < 0.1,
-			"head_top %.2f m, capsule top %.2f m" % [lamp_a.head_top().y, body_top])
-
 	for c: Character in [lamp_a, anything]:
 		var bubble := icons.bubble_for(c)
 		if bubble == null:
@@ -68,13 +62,25 @@ func run() -> void:
 	var bubble_b := icons.bubble_for(lamp_b)
 	var bubble_any := icons.bubble_for(anything)
 	if bubble_a and bubble_b and bubble_any:
-		var lamp_picture := ItemPicture.texture_for(lamp.model)
+		var lamp_picture := ItemPicture.sticker_for(lamp.model)
 		check("the lamp customers' bubbles show the lamp's picture, the same texture",
 				bubble_a.texture == lamp_picture and bubble_b.texture == lamp_picture,
 				"%s, %s, %s" % [bubble_a.texture, bubble_b.texture, lamp_picture])
 		check("the anything customer's bubble shows the package picture",
-				bubble_any.texture == ItemPicture.package_texture()
+				bubble_any.texture == ItemPicture.sticker_for(null)
 				and bubble_any.texture != lamp_picture, str(bubble_any.texture))
+		check("the lamp customers' bubbles are the lamp's colour", bubble_a.fill == lamp.color
+				and bubble_b.fill == lamp.color, "%s, %s, lamp %s" % [bubble_a.fill, bubble_b.fill, lamp.color])
+		check("the anything customer's bubble is white", bubble_any.fill == Color.WHITE, str(bubble_any.fill))
+		var jar := load(JAR) as DeliveryItem
+		lamp_b.wanted_item = jar
+		await wait_frames(2)
+		check("one who now wants a spore jar has its sticker and colour", bubble_b.fill == jar.color
+				and bubble_b.texture == ItemPicture.sticker_for(jar.model),
+				"%s, jar %s" % [bubble_b.fill, jar.color])
+		check("two customers wanting different things have different bubbles",
+				bubble_a.fill != bubble_b.fill and bubble_a.texture != bubble_b.texture,
+				"%s, %s" % [bubble_a.fill, bubble_b.fill])
 		check("bubbles can't catch the mouse (not Controls)",
 				icons.bubbles().all(func(b: Node) -> bool:
 					return not b is Control and b.find_children("*", "Control", true, false).is_empty()))

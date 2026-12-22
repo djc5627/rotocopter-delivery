@@ -19,11 +19,16 @@
 [ext_resource type="Script" uid="uid://cid4rqnf0m2r6" path="res://systems/run/run_debug_skip.gd" id="20_skip"]
 [ext_resource type="Script" uid="uid://ddiwf2htbfmo" path="res://systems/delivery/lost_packages.gd" id="22_lost"]
 [ext_resource type="Script" uid="uid://7ttyxbs7ex3d" path="res://systems/board_layout/layout_loader.gd" id="23_loader"]
-[ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/wild.tscn" id="28_wild"]
+[ext_resource type="PackedScene" uid="uid://drndrbcfwfok6" path="res://levels/greybox_board/layouts/wild.tscn" id="28_wild"]
 [ext_resource type="Script" uid="uid://dgp2la7dbogyl" path="res://ui/pause/pause_menu.gd" id="29_pause"]
 [ext_resource type="Script" uid="uid://bo4b3llfcjd30" path="res://systems/pests/pest_spawner.gd" id="30_pests"]
 [ext_resource type="Script" uid="uid://rj3g0fg18nge" path="res://ui/customer_icons/customer_icons.gd" id="31_icons"]
-[ext_resource type="Script" path="res://ui/order_tickets/order_tickets.gd" id="32_tickets"]
+[ext_resource type="Script" uid="uid://coymsnw5xtjyp" path="res://ui/order_tickets/order_tickets.gd" id="32_tickets"]
+[ext_resource type="Script" uid="uid://bupygnn3khwvt" path="res://systems/run/box_keeper.gd" id="33_keeper"]
+[ext_resource type="Script" uid="uid://1w22crosilek" path="res://ui/box_bubbles/box_bubbles.gd" id="34_bubbles"]
+[ext_resource type="Script" uid="uid://bkxh7h8owyqrc" path="res://world/neighbourhood/board_ground.gd" id="35_ground"]
+[ext_resource type="Script" uid="uid://bmfse8k3voeso" path="res://world/neighbourhood/ground_scatter.gd" id="36_scatter"]
+[ext_resource type="Script" uid="uid://btm1krufgf35a" path="res://world/neighbourhood/board_water.gd" id="37_water"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -47,20 +52,6 @@ fog_sky_affect = 0.4
 fog_depth_begin = 45.0
 fog_depth_end = 140.0
 
-[sub_resource type="StandardMaterial3D" id="Mat_board"]
-albedo_color = Color(0.55, 0.74, 0.5, 1)
-
-[sub_resource type="PlaneMesh" id="Mesh_board"]
-material = SubResource("Mat_board")
-size = Vector2(24, 15.2)
-
-[sub_resource type="StandardMaterial3D" id="Mat_outskirts"]
-albedo_color = Color(0.45, 0.64, 0.42, 1)
-
-[sub_resource type="PlaneMesh" id="Mesh_outskirts"]
-material = SubResource("Mat_outskirts")
-size = Vector2(80, 70)
-
 [sub_resource type="BoxShape3D" id="Shape_ground"]
 size = Vector3(80, 1, 70)
 
@@ -81,18 +72,17 @@ environment = SubResource("Env_pastel")
 transform = Transform3D(0.87758255, 0.37554693, -0.2980157, 0, 0.62161, 0.7833269, 0.47942555, -0.687434, 0.54551405, 0, 0, 0)
 light_color = Color(1, 0.95, 0.88, 1)
 shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 60.0
 script = ExtResource("1_sun")
 
 [node name="Ground" type="StaticBody3D" parent="." unique_id=794542786]
 collision_mask = 0
 
-[node name="Board" type="MeshInstance3D" parent="Ground" unique_id=1858073858]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.4)
-mesh = SubResource("Mesh_board")
-
-[node name="Outskirts" type="MeshInstance3D" parent="Ground" unique_id=444575520]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, 0)
-mesh = SubResource("Mesh_outskirts")
+[node name="BoardGround" type="MeshInstance3D" parent="Ground" unique_id=889844965 node_paths=PackedStringArray("layout_root")]
+cast_shadow = 0
+script = ExtResource("35_ground")
+layout_root = NodePath("../../Layout")
 
 [node name="Shape" type="CollisionShape3D" parent="Ground" unique_id=1158559968]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
@@ -100,9 +90,19 @@ shape = SubResource("Shape_ground")
 
 [node name="Layout" type="Node3D" parent="." unique_id=1869443459]
 
+[node name="BoardWater" type="MeshInstance3D" parent="." unique_id=959869122 node_paths=PackedStringArray("layout_root")]
+cast_shadow = 0
+script = ExtResource("37_water")
+layout_root = NodePath("../Layout")
+
 [node name="BoardEdge" parent="." unique_id=749341884 instance=ExtResource("2_edge")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.4)
 size = Vector2(24, 15.2)
+
+[node name="GroundScatter" type="Node3D" parent="." unique_id=928185129 node_paths=PackedStringArray("ground")]
+script = ExtResource("36_scatter")
+ground = NodePath("../Ground/BoardGround")
+keep_clear = Array[Rect2]([Rect2(-3.5, -6.1, 7, 5.9)])
 
 [node name="Characters" type="Node3D" parent="." unique_id=1045667231]
 
@@ -139,6 +139,9 @@ thief_spawner = NodePath("../ThiefSpawner")
 pest_spawner = NodePath("../Characters/PestSpawner")
 deliveries = NodePath("../Deliveries")
 
+[node name="BoxKeeper" type="Node" parent="." unique_id=1906438754]
+script = ExtResource("33_keeper")
+
 [node name="DaySky" type="Node" parent="." unique_id=1290418833 node_paths=PackedStringArray("day", "sun", "world_environment")]
 script = ExtResource("16_sky")
 day = NodePath("../Day")
@@ -158,8 +161,11 @@ script = ExtResource("6_join")
 
 [node name="CameraRig" parent="." unique_id=228055826 instance=ExtResource("7_camera")]
 
-[node name="CustomerIcons" type="CanvasLayer" parent="."]
+[node name="CustomerIcons" type="CanvasLayer" parent="." unique_id=443926886]
 script = ExtResource("31_icons")
+
+[node name="BoxBubbles" type="CanvasLayer" parent="." unique_id=63874558]
+script = ExtResource("34_bubbles")
 
 [node name="Hud" type="CanvasLayer" parent="." unique_id=2065772458 node_paths=PackedStringArray("deliveries", "spawner", "day", "run")]
 script = ExtResource("11_score")
@@ -168,7 +174,7 @@ spawner = NodePath("../Characters/CustomerSpawner")
 day = NodePath("../Day")
 run = NodePath("../Run")
 
-[node name="OrderTickets" type="CanvasLayer" parent="."]
+[node name="OrderTickets" type="CanvasLayer" parent="." unique_id=1554003782]
 script = ExtResource("32_tickets")
 
 [node name="DayBanner" type="CanvasLayer" parent="." unique_id=1418829706 node_paths=PackedStringArray("day", "run")]

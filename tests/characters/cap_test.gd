@@ -1,6 +1,5 @@
 extends GameTest
-## Caps and builds: customers wear the red mushroom cap on a normal body;
-## bystanders get another hat shape, a colour from bystander_cap_colors and a
+## Caps and builds: customers have the red mushroom cap; bystanders get another hat shape, a colour from bystander_cap_colors and a
 ## build (all picked by name, so the same every run). The cap keeps its
 ## colour when it flies off, and the ragdoll's torso matches the build.
 
@@ -27,15 +26,14 @@ func run() -> void:
 	var bystander_colors := {}
 	for folk in folks:
 		var shown := _cap_color(folk)
-		var size: Array = Character.BUILD_SIZES[folk.resolved_build()]
-		var body := (folk.get_node("Visual/Body") as MeshInstance3D).mesh as CapsuleMesh
-		check("%s's body matches its build" % folk.name, is_equal_approx(body.radius, size[0])
-				and is_equal_approx(body.height, size[1]), "%.2f x %.2f" % [body.radius, body.height])
 		if folk.is_customer:
 			check("%s (customer) wears the customer cap" % folk.name, shown.is_equal_approx(folk.customer_cap_color))
-			check("%s (customer) wears the mushroom on a normal body" % folk.name,
-					folk.resolved_hat() == Character.HatStyle.MUSHROOM and folk.resolved_build() == Character.Build.NORMAL)
+			check("%s (customer)'s cap is the mushroom" % folk.name, folk.resolved_hat() == Character.HatStyle.MUSHROOM)
 		else:
+			var size: Array = Character.BUILD_SIZES[folk.resolved_build()]
+			var body := (folk.get_node("Visual/Body") as MeshInstance3D).mesh as CapsuleMesh
+			check("%s's body matches its build" % folk.name, is_equal_approx(body.radius, size[0])
+					and is_equal_approx(body.height, size[1]), "%.2f x %.2f" % [body.radius, body.height])
 			check("%s (bystander) wears a bystander colour" % folk.name, shown in folk.bystander_cap_colors
 					and not shown.is_equal_approx(folk.customer_cap_color))
 			check("%s (bystander) wears another hat" % folk.name, folk.resolved_hat() != Character.HatStyle.MUSHROOM

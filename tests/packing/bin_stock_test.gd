@@ -5,7 +5,8 @@ extends GameTest
 ## emptied, it regrows one after regrow_time and stops at max_stock. A
 ## bottomless bin (the default) never runs out. An inactive bin gives
 ## nothing, isn't in group "item_bins", is hidden and not solid. The spore
-## patch shows one cap per item left. An empty-handed elf facing an empty
+## patch shows one mushroom per item left and always its three cut stems, its
+## motes only while there's one to pick, and an outline round neither. An empty-handed elf facing an empty
 ## patch, with a bottomless bin behind it, takes from the bin.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
@@ -125,26 +126,99 @@ func _inactive() -> void:
 	bin.queue_free()
 
 
-## The patch shows 3 caps full and 1 after two takes.
+## The patch shows a mushroom per item left, always all three cut stems, and its
+## motes only while there's something to pick.
 func _caps() -> void:
 	var patch := _bin(PATCH_SCENE, null, SPOT + Vector3(6, 0, 0))
 	await wait_frames(2)
 	check("the patch holds spore jars, 3 of them", patch.item == jar and patch.stock() == 3,
 			"item %s, stock %d" % [patch.item.resource_path if patch.item else "none", patch.stock()])
 	check("the patch shows no item model", not (patch.get_node("Model") as Node3D).visible)
-	check("full, the patch shows 3 caps", _visible_caps(patch) == 3, "%d caps" % _visible_caps(patch))
-	for i in 2:
-		var package := patch.take()
-		if package:
-			package.free()
-	check("after two takes, the patch shows 1 cap", _visible_caps(patch) == 1,
-			"%d caps, stock %d" % [_visible_caps(patch), patch.stock()])
+	_check_mushrooms(patch, 3)
+	_check_solid(patch)
+	_check_stems_covered(patch)
+	_check_motes_not_outlined(patch)
+	_take(patch, 2)
+	_check_mushrooms(patch, 1)
+	_take(patch, 1)
+	_check_mushrooms(patch, 0)
+	patch.reset_stock()
+	_check_mushrooms(patch, patch.max_stock)
 	patch.queue_free()
 
 
+func _check_mushrooms(patch: ItemBin, wanted: int) -> void:
+	check("setup: %d in stock" % wanted, patch.stock() == wanted, "stock %d" % patch.stock())
+	check("with %d in stock, that many mushrooms show" % wanted, _visible_caps(patch) == wanted,
+			"%d mushrooms" % _visible_caps(patch))
+	var stems := patch.get_node("Stems").get_children().filter(
+			func(stem: Node) -> bool: return (stem as Node3D).is_visible_in_tree())
+	check("with %d in stock, all three cut stems show" % wanted, stems.size() == 3, "%d stems" % stems.size())
+	check("with %d in stock, the motes %s" % [wanted, "show" if wanted > 0 else "hide"],
+			_motes(patch).is_visible_in_tree() == (wanted > 0))
+
+
+## The new look keeps the patch's collision: a cylinder 0.6 m in radius and
+## height, standing on the ground.
+func _check_solid(patch: ItemBin) -> void:
+	var body := patch.get_node("Body/Shape") as CollisionShape3D
+	var cylinder := body.shape as CylinderShape3D
+	check("the patch's collision is as it was", cylinder != null and not body.disabled
+			and is_equal_approx(cylinder.radius, 0.6) and is_equal_approx(cylinder.height, 0.6)
+			and body.global_transform.is_equal_approx(patch.global_transform.translated_local(Vector3.UP * 0.3)),
+			"%s at %s" % [cylinder, body.position])
+
+
+## Each cut stem stands inside its grown mushroom's own stem, so it can't show
+## through it.
+func _check_stems_covered(patch: ItemBin) -> void:
+	var stems := patch.get_node("Stems").get_children()
+	var caps := patch.get_node("Stock").get_children()
+	for i in mini(stems.size(), caps.size()):
+		var cut := stems[i] as ToyPart
+		var grown := caps[i].get_node("Stem") as ToyPart
+		var covered := cut.global_transform.is_equal_approx(grown.global_transform)
+		for point in cut.profile:
+			covered = covered and point.x < _radius_at(grown.profile, point.y)
+		check("cut stem %d is inside its mushroom's stem" % (i + 1), covered)
+
+
+## The radius of [param profile] at [param height]: 0 above or below it.
+func _radius_at(profile: PackedVector2Array, height: float) -> float:
+	for i in range(1, profile.size()):
+		var low := profile[i - 1]
+		var high := profile[i]
+		if height >= low.y and height <= high.y:
+			return remap(height, low.y, high.y, low.x, high.x)
+	return 0.0
+
+
+## An outline goes round every solid part and none of the motes, which cast no
+## shadow either.
+func _check_motes_not_outlined(patch: ItemBin) -> void:
+	var outlined: Array[MeshInstance3D] = []
+	elf.outline()._collect(patch, outlined)
+	check("the rock is outlined", outlined.has(patch.get_node("Crate")), "%d meshes" % outlined.size())
+	var motes := _motes(patch)
+	check("the motes aren't outlined", outlined.all(
+			func(mesh: MeshInstance3D) -> bool: return mesh.name != motes.name and not motes.is_ancestor_of(mesh)))
+	check("the motes cast no shadow", motes.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+
+
+func _motes(patch: ItemBin) -> GeometryInstance3D:
+	return patch.find_child("Motes") as GeometryInstance3D
+
+
+func _take(bin: ItemBin, count: int) -> void:
+	for i in count:
+		var package := bin.take()
+		if package:
+			package.free()
+
+
 ## An empty-handed elf facing an empty patch, with a bottomless lamp bin in
-## reach behind it, presses and carries a lamp. Full, the patch in front wins
-## the marker, as something to harvest (checked first, so the empty case means
+## reach behind it, presses and carries a lamp. Full, the patch in front has
+## Use's marker, as something to harvest (checked first, so the empty case means
 ## something). The patch is a harvest bin, so a press never takes from it.
 func _elf_skips_empty() -> void:
 	var reach := elf.pickup_range
@@ -161,15 +235,16 @@ func _elf_skips_empty() -> void:
 				flat(patch.global_position - elf.global_position).length(),
 				flat(bin.global_position - elf.global_position).length(), reach])
 	check("setup: the elf faces the patch", elf.faces(patch.global_position))
-	check("full, the marker shows over the patch in front", elf.target_marker_target() == patch,
-			"marker over %s" % elf.target_marker_target())
+	check("full, Use's marker shows over the patch in front", elf.shown_use_target() == patch,
+			"marker over %s" % elf.shown_use_target())
 	for i in patch.max_stock:
 		var package := patch.take()
 		if package:
 			package.free()
 	await wait_frames(2)
-	check("empty, the marker shows over the bin behind instead",
-			elf.target_marker_target() == bin, "marker over %s" % elf.target_marker_target())
+	check("empty, only Grab's marker shows, over the bin behind",
+			elf.shown_use_target() == null and elf.shown_grab_target() == bin,
+			"markers over %s and %s" % [elf.shown_use_target(), elf.shown_grab_target()])
 	await _press()
 	var carried := elf.carried_package()
 	check("a press takes from the bin, not the empty patch", carried != null and carried.item == lamp,

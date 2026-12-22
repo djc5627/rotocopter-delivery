@@ -1,18 +1,18 @@
 extends GameTest
 ## The choppable tree and its logs. Three presses (hits_per_log) drop one log,
-## tossed log_toss beyond the trunk; it's loose, unpacked and not gathered, and
-## walking over it puts it in the hands. After logs_per_tree logs the tree is a
-## stump, which a press and the target marker ignore, until regrow_time later.
+## log_toss beyond the trunk; it's loose and unpacked, and Grab beside it, not
+## walking over it, puts it in the hands. All a tree's logs, chopped from one
+## place, lie clear of each other. (Into a box: tests/elf/gather_box_test.gd.) After logs_per_tree logs the tree is a
+## stump, which a press and Use's marker ignore, until regrow_time later.
 ## A press within whack_cooldown, or a carrier's, leaves the tree alone, and a
-## beetle in reach is whacked first. The day's start makes every tree full. A
-## log can't go on a packing table; a lamp can. Builds its own world: a floor
+## beetle in reach is whacked first. The day's start makes every tree full. The
+## pine it shows (PineModel) can be outlined and shares its meshes. Builds its own world: a floor
 ## and an elf (no camera, so up is -Z), with a fresh tree for each part. The
-## presses are driven with touch_act, the walking with keys.
+## presses are driven with touch_use, the walking with keys.
 
 const TREE_SCENE := "res://world/props/tree/choppable_tree.tscn"
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
-const TABLE_SCENE := "res://entities/post_office/packing_table.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const LAMP := "res://data/items/lamp.tres"
 const LOG := "res://data/items/log.tres"
@@ -30,27 +30,158 @@ func run() -> void:
 	world = make_world()
 	elf = add_scene(ELF_SCENE, STAND, world) as Elf
 	await wait_frames(3)
+	await _pine()
+	_default_pine()
+	_slim_crown()
+	await _every_side()
 	await _first_log()
 	await _stump_and_regrow()
 	await _cooldown()
 	await _beetle_first()
 	await _carrier()
 	await _day_start()
-	await _table()
+
+
+## The pine's trunk, crown and notch are parts an outline finds, share their meshes with
+## other trees', follow the exports, and tip with the tree without turning.
+func _pine() -> void:
+	await _reset()
+	var pine := tree.get_node("Full") as PineModel
+	var parts := _pine_parts(pine)
+	check("a pine is three visible meshes, not internal and with no owner", parts.size() == 3
+			and pine.get_child_count() == 3 and parts.all(func(part: MeshInstance3D) -> bool:
+				return part.is_visible_in_tree() and part.mesh != null and part.owner == null),
+			"%d parts" % parts.size())
+	check("setup: the elf's Use is for the tree", elf.use_target() == tree)
+	check("an elf in reach outlines them all", elf.outline().shown_count() >= 3, "%d outlined" % elf.outline().shown_count())
+	if parts.size() != 3:
+		return
+	var crown := pine.get_node("Crown") as MeshInstance3D
+	var top := crown.position.y + crown.mesh.get_aabb().end.y
+	check("it's as tall as height", absf(top - pine.height) < 0.01, "%.2f m" % top)
+
+	var other := add_scene(TREE_SCENE, Vector3(8, 0, 1), world) as ChoppableTree
+	var other_crown := other.get_node("Full/Crown") as MeshInstance3D
+	check("two trees share one crown mesh", other_crown.mesh == crown.mesh)
+	check("but are turned differently", absf(angle_difference(crown.rotation.y, other_crown.rotation.y)) > 0.1,
+			"%.2f and %.2f" % [crown.rotation.y, other_crown.rotation.y])
+
+	# Only the tree tips: the crown keeps its turn on it.
+	var turned := other_crown.basis
+	var upright := other_crown.global_basis.y
+	other.chop(other.position + Vector3.BACK)
+	await wait_seconds(other.shake_time * 0.15)
+	var tipped := other_crown.global_basis.y.angle_to(upright)
+	check("the crown tips with the shake and keeps its turn", tipped > 0.001 and other_crown.basis.is_equal_approx(turned),
+			"tipped %.1f degrees" % rad_to_deg(tipped))
+
+	var other_pine := other.get_node("Full") as PineModel
+	other_pine.height = pine.height * 2.0
+	other_pine.crown_color = Color.RED
+	var new_top := other_crown.position.y + other_crown.mesh.get_aabb().end.y
+	var material := other_crown.material_override as ShaderMaterial
+	check("changing its exports changes the pine", absf(new_top - other_pine.height) < 0.01
+			and material.get_shader_parameter(&"base_color") == Color.RED and other_pine.get_child_count() == 3,
+			"%.2f m, %d parts" % [new_top, other_pine.get_child_count()])
+	check("and not the others", crown.mesh != other_crown.mesh
+			and absf(crown.position.y + crown.mesh.get_aabb().end.y - pine.height) < 0.01)
+	other.free()
+
+
+## With its default exports a pine is the one it always was. The numbers are
+## written out, so a changed default fails.
+func _default_pine() -> void:
+	var pine := PineModel.new()
+	pine.position = Vector3(8, 0, 1)
+	world.add_child(pine)
+	var trunk := pine.get_node("Trunk") as MeshInstance3D
+	var crown := pine.get_node("Crown") as MeshInstance3D
+	check("a default pine has only a trunk and a crown", pine.get_child_count() == 2, "%d parts" % pine.get_child_count())
+	check("a default pine's trunk is the same as ever", _same_mesh(trunk.mesh, ToyMesh.trunk(0.8, 0.98 * 0.37))
+			and trunk.transform.is_equal_approx(Transform3D.IDENTITY), "%s" % trunk.mesh.get_aabb())
+	check("and its crown", _same_mesh(crown.mesh, ToyMesh.pine(2.0, 0.98, 3))
+			and crown.position.is_equal_approx(Vector3.UP * 0.5) and crown.basis.y.is_equal_approx(Vector3.UP),
+			"%s at %s" % [crown.mesh.get_aabb(), crown.position])
+	pine.notch = true
+	var had := pine.get_child_count()
+	pine.notch = false
+	check("notch adds a part, and takes it away again", had == 3 and pine.get_child_count() == 2,
+			"%d, then %d" % [had, pine.get_child_count()])
+	pine.free()
+
+
+## Whether two meshes have the same vertices.
+func _same_mesh(a: Mesh, b: Mesh) -> bool:
+	var ours: PackedVector3Array = a.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var theirs: PackedVector3Array = b.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	if ours.size() != theirs.size():
+		return false
+	for i in ours.size():
+		if not ours[i].is_equal_approx(theirs[i]):
+			return false
+	return true
+
+
+## The tree's crown starts at crown_base, is no wider than radius and leans a
+## little, and the notch shows on the trunk below it.
+func _slim_crown() -> void:
+	var pine := tree.get_node("Full") as PineModel
+	var crown := pine.get_node("Crown") as MeshInstance3D
+	var bounds := crown.mesh.get_aabb()
+	check("the crown starts at crown_base", absf(crown.position.y + bounds.position.y - pine.crown_base) < 0.01,
+			"%.2f m, for %.2f" % [crown.position.y + bounds.position.y, pine.crown_base])
+	var widest := maxf(bounds.end.x, maxf(bounds.end.z, -minf(bounds.position.x, bounds.position.z)))
+	check("and is no wider than radius", widest <= pine.radius * (1.0 + ToyMesh.PINE_LUMP) + 0.001
+			and widest > pine.radius * 0.9, "%.2f m, for %.2f" % [widest, pine.radius])
+	var leans := rad_to_deg(crown.basis.y.angle_to(Vector3.UP))
+	check("it leans, by lean at most", pine.lean > 0.0 and leans > pine.lean * 0.6 and leans < pine.lean + 0.01,
+			"%.1f degrees" % leans)
+	var notch := (pine.get_node("Notch") as MeshInstance3D).mesh.get_aabb()
+	check("the notch is under the crown", notch.position.y > 0.0 and notch.end.y < pine.crown_base,
+			"%.2f to %.2f m" % [notch.position.y, notch.end.y])
+	var shape := (tree.get_node("Body/TrunkShape") as CollisionShape3D).shape as CylinderShape3D
+	var stump := (tree.get_node("Body/StumpShape") as CollisionShape3D).shape as CylinderShape3D
+	check("the trunk is inside its collision, which the stump's matches", shape.radius == stump.radius
+			and (pine.get_node("Trunk") as MeshInstance3D).mesh.get_aabb().end.x <= shape.radius,
+			"%.2f and %.2f m" % [shape.radius, stump.radius])
+
+
+## From all round it, an elf right up against the trunk outlines the tree and
+## its press chops it.
+func _every_side() -> void:
+	for side in 8:
+		await _reset()
+		var angle := TAU * side / 8.0
+		elf.global_position = Vector3(sin(angle), 0.0, cos(angle)) * STAND.z
+		elf.rotation.y = angle
+		# Straight at the trunk until it stops the elf.
+		for frame in 30:
+			elf.move_and_collide(elf.global_basis * Vector3.FORWARD * 0.03)
+		await wait_frames(2)
+		var gap := flat(elf.global_position).length()
+		var outlined := elf.outline().shown_count()
+		await _press()
+		check("from %d degrees an elf at the trunk outlines and chops it" % (side * 45), outlined >= 3
+				and tree.hits() == 1 and gap < STAND.z - 0.05,
+				"%d outlined, %d hits, from %.2f m" % [outlined, tree.hits(), gap])
+
+
+## The meshes among [param pine]'s ordinary (not internal) children.
+func _pine_parts(pine: PineModel) -> Array[MeshInstance3D]:
+	var parts: Array[MeshInstance3D] = []
+	for child in pine.get_children():
+		if child is MeshInstance3D:
+			parts.append(child)
+	return parts
 
 
 ## Two presses drop nothing, the third one log, beyond the trunk; walking over
-## it carries it.
+## it does nothing and Grab carries it.
 func _first_log() -> void:
 	await _reset()
-	check("the marker shows over a tree in reach", elf.target_marker_target() == tree,
-			"over %s" % elf.target_marker_target())
+	check("the marker shows over a tree in reach", elf.shown_use_target() == tree,
+			"over %s" % elf.shown_use_target())
 	var full := tree.get_node("Full") as Node3D
-	var crown := tree.get_node("Full/Crown") as MeshInstance3D
-	var top := crown.global_position.y + (crown.mesh as CylinderMesh).height * 0.5
-	var marker := elf.get_node("Reach/TargetMarker") as Node3D
-	check("the marker floats clear of the crown", marker.global_position.y > top + 0.1,
-			"marker %.2f m, crown's top %.2f m" % [marker.global_position.y, top])
 	for i in tree.hits_per_log - 1:
 		_stand()
 		await _press()
@@ -70,26 +201,29 @@ func _first_log() -> void:
 	if logs.size() != 1:
 		return
 	var dropped := logs[0]
-	var landed_at: Array[Vector3] = []
-	dropped.landed.connect(func(at: Vector3, _collider: Object) -> void: landed_at.append(at))
-	await until(func() -> bool: return not landed_at.is_empty(), 2.0)
-	check("it lands log_toss from the trunk, on the far side from the elf", landed_at.size() == 1
-			and flat(landed_at[0] - Vector3.FORWARD * tree.log_toss).length() < 0.15, "at %s" % [landed_at])
+	var mesh := dropped.get_node("Mesh") as Node3D
+	check("it hops out of the trunk", mesh.global_position.y > dropped.global_position.y + 0.1,
+			"at %s" % mesh.global_position)
 	await wait_seconds(1.0)
 	var rest := flat(dropped.global_position)
-	check("and comes to rest near there", rest.z < 0.0 and absf(rest.length() - tree.log_toss) < 0.4,
+	check("it comes to rest log_toss from the trunk, on the far side from the elf",
+			(rest - Vector3.FORWARD * tree.log_toss).length() < 0.15 and mesh.position.length() < 0.001,
 			"at %s" % rest)
-	check("it's a loose unpacked log, not gathered, that never ages", dropped.item == load(LOG)
-			and not dropped.packed and not dropped.gathered and dropped.lifetime == 0.0
+	check("it's a loose unpacked log that never ages", dropped.item == load(LOG)
+			and not dropped.packed and dropped.lifetime == 0.0
 			and dropped.loose_time() > 0.0)
-	elf.global_position = rest + Vector3.FORWARD * (elf.walk_pickup_range + 0.5)
+	elf.global_position = rest + Vector3.FORWARD * 1.3
 	await wait_frames(2)
 	check("setup: out of reach, the hands are empty", not elf.is_carrying())
 	_key(KEY_S, true)
-	await until(elf.is_carrying, 1.0)
+	var over := await until(func() -> bool:
+		return flat(dropped.global_position - elf.global_position).length() < 0.2, 1.5)
 	_key(KEY_S, false)
-	check("walking over it puts it in the hands, not the bag", elf.carried_package() == dropped
-			and elf.bag().items().is_empty(), "carrying %s, bag %s" % [elf.carried_package(), elf.bag().items()])
+	await wait_frames(5)
+	check("walking over it picks nothing up", over and not elf.is_carrying(),
+			"over it %s, carrying %s" % [over, elf.carried_package()])
+	await _grab()
+	check("Grab puts it in the hands", elf.carried_package() == dropped, "carrying %s" % elf.carried_package())
 
 
 ## logs_per_tree logs make it a stump: no target, no marker, presses swing at
@@ -103,12 +237,20 @@ func _stump_and_regrow() -> void:
 		await _chop()
 	check("after logs_per_tree logs it's a stump", not tree.is_choppable() and _logs().size() == tree.logs_per_tree,
 			"%d logs" % _logs().size())
+	await wait_seconds(1.0)
+	var closest := INF
+	var logs := _logs()
+	for i in logs.size():
+		for k in i:
+			closest = minf(closest, flat(logs[i].global_position - logs[k].global_position).length())
+	check("its logs lie clear of each other", logs.size() > 1 and closest >= elf.set_down_spacing - 0.05,
+			"%.2f m apart" % closest)
 	check("the stump shows, not the tree", (tree.get_node("Stump") as Node3D).visible
 			and not (tree.get_node("Full") as Node3D).visible)
 	_stand()
 	await wait_frames(2)
-	check("no target or marker over a stump", elf.action_target() == null and elf.target_marker_target() == null,
-			"target %s" % elf.action_target())
+	check("no target or marker over a stump", elf.use_target() == null and elf.shown_use_target() == null,
+			"target %s" % elf.use_target())
 	await _press()
 	check("a press at a stump doesn't count", tree.hits() == 0 and _logs().size() == tree.logs_per_tree
 			and not tree.is_choppable(), "%d hits, %d logs" % [tree.hits(), _logs().size()])
@@ -158,22 +300,29 @@ func _beetle_first() -> void:
 	check("setup: the tree is in reach, and nearer", elf._reach.chop_target() == tree
 			and flat(tree.global_position - elf.global_position).length()
 			< flat(pest.global_position - elf.global_position).length())
-	check("the target is the beetle", elf.action_target() == pest, "target %s" % elf.action_target())
+	check("the target is the beetle", elf.use_target() == pest, "target %s" % elf.use_target())
 	await _press()
 	check("the press whacks the beetle, not the tree", pest.state() == Pest.State.DOWN and tree.hits() == 0,
 			"state %d, %d hits" % [pest.state(), tree.hits()])
 	pest.free()
 
 
-## A carrier's press at a tree in reach sets its item down; no whack.
+## A carrier at a tree in reach: Use throws its item and doesn't chop, and Grab
+## sets the item down.
 func _carrier() -> void:
 	await _reset()
-	check("setup: empty-handed, the tree is the target", elf.action_target() == tree)
+	check("setup: empty-handed, the tree is the target", elf.use_target() == tree)
 	_give(LAMP)
 	await wait_frames(2)
-	check("no target for a carrier", elf.action_target() == null, "target %s" % elf.action_target())
+	check("no target for a carrier", elf.shown_use_target() == null, "target %s" % elf.shown_use_target())
 	await _press()
-	check("a carrier's press doesn't chop", tree.hits() == 0 and not elf.is_carrying(),
+	check("a carrier's Use throws the item, with no chop", tree.hits() == 0 and not elf.is_carrying(),
+			"%d hits, carrying %s" % [tree.hits(), elf.is_carrying()])
+	await _reset()
+	_give(LAMP)
+	await wait_frames(2)
+	await _grab()
+	check("a carrier's Grab sets the item down, with no chop", tree.hits() == 0 and not elf.is_carrying(),
 			"%d hits, carrying %s" % [tree.hits(), elf.is_carrying()])
 
 
@@ -206,32 +355,6 @@ func _day_start() -> void:
 	stump.free()
 
 
-## Beside an empty table, a press with a log sets it down; with a lamp it goes
-## on the table.
-func _table() -> void:
-	await _reset()
-	var table := add_scene(TABLE_SCENE, Vector3(-8, 0, 0), world) as PackingTable
-	var side := table.position + Vector3(-1.0, 0, 0)
-	elf.global_position = side
-	var log_package := _give(LOG)
-	await wait_frames(2)
-	check("no marker over the table with a log", elf.action_target() == null, "target %s" % elf.action_target())
-	await _press()
-	check("a press with a log sets it down, the table stays empty", table.is_empty() and not elf.is_carrying()
-			and is_instance_valid(log_package) and log_package.is_in_group(&"packages")
-			and log_package.loose_time() >= 0.0, "on table %s, carrying %s" % [table.current(), elf.is_carrying()])
-	check("the table itself refuses a log", not table.place(log_package) and table.is_empty())
-	log_package.free()
-	elf.global_position = side
-	var lamp := _give(LAMP)
-	await wait_frames(2)
-	check("the marker shows over the table with a lamp", elf.action_target() == table,
-			"target %s" % elf.action_target())
-	await _press()
-	check("a press with a lamp puts it on the table", table.current() == lamp, "on table %s" % table.current())
-	table.free()
-
-
 ## A fresh tree at the origin, no packages, and the elf empty-handed at STAND
 ## facing it, out of any cooldown.
 func _reset() -> void:
@@ -260,10 +383,19 @@ func _chop() -> void:
 	await wait_seconds(elf.whack_cooldown)
 
 
-func _press() -> void:
-	elf.touch_act = true
+## A tap of Grab.
+func _grab() -> void:
+	elf.touch_grab = true
 	await wait_frames(2)
-	elf.touch_act = false
+	elf.touch_grab = false
+	await wait_frames(2)
+
+
+## A tap of Use.
+func _press() -> void:
+	elf.touch_use = true
+	await wait_frames(2)
+	elf.touch_use = false
 	await wait_frames(2)
 
 

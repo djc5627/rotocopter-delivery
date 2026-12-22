@@ -34,7 +34,7 @@ func run() -> void:
 	await wait_frames(2)
 	await _key(KEY_SPACE, true)
 	await _key(KEY_SPACE, false)
-	check("act registered out of range", elf.act_presses == 1, "%d presses" % elf.act_presses)
+	check("act registered out of range", elf.grab_presses == 1, "%d presses" % elf.grab_presses)
 	check("act out of pickup_range picks nothing up", not elf.is_carrying() and _taken() == 0,
 			"carrying %s, taken %d" % [elf.is_carrying(), _taken()])
 
@@ -79,8 +79,8 @@ func run() -> void:
 	var from := elf.global_position
 	var forward := -elf.global_basis.z
 	package.landed.connect(func(at: Vector3, _collider: Object) -> void: landed_at = at, CONNECT_ONE_SHOT)
-	await _key(KEY_SPACE, true)
-	await _key(KEY_SPACE, false)
+	await _key(KEY_F, true)
+	await _key(KEY_F, false)
 	check("the lob lets go", not elf.is_carrying() and package.get_parent() != hands,
 			"carrying %s" % elf.is_carrying())
 	for i in 180:

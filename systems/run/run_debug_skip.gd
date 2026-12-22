@@ -96,6 +96,7 @@ func skip() -> void:
 	for connection in day.results_due.get_connections():
 		day.results_due.disconnect(connection["callable"])
 	day.end_day(false)
+	get_tree().call_group(&"box_keepers", &"save_boxes")
 	RunState.advance()
 	skipped.emit()
 	if reload_on_skip:

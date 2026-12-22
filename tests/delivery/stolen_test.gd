@@ -228,7 +228,7 @@ func _scores() -> void:
 	var grade := Delivery.grade(world.get_world_3d().direct_space_state, hits[0][0], null)
 	check("where it hit is A's lawn", grade.home == home and grade.tier == Delivery.Tier.SLOPPY,
 			"tier %s" % Delivery.tier_name(grade.tier))
-	# Out of the way, or it walks over the package bouncing back and has it again.
+	# Out of the way of the package bouncing back.
 	elf.global_position += Vector3(6, 0, 0)
 	await wait_seconds(1.5)
 	check("a throw scores \"thief_bonk\" once, not \"thief\" or \"lawn\"", results == ["thief_bonk"]
@@ -242,9 +242,9 @@ func _scores() -> void:
 
 
 func _press() -> void:
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_frames(2)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_frames(2)
 
 

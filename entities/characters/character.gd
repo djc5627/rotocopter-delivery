@@ -60,6 +60,13 @@ enum Build {
 	TALL,    ## Taller and thinner.
 	ROUND,   ## Shorter and rounder.
 }
+## What a customer looks like (CustomerLook).
+enum Look {
+	AUTO,     ## One of the others, by its node's name.
+	SPROUTS,  ## Little mushrooms growing out of its head.
+	HAIR,     ## Tall and thin, with lank hair.
+	BOWLER,   ## Short and wide, in a hat that's too small.
+}
 ## Body capsule [radius, height] for each Build.
 const BUILD_SIZES := {
 	Build.NORMAL: [0.3, 0.85],
@@ -91,8 +98,9 @@ const MISSED: Array[String] = ["Where's my parcel?!", "Unbelievable!", "I'm comp
 const ANGRY_COLOR := Color(1.0, 0.97, 0.9)
 const GRUMBLE_COLOR := Color(0.75, 0.88, 1.0)
 const REASSIGNED_COLOR := Color(0.72, 1.0, 0.62)
-## Where a carried package sits, in the Visual's space (hugged to the chest).
-const CARRY_OFFSET := Vector3(0.0, 1.05, -0.47)
+## Where a carried package's back is, in the Visual's space (hugged to the chest,
+## low enough to see the face over it).
+const CARRY_AT := Vector3(0.0, 0.87, -0.32)
 
 const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 
@@ -122,10 +130,10 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 ## package (no wanted_item). The CustomerSpawner turns it off; a customer with
 ## a wanted_item shows that item's picture either way (shows_wanted_icon()).
 @export var show_wanted_icon := true
-## Height of the top of the head above the feet, in m, for a normal build:
-## the top of the Body capsule (Visual/Body at 1.0 m, 0.85 m tall, so 1.425)
-## and a hair over. The bubble overhead points its tail here (head_top()).
-## Taller and shorter builds shift it.
+## Height of the top of a bystander's head above the feet, in m, for a normal
+## build: the top of the Body capsule (Visual/Body at 1.0 m, 0.85 m tall, so
+## 1.425) and a hair over (head_top()). Taller and shorter builds shift it, and
+## a customer's look has its own.
 @export_range(0.0, 5.0, 0.01) var head_top_height := 1.45
 
 ## The item this customer ordered (set by the CustomerSpawner), or null for
@@ -148,11 +156,14 @@ var wanted_item: DeliveryItem
 @export_range(0.0, 10.0, 0.1) var greet_rate := 3.0
 
 @export_group("Look")
+## A customer's looks. The CustomerSpawner hands them out in turn. Shown in game
+## only.
+@export var look := Look.AUTO
 ## Hat shape. AUTO gives customers the mushroom cap and each bystander one of
 ## the others, picked by node name (the same every run). Shown in game only.
 @export var hat_style := HatStyle.AUTO
-## Body shape. AUTO keeps customers normal and picks one for each bystander by
-## node name. Shown in game only.
+## Body shape for bystanders. AUTO picks one by node name. Customers have their
+## look's own shape. Shown in game only.
 @export var build := Build.AUTO
 ## Cap colour for customers. The CustomerSpawner sets it to their home's
 ## roof colour (Home.address_color(), their ticket's colour on the order
@@ -287,6 +298,8 @@ var _mushroom_mesh: Mesh
 ## How much higher than head_top_height the top of the head is for this
 ## character's build (set by _apply_build), in m.
 var _head_top_shift := 0.0
+## What a customer is dressed in. Null for a bystander, and in the editor.
+var _customer_look: CustomerLook
 
 
 ## The character a collider belongs to: the character itself, or one of its
@@ -308,8 +321,11 @@ func _ready() -> void:
 	if beat_start == Vector3.ZERO and beat_end == Vector3.ZERO:
 		set_beat(global_transform, Vector3.ZERO)
 	_pause_left = randf() * pause_time
+	if is_customer and not Engine.is_editor_hint():
+		_dress_customer()
+	else:
+		_apply_build()
 	_update_wanted()
-	_apply_build()
 	_update_hat()
 	_update_cap()
 
@@ -554,7 +570,8 @@ func _update_getting_up() -> void:
 func _update_angry() -> void:
 	_fist.visible = true
 	var shake := sin(_state_time * TAU * fist_shake_rate)
-	_fist.position = _fist_rest + Vector3(0.0, shake * 0.12, 0.0)
+	var up := _customer_look.hand_up() if _customer_look else _fist_rest
+	_fist.position = up + Vector3(0.0, shake * 0.12, 0.0)
 	var hop := absf(sin(_state_time * TAU * fist_shake_rate * 0.5)) * 0.06
 	_visual.transform = Transform3D(Basis.IDENTITY, Vector3.UP * hop)
 	if _state_time >= angry_time:
@@ -642,8 +659,18 @@ func _carry(package: Package) -> void:
 	_carried_parent = package.get_parent()
 	package.carry()
 	package.reparent(_visual, false)
-	package.transform = Transform3D(Basis.IDENTITY, CARRY_OFFSET)
+	package.transform = Transform3D(Basis.IDENTITY, carry_offset(package))
 	_rest_fists()
+
+
+## Where the middle of [param package] goes to be hugged, in the Visual's space.
+static func carry_offset(package: Package) -> Vector3:
+	return CARRY_AT + Vector3.FORWARD * package.box_size().z * 0.5
+
+
+## How far a hand holding [param package] is from its middle, to the right.
+static func hug_reach(package: Package) -> Vector3:
+	return Vector3.RIGHT * (package.box_size().x * 0.5 + 0.05)
 
 
 ## The package this character is carrying on foot, or null.
@@ -754,30 +781,31 @@ func _bob_greeting(delta: float) -> void:
 	_visual.basis = _visual.basis * Basis.from_scale(Vector3(squash, stretch, squash))
 
 
-## Both fists up over the head, swinging side to side.
+## Both hands up beside the head, swinging side to side.
 func _wave(delta: float) -> void:
 	_wave_phase = fmod(_wave_phase + TAU * wave_rate * delta, TAU)
 	var swing := sin(_wave_phase) * wave_swing
 	var pump := absf(cos(_wave_phase)) * 0.08
 	_fist.visible = true
 	_fist_left.visible = true
-	# Out past the cap's brim, up above it.
-	_fist.position = Vector3(0.66 + swing, 1.95 + pump, -0.05)
-	_fist_left.position = Vector3(-0.66 + swing, 1.95 + pump, -0.05)
+	var up := _customer_look.hand_up() if _customer_look else Vector3(0.66, 1.95, -0.05)
+	_fist.position = up + Vector3(swing, pump, 0.0)
+	_fist_left.position = Vector3(-up.x + swing, up.y + pump, up.z)
 
 
-## Hides both fists and puts them back at the character's sides, or wraps
-## them round the package it's carrying.
+## Puts both fists back at the character's sides, or wraps them round the
+## package it's carrying. A bystander's are hidden at its sides.
 func _rest_fists() -> void:
-	if carried_package():
+	var package := carried_package()
+	if package:
 		_fist.visible = true
 		_fist_left.visible = true
-		_fist.position = CARRY_OFFSET + Vector3(0.25, 0.02, 0.06)
-		_fist_left.position = CARRY_OFFSET + Vector3(-0.25, 0.02, 0.06)
+		_fist.position = carry_offset(package) + hug_reach(package)
+		_fist_left.position = carry_offset(package) - hug_reach(package)
 		return
-	_fist.visible = false
+	_fist.visible = _customer_look != null
 	_fist.position = _fist_rest
-	_fist_left.visible = false
+	_fist_left.visible = _customer_look != null
 	_fist_left.position = _fist_left_rest
 
 
@@ -802,6 +830,14 @@ func resolved_hat() -> HatStyle:
 		return HatStyle.MUSHROOM
 	var choices := [HatStyle.GNOME, HatStyle.BERET, HatStyle.TOP_HAT, HatStyle.ACORN]
 	return choices[absi(hash(String(name) + ":hat")) % choices.size()]
+
+
+## Which customer look this is (AUTO resolved).
+func resolved_look() -> Look:
+	if look != Look.AUTO:
+		return look
+	var choices := [Look.SPROUTS, Look.HAIR, Look.BOWLER]
+	return choices[absi(hash(String(name) + ":look")) % choices.size()]
 
 
 ## The body shape this character has (AUTO resolved).
@@ -837,6 +873,8 @@ func _update_hat() -> void:
 	if _mushroom_mesh == null:
 		_mushroom_mesh = _cap.mesh
 	_cap.visible = wears_cap()
+	if _customer_look:
+		_customer_look.show_headgear(not wears_cap())
 	var style := resolved_hat()
 	_cap.mesh = _mushroom_mesh if style == HatStyle.MUSHROOM else CharacterLook.hat_mesh(style)
 	for spot: Node in _cap.get_children():
@@ -844,7 +882,16 @@ func _update_hat() -> void:
 			spot.visible = style == HatStyle.MUSHROOM
 
 
-## Resizes the body for its Build, keeping the feet where they are, and moves
+## Puts a customer's look on, once, at the start.
+func _dress_customer() -> void:
+	_customer_look = CustomerLook.dress(_visual, resolved_look())
+	_fist_rest = _customer_look.hand_at_rest()
+	_fist_left_rest = _fist_rest * Vector3(-1, 1, 1)
+	# Low enough on the head to stay put.
+	_cap.position.y = _customer_look.crown() - 0.25
+
+
+## Resizes a bystander's body for its Build, keeping the feet where they are, and moves
 ## the face, fists, cap and head_top() to match. Once, at the start, and in
 ## game only.
 func _apply_build() -> void:
@@ -895,9 +942,11 @@ func shows_wanted_icon() -> bool:
 	return wants_package() and (show_wanted_icon or wanted_item != null)
 
 
-## The top of the head, in world space (head_top_height above the feet,
-## shifted for the build): where the bubble overhead is anchored.
+## The top of the head, with what's on it, in world space: where the bubble
+## overhead is anchored.
 func head_top() -> Vector3:
+	if _customer_look:
+		return to_global(Vector3.UP * _customer_look.top())
 	return to_global(Vector3.UP * (head_top_height + _head_top_shift))
 
 

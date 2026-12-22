@@ -64,9 +64,10 @@ func run() -> void:
 
 ## A carrier facing away: the pest winds up for windup_time, lunges, and the
 ## box lands loose knock_loose_distance from the elf along the lunge; the pest
-## then goes for it.
+## then (with eats_boxes) goes for it.
 func _wind_up_and_knock_loose() -> void:
 	await _setup(Vector3.LEFT)
+	pest.eats_boxes = true
 	check("the carrier faces away from the pest", not elf.faces(pest.global_position))
 	var box := elf.carried_package()
 	var expected := ELF_AT + Vector3.LEFT * pest.knock_loose_distance

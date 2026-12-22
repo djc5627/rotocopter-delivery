@@ -1,7 +1,8 @@
 class_name Pest
 extends Hazard
 ## A pest: a dark beetle that patrols the streets of the greybox board and goes
-## after packages, never elves (see docs/project/specs/pests.md).
+## after what elves carry (see docs/project/specs/pests.md). It leaves everything
+## on the ground alone, unless eats_boxes is on.
 ##
 ## start() pops it out of the trees at the edge nearest its route's first
 ## point; it walks to its route's nearest point and patrols the route at
@@ -13,8 +14,8 @@ extends Hazard
 ##
 ## It only sees in front: within spot_range (flat) and inside sight_cone_degrees
 ## (full width) round the way it faces (a target right under it counts). There
-## it picks a target: an elf carrying a package, or a loose package (see
-## loose_packages()), which scores bait_bonus closer than it really is. The
+## it picks a target: an elf carrying anything or, with eats_boxes, a loose
+## package (see loose_packages()), which scores bait_bonus closer than it really is. The
 ## lowest score wins; a target inside a safe zone (SafeZones) never counts, and
 ## an empty-handed elf is never one. On spotting one (ALERTED) it stands still
 ## and turns to face it for alert_time, then chases at chase_speed, still
@@ -44,12 +45,12 @@ extends Hazard
 ## it's active (and not entering or lunging), every carrier within hit_range,
 ## outside a safe zone, loses its box, tossed away from the pest
 ## (_touch_carriers). Hit or miss, it rests for
-## lunge_recover_time (RECOVERING), then picks a target again (the loose box,
-## usually). If the carrier stops being a target during the wind-up, it loses
+## lunge_recover_time (RECOVERING), then picks a target again (with eats_boxes,
+## usually the loose box). If the carrier stops being a target during the wind-up, it loses
 ## track instead.
 ##
-## Within eat_range of a loose box it's chasing, it stops on the spot and eats
-## it (EATING): it faces the box and bobs its head at chew_rate while the box
+## With eats_boxes, within eat_range of a loose box it's chasing, it stops on
+## the spot and eats it (EATING): it faces the box and bobs its head at chew_rate while the box
 ## drains over eat_time (Package.start_eating, Package.eat), its health bar
 ## showing. A box being eaten is no other pest's target (loose_packages()).
 ## When the box is all eaten it's gone (ate), and the pest stays and picks a
@@ -133,6 +134,9 @@ signal ate(position: Vector3, package: Package)
 @export_range(0.0, 5.0, 0.05) var eat_range := 0.6
 
 @export_group("Eating")
+## Whether it goes after loose packages and eats them. Off, it never notices
+## anything on the ground, only elves carrying something.
+@export var eats_boxes := false
 ## Seconds it takes to eat a whole box.
 @export_range(0.1, 60.0, 0.1) var eat_time := 6.0
 ## How far (flat, in m) past eat_range its box may be moved before it stops
@@ -232,7 +236,7 @@ var _pause_left := 0.0
 var _edges := PackedVector3Array()
 ## Where it's leaving to (the nearest edge, once leave() is called).
 var _exit := Vector3.ZERO
-## What it's after: an Elf carrying a package, or a loose Package (may have
+## What it's after: an Elf carrying something, or a loose Package (may have
 ## been freed: check with _is_target).
 var _target: Node3D
 ## Seconds it's been walking, for the walking bob (0 while standing).
@@ -619,7 +623,7 @@ func _update_lunging(delta: float) -> void:
 ## rests.
 func _hit(elf: Elf) -> void:
 	elf.knock_carried_loose(_dash_dir, knock_loose_distance)
-	# The box is flying now: once it lands, _spot() after the rest finds it.
+	# The box is flying now: with eats_boxes, _spot() finds it after the rest.
 	_recover()
 
 
@@ -749,6 +753,8 @@ func _best_target() -> Node3D:
 			if score < best_score:
 				best = elf
 				best_score = score
+	if not eats_boxes:
+		return best
 	for package in loose_packages(get_tree()):
 		if _is_target(package, spot_range) and _in_sight(package):
 			var score := _score(package)
@@ -775,8 +781,8 @@ func _score(node: Node3D) -> float:
 
 
 ## True while [param node] (untyped: it may have been freed) is a target
-## within [param reach] (flat, m): an elf carrying a package, or a loose
-## package (loose_packages()), and not in a safe zone.
+## within [param reach] (flat, m): an elf carrying something or, with
+## eats_boxes, a loose package (loose_packages()), and not in a safe zone.
 func _is_target(node: Variant, reach: float) -> bool:
 	if not is_instance_valid(node):
 		return false
@@ -787,7 +793,7 @@ func _is_target(node: Variant, reach: float) -> bool:
 		if not (spot as Elf).is_carrying():
 			return false
 	elif spot is Package:
-		if not loose_packages(get_tree()).has(spot):
+		if not eats_boxes or not loose_packages(get_tree()).has(spot):
 			return false
 	else:
 		return false

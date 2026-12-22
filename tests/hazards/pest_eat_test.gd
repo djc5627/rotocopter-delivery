@@ -1,7 +1,7 @@
 extends GameTest
-## A pest eating a loose box, and being knocked off it: it settles on a box in
+## A pest with eats_boxes on eating a loose box, and being knocked off it: it settles on a box in
 ## reach and the box's health bar drains over eat_time until the box is gone
-## (ate) while the pest stays; a box being eaten can't be walked up and no
+## (ate) while the pest stays; a box being eaten can't be picked up and no
 ## second pest goes for it; the button with it behind doesn't knock it off,
 ## nor does just facing it up close, but a press facing it (a whack) or a
 ## thrown package (from afar, lobbed high over its head, or point blank) does,
@@ -24,6 +24,8 @@ const COUNTER_AT := Vector3(0, 0, 15)
 ## Where the pest starts, and its box (1 m east of it).
 const PEST_AT := Vector3(0, 0, 0)
 const BOX_AT := Vector3(1, 0.3, 0)
+## Seconds a box lies loose before an elf tries to pick it up.
+const SETTLE_TIME := 0.6
 
 var world: Node3D
 var counter: PackageCounter
@@ -71,25 +73,24 @@ func _eats_it() -> void:
 
 
 ## An empty-handed elf standing on the box (facing away from the pest)
-## doesn't pick it up while it's eaten, and its press does nothing to the pest
+## doesn't pick it up while it's eaten, by standing there or with Grab, and its
+## press of Use does nothing to the pest
 ## (a swing at nothing). Turned to face it, still nothing without a press;
 ## after whack_cooldown a press knocks the pest over: the box is whole again,
-## the bar hides, and the elf picks it up.
+## the bar hides, and the elf picks it up with Grab.
 func _no_pickup_then_knock_off() -> void:
 	await _build_world()
 	var box := _add_loose(BOX_AT)
-	var elf_scene := (load(ELF_SCENE) as PackedScene).instantiate() as Elf
-	var delay := elf_scene.walk_pickup_delay
-	elf_scene.free()
-	# Loose long enough to be walked up before the pest comes.
-	await wait_seconds(delay + 0.2)
+	# Well settled before the pest comes.
+	await wait_seconds(SETTLE_TIME)
 	var pest := _add_pest(PEST_AT)
 	await _until(func() -> bool: return pest.eating() == box, 1.0 + pest.alert_time)
 	var elf := _add_elf(Vector3(box.global_position.x, 0, box.global_position.z))
 	_face(elf, Vector3.RIGHT)
 	await wait_seconds(1.0)
-	check("standing on a box being eaten, the elf doesn't pick it up", not elf.is_carrying()
-			and pest.eating() == box and not elf.faces(pest.global_position) and box.loose_time() >= delay,
+	await _grab()
+	check("standing on a box being eaten, the elf doesn't pick it up, even with Grab", not elf.is_carrying()
+			and pest.eating() == box and not elf.faces(pest.global_position) and box.loose_time() >= SETTLE_TIME,
 			"carrying %s, state %d, loose %.2f s" % [elf.is_carrying(), pest.state(), box.loose_time()])
 	var before := box.eat_progress()
 	check("it's partway eaten", before > 0.1, "%.2f" % before)
@@ -107,7 +108,9 @@ func _no_pickup_then_knock_off() -> void:
 	check("the box is whole again", box.eat_progress() == 0.0 and not box.is_being_eaten(),
 			"%.2f" % box.eat_progress())
 	check("the bar is hidden", not _bar_shown(box))
-	await _until(func() -> bool: return elf.is_carrying(), 1.0)
+	# Not if walking over it already has: Grab would set it down again.
+	if not elf.is_carrying():
+		await _grab()
 	check("then the elf picks it up", elf.carried_package() == box, "carrying %s" % elf.carried_package())
 
 
@@ -318,6 +321,7 @@ func _build_world(with_counter := false) -> void:
 ## facing [param look_at] (world, flat).
 func _add_pest(at: Vector3, look_at := BOX_AT) -> Pest:
 	var pest: Pest = (load(PEST_SCENE) as PackedScene).instantiate()
+	pest.eats_boxes = true
 	world.add_child(pest)
 	pest.knocked_down.connect(func(_at: Vector3, by_throw: bool) -> void: knocks.append(by_throw))
 	pest.ate.connect(func(_at: Vector3, package: Package) -> void: meals.append(package))

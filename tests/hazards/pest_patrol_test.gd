@@ -4,7 +4,7 @@ extends GameTest
 ## walked in; spots only inside its cone of sight (a carrier or a loose box
 ## behind it is ignored); spots an elf carrying a package within spot_range but
 ## never an empty-handed one, and is ALERTED for alert_time (standing still)
-## before it chases; prefers a loose box over a carrier at the same distance
+## before it chases; with eats_boxes, prefers a loose box over a carrier at the same distance
 ## (bait_bonus); loses track when its carrier walks into the post office and
 ## walks back to its route; and never steps into a safe zone grown by
 ## safe_margin, even chasing a carrier whose straight line crosses a yard.
@@ -199,7 +199,8 @@ func _wedge_reach(wedge: MeshInstance3D) -> Vector3:
 
 ## Paused on a one-point route facing east: a carrier CONE_GAP m behind it is
 ## never its target over a second, and the same carrier CONE_GAP m in front is.
-## A loose box behind it is ignored too, and the same box in front isn't.
+## With eats_boxes, a loose box behind it is ignored too, and the same box in
+## front isn't.
 func _cone() -> void:
 	var at := Vector3(-0.5, 0, 1.5)
 	var ahead := Vector3.RIGHT
@@ -224,6 +225,7 @@ func _cone() -> void:
 
 	_start_pest(PackedVector3Array([at]), PackedVector3Array())
 	await wait_frames(2)
+	pest.eats_boxes = true
 	_look(ahead)
 	var box_at := at - ahead * CONE_GAP + Vector3.UP * 0.3
 	var loose := _add_loose(box_at)
@@ -297,10 +299,11 @@ func _empty_hands() -> void:
 
 ## A carrier 0.5 m nearer than NEAR and a loose box 0.5 m farther, both in
 ## front of it (a little either side of the way it faces, well inside its
-## cone): within bait_bonus of each other, so the box wins.
+## cone): within bait_bonus of each other, so with eats_boxes the box wins.
 func _bait() -> void:
 	_start_pest(PackedVector3Array([Vector3(-0.5, 0, 1.5)]), PackedVector3Array())
 	await wait_frames(2)
+	pest.eats_boxes = true
 	pest.global_position = Vector3(-0.5, 0, 1.5)
 	var ahead := Vector3.LEFT
 	_look(ahead)

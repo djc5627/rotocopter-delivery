@@ -26,9 +26,9 @@
 [ext_resource type="Script" uid="uid://coymsnw5xtjyp" path="res://ui/order_tickets/order_tickets.gd" id="32_tickets"]
 [ext_resource type="Script" uid="uid://bupygnn3khwvt" path="res://systems/run/box_keeper.gd" id="33_keeper"]
 [ext_resource type="Script" uid="uid://1w22crosilek" path="res://ui/box_bubbles/box_bubbles.gd" id="34_bubbles"]
-[ext_resource type="Script" path="res://world/neighbourhood/board_ground.gd" id="35_ground"]
-[ext_resource type="Script" path="res://world/neighbourhood/board_water.gd" id="37_water"]
-[ext_resource type="Script" path="res://world/neighbourhood/ground_scatter.gd" id="36_scatter"]
+[ext_resource type="Script" uid="uid://bkxh7h8owyqrc" path="res://world/neighbourhood/board_ground.gd" id="35_ground"]
+[ext_resource type="Script" uid="uid://bmfse8k3voeso" path="res://world/neighbourhood/ground_scatter.gd" id="36_scatter"]
+[ext_resource type="Script" uid="uid://btm1krufgf35a" path="res://world/neighbourhood/board_water.gd" id="37_water"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -79,7 +79,8 @@ script = ExtResource("1_sun")
 [node name="Ground" type="StaticBody3D" parent="." unique_id=794542786]
 collision_mask = 0
 
-[node name="BoardGround" type="MeshInstance3D" parent="Ground" node_paths=PackedStringArray("layout_root")]
+[node name="BoardGround" type="MeshInstance3D" parent="Ground" unique_id=889844965 node_paths=PackedStringArray("layout_root")]
+cast_shadow = 0
 script = ExtResource("35_ground")
 layout_root = NodePath("../../Layout")
 
@@ -89,7 +90,8 @@ shape = SubResource("Shape_ground")
 
 [node name="Layout" type="Node3D" parent="." unique_id=1869443459]
 
-[node name="BoardWater" type="MeshInstance3D" parent="." node_paths=PackedStringArray("layout_root")]
+[node name="BoardWater" type="MeshInstance3D" parent="." unique_id=959869122 node_paths=PackedStringArray("layout_root")]
+cast_shadow = 0
 script = ExtResource("37_water")
 layout_root = NodePath("../Layout")
 
@@ -97,7 +99,7 @@ layout_root = NodePath("../Layout")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.4)
 size = Vector2(24, 15.2)
 
-[node name="GroundScatter" type="Node3D" parent="." node_paths=PackedStringArray("ground")]
+[node name="GroundScatter" type="Node3D" parent="." unique_id=928185129 node_paths=PackedStringArray("ground")]
 script = ExtResource("36_scatter")
 ground = NodePath("../Ground/BoardGround")
 keep_clear = Array[Rect2]([Rect2(-3.5, -6.1, 7, 5.9)])

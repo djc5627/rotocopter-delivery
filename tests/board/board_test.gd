@@ -3,9 +3,9 @@ extends GameTest
 ## office room, the day started (Day.start_now) and its first customers
 ## a step out from the door showing the item they want, open cottages
 ## (no yard or mailbox) whose lawns stay inside the board, four
-## distinct address colours, packing and delivering (player 1 puts a
-## box with a waiting customer's item on the packing table, holds
-## Use until it's sealed, takes the box off the counter and hands it over to that
+## distinct address colours, packing and delivering (player 1 takes
+## a waiting customer's item from its bin, puts it on the packing table, holds
+## Use until it's sealed with one wood, takes the box off the counter and hands it over to that
 ## customer, with no new customer until the next wave), everything in view of the
 ## whole-board camera, the edge stopping an elf, the board as the main scene,
 ## and a thief spawner whose ways in are clear, with a thief that steals a box
@@ -166,7 +166,7 @@ func run() -> void:
 				"%s, %s" % [score_display.deliveries, score_display.spawner])
 		check("the money starts at $0", score_display.score_text() == "$0", score_display.score_text())
 
-	# Player 1 seals a box of what a customer wants at the table, takes the box off the counter, hands it over to
+	# Player 1 seals what a customer wants at the table, takes the box off the counter, hands it over to
 	# that customer, and the next customer comes out after the spawner's delay.
 	if counter and table and customers.size() > 0 and deliveries.size() == 1 and spawner.size() == 1:
 		var results: Array = []
@@ -252,17 +252,28 @@ func run() -> void:
 			"main scene %s" % main_scene)
 
 
-## Player 1 puts an open box with one [param item] (made by the test) on [param table], holds Use until it's sealed and takes
+## Player 1 takes one [param item] from its bin (the test puts it there), puts it
+## on [param table], holds Use until it's sealed and takes
 ## the package off [param counter]. Returns the
 ## box in its arms (null if a step failed; each step is checked).
 func _pack_order(level: Node, p1: Elf, item: DeliveryItem, table: PackingTable,
 		counter: PackageCounter) -> Package:
-	# Gathering is covered by box_loop_test: start from a box with the item in it.
-	# The table still needs that box, which the deposit zone would empty: off
-	# until the table uses the wood bin.
-	table.get_parent().get_node(^"DepositZone").process_mode = Node.PROCESS_MODE_DISABLED
-	var held := make_open_box(item, 1, OPEN_GROUND, level)
-	p1._pick_up(held)
+	# Gathering is covered by box_loop_test: start with one in the bin.
+	var bin := (table.get_parent().get_node(^"DepositZone") as DepositZone).bin_for(item)
+	check("there's a bin for %s" % item.id, bin != null)
+	if bin == null:
+		return null
+	bin.deposit(1)
+	p1.global_position = bin.global_position + Vector3(0, 0, 0.75)
+	p1.look_at(bin.global_position)
+	await wait_frames(2)
+	await _press()
+	var held := p1.carried_package()
+	check("player 1 takes it out of its bin", held != null and held.item == item and bin.stock() == 0,
+			"carrying %s, %d in the bin" % [held, bin.stock()])
+	var wood := table.wood()
+	check("the table's wood is the post office's", wood != null and wood.name == &"WoodBin")
+	var wood_before := wood.stock() if wood else 0
 
 	# Beside the table (the gap in front of it is the elf's width).
 	var table_shape := table.get_node("Body/Shape") as CollisionShape3D
@@ -273,7 +284,7 @@ func _pack_order(level: Node, p1: Elf, item: DeliveryItem, table: PackingTable,
 	p1.look_at(Vector3(table.global_position.x, at_table.y, table.global_position.z))
 	await wait_frames(2)
 	await _press()
-	check("player 1 puts the box on the packing table", not p1.is_carrying() and table.current() == held,
+	check("player 1 puts it on the packing table", not p1.is_carrying() and table.current() == held,
 			"carrying %s" % p1.is_carrying())
 
 	var packed: Array[Package] = []
@@ -288,6 +299,7 @@ func _pack_order(level: Node, p1: Elf, item: DeliveryItem, table: PackingTable,
 	var box: Package = packed[0] if packed.size() == 1 else null
 	check("it's sealed into a package on the counter", box != null and box.is_sealed() and box.item == item
 			and counter.packages().has(box), "%d packed" % packed.size())
+	check("for one wood", wood != null and wood.stock() == wood_before - 1)
 	if box == null:
 		return null
 

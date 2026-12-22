@@ -5,10 +5,11 @@ Rules for `tests/**/*_test.gd`. The basics (where tests go, fixed 60 fps and see
 - A test `extends GameTest`, which is a `SceneTree`, not a Node. Call `get_nodes_in_group()`, `root`, `create_timer()` directly; there is no `get_tree()`.
 - `load_level()` instances the board (`levels/greybox_board/greybox_board.tscn`) under `root`; pass a path for another level. Wait a few frames (`await wait_frames(3)`) before reading nodes so `_ready` has run.
 - Boards load the Wild layout. Board tests undo Wild's differences with `GameTest` helpers, called once the level is in the tree: `clear_village_safe_zone()` frees Wild's `VillageSafeZone` so beetles can work the village side, and `no_pest_drop()` clears every beetle's `drop_item` so a knocked-over one gets up again. `disable_pests()` turns pests off for tests that aren't about them.
+- Every board starts with one empty box per elf on either side of the counter (`BoxKeeper`). `clear_boxes()` takes them away; use it only where a test needs a board with none.
 - A test that doesn't need the whole board builds its own scene with the `GameTest` helpers:
   - `make_world(size)`: a Node3D under `root` with a static floor (layer 1) whose top is at y=0.
   - `add_scene(path, at, parent)`: instances a scene, positions it, adds it (so `_ready` sees its position). Set exports that `_ready` reads (like `Character.is_customer`) by instancing it yourself instead.
-  - `make_open_box(item, count, at, parent)`: an open box lying loose at `at` (`null, 0` for an empty one). A test that packs starts from one with the item in it.
+  - `make_open_box(item, count, at, parent)`: an open box lying loose at `at` (`null, 0` for an empty one).
   - `launch_package_at(target, from, angle_degrees, parent)`: throws a fresh `package.tscn` whose arc comes down through `target`. Use a low angle for a quick, flat throw at something moving.
   - `until(condition, timeout)`: waits physics frames until `condition` is true; returns whether it was in time.
   - `flat(v)`: `v` with y zeroed.

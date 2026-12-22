@@ -29,10 +29,10 @@ extends Area3D
 ##   to the push. Bridges don't stop that; packages float under them.
 ## - A loose package within DRAIN_RANGE of a drain piece's downstream end is
 ##   drained: an unpacked item (an item with no box yet) just vanishes (the
-##   elves can gather more); anything else (a package, or an open box with
-##   what's in it) goes back on the counter
-##   (PackageCounter.return_package on the first in group "package_counters":
-##   a free slot, or loose in front when it's full). With no counter, it just
+##   elves can gather more); a package goes back on the counter (or loose in
+##   front when it's full), and an open box, with what's in it, to the ground in
+##   front of it (PackageCounter.return_package on the first in group
+##   "package_counters"). With no counter, it just
 ##   vanishes. A Pond shares this (is_adrift() and drain_package()).
 ## In the editor: no groups and no pushing.
 

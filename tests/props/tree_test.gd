@@ -5,15 +5,13 @@ extends GameTest
 ## place, lie clear of each other. (Into a box: tests/elf/gather_box_test.gd.) After logs_per_tree logs the tree is a
 ## stump, which a press and Use's marker ignore, until regrow_time later.
 ## A press within whack_cooldown, or a carrier's, leaves the tree alone, and a
-## beetle in reach is whacked first. The day's start makes every tree full. A
-## log goes on a packing table; a loose lamp doesn't. Builds its own world: a floor
+## beetle in reach is whacked first. The day's start makes every tree full. Builds its own world: a floor
 ## and an elf (no camera, so up is -Z), with a fresh tree for each part. The
 ## presses are driven with touch_use, the walking with keys.
 
 const TREE_SCENE := "res://world/props/tree/choppable_tree.tscn"
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
-const TABLE_SCENE := "res://entities/post_office/packing_table.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const LAMP := "res://data/items/lamp.tres"
 const LOG := "res://data/items/log.tres"
@@ -37,7 +35,6 @@ func run() -> void:
 	await _beetle_first()
 	await _carrier()
 	await _day_start()
-	await _table()
 
 
 ## Two presses drop nothing, the third one log, beyond the trunk; walking over
@@ -218,34 +215,6 @@ func _day_start() -> void:
 			"%d whacks to a stump" % given)
 	day.free()
 	stump.free()
-
-
-## Facing an empty table, a press with a log puts it on; a lamp stays in the
-## hands (it needs a box).
-func _table() -> void:
-	await _reset()
-	var table := add_scene(TABLE_SCENE, Vector3(-8, 0, 0), world) as PackingTable
-	var side := table.position + Vector3(-1.0, 0, 0)
-	elf.global_position = side
-	elf.rotation.y = -PI * 0.5
-	var log_package := _give(LOG)
-	await wait_frames(2)
-	check("the marker shows over the table with a log", elf.put_target() == table
-			and elf.shown_grab_target() == table, "target %s" % elf.shown_grab_target())
-	await _grab()
-	check("a press with a log puts it on the table", table.current() == log_package and not elf.is_carrying(),
-			"on table %s, carrying %s" % [table.current(), elf.is_carrying()])
-	log_package.free()
-	elf.global_position = side
-	var lamp := _give(LAMP)
-	await wait_frames(2)
-	check("no marker over the table with a lamp", elf.shown_grab_target() == null,
-			"target %s" % elf.shown_grab_target())
-	await _grab()
-	check("a press with a lamp keeps it in the hands", table.is_empty() and elf.carried_package() == lamp,
-			"on table %s, carrying %s" % [table.current(), elf.carried_package()])
-	check("the table itself refuses a lamp", not table.place(lamp) and table.is_empty())
-	table.free()
 
 
 ## A fresh tree at the origin, no packages, and the elf empty-handed at STAND

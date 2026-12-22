@@ -100,15 +100,19 @@ func _in_arms_inside() -> void:
 			"%d in it, %d in the bin" % [box.count, _bin("SporeJarBin").stock()])
 
 
-## A thrown box keeps its contents in the air and empties where it lands.
+## A box an elf throws in with Use keeps its contents in the air and empties where
+## it lands.
 func _lands_there() -> void:
 	await _reset()
 	var bin := _bin("LampBin")
 	var box := make_open_box(LAMP, 3, OUTSIDE, world)
-	var from := OUTSIDE + Vector3.UP
-	var across := flat(INSIDE - from)
-	box.launch(from, ThrowArc.launch_velocity(across, across.length(), 50.0, Vector3.ZERO,
-			ThrowArc.default_gravity(), from.y))
+	elf._pick_up(box)
+	elf.global_position = OUTSIDE
+	elf.rotation.y = -PI * 0.5
+	await wait_frames(2)
+	elf.touch_use = true
+	await wait_frames(2)
+	elf.touch_use = false
 	var over := await until(func() -> bool:
 		return box.is_flying() and deposit.zone.contains(box.global_position), 2.0)
 	await wait_frames(3)
@@ -182,25 +186,20 @@ func _item_from_a_bin() -> void:
 			"carrying %s, %d in the bin" % [elf.carried_package(), bin.stock()])
 
 
-## So does what was on the packing table: a log, or the item out of a box there.
+## So does what was on the packing table.
 func _item_from_the_table() -> void:
+	await _reset()
 	var table := office.get_node(^"PackingTable") as PackingTable
-	for boxed: bool in [false, true]:
-		await _reset()
-		var what := "an item out of a box" if boxed else "a log"
-		var on_it := make_open_box(JAR, 1, OUTSIDE, world) if boxed else _item(LOG, OUTSIDE)
-		check("setup: %s on the table" % what, table.place(on_it))
-		elf.global_position = table.global_position + Vector3(-1.0, 0, 0)
-		elf.rotation.y = -PI * 0.5
-		await wait_frames(2)
-		await _tap()
-		var item := elf.carried_package()
-		await wait_seconds(A_WHILE)
-		check("%s from the table stays in the hands" % what, item != null and item.is_item()
-				and elf.carried_package() == item, "took %s, carrying %s" % [item, elf.carried_package()])
-		if table.current():
-			table.current().free()
-			table._item = null
+	check("setup: a jar on the table", table.place(_item(JAR, OUTSIDE)))
+	elf.global_position = table.global_position + Vector3(-1.0, 0, 0)
+	elf.rotation.y = -PI * 0.5
+	await wait_frames(2)
+	await _tap()
+	var item := elf.carried_package()
+	await wait_seconds(A_WHILE)
+	check("an item from the table stays in the hands", item != null and item.is_item()
+			and elf.carried_package() == item and table.is_empty() and _bin("SporeJarBin").stock() == 0,
+			"took %s, carrying %s" % [item, elf.carried_package()])
 
 
 ## With no stored bin of their kind, a box keeps what's in it, carried or lying,

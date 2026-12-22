@@ -1,10 +1,10 @@
 extends GameTest
 ## The open box (Package.open): it fills to box_capacity of one kind and
 ## shows one model per item, its stamps only while it holds something, and is
-## neither an item nor a package. No customer is due one (goes_to), the thief
-## leaves it on the counter, a lost or drained one comes back with what's in
-## it, no customer catches one and it's never graded, and it stays upright
-## thrown or knocked. seal() makes a normal package of one holding one item.
+## neither an item nor a package. No customer is due one (goes_to), the counter
+## and the table refuse it, a lost or drained one comes back to the ground in
+## front of the counter with what's in it, no customer catches one and it's never graded, and it stays upright
+## thrown or knocked. seal() makes a package of a loose item, never of a box.
 ## Builds its own packages and small worlds; no level.
 
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
@@ -26,7 +26,7 @@ func run() -> void:
 	await _set_in_any_order()
 	await _one_kind_at_a_time()
 	await _seals()
-	await _on_the_counter()
+	await _off_the_furniture()
 	await _lost_and_drained()
 	await _not_caught()
 	await _stays_upright()
@@ -35,8 +35,6 @@ func run() -> void:
 func _fills_and_empties() -> void:
 	var box := _box(null, 0)
 	root.add_child(box)
-	var changes := [0]
-	box.contents_changed.connect(func() -> void: changes[0] += 1)
 	check("an empty box shows no models and no stamps", _models(box) == 0 and _stamps(box) == 0,
 			"%d models, %d stamps" % [_models(box), _stamps(box)])
 	check("an empty box takes a lamp", box.take_in(lamp) and box.item == lamp and box.count == 1, _says(box))
@@ -50,19 +48,12 @@ func _fills_and_empties() -> void:
 	check("and refuses one more", not box.can_take_in(lamp) and not box.take_in(lamp)
 			and box.count == box.box_capacity, _says(box))
 	check("it shows one model per lamp", _models(box) == box.count, "%d models" % _models(box))
-	check("contents_changed came once per item taken in", changes[0] == box.box_capacity, "%d" % changes[0])
 
-	var full := box.count
-	for i in full:
-		var out := box.take_out()
-		check("take_out %d gives a lamp that lasts, and one fewer is left" % (i + 1), out != null and out.is_item()
-				and out.item == lamp and out.lifetime == 0.0 and box.count == full - i - 1
-				and _models(box) == box.count, _says(box))
-		if out:
-			out.free()
+	while box.count > 0:
+		box.count -= 1
+		check("with %d left it shows as many" % box.count, _models(box) == box.count, "%d models" % _models(box))
 	check("then it's empty, with no kind", box.is_open_box() and box.item == null and box.count == 0
 			and _stamps(box) == 0, _says(box))
-	check("and there's nothing to take out", box.take_out() == null)
 	check("and it takes a spore jar", box.take_in(jar) and box.item == jar, _says(box))
 	box.take_in(jar)
 	box.empty_out()
@@ -139,46 +130,36 @@ func _seals() -> void:
 	var small := box.box_size()
 	check("an empty box can't be sealed", not box.seal() and box.is_open_box())
 	box.take_in(bowl)
-	check("a box of one fishbowl keeps the small box's size", box.box_size().is_equal_approx(small)
+	check("nor one of one fishbowl", not box.seal() and box.is_open_box() and box.count == 1, _says(box))
+	check("which keeps the small box's size", box.box_size().is_equal_approx(small)
 			and _shape_size(box).is_equal_approx(small) and not box.is_big(),
 			"%s, shape %s" % [box.box_size(), _shape_size(box)])
-	box.take_in(bowl)
-	check("a box of two can't be sealed", not box.seal() and box.is_open_box() and box.count == 2, _says(box))
-	box.take_out().free()
-	check("a box of one can", box.seal())
-	check("it's a big package of the fishbowl", _kinds(box) == ["sealed"] and box.item == bowl and box.is_big()
-			and box.box_size().is_equal_approx(small * box.big_box_scale)
-			and _shape_size(box).is_equal_approx(small * box.big_box_scale), "size %s" % box.box_size())
-	check("it looks and tumbles like a package", not (box.get_node("Mesh/OpenBox") as Node3D).visible
-			and (box.get_node("Mesh/Band") as Node3D).visible and _models(box) == 0 and not box.lock_rotation)
 	box.free()
+	var loose := _new(bowl)
+	loose.packed = false
+	root.add_child(loose)
+	check("a loose fishbowl can", loose.seal())
+	check("it's a big package of the fishbowl", _kinds(loose) == ["sealed"] and loose.item == bowl and loose.is_big()
+			and loose.box_size().is_equal_approx(small * loose.big_box_scale)
+			and _shape_size(loose).is_equal_approx(small * loose.big_box_scale), "size %s" % loose.box_size())
+	check("it looks and tumbles like a package", not (loose.get_node("Mesh/OpenBox") as Node3D).visible
+			and (loose.get_node("Mesh/Band") as Node3D).visible and _models(loose) == 0 and not loose.lock_rotation)
+	check("a package can't be sealed again", not loose.seal())
+	loose.free()
 	await wait_frames(1)
 
 
-## The thief leaves open boxes; they rest on the counter, not in it; and the
-## table takes one with one item in it, but not with two.
-func _on_the_counter() -> void:
+## The counter and the table take no open box, whatever is in it.
+func _off_the_furniture() -> void:
 	var world := make_world()
 	var counter := add_scene(COUNTER_SCENE, Vector3.ZERO, world) as PackageCounter
 	var table := add_scene(TABLE_SCENE, Vector3(6, 0, 0), world) as PackingTable
-	var filled := _box(lamp, 2)
-	var empty := _box(null, 0)
-	var package := _new(lamp)
-	for thing: Package in [filled, empty, package]:
-		counter.add_package(thing)
-	await wait_frames(2)
-	var area := Rect2(-10, -10, 20, 20)
-	var found := Thief.stealable(self, area)
-	check("the thief would only take the package", found.size() == 1 and found[0] == package, str(found))
-	var bottom := filled.global_position.y - filled.box_size().y * 0.5
-	check("an open box rests on the counter", absf(bottom - counter.counter_height) < 0.01,
-			"bottom at %.2f m, top at %.2f m" % [bottom, counter.counter_height])
-	var two := _box(lamp, 2)
-	var one := _box(lamp, 1)
-	world.add_child(two)
-	world.add_child(one)
-	check("the table refuses an open box of 2", not table.place(two) and table.is_empty() and two.get_parent() == world)
-	check("it takes an open box of 1", table.place(one) and table.current() == one and one.count == 1)
+	for count: int in [0, 1, 2]:
+		var box := _box(lamp if count else null, count)
+		world.add_child(box)
+		check("the counter and the table refuse a box of %d" % count, not counter.add_package(box)
+				and not table.place(box) and box.get_parent() == world and box.count == count
+				and counter.free_slots().size() == counter.slot_count and table.is_empty())
 	world.free()
 	await wait_frames(1)
 
@@ -196,16 +177,22 @@ func _lost_and_drained() -> void:
 	# In an array: a lambda or a later check can't hold one that gets freed.
 	var items := [item]
 	await wait_seconds(lost.return_delay + 0.5)
-	check("a filled box off the board is back on the counter with its lamps", counter.packages().has(filled)
-			and filled.is_open_box() and filled.item == lamp and filled.count == 2, _says(filled))
-	check("so is an empty one", counter.packages().has(empty) and _kinds(empty) == ["open"], _says(empty))
-	check("an item off the board vanishes", not _live(items[0])
-			and counter.packages().count(null) == counter.slot_count - 2)
+	var front := counter.drop_position()
+	check("a filled box off the board is back in front of the counter with its lamps", _near(filled, front)
+			and filled.is_open_box() and filled.item == lamp and filled.count == 2, "%s at %s" % [_says(filled), filled.global_position])
+	check("so is an empty one, beside it", _near(empty, front) and _kinds(empty) == ["open"]
+			and flat(empty.global_position - filled.global_position).length() > counter.drop_spacing - 0.1,
+			"%s at %s" % [_says(empty), empty.global_position])
+	check("an item off the board vanishes, and nothing is on the counter", not _live(items[0])
+			and counter.packages().count(null) == counter.slot_count)
 
 	var drained := _loose(_box(jar, 3), Vector3(0, 0.3, 0), world)
 	Creek.drain_package(drained)
-	check("a drained box is back on the counter with its jars", counter.packages().has(drained)
-			and drained.item == jar and drained.count == 3, _says(drained))
+	check("so is a drained box, with its jars", _near(drained, front) and drained.item == jar and drained.count == 3,
+			"%s at %s" % [_says(drained), drained.global_position])
+	var package := _loose(_new(lamp), Vector3(0, 0.3, 0), world)
+	Creek.drain_package(package)
+	check("a drained package goes on the counter", counter.packages().has(package))
 	world.free()
 	await wait_frames(1)
 
@@ -330,6 +317,12 @@ func _loose(package: Package, at: Vector3, world: Node3D) -> Package:
 	world.add_child(package)
 	package.release()
 	return package
+
+
+## Lying loose within two boxes of [param at], on the ground.
+func _near(package: Package, at: Vector3) -> bool:
+	return _live(package) and package.loose_time() >= 0.0 and not package.freeze and package.global_position.y < 0.6 \
+			and flat(package.global_position - at).length() < 1.5
 
 
 func _live(package: Variant) -> bool:

@@ -60,7 +60,7 @@ static func beside(elf: Elf, from: Vector3) -> Vector3:
 
 ## The box an item gathered by [param elf] goes into, or null: an open box it
 ## fits (Package.can_take_in) on the ground within box_catch_range, not in
-## anyone's arms or on a counter or table. One with the same item in it comes
+## anyone's arms. One with the same item in it comes
 ## before an empty one, then the nearest wins.
 static func box_for(elf: Elf, item: DeliveryItem) -> Package:
 	var best: Package = null

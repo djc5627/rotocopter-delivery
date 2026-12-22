@@ -2,7 +2,7 @@ class_name ElfReach
 extends Node
 ## What the elf can reach. For Use: the pest or thief it would whack, the tree
 ## it would chop, what it would gather by holding (a harvest bin or a fishing
-## spot) and the PackingTable with a log or box to work on (use_target). For
+## spot) and the PackingTable it would work at (use_target). For
 ## Grab: what it would take, off the ground, a PackageCounter, a PackingTable or
 ## an ItemBin (grab_target), and what it would put its load in or on
 ## (put_target). ElfGrab acts on exactly these.
@@ -30,7 +30,7 @@ var _grab_shown: Node3D
 var _use_shown: Node3D
 
 
-## The box on a PackageCounter within pickup_range (flat) that the elf would
+## The package on a PackageCounter within pickup_range (flat) that the elf would
 ## pick, or null.
 func counter_package_in_reach() -> Package:
 	var elf := _elf()
@@ -83,26 +83,11 @@ func gather_target() -> Node3D:
 	return _best_in_reach(found, INF)
 
 
-## The PackingTable within pickup_range (flat) that the elf would work at: one
-## with something to work on (PackingTable.has_work). Or null.
+## The PackingTable within pickup_range (flat) that the elf would work at, or
+## null. There's always something to do at one, wood or not (PackingTable.work).
 func work_table_in_reach() -> PackingTable:
-	var found: Array = []
-	for node in get_tree().get_nodes_in_group(&"packing_tables"):
-		if node is PackingTable and (node as PackingTable).has_work():
-			found.append(node)
-	return _best_in_reach(found, _elf().pickup_range) as PackingTable
-
-
-## The PackingTable in front of a loaded elf, in reach, that what it holds
-## matters to (PackingTable.offer isn't NONE), or null.
-func table_in_front() -> PackingTable:
-	var carried := _elf().carried_package()
-	var found: Array = []
-	for node in get_tree().get_nodes_in_group(&"packing_tables"):
-		var table := node as PackingTable
-		if table and table.offer(carried) != PackingTable.Offer.NONE:
-			found.append(table)
-	return _best_in_front(found) as PackingTable
+	return _best_in_reach(get_tree().get_nodes_in_group(&"packing_tables"),
+			_elf().pickup_range) as PackingTable
 
 
 ## The PackingTable [param package] stands on, or null.
@@ -143,19 +128,10 @@ func counter_of(package: Package) -> PackageCounter:
 	return null
 
 
-## True while [param package] is there for an empty-handed Grab: within
-## pickup_range (flat), on a counter or a table or lying loose, and not being
-## eaten.
-func can_grab(package: Package) -> bool:
-	return (_grabbable().has(package) or table_of(package) != null) \
-			and _best_in_reach([package], _elf().pickup_range) != null
-
-
 ## What Grab would take, or null. Empty-handed: the best (in front first, then
 ## nearest) thing on the ground, a counter or a table, or item bin, in
 ## pickup_range. Holding an open box: the loose item in front it would scoop up,
-## one that fits (Package.can_take_in), but not with a table_in_front. Holding
-## anything else: nothing.
+## one that fits (Package.can_take_in). Holding anything else: nothing.
 func grab_target() -> Node3D:
 	var elf := _elf()
 	var carried := elf.carried_package()
@@ -167,58 +143,42 @@ func grab_target() -> Node3D:
 				found.append((node as PackingTable).current())
 		found.append(bin_in_reach())
 		return _best_in_reach(found, elf.pickup_range)
-	if not carried.is_open_box() or table_in_front():
+	if not carried.is_open_box():
 		return null
-	for each in _grabbable():
+	for each in loose_packages():
 		if each.is_item() and carried.can_take_in(each.item):
 			found.append(each)
 	return _best_in_front(found)
 
 
 ## What Grab would put the carried thing in or on, only counting what's in
-## front, or null (it would be set down). An item: an open box it fits, on the
-## ground or a counter, or the table_in_front. An open box: that table before
-## anything else. An open box or a package: the PackageCounter with the slot
-## from counter_slot_in_reach, but not while there's an item to scoop, or a
-## customer to hand the package to (or a wrong one to complain) in front. A
-## table that wouldn't take it is never the target (see refusing_table).
+## front, or null (it would be set down). An item: a PackingTable it can go on, or
+## an open box on the ground it fits, unless it came from a bin or a table
+## (Elf.carries_from_stock). A package: the PackageCounter with the
+## slot from counter_slot_in_reach, but not while there's a customer to hand it to
+## (or a wrong one to complain) in front. An open box: nothing.
 func put_target() -> Node3D:
 	var elf := _elf()
 	var carried := elf.carried_package()
 	if carried == null:
 		return null
-	var table := table_in_front()
-	var taken := table != null and _takes(table, carried)
 	if carried.is_item():
-		var found: Array = [table if taken else null]
-		for each in _grabbable():
-			if each.can_take_in(carried.item):
-				found.append(each)
+		var found: Array = []
+		for node in get_tree().get_nodes_in_group(&"packing_tables"):
+			if node is PackingTable and (node as PackingTable).can_place(carried):
+				found.append(node)
+		# In a box at the post office it would only go back to its bin.
+		if not elf.carries_from_stock():
+			for each in loose_packages():
+				if each.can_take_in(carried.item):
+					found.append(each)
 		return _best_in_front(found)
-	if table:
-		return table if taken else null
-	var slot := counter_slot_in_reach()
-	if slot.is_empty() or grab_target():
+	if not carried.is_sealed():
 		return null
-	if carried.is_sealed() and (elf.hand_over().has_target() or elf.hand_over().wrong_customer_in_reach()):
+	var slot := counter_slot_in_reach()
+	if slot.is_empty() or elf.hand_over().has_target() or elf.hand_over().wrong_customer_in_reach():
 		return null
 	return slot.counter
-
-
-## The table_in_front if it won't take what the elf holds, so Grab leaves that
-## in its hands (PackingTable.Offer.NEEDS_BOX or KEEP), or null. A box in front
-## that an item fits comes first.
-func refusing_table() -> PackingTable:
-	var table := table_in_front()
-	if table == null or _takes(table, _elf().carried_package()) or put_target():
-		return null
-	return table
-
-
-## True if [param table] would take [param carried], or one item out of it.
-func _takes(table: PackingTable, carried: Package) -> bool:
-	return table.offer(carried) in [PackingTable.Offer.PLACE, PackingTable.Offer.PLACE_ONE,
-			PackingTable.Offer.PUT_IN]
 
 
 ## The free counter slot in front nearest the elf, within pickup_range (flat):
@@ -328,10 +288,7 @@ func _nearest_to_whack(nodes: Array[Node3D]) -> Node3D:
 ## the customer or mailbox it would hand the package to, and Use's.
 func update_outline() -> void:
 	var elf := _elf()
-	# A press waiting at a box is for that box, whatever is nearer now.
-	var grab: Node3D = elf.grab().pressed_box()
-	if grab == null:
-		grab = grab_target()
+	var grab := grab_target()
 	if grab == null:
 		grab = put_target()
 	_grab_shown = grab

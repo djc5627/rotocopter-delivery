@@ -1,14 +1,15 @@
 class_name PackageCounter
 extends Node3D
 ## The post office's counter at its open front (placeholder: a long greybox
-## table), where packages and open boxes stand.
+## table), where packages stand. Nothing else goes on it.
 ##
 ## slot_count slots in a row along its local X axis, slot_spacing apart and
 ## centred on the counter, with boxes resting on top at counter_height. The
 ## table (a StaticBody3D on the world layer) is sized from the slots in _ready.
 ## It makes no orders of its own: boxes come from the packing table
 ## (add_package), from an elf putting one on a slot with Grab (add_package_at)
-## and from lost or drained boxes coming back (return_package).
+## and from lost or drained ones coming back (return_package; open boxes come
+## back to the ground in front of it).
 ##
 ## Counter boxes are frozen, collide with nothing, don't age away and are not
 ## in group "packages", so they don't count as lying loose. In group
@@ -29,8 +30,12 @@ extends Node3D
 @export_range(0.1, 3.0, 0.05) var counter_height := 0.8
 ## Depth of the table, in m.
 @export_range(0.2, 2.0, 0.05) var counter_depth := 0.6
-## Where (local, +Z is the front) a returned box drops when every slot is full.
+## Where (local, +Z is the front) an open box that comes back drops, and a package
+## when every slot is full.
 @export var drop_offset := Vector3(0.0, 0.0, 0.9)
+## How far (flat, in m) that is from anything else lying there: it drops as many
+## times this far to one side as it takes.
+@export_range(0.1, 3.0, 0.05) var drop_spacing := 0.7
 
 ## Slot index → the box on it, or null.
 var _slots: Array[Package] = []
@@ -61,7 +66,7 @@ func slot_position(i: int) -> Vector3:
 	return to_global(Vector3(x, counter_height, 0.0))
 
 
-## Where (global) a returned box drops when the counter is full.
+## Where (global) what comes back drops, if nothing lies there (drop_offset).
 func drop_position() -> Vector3:
 	return to_global(drop_offset)
 
@@ -111,9 +116,9 @@ func add_package(package: Package) -> bool:
 
 ## Puts [param package] (in the tree or not) in slot [param i]: frozen,
 ## touching nothing, not ageing and out of group "packages". Returns false
-## (and leaves it alone) if there's no such slot or it's taken.
+## (and leaves it alone) if it isn't sealed, there's no such slot or it's taken.
 func add_package_at(package: Package, i: int) -> bool:
-	if not is_instance_valid(package) or not free_slots().has(i):
+	if not is_instance_valid(package) or not package.is_sealed() or not free_slots().has(i):
 		return false
 	if package.get_parent():
 		package.get_parent().remove_child(package)
@@ -153,13 +158,15 @@ func take(package: Package) -> Package:
 	return package
 
 
-## A box comes back (lost, or drained by the creek): into a free slot, or,
-## with none free, dropped loose in front of the counter (drop_offset).
+## Something comes back (lost, or drained by the creek): a package into a free
+## slot. An open box, with what's in it, or a package with none free, drops loose
+## in front of the counter (drop_offset, drop_spacing from anything there).
 func return_package(package: Package) -> void:
 	if not is_instance_valid(package):
 		return
 	if add_package(package):
 		return
+	var at := _drop_spot(package)
 	var parent := get_parent()
 	if package.get_parent() != parent:
 		if package.get_parent():
@@ -169,13 +176,29 @@ func return_package(package: Package) -> void:
 	package.linear_velocity = Vector3.ZERO
 	package.angular_velocity = Vector3.ZERO
 	package.global_transform = Transform3D(global_basis,
-			drop_position() + Vector3.UP * (package.box_size().y * 0.5 + 0.05))
+			at + Vector3.UP * (package.box_size().y * 0.5 + 0.05))
 	package.release()
 	package.lifetime = package_lifetime
 	package.collision_layer = _package_layer
 	package.collision_mask = _package_mask
 	if not package.is_in_group(&"packages"):
 		package.add_to_group(&"packages")
+
+
+## Where (global) [param package] drops: drop_position(), or the first spot to its
+## right or left with nothing lying within drop_spacing.
+func _drop_spot(package: Package) -> Vector3:
+	var lying: Array[Vector3] = []
+	for node in get_tree().get_nodes_in_group(&"packages"):
+		var other := node as Package
+		if other and other != package and other.loose_time() >= 0.0:
+			lying.append(to_local(other.global_position))
+	for step: int in [0, 1, -1, 2, -2, 3, -3]:
+		var spot := drop_offset + Vector3.RIGHT * step * drop_spacing
+		if lying.all(func(at: Vector3) -> bool:
+				return Vector2(at.x - spot.x, at.z - spot.z).length() > drop_spacing - 0.05):
+			return to_global(spot)
+	return drop_position()
 
 
 ## Where [param package]'s centre rests on slot [param i]: half its box above

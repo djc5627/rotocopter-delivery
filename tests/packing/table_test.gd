@@ -1,22 +1,25 @@
 extends GameTest
-## Sealing at the packing table. An elf carrying an open box with one lamp
-## presses Grab facing the empty table in reach: the box goes on the table and
+## Sealing at the packing table. An elf carrying a lamp
+## presses Grab facing the empty table in reach: it goes on the table and
 ## the elf's hands are free. A second can't go on while one is there: it's set
 ## down instead. Holding Use fills the ring over pack_time; letting go keeps the progress
 ## and holding again finishes it. Two elves holding finish in about half the
-## time. The finished box is a package of the same item, in a counter
+## time. The finished item is a package, in a counter
 ## slot, or with the counter full, loose about drop_offset in front of the
-## table. Holding on after finishing doesn't start the next box. (box_table_test
-## covers logs, putting in and taking off.) Builds its own world: a floor, a
-## table at the origin facing +Z, a counter well behind it, and two elves at the table's sides (no
+## table. Holding on after finishing doesn't start the next one. (wood_table_test
+## covers the wood, making boxes and taking off.) Builds its own world: a floor, a
+## table at the origin facing +Z, a counter well behind it, a bin with plenty of
+## wood off to the side, and two elves at the table's sides (no
 ## camera, so their up is -Z). The elves' holds are driven with touch_use.
 
 const TABLE_SCENE := "res://entities/post_office/packing_table.tscn"
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
+const BIN_SCENE := "res://entities/post_office/item_bin.tscn"
 const LAMP := "res://data/items/lamp.tres"
-## Where a new box lies before it goes in an elf's arms.
+const LOG := "res://data/items/log.tres"
+## Where a new item lies before it goes in an elf's arms.
 const PARKED := Vector3(20, 0, 20)
 const COUNTER_AT := Vector3(0, 0, -5)
 ## Where the elves stand to pack: either side of the table, clear of its front.
@@ -38,32 +41,32 @@ func run() -> void:
 			and _flat_distance(helper, table) <= helper.pickup_range,
 			"%.2f m, %.2f m" % [_flat_distance(elf, table), _flat_distance(helper, table)])
 
-	# Press beside the empty table with a box with one lamp: it goes on.
-	var item := make_open_box(lamp, 1, PARKED, w.world)
+	# Press beside the empty table with a lamp: it goes on.
+	var item := _loose_item(lamp, w.world)
 	elf._pick_up(item)
 	# Facing the table (+X).
 	elf.rotation.y = -PI * 0.5
 	await wait_frames(2)
 	await _tap(elf)
-	check("Grab in reach of the empty table puts the box on it", table.current() == item
+	check("Grab in reach of the empty table puts the lamp on it", table.current() == item
 			and item.get_parent() == table, "on table %s, parent %s" % [table.current(),
 				item.get_parent() if is_instance_valid(item) else null])
 	check("the elf's hands are free", not elf.is_carrying(), "carrying %s" % elf.carried_package())
-	check("the box on the table is frozen, touching nothing, out of packages",
+	check("the lamp on the table is frozen, touching nothing, out of packages",
 			not item.is_in_group(&"packages") and item.freeze and item.collision_layer == 0
 			and item.collision_mask == 0, "group %s, layer %d" % [item.is_in_group(&"packages"), item.collision_layer])
 	check("it rests on the table top",
-			absf(item.global_position.y - item.box_size().y * 0.5 - table.table_height) < 0.02
+			absf(item.global_position.y - _half_height(item) - table.table_height) < 0.02
 			and _flat(item.global_position - table.global_position).length() < 0.05, "at %s" % item.global_position)
 	check("placing it doesn't start packing", is_zero_approx(table.progress()), "%.2f" % table.progress())
 
-	# A second box while one is on the table: set down, not placed.
-	var second := make_open_box(lamp, 1, PARKED, w.world)
+	# A second lamp while one is on the table: set down, not placed.
+	var second := _loose_item(lamp, w.world)
 	elf._pick_up(second)
 	await wait_frames(2)
 	await _tap(elf)
 	await wait_seconds(0.3)
-	check("a second box isn't placed on a taken table", table.current() == item
+	check("a second lamp isn't placed on a taken table", table.current() == item
 			and is_instance_valid(second) and second.get_parent() != table, "on table %s" % table.current())
 	check("it's set down loose instead", not elf.is_carrying() and is_instance_valid(second)
 			and second.is_in_group(&"packages") and not second.freeze,
@@ -78,7 +81,7 @@ func run() -> void:
 			"progress %.2f" % table.progress())
 	check("the ring shows it", ring.visible and absf(ring.get_progress() - table.progress()) < 0.001,
 			"ring %s %.2f" % [ring.visible, ring.get_progress()])
-	check("still an open box on the table", table.current() == item and item.is_open_box())
+	check("still a loose lamp on the table", table.current() == item and item.is_item())
 	# Letting go keeps it.
 	elf.touch_use = false
 	await wait_frames(2)
@@ -93,7 +96,7 @@ func run() -> void:
 	check("holding on finishes it: the table is free", table.is_empty() and is_zero_approx(table.progress()),
 			"on table %s, progress %.2f" % [table.current(), table.progress()])
 	check("the ring is hidden", not ring.visible)
-	check("the finished box is a package of the same lamp", is_instance_valid(item) and item.is_sealed()
+	check("it's now a package of the same lamp", is_instance_valid(item) and item.is_sealed()
 			and item.item == lamp and item.shows_box())
 	check("it lands in a counter slot", is_instance_valid(item) and counter.packages().has(item)
 			and item.get_parent() == counter, "slots %s" % [counter.packages()])
@@ -101,7 +104,7 @@ func run() -> void:
 	await wait_frames(2)
 
 	# Two elves holding finish in about half the time.
-	var duo := make_open_box(lamp, 1, PARKED, w.world)
+	var duo := _loose_item(lamp, w.world)
 	table.place(duo)
 	await wait_frames(1)
 	elf.touch_use = true
@@ -117,11 +120,11 @@ func run() -> void:
 	check("their box goes to the counter too", is_instance_valid(duo) and duo.packed
 			and counter.packages().has(duo))
 
-	# Holding on after finishing doesn't start the next box.
-	var next := make_open_box(lamp, 1, PARKED, w.world)
+	# Holding on after finishing doesn't start on the next lamp.
+	var next := _loose_item(lamp, w.world)
 	table.place(next)
 	await wait_seconds(table.pack_time + 0.3)
-	check("holding on after finishing doesn't seal the next box", table.current() == next
+	check("holding on after finishing doesn't seal the next lamp", table.current() == next
 			and is_zero_approx(table.progress()) and not next.packed, "progress %.2f" % table.progress())
 	# A new press does.
 	elf.touch_use = false
@@ -155,6 +158,19 @@ func _tap(elf: Elf) -> void:
 	await wait_frames(2)
 
 
+## A loose [param item] far off.
+func _loose_item(item: DeliveryItem, world: Node3D) -> Package:
+	var package := ItemBin.make_item(item, load(PACKAGE_SCENE) as PackedScene, 0.0)
+	package.position = PARKED + Vector3.UP * 0.23
+	world.add_child(package)
+	package.release()
+	return package
+
+
+func _half_height(package: Package) -> float:
+	return ((package.get_node(^"Shape") as CollisionShape3D).shape as BoxShape3D).size.y * 0.5
+
+
 ## A packed box of [param item], not in the tree.
 func _packed_box(item: DeliveryItem) -> Package:
 	var box := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
@@ -180,6 +196,12 @@ func _build_world() -> Dictionary:
 	var counter: PackageCounter = (load(COUNTER_SCENE) as PackedScene).instantiate()
 	counter.position = COUNTER_AT
 	world.add_child(counter)
+	var wood: ItemBin = (load(BIN_SCENE) as PackedScene).instantiate()
+	wood.item = load(LOG)
+	wood.stored = true
+	wood.start_stock = 20
+	wood.position = Vector3(8, 0, 0)
+	world.add_child(wood)
 	var elf: Elf = (load(ELF_SCENE) as PackedScene).instantiate()
 	elf.position = LEFT_SIDE
 	world.add_child(elf)

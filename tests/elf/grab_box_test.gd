@@ -1,13 +1,12 @@
 extends GameTest
-## Grab and boxes (ElfGrab). At a box with items a tap takes one out and a hold
-## of lift_hold_time lifts it, after which the button does nothing until it's
-## pressed again; an empty box and a package come up on the press. The press
-## stays with its box, and is dropped when that goes or is out of reach.
+## Grab and boxes (ElfGrab). A press picks up a box whole, full or empty, a
+## package or an item, and holding on or letting go changes nothing after.
 ## Walking over things picks nothing up. An item goes in a box in front that it
-## fits, an open box scoops up a loose item that fits, and boxes and packages
-## go on a free counter slot in front. Otherwise the load is set down, clear of
-## other things and of anything solid, also when the elf turns away from a
-## customer. The cone is over what Grab is for, the diamond over Use's.
+## fits, an open box scoops up a loose item that fits, and a package goes on a
+## free counter slot in front; an open box never goes on a counter or a table.
+## Otherwise the load is set down, clear of other things and of anything solid,
+## also when the elf turns away from a customer. What Grab is for and what Use is
+## for are both outlined.
 ##
 ## A bare world (no camera): the elf stands at the origin facing -Z, a second
 ## one is parked far off, and each part makes its own things. The buttons are
@@ -39,15 +38,11 @@ func run() -> void:
 	elf2.position = PARKED
 	world.add_child(elf2)
 	await wait_frames(3)
-	await _tap()
-	await _hold()
 	await _at_once()
-	await _press_dropped()
-	await _press_keeps_its_box()
-	await _emptied_meanwhile()
 	await _two_elves()
 	await _walking_over()
 	await _put_in()
+	await _from_the_table()
 	await _scoop()
 	await _counter()
 	await _spacing()
@@ -57,175 +52,43 @@ func run() -> void:
 	await _markers()
 
 
-## A press and release at a box of 3, a frame apart as a touch tap can be and
-## then a longer one, each give one item; nothing happens until the release.
-func _tap() -> void:
-	await _reset()
-	var box := _box(LAMP, 3, AHEAD)
-	await wait_frames(2)
-	elf.touch_grab = true
-	await wait_frames(1)
-	elf.touch_grab = false
-	await wait_frames(2)
-	var taken := elf.carried_package()
-	check("a one-frame tap takes one item out", taken != null and taken.is_item() and taken.item == LAMP
-			and box.count == 2, "carrying %s, %d left" % [taken, box.count])
-	check("the box stays where it was", flat(box.global_position - AHEAD).length() < 0.05)
-	if taken:
-		taken.free()
-	elf.touch_grab = true
-	await wait_seconds(elf.lift_hold_time - 0.1)
-	check("nothing happens on the press, nor just before lift_hold_time", not elf.is_carrying()
-			and box.count == 2, "carrying %s, %d left" % [elf.carried_package(), box.count])
-	elf.touch_grab = false
-	await wait_frames(2)
-	check("letting go then takes one", elf.is_carrying() and elf.carried_package().is_item() and box.count == 1,
-			"carrying %s, %d left" % [elf.carried_package(), box.count])
-
-
-## A hold of lift_hold_time lifts the whole box (from the ground and from a
-## counter), and keeping the button down changes nothing after.
-func _hold() -> void:
-	for on_counter: bool in [false, true]:
-		await _reset()
-		var where := "counter" if on_counter else "ground"
-		var box := _box(LAMP, 3, AHEAD)
-		var counter: PackageCounter = null
-		if on_counter:
-			counter = add_scene(COUNTER_SCENE, AHEAD, world) as PackageCounter
-			counter.add_package_at(box, 1)
-			elf.global_position = flat(box.global_position) - AHEAD
-		await wait_frames(2)
-		elf.touch_grab = true
-		await wait_seconds(elf.lift_hold_time + 0.1)
-		check("%s: a hold lifts the box with all 3" % where, elf.carried_package() == box and box.count == 3,
-				"carrying %s, %d in it" % [elf.carried_package(), box.count])
-		await wait_seconds(1.0)
-		check("%s: holding on for another second changes nothing" % where, elf.carried_package() == box
-				and box.count == 3)
-		elf.touch_grab = false
-		await wait_frames(3)
-		check("%s: nor does letting go" % where, elf.carried_package() == box and box.count == 3)
-		if counter:
-			check("its slot is free", counter.packages().count(null) == counter.slot_count)
-			counter.free()
-
-
-## An empty box, a package and a loose item each come up on the press.
+## A box of 3, an empty box, a package and a loose item each come up whole on the
+## press. Holding on for a second, and letting go, change nothing.
 func _at_once() -> void:
-	for each: String in ["an empty box", "a package", "an item"]:
+	for each: String in ["a box of 3", "an empty box", "a package", "an item"]:
 		await _reset()
-		var thing := _box(null, 0, AHEAD) if each == "an empty box" \
+		var count := 3 if each == "a box of 3" else 0
+		var thing := _box(LAMP if count else null, count, AHEAD) if each.contains("box") \
 				else _thing(LAMP, each == "a package", AHEAD)
 		await wait_frames(2)
+		check("%s: the outline is round it" % each, elf.shown_grab_target() == thing)
 		elf.touch_grab = true
 		await wait_frames(2)
-		check("%s is picked up on the press" % each, elf.carried_package() == thing and elf.grab_held(),
-				"carrying %s" % elf.carried_package())
+		check("%s is picked up whole on the press" % each, elf.carried_package() == thing and elf.grab_held()
+				and thing.count == count, "carrying %s, %d in it" % [elf.carried_package(), thing.count])
+		await wait_seconds(1.0)
+		check("%s: holding on changes nothing" % each, elf.carried_package() == thing and thing.count == count)
 		elf.touch_grab = false
-		await wait_frames(2)
-
-
-## The press is dropped when the elf leaves the box, or the box goes: letting
-## go or holding on then does nothing, even back in reach.
-func _press_dropped() -> void:
-	await _reset()
-	var box := _box(LAMP, 3, AHEAD)
-	await wait_frames(2)
-	elf.touch_grab = true
-	await wait_frames(4)
-	check("setup: the press waits at the box", elf.grab().pressed_box() == box)
-	elf.global_position = AHEAD + Vector3.BACK * (elf.pickup_range + 0.3)
-	await wait_frames(2)
-	elf.global_position = Vector3.ZERO
-	await wait_seconds(elf.lift_hold_time + 0.1)
-	check("leaving reach drops the hold", not elf.is_carrying() and box.count == 3)
-	elf.touch_grab = false
-	await wait_frames(3)
-	check("and the tap", not elf.is_carrying() and box.count == 3, "%d in it" % box.count)
-
-	elf.touch_grab = true
-	await wait_frames(4)
-	elf2._pick_up(box)
-	await wait_frames(2)
-	elf.touch_grab = false
-	await wait_frames(3)
-	check("another elf lifting the box drops it", not elf.is_carrying() and box.count == 3
-			and elf2.carried_package() == box, "%d in it" % box.count)
-	elf2._let_go().free()
-
-	box = _box(LAMP, 3, AHEAD)
-	await wait_frames(2)
-	elf.touch_grab = true
-	await wait_frames(4)
-	check("setup: a press waits at the new box", elf.grab().pressed_box() == box)
-	box.free()
-	await wait_seconds(elf.lift_hold_time + 0.1)
-	elf.touch_grab = false
-	await wait_frames(3)
-	check("so does the box being freed", not elf.is_carrying() and elf.grab().pressed_box() == null)
-
-
-## A nearer box turning up mid-press isn't what the press is for.
-func _press_keeps_its_box() -> void:
-	for tap: bool in [true, false]:
-		await _reset()
-		var box := _box(LAMP, 2, AHEAD)
-		await wait_frames(2)
-		elf.touch_grab = true
-		await wait_frames(4)
-		var nearer := _box(JAR, 2, AHEAD * 0.6)
-		await wait_frames(4)
-		check("setup: the new box is Grab's target now", elf.grab_target() == nearer)
-		check("the cone stays over the pressed box", elf.shown_grab_target() == box)
-		if not tap:
-			await wait_seconds(elf.lift_hold_time)
-		elf.touch_grab = false
-		await wait_frames(2)
-		var got := elf.carried_package()
-		if tap:
-			check("the tap takes from the box it was for", got != null and got.item == LAMP and nearer.count == 2,
-					"carrying %s" % got)
-		else:
-			check("the hold lifts the box it was for", got == box, "carrying %s" % got)
-
-
-## Someone else taking the last item mid-press: a tap takes nothing, and a hold
-## lifts the empty box.
-func _emptied_meanwhile() -> void:
-	for tap: bool in [true, false]:
-		await _reset()
-		var box := _box(LAMP, 1, AHEAD)
-		await wait_frames(2)
-		elf.touch_grab = true
-		await wait_frames(4)
-		box.take_out().free()
-		if not tap:
-			await wait_seconds(elf.lift_hold_time)
-		elf.touch_grab = false
-		await wait_frames(2)
-		check("emptied meanwhile, a %s" % ("tap takes nothing" if tap else "hold lifts the empty box"),
-				elf.carried_package() == (null if tap else box), "carrying %s" % elf.carried_package())
+		await wait_frames(3)
+		check("%s: nor does letting go" % each, elf.carried_package() == thing and thing.count == count)
 
 
 ## Two elves at one thing, pressing on the same frame: one gets it.
 func _two_elves() -> void:
-	for what: String in ["package", "last item", "whole box"]:
+	for what: String in ["package", "box"]:
 		await _reset()
 		elf2.global_position = AHEAD * 2.0
 		elf2.rotation.y = PI
-		var thing := _thing(LAMP, true, AHEAD) if what == "package" else _box(LAMP, 1, AHEAD)
+		var thing := _thing(LAMP, true, AHEAD) if what == "package" else _box(LAMP, 2, AHEAD)
 		await wait_frames(2)
 		elf.touch_grab = true
 		elf2.touch_grab = true
-		await wait_seconds(elf.lift_hold_time + 0.1 if what == "whole box" else 0.05)
+		await wait_frames(3)
 		elf.touch_grab = false
 		elf2.touch_grab = false
 		await wait_frames(3)
 		var carrying := int(elf.is_carrying()) + int(elf2.is_carrying())
-		check("two elves at once, %s: only one gets it" % what, carrying == 1 and elf.is_carrying()
-				and (what == "last item" or elf.carried_package() == thing)
-				and (what != "last item" or thing.count == 0),
+		check("two elves at once, %s: only one gets it" % what, carrying == 1 and elf.carried_package() == thing,
 				"%s and %s" % [elf.carried_package(), elf2.carried_package()])
 	# And neither takes from the other's arms, or puts something in a box there.
 	await _reset()
@@ -266,15 +129,16 @@ func _walking_over() -> void:
 	check("walking over an item and a package picks up neither", not carried)
 
 
-## A lamp goes in a box of lamps in front (on the ground or a counter), and its
-## package is gone. At a box of jars, a full one, or one behind, it's set down.
+## A lamp goes in a box of lamps in front, and its
+## package is gone. At a box of jars, a full one, or one behind, it's set down,
+## and so it is at a counter.
 func _put_in() -> void:
 	await _reset()
 	var box := _box(LAMP, 1, AHEAD)
 	var item := _thing(LAMP, false, PARKED)
 	elf._pick_up(item)
 	await wait_frames(2)
-	check("the cone is over the box it fits", elf.shown_grab_target() == box)
+	check("the outline is round the box it fits", elf.shown_grab_target() == box)
 	await _press()
 	check("a lamp goes in a box of lamps", box.count == 2 and not elf.is_carrying(), "%d in it" % box.count)
 	check("and its package is gone", not is_instance_valid(item))
@@ -293,21 +157,37 @@ func _put_in() -> void:
 
 	await _reset()
 	var counter := add_scene(COUNTER_SCENE, AHEAD, world) as PackageCounter
-	box = _box(null, 0, PARKED)
-	counter.add_package_at(box, 1)
-	elf.global_position = flat(box.global_position) - AHEAD
-	elf._pick_up(_thing(LAMP, false, PARKED))
-	await wait_frames(2)
-	await _press()
-	check("it goes in a box on the counter", box.count == 1 and box.item == LAMP and not elf.is_carrying())
-	counter.take(box).free()
+	elf.global_position = flat(counter.slot_position(1)) - AHEAD
 	item = _thing(LAMP, false, PARKED)
 	elf._pick_up(item)
 	await wait_frames(2)
 	await _press()
-	check("but an item never goes on the counter itself", counter.packages().count(null) == counter.slot_count
+	check("an item never goes on the counter itself", counter.packages().count(null) == counter.slot_count
 			and not elf.is_carrying() and is_instance_valid(item))
 	counter.free()
+
+
+## A lamp taken off the table goes back on it, past a nearer box it would fit;
+## one picked up off the ground goes in that box.
+func _from_the_table() -> void:
+	await _reset()
+	var table := add_scene(TABLE_SCENE, AHEAD * 1.3, world) as PackingTable
+	table.place(_thing(LAMP, false, PARKED))
+	await wait_frames(2)
+	await _press()
+	check("setup: the lamp is off the table", elf.carries_from_stock() and table.is_empty())
+	var box := _box(null, 0, Vector3(0.5, 0, -0.5))
+	await wait_frames(2)
+	check("a lamp from the table skips a nearer box", elf.put_target() == table, str(elf.put_target()))
+	await _press()
+	check("and goes back on the table", not table.is_empty() and box.count == 0)
+	await _press()
+	table.free()
+	await _reset()
+	box = _box(null, 0, AHEAD)
+	elf._pick_up(_thing(LAMP, false, PARKED))
+	await wait_frames(2)
+	check("one from anywhere else goes in the box", elf.put_target() == box)
 
 
 ## A carried box of 2 lamps scoops up a loose lamp in front, not a jar, a
@@ -318,7 +198,7 @@ func _scoop() -> void:
 	elf._pick_up(box)
 	var item := _thing(LAMP, false, AHEAD)
 	await wait_frames(2)
-	check("the cone is over the lamp it would scoop", elf.shown_grab_target() == item)
+	check("the outline is round the lamp it would scoop", elf.shown_grab_target() == item)
 	await _press()
 	check("a box of 2 lamps scoops up a third", elf.carried_package() == box and box.count == 3
 			and not is_instance_valid(item), "%d in it" % box.count)
@@ -341,20 +221,33 @@ func _scoop() -> void:
 	check("an empty box scoops up a jar", elf.carried_package() == box and box.count == 1 and box.item == JAR)
 
 
-## A filled box, an empty one and a package each go on the free slot nearest in
-## front. Facing away, or with the counter full, they go on the ground.
+## A package goes on the free slot nearest in front, and on the ground facing
+## away or with the counter full. An open box, filled or empty, is set down on the
+## ground either way, clear of the counter.
 func _counter() -> void:
 	await _reset()
 	var counter := add_scene(COUNTER_SCENE, AHEAD, world) as PackageCounter
 	for each: String in ["a filled box", "an empty box", "a package"]:
-		var thing: Package = _thing(LAMP, true, PARKED) if each == "a package" \
-				else _box(LAMP if each == "a filled box" else null, 2 if each == "a filled box" else 0, PARKED)
+		var boxed := each != "a package"
+		var thing: Package = _box(LAMP if each == "a filled box" else null, 2 if each == "a filled box" else 0, PARKED) \
+				if boxed else _thing(LAMP, true, PARKED)
+		var count := thing.count
 		elf.global_position = flat(counter.slot_position(2)) - AHEAD
 		elf.rotation.y = 0.0
 		elf._pick_up(thing)
 		await wait_frames(2)
-		check("%s: the cone is over the counter" % each, elf.shown_grab_target() == counter)
+		check("setup: %s: a free slot is in front" % each, not elf.reach().counter_slot_in_reach().is_empty())
+		check("%s: the outline is round %s" % [each, "nothing" if boxed else "the counter"],
+				elf.shown_grab_target() == (null if boxed else counter))
 		await _press()
+		if boxed:
+			check("%s is set down, not put on the counter" % each, counter.free_slots().size() == counter.slot_count
+					and not elf.is_carrying() and thing.loose_time() >= 0.0 and thing.count == count
+					and thing.global_position.y < 0.5, "slots %s" % [counter.packages()])
+			check("the counter itself refuses %s" % each, not counter.add_package_at(thing, 2)
+					and not counter.add_package(thing) and thing.get_parent() == world)
+			thing.free()
+			continue
 		check("%s goes on the slot in front" % each, counter.packages()[2] == thing and not elf.is_carrying(),
 				"slots %s" % [counter.packages()])
 		counter.take(thing)
@@ -366,13 +259,15 @@ func _counter() -> void:
 				and not counter.packages().has(thing) and thing.loose_time() >= 0.0
 				and thing.global_position.z > elf.global_position.z)
 		thing.free()
+	var item := _thing(LAMP, false, PARKED)
+	check("it refuses a loose item too", not counter.add_package(item))
 	# The slot in front taken: the next nearest in the cone, if in reach.
-	counter.add_package_at(_box(null, 0, PARKED), 2)
-	check("a taken slot takes nothing more", not counter.add_package_at(elf2.carried_package(), 2)
-			and not counter.add_package_at(_box(null, 0, PARKED), 2)
-			and not counter.add_package_at(_box(null, 0, PARKED), counter.slot_count))
+	counter.add_package_at(_thing(LAMP, true, PARKED), 2)
+	check("a taken slot takes nothing more, nor does one that isn't there",
+			not counter.add_package_at(_thing(LAMP, true, PARKED), 2)
+			and not counter.add_package_at(_thing(LAMP, true, PARKED), counter.slot_count))
 	while counter.has_room():
-		counter.add_package(_box(null, 0, PARKED))
+		counter.add_package(_thing(LAMP, true, PARKED))
 	var extra := _thing(LAMP, true, PARKED)
 	elf.global_position = flat(counter.slot_position(2)) + Vector3.BACK * 0.65
 	elf.rotation.y = 0.0
@@ -436,26 +331,26 @@ func _solid() -> void:
 	wall.free()
 
 
-## An empty box and a box with one lamp go on the empty table in front, and on
-## the ground when the elf faces away (box_table_test covers the rest).
+## An open box, empty or with one lamp, is set down at an empty table in front,
+## where a loose lamp goes on it (wood_table_test covers the rest).
 func _table() -> void:
+	await _reset()
+	var table := add_scene(TABLE_SCENE, AHEAD * 1.1, world) as PackingTable
 	for count: int in [0, 1]:
-		await _reset()
-		var table := add_scene(TABLE_SCENE, AHEAD * 1.1, world) as PackingTable
 		var box := _box(LAMP if count else null, count, PARKED)
 		elf._pick_up(box)
-		elf.rotation.y = PI
 		await wait_frames(2)
+		check("a box with %d in it: nothing is outlined" % count, elf.shown_grab_target() == null)
 		await _press()
-		check("facing away from the table, a box with %d in it is set down" % count, not elf.is_carrying()
-				and table.is_empty() and box.loose_time() >= 0.0)
-		elf._pick_up(box)
-		elf.rotation.y = 0.0
-		await wait_frames(2)
-		await _press()
-		check("facing it, the box goes on whole", table.current() == box and not elf.is_carrying()
-				and box.count == count)
-		table.free()
+		check("facing the table, a box with %d in it is set down" % count, not elf.is_carrying()
+				and table.is_empty() and box.loose_time() >= 0.0 and box.count == count)
+		box.free()
+	var lamp := _thing(LAMP, false, PARKED)
+	elf._pick_up(lamp)
+	await wait_frames(2)
+	await _press()
+	check("a lamp there goes on it", table.current() == lamp and not elf.is_carrying())
+	table.free()
 
 
 ## Beside the customer it's for, a package is set down at once when the elf

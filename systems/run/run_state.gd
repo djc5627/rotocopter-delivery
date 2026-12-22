@@ -19,7 +19,7 @@ static var run_total := 0
 static var run_seed := 0
 ## One record per finished day, in order (Dictionaries from make_record()).
 static var records: Array[Dictionary] = []
-## The boxes on the board when the last day was left, for the next one to put
+## The open boxes on the board when the last day was left, for the next one to put
 ## back empty (BoxKeeper).
 static var boxes: Array[Dictionary] = []
 

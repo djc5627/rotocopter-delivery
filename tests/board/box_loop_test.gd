@@ -1,17 +1,18 @@
 extends GameTest
-## The whole loop on the board without its bins (the deposit zone is off), by button presses only: from one
-## log and one spore jar on the ground at the stand, player 1 puts the log on
-## the table and makes it into a box, player 2 puts the jar in and seals it,
-## and player 1 takes the package off the counter and hands it to a customer
-## who wants a spore jar, for $12.
+## The whole loop on the board, by player 1's button presses only. It takes a
+## starting box, sets it down by the spore patch and harvests 3 jars into it,
+## picks it up with one tap and walks into the post office, where the jars go in
+## their bin by themselves. It sets the box down, takes a jar from the bin, puts it
+## on the table and seals it with one wood, takes the package off the counter and
+## hands it to a customer who wants a spore jar, for $12.
+##
+## The elf is put at each place in turn, but walks the last bit into the post
+## office.
 
-const LOG := "res://data/items/log.tres"
 const SPORE_JAR := "res://data/items/spore_jar.tres"
-const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const PAY := 12
 
 var level: Node
-var table: PackingTable
 
 
 func run() -> void:
@@ -19,22 +20,20 @@ func run() -> void:
 	level = load_level()
 	await wait_frames(3)
 	disable_pests()
-	table = get_first_node_in_group(&"packing_tables") as PackingTable
+	var table := get_first_node_in_group(&"packing_tables") as PackingTable
 	var counter := get_first_node_in_group(&"package_counters") as PackageCounter
 	var deliveries := level.find_children("*", "Deliveries", true, false)[0] as Deliveries
 	var spawner := level.find_children("*", "CustomerSpawner", true, false)[0] as CustomerSpawner
+	var office := get_first_node_in_group(&"post_office") as Node3D
+	var zone := (office.get_node(^"DepositZone") as DepositZone).zone
+	var jars := office.get_node(^"SporeJarBin") as ItemBin
+	var wood := office.get_node(^"WoodBin") as ItemBin
+	var patch := level.find_children("SporePatch", "ItemBin", true, false)[0] as ItemBin
 	var p1: Elf
-	var p2: Elf
 	for node in get_nodes_in_group(&"players"):
 		if (node as Elf).player_index == 1:
 			p1 = node
-		else:
-			p2 = node
 	var jar := load(SPORE_JAR) as DeliveryItem
-	# The table still works on logs and boxes brought to it, which the deposit
-	# zone would put in the bins: off until the table uses the wood bin.
-	table.get_parent().get_node(^"DepositZone").process_mode = Node.PROCESS_MODE_DISABLED
-
 	# One customer, now, who wants a jar.
 	spawner.wave_times = PackedFloat32Array([0.0])
 	spawner.wave_sizes = PackedInt32Array([1])
@@ -51,30 +50,58 @@ func run() -> void:
 		return
 	var customer: Character = waiting[0]
 
-	# Each elf beside the table, what it needs on the ground behind it.
-	var shape := (table.get_node("Body/Shape") as CollisionShape3D).shape as BoxShape3D
-	var side := shape.size.x * 0.5 + 0.45
-	_place_item(load(LOG), Vector3(-side - 0.9, 0, 0))
-	_place_item(jar, Vector3(side + 0.9, 0, 0))
-	await _stand(p1, table.to_global(Vector3(-side, 0, 0)), table.to_global(Vector3(-side - 0.9, 0, 0)))
+	# The starting box on the left.
+	var box: Package = null
+	for node in get_nodes_in_group(&"packages"):
+		if (node as Package).is_open_box() and (node as Package).global_position.x < 0.0:
+			box = node
+	check("setup: there's a starting box", box != null)
+	if box == null:
+		return
+	await _stand(p1, box.global_position + Vector3(0, 0, 0.8), box.global_position)
 	await _tap(KEY_SPACE)
-	check("player 1 picks up the log", p1.is_carrying() and p1.carried_package().is_item())
-	await _stand(p1, p1.global_position, table.global_position)
-	await _tap(KEY_SPACE)
-	check("the log goes on the table", table.current() != null and not p1.is_carrying())
-	await _hold(KEY_F, table.craft_time + 0.2)
-	check("held Use makes it a box", table.current() != null and table.current().is_open_box()
-			and table.current().count == 0)
+	check("a tap takes the starting box", p1.carried_package() == box)
 
-	await _stand(p2, table.to_global(Vector3(side, 0, 0)), table.to_global(Vector3(side + 0.9, 0, 0)))
-	await _tap(KEY_ENTER)
-	check("player 2 picks up the jar", p2.is_carrying() and p2.carried_package().item == jar)
-	await _stand(p2, p2.global_position, table.global_position)
-	await _tap(KEY_ENTER)
-	check("the jar goes in the box", not p2.is_carrying() and table.current() != null and table.current().count == 1)
-	await _hold(KEY_SLASH, table.pack_time + 0.2)
+	# Set down beside the spore patch, then harvested into.
+	await _stand(p1, patch.global_position + Vector3(-1.0, 0, 0), patch.global_position + Vector3(-2.0, 0, 0))
+	await _tap(KEY_SPACE)
+	check("and sets it down by the spore patch", not p1.is_carrying() and box.loose_time() >= 0.0)
+	await _stand(p1, p1.global_position, patch.global_position)
+	await _hold(KEY_F, patch.harvest_time * 3 + 0.2)
+	check("held Use harvests 3 jars into it", box.count == 3 and box.item == jar, "%d in it" % box.count)
+	await _stand(p1, p1.global_position, box.global_position)
+	await _tap(KEY_SPACE)
+	check("one tap picks it all up", p1.carried_package() == box and box.count == 3)
+
+	# In past the counter's left end, from the street in front.
+	var door := office.to_global(Vector3(-2.4, 0, 3.0))
+	await _stand(p1, door, door + Vector3.FORWARD)
+	await wait_seconds(0.3)
+	check("setup: outside the post office it's still full", box.count == 3 and jars.stock() == 0
+			and not zone.contains(p1.global_position), "%d in it, %d in the bin" % [box.count, jars.stock()])
+	_key(KEY_W, true)
+	await until(func() -> bool: return box.count == 0, 3.0)
+	_key(KEY_W, false)
+	check("walking in puts the jars in their bin", jars.stock() == 3 and zone.contains(p1.global_position),
+			"%d in the bin, elf at %s" % [jars.stock(), p1.global_position])
+	check("the empty box stays in the arms", p1.carried_package() == box and box.count == 0)
+	await wait_frames(20)
+	await _tap(KEY_SPACE)
+	check("and is set down", not p1.is_carrying() and box.loose_time() >= 0.0)
+
+	await _stand(p1, jars.global_position + Vector3(0, 0, 0.75), jars.global_position)
+	await _tap(KEY_SPACE)
+	check("a tap at the bin takes a jar", p1.is_carrying() and p1.carried_package().is_item()
+			and p1.carried_package().item == jar and jars.stock() == 2, "%d in the bin" % jars.stock())
+	var shape := (table.get_node("Body/Shape") as CollisionShape3D).shape as BoxShape3D
+	await _stand(p1, table.to_global(Vector3(-shape.size.x * 0.5 - 0.45, 0, 0)), table.global_position)
+	await _tap(KEY_SPACE)
+	check("the jar goes on the table", table.current() != null and not p1.is_carrying())
+	check("setup: the day's 3 wood", wood.stock() == 3, "%d" % wood.stock())
+	await _hold(KEY_F, table.pack_time + 0.2)
+	check("sealing it takes one wood", wood.stock() == 2 and table.is_empty(), "%d wood" % wood.stock())
 	var package := counter.packages()[0]
-	check("held Use seals it onto the counter", package != null and package.is_sealed() and package.item == jar)
+	check("and puts a package on the counter", package != null and package.is_sealed() and package.item == jar)
 	if package == null:
 		return
 
@@ -87,13 +114,6 @@ func run() -> void:
 	await _hold(KEY_SPACE, p1.hand_over_time + 0.3)
 	check("the customer has it, for $%d" % PAY, customer.has_package and deliveries.score - before == PAY,
 			"has it %s, $%d" % [customer.has_package, deliveries.score - before])
-
-
-func _place_item(item: DeliveryItem, local: Vector3) -> void:
-	var package := ItemBin.make_item(item, load(PACKAGE_SCENE) as PackedScene, 0.0)
-	level.add_child(package)
-	package.global_position = table.to_global(local) + Vector3.UP * 0.25
-	package.release()
 
 
 ## Puts [param elf] at [param at], facing [param towards].

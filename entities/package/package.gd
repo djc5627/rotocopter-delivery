@@ -29,17 +29,16 @@ extends RigidBody3D
 ## scale). With no item it looks and acts as a plain package.
 ##
 ## Exactly one of these is true at any time:
-## - is_item(): one loose thing with no box.
+## - is_item(): one loose thing with no box. seal() makes it a package.
 ## - is_open_box(): a box with no lid (open), holding count items of one kind
-##   (item, null while empty), up to box_capacity. take_in(), take_out() and
-##   empty_out() change what's in it, and seal() makes a package of one that
-##   holds exactly one item. The contents are only a kind and a count, never
+##   (item, null while empty), up to box_capacity. take_in() and empty_out()
+##   change what's in it. The contents are only a kind and a count, never
 ##   child packages. Its items stand in a row sticking out of the top, and its
 ##   two long flaps, folded down over the sides, are stamped with the item's
 ##   picture. It never tumbles: it flies, lands and lies upright. No customer
-##   catches it, and nothing counts it as a package. Dumped out of one
-##   (ElfThrow.dump), or gathered (Gathered), an item hops to where it lies
-##   (tip_out_from()), and one gathered into a box hops in (hop_in_from()).
+##   catches it, and nothing counts it as a package. A gathered item
+##   (Gathered) hops into one (hop_in_from()), or to where it lies on the ground
+##   (tip_out_from()).
 ## - is_sealed(): a package to deliver (a plain one too).
 ##
 ## A Pest can eat a loose package: start_eating() settles one eater on it (only
@@ -56,8 +55,6 @@ extends RigidBody3D
 signal landed(position: Vector3, collider: Object)
 ## Emitted when a pest has finished eating it, just before it vanishes.
 signal eaten
-## Emitted when what's in an open box changes, and when a box is opened or closed.
-signal contents_changed
 
 ## Physics layers the package hits: "world" (1), mailbox "targets" (4) and
 ## "characters" (5).
@@ -86,8 +83,8 @@ signal contents_changed
 ## The widest an item standing in an open box shows, in m: a wider model is
 ## shrunk to this.
 @export_range(0.05, 0.6, 0.01) var open_item_width := 0.24
-## Seconds an item takes to hop out of a dumped box, or onto the ground from
-## what it was gathered from, for show.
+## Seconds an item takes to hop onto the ground from what it was gathered from,
+## for show.
 @export_range(0.0, 1.0, 0.01) var tip_out_time := 0.2
 ## How high that hop goes, in m.
 @export_range(0.0, 2.0, 0.05) var tip_out_height := 0.3
@@ -140,7 +137,7 @@ var packed: bool:
 		_set_state(_item, 0 if value and _open else _count, _open and not value, value)
 
 ## True for an open box. Opening something with an item in it leaves one of the
-## item in the box; setting it false closes the lid (seal() checks first).
+## item in the box; setting it false closes the lid.
 ## item, count and open can be set in any order, before the tree too.
 var open: bool:
 	get:
@@ -162,9 +159,6 @@ var count: int:
 		var held := clampi(value, 0, box_capacity)
 		_set_state(null if _open and held == 0 else _item, held, _open, _packed)
 
-## Its own scene, for take_out() (loaded when needed: preloading it here would
-## be a cycle).
-const PACKAGE_SCENE := "res://entities/package/package.tscn"
 ## A model this many times wider than it's tall (a log) is stood on end in an
 ## open box.
 const STAND_ON_END_RATIO := 1.5
@@ -272,36 +266,24 @@ func take_in(new_item: DeliveryItem) -> bool:
 	return true
 
 
-## Takes one item out of the open box: a new unpacked item that never ages
-## away, not yet in the tree. Null if it isn't an open box, or is empty.
-func take_out() -> Package:
-	if count == 0:
-		return null
-	var taken := ItemBin.make_item(item, load(PACKAGE_SCENE) as PackedScene, 0.0)
-	count -= 1
-	return taken
-
-
 ## Empties the open box: its items are gone. Does nothing to anything else.
 func empty_out() -> void:
 	if open:
 		count = 0
 
 
-## Closes an open box holding exactly one item: it's now a package of that
-## item (a big box for a big one). False, and nothing happens, otherwise.
+## Boxes up a loose item: it's now a package of that item (a big box for a big
+## one). False, and nothing happens, for anything else.
 func seal() -> bool:
-	if count != 1:
+	if not is_item():
 		return false
-	open = false
+	packed = true
 	return true
 
 
-## Changes what it is and holds in one go, then the look, and tells of an open
-## box's changes once.
+## Changes what it is and holds in one go, then the look.
 func _set_state(new_item: DeliveryItem, new_count: int, new_open: bool, new_packed: bool) -> void:
 	var was_open := _open
-	var changed := new_item != _item or new_count != _count or new_open != _open
 	_item = new_item
 	_count = new_count
 	_open = new_open
@@ -310,8 +292,6 @@ func _set_state(new_item: DeliveryItem, new_count: int, new_open: bool, new_pack
 		if _open and not was_open:
 			_stand_upright()
 		_apply_look()
-	if changed and (was_open or _open):
-		contents_changed.emit()
 
 
 ## True for a packed box of a big item.
@@ -833,8 +813,8 @@ func _get_caught(point: Vector3, collider: Object, character: Character) -> void
 	landed.emit(point, collider)
 
 
-## Shows it hopping from [param from] (world: the box it was dumped out of, or
-## what it was gathered from) to where it is. Only the mesh hops: the body already lies there, loose.
+## Shows it hopping from [param from] (world: what it was
+## gathered from) to where it is. Only the mesh hops: the body already lies there, loose.
 func tip_out_from(from: Vector3) -> void:
 	if tip_out_time <= 0.0:
 		return

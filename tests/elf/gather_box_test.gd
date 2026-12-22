@@ -3,7 +3,7 @@ extends GameTest
 ## within box_catch_range of the elf, whether they're harvested, fished, chopped
 ## or whacked out of a beetle; else loose on the ground, clear of each other.
 ## The same item before an empty box, then the nearest; never a full or
-## other-kind box, one in someone's arms, on a counter or on a table. What's
+## other-kind box, or one in someone's arms. What's
 ## thrown out of a beetle lands on the ground.
 ##
 ## A bare world: the elf at the origin facing -Z, with what it gathers from in
@@ -15,8 +15,6 @@ const PATCH_SCENE := "res://world/props/spore_patch/spore_patch.tscn"
 const SPOT_SCENE := "res://world/props/fishing_spot/fishing_spot.tscn"
 const TREE_SCENE := "res://world/props/tree/choppable_tree.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
-const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
-const TABLE_SCENE := "res://entities/post_office/packing_table.tscn"
 const CREEK_SCENE := "res://world/neighbourhood/creek.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const JAR := preload("res://data/items/spore_jar.tres")
@@ -34,7 +32,6 @@ func run() -> void:
 	await _best_box()
 	await _refused()
 	await _in_arms()
-	await _on_furniture()
 	await _whacked()
 	await _whacked_no_box()
 	await _thrown_at()
@@ -152,24 +149,6 @@ func _in_arms() -> void:
 	other.touch_grab = false
 	await _harvest(1)
 	check("set down, it gets the next", not other.is_carrying() and box.count == 1, "%d in it" % box.count)
-
-
-## A box in range on a counter or a table gets nothing.
-func _on_furniture() -> void:
-	await _build()
-	var counter := add_scene(COUNTER_SCENE, Vector3(1.4, 0, 0.3), world) as PackageCounter
-	var table := add_scene(TABLE_SCENE, Vector3(-1.4, 0, 0.3), world) as PackingTable
-	var on_counter := make_open_box(null, 0, Vector3(5, 0, 5), world)
-	var on_table := make_open_box(null, 0, Vector3(6, 0, 5), world)
-	await wait_frames(2)
-	counter.add_package_at(on_counter, 1)
-	table.place(on_table)
-	check("setup: both stand in range", [on_counter, on_table].all(func(box: Package) -> bool:
-			return flat(box.global_position - elf.global_position).length() <= elf.box_catch_range)
-			and table.current() == on_table)
-	await _harvest(1)
-	check("boxes on a counter and a table get nothing", on_counter.count == 0 and on_table.count == 0
-			and _loose(JAR).size() == 1, "%d, %d, %d loose" % [on_counter.count, on_table.count, _loose(JAR).size()])
 
 
 ## A whacked beetle's lamp goes into the box near the elf, and lasts there. The

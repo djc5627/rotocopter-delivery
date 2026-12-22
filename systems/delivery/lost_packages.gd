@@ -5,8 +5,9 @@ extends Node
 ## board_area for return_delay seconds is sent back:
 ## - an unpacked item (an item with no box yet) just vanishes: elves can
 ##   gather more;
-## - anything else (a package, or an open box with what's in it) goes back on
-##   the counter (PackageCounter.return_package: a free slot, or loose in front of it when it's full);
+## - a package goes back on the counter, or loose in front of it when it's full,
+##   and an open box, with what's in it, to the ground in front of it
+##   (PackageCounter.return_package);
 ## - with no counter, it just vanishes.
 ##
 ## Watches group "packages" each physics frame. Only loose ones count:
@@ -19,7 +20,7 @@ extends Node
 ## Works in global coordinates with the ground at y = 0, so the board is
 ## expected at the world origin.
 
-## Emitted when a lost package is sent back, just before it goes back on the
+## Emitted when a lost package is sent back, just before it goes back to the
 ## counter (or vanishes).
 signal package_returned(package: Package)
 

@@ -1,6 +1,6 @@
 extends GameTest
 ## The BoxBubbles overlay: one bubble with a picture per item over the box an
-## elf's Grab is for and over the one it holds, clear of the target marker and
+## elf's Grab is for and over the one it holds, clear of the box and
 ## of a carrying elf's hat. None with no elf near, nor over an empty box, a
 ## plain package or a loose item; a sealed package shows its one item. Two
 ## elves at a box share a bubble, it follows a carried box, and it goes when

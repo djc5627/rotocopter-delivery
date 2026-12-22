@@ -4,18 +4,16 @@ extends CanvasLayer
 ##
 ## Each frame it finds the elves (group "players") and shows one bubble over
 ## the box or package each one holds, and one over the box its Grab is for
-## (Elf.shown_grab_target(), what's outlined: a waiting press's box,
-## else what Grab would take, else what it would put its load in). So walking up
-## to a box shows what's in it and walking away hides it. Two elves at one box
-## share its bubble.
+## (Elf.shown_grab_target(), what's outlined: what Grab would take, else what it
+## would put its load in). So walking up to a box shows what's in it and walking
+## away hides it. Two elves at one box share its bubble.
 ##
 ## A bubble holds one picture per item (ItemPicture) side by side, at most
 ## max_pictures: an open box's items, or a sealed package's one. A loose item,
 ## an empty box and a plain package have no bubble.
 ##
-## The tail's tip floats over the box: box_height above it on the ground, a
-## counter or a table. Over one in an elf's arms it's held_box_height above the
-## box, or level with hat_height over the elf if that's higher on screen, so it
+## The tail's tip floats over the box: box_height above it on the ground or a
+## counter. Over one in an elf's arms it's held_box_height above the box, or level with hat_height over the elf if that's higher on screen, so it
 ## covers neither the box nor the hat whichever way the elf faces. Drawn like
 ## CustomerIcons' bubbles (flat, Node2Ds, under the HUD, after the camera has
 ## moved) but smaller and without the pulse. Sizes are in the base window's
@@ -71,8 +69,7 @@ func _process(_delta: float) -> void:
 			_show(held, [held.global_position + Vector3.UP * held_box_height,
 					elf.global_position + Vector3.UP * hat_height], camera, shown)
 	for elf in elves:
-		var target := elf.shown_grab_target()
-		var box := box_at(target)
+		var box := elf.shown_grab_target() as Package
 		if box:
 			_show(box, [box.global_position + Vector3.UP * box_height], camera, shown)
 	for id: int in _bubbles.keys():
@@ -97,15 +94,6 @@ func bubbles() -> Array[Bubble]:
 		if bubble.visible:
 			found.append(bubble)
 	return found
-
-
-## The box a bubble goes over when Grab is for [param target]: a Package
-## itself, or the open box on a PackingTable. Null for anything else.
-static func box_at(target: Node3D) -> Package:
-	if target is PackingTable:
-		var on_table := (target as PackingTable).current()
-		return on_table if on_table and on_table.is_open_box() else null
-	return target as Package
 
 
 ## The pictures for what's in [param box], one per item, at most max_pictures.

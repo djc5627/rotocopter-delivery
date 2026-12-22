@@ -5,27 +5,19 @@ extends Node
 ## put_target), so the outline always shows what a press will do; this
 ## carries it out.
 ##
-## A child of the Elf (node "Grab"). The tuning (lift_hold_time,
-## set_down_distance, set_down_spacing) stays on the Elf and is read from it.
-## The elf calls press() on the frame Grab goes down, then update() every frame.
+## A child of the Elf (node "Grab"). The tuning (set_down_distance,
+## set_down_spacing) stays on the Elf and is read from it. The elf calls press()
+## on the frame Grab goes down. Everything happens on the press.
 ##
-## Empty-handed, a press takes the best thing in reach at once: a loose item, an
-## empty box or a package, on the ground or a counter, the log or empty box on a
-## PackingTable, or an item from an ItemBin. At a box with items in it nothing
-## happens on the press: letting go before lift_hold_time takes one item out,
-## and reaching it lifts the whole box, after which the button does nothing
-## until it's pressed again. The press stays with the box it began at. It's
-## dropped if that box goes (another elf has it, it's sealed, eaten or freed) or
-## the elf walks out of reach of it. If someone else empties the box meanwhile,
-## letting go takes nothing and holding on lifts the empty box.
+## Empty-handed, it takes the best thing in reach, always whole: a loose item, an
+## open box with whatever is in it or a package, off the ground, a package off a
+## counter, the item off a PackingTable, or an item from an ItemBin.
 ##
 ## Holding something, only what's in front (Elf.faces) counts, first that
-## applies (PackingTable.offer says what the table does with it, which can be
-## that it stays in the elf's hands: ElfReach.refusing_table):
-## - an item: into the best open box it fits, the one on the table too, or a
-##   log onto the empty table;
-## - an open box: onto the table, or one item out of it onto or into what's
-##   there; else scoops one loose item that fits, else onto a free counter slot;
+## applies:
+## - an item: into the best open box it fits or onto an empty table (one that
+##   isn't packable doesn't go there);
+## - an open box: scoops up one loose item that fits;
 ## - a package: starts a hold at the customer it's for (ElfHandOver), else a
 ##   wrong customer shouts "Not mine!", else onto a free counter slot;
 ## and with none of those it's set down (_set_down).
@@ -42,37 +34,20 @@ const SPOT_RING_STEP := 0.1
 const SPOT_SEARCH_RADIUS := 2.5
 const SPOTS_PER_RING := 24
 
-## True while a press at a box with items is waiting to be a tap or a hold.
-var _pressing := false
-## The box that press began at, and how long it has lasted, in s.
-var _pressed_box: Package
-var _held := 0.0
-
 
 ## Does what Grab does now (see the class docs).
 func press() -> void:
-	_drop_press()
 	var elf := _elf()
 	var carried := elf.carried_package()
 	var target := elf.grab_target()
 	if carried == null:
-		var box := target as Package
-		if box and box.is_open_box() and box.count > 0:
-			_pressing = true
-			_pressed_box = box
-		else:
-			_take(target)
+		_take(target)
 		return
 	if carried.is_sealed() and _start_hand_over():
 		return
 	if target is Package:
 		if carried.take_in((target as Package).item):
 			_remove(target as Package)
-		return
-	var refusing := elf.reach().refusing_table()
-	if refusing:
-		if refusing.offer(carried) == PackingTable.Offer.NEEDS_BOX:
-			refusing.ask_for_box()
 		return
 	var onto := elf.put_target()
 	if onto == null:
@@ -86,59 +61,9 @@ func press() -> void:
 		if not (onto as PackageCounter).add_package_at(carried, slot):
 			elf._pick_up(carried)
 	elif onto is PackingTable:
-		_put_on_table(onto as PackingTable, carried)
-
-
-## Puts [param carried], or one item out of it, on [param table] or in the box
-## there, as the table offers.
-func _put_on_table(table: PackingTable, carried: Package) -> void:
-	var elf := _elf()
-	match table.offer(carried):
-		PackingTable.Offer.PLACE:
-			elf._let_go()
-			if not table.place(carried):
-				elf._pick_up(carried)
-		PackingTable.Offer.PLACE_ONE:
-			table.place(carried.take_out())
-		PackingTable.Offer.PUT_IN:
-			if not table.put_in(carried.item):
-				return
-			if carried.is_open_box():
-				carried.count -= 1
-			else:
-				_remove(elf._let_go())
-
-
-## Times a press at a box with items: a tap takes one out, a hold lifts it.
-func update(delta: float) -> void:
-	if not _pressing:
-		return
-	var elf := _elf()
-	var box := pressed_box()
-	if box == null or not box.is_open_box() or elf.is_carrying() or not elf.reach().can_grab(box):
-		_drop_press()
-		return
-	if not elf.grab_held():
-		_drop_press()
-		var on_table := elf.reach().table_of(box) != null
-		elf._pick_up(box.take_out())
-		elf._from_stock = on_table
-		return
-	_held += delta
-	if _held >= elf.lift_hold_time:
-		_drop_press()
-		_take(box)
-
-
-## The box a press is waiting at (to be a tap or a hold), or null.
-func pressed_box() -> Package:
-	return _pressed_box if _pressing and is_instance_valid(_pressed_box) else null
-
-
-func _drop_press() -> void:
-	_pressing = false
-	_pressed_box = null
-	_held = 0.0
+		elf._let_go()
+		if not (onto as PackingTable).place(carried):
+			elf._pick_up(carried)
 
 
 ## Takes [param target] (from ElfReach.grab_target) into the elf's arms.

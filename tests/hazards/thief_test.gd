@@ -143,10 +143,10 @@ func _what_is_stealable() -> void:
 	outside.add_package(out_box)
 	check("a box on a counter outside the area is left alone", outside.packages().has(out_box)
 			and not _stealable().has(out_box))
-	# An item on the counter: only once it's packed may it be taken.
+	# Only sealed ones may be taken. (The counter takes nothing else: unpacked there.)
 	var unpacked := _box()
-	unpacked.packed = false
 	counter.add_package(unpacked)
+	unpacked.packed = false
 	check("an unpacked item on the counter is left alone", counter.packages().has(unpacked)
 			and not _stealable().has(unpacked))
 	var loose := _add_loose(Vector3(2, 0.3, 18))

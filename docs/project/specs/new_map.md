@@ -149,3 +149,4 @@ Positions are board space (x -12 to 12, z -9 at the back to 6.2 at the front) an
 
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1. Logs and choppable trees | godot-implementer | 123k / 18 | None. Added `systems/day/day.gd` (the day-start reset) and `ElfReach` skipping tables for a log |

@@ -290,6 +290,14 @@ func update_outline() -> void:
 	elf.outline().show_on([grab, _use_shown, elf.hand_over().holds_at()])
 
 
+## Forgets what the buttons were for and empties the outline, for an elf that's
+## knocked out.
+func clear_shown() -> void:
+	_grab_shown = null
+	_use_shown = null
+	_elf().outline().show_on([])
+
+
 ## What Grab was for on the last frame: what it would take, or put its load in
 ## or on. Null with nothing in reach.
 func shown_grab_target() -> Node3D:

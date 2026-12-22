@@ -110,6 +110,12 @@ extends CharacterBody3D
 ## In a Creek, the water pushes it along (add_push) on top of its own walking,
 ## for that frame's move only, so the push never builds up in its velocity.
 ##
+## Hearts (ElfHearts, the "Hearts" child): a hit takes some, pushes the elf back
+## (push_back) and stops its gathering and table work (stop_work). With none left
+## it's knocked out: it drops its load and lies there touching nothing
+## (go_down), then comes back at its spawn (stand_up). Until then only its
+## buttons and its hearts update.
+##
 ## Sits on the "players" physics layer (7) and collides with the world,
 ## fences (layer 8), characters and other elves. Characters don't collide with it, so they block
 ## it without being pushed.
@@ -255,6 +261,12 @@ var _whack_cooldown_left := 0.0
 ## Seconds left of the current swing's hop, and its velocity (flat, m/s).
 var _hop_left := 0.0
 var _hop_velocity := Vector3.ZERO
+## Seconds left of a hit's push (push_back), and its velocity (flat, m/s).
+var _knockback_left := 0.0
+var _knockback_velocity := Vector3.ZERO
+## Its own collision layers, put back when it stands up after being knocked out.
+var _standing_layer := 0
+var _standing_mask := 0
 ## The strongest push (add_push) for this physics frame, cleared once used.
 var _push := Vector3.ZERO
 ## The table this elf is working at (while the button stays held), or null, and
@@ -267,6 +279,7 @@ var _load_reach := 0.0
 @onready var _visual: Node3D = $Visual
 ## The Visual's upright pose, which a lean starts from and goes back to.
 @onready var _visual_rest := _visual.quaternion
+@onready var _visual_rest_at := _visual.position
 @onready var _hands: Array[Node3D] = [$Visual/HandL, $Visual/HandR]
 ## Where the hands are with nothing in them.
 @onready var _hands_rest: Array[Vector3] = [_hands[0].position, _hands[1].position]
@@ -277,6 +290,8 @@ var _load_reach := 0.0
 @onready var _hand_over: ElfHandOver = $HandOver
 @onready var _throw: ElfThrow = $Throw
 @onready var _gather: ElfGather = $Gather
+@onready var _hearts: ElfHearts = $Hearts
+@onready var _stars: Node3D = $Stars
 
 
 func _ready() -> void:
@@ -288,6 +303,10 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_buttons()
+	if _hearts.is_knocked_out():
+		_hearts.update(delta)
+		return
+	_hearts.update(delta)
 	_whack_cooldown_left = maxf(_whack_cooldown_left - delta, 0.0)
 	_hand_over.find_target()
 	if _grab_pressed:
@@ -311,12 +330,12 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= get_gravity().length() * delta
 	if dir.length_squared() > 0.0001:
 		rotation.y = rotate_toward(rotation.y, atan2(-dir.x, -dir.z), turn_speed * delta)
-	var extra := _push + _hop_step(delta)
+	var extra := _push + _hop_step(delta) + _knockback_step(delta)
 	_push = Vector3.ZERO
 	if extra == Vector3.ZERO:
 		move_and_slide()
 		return
-	# The push and the hop move it this frame only: the walking velocity is
+	# The pushes and the hop move it this frame only: the walking velocity is
 	# put back after the slide, so they never build up.
 	var walk := Vector2(velocity.x, velocity.z)
 	velocity += extra
@@ -328,6 +347,21 @@ func _physics_process(delta: float) -> void:
 ## The elf's gathering by holding (harvesting).
 func gather() -> ElfGather:
 	return _gather
+
+
+## The elf's hearts, and whether it's knocked out.
+func hearts() -> ElfHearts:
+	return _hearts
+
+
+## Its body, which a lean and a fall tip over and a hit makes blink.
+func visual() -> Node3D:
+	return _visual
+
+
+## The stars that circle its head while it lies knocked out.
+func stars() -> Node3D:
+	return _stars
 
 
 ## What the elf can reach.
@@ -590,6 +624,74 @@ func _hop_step(delta: float) -> Vector3:
 	var share := minf(_hop_left, delta) / delta
 	_hop_left = maxf(_hop_left - delta, 0.0)
 	return _hop_velocity * share
+
+
+## Pushes the elf by [param offset] (world, flat, m) over [param time] seconds,
+## through its normal movement (so walls stop it) and on top of its walking.
+func push_back(offset: Vector3, time: float) -> void:
+	_knockback_left = maxf(time, 0.001)
+	_knockback_velocity = _flat(offset) / _knockback_left
+
+
+## The push_back velocity for this frame, counting it down, as _hop_step does.
+func _knockback_step(delta: float) -> Vector3:
+	if _knockback_left <= 0.0 or delta <= 0.0:
+		return Vector3.ZERO
+	var share := minf(_knockback_left, delta) / delta
+	_knockback_left = maxf(_knockback_left - delta, 0.0)
+	return _knockback_velocity * share
+
+
+## Stops gathering and table work: each needs a new press to go on.
+func stop_work() -> void:
+	_gather.stop()
+	_packing_table = null
+
+
+## Knocked out: drops its load [param drop_distance] (m) along
+## [param direction], stops everything it was doing and touches nothing until
+## stand_up(). ElfHearts shows the fall.
+func go_down(direction: Vector3, drop_distance: float) -> void:
+	knock_carried_loose(direction, drop_distance)
+	_hand_over.cancel()
+	# Empty-handed now, so this forgets the customer it was at.
+	_hand_over.find_target()
+	stop_work()
+	_reach.clear_shown()
+	_stop_moving()
+	_whack_cooldown_left = 0.0
+	if _lean_tween:
+		_lean_tween.kill()
+	pose_visual(Quaternion.IDENTITY, 0.0)
+	for i in _hands.size():
+		_hands[i].position = _hands_rest[i]
+	_standing_layer = collision_layer
+	_standing_mask = collision_mask
+	collision_layer = 0
+	collision_mask = 0
+
+
+## Back on its feet, wherever it is, after go_down(). If it's just been moved, give
+## the physics a frame first: until then it would bump things at the old place.
+func stand_up() -> void:
+	# A Creek went on pushing it where it lay.
+	_stop_moving()
+	collision_layer = _standing_layer
+	collision_mask = _standing_mask
+
+
+## Turns the Visual by [param tip] (in the elf's space) from upright, and
+## raises it by [param lift] (m).
+func pose_visual(tip: Quaternion, lift: float) -> void:
+	_visual.quaternion = tip * _visual_rest
+	_visual.position = _visual_rest_at + Vector3.UP * lift
+
+
+func _stop_moving() -> void:
+	velocity = Vector3.ZERO
+	_push = Vector3.ZERO
+	_hop_left = 0.0
+	_knockback_left = 0.0
 
 
 ## Knocks the carried package out of the elf's arms (a pest's lunge): any hold

@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://common/utils/toy_part.gd" id="10_toy_part"]
 [ext_resource type="Shader" path="res://common/shaders/toy_face.gdshader" id="11_toy_face"]
 [ext_resource type="Script" path="res://common/utils/toy_model.gd" id="12_toy_model"]
+[ext_resource type="Script" path="res://entities/elf/elf_hearts.gd" id="13_elf_hearts"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_elf"]
 radius = 0.32
@@ -206,3 +207,37 @@ script = ExtResource("7_elf_gather")
 
 [node name="Outline" type="Node" parent="."]
 script = ExtResource("9_elf_outline")
+
+[node name="Hearts" type="Node" parent="."]
+script = ExtResource("13_elf_hearts")
+
+[node name="Stars" type="Node3D" parent="."]
+visible = false
+script = ExtResource("12_toy_model")
+
+[node name="Star1" type="MeshInstance3D" parent="Stars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.42, 0, -0)
+script = ExtResource("10_toy_part")
+profile = PackedVector2Array(0, -0.06, 0.12, -0.03, 0.12, 0.03, 0, 0.06)
+segments = 20
+lump = 0.5
+color = Color(1, 0.83, 0.2, 1)
+shade = 0.15
+
+[node name="Star2" type="MeshInstance3D" parent="Stars"]
+transform = Transform3D(-0.5, 0, 0.866025, 0, 1, 0, -0.866025, 0, -0.5, -0.21, 0, -0.363731)
+script = ExtResource("10_toy_part")
+profile = PackedVector2Array(0, -0.06, 0.12, -0.03, 0.12, 0.03, 0, 0.06)
+segments = 20
+lump = 0.5
+color = Color(1, 0.83, 0.2, 1)
+shade = 0.15
+
+[node name="Star3" type="MeshInstance3D" parent="Stars"]
+transform = Transform3D(-0.5, 0, -0.866025, 0, 1, 0, 0.866025, 0, -0.5, -0.21, 0, 0.363731)
+script = ExtResource("10_toy_part")
+profile = PackedVector2Array(0, -0.06, 0.12, -0.03, 0.12, 0.03, 0, 0.06)
+segments = 20
+lump = 0.5
+color = Color(1, 0.83, 0.2, 1)
+shade = 0.15

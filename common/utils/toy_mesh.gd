@@ -1,0 +1,229 @@
+@tool
+class_name ToyMesh
+extends RefCounted
+## Builds the chunky, rounded meshes of the handmade toy look. All of them are
+## closed and smooth, with one surface and no UVs.
+
+## How far pine()'s lumps stick out or in, as a share of its radius.
+const PINE_LUMP := 0.045
+## Sizes below this (m) count as nothing.
+const TINY := 0.0001
+
+## The meshes pine() and trunk() have made, by their arguments.
+static var _made: Dictionary[Array, ArrayMesh] = {}
+
+
+## Spins [param profile], a line of (radius, height) points, about the Y axis,
+## with [param segments] sides. List the points from the bottom to the top of
+## the shape, along its outside, or it comes out inside out. An end that isn't
+## on the axis (radius 0) is closed with a flat cap. [param lump] pushes the
+## sides out and in by that share of the radius, [param lobes] times round.
+static func lathe(profile: PackedVector2Array, segments := 20, lump := 0.0, lobes := 5) -> ArrayMesh:
+	var sides := maxi(segments, 3)
+	var points := PackedVector2Array()
+	for point in profile:
+		if points.is_empty() or point.distance_to(points[-1]) > TINY:
+			points.append(point)
+	if points.size() < 2:
+		push_error("ToyMesh.lathe needs at least two different points.")
+		return ArrayMesh.new()
+
+	var vertices := PackedVector3Array()
+	var triangles := PackedInt32Array()
+	if points[0].x > TINY:
+		_add_cap(vertices, triangles, points[0], sides, lump, lobes, false)
+	var below := -1
+	var below_is_pole := false
+	var first_pole := -1
+	var last_pole := -1
+	for i in points.size():
+		var ring := vertices.size()
+		var is_pole := points[i].x <= TINY
+		if is_pole:
+			# One vertex on the axis, so there are no empty triangles round it.
+			vertices.append(Vector3(0.0, points[i].y, 0.0))
+			if i == 0:
+				first_pole = ring
+			elif i == points.size() - 1:
+				last_pole = ring
+		else:
+			_add_ring(vertices, points[i], sides, lump, lobes)
+		if i > 0:
+			for side in sides:
+				var next := (side + 1) % sides
+				if not below_is_pole:
+					triangles.append_array([below + side, below + next, ring if is_pole else ring + side])
+				if not is_pole:
+					triangles.append_array([below if below_is_pole else below + next, ring + next, ring + side])
+		below = ring
+		below_is_pole = is_pole
+	if points[-1].x > TINY:
+		_add_cap(vertices, triangles, points[-1], sides, lump, lobes, true)
+
+	var normals := _smooth_normals(vertices, triangles)
+	if first_pole >= 0:
+		normals[first_pole] = Vector3.DOWN
+	if last_pole >= 0:
+		normals[last_pole] = Vector3.UP
+	return _mesh(vertices, normals, triangles)
+
+
+## A box of [param size], centred on the origin, with every edge and corner
+## rounded to [param radius] (m, at most half its shortest side).
+## [param detail] is how many steps each edge is rounded in: it's rounded up to
+## an even number.
+static func rounded_box(size: Vector3, radius: float, detail := 8) -> ArrayMesh:
+	var half := size * 0.5
+	var shortest := minf(half.x, minf(half.y, half.z))
+	var bevel := clampf(radius, shortest * 0.01, shortest)
+	var inner := half - Vector3.ONE * bevel
+	# Every face is a grid on the box, with half of each rounded edge along its
+	# sides and one flat step between. rows holds each axis's grid lines.
+	var steps := maxi(ceili(detail * 0.5), 1)
+	var rows: Array[PackedFloat32Array] = []
+	for axis in 3:
+		if inner[axis] < TINY:
+			inner[axis] = 0.0
+		var row := PackedFloat32Array()
+		for step in range(steps, -1, -1):
+			row.append(-inner[axis] - bevel * tan(PI * 0.25 * step / steps))
+		# With no flat part, the two middle lines are the same one.
+		for step in range(0 if inner[axis] > 0.0 else 1, steps + 1):
+			row.append(inner[axis] + bevel * tan(PI * 0.25 * step / steps))
+		rows.append(row)
+
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var triangles := PackedInt32Array()
+	# Grid point -> its vertex, so the faces share the ones along their edges.
+	var index_of: Dictionary[Vector3i, int] = {}
+	for axis in 3:
+		var across := (axis + 1) % 3
+		var along := (axis + 2) % 3
+		for end: int in [0, rows[axis].size() - 1]:
+			var grid := PackedInt32Array()
+			for i in rows[across].size():
+				for j in rows[along].size():
+					var key := Vector3i.ZERO
+					key[axis] = end
+					key[across] = i
+					key[along] = j
+					if not index_of.has(key):
+						var on_box := Vector3(rows[0][key.x], rows[1][key.y], rows[2][key.z])
+						var core := on_box.clamp(-inner, inner)
+						var normal := (on_box - core).normalized()
+						index_of[key] = vertices.size()
+						vertices.append(core + normal * bevel)
+						normals.append(normal)
+					grid.append(index_of[key])
+			var width := rows[along].size()
+			for i in rows[across].size() - 1:
+				for j in width - 1:
+					var a := grid[i * width + j]
+					var b := grid[(i + 1) * width + j]
+					var c := grid[(i + 1) * width + j + 1]
+					var d := grid[i * width + j + 1]
+					if end == 0:
+						triangles.append_array([a, b, c, a, c, d])
+					else:
+						triangles.append_array([a, c, b, a, d, c])
+	return _mesh(vertices, normals, triangles)
+
+
+## A pine's crown standing on y = 0: [param tiers] rounded, slightly lumpy
+## skirts with a soft tip at [param height]. The lowest is the widest, at
+## [param radius] (give or take PINE_LUMP). The same arguments give the same
+## mesh, shared by everything that asks, so colour it with a material override
+## and don't change it.
+static func pine(height: float, radius: float, tiers := 3) -> ArrayMesh:
+	var count := maxi(tiers, 1)
+	var key := [&"pine", height, radius, count]
+	if not _made.has(key):
+		_made[key] = _make_pine(height, radius, count)
+	return _made[key]
+
+
+## A tree trunk standing on y = 0, [param height] tall and flared at the foot.
+## [param radius] is at the ground, its widest: the top is half that. Shared
+## like pine().
+static func trunk(height: float, radius: float) -> ArrayMesh:
+	var key := [&"trunk", height, radius]
+	if not _made.has(key):
+		_made[key] = lathe(PackedVector2Array([
+			Vector2(radius, 0.0),
+			Vector2(radius * 0.67, height * 0.15),
+			Vector2(radius * 0.53, height * 0.5),
+			Vector2(radius * 0.5, height),
+		]), 12)
+	return _made[key]
+
+
+static func _make_pine(height: float, radius: float, tiers: int) -> ArrayMesh:
+	# How far apart the skirts' rims are.
+	var step := height * 0.92 / tiers
+	# The underside is slightly hollow.
+	var profile := PackedVector2Array([Vector2(0.0, step * 0.15)])
+	for tier in tiers:
+		var rim := step * tier
+		var wide := radius * (1.0 - 0.72 * tier / tiers)
+		profile.append(Vector2(wide * 0.92, rim))
+		profile.append(Vector2(wide, rim + step * 0.15))
+		profile.append(Vector2(wide * 0.9, rim + step * 0.33))
+		if tier < tiers - 1:
+			# In under the next skirt.
+			var next_wide := radius * (1.0 - 0.72 * (tier + 1) / tiers)
+			profile.append(Vector2(next_wide * 0.74, rim + step))
+		else:
+			profile.append(Vector2(wide * 0.42, lerpf(rim, height, 0.68)))
+			profile.append(Vector2(wide * 0.16, lerpf(rim, height, 0.935)))
+			profile.append(Vector2(0.0, height))
+	return lathe(profile, 20, PINE_LUMP, 7)
+
+
+## Adds one ring of lathe() vertices at [param point] (radius, height).
+static func _add_ring(vertices: PackedVector3Array, point: Vector2, sides: int, lump: float, lobes: int) -> void:
+	for side in sides:
+		var angle := TAU * side / sides
+		var radius := point.x * (1.0 + lump * sin(angle * lobes))
+		vertices.append(Vector3(cos(angle) * radius, point.y, sin(angle) * radius))
+
+
+## Closes the end of a lathe() at [param point] with a flat disc. It has its own
+## ring of vertices, so its edge stays crisp.
+static func _add_cap(vertices: PackedVector3Array, triangles: PackedInt32Array, point: Vector2,
+		sides: int, lump: float, lobes: int, faces_up: bool) -> void:
+	var middle := vertices.size()
+	vertices.append(Vector3(0.0, point.y, 0.0))
+	_add_ring(vertices, point, sides, lump, lobes)
+	for side in sides:
+		var here := middle + 1 + side
+		var next := middle + 1 + (side + 1) % sides
+		triangles.append_array([middle, here, next] if faces_up else [middle, next, here])
+
+
+## Each vertex's normal: the average of its faces', by their angle there, so a
+## face split in two counts once.
+static func _smooth_normals(vertices: PackedVector3Array, triangles: PackedInt32Array) -> PackedVector3Array:
+	var normals := PackedVector3Array()
+	normals.resize(vertices.size())
+	for i in range(0, triangles.size(), 3):
+		for corner in 3:
+			var at := triangles[i + corner]
+			var to_next := vertices[triangles[i + (corner + 1) % 3]] - vertices[at]
+			var to_last := vertices[triangles[i + (corner + 2) % 3]] - vertices[at]
+			# Godot's front faces wind clockwise.
+			normals[at] += to_last.cross(to_next).normalized() * to_next.angle_to(to_last)
+	for i in normals.size():
+		normals[i] = normals[i].normalized()
+	return normals
+
+
+static func _mesh(vertices: PackedVector3Array, normals: PackedVector3Array, triangles: PackedInt32Array) -> ArrayMesh:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = triangles
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh

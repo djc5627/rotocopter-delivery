@@ -87,6 +87,7 @@ Changed: `home.gd`, `board_edge.gd`, `choppable_tree.tscn`, `sun.gd`, `day_sky.g
 - **Window panes stay `BoxMesh` with `_flat_material`**: `_apply_window_look` and two tests read `BoxMesh.size` and `StandardMaterial3D.albedo_color`. Frames are separate meshes.
 - **`kit_test` and `pond_test`** read the `PlaneMesh` on `PathStrip` and `GroundPatch`. Hide those nodes; don't remove the mesh.
 - `LayoutLoader` adds the layout during its own `_ready`, and can swap it in place later. The ground must refresh after either.
+- **Compatibility does shader colour maths in sRGB**, Forward+ in linear, so the same maths looks different on the web. Convert as `toy.gdshader` does (`OUTPUT_IS_SRGB`), and compare both renderers: headless tests can't see it.
 - New `class_name` scripts need a headless `--import` in this worktree before tests see them.
 
 ## Steps
@@ -188,3 +189,4 @@ Changed: `home.gd`, `board_edge.gd`, `choppable_tree.tscn`, `sun.gd`, `day_sky.g
 
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1. Toy material and mesh tools | godot-implementer | 73k / 7 | the gradient was stronger on Compatibility: its maths is now linear in both. Brightness varies in slow waves over the ground, not by a hash, so it can't flicker |

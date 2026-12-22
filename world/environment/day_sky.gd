@@ -17,15 +17,16 @@ extends Node
 ## 0); its yaw goes linearly from sunrise_yaw to sunset_yaw across the day.
 ## Its colour leans from noon_color toward sunrise_color / sunset_color, and
 ## its energy toward low_sun_energy (1.0 by default: full light all day), by
-## warmth.
+## warmth. A Sun's energy_scale() multiplies that energy (it dims a shadowed
+## sun on the web).
 ##
 ## With a WorldEnvironment whose sky is a ProceduralSkyMaterial, the
 ## environment is duplicated in _ready (the scene's resource is never
 ## changed) and its horizon colour leans toward the sun's colour by
 ## warmth * sky_tint.
 ##
-## It also grades the whole 3D picture, so the time of day shows even without
-## shadows (web): a CanvasLayer at grade_layer (under the HUD, over the 3D)
+## It also grades the whole 3D picture, so the time of day shows even where
+## there are few shadows: a CanvasLayer at grade_layer (under the HUD, over the 3D)
 ## holds a full-screen ColorRect of sunrise_grade or sunset_grade, alpha-blended
 ## over the picture at grade_alpha * warmth * grade_strength (hidden at 0). It
 ## lifts dark areas a little instead of darkening the picture.
@@ -55,7 +56,8 @@ extends Node
 @export var sunrise_color := Color(1, 0.75, 0.55)
 ## Sun colour at sunset (afternoon half of the day).
 @export var sunset_color := Color(1, 0.62, 0.42)
-## Sun energy at sunrise and sunset (1.0 in daylight).
+## Sun energy at sunrise and sunset (1.0 in daylight), before a Sun's
+## energy_scale().
 @export_range(0.0, 2.0, 0.01) var low_sun_energy := 1.0
 ## How far the sky's horizon leans toward the sun's colour at full warmth.
 @export_range(0.0, 1.0, 0.01) var sky_tint := 0.35
@@ -166,7 +168,8 @@ func _apply() -> void:
 	if sun:
 		sun.rotation = Vector3(-deg_to_rad(elevation()), deg_to_rad(yaw()), 0.0)
 		sun.light_color = color
-		sun.light_energy = lerpf(1.0, low_sun_energy, warm)
+		var energy_scale := (sun as Sun).energy_scale() if sun is Sun else 1.0
+		sun.light_energy = lerpf(1.0, low_sun_energy, warm) * energy_scale
 	if _sky_material:
 		_sky_material.sky_horizon_color = _base_horizon.lerp(color, warm * sky_tint)
 

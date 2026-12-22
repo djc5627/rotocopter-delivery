@@ -5,7 +5,8 @@ extends GameTest
 ## place, lie clear of each other. (Into a box: tests/elf/gather_box_test.gd.) After logs_per_tree logs the tree is a
 ## stump, which a press and Use's marker ignore, until regrow_time later.
 ## A press within whack_cooldown, or a carrier's, leaves the tree alone, and a
-## beetle in reach is whacked first. The day's start makes every tree full. Builds its own world: a floor
+## beetle in reach is whacked first. The day's start makes every tree full. The
+## pine it shows (PineModel) can be outlined and shares its meshes. Builds its own world: a floor
 ## and an elf (no camera, so up is -Z), with a fresh tree for each part. The
 ## presses are driven with touch_use, the walking with keys.
 
@@ -29,12 +30,67 @@ func run() -> void:
 	world = make_world()
 	elf = add_scene(ELF_SCENE, STAND, world) as Elf
 	await wait_frames(3)
+	await _pine()
 	await _first_log()
 	await _stump_and_regrow()
 	await _cooldown()
 	await _beetle_first()
 	await _carrier()
 	await _day_start()
+
+
+## The pine's trunk and crown are parts an outline finds, share their meshes with
+## other trees', follow the exports, and tip with the tree without turning.
+func _pine() -> void:
+	await _reset()
+	var pine := tree.get_node("Full") as PineModel
+	var parts := _pine_parts(pine)
+	check("a pine is two visible meshes, not internal and with no owner", parts.size() == 2
+			and pine.get_child_count() == 2 and parts.all(func(part: MeshInstance3D) -> bool:
+				return part.is_visible_in_tree() and part.mesh != null and part.owner == null),
+			"%d parts" % parts.size())
+	check("setup: the elf's Use is for the tree", elf.use_target() == tree)
+	check("an elf in reach outlines both", elf.outline().shown_count() >= 2, "%d outlined" % elf.outline().shown_count())
+	if parts.size() != 2:
+		return
+	var crown := pine.get_node("Crown") as MeshInstance3D
+	var top := crown.position.y + crown.mesh.get_aabb().end.y
+	check("it's as tall as height", absf(top - pine.height) < 0.01, "%.2f m" % top)
+
+	var other := add_scene(TREE_SCENE, Vector3(8, 0, 1), world) as ChoppableTree
+	var other_crown := other.get_node("Full/Crown") as MeshInstance3D
+	check("two trees share one crown mesh", other_crown.mesh == crown.mesh)
+	check("but are turned differently", absf(angle_difference(crown.rotation.y, other_crown.rotation.y)) > 0.1,
+			"%.2f and %.2f" % [crown.rotation.y, other_crown.rotation.y])
+
+	# Only the tree tips: the crown keeps its turn on it.
+	var turned := other_crown.basis
+	other.chop(other.position + Vector3.BACK)
+	await wait_seconds(other.shake_time * 0.15)
+	var tipped := other_crown.global_basis.y.angle_to(Vector3.UP)
+	check("the crown tips with the shake and keeps its turn", tipped > 0.001 and other_crown.basis.is_equal_approx(turned),
+			"tipped %.1f degrees" % rad_to_deg(tipped))
+
+	var other_pine := other.get_node("Full") as PineModel
+	other_pine.height = pine.height * 2.0
+	other_pine.crown_color = Color.RED
+	var new_top := other_crown.position.y + other_crown.mesh.get_aabb().end.y
+	var material := other_crown.material_override as ShaderMaterial
+	check("changing its exports changes the pine", absf(new_top - other_pine.height) < 0.01
+			and material.get_shader_parameter(&"base_color") == Color.RED and other_pine.get_child_count() == 2,
+			"%.2f m, %d parts" % [new_top, other_pine.get_child_count()])
+	check("and not the others", crown.mesh != other_crown.mesh
+			and absf(crown.position.y + crown.mesh.get_aabb().end.y - pine.height) < 0.01)
+	other.free()
+
+
+## The meshes among [param pine]'s ordinary (not internal) children.
+func _pine_parts(pine: PineModel) -> Array[MeshInstance3D]:
+	var parts: Array[MeshInstance3D] = []
+	for child in pine.get_children():
+		if child is MeshInstance3D:
+			parts.append(child)
+	return parts
 
 
 ## Two presses drop nothing, the third one log, beyond the trunk; walking over

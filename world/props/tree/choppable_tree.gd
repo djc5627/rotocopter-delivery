@@ -1,6 +1,6 @@
 class_name ChoppableTree
 extends Node3D
-## A tree elves whack for logs (placeholder: a trunk and a cone crown).
+## A tree elves whack for logs (its pine is a PineModel).
 ##
 ## An empty-handed elf's press whacks it (ElfReach.chop_target, then chop()
 ## from Elf._handle_use). Each whack shakes it, and every hits_per_log whacks

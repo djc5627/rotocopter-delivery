@@ -5,9 +5,8 @@ extends GameTest
 ## rect): the spore patch between two beetle beats, behind a creek with two
 ## bridges, and the only part no safe zone covers, so beetles stay in it. The
 ## pond: one FishingSpot of fishbowls on its bank, the bobber over the water,
-## and the creek drains into it. The post office stand holds both elf spawns;
-## its three bins are stored (they hold only what's deposited) and hold 0 at
-## the start of a day. Beetles drop lamps. Its week is wild_week.tres: five
+## and the creek drains into it. The post office stand holds both elf spawns; and has no
+## bins. Beetles drop lamps. Its week is wild_week.tres: five
 ## days, waves at WAVE_TIMES, sizes as in WEEK_SIZES.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
@@ -77,13 +76,11 @@ func _check_spores() -> void:
 	var jar := load(SPORE_JAR) as DeliveryItem
 	var patch := layout.get_node_or_null(^"SporePatch") as ItemBin
 	check("the patch is a harvest bin of spore jars", patch != null and patch.active
-			and patch.harvest and patch.item == jar and not patch.stored)
+			and patch.harvest and patch.item == jar)
 	check("the patch is in the danger zone", patch != null and _in_danger(patch.global_position),
 			"at %s" % (patch.global_position if patch else Vector3.ZERO))
 	check("the patch holds 3 and regrows", patch != null and patch.max_stock == 3 and patch.stock() == 3)
-	var office_spores := layout.get_node_or_null(^"PostOffice/SporeJarBin") as ItemBin
-	_check_stored(office_spores, "spore jar")
-	_check_stored(layout.get_node_or_null(^"PostOffice/FishbowlBin") as ItemBin, "fishbowl")
+	check("the spore patch is the only bin", layout.find_children("*", "ItemBin", true, false) == [patch])
 	_check_fishing()
 
 
@@ -103,14 +100,6 @@ func _check_fishing() -> void:
 			and not pond.contains(spot.global_position), "at %s" % spot.global_position)
 	var bobber := (spot.get_node(^"Bobber") as Node3D).global_position
 	check("its bobber is over the pond", pond.contains(bobber), "bobber at %s" % bobber)
-
-
-## [param bin] is an active, stored post office bin at 0, not harvested.
-func _check_stored(bin: ItemBin, what: String) -> void:
-	check("the post office's %s bin is active and stored, at 0" % what, bin != null and bin.active
-			and bin.stored and not bin.harvest and bin.start_stock == 0 and bin.stock() == 0
-			and bin.is_in_group(&"item_bins"),
-			"stored %s, stock %d" % [bin.stored, bin.stock()] if bin else "missing")
 
 
 ## The danger zone is outside every safe zone, the rest of the board inside
@@ -276,7 +265,6 @@ func _grid(rect: Rect2) -> Array[Vector3]:
 
 func _check_lamps(loader: LayoutLoader) -> void:
 	var lamp := load(LAMP) as DeliveryItem
-	_check_stored(layout.get_node_or_null(^"PostOffice/LampBin") as ItemBin, "lamp")
 	var spawner_drop: DeliveryItem = loader.pest_spawner.drop_item if loader.pest_spawner else null
 	check("Wild's beetles drop lamps", layout.pest_drop == lamp and spawner_drop == lamp,
 			"pest_drop %s, spawner %s" % [layout.pest_drop, spawner_drop])

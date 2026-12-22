@@ -28,14 +28,3 @@ mesh = SubResource("Mesh_crate")
 
 [node name="Model" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
-
-[node name="Count" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.45)
-visible = false
-pixel_size = 0.01
-billboard = 1
-no_depth_test = true
-outline_modulate = Color(0.12, 0.1, 0.08, 1)
-text = "0"
-font_size = 96
-outline_size = 24

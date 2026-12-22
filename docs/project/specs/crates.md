@@ -292,3 +292,4 @@ The suite passes and the board is playable after every step.
 | 11. Contents bubbles | godot-implementer | 96k / 16 | bubble overlapped the markers over the table |
 | 10. Boxes overnight | main session | - | built before step 8: nothing in it needed the bins gone. A box a raider was running off with comes back to the counter |
 | 7. Gathering into boxes | godot-implementer | 227k / 33 | none; its free-spot search is close to `ElfGrab`'s, left as two |
+| 8. The post office without bins | main session | - | plain `ItemBin`s that a press takes from still work (tests use them), but nothing on the board is one |

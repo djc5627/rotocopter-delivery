@@ -72,15 +72,6 @@ length = 4.2
 [node name="PostOffice" parent="." unique_id=333354125 instance=ExtResource("20_post_office")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
 
-[node name="LampBin" parent="PostOffice"]
-stored = true
-
-[node name="SporeJarBin" parent="PostOffice"]
-stored = true
-
-[node name="FishbowlBin" parent="PostOffice"]
-stored = true
-
 [node name="Homes" type="Node3D" parent="." unique_id=1735897637]
 
 [node name="Home1" parent="Homes" unique_id=168173681 instance=ExtResource("3_home")]
@@ -255,5 +246,3 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -4.2)
 
 [node name="P2" type="Marker3D" parent="PestRoutes/Route2" unique_id=608269429]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -4.2)
-
-[editable path="PostOffice"]

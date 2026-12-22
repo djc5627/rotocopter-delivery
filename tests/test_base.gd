@@ -22,8 +22,7 @@ extends SceneTree
 ## run, and LayoutLoader.use_saved_choice is off and LayoutLoader.start_id is
 ## "wild", so a board always loads the Wild layout (tests that check every
 ## layout set start_id themselves). Wild differs from the old boards in ways
-## some tests undo with bottomless_bins(), clear_village_safe_zone() and
-## no_pest_drop(). The process exits with code 1 if any check failed, and prints
+## some tests undo with clear_village_safe_zone() and no_pest_drop(). The process exits with code 1 if any check failed, and prints
 ## "FAILURES: n" last, which the runner also looks for.
 
 ## Emitted by complete(), for tests driven by their own frame callbacks.
@@ -81,19 +80,6 @@ func disable_pests() -> void:
 		(node as Day).pest_spawner = null
 	for node: Node in get_nodes_in_group(&"pests"):
 		node.free()
-
-
-## Makes every ItemBin in the post office (the node in group "post_office")
-## active and bottomless (not stored, max_stock -1), so a packing test can take any item
-## as often as it likes, as the old boards' bins worked. Call once the level
-## is in the tree.
-func bottomless_bins() -> void:
-	for office in get_nodes_in_group(&"post_office"):
-		for node: Node in office.find_children("*", "ItemBin", true, false):
-			var bin := node as ItemBin
-			bin.active = true
-			bin.stored = false
-			bin.max_stock = -1
 
 
 ## Frees Wild's VillageSafeZone and PondSafeZone (everywhere but the danger

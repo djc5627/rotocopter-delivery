@@ -3,8 +3,8 @@ extends GameTest
 ## office room, the day started (Day.start_now) and its first customers
 ## a step out from the door showing the item they want, open cottages
 ## (no yard or mailbox) whose lawns stay inside the board, four
-## distinct address colours, the whole loop (player 1 takes a waiting
-## customer's item from its bin, puts a box of it on the packing table, holds
+## distinct address colours, packing and delivering (player 1 puts a
+## box with a waiting customer's item on the packing table, holds
 ## Use until it's sealed, takes the box off the counter and hands it over to that
 ## customer, with no new customer until the next wave), everything in view of the
 ## whole-board camera, the edge stopping an elf, the board as the main scene,
@@ -27,8 +27,6 @@ func run() -> void:
 	RunState.reset()
 	var level := load_level(LEVEL)
 	await wait_frames(1)
-	# Every post office bin hands out items, whatever Wild stores.
-	bottomless_bins()
 	root.size = TV_SIZE
 	await wait_frames(5)
 
@@ -132,14 +130,11 @@ func run() -> void:
 			check("%s's lawn is inside the board" % home.name,
 					absf(corner.x) < half.x - 0.5 and absf(corner.z) < half.y - 0.5, "corner %s" % corner)
 
-	# The post office room: bins, a packing table and an empty counter.
+	# The post office room: a packing table and an empty counter.
 	var counters := level.find_children("*", "PackageCounter", true, false)
 	var tables := level.find_children("*", "PackingTable", true, false)
-	# The post office's bins, not the spore patch out in the wild.
-	var bins: Array[Node] = post_office.find_children("*", "ItemBin", true, false) if post_office else []
-	check("a counter, a packing table and bins", counters.size() == 1 and tables.size() == 1
-			and bins.size() == items.size(),
-			"%d counters, %d tables, %d bins" % [counters.size(), tables.size(), bins.size()])
+	check("a counter and a packing table", counters.size() == 1 and tables.size() == 1,
+			"%d counters, %d tables" % [counters.size(), tables.size()])
 	var counter: PackageCounter = counters[0] if counters.size() == 1 else null
 	var table: PackingTable = tables[0] if tables.size() == 1 else null
 	if counter:
@@ -171,8 +166,7 @@ func run() -> void:
 				"%s, %s" % [score_display.deliveries, score_display.spawner])
 		check("the money starts at $0", score_display.score_text() == "$0", score_display.score_text())
 
-	# The whole loop: player 1 takes the item a customer wants from its bin,
-	# packs it at the table, takes the box off the counter, hands it over to
+	# Player 1 seals a box of what a customer wants at the table, takes the box off the counter, hands it over to
 	# that customer, and the next customer comes out after the spawner's delay.
 	if counter and table and customers.size() > 0 and deliveries.size() == 1 and spawner.size() == 1:
 		var results: Array = []
@@ -182,7 +176,7 @@ func run() -> void:
 		var home_spot := p1.global_position
 		var customer := customers[0]
 		var their_home := Home.of_customer(customer)
-		var theirs := await _pack_order(level, p1, customer.wanted_item, bins, table, counter)
+		var theirs := await _pack_order(level, p1, customer.wanted_item, table, counter)
 		check("player 1 carries a packed box of the customer's item", theirs != null
 				and p1.carried_package() == theirs and theirs.packed and theirs.item == customer.wanted_item)
 		# Out from the customer's home, so the elf stands in front of them.
@@ -258,32 +252,13 @@ func run() -> void:
 			"main scene %s" % main_scene)
 
 
-## Player 1 fetches [param item] from its bin, puts an open box with one
-## (made by the test) on [param table], holds Use until it's sealed and takes
+## Player 1 puts an open box with one [param item] (made by the test) on [param table], holds Use until it's sealed and takes
 ## the package off [param counter]. Returns the
 ## box in its arms (null if a step failed; each step is checked).
-func _pack_order(level: Node, p1: Elf, item: DeliveryItem, bins: Array, table: PackingTable,
+func _pack_order(level: Node, p1: Elf, item: DeliveryItem, table: PackingTable,
 		counter: PackageCounter) -> Package:
-	var bin: ItemBin = null
-	for node in bins:
-		if (node as ItemBin).item == item:
-			bin = node
-	check("a bin of the customer's item", bin != null, "wants %s" % [item.id if item else &"anything"])
-	if bin == null:
-		return null
-	# In front of the bin, in the room.
-	var at_bin := bin.to_global(Vector3(0, 0, 0.75))
-	check("the spot in front of the %s bin is clear" % item.id, _spot_clear(level, p1, at_bin), "%s" % at_bin)
-	p1.global_position = at_bin
-	await wait_frames(2)
-	await _press()
-	var held := p1.carried_package()
-	check("player 1 takes an unpacked %s from its bin" % item.id,
-			held != null and held.item == item and not held.packed)
-	if held:
-		held.free()
-	# It needs a box: one with the item in it already.
-	held = make_open_box(item, 1, OPEN_GROUND, level)
+	# Gathering is covered by box_loop_test: start from a box with the item in it.
+	var held := make_open_box(item, 1, OPEN_GROUND, level)
 	p1._pick_up(held)
 
 	# Beside the table (the gap in front of it is the elf's width).

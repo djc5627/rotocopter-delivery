@@ -15,13 +15,6 @@ extends Node3D
 ## If it has a child node "Stock", its first stock() children are shown and
 ## the rest hidden (all shown while bottomless).
 ##
-## A stored bin (stored = true) only holds what was deposited: deposit()
-## raises its count and take() lowers it, with no cap and no regrow
-## (max_stock and regrow_time are ignored). It starts at start_stock, and
-## reset_stock() (which Day calls on group "item_bins" at day_started) puts it
-## back there. Its child Label3D "Count" shows the count, greyed at 0; other
-## bins hide it.
-##
 ## A harvest bin (harvest = true, the spore patch) can't be taken from by a
 ## press: ElfReach skips it in bin_in_reach and grab_target. An empty-handed
 ## elf holds its Use button at it instead (ElfGather): a
@@ -29,7 +22,7 @@ extends Node3D
 ## it's asked for) fills over harvest_time, then one item goes into a box
 ## nearby or on the ground (Gathered).
 
-## Emitted when the stock changes (a take, a regrow, a deposit or a reset),
+## Emitted when the stock changes (a take, a regrow or a reset),
 ## with the new stock.
 signal stock_changed(stock: int)
 
@@ -56,26 +49,11 @@ signal stock_changed(stock: int)
 @export var max_stock := -1:
 	set(value):
 		max_stock = value
-		if is_node_ready() and not stored:
+		if is_node_ready():
 			_reset_count()
 ## Seconds for one item to come back while below max_stock. The clock starts
 ## when the bin drops below full and doesn't run while full.
 @export_range(0.1, 120.0, 0.1) var regrow_time := 10.0
-## Holds only what was deposited (deposit() adds, take() removes), with no
-## cap and no regrow; max_stock and regrow_time are ignored. Shows its count.
-@export var stored := false:
-	set(value):
-		stored = value
-		if is_node_ready():
-			_reset_count()
-## What a stored bin holds at the start of each day (reset_stock()).
-@export_range(0, 99) var start_stock := 0:
-	set(value):
-		start_stock = value
-		if is_node_ready() and stored:
-			_reset_count()
-## Colour of the Count label at 0 (greyed); above 0 it's white.
-@export var empty_count_color := Color(0.55, 0.55, 0.55, 0.8)
 ## Taken from by holding Use (ElfGather), one item per harvest_time into a box
 ## nearby or onto the ground, never by a press into the hands.
 @export var harvest := false
@@ -116,7 +94,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if stored or max_stock < 0 or _stock >= max_stock:
+	if max_stock < 0 or _stock >= max_stock:
 		return
 	_regrow_left -= delta
 	if _regrow_left > 0.0:
@@ -137,7 +115,7 @@ func can_take() -> bool:
 
 ## How many items are left: -1 when bottomless.
 func stock() -> int:
-	return -1 if not stored and max_stock < 0 else _stock
+	return -1 if max_stock < 0 else _stock
 
 
 ## The ProgressRing shown while an elf harvests this bin, made (as the child
@@ -151,21 +129,10 @@ func harvest_ring() -> ProgressRing:
 	return _harvest_ring
 
 
-## Adds [param count] items to a stored bin. Does nothing on a bin that
-## isn't stored.
-func deposit(count := 1) -> void:
-	if not stored or count <= 0:
-		return
-	_stock += count
-	_show_stock()
-	stock_changed.emit(_stock)
-
-
-## Puts the bin back to its start of day: a stored bin to start_stock, a
-## max_stock bin to full (its regrow clock stopped). A bottomless bin is
-## unchanged.
+## Puts the bin back to its start of day: full, its regrow clock stopped (Day
+## calls it on group "item_bins" at day_started). A bottomless bin is unchanged.
 func reset_stock() -> void:
-	if not stored and max_stock < 0:
+	if max_stock < 0:
 		return
 	_reset_count()
 	stock_changed.emit(_stock)
@@ -177,11 +144,7 @@ func take() -> Package:
 	if not can_take():
 		return null
 	taken += 1
-	if stored:
-		_stock -= 1
-		_show_stock()
-		stock_changed.emit(_stock)
-	elif max_stock >= 0:
+	if max_stock >= 0:
 		if _stock >= max_stock:
 			_regrow_left = regrow_time
 		_stock -= 1
@@ -232,23 +195,16 @@ func _show_model() -> void:
 		_model_holder.add_child(item.model.instantiate())
 
 
-## Sets the count to where a day starts (start_stock when stored, else
-## max_stock), stops the regrow clock and shows it.
+## Sets the count to max_stock, stops the regrow clock and shows it.
 func _reset_count() -> void:
-	_stock = start_stock if stored else max_stock
+	_stock = max_stock
 	_regrow_left = 0.0
 	_show_stock()
 
 
 ## Shows the first stock() children of the "Stock" node (all while
-## bottomless) and hides the rest, and the count on the "Count" label (shown
-## only while stored).
+## bottomless) and hides the rest.
 func _show_stock() -> void:
-	var label := get_node_or_null(^"Count") as Label3D
-	if label:
-		label.visible = stored
-		label.text = str(_stock)
-		label.modulate = empty_count_color if _stock <= 0 else Color.WHITE
 	var holder := get_node_or_null(^"Stock")
 	if holder == null:
 		return

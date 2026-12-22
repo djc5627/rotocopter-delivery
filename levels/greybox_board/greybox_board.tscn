@@ -19,13 +19,13 @@
 [ext_resource type="Script" uid="uid://cid4rqnf0m2r6" path="res://systems/run/run_debug_skip.gd" id="20_skip"]
 [ext_resource type="Script" uid="uid://ddiwf2htbfmo" path="res://systems/delivery/lost_packages.gd" id="22_lost"]
 [ext_resource type="Script" uid="uid://7ttyxbs7ex3d" path="res://systems/board_layout/layout_loader.gd" id="23_loader"]
-[ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/wild.tscn" id="28_wild"]
+[ext_resource type="PackedScene" uid="uid://drndrbcfwfok6" path="res://levels/greybox_board/layouts/wild.tscn" id="28_wild"]
 [ext_resource type="Script" uid="uid://dgp2la7dbogyl" path="res://ui/pause/pause_menu.gd" id="29_pause"]
 [ext_resource type="Script" uid="uid://bo4b3llfcjd30" path="res://systems/pests/pest_spawner.gd" id="30_pests"]
 [ext_resource type="Script" uid="uid://rj3g0fg18nge" path="res://ui/customer_icons/customer_icons.gd" id="31_icons"]
-[ext_resource type="Script" path="res://systems/run/box_keeper.gd" id="33_keeper"]
-[ext_resource type="Script" path="res://ui/box_bubbles/box_bubbles.gd" id="34_bubbles"]
-[ext_resource type="Script" path="res://ui/order_tickets/order_tickets.gd" id="32_tickets"]
+[ext_resource type="Script" uid="uid://coymsnw5xtjyp" path="res://ui/order_tickets/order_tickets.gd" id="32_tickets"]
+[ext_resource type="Script" uid="uid://bupygnn3khwvt" path="res://systems/run/box_keeper.gd" id="33_keeper"]
+[ext_resource type="Script" uid="uid://1w22crosilek" path="res://ui/box_bubbles/box_bubbles.gd" id="34_bubbles"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -141,7 +141,7 @@ thief_spawner = NodePath("../ThiefSpawner")
 pest_spawner = NodePath("../Characters/PestSpawner")
 deliveries = NodePath("../Deliveries")
 
-[node name="BoxKeeper" type="Node" parent="."]
+[node name="BoxKeeper" type="Node" parent="." unique_id=1906438754]
 script = ExtResource("33_keeper")
 
 [node name="DaySky" type="Node" parent="." unique_id=1290418833 node_paths=PackedStringArray("day", "sun", "world_environment")]
@@ -163,10 +163,10 @@ script = ExtResource("6_join")
 
 [node name="CameraRig" parent="." unique_id=228055826 instance=ExtResource("7_camera")]
 
-[node name="CustomerIcons" type="CanvasLayer" parent="."]
+[node name="CustomerIcons" type="CanvasLayer" parent="." unique_id=443926886]
 script = ExtResource("31_icons")
 
-[node name="BoxBubbles" type="CanvasLayer" parent="."]
+[node name="BoxBubbles" type="CanvasLayer" parent="." unique_id=63874558]
 script = ExtResource("34_bubbles")
 
 [node name="Hud" type="CanvasLayer" parent="." unique_id=2065772458 node_paths=PackedStringArray("deliveries", "spawner", "day", "run")]
@@ -176,7 +176,7 @@ spawner = NodePath("../Characters/CustomerSpawner")
 day = NodePath("../Day")
 run = NodePath("../Run")
 
-[node name="OrderTickets" type="CanvasLayer" parent="."]
+[node name="OrderTickets" type="CanvasLayer" parent="." unique_id=1554003782]
 script = ExtResource("32_tickets")
 
 [node name="DayBanner" type="CanvasLayer" parent="." unique_id=1418829706 node_paths=PackedStringArray("day", "run")]

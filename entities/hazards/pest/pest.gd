@@ -33,7 +33,10 @@ extends Hazard
 ## Its cues: a "!" (Alert) shows over its head only while ALERTED, and a faint
 ## flat circle with a stronger edge (SightWedge, built in code from spot_range,
 ## rebuilt when it changes) shows how far it sees, on the ground, only while
-## it's looking (ENTERING, PATROLLING).
+## it's looking (ENTERING, PATROLLING). A red strip on the ground (LungeStrip, built in
+## code) shows where its lunge will hit, while it winds up and lunges: it turns with
+## it and fills up until the aim locks, then is solid, and stays put as it lunges
+## along it. It ends where the lunge would stop, and at a safe zone's edge.
 ##
 ## It never steps into a safe zone grown by safe_margin: if its next step would,
 ## it stays put that frame, and if it was chasing it loses track.
@@ -233,6 +236,15 @@ signal hurt(left: int)
 @export_range(0.0, 1.0, 0.01) var windup_glow_high := 0.65
 ## Glow pulses per second while winding up.
 @export_range(0.0, 20.0, 0.1) var windup_glow_rate := 3.0
+## How opaque the strip showing where it will lunge is (0 to 1), in windup_glow_color:
+## before it's filled, along its edge, where it's filled, and once the aim is locked.
+@export_range(0.0, 1.0, 0.01) var strip_faint_alpha := 0.15
+@export_range(0.0, 1.0, 0.01) var strip_edge_alpha := 0.75
+@export_range(0.0, 1.0, 0.01) var strip_fill_alpha := 0.55
+@export_range(0.0, 1.0, 0.01) var strip_solid_alpha := 0.8
+## How far above the ground it lies, in m: over the sight circles, the elves' rings
+## and a bridge's planks.
+@export_range(0.0, 0.5, 0.005) var strip_height := 0.1
 ## How opaque the sight circle on the ground round it is (0 to 1).
 @export_range(0.0, 1.0, 0.01) var sight_circle_alpha := 0.12:
 	set(value):
@@ -343,6 +355,8 @@ var _tint := StandardMaterial3D.new()
 var _body_meshes: Array[MeshInstance3D] = []
 ## Seconds left of getting up off its back as it starts to flee.
 var _rising := 0.0
+## Where its lunge will hit, shown on the ground (_lay_strip).
+var _strip: LungeStrip
 
 @onready var _visual: Node3D = $Visual
 ## A BeetleModel or a GuardModel.
@@ -411,6 +425,9 @@ func _ready() -> void:
 	_sight_circle.material_override = sight_material
 	_sight_circle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_build_sight_circle()
+	_strip = LungeStrip.new()
+	_strip.name = "LungeStrip"
+	add_child(_strip)
 	_update_cues()
 
 
@@ -731,6 +748,8 @@ func _update_winding_up(delta: float) -> void:
 	_calm()
 	_dash_dir = _flat(-global_basis.z).normalized()
 	_dash_left = lunge_distance
+	# Where it stays for the whole lunge.
+	_lay_strip()
 	_state = State.LUNGING
 	_state_time = 0.0
 
@@ -866,6 +885,52 @@ func _dash(step: float) -> bool:
 	_dash_left -= step
 	_moved = true
 	return true
+
+
+## Lays the strip where a lunge the way it faces now would hit: filling until the aim
+## locks, then solid.
+func _lay_strip() -> void:
+	var way := _flat(-global_basis.z).normalized()
+	var travel := _lunge_travel(way)
+	var turning := windup_time - aim_lock_time
+	var fill := clampf(_state_time / turning, 0.0, 1.0) if turning > 0.0 else 1.0
+	_strip.set_look(windup_glow_color, strip_faint_alpha, strip_edge_alpha,
+			strip_solid_alpha if fill >= 1.0 else strip_fill_alpha)
+	_strip.lay(global_position + Vector3.UP * strip_height, way, travel,
+			_safe_edge(way, travel + hit_range), hit_range, fill)
+
+
+## How far (m) a lunge along [param way] (flat, unit) would go from here, in the same
+## steps as _dash, so it stops at a safe zone just where the lunge will.
+func _lunge_travel(way: Vector3) -> float:
+	var step := lunge_speed * get_physics_process_delta_time()
+	var travel := 0.0
+	while step > 0.0 and travel < lunge_distance:
+		var next := minf(travel + step, lunge_distance)
+		if _is_blocked(global_position + way * next):
+			break
+		travel = next
+	return travel
+
+
+## How far (m) along [param way] (flat, unit) the first safe zone starts, at most
+## [param reach]. Nobody inside one is hit.
+func _safe_edge(way: Vector3, reach: float) -> float:
+	var probe := 0.1
+	var open := 0.0
+	while open < reach:
+		var next := minf(open + probe, reach)
+		if SafeZones.contains(get_tree(), global_position + way * next):
+			# Between the two: halve it down to a few mm.
+			for i in 5:
+				var middle := (open + next) * 0.5
+				if SafeZones.contains(get_tree(), global_position + way * middle):
+					next = middle
+				else:
+					open = middle
+			return open
+		open = next
+	return reach
 
 
 ## Stops the wind-up's eye flash. (_update_visual brings the body down.)
@@ -1027,6 +1092,8 @@ func _update_visual(delta: float) -> void:
 	_walked = _walked + delta if _moved else 0.0
 	var bob := walk_bob * absf(sin(TAU * walk_bob_rate * 0.5 * _walked))
 	_visual.position = tilt * rear.origin + Vector3(shake, rise + bob + down_lift * tipped, 0.0)
+	if _state == State.WINDING_UP:
+		_lay_strip()
 	_update_cues()
 
 
@@ -1066,13 +1133,16 @@ func _color_eyes(color: Color) -> void:
 	_eye_material.emission = color
 
 
-## Shows the "!" only while ALERTED, and the sight circle only while it's
-## looking (ENTERING, PATROLLING) once started.
+## Shows the "!" only while ALERTED, the sight circle only while it's
+## looking (ENTERING, PATROLLING) once started, and the strip only while it winds up
+## and lunges.
 func _update_cues() -> void:
 	if _alert:
 		_alert.visible = _started and _state == State.ALERTED
 	if _sight_circle:
 		_sight_circle.visible = _started and (_state == State.ENTERING or _state == State.PATROLLING)
+	if _strip:
+		_strip.visible = _started and (_state == State.WINDING_UP or _state == State.LUNGING)
 
 
 ## (Re)builds the sight circle's mesh in the SightWedge's own plane: a flat disc

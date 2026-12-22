@@ -35,7 +35,7 @@ The square, the camera and the screen are the same in every layout. What changes
 
 - **Wild** (the only layout): a board in zones, in board space (x -12 to 12, z -9 at the back to 6.2 at the front). Each job has its own place:
   - **Town** (front left): four [cottages](#cottages) round a square, about (-7, 3), with the three bystanders. Every customer waits here, and no beetle comes in (see [Safe zones](#safe-zones)). The raider comes in through its left and front edges.
-  - **Woods** (back left, x -12 to -3.9, z -9 to -2.3): a slightly deeper green [ground patch](#ground-patches) with five [choppable trees](#choppable-trees-and-logs).
+  - **Woods** (back left, x -12 to -3.9, z -9 to -2.3): a dirt-brown [ground patch](#ground-patches) with five [choppable trees](#choppable-trees-and-logs).
   - **Danger zone** (back right, x 4 to 12, z -9 to -2.55): a pale mauve [ground patch](#ground-patches) with the [spore patch](#spore-patch) near its middle, at (8.5, -6), and two beetle beats round it (see [Pests](#pests)). Only beetles come here. The creek runs down its left side and along its front.
   - **Creek:** down x 4 from the back edge to z -2.5, then along z -2.5 to x 9.2, then towards the front into the pond. Two bridges (see [Layout pieces](#layout-pieces)) cross it: the side bridge at (4, -8.1), from the woods' path, and the front bridge at (5.5, -2.5), from the post office's path.
   - **Pond** (front right): the [pond](#the-pond), centred on (9.2, 3.4), with the [fishing spot](#fishing-spot) on its left bank.
@@ -80,7 +80,7 @@ Wild's pond (`world/neighbourhood/pond.tscn`, class `Pond`) is a round patch of 
 
 ### Ground patches
 
-A ground patch (`world/neighbourhood/ground_patch.tscn`, class `GroundPatch`) is a flat coloured rectangle laid just over the ground to mark a zone. It has no collision, so elves walk across it at full speed. Wild has two: the woods (8.1 by 6.7 m, a slightly deeper green) and the danger zone (7.95 by 6.45 m, pale mauve). The path strips run over the ground between them.
+A ground patch (`world/neighbourhood/ground_patch.tscn`, class `GroundPatch`) is a flat coloured rectangle laid just over the ground to mark a zone. It has no collision, so elves walk across it at full speed. Wild has two: the woods (8.1 by 6.7 m, dirt brown) and the danger zone (7.95 by 6.45 m, pale mauve). The path strips run over the ground between them.
 
 ## The run on the board
 

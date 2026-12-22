@@ -36,7 +36,7 @@ pest_drop = ExtResource("21_lamp")
 [node name="WoodsGround" parent="Ground" instance=ExtResource("27_ground")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.95, 0, -5.65)
 size = Vector2(8.1, 6.7)
-color = Color(0.47, 0.68, 0.45, 1)
+color = Color(0.54, 0.53, 0.35, 1)
 
 [node name="DangerGround" parent="Ground" instance=ExtResource("27_ground")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.025, 0, -5.775)

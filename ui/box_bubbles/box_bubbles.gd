@@ -56,6 +56,8 @@ func _init() -> void:
 	layer = 0
 	# After the CameraRig (10) has moved the camera this frame.
 	process_priority = 20
+	# HeartRows stay clear of the bubbles.
+	add_to_group(&"box_bubbles")
 
 
 func _process(_delta: float) -> void:

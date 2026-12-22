@@ -26,6 +26,7 @@
 [ext_resource type="Script" uid="uid://coymsnw5xtjyp" path="res://ui/order_tickets/order_tickets.gd" id="32_tickets"]
 [ext_resource type="Script" uid="uid://bupygnn3khwvt" path="res://systems/run/box_keeper.gd" id="33_keeper"]
 [ext_resource type="Script" uid="uid://1w22crosilek" path="res://ui/box_bubbles/box_bubbles.gd" id="34_bubbles"]
+[ext_resource type="Script" uid="uid://ced56mq3cpv4q" path="res://ui/hearts/heart_rows.gd" id="38_hearts"]
 [ext_resource type="Script" uid="uid://bkxh7h8owyqrc" path="res://world/neighbourhood/board_ground.gd" id="35_ground"]
 [ext_resource type="Script" uid="uid://bmfse8k3voeso" path="res://world/neighbourhood/ground_scatter.gd" id="36_scatter"]
 [ext_resource type="Script" uid="uid://btm1krufgf35a" path="res://world/neighbourhood/board_water.gd" id="37_water"]
@@ -166,6 +167,9 @@ script = ExtResource("31_icons")
 
 [node name="BoxBubbles" type="CanvasLayer" parent="." unique_id=63874558]
 script = ExtResource("34_bubbles")
+
+[node name="HeartRows" type="CanvasLayer" parent="." unique_id=731846205]
+script = ExtResource("38_hearts")
 
 [node name="Hud" type="CanvasLayer" parent="." unique_id=2065772458 node_paths=PackedStringArray("deliveries", "spawner", "day", "run")]
 script = ExtResource("11_score")

@@ -31,6 +31,9 @@ func run() -> void:
 func _first() -> void:
 	await _build_world()
 	_add_spawner(0)
+	# Room for a second one, soon.
+	spawner.max_by_day = PackedInt32Array([2])
+	spawner.spawn_interval = 1.0
 	var came := []
 	spawner.pest_came.connect(func(p: Pest) -> void: came.append([p, p.global_position]))
 	await wait_seconds(spawner.first_delay + 2.0 * spawner.spawn_interval)

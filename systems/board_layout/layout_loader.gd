@@ -9,8 +9,9 @@ extends Node
 ## on and it names one of layouts, else the first), instances it under
 ## layout_parent, and applies it: run.plan, the board's CustomerSpawners'
 ## items (what customers order), the thief spawner's steal_area,
-## edges and gates, the pest spawner's routes, edges and drop_item (the
-## layout's pest_drop, null without one), the elves moved to its spawn
+## edges and gates, the pest spawner's routes, edges, drop_item (the
+## layout's pest_drop, null without one), guard_route and guard_facing (empty
+## and zero for a layout without a GuardRoute), the elves moved to its spawn
 ## markers (player n to ElfSpawn<n>), and the layout's display_name after the
 ## BuildStamp autoload's version (set_detail).
 ##
@@ -47,8 +48,8 @@ const PREVIOUS_ACTION := &"previous_layout"
 @export var run: Run
 ## Gets the layout's steal area and ways in.
 @export var thief_spawner: ThiefSpawner
-## Gets the layout's pest routes, edges and pest_drop (and its pests are
-## sent off on a switch).
+## Gets the layout's pest routes, edges and pest_drop, and its guard's route and
+## facing (and its pests are sent off on a switch).
 @export var pest_spawner: PestSpawner
 ## Moved to the layout's spawn markers. Empty: every Elf under the owner
 ## (or the parent).
@@ -167,6 +168,8 @@ func _apply(layout: BoardLayout) -> void:
 		pest_spawner.routes = layout.pest_routes()
 		pest_spawner.edges = layout.pest_edges.duplicate()
 		pest_spawner.drop_item = layout.pest_drop
+		pest_spawner.guard_route = layout.guard_route()
+		pest_spawner.guard_facing = layout.guard_facing()
 	_place_elves(layout)
 	var stamp := get_node_or_null(^"/root/BuildStamp")
 	if stamp and stamp.has_method(&"set_detail"):

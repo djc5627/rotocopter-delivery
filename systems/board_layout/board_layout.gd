@@ -15,6 +15,13 @@ extends Node3D
 ## route (Route1, Route2, ...), each holding the Marker3Ds of its loop in
 ## order, along the streets and clear of the yards and the post office.
 ##
+## A layout with a guard also has GuardRoute: a Node3D holding the Marker3Ds of
+## the guard's beat in order (2 or more; it starts the day on the first), beside
+## what it guards. Turn the first marker so its forward (-Z, the opposite way to
+## the blue arrow in the editor) points away from that: the guard faces that way
+## while it pauses at every point, which is when elves can sneak in behind it.
+## The other markers' rotations do nothing.
+##
 ## Positions are in board space: the layout and the ThiefSpawner both sit at
 ## the origin.
 
@@ -53,14 +60,51 @@ func pest_routes() -> Array[PackedVector3Array]:
 	if holder == null:
 		return result
 	for route in holder.get_children():
-		var points := PackedVector3Array()
-		for child in route.get_children():
-			var marker := child as Marker3D
-			if marker:
-				points.append(transform * (route as Node3D).transform * marker.position)
-		if points.size() >= 2:
+		var points := _route_points(route as Node3D)
+		if not points.is_empty():
 			result.append(points)
 	return result
+
+
+## The guard's beat, as PestSpawner.guard_route: the positions of GuardRoute's
+## Marker3Ds in order (board space). Empty with no GuardRoute, or with fewer
+## than 2 markers in it.
+func guard_route() -> PackedVector3Array:
+	var holder := get_node_or_null("GuardRoute") as Node3D
+	return _route_points(holder) if holder else PackedVector3Array()
+
+
+## The way the guard faces while it pauses, as PestSpawner.guard_facing: the
+## forward (-Z) of GuardRoute's first Marker3D, flat and one long (board space).
+## Zero with no guard_route(), or if that marker points straight up or down.
+func guard_facing() -> Vector3:
+	if guard_route().is_empty():
+		return Vector3.ZERO
+	var holder := get_node("GuardRoute") as Node3D
+	var forward := -(transform * holder.transform * _markers(holder)[0].transform).basis.z
+	forward.y = 0.0
+	return forward.normalized() if forward.length_squared() > 0.0001 else Vector3.ZERO
+
+
+## The positions (board space) of the Marker3Ds in [param route], in order.
+## Empty with fewer than 2: that's no route.
+func _route_points(route: Node3D) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	var markers := _markers(route)
+	if markers.size() < 2:
+		return points
+	for marker in markers:
+		points.append(transform * route.transform * marker.position)
+	return points
+
+
+## The Marker3Ds that are children of [param route], in order.
+func _markers(route: Node3D) -> Array[Marker3D]:
+	var markers: Array[Marker3D] = []
+	for child in route.get_children():
+		if child is Marker3D:
+			markers.append(child as Marker3D)
+	return markers
 
 
 ## The spawn markers in player order (ElfSpawn1, ElfSpawn2, ...; stops at the

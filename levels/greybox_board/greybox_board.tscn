@@ -26,6 +26,8 @@
 [ext_resource type="Script" uid="uid://coymsnw5xtjyp" path="res://ui/order_tickets/order_tickets.gd" id="32_tickets"]
 [ext_resource type="Script" uid="uid://bupygnn3khwvt" path="res://systems/run/box_keeper.gd" id="33_keeper"]
 [ext_resource type="Script" uid="uid://1w22crosilek" path="res://ui/box_bubbles/box_bubbles.gd" id="34_bubbles"]
+[ext_resource type="Script" path="res://world/neighbourhood/board_ground.gd" id="35_ground"]
+[ext_resource type="Script" path="res://world/neighbourhood/ground_scatter.gd" id="36_scatter"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -48,20 +50,6 @@ fog_density = 1.0
 fog_sky_affect = 0.4
 fog_depth_begin = 45.0
 fog_depth_end = 140.0
-
-[sub_resource type="StandardMaterial3D" id="Mat_board"]
-albedo_color = Color(0.55, 0.74, 0.5, 1)
-
-[sub_resource type="PlaneMesh" id="Mesh_board"]
-material = SubResource("Mat_board")
-size = Vector2(24, 15.2)
-
-[sub_resource type="StandardMaterial3D" id="Mat_outskirts"]
-albedo_color = Color(0.45, 0.64, 0.42, 1)
-
-[sub_resource type="PlaneMesh" id="Mesh_outskirts"]
-material = SubResource("Mat_outskirts")
-size = Vector2(80, 70)
 
 [sub_resource type="BoxShape3D" id="Shape_ground"]
 size = Vector3(80, 1, 70)
@@ -88,13 +76,9 @@ script = ExtResource("1_sun")
 [node name="Ground" type="StaticBody3D" parent="." unique_id=794542786]
 collision_mask = 0
 
-[node name="Board" type="MeshInstance3D" parent="Ground" unique_id=1858073858]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.4)
-mesh = SubResource("Mesh_board")
-
-[node name="Outskirts" type="MeshInstance3D" parent="Ground" unique_id=444575520]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, 0)
-mesh = SubResource("Mesh_outskirts")
+[node name="BoardGround" type="MeshInstance3D" parent="Ground" node_paths=PackedStringArray("layout_root")]
+script = ExtResource("35_ground")
+layout_root = NodePath("../../Layout")
 
 [node name="Shape" type="CollisionShape3D" parent="Ground" unique_id=1158559968]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
@@ -105,6 +89,11 @@ shape = SubResource("Shape_ground")
 [node name="BoardEdge" parent="." unique_id=749341884 instance=ExtResource("2_edge")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.4)
 size = Vector2(24, 15.2)
+
+[node name="GroundScatter" type="Node3D" parent="." node_paths=PackedStringArray("ground")]
+script = ExtResource("36_scatter")
+ground = NodePath("../Ground/BoardGround")
+keep_clear = Array[Rect2]([Rect2(-3.5, -6.1, 7, 5.9)])
 
 [node name="Characters" type="Node3D" parent="." unique_id=1045667231]
 

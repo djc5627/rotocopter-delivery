@@ -12,8 +12,8 @@ extends DirectionalLight3D
 ## keeps its full energy.
 @export var shadows_on_compatibility := true
 ## The sun's energy is multiplied by this on the Compatibility renderer while it
-## casts shadows. 0.3 is still washed out.
-@export_range(0.0, 1.0, 0.01) var compatibility_energy := 0.15
+## casts shadows. By 0.1 the board is washed out at midday.
+@export_range(0.0, 1.0, 0.01) var compatibility_energy := 0.04
 
 
 func _ready() -> void:

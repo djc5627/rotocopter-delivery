@@ -57,8 +57,8 @@ Every number is a starting value to tune by eye.
 - Placed with its own `RandomNumberGenerator` and a fixed seed, **never `randf()`**, which would shift every other random roll in the level.
 
 ### Light on the web
-- The web build gets real sun shadows. On Compatibility a shadowed sun is drawn far too bright, which is why `Sun` turns shadows off there today. Rendering the board showed that dropping the sun's energy to about 0.15 fixes it (0.3 is still washed out), despite what `sun.gd`'s comment says.
-- **`Sun.compatibility_energy := 0.15`** scales the sun only on Compatibility with shadows on. The desktop is unchanged.
+- The web build gets real sun shadows. On Compatibility a shadowed sun is drawn far too bright, which is why `Sun` turns shadows off there today. Rendering the board showed that dropping the sun's energy to about 0.04 fixes it (0.15 looked right at the start of the day, but is washed out at midday), despite what `sun.gd`'s comment says.
+- **`Sun.compatibility_energy := 0.04`** scales the sun only on Compatibility with shadows on. The desktop is unchanged.
 - `DaySky` sets the sun's energy every frame, so it must multiply by `Sun`'s scale or it undoes this.
 - No SSAO: it was tried on both renderers and is barely visible from this camera.
 
@@ -190,3 +190,9 @@ Changed: `home.gd`, `board_edge.gd`, `choppable_tree.tscn`, `sun.gd`, `day_sky.g
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1. Toy material and mesh tools | godot-implementer | 73k / 7 | the gradient was stronger on Compatibility: its maths is now linear in both. Brightness varies in slow waves over the ground, not by a hash, so it can't flicker |
+| 2. Pines | godot-implementer | 78k / 13 | a stale comment |
+| 3. Mushroom homes | godot-implementer | 116k / 24 | none; the stem and cap are sized from the footprint's corners, so the cap covers them at any shape |
+| 4. The ground | godot-implementer | 131k / 18 | none |
+| 5. Ground decoration | godot-implementer | 176k / 27 | none |
+| 6. Shadows on the web | godot-implementer | 54k / 5 | 0.15 washed the board out at midday: now 0.04 |
+| 7. Put it on the board | main session | - | merged crates first, for its roomier post office. GPU time at 3200x1800 on the dev PC, before and after: 0.44 and 0.56 ms (Forward+), 0.52 and 0.70 ms (Compatibility) |

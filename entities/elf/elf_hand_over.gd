@@ -1,6 +1,6 @@
 class_name ElfHandOver
 extends Node
-## The elf's holds: carrying a package, a press in reach of a waiting
+## The elf's holds: carrying a package, Grab in reach of a waiting
 ## customer the package is for arms a hold; held for hand_over_time it hands
 ## the package over (Character.catch), with a ProgressRing filling over the
 ## customer, who greets the elf meanwhile. In reach of such a customer's
@@ -39,7 +39,7 @@ func _exit_tree() -> void:
 	_stop_greeting()
 
 
-## True when a press now would arm a hold (a customer or mailbox the carried
+## True when Grab now would arm a hold (a customer or mailbox the carried
 ## package is for is in reach).
 func has_target() -> bool:
 	return _customer != null
@@ -76,7 +76,7 @@ func is_at_mailbox() -> bool:
 ## not holding.
 func target() -> Character:
 	var elf := _elf()
-	if _armed and elf.act_held() and elf.is_carrying() and is_instance_valid(_customer):
+	if _armed and elf.grab_held() and elf.is_carrying() and is_instance_valid(_customer):
 		return _customer
 	return null
 
@@ -106,7 +106,7 @@ func find_target() -> void:
 ## leaving range, cancels it.
 func update(delta: float) -> void:
 	var elf := _elf()
-	if not (_armed and elf.act_held() and _customer and elf.is_carrying()
+	if not (_armed and elf.grab_held() and _customer and elf.is_carrying()
 			and is_at_mailbox() == _armed_at_mailbox):
 		cancel()
 		return

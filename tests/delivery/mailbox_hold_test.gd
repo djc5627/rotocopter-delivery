@@ -92,8 +92,8 @@ func run() -> void:
 	thrown_package.landed.connect(func(at: Vector3, collider: Object) -> void:
 		landing.at = at
 		landing.collider = collider)
-	await _key(KEY_SPACE, true)
-	await _key(KEY_SPACE, false)
+	await _key(KEY_F, true)
+	await _key(KEY_F, false)
 	for i in 180:
 		if not landing.is_empty() and not results.is_empty():
 			break

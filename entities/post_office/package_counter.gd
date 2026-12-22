@@ -12,7 +12,7 @@ extends Node3D
 ## Counter boxes are frozen, collide with nothing, don't age away and are not
 ## in group "packages", so walking past doesn't pick them up. In group
 ## "package_counters", so elves can find it: an empty-handed elf takes the
-## nearest one in reach with its action button (Elf._handle_act), through
+## nearest one in reach with its Grab button (Elf._handle_grab), through
 ## take(), which gives the box back its collisions and its group.
 
 ## The package scene whose collision layer and mask take() gives back.

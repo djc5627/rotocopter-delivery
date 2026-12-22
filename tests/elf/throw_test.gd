@@ -175,8 +175,8 @@ func _throw(moving: bool, toward: Vector3, out: Vector3, keys: Array,
 				customer.global_position + Vector3.UP * 0.2, Elf.FENCES_LAYER)
 		var fence := elf.get_world_3d().direct_space_state.intersect_ray(query)
 		check("a fence stands between the elf and the customer", not fence.is_empty())
-	await _key(KEY_SPACE, true)
-	await _key(KEY_SPACE, false)
+	await _key(KEY_F, true)
+	await _key(KEY_F, false)
 	for key: Key in keys:
 		_key_now(key, false)
 	if thrown.is_empty():

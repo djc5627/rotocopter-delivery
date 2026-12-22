@@ -293,12 +293,12 @@ func _pack_order(level: Node, p1: Elf, item: DeliveryItem, bins: Array, table: P
 
 	var packed: Array[Package] = []
 	table.item_packed.connect(func(package: Package) -> void: packed.append(package))
-	_key(KEY_SPACE, true)
+	_key(KEY_F, true)
 	await wait_seconds(table.pack_time * 0.5)
 	check("holding action packs it", packed.is_empty() and table.progress() > 0.3,
 			"progress %.2f" % table.progress())
 	await wait_seconds(table.pack_time * 0.5 + 0.3)
-	_key(KEY_SPACE, false)
+	_key(KEY_F, false)
 	await wait_frames(2)
 	var box: Package = packed[0] if packed.size() == 1 else null
 	check("it's packed into a box on the counter", box != null and box.packed and box.item == item

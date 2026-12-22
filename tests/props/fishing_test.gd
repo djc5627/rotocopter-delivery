@@ -78,14 +78,14 @@ func _catch() -> void:
 	await _reset()
 	check("the marker is on the spot", elf.target_marker_target() == spot,
 			"marker over %s" % elf.target_marker_target())
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_seconds(spot.cast_time * 0.5)
 	check("the cast ring fills while held", spot.cast_ring().visible and spot.phase() == FishingSpot.Phase.CASTING,
 			"visible %s, phase %d" % [spot.cast_ring().visible, spot.phase()])
 	check("the spot is busy while casting", spot.fisher() == elf, "fisher %s" % spot.fisher())
 	await wait_seconds(spot.cast_time * 0.5)
 	await wait_frames(3)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	var ball := spot.bobber().get_node("Ball") as Node3D
 	var alert := spot.bobber().get_node("Alert") as Label3D
 	check("after cast_time the bobber is out", spot.phase() == FishingSpot.Phase.WAITING and ball.visible
@@ -141,7 +141,7 @@ func _walk_away() -> void:
 	await _press()
 	await wait_frames(3)
 	check("and nothing is caught", bag.items().is_empty(), "bag %s" % [bag.items()])
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 
 
 ## Picking a box up mid-wait (walking onto it) cancels the fishing.
@@ -163,11 +163,11 @@ func _one_at_a_time() -> void:
 	await wait_frames(3)
 	check("setup: the second elf is in reach", spot.in_reach(elf2))
 	await _cast()
-	Input.action_press("p2_act")
+	Input.action_press("p2_use")
 	await wait_seconds(spot.cast_time * 1.5)
 	check("the second elf can't cast while the first fishes", spot.fisher() == elf
 			and elf2.gather().fishing_spot() == null, "fisher %s" % spot.fisher())
-	Input.action_release("p2_act")
+	Input.action_release("p2_use")
 	await wait_frames(2)
 	elf2.global_position = PARKED
 	spot.cancel()
@@ -180,11 +180,11 @@ func _carrying() -> void:
 	var box := add_scene(PACKAGE_SCENE, stand, world) as Package
 	elf._pick_up(box)
 	await wait_frames(2)
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_seconds(spot.cast_time * 1.5)
 	check("carrying, holding doesn't cast", not spot.is_busy() and spot.phase() == FishingSpot.Phase.IDLE,
 			"phase %d, fisher %s" % [spot.phase(), spot.fisher()])
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_frames(2)
 	_empty_hands()
 	if is_instance_valid(box):
@@ -199,10 +199,10 @@ func _full_bag() -> void:
 	await wait_frames(2)
 	check("with a full bag the marker is off the spot", elf.target_marker_target() != spot,
 			"marker over %s" % elf.target_marker_target())
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_seconds(spot.cast_time * 1.5)
 	check("with a full bag holding doesn't cast", not spot.is_busy(), "fisher %s" % spot.fisher())
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_frames(2)
 
 
@@ -237,13 +237,13 @@ func _global_rng(without_spot: float) -> void:
 	await _reset()
 	seed(RNG_SEED)
 	var cast_frames := ceili(spot.cast_time * FPS) + 3
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_frames(cast_frames)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_frames(_round_frames() - cast_frames - 2)
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_frames(2)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	var with_spot := randf()
 	check("setup: the round caught a fish", _bag_is_one_fish(), "bag %s" % [bag.items()])
 	check("fishing doesn't change the global random rolls", with_spot == without_spot,
@@ -257,10 +257,10 @@ func _round_frames() -> int:
 
 ## Holds for cast_time (and a few frames), then lets go: the bobber is out.
 func _cast() -> void:
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_seconds(spot.cast_time)
 	await wait_frames(3)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_frames(1)
 	check("setup: the cast landed", spot.phase() == FishingSpot.Phase.WAITING and spot.fisher() == elf,
 			"phase %d, fisher %s" % [spot.phase(), spot.fisher()])
@@ -268,9 +268,9 @@ func _cast() -> void:
 
 ## A press and release of the elf's button.
 func _press() -> void:
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_frames(2)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_frames(1)
 
 
@@ -282,8 +282,8 @@ func _empty_hands() -> void:
 ## Empty bag and hands, the spot free, the elf on its stand facing it, the
 ## buttons up.
 func _reset() -> void:
-	Input.action_release("p1_act")
-	Input.action_release("p2_act")
+	Input.action_release("p1_use")
+	Input.action_release("p2_use")
 	await wait_frames(2)
 	_empty_hands()
 	bag.clear()

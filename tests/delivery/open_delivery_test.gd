@@ -71,9 +71,9 @@ func run() -> void:
 	var score := deliveries.score
 	_place(customer.global_position + home.global_basis.z * elf.free_throw_distance, -home.global_basis.z)
 	await wait_frames(2)
-	await _key(KEY_SPACE, true)
-	await _key(KEY_SPACE, false)
-	check("out of hand-over range a tap throws at the customer", thrown == 2, "%d thrown" % thrown)
+	await _key(KEY_F, true)
+	await _key(KEY_F, false)
+	check("out of hand-over range a tap throws at the customer", thrown == 1, "%d thrown" % thrown)
 	await until(func() -> bool: return not results.is_empty(), 2.0)
 	check("a throw hitting the customer is lawn", results == ["lawn"], str(results))
 	check("it scores the lawn points", deliveries.score - score == int(deliveries.points.lawn),
@@ -92,8 +92,8 @@ func run() -> void:
 	var aim := home.to_global(Vector3(1.0, 0, 2.0))
 	_place(aim + home.global_basis.z * elf.free_throw_distance, -home.global_basis.z)
 	await wait_frames(2)
-	await _key(KEY_SPACE, true)
-	await _key(KEY_SPACE, false)
+	await _key(KEY_F, true)
+	await _key(KEY_F, false)
 	await until(func() -> bool: return not results.is_empty(), 2.0)
 	check("the box lands on the ground near 2 m out", not landing.is_empty()
 			and Character.from_collider(landing.collider) == null

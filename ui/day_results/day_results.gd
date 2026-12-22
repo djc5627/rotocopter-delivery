@@ -8,7 +8,7 @@ extends CanvasLayer
 ## reads from the couch.
 ##
 ## Play again with the button (mouse or touch), ui_accept, or any elf's action
-## button (an Elf in group "players" whose act_pressed() is true), but only
+## button (an Elf in group "players" whose grab_pressed() or use_pressed() is true), but only
 ## arm_delay after the screen appears, so a press in flight at the bell
 ## doesn't skip it. It emits play_again once, then (with
 ## reload_on_play_again) reloads the scene.
@@ -123,7 +123,7 @@ func _physics_process(delta: float) -> void:
 		return
 	for node in get_tree().get_nodes_in_group(&"players"):
 		var elf := node as Elf
-		if elf and elf.act_pressed():
+		if elf and (elf.grab_pressed() or elf.use_pressed()):
 			_play_again_now()
 			return
 

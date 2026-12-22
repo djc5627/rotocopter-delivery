@@ -4,11 +4,11 @@ extends Node3D
 ## unpacked item becomes a packed box.
 ##
 ## Holds one unpacked item at a time: an elf carrying one puts it on top with
-## its action button (place(), from Elf._handle_act); an item that isn't
+## its Grab button (place(), from Elf._handle_grab); an item that isn't
 ## DeliveryItem.packable (a log) doesn't go on. The item on the table is
 ## frozen, touching nothing and out of group "packages", like a counter box.
 ##
-## Empty-handed elves in reach holding their action button pack it: each one
+## Empty-handed elves in reach holding Use pack it: each one
 ## calls pack(delta) every physics frame it holds, so one elf fills the
 ## ProgressRing over the table in pack_time and each extra elf adds the same
 ## rate again. Letting go pauses the ring and keeps the progress. When it's

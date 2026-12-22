@@ -242,9 +242,9 @@ func _scores() -> void:
 
 
 func _press() -> void:
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_frames(2)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_frames(2)
 
 

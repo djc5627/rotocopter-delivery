@@ -46,7 +46,7 @@ func run() -> void:
 			str(ids.map(func(id: StringName) -> Vector2: return touch.button_center(id))))
 	check("skip stays in the corner", touch.skip_button_center().x > screen.x * 0.85)
 
-	var presses := elf.act_presses
+	var presses := elf.grab_presses
 	# Previous: half a hold does nothing, a full hold switches back once.
 	var at_previous := touch.button_center(TouchControls.PREVIOUS_MAP)
 	await _touch(0, at_previous, true)
@@ -69,7 +69,7 @@ func run() -> void:
 	await _touch(0, at_next, false)
 	check("a full next hold goes forward once", loader.get("nexts") == 1 and loader.get("previouses") == 1,
 			"%d next, %d previous" % [loader.get("nexts"), loader.get("previouses")])
-	check("no button acts the elf", elf.act_presses == presses, "%d presses" % (elf.act_presses - presses))
+	check("no button acts the elf", elf.grab_presses == presses, "%d presses" % (elf.grab_presses - presses))
 
 	# Without the skip, next map takes the corner.
 	skip.queue_free()

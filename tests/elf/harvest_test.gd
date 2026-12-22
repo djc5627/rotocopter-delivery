@@ -62,9 +62,9 @@ func _marker() -> void:
 ## A tap (press and release) at the patch puts nothing in the hands or the bag.
 func _tap() -> void:
 	await _reset()
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_frames(2)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_seconds(patch.harvest_time * 1.5)
 	check("a tap puts nothing in the hands", not elf.is_carrying(), "carrying %s" % elf.carried_package())
 	check("nor in the bag, and the patch keeps its stock", bag.items().is_empty()
@@ -75,13 +75,13 @@ func _tap() -> void:
 ## with the ring filling over the patch meanwhile and hidden after.
 func _hold() -> void:
 	await _reset()
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_seconds(patch.harvest_time * 0.5)
 	var ring := patch.harvest_ring()
 	check("the ring fills over the patch while held", ring.visible and absf(ring.get_progress() - 0.5) < 0.1,
 			"visible %s, progress %.2f" % [ring.visible, ring.get_progress()])
 	await wait_seconds(patch.harvest_time * 2.0)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_frames(2)
 	check("2.5 harvest_times of holding bag 2 spores", bag.items().size() == 2 and bag.items().count(jar) == 2,
 			"bag %s" % [bag.items()])
@@ -94,16 +94,16 @@ func _hold() -> void:
 ## harvest_time into the second hold (progress isn't kept), one spore after it.
 func _let_go() -> void:
 	await _reset()
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_seconds(patch.harvest_time * 0.5)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_frames(2)
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_seconds(patch.harvest_time * 0.9)
 	check("letting go loses the progress: nothing at 0.9 into the second hold", bag.items().is_empty(),
 			"bag %d" % bag.items().size())
 	await wait_seconds(patch.harvest_time * 0.3)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_frames(2)
 	check("a full harvest_time into the second hold bags one", bag.items().size() == 1,
 			"bag %d" % bag.items().size())
@@ -117,9 +117,9 @@ func _full_bag() -> void:
 	await wait_frames(2)
 	check("with a full bag the marker is off the patch", elf.target_marker_target() != patch,
 			"marker over %s" % elf.target_marker_target())
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_seconds(patch.harvest_time * 1.5)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_frames(2)
 	check("with a full bag holding takes nothing", patch.stock() == patch.max_stock
 			and bag.items().size() == elf.bag_size and not elf.is_carrying(),
@@ -131,12 +131,12 @@ func _stops_when_full() -> void:
 	await _reset()
 	for i in elf.bag_size - 1:
 		bag.add(jar)
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_seconds(patch.harvest_time * 2.5)
 	check("the harvest stops once the bag is full", bag.items().size() == elf.bag_size
 			and patch.stock() == patch.max_stock - 1 and elf.gather().harvest_bin() == null,
 			"bag %d, stock %d" % [bag.items().size(), patch.stock()])
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_frames(2)
 
 
@@ -144,13 +144,13 @@ func _stops_when_full() -> void:
 ## doesn't start it again (a new press is needed).
 func _out_of_reach() -> void:
 	await _reset()
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_seconds(patch.harvest_time * 0.5)
 	elf.global_position = spot + Vector3(0, 0, elf.pickup_range * 2.0)
 	await wait_seconds(patch.harvest_time)
 	elf.global_position = spot
 	await wait_seconds(patch.harvest_time * 1.2)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_frames(2)
 	check("leaving reach stops the harvest", bag.items().is_empty() and patch.stock() == patch.max_stock,
 			"bag %d, stock %d" % [bag.items().size(), patch.stock()])
@@ -170,11 +170,11 @@ func _beetle_first() -> void:
 	var knocks := [0]
 	pest.knocked_down.connect(func(_p: Vector3, _t: bool) -> void: knocks[0] += 1)
 	await wait_frames(1)
-	check("setup: the press would whack the beetle", elf.action_target() == pest,
-			"target %s" % elf.action_target())
-	Input.action_press("p1_act")
+	check("setup: the press would whack the beetle", elf.use_target() == pest,
+			"target %s" % elf.use_target())
+	Input.action_press("p1_use")
 	await wait_seconds(patch.harvest_time * 1.5)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_frames(2)
 	check("the press whacks the beetle", knocks[0] == 1, "%d knocks" % knocks[0])
 	check("and starts no harvest", bag.items().is_empty() and patch.stock() == patch.max_stock,
@@ -185,7 +185,7 @@ func _beetle_first() -> void:
 ## Empty bag and hands, a full patch, the elf on its spot facing it, the
 ## button up.
 func _reset() -> void:
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_frames(2)
 	bag.clear()
 	patch.reset_stock()

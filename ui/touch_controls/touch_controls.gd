@@ -18,7 +18,7 @@ extends CanvasLayer
 ## ring of joystick_radius with a knob clamped inside it). Its vector (length
 ## 0 to 1, up is negative y, zero within joystick_deadzone) walks the elf
 ## through Elf.touch_move. Right half: any finger there holds the elf's
-## action button (Elf.touch_act) until it lifts, so a tap is a press and a
+## Grab button (Elf.touch_grab; Use has none yet) until it lifts, so a tap is a press and a
 ## hold covers hand-overs and mailbox posts; a faint ring sits under it, gold
 ## while held. One finger on each half works at once. Both are set on the elf
 ## every physics frame (before the elves read them) and cleared when no
@@ -302,7 +302,7 @@ func _physics_process(_delta: float) -> void:
 	if elf == null:
 		return
 	elf.touch_move = joystick_vector()
-	elf.touch_act = is_act_held() or _tap_pending
+	elf.touch_grab = is_act_held() or _tap_pending
 	_tap_pending = false
 
 
@@ -445,7 +445,7 @@ func _lift_all() -> void:
 	var elf := player_elf() if is_inside_tree() else null
 	if elf:
 		elf.touch_move = Vector2.ZERO
-		elf.touch_act = false
+		elf.touch_grab = false
 	if _overlay:
 		_overlay.queue_redraw()
 

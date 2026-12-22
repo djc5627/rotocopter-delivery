@@ -69,7 +69,7 @@ func _whack() -> void:
 	await wait_seconds(0.3)
 	await _press()
 	check("facing it just out of whack_range, a press doesn't knock it over", elf.faces(thief.global_position)
-			and elf.act_presses == 1 and knocks == 0 and thief.is_active(), "%d knocks" % knocks)
+			and elf.use_presses == 1 and knocks == 0 and thief.is_active(), "%d knocks" % knocks)
 
 	elf.global_position = thief.global_position + Vector3(0, 0, NEAR)
 	elf.rotation.y = PI
@@ -77,8 +77,8 @@ func _whack() -> void:
 	check("with it NEAR behind, nothing happens", NEAR < elf.whack_range and knocks == 0
 			and thief.is_active(), "%d knocks" % knocks)
 	await _press()
-	check("pressing the button with it behind knocks nothing over", elf.act_presses == 2 and knocks == 0
-			and thief.is_active(), "%d presses, %d knocks" % [elf.act_presses, knocks])
+	check("pressing the button with it behind knocks nothing over", elf.use_presses == 2 and knocks == 0
+			and thief.is_active(), "%d presses, %d knocks" % [elf.use_presses, knocks])
 
 	var visual := elf.get_node("Visual") as Node3D
 	await wait_seconds(maxf(elf.whack_cooldown, elf.knock_lean_time) + 0.1)
@@ -89,9 +89,9 @@ func _whack() -> void:
 	await wait_seconds(0.3)
 	check("turned to face it, walking into it doesn't knock it over", knocks == 0 and thief.is_active(),
 			"%d knocks" % knocks)
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_frames(1)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	check("a press facing it knocks it over", knocks == 1 and not thief.is_active()
 			and thief.state() == Thief.State.DOWN, "%d knocks, state %d" % [knocks, thief.state()])
 	var leaned := 0.0
@@ -197,7 +197,7 @@ func _counter_with_a_thief_behind() -> void:
 	check("there's a counter box in reach, the thief behind within whack_range",
 			elf._counter_package_in_reach() != null and elf.whack_target() == null and thief.is_active()
 			and _flat(thief.global_position - elf.global_position).length() <= elf.whack_range)
-	await _press()
+	await _grab()
 	check("a press takes a box and knocks nothing over", knocks == 0 and thief.is_active()
 			and elf.is_carrying() and not counter.packages().has(elf.carried_package()),
 			"%d knocks, carrying %s" % [knocks, elf.is_carrying()])
@@ -349,10 +349,18 @@ func _throw_at_thief(package: Package) -> void:
 	package.launch(thief.global_position + Vector3(0, 1.0, 3.0), Vector3(0, 1.0, -10.0))
 
 
-func _press() -> void:
-	Input.action_press("p1_act")
+## A tap of player 1's Grab.
+func _grab() -> void:
+	Input.action_press("p1_grab")
 	await wait_frames(2)
-	Input.action_release("p1_act")
+	Input.action_release("p1_grab")
+	await wait_frames(2)
+
+
+func _press() -> void:
+	Input.action_press("p1_use")
+	await wait_frames(2)
+	Input.action_release("p1_use")
 	await wait_frames(2)
 
 

@@ -7,7 +7,7 @@ extends GameTest
 ## beetle in reach is whacked first. The day's start makes every tree full. A
 ## log can't go on a packing table; a lamp can. Builds its own world: a floor
 ## and an elf (no camera, so up is -Z), with a fresh tree for each part. The
-## presses are driven with touch_act, the walking with keys.
+## presses are driven with touch_use, the walking with keys.
 
 const TREE_SCENE := "res://world/props/tree/choppable_tree.tscn"
 const ELF_SCENE := "res://entities/elf/elf.tscn"
@@ -107,8 +107,8 @@ func _stump_and_regrow() -> void:
 			and not (tree.get_node("Full") as Node3D).visible)
 	_stand()
 	await wait_frames(2)
-	check("no target or marker over a stump", elf.action_target() == null and elf.target_marker_target() == null,
-			"target %s" % elf.action_target())
+	check("no target or marker over a stump", elf.use_target() == null and elf.target_marker_target() == null,
+			"target %s" % elf.use_target())
 	await _press()
 	check("a press at a stump doesn't count", tree.hits() == 0 and _logs().size() == tree.logs_per_tree
 			and not tree.is_choppable(), "%d hits, %d logs" % [tree.hits(), _logs().size()])
@@ -158,22 +158,25 @@ func _beetle_first() -> void:
 	check("setup: the tree is in reach, and nearer", elf._reach.chop_target() == tree
 			and flat(tree.global_position - elf.global_position).length()
 			< flat(pest.global_position - elf.global_position).length())
-	check("the target is the beetle", elf.action_target() == pest, "target %s" % elf.action_target())
+	check("the target is the beetle", elf.use_target() == pest, "target %s" % elf.use_target())
 	await _press()
 	check("the press whacks the beetle, not the tree", pest.state() == Pest.State.DOWN and tree.hits() == 0,
 			"state %d, %d hits" % [pest.state(), tree.hits()])
 	pest.free()
 
 
-## A carrier's press at a tree in reach sets its item down; no whack.
+## A carrier at a tree in reach: Use doesn't chop, and Grab sets its item down.
 func _carrier() -> void:
 	await _reset()
-	check("setup: empty-handed, the tree is the target", elf.action_target() == tree)
+	check("setup: empty-handed, the tree is the target", elf.use_target() == tree)
 	_give(LAMP)
 	await wait_frames(2)
-	check("no target for a carrier", elf.action_target() == null, "target %s" % elf.action_target())
+	check("no target for a carrier", elf.target_marker_target() == null, "target %s" % elf.target_marker_target())
 	await _press()
-	check("a carrier's press doesn't chop", tree.hits() == 0 and not elf.is_carrying(),
+	check("a carrier's Use doesn't chop, and keeps the item", tree.hits() == 0 and elf.is_carrying(),
+			"%d hits, carrying %s" % [tree.hits(), elf.is_carrying()])
+	await _grab()
+	check("a carrier's Grab sets the item down, with no chop", tree.hits() == 0 and not elf.is_carrying(),
 			"%d hits, carrying %s" % [tree.hits(), elf.is_carrying()])
 
 
@@ -215,8 +218,9 @@ func _table() -> void:
 	elf.global_position = side
 	var log_package := _give(LOG)
 	await wait_frames(2)
-	check("no marker over the table with a log", elf.action_target() == null, "target %s" % elf.action_target())
-	await _press()
+	check("no marker over the table with a log", elf.target_marker_target() == null,
+			"target %s" % elf.target_marker_target())
+	await _grab()
 	check("a press with a log sets it down, the table stays empty", table.is_empty() and not elf.is_carrying()
 			and is_instance_valid(log_package) and log_package.is_in_group(&"packages")
 			and log_package.loose_time() >= 0.0, "on table %s, carrying %s" % [table.current(), elf.is_carrying()])
@@ -225,9 +229,9 @@ func _table() -> void:
 	elf.global_position = side
 	var lamp := _give(LAMP)
 	await wait_frames(2)
-	check("the marker shows over the table with a lamp", elf.action_target() == table,
-			"target %s" % elf.action_target())
-	await _press()
+	check("the marker shows over the table with a lamp", elf.put_target() == table
+			and elf.target_marker_target() == table, "target %s" % elf.target_marker_target())
+	await _grab()
 	check("a press with a lamp puts it on the table", table.current() == lamp, "on table %s" % table.current())
 	table.free()
 
@@ -260,10 +264,19 @@ func _chop() -> void:
 	await wait_seconds(elf.whack_cooldown)
 
 
-func _press() -> void:
-	elf.touch_act = true
+## A tap of Grab.
+func _grab() -> void:
+	elf.touch_grab = true
 	await wait_frames(2)
-	elf.touch_act = false
+	elf.touch_grab = false
+	await wait_frames(2)
+
+
+## A tap of Use.
+func _press() -> void:
+	elf.touch_use = true
+	await wait_frames(2)
+	elf.touch_use = false
 	await wait_frames(2)
 
 

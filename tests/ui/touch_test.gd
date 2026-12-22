@@ -48,21 +48,21 @@ func run() -> void:
 	await _touch(0, left, false)
 
 	# A touch on the right half holds the action button until it lifts.
-	var presses := elf1.act_presses
+	var presses := elf1.grab_presses
 	await _touch(1, right, true)
-	check("right touch holds elf 1's action", elf1.act_held() and elf1.act_presses == presses + 1,
-			"held %s, %d presses" % [elf1.act_held(), elf1.act_presses - presses])
+	check("right touch holds elf 1's action", elf1.grab_held() and elf1.grab_presses == presses + 1,
+			"held %s, %d presses" % [elf1.grab_held(), elf1.grab_presses - presses])
 	await wait_frames(10)
-	check("holding counts one press", elf1.act_held() and elf1.act_presses == presses + 1,
-			"held %s, %d presses" % [elf1.act_held(), elf1.act_presses - presses])
+	check("holding counts one press", elf1.grab_held() and elf1.grab_presses == presses + 1,
+			"held %s, %d presses" % [elf1.grab_held(), elf1.grab_presses - presses])
 	check("the right touch doesn't move elf 1", elf1.move_input() == Vector2.ZERO, str(elf1.move_input()))
 	await _touch(1, right, false)
-	check("lifting lets go", not elf1.act_held(), "still held")
-	check("elf 2's button untouched", elf2.act_presses == 0 and not elf2.act_held(),
-			"%d presses" % elf2.act_presses)
+	check("lifting lets go", not elf1.grab_held(), "still held")
+	check("elf 2's button untouched", elf2.grab_presses == 0 and not elf2.grab_held(),
+			"%d presses" % elf2.grab_presses)
 
 	# A tap that lifts before the next physics frame still presses once.
-	presses = elf1.act_presses
+	presses = elf1.grab_presses
 	var tap := InputEventScreenTouch.new()
 	tap.index = 1
 	tap.position = root.get_final_transform() * right
@@ -72,17 +72,17 @@ func run() -> void:
 	tap.pressed = false
 	Input.parse_input_event(tap)
 	await wait_frames(3)
-	check("a quick tap presses once", elf1.act_presses == presses + 1 and not elf1.act_held(),
-			"%d presses, held %s" % [elf1.act_presses - presses, elf1.act_held()])
+	check("a quick tap presses once", elf1.grab_presses == presses + 1 and not elf1.grab_held(),
+			"%d presses, held %s" % [elf1.grab_presses - presses, elf1.grab_held()])
 
 	# One finger on each half at once.
-	presses = elf1.act_presses
+	presses = elf1.grab_presses
 	await _touch(2, left, true)
 	await _drag(2, left + Vector2(-radius, 0.0))
 	await _touch(3, right, true)
 	check("both halves at once: walks and acts",
-			elf1.move_input().x < -0.5 and elf1.act_held() and elf1.act_presses == presses + 1,
-			"move %s, held %s" % [elf1.move_input(), elf1.act_held()])
+			elf1.move_input().x < -0.5 and elf1.grab_held() and elf1.grab_presses == presses + 1,
+			"move %s, held %s" % [elf1.move_input(), elf1.grab_held()])
 
 	# A controller hides the controls and clears the elf's touch input.
 	var button := InputEventJoypadButton.new()
@@ -92,9 +92,9 @@ func run() -> void:
 	await wait_frames(3)
 	check("a controller hides the controls", not touch.are_controls_shown() and touch.is_using_gamepad())
 	check("hiding clears elf 1's touch input",
-			elf1.touch_move == Vector2.ZERO and not elf1.touch_act
-			and elf1.move_input() == Vector2.ZERO and not elf1.act_held(),
-			"move %s, act %s" % [elf1.move_input(), elf1.act_held()])
+			elf1.touch_move == Vector2.ZERO and not elf1.touch_grab
+			and elf1.move_input() == Vector2.ZERO and not elf1.grab_held(),
+			"move %s, act %s" % [elf1.move_input(), elf1.grab_held()])
 	button = button.duplicate()
 	button.pressed = false
 	Input.parse_input_event(button)

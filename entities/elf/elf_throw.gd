@@ -1,6 +1,6 @@
 class_name ElfThrow
 extends Node
-## The elf's throw: carrying a package, a tap (with no hold in reach) throws
+## The elf's throw: carrying a package, Use throws
 ## it straight ahead, free_throw_distance (big_lob_distance for a big box),
 ## where it lands loose and is graded where it lands.
 ##

@@ -106,8 +106,8 @@ func _throw_to(aim: Vector3) -> void:
 	elf._pick_up((load(PACKAGE_SCENE) as PackedScene).instantiate())
 	_place(aim + Vector3(0, 0, elf.free_throw_distance), Vector3.FORWARD)
 	await wait_frames(2)
-	await _key(KEY_SPACE, true)
-	await _key(KEY_SPACE, false)
+	await _key(KEY_F, true)
+	await _key(KEY_F, false)
 	check("the tap throws", not elf.is_carrying() and not thrown.is_empty())
 
 

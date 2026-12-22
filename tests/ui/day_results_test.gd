@@ -42,7 +42,7 @@ func run() -> void:
 	await _test_resize()
 	await _test_tiny_panel()
 	await _test_centred()
-	Input.action_release("p1_act")
+	Input.action_release("p1_grab")
 	_delete_best()
 
 
@@ -113,24 +113,24 @@ func _test_play_again() -> void:
 	await wait_seconds(day.results_delay + 0.1)
 	check("shown before the presses", results.is_showing())
 	# A press before arm_delay: nothing, even once armed while it's held.
-	Input.action_press("p1_act")
+	Input.action_press("p1_grab")
 	await wait_frames(3)
-	check("the elf's press registered", elf.act_presses >= 1, "%d presses" % elf.act_presses)
+	check("the elf's press registered", elf.grab_presses >= 1, "%d presses" % elf.grab_presses)
 	check("a press before arm_delay does nothing", play_again_count == 0, "%d" % play_again_count)
 	await wait_seconds(results.arm_delay + 0.1)
 	check("holding it past arm_delay does nothing", play_again_count == 0, "%d" % play_again_count)
-	Input.action_release("p1_act")
+	Input.action_release("p1_grab")
 	await wait_frames(3)
 	# A fresh press once armed: Play again, once.
-	Input.action_press("p1_act")
+	Input.action_press("p1_grab")
 	await wait_frames(3)
 	check("an elf's press after arm_delay plays again", play_again_count == 1, "%d" % play_again_count)
-	Input.action_release("p1_act")
+	Input.action_release("p1_grab")
 	await wait_frames(3)
-	Input.action_press("p1_act")
+	Input.action_press("p1_grab")
 	await wait_frames(3)
 	check("play_again fires only once", play_again_count == 1, "%d" % play_again_count)
-	Input.action_release("p1_act")
+	Input.action_release("p1_grab")
 	await wait_frames(2)
 
 

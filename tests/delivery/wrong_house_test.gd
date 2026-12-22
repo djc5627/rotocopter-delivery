@@ -186,8 +186,8 @@ func _lob_onto(package: Package, at: Vector3) -> bool:
 	await wait_frames(2)
 	check("lob: no customer or mailbox in hold reach", elf._wrong_customer_in_reach() == null
 			and elf.hand_over_target() == null and not elf.is_at_mailbox())
-	await _key(KEY_SPACE, true)
-	await _key(KEY_SPACE, false)
+	await _key(KEY_F, true)
+	await _key(KEY_F, false)
 	for i in 240:
 		if not landed.is_empty():
 			break

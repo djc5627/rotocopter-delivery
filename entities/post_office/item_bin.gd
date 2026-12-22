@@ -9,7 +9,7 @@ extends Node3D
 ##
 ## In group "item_bins" while active, so elves can find it. An empty-handed
 ## elf within its pickup_range of the bin takes an unpacked item with its
-## action button (Elf._handle_act), facing first, then nearest, against
+## Grab button (Elf._handle_grab), facing first, then nearest, against
 ## counters and tables; bins that can't can_take() are skipped.
 ##
 ## If it has a child node "Stock", its first stock() children are shown and
@@ -23,7 +23,7 @@ extends Node3D
 ## bins hide it.
 ##
 ## A harvest bin (harvest = true, the spore patch) can't be taken from by a
-## press: ElfReach skips it in bin_in_reach and pick_target. An empty-handed
+## press: ElfReach skips it in bin_in_reach and grab_target. An empty-handed
 ## elf with a free bag slot holds its button at it instead (ElfGather): a
 ## ProgressRing over the bin (harvest_ring(), added in code the first time
 ## it's asked for) fills over harvest_time, then one take() goes into the bag.

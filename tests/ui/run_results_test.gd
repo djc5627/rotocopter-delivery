@@ -40,7 +40,7 @@ func run() -> void:
 	await _test_week_done()
 	await _test_out_of_time()
 	await _test_best_order()
-	Input.action_release("p1_act")
+	Input.action_release("p1_grab")
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
@@ -183,12 +183,12 @@ func _end_run(days: int, money: int) -> void:
 	await wait_seconds(day.results_delay + 0.1)
 
 
-## Waits out arm_delay, then presses the elf's action once.
+## Waits out arm_delay, then presses Use once (day_results_test does it with Grab).
 func _press_after_arm() -> void:
 	await wait_seconds(results.arm_delay + 0.1)
-	Input.action_press("p1_act")
+	Input.action_press("p1_use")
 	await wait_frames(3)
-	Input.action_release("p1_act")
+	Input.action_release("p1_use")
 	await wait_frames(2)
 
 

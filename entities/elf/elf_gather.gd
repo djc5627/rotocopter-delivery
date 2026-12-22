@@ -1,15 +1,15 @@
 class_name ElfGather
 extends Node
-## Gathering by holding the action button: harvesting a harvest bin
+## Gathering by holding Use: harvesting a harvest bin
 ## (ItemBin.harvest, the spore patch) and fishing at a FishingSpot, into the
 ## elf's bag (ElfBag).
 ##
-## A child of the Elf (node "Gather"). Elf._handle_act calls start() with
+## A child of the Elf (node "Gather"). Elf._handle_use calls start() with
 ## ElfReach.gather_target() when a press has nothing to whack (it then
-## doesn't swing or pick up), and Elf._physics_process calls update() each
+## doesn't swing or pack), and Elf._physics_process calls update() each
 ## frame after it, so the press frame already counts.
 ##
-## Harvesting: while the button stays held, the elf stays empty-handed and
+## Harvesting: while Use stays held, the elf stays empty-handed and
 ## within pickup_range (flat) of the bin, the bag has a free slot and the bin
 ## can_take(), the bin's harvest ring (ItemBin.harvest_ring) fills over its
 ## harvest_time. When full, one take() goes into the bag and the ring starts
@@ -17,12 +17,12 @@ extends Node
 ## ring empties, since unlike packing the progress isn't kept.
 ##
 ## Fishing (FishingSpot): a press at a free spot in reach starts the cast,
-## which fills while the button stays held (FishingSpot.cast_tick); letting
-## go mid-cast cancels it. Once the bobber is out, the elf's presses go to
+## which fills while Use stays held (FishingSpot.cast_tick); letting
+## go mid-cast cancels it. Once the bobber is out, the elf's Use presses go to
 ## the spot (FishingSpot.reel_in): ElfReach.whack_target is null and
-## gather_target is the elf's own spot while it fishes, so Elf._handle_act
+## gather_target is the elf's own spot while it fishes, so Elf._handle_use
 ## sends the press here (start() with the spot already being fished) instead
-## of whacking, swinging or picking up. Walking out of the spot's reach,
+## of whacking, swinging or packing. Walking out of the spot's reach,
 ## picking something up, or a full bag cancels it with no popup.
 
 ## The harvest bin being harvested, or null.
@@ -112,7 +112,7 @@ func _update_fishing(delta: float) -> void:
 	var elf := _elf()
 	var casting := _spot.phase() == FishingSpot.Phase.CASTING
 	if not _spot.in_reach(elf) or elf.is_carrying() or not elf.bag().has_room() \
-			or (casting and not elf.act_held()):
+			or (casting and not elf.use_held()):
 		_spot.cancel()
 		_spot = null
 		return
@@ -136,7 +136,7 @@ func _can_harvest() -> bool:
 	var elf := _elf()
 	if not is_instance_valid(_bin) or not _bin.harvest or not _bin.can_take():
 		return false
-	if not elf.act_held() or elf.is_carrying() or not elf.bag().has_room():
+	if not elf.use_held() or elf.is_carrying() or not elf.bag().has_room():
 		return false
 	var offset := _bin.global_position - elf.global_position
 	return Vector2(offset.x, offset.z).length() <= elf.pickup_range

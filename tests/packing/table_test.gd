@@ -9,7 +9,7 @@ extends GameTest
 ## table. Holding on after finishing doesn't start the next item. Builds its
 ## own world: a floor, a table at the origin facing +Z, a lamp bin off to its
 ## left, a counter well behind it, and two elves at the table's sides (no
-## camera, so they face -Z). The elves' holds are driven with touch_act.
+## camera, so they face -Z). The elves' holds are driven with touch_use.
 
 const TABLE_SCENE := "res://entities/post_office/packing_table.tscn"
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
@@ -75,7 +75,7 @@ func run() -> void:
 	await wait_frames(2)
 
 	# Holding for half of pack_time fills about half the ring.
-	elf.touch_act = true
+	elf.touch_use = true
 	await wait_seconds(table.pack_time * 0.5)
 	check("holding half of pack_time packs about half", absf(table.progress() - 0.5) < 0.06,
 			"progress %.2f" % table.progress())
@@ -83,7 +83,7 @@ func run() -> void:
 			"ring %s %.2f" % [ring.visible, ring.get_progress()])
 	check("still unpacked on the table", table.current() == item and not item.packed)
 	# Letting go keeps it.
-	elf.touch_act = false
+	elf.touch_use = false
 	await wait_frames(2)
 	var kept := table.progress()
 	await wait_seconds(0.5)
@@ -91,7 +91,7 @@ func run() -> void:
 			"%.2f then %.2f" % [kept, table.progress()])
 	check("the ring stays, paused", ring.visible and absf(ring.get_progress() - kept) < 0.001)
 	# Holding again finishes it.
-	elf.touch_act = true
+	elf.touch_use = true
 	await wait_seconds(table.pack_time * 0.5 + 0.1)
 	check("holding on finishes it: the table is free", table.is_empty() and is_zero_approx(table.progress()),
 			"on table %s, progress %.2f" % [table.current(), table.progress()])
@@ -100,15 +100,15 @@ func run() -> void:
 			and item.item == lamp and item.shows_box())
 	check("it lands in a counter slot", is_instance_valid(item) and counter.packages().has(item)
 			and item.get_parent() == counter, "slots %s" % [counter.packages()])
-	elf.touch_act = false
+	elf.touch_use = false
 	await wait_frames(2)
 
 	# Two elves holding finish in about half the time.
 	var duo := bin.take()
 	table.place(duo)
 	await wait_frames(1)
-	elf.touch_act = true
-	helper.touch_act = true
+	elf.touch_use = true
+	helper.touch_use = true
 	var frames := 0
 	while not table.is_empty() and frames < int(table.pack_time * FPS) + 30:
 		await wait_frames(1)
@@ -127,10 +127,10 @@ func run() -> void:
 	check("holding on after finishing doesn't pack the next item", table.current() == next
 			and is_zero_approx(table.progress()) and not next.packed, "progress %.2f" % table.progress())
 	# A new press does.
-	elf.touch_act = false
-	helper.touch_act = false
+	elf.touch_use = false
+	helper.touch_use = false
 	await wait_frames(2)
-	elf.touch_act = true
+	elf.touch_use = true
 	await wait_seconds(0.3)
 	check("a new press packs it", table.progress() > 0.1, "progress %.2f" % table.progress())
 
@@ -138,7 +138,7 @@ func run() -> void:
 	while counter.has_room():
 		counter.add_package(_packed_box(lamp))
 	await wait_seconds(table.pack_time)
-	elf.touch_act = false
+	elf.touch_use = false
 	await wait_seconds(1.0)
 	var front := table.to_global(table.drop_offset)
 	var off := _flat(next.global_position - front).length() if is_instance_valid(next) else INF
@@ -152,9 +152,9 @@ func run() -> void:
 
 ## Presses and releases [param elf]'s action button.
 func _tap(elf: Elf) -> void:
-	elf.touch_act = true
+	elf.touch_grab = true
 	await wait_frames(2)
-	elf.touch_act = false
+	elf.touch_grab = false
 	await wait_frames(2)
 
 

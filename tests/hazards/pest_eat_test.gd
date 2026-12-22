@@ -94,8 +94,8 @@ func _no_pickup_then_knock_off() -> void:
 	var before := box.eat_progress()
 	check("it's partway eaten", before > 0.1, "%.2f" % before)
 	await _press()
-	check("the button doesn't knock it off", elf.act_presses == 1 and pest.eating() == box
-			and knocks.is_empty(), "%d presses, state %d, knocks %s" % [elf.act_presses, pest.state(), knocks])
+	check("the button doesn't knock it off", elf.use_presses == 1 and pest.eating() == box
+			and knocks.is_empty(), "%d presses, state %d, knocks %s" % [elf.use_presses, pest.state(), knocks])
 	_face(elf, Vector3.LEFT)
 	await wait_seconds(elf.whack_cooldown + 0.1)
 	check("facing it without a press doesn't knock it off", pest.eating() == box and knocks.is_empty()
@@ -252,7 +252,7 @@ func _counter_with_a_pest_behind() -> void:
 	check("a counter box and the pest (behind, within whack_range) are both in reach",
 			elf._counter_package_in_reach() != null and pest.is_active() and elf.whack_target() == null
 			and _flat(pest.global_position - elf.global_position).length() <= elf.whack_range)
-	await _press()
+	await _grab()
 	check("the press takes a box and knocks nothing over", knocks.is_empty() and pest.is_active()
 			and counter.packages().count(null) == empty + 1,
 			"knocks %s, %d empty slots (was %d)" % [knocks, counter.packages().count(null), empty])
@@ -266,10 +266,18 @@ func _bar_shown(box: Package) -> bool:
 	return bar != null and bar.visible
 
 
-func _press() -> void:
-	Input.action_press("p1_act")
+## A tap of player 1's Grab.
+func _grab() -> void:
+	Input.action_press("p1_grab")
 	await wait_frames(2)
-	Input.action_release("p1_act")
+	Input.action_release("p1_grab")
+	await wait_frames(2)
+
+
+func _press() -> void:
+	Input.action_press("p1_use")
+	await wait_frames(2)
+	Input.action_release("p1_use")
 	await wait_frames(2)
 
 

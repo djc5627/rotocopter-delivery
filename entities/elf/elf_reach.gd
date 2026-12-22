@@ -1,12 +1,12 @@
 class_name ElfReach
 extends Node
-## What the elf can reach: the pest or thief an empty-handed press would
-## whack, the tree it would chop, the thing it would take otherwise (a
-## PackageCounter box, an ItemBin, a PackingTable with an item), the empty
-## table a carried unpacked item would go on, and the loose package it walks
-## up (into its hands, or a gathered one into its bag), and what it would
-## gather by holding (gather_target: a harvest bin or a fishing spot). Also draws the target
-## marker over what a press would use.
+## What the elf can reach. For Use: the pest or thief it would whack, the tree
+## it would chop, what it would gather by holding (a harvest bin or a fishing
+## spot) and the PackingTable with an item to pack (use_target). For Grab: the
+## PackageCounter box or ItemBin it would take from (grab_target), and the
+## empty table a carried unpacked item would go on (put_target). Also the loose
+## package it walks up (into its hands, or a gathered one into its bag). Draws
+## the target marker over one of them (marker_target).
 ##
 ## A child of the Elf (node "Reach"). The tuning (pickup_range,
 ## facing_cone_degrees, walk_pickup_range, walk_pickup_delay and the
@@ -51,7 +51,7 @@ func counter_package_in_reach() -> Package:
 ## The ItemBin within pickup_range (flat) that the elf would pick, or null.
 ## Only bins that can_take() count, so an empty or switched-off one never
 ## wins the pick or shows the marker. Harvest bins (ItemBin.harvest) never
-## count: they're gathered by holding (gather_target), not taken by a press.
+## count: they're gathered by holding Use (gather_target), not taken by Grab.
 func bin_in_reach() -> ItemBin:
 	var elf := _elf()
 	var found: Array = []
@@ -62,13 +62,13 @@ func bin_in_reach() -> ItemBin:
 	return _best_in_reach(found, elf.pickup_range) as ItemBin
 
 
-## What an empty-handed press would start gathering from by holding (see
+## What an empty-handed Use would start gathering from by holding (see
 ## ElfGather), or null: a harvest bin (ItemBin.harvest) that can_take(),
 ## within pickup_range (flat), or a free FishingSpot the elf could cast at
 ## (FishingSpot.can_cast, within the spot's own reach), picked like
-## pick_target (in front first, then nearest). Null while carrying or with no
+## grab_target (in front first, then nearest). Null while carrying or with no
 ## free bag slot. While the elf is fishing, it's always the elf's own spot, so
-## a press reels in (ElfGather.start).
+## Use reels in (ElfGather.start).
 func gather_target() -> Node3D:
 	var elf := _elf()
 	var own_spot: FishingSpot = elf.gather().fishing_spot() if elf.gather() else null
@@ -105,19 +105,44 @@ func table_in_reach(with_item: bool) -> PackingTable:
 	return _best_in_reach(found, elf.pickup_range) as PackingTable
 
 
-## What an empty-handed press would take: a box on a counter, an item bin, or
-## a table with an item to pack. The one with the lowest _reach_score in
-## pickup_range: in front first, then nearest. Null if none.
-func pick_target() -> Node3D:
-	return _best_in_reach([counter_package_in_reach(), bin_in_reach(),
-			table_in_reach(true)], _elf().pickup_range)
+## What an empty-handed Grab would take: a box on a counter or an item bin.
+## The one with the lowest _reach_score in pickup_range: in front first, then
+## nearest. Null if none, and while carrying.
+func grab_target() -> Node3D:
+	if _elf().is_carrying():
+		return null
+	return _best_in_reach([counter_package_in_reach(), bin_in_reach()], _elf().pickup_range)
 
 
-## The pest or thief an empty-handed press would whack: the nearest active
+## The empty table Grab would put the carried unpacked item on, or null (see
+## table_in_reach). Null while empty-handed or carrying a packed box.
+func put_target() -> PackingTable:
+	return table_in_reach(false) if _elf().is_carrying_unpacked() else null
+
+
+## What an empty-handed Use would whack, chop, gather from or pack at (see
+## whack_target, chop_target, gather_target and table_in_reach, in that
+## order). Null while carrying, or with nothing in reach.
+func use_target() -> Node3D:
+	if _elf().is_carrying():
+		return null
+	var hazard := whack_target()
+	if hazard:
+		return hazard
+	var tree := chop_target()
+	if tree:
+		return tree
+	var gather := gather_target()
+	if gather:
+		return gather
+	return table_in_reach(true)
+
+
+## The pest or thief an empty-handed Use would whack: the nearest active
 ## Hazard (groups "pests" and "thieves") within whack_range (flat) and inside
 ## whack_cone_degrees around the way the elf faces. One right under the elf
 ## counts as in front. Null if none, and null while the elf is fishing
-## (ElfGather.fishing_spot): its presses then go to the fishing.
+## (ElfGather.fishing_spot): Use then goes to the fishing.
 func whack_target() -> Hazard:
 	var elf := _elf()
 	if elf.gather() and elf.gather().fishing_spot():
@@ -131,7 +156,7 @@ func whack_target() -> Hazard:
 	return _nearest_to_whack(found) as Hazard
 
 
-## The tree an empty-handed press would chop: the nearest ChoppableTree (group
+## The tree an empty-handed Use would chop: the nearest ChoppableTree (group
 ## "choppable_trees") that is_choppable(), so not a stump, in the same reach
 ## and cone as whack_target. Null if none, while carrying, and while fishing.
 func chop_target() -> ChoppableTree:
@@ -167,27 +192,14 @@ func _nearest_to_whack(nodes: Array[Node3D]) -> Node3D:
 	return best
 
 
-## What a press now would whack, chop, gather from, pick up, pack at or put an
-## item on (see whack_target, chop_target, gather_target and pick_target, in
-## that order; carrying an unpacked item, the empty table in reach it can go
-## on), shown by the target marker. Null while carrying a packed box, or with
-## nothing in reach.
-func action_target() -> Node3D:
-	var elf := _elf()
-	if not elf.is_carrying():
-		var hazard := whack_target()
-		if hazard:
-			return hazard
-		var tree := chop_target()
-		if tree:
-			return tree
-		var gather := gather_target()
-		if gather:
-			return gather
-		return pick_target()
-	if elf.is_carrying_unpacked():
-		return table_in_reach(false)
-	return null
+## What the target marker floats over: the use_target, else the grab_target,
+## else the put_target. Null with none of them.
+func marker_target() -> Node3D:
+	var target := use_target()
+	if target:
+		return target
+	target = grab_target()
+	return target if target else put_target()
 
 
 ## The nearest loose package within walk_pickup_range (flat, and not far
@@ -224,10 +236,10 @@ func loose_package_in_reach(gathered := false) -> Package:
 	return best
 
 
-## Puts the target marker over this frame's action_target, bobbing, or hides it.
+## Puts the target marker over this frame's marker_target, bobbing, or hides it.
 func update_target_marker() -> void:
 	var elf := _elf()
-	var target := action_target()
+	var target := marker_target()
 	_target_marker.visible = target != null
 	if target == null:
 		return
@@ -245,7 +257,7 @@ func update_target_marker() -> void:
 
 ## The node the target marker is over now, or null if hidden.
 func target_marker_target() -> Node3D:
-	return action_target() if _target_marker and _target_marker.visible else null
+	return marker_target() if _target_marker and _target_marker.visible else null
 
 
 ## The node among [param nodes] (nulls and freed ones skipped) within
@@ -269,7 +281,7 @@ func _best_in_reach(nodes: Array, reach: float) -> Node3D:
 	return best
 
 
-## How the action ranks [param node] (lower wins): its flat distance, plus
+## How the elf ranks [param node] (lower wins): its flat distance, plus
 ## BEHIND_PENALTY when it's outside facing_cone_degrees around the way the elf
 ## faces. Something right under the elf counts as in front.
 func _reach_score(node: Node3D) -> float:
@@ -285,7 +297,7 @@ func _reach_score(node: Node3D) -> float:
 	return distance
 
 
-## The marker over the action_target: a small downward cone in the elf's
+## The marker over the marker_target: a small downward cone in the elf's
 ## colour, top_level, hidden until there's a target.
 func _make_target_marker() -> void:
 	_target_marker = MeshInstance3D.new()

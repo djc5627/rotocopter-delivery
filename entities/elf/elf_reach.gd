@@ -1,7 +1,7 @@
 class_name ElfReach
 extends Node
 ## What the elf can reach: the pest or thief an empty-handed press would
-## whack, the thing it would take otherwise (a
+## whack, the tree it would chop, the thing it would take otherwise (a
 ## PackageCounter box, an ItemBin, a PackingTable with an item), the empty
 ## table a carried unpacked item would go on, and the loose package it walks
 ## up (into its hands, or a gathered one into its bag), and what it would
@@ -91,8 +91,13 @@ func gather_target() -> Node3D:
 
 ## The PackingTable within pickup_range (flat) that the elf would pick: with
 ## [param with_item], one with an item on it; without, an empty one. Or null.
+## Never an empty one while the elf carries an item that isn't packable
+## (DeliveryItem.packable, a log): it can't go on.
 func table_in_reach(with_item: bool) -> PackingTable:
 	var elf := _elf()
+	var carried := elf.carried_package()
+	if not with_item and carried and carried.item and not carried.item.packable:
+		return null
 	var found: Array = []
 	for node in get_tree().get_nodes_in_group(&"packing_tables"):
 		if node is PackingTable and (node as PackingTable).is_empty() != with_item:
@@ -117,38 +122,65 @@ func whack_target() -> Hazard:
 	var elf := _elf()
 	if elf.gather() and elf.gather().fishing_spot():
 		return null
+	var found: Array[Node3D] = []
+	for group: StringName in [&"pests", &"thieves"]:
+		for node in get_tree().get_nodes_in_group(group):
+			var hazard := node as Hazard
+			if hazard and hazard.is_active():
+				found.append(hazard)
+	return _nearest_to_whack(found) as Hazard
+
+
+## The tree an empty-handed press would chop: the nearest ChoppableTree (group
+## "choppable_trees") that is_choppable(), so not a stump, in the same reach
+## and cone as whack_target. Null if none, while carrying, and while fishing.
+func chop_target() -> ChoppableTree:
+	var elf := _elf()
+	if elf.is_carrying() or (elf.gather() and elf.gather().fishing_spot()):
+		return null
+	var found: Array[Node3D] = []
+	for node in get_tree().get_nodes_in_group(&"choppable_trees"):
+		var tree := node as ChoppableTree
+		if tree and tree.is_choppable():
+			found.append(tree)
+	return _nearest_to_whack(found) as ChoppableTree
+
+
+## The nearest of [param nodes] within whack_range (flat) and inside
+## whack_cone_degrees around the way the elf faces, or null.
+func _nearest_to_whack(nodes: Array[Node3D]) -> Node3D:
+	var elf := _elf()
 	var forward := _flat(-elf.global_basis.z)
 	var half_cone := deg_to_rad(elf.whack_cone_degrees) * 0.5
-	var best: Hazard = null
+	var best: Node3D = null
 	var best_distance := elf.whack_range
-	var found: Array = get_tree().get_nodes_in_group(&"pests")
-	found.append_array(get_tree().get_nodes_in_group(&"thieves"))
-	for node: Node in found:
-		var hazard := node as Hazard
-		if hazard == null or not hazard.is_active():
-			continue
-		var offset := _flat(hazard.global_position - elf.global_position)
+	for node in nodes:
+		var offset := _flat(node.global_position - elf.global_position)
 		var distance := offset.length()
 		if distance > best_distance:
 			continue
 		if distance >= 0.05 and forward.length_squared() > 0.0001 \
 				and forward.normalized().angle_to(offset / distance) > half_cone:
 			continue
-		best = hazard
+		best = node
 		best_distance = distance
 	return best
 
 
-## What a press now would whack, gather from, pick up, pack at or put an item
-## on (see whack_target, gather_target and pick_target, in that order; carrying an unpacked item, the empty table in
-## reach), shown by the target marker. Null while carrying a packed box, or
-## with nothing in reach.
+## What a press now would whack, chop, gather from, pick up, pack at or put an
+## item on (see whack_target, chop_target, gather_target and pick_target, in
+## that order; carrying an unpacked item, the empty table in reach it can go
+## on), shown by the target marker. Null while carrying a packed box, or with
+## nothing in reach.
 func action_target() -> Node3D:
 	var elf := _elf()
 	if not elf.is_carrying():
 		var hazard := whack_target()
 		if hazard:
 			return hazard
+		var tree := chop_target()
+		if tree:
+			return tree
 		var gather := gather_target()
 		if gather:
 			return gather
@@ -204,6 +236,8 @@ func update_target_marker() -> void:
 		height = elf.target_marker_package_height
 	elif target is PackingTable:
 		height = elf.target_marker_table_height
+	elif target is ChoppableTree:
+		height = elf.target_marker_tree_height
 	var bob := sin(Time.get_ticks_msec() * 0.006) * 0.06
 	_target_marker.global_transform = Transform3D(Basis.IDENTITY,
 			target.global_position + Vector3.UP * (height + bob))

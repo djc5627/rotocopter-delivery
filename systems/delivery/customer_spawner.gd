@@ -10,7 +10,7 @@ extends Node
 ## at the customer spot (Home.customer_spot: the doorstep, or a step out in
 ## front of it) of random free homes, facing out, filling each home's
 ## customer slot. Each wears its home's roof colour on its cap
-## (Home.address_color(), the colour of its ticket on the OrderBoard). A free
+## (Home.address_color(), the colour of its ticket on the OrderTickets). A free
 ## home has no customer waiting, and no earlier customer still floating off
 ## from it. Homes are picked with the spawner's
 ## own RandomNumberGenerator, seeded from spawn_seed (0 = random).
@@ -70,11 +70,11 @@ signal all_done
 @export var spawn_seed := 0
 ## What customers order: each one who comes out wants one of these, picked
 ## with equal odds by the spawner's RNG (after their home), and shows it over
-## their head (Character.wanted_item); the OrderBoard lists it too. Empty:
+## their head (Character.wanted_item); the OrderTickets lists it too. Empty:
 ## they take any package (and show no icon).
 @export var items: Array[DeliveryItem] = []
 ## With no waves: how many customers' orders are picked ahead of them coming
-## out, shown on the OrderBoard as "next" tickets (upcoming_orders()), so an
+## out, shown on the OrderTickets as "next" tickets (upcoming_orders()), so an
 ## elf can pack ahead. With waves the whole next wave is shown instead (plus
 ## anyone held over). Each order is picked when it joins this queue, not when
 ## its customer comes out; customers take them in order.

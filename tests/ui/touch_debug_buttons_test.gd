@@ -38,7 +38,7 @@ func run() -> void:
 	var ok := true
 	for i in ids.size():
 		var at := touch.button_center(ids[i])
-		ok = ok and at.y < screen.y * 0.15
+		ok = ok and at.y < screen.y * 0.25
 		if i > 0:
 			var prev := touch.button_center(ids[i - 1])
 			ok = ok and at.x < prev.x and prev.x - at.x >= touch.skip_radius * 2.0

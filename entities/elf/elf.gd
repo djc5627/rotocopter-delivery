@@ -28,7 +28,7 @@ extends CharacterBody3D
 ## bag_size slots) and frees it, hands full or not, as long as a slot is free.
 ##
 ## The button does one thing a frame, picked by _handle_act(). Empty-handed,
-## it first whacks (see Whacking below). With nothing to whack, a harvest bin
+## it first whacks a hazard, then a tree (see Whacking below). With neither, a harvest bin
 ## (ItemBin.harvest, the spore patch) in pickup_range, with a free bag slot,
 ## starts a harvest hold instead of a swing or a pick-up: held, it bags one
 ## item per harvest_time, and letting go loses the progress (ElfGather, the
@@ -41,7 +41,8 @@ extends CharacterBody3D
 ## picked up by walking past.
 ##
 ## Carrying an unpacked item (Package.item set, packed false), the button puts
-## it on an empty PackingTable within pickup_range (flat; facing first); with none,
+## it on an empty PackingTable within pickup_range (flat; facing first); with
+## none, or an item that isn't packable (DeliveryItem.packable, a log),
 ## it sets it down loose set_down_distance ahead, at the elf's feet: it's never
 ## thrown, lobbed, handed over or posted, and starts no hold. The elf doesn't
 ## walk it back up until it has stepped out of walk_pickup_range of it once.
@@ -88,7 +89,10 @@ extends CharacterBody3D
 ## whack_cone_degrees around the way the elf faces (ElfReach.whack_target),
 ## knocking it over away from the elf and leaning into it (knock()). A target
 ## to whack beats anything to pick up or pack, and the target marker shows
-## over it. Walking into one does nothing. Every whack, and an empty-handed
+## over it. Walking into one does nothing. With no hazard to whack, the press
+## chops the nearest ChoppableTree in the same reach and cone
+## (ElfReach.chop_target) the same way: one whack on it (ChoppableTree.chop),
+## leaning into it. Every whack, and an empty-handed
 ## press with nothing to whack or pick up, is a swing: the elf leans forward
 ## and hops whack_hop ahead over WHACK_HOP_TIME, through its normal movement
 ## (so walls stop it). For whack_cooldown after a swing a press that would
@@ -152,6 +156,8 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.0, 3.0, 0.05) var target_marker_package_height := 0.6
 @export_range(0.0, 3.0, 0.05) var target_marker_height := 1.4
 @export_range(0.0, 4.0, 0.05) var target_marker_table_height := 2.1
+## The same over a tree it would chop, clear of the crown.
+@export_range(0.0, 5.0, 0.05) var target_marker_tree_height := 2.8
 ## How close (flat, in m) an empty-handed elf picks up a loose package by walking over it.
 @export_range(0.0, 3.0, 0.05) var walk_pickup_range := 0.8
 ## Seconds a package must have lain loose before walking over it picks it up.
@@ -407,13 +413,14 @@ func _update_act() -> void:
 
 
 ## What the action button does this press, checked in order: empty-handed,
-## whack a pest or thief in reach (ElfReach.whack_target); start a harvest
+## whack a pest or thief in reach (ElfReach.whack_target); chop a tree in
+## reach (ElfReach.chop_target); start a harvest
 ## hold at a harvest bin (ElfReach.gather_target, ElfGather); pick up a box
 ## from a counter or an item from a bin, or start packing at a table with an
 ## item (ElfReach.pick_target, facing first); or, with none of those, swing
-## at nothing. During whack_cooldown the whack and the swing do nothing
+## at nothing. During whack_cooldown the whack, the chop and the swing do nothing
 ## (picking up still works); carrying an unpacked item, put it on an empty
-## table in reach or set it down; carrying a package, start a hand-over
+## table in reach (if it's packable) or set it down; carrying a package, start a hand-over
 ## hold, shout "Not mine!", or throw it straight ahead.
 func _handle_act() -> void:
 	if not is_carrying():
@@ -421,6 +428,13 @@ func _handle_act() -> void:
 		if hazard and _whack_cooldown_left <= 0.0:
 			if not knock(hazard):
 				_lean(_flat(-global_basis.z))
+			_swing()
+			return
+		var tree := _reach.chop_target()
+		if tree and _whack_cooldown_left <= 0.0:
+			tree.chop(global_position)
+			var towards := _flat(tree.global_position - global_position)
+			_lean(towards if towards.length_squared() > 0.0001 else _flat(-global_basis.z))
 			_swing()
 			return
 		var gather_target := _reach.gather_target()

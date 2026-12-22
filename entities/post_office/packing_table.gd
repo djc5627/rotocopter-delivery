@@ -4,7 +4,8 @@ extends Node3D
 ## unpacked item becomes a packed box.
 ##
 ## Holds one unpacked item at a time: an elf carrying one puts it on top with
-## its action button (place(), from Elf._handle_act). The item on the table is
+## its action button (place(), from Elf._handle_act); an item that isn't
+## DeliveryItem.packable (a log) doesn't go on. The item on the table is
 ## frozen, touching nothing and out of group "packages", like a counter box.
 ##
 ## Empty-handed elves in reach holding their action button pack it: each one
@@ -73,11 +74,11 @@ func progress() -> float:
 
 ## Puts unpacked [param package] on the table: frozen, touching nothing, not
 ## ageing and out of group "packages". Returns false (and leaves it alone) if
-## the table is taken or it isn't an unpacked item.
+## the table is taken, or it isn't an unpacked item, or not a packable one.
 func place(package: Package) -> bool:
 	if not is_instance_valid(package) or not is_empty():
 		return false
-	if package.item == null or package.packed:
+	if package.item == null or package.packed or not package.item.packable:
 		return false
 	if package.get_parent():
 		package.get_parent().remove_child(package)

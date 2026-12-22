@@ -15,7 +15,7 @@ extends CharacterBody3D
 ## package. While it waits, the CustomerIcons overlay shows a speech bubble
 ## above its head (head_top()) with a picture of its wanted_item, or of a
 ## package when it takes any (see shows_wanted_icon()); the post office's
-## order board lists it too. Customers wear no cap (customer_wears_cap off).
+## order tickets list it too. Customers wear no cap (customer_wears_cap off).
 ## Hitting a waiting
 ## customer delivers it: unlike anyone else they aren't knocked back. They
 ## stand their ground, catch the package with a squash, turn to the thrower
@@ -131,7 +131,7 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 ## The item this customer ordered (set by the CustomerSpawner), or null for
 ## one who takes any package. With one, the bubble overhead shows the item's
 ## picture instead of a package's, even with show_wanted_icon off. The post
-## office's order board lists it too.
+## office's order tickets list it too.
 var wanted_item: DeliveryItem
 
 ## A waiting customer catches a package thrown at them. Off (the greybox

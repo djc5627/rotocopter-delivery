@@ -1,6 +1,6 @@
 class_name FishingSpot
 extends Node3D
-## A fishing spot on the creek bank: a small wooden jetty plank, with a
+## A fishing spot on the pond's bank: a small wooden jetty plank, with a
 ## Bobber marker out over the water. One elf at a time fishes here with a
 ## one-button timing game, and a catch goes straight into its bag (ElfBag).
 ##

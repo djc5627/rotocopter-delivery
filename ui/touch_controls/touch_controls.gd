@@ -28,8 +28,8 @@ extends CanvasLayer
 ## The fingers are read in _input without handling the events, so buttons
 ## underneath (the results screen's Play again) still take taps.
 ##
-## Debug buttons: small round buttons in a row along the top, from the
-## top-right corner leftwards, each shown only when what it drives is on the
+## Debug buttons: small round buttons in a row under the order tickets
+## (OrderTickets), from the right edge leftwards, each shown only when what it drives is on the
 ## board:
 ## - skip (">>"): an enabled RunDebugSkip (group "run_debug_skips"); holding
 ##   it for skip_hold_time calls skip() once;
@@ -64,8 +64,11 @@ extends CanvasLayer
 @export_range(0.1, 5.0, 0.05) var layout_hold_time := 1.0
 ## Radius of each debug button, in pixels.
 @export_range(10.0, 120.0, 1.0) var skip_radius := 30.0
-## Gap from the screen's top and right edges to the first button, in pixels.
+## Gap from the screen's right edge to the first button, in pixels.
 @export_range(0.0, 200.0, 1.0) var skip_margin := 20.0
+## Gap from the top of the screen to the buttons, in pixels: under the order
+## tickets and their NEXT labels.
+@export_range(0.0, 400.0, 1.0) var buttons_top := 104.0
 ## Gap between neighbouring buttons, in pixels.
 @export_range(0.0, 200.0, 1.0) var button_gap := 24.0
 ## How much bigger than a button a touch still counts (a fingertip's slack;
@@ -175,14 +178,15 @@ func _set_paused(on: bool) -> void:
 
 ## Keeps the touch area inside the notch and home-bar insets.
 func _layout(screen: Vector2) -> void:
-	var inset := _safe_insets(screen)
+	var inset := safe_insets(screen)
 	_left_edge = inset.x
 	_right_edge = screen.x - inset.y
 	_overlay.queue_redraw()
 
 
-## Left, right and bottom safe-area insets of the page, in viewport units.
-func _safe_insets(screen: Vector2) -> Vector3:
+## Left, right and bottom safe-area insets of the page, in viewport units (none
+## off the web).
+static func safe_insets(screen: Vector2) -> Vector3:
 	if not OS.has_feature("web"):
 		return Vector3.ZERO
 	var js := """(() => {
@@ -369,7 +373,7 @@ func button_center(id: StringName) -> Vector2:
 	var screen := get_viewport().get_visible_rect().size
 	var right := _right_edge if _right_edge > 0.0 else screen.x
 	var x := right - skip_margin - skip_radius - slot * (skip_radius * 2.0 + button_gap)
-	return Vector2(x, skip_margin + skip_radius)
+	return Vector2(x, buttons_top + skip_radius)
 
 
 ## How far button [param id]'s hold has got (0 to 1; 0 when it isn't held).

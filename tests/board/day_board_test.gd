@@ -106,10 +106,10 @@ func run() -> void:
 			and pests.size() == pest_spawner.max_for_day() and pests.size() > 0
 			and pests.all(func(p: Pest) -> bool: return p.state() == Pest.State.PATROLLING),
 			"%d pests, max %d" % [pests.size(), pest_spawner.max_for_day() if pest_spawner else -1])
-	var boards := level.find_children("*", "OrderBoard", true, false)
-	var board := boards.front() as OrderBoard if boards.size() > 0 else null
+	var boards := level.find_children("*", "OrderTickets", true, false)
+	var board := boards.front() as OrderTickets if boards.size() > 0 else null
 	var upcoming := spawner.upcoming_orders().size()
-	check("the order board shows the first wave as NEXT tickets", board != null and upcoming > 0
+	check("the order tickets show the first wave as NEXT tickets", board != null and upcoming > 0
 			and board.next_tickets().size() == upcoming and board.tickets().is_empty(),
 			"%d next, %d upcoming, %d waiting tickets" % [board.next_tickets().size() if board else -1,
 			upcoming, board.tickets().size() if board else -1])

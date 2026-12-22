@@ -1,10 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://world/neighbourhood/hedge.tscn" id="1_wall"]
 [ext_resource type="PackedScene" path="res://entities/post_office/item_bin.tscn" id="2_bin"]
 [ext_resource type="PackedScene" path="res://entities/post_office/packing_table.tscn" id="3_table"]
 [ext_resource type="PackedScene" path="res://entities/post_office/package_counter.tscn" id="4_counter"]
-[ext_resource type="PackedScene" path="res://entities/post_office/order_board.tscn" id="5_board"]
 [ext_resource type="Resource" path="res://data/items/lamp.tres" id="6_lamp"]
 [ext_resource type="Resource" path="res://data/items/spore_jar.tres" id="7_jar"]
 [ext_resource type="Resource" path="res://data/items/fishbowl.tres" id="8_bowl"]
@@ -12,47 +10,26 @@
 
 [node name="PostOffice" type="Node3D" groups=["post_office"]]
 
-[node name="BackWall" parent="." instance=ExtResource("1_wall")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.6)
-length = 9.3
-height = 0.8
-thickness = 0.3
-color = Color(0.78, 0.86, 0.95, 1)
-
-[node name="LeftWall" parent="." instance=ExtResource("1_wall")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.5, 0, 0)
-length = 5.3
-height = 0.8
-thickness = 0.3
-color = Color(0.78, 0.86, 0.95, 1)
-
-[node name="RightWall" parent="." instance=ExtResource("1_wall")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 4.5, 0, 0)
-length = 5.3
-height = 0.8
-thickness = 0.3
-color = Color(0.78, 0.86, 0.95, 1)
-
 [node name="LampBin" parent="." instance=ExtResource("2_bin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, -2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, -1.35)
 item = ExtResource("6_lamp")
 
 [node name="SporeJarBin" parent="." instance=ExtResource("2_bin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.35)
 item = ExtResource("7_jar")
 
 [node name="FishbowlBin" parent="." instance=ExtResource("2_bin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0, -2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, -1.35)
 item = ExtResource("8_bowl")
 
-[node name="OrderBoard" parent="." instance=ExtResource("5_board")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, -2.44)
-
 [node name="PackingTable" parent="." instance=ExtResource("3_table")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.1)
 
 [node name="PackageCounter" parent="." instance=ExtResource("4_counter")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.5)
+slot_count = 3
 
 [node name="SafeZone" type="Node3D" parent="."]
 script = ExtResource("9_safe")
+size = Vector2(7, 4)
+center = Vector2(0, 0)

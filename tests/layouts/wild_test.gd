@@ -1,15 +1,14 @@
 extends GameTest
-## The Wild layout: spores grow in a patch across the creek, harvested by
-## holding (ItemBin.harvest), the whole village side behind
-## the creek is a safe zone so beetles stay in the wild, every beat and pest
-## edge is out in the wild, and four homes stand two on each side of the
-## creek, with none where Split's Home5 was. The cottages are open: no
-## yard, fence or mailbox, and customers wait 1 m out from the doorstep. Lamps come from beetles: its
-## pests drop lamps. All three post office bins are stored (they hold only
-## what's deposited) and hold 0 at the start of a day. Fishbowls are fished:
-## one FishingSpot of fishbowls on the village bank, inside the safe zone,
-## with its bobber out over the creek. Its week is wild_week.tres: five days,
-## waves at 30, 90, 150 and 210 s, sizes as in WEEK_SIZES.
+## The Wild layout, a board in zones. The town: four open cottages (no yard,
+## fence or mailbox, customers 1 m out from the doorstep) whose lawns don't
+## overlap. The woods: five choppable trees. The danger zone (DangerGround's
+## rect): the spore patch between two beetle beats, behind a creek with two
+## bridges, and the only part no safe zone covers, so beetles stay in it. The
+## pond: one FishingSpot of fishbowls on its bank, the bobber over the water,
+## and the creek drains into it. The post office stand holds both elf spawns;
+## its three bins are stored (they hold only what's deposited) and hold 0 at
+## the start of a day. Beetles drop lamps. Its week is wild_week.tres: five
+## days, waves at WAVE_TIMES, sizes as in WEEK_SIZES.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
@@ -20,18 +19,12 @@ const WEEK := "res://data/run/layouts/wild_week.tres"
 const WAVE_TIMES := [5.0, 90.0, 150.0, 210.0]
 ## Each day's wave sizes, Monday to Friday.
 const WEEK_SIZES := [[2, 3, 3, 2], [2, 3, 3, 3], [3, 3, 3, 3], [3, 4, 3, 3], [3, 4, 4, 3]]
-## The creek's middle line (z), from Split.
-const CREEK_Z := 0.8
-## How far beat points and edges keep from the safe village (m).
+## How far beat points and edges keep from the safe zones (m).
 const MARGIN := 0.5
-## Where Split's Home5 stood.
-const HOME5_AT := Vector3(0, 0, 4.8)
-## The village side's grid, inside the board (x from, x to, z from, z to).
-const VILLAGE := Rect2(-11.5, -8.5, 23, 9.2)
-## A carrier just across the bridge (x = -4) on the village side, and a
-## beetle on the wild side facing it.
-const ELF_AT := Vector3(-4, 0, 0.2)
-const PEST_AT := Vector3(-4, 0, 2.0)
+## The board's ground (x by z).
+const BOARD := Rect2(-12, -9, 24, 15.2)
+## Step of the grids sampled over zones and lawns (m).
+const STEP := 0.25
 
 var level: Node
 var layout: BoardLayout
@@ -53,9 +46,13 @@ func run() -> void:
 	disable_pests()
 	_check_week()
 	_check_spores()
-	_check_safe_village(loader)
+	_check_zones(loader)
 	_check_homes()
+	_check_woods()
+	_check_creek()
+	_check_spawns()
 	_check_lamps(loader)
+	await _check_creek_carries()
 	await _check_beetle_stays_out()
 
 
@@ -81,8 +78,7 @@ func _check_spores() -> void:
 	var patch := layout.get_node_or_null(^"SporePatch") as ItemBin
 	check("the patch is a harvest bin of spore jars", patch != null and patch.active
 			and patch.harvest and patch.item == jar and not patch.stored)
-	check("the patch is in the wild, across the creek", patch != null
-			and patch.global_position.z > CREEK_Z + 1.0,
+	check("the patch is in the danger zone", patch != null and _in_danger(patch.global_position),
 			"at %s" % (patch.global_position if patch else Vector3.ZERO))
 	check("the patch holds 3 and regrows", patch != null and patch.max_stock == 3 and patch.stock() == 3)
 	var office_spores := layout.get_node_or_null(^"PostOffice/SporeJarBin") as ItemBin
@@ -91,25 +87,22 @@ func _check_spores() -> void:
 	_check_fishing()
 
 
-## One FishingSpot of fishbowls, inside the village safe zone, its bobber
-## over the creek's water.
+## One FishingSpot of fishbowls, in a safe zone on the pond's bank, its bobber
+## over the water.
 func _check_fishing() -> void:
 	var spots := get_nodes_in_group(&"fishing_spots")
 	check("one fishing spot", spots.size() == 1, "%d" % spots.size())
-	if spots.size() != 1:
+	var pond := _pond()
+	check("one pond", pond != null)
+	if spots.size() != 1 or pond == null:
 		return
 	var spot := spots[0] as FishingSpot
 	check("the spot fishes fishbowls", spot.item != null and spot.item.id == &"fishbowl",
 			str(spot.item.id) if spot.item else "none")
-	var zone := layout.get_node_or_null(^"VillageSafeZone") as SafeZone
-	check("the spot is inside the village safe zone", zone != null and zone.contains(spot.global_position),
-			"at %s" % spot.global_position)
+	check("the spot is safe, on the bank", SafeZones.contains(self, spot.global_position)
+			and not pond.contains(spot.global_position), "at %s" % spot.global_position)
 	var bobber := (spot.get_node(^"Bobber") as Node3D).global_position
-	var in_water := false
-	for creek in layout.find_children("*", "Creek", true, false):
-		if (creek as Creek).contains(bobber + Vector3.UP * 0.05):
-			in_water = true
-	check("its bobber is over the creek", in_water, "bobber at %s" % bobber)
+	check("its bobber is over the pond", pond.contains(bobber), "bobber at %s" % bobber)
 
 
 ## [param bin] is an active, stored post office bin at 0, not harvested.
@@ -120,58 +113,46 @@ func _check_stored(bin: ItemBin, what: String) -> void:
 			"stored %s, stock %d" % [bin.stored, bin.stock()] if bin else "missing")
 
 
-func _check_safe_village(loader: LayoutLoader) -> void:
+## The danger zone is outside every safe zone, the rest of the board inside
+## one, and the beetles' beats and edges keep clear.
+func _check_zones(loader: LayoutLoader) -> void:
+	var danger := _danger_rect()
+	check("a danger zone", danger.has_area(), "%s" % danger)
+	var safe: Array[Vector3] = []
+	for p in _grid(danger):
+		if SafeZones.contains(self, p):
+			safe.append(p)
+	check("no point of the danger zone is safe", safe.is_empty(), "safe %s" % [safe.slice(0, 5)])
 	var unsafe: Array[Vector3] = []
-	var x := VILLAGE.position.x
-	while x <= VILLAGE.end.x:
-		var z := VILLAGE.position.y
-		while z <= VILLAGE.end.y:
-			var p := Vector3(x, 0, z)
-			if not SafeZones.contains(self, p):
-				unsafe.append(p)
-			z += 0.5
-		x += 0.5
-	check("the whole village side is safe", unsafe.is_empty(), "unsafe %s" % [unsafe.slice(0, 5)])
-	var safe_points: Array[Vector3] = []
+	for p in _grid(BOARD):
+		if not danger.has_point(Vector2(p.x, p.z)) and not SafeZones.contains(self, p) 				and p.x < danger.end.x and p.z > danger.position.y:
+			unsafe.append(p)
+	check("everywhere else is", unsafe.is_empty(), "unsafe %s" % [unsafe.slice(0, 5)])
+	var outside: Array[Vector3] = []
 	for route in layout.pest_routes():
 		for point in route:
-			if SafeZones.contains(self, point, MARGIN) or point.z <= CREEK_Z + MARGIN:
-				safe_points.append(point)
+			if SafeZones.contains(self, point, MARGIN) or not _in_danger(point):
+				outside.append(point)
 	for edge in layout.pest_edges:
 		if SafeZones.contains(self, edge, MARGIN):
-			safe_points.append(edge)
-	check("every beat point and pest edge is in the wild", safe_points.is_empty(),
-			"%s" % [safe_points])
-	check("three beats", layout.pest_routes().size() == 3, "%d" % layout.pest_routes().size())
+			outside.append(edge)
+	check("every beat point and pest edge keeps to the danger zone's side", outside.is_empty()
+			and layout.pest_edges.size() > 0, "%s" % [outside])
+	var routes := layout.pest_routes()
+	check("two beats", routes.size() == 2, "%d" % routes.size())
 	var patch := layout.get_node(^"SporePatch") as Node3D
-	var guarded := false
-	for route in layout.pest_routes():
-		if route.size() == 2:
-			var a := Vector2(route[0].x, route[0].z)
-			var b := Vector2(route[1].x, route[1].z)
-			var p := Vector2(patch.global_position.x, patch.global_position.z)
-			var closest := Geometry2D.get_closest_point_to_segment(p, a, b)
-			# In front of it: on the village side of the patch, within 2 m.
-			if closest.distance_to(p) <= 2.0 and closest.y < p.y:
-				guarded = true
-	check("a beat passes in front of the patch", guarded)
+	check("one beat behind the spore patch, one in front", routes.size() == 2
+			and routes[0][0].z < patch.global_position.z and routes[1][0].z > patch.global_position.z)
 	check("the loader gave the spawner Wild's routes",
-			loader.pest_spawner != null and loader.pest_spawner.routes == layout.pest_routes())
+			loader.pest_spawner != null and loader.pest_spawner.routes == routes)
 
 
 func _check_homes() -> void:
-	var homes := layout.find_children("*", "Home", true, false)
-	var village := 0
-	var wild := 0
-	var at_home5 := false
-	for node in homes:
-		var home := node as Home
-		if home.global_position.z < CREEK_Z:
-			village += 1
-		else:
-			wild += 1
-		if flat(home.global_position).distance_to(HOME5_AT) < 2.0:
-			at_home5 = true
+	var homes: Array[Home] = []
+	for node in layout.find_children("*", "Home", true, false):
+		homes.append(node as Home)
+	check("four homes", homes.size() == 4, "%d" % homes.size())
+	for home in homes:
 		# Open cottages: no fence, gate or mailbox; customers a step out.
 		check("%s is open (no yard, no mailbox)" % home.name,
 				not home.has_yard and not home.is_in_group("yards") and home.get_mailbox() == null
@@ -179,9 +160,118 @@ func _check_homes() -> void:
 				"has_yard %s, mailbox %s" % [home.has_yard, home.get_mailbox()])
 		check("%s's customers stand 1 m out from the doorstep" % home.name,
 				is_equal_approx(home.customer_distance, 1.0), "%.2f m" % home.customer_distance)
-	check("four homes, two on each side of the creek", homes.size() == 4 and village == 2 and wild == 2,
-			"%d homes, %d village, %d wild" % [homes.size(), village, wild])
-	check("no home where Home5 was", not at_home5)
+		check("%s and its customers are safe" % home.name, SafeZones.contains(self, home.global_position)
+				and SafeZones.contains(self, home.customer_spot().origin))
+		# Its lawn, as its lawn zone grades it, against the others'.
+		var shared: Array[String] = []
+		for x in range(int(home.width / STEP) + 1):
+			for z in range(int(home.yard_depth / STEP) + 1):
+				var point := home.to_global(Vector3(x * STEP - home.width * 0.5, 0, z * STEP))
+				for other in homes:
+					if other != home and _on_lawn(other, point) and not shared.has(str(other.name)):
+						shared.append(str(other.name))
+		check("%s's lawn overlaps no other" % home.name, _on_lawn(home, home.to_global(Vector3.BACK))
+				and shared.is_empty(), "overlaps %s" % [shared])
+
+
+## True if [param point] is on [param home]'s lawn: the house's width, out to
+## yard_depth (an open cottage's lawn zone; yard_contains needs a fence).
+func _on_lawn(home: Home, point: Vector3) -> bool:
+	var local := home.to_local(point)
+	return absf(local.x) <= home.width * 0.5 and local.z >= 0.0 and local.z <= home.yard_depth
+
+
+func _check_woods() -> void:
+	var trees := get_nodes_in_group(&"choppable_trees")
+	var zone := layout.get_node_or_null(^"VillageSafeZone") as SafeZone
+	var outside: Array[String] = []
+	for tree: ChoppableTree in trees:
+		if zone == null or not zone.contains(tree.global_position):
+			outside.append(str(tree.name))
+	check("five choppable trees, all in the village's safe zone", trees.size() == 5 and outside.is_empty(),
+			"%d trees, outside %s" % [trees.size(), outside])
+
+
+## Two bridges over the creek, and its last piece drains into the pond.
+func _check_creek() -> void:
+	var bridges := layout.find_children("*", "Bridge", true, false)
+	check("two bridges", bridges.size() == 2, "%d" % bridges.size())
+	for node in bridges:
+		var bridge := node as Bridge
+		var half := bridge.length * 0.5
+		check("%s crosses the creek, bank to bank" % bridge.name, _in_creek(bridge.global_position)
+				and not _in_creek(bridge.to_global(Vector3(half, 0, 0)))
+				and not _in_creek(bridge.to_global(Vector3(-half, 0, 0))))
+	var drains := 0
+	for creek: Creek in layout.find_children("*", "Creek", true, false):
+		if creek.drain:
+			drains += 1
+			var end := creek.to_global(Vector3(0, 0, -creek.length * 0.5))
+			check("the creek drains into the pond", _pond() != null and _pond().contains(end), "ends at %s" % end)
+	check("one drain", drains == 1, "%d" % drains)
+
+
+## A box dropped in at the creek's top end drifts round both corners to the
+## pond and is back on the counter, never leaving the water on the way.
+func _check_creek_carries() -> void:
+	var top := layout.get_node(^"Obstacles/CreekSide1") as Creek
+	var counter := layout.get_node(^"PostOffice/PackageCounter") as PackageCounter
+	var box: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
+	box.item = load(LAMP) as DeliveryItem
+	box.lifetime = 0.0
+	level.add_child(box)
+	box.global_position = top.to_global(Vector3(0, 0.3, top.length * 0.5 - 0.6))
+	box.release()
+	var length := 0.0
+	for creek: Creek in layout.find_children("*", "Creek", true, false):
+		length += creek.length
+	var strayed := [Vector3.ZERO]
+	var back := await until(func() -> bool:
+		if counter.packages().has(box):
+			return true
+		if not _in_creek(box.global_position) and not _pond().contains(box.global_position):
+			strayed[0] = box.global_position
+		return false, length / top.push_speed + 2.0)
+	check("a box dropped in the creek comes back to the counter", back, "at %s" % box.global_position)
+	check("and stays in the water on the way", strayed[0] == Vector3.ZERO, "out at %s" % strayed[0])
+
+
+func _check_spawns() -> void:
+	var zone := layout.get_node_or_null(^"PostOffice/SafeZone") as SafeZone
+	var spawns := layout.elf_spawns()
+	check("two elf spawns, on the post office stand", spawns.size() == 2 and zone != null
+			and spawns.all(func(spawn: Marker3D) -> bool: return zone.contains(spawn.global_position)))
+
+
+func _pond() -> Pond:
+	var ponds := layout.find_children("*", "Pond", true, false)
+	return ponds[0] as Pond if ponds.size() == 1 else null
+
+
+func _in_creek(point: Vector3) -> bool:
+	return layout.find_children("*", "Creek", true, false).any(
+			func(creek: Creek) -> bool: return creek.contains(point))
+
+
+## The danger zone: its ground patch's rect (x by z).
+func _danger_rect() -> Rect2:
+	var ground := layout.get_node_or_null(^"Ground/DangerGround") as GroundPatch
+	if ground == null:
+		return Rect2()
+	return Rect2(Vector2(ground.global_position.x, ground.global_position.z) - ground.size * 0.5, ground.size)
+
+
+func _in_danger(point: Vector3) -> bool:
+	return _danger_rect().has_point(Vector2(point.x, point.z))
+
+
+## Points STEP apart over [param rect] (x by z), its edges included.
+func _grid(rect: Rect2) -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	for col in int(rect.size.x / STEP) + 1:
+		for row in int(rect.size.y / STEP) + 1:
+			points.append(Vector3(rect.position.x + col * STEP, 0, rect.position.y + row * STEP))
+	return points
 
 
 func _check_lamps(loader: LayoutLoader) -> void:
@@ -192,11 +282,15 @@ func _check_lamps(loader: LayoutLoader) -> void:
 			"pest_drop %s, spawner %s" % [layout.pest_drop, spawner_drop])
 
 
-## A carrier just across the bridge on the village side, a beetle facing it
-## from the wild: over 5 s the beetle never ends a frame on the village side.
+## A carrier on the front bridge's post office end, a beetle facing it from the
+## other end: over 5 s the beetle never steps into a safe zone.
 func _check_beetle_stays_out() -> void:
+	var bridge := layout.get_node_or_null(^"Obstacles/FrontBridge") as Bridge
+	check("a front bridge", bridge != null)
+	if bridge == null:
+		return
 	var elf := get_first_node_in_group(&"players") as Elf
-	elf.global_position = ELF_AT
+	elf.global_position = flat(bridge.global_position) + Vector3.BACK * 0.6
 	elf.velocity = Vector3.ZERO
 	elf.set_physics_process(false)
 	var package: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
@@ -205,17 +299,19 @@ func _check_beetle_stays_out() -> void:
 	elf._pick_up(package)
 	var pest: Pest = (load(PEST_SCENE) as PackedScene).instantiate()
 	level.add_child(pest)
-	pest.start(PackedVector3Array([PEST_AT, PEST_AT + Vector3.RIGHT * 4.0]), PackedVector3Array())
-	# Facing -z, towards the elf (so it's in the beetle's cone).
-	pest.global_rotation = Vector3.ZERO
-	var deepest := PEST_AT.z
+	var at := flat(bridge.global_position) + Vector3.FORWARD * 1.2
+	check("setup: the carrier is safe, the beetle isn't", SafeZones.contains(self, elf.global_position)
+			and not SafeZones.contains(self, at))
+	pest.start(PackedVector3Array([at, at + Vector3.RIGHT * 4.0]), PackedVector3Array())
+	# Facing +z, towards the elf (so it's in the beetle's cone).
+	pest.global_rotation = Vector3(0, PI, 0)
+	var stepped_in := false
 	for i in 5 * FPS:
 		await wait_frames(1)
 		if not is_instance_valid(pest):
 			break
-		deepest = minf(deepest, pest.global_position.z)
-	check("a beetle never steps onto the village side", deepest >= CREEK_Z,
-			"reached z %.2f" % deepest)
+		stepped_in = stepped_in or SafeZones.contains(self, pest.global_position, -0.05)
+	check("a beetle never steps into a safe zone", not stepped_in)
 	check("and the carrier keeps the box", elf.is_carrying())
 
 

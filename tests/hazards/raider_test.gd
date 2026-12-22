@@ -1,7 +1,7 @@
 extends GameTest
 ## The raider: the board thief only raids the counter, never a box lying
 ## loose, which it leaves to the pests. Wild
-## sends it in on the post office's side of the board, and its spawner always
+## sends it in through the town, away from the danger zone, and its spawner always
 ## picks the way in whose gate is farthest from the elves.
 
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
@@ -19,7 +19,7 @@ var world: Node3D
 
 func run() -> void:
 	await _ignores_loose()
-	_gates_by_the_post_office()
+	_gates_through_the_town()
 	await _farthest_gate()
 
 
@@ -54,17 +54,19 @@ func _ignores_loose() -> void:
 	check("the loose box is left lying", is_instance_valid(loose) and loose.loose_time() >= 0.0)
 
 
-func _gates_by_the_post_office() -> void:
+func _gates_through_the_town() -> void:
 	for path: String in LAYOUTS:
 		var layout := (load(path) as PackedScene).instantiate() as BoardLayout
 		var office := layout.get_node("PostOffice") as Node3D
-		var office_z := office.position.z
+		var village := layout.get_node("VillageSafeZone") as SafeZone
 		var gates := layout.thief_gates
 		var near := gates.size() >= 2
 		for gate in gates:
-			near = near and absf(gate.z - office_z) <= 6.0
-		check("%s: 2+ ways in, every gate within 6 m (z) of the post office" % path.get_file(), near,
-				"gates %s, post office z %.1f" % [gates, office_z])
+			# Left of the post office, on the cottages' side of its front.
+			near = near and gate.x < office.position.x and gate.z > office.position.z \
+					and absf(gate.x - village.center.x) <= village.size.x * 0.5
+		check("%s: 2+ ways in, every gate in the town" % path.get_file(), near,
+				"gates %s" % [gates])
 		check("%s: as many edges as gates" % path.get_file(), layout.thief_edges.size() == gates.size())
 		layout.free()
 

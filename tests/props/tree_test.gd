@@ -1,0 +1,298 @@
+extends GameTest
+## The choppable tree and its logs. Three presses (hits_per_log) drop one log,
+## tossed log_toss beyond the trunk; it's loose, unpacked and not gathered, and
+## walking over it puts it in the hands. After logs_per_tree logs the tree is a
+## stump, which a press and the target marker ignore, until regrow_time later.
+## A press within whack_cooldown, or a carrier's, leaves the tree alone, and a
+## beetle in reach is whacked first. The day's start makes every tree full. A
+## log can't go on a packing table; a lamp can. Builds its own world: a floor
+## and an elf (no camera, so up is -Z), with a fresh tree for each part. The
+## presses are driven with touch_act, the walking with keys.
+
+const TREE_SCENE := "res://world/props/tree/choppable_tree.tscn"
+const ELF_SCENE := "res://entities/elf/elf.tscn"
+const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
+const TABLE_SCENE := "res://entities/post_office/packing_table.tscn"
+const PACKAGE_SCENE := "res://entities/package/package.tscn"
+const LAMP := "res://data/items/lamp.tres"
+const LOG := "res://data/items/log.tres"
+## Where the elf stands to chop a tree at the origin, facing it (-Z).
+const STAND := Vector3(0, 0, 1.1)
+## Shortened so the test doesn't wait out the real one.
+const REGROW := 1.0
+
+var world: Node3D
+var elf: Elf
+var tree: ChoppableTree
+
+
+func run() -> void:
+	world = make_world()
+	elf = add_scene(ELF_SCENE, STAND, world) as Elf
+	await wait_frames(3)
+	await _first_log()
+	await _stump_and_regrow()
+	await _cooldown()
+	await _beetle_first()
+	await _carrier()
+	await _day_start()
+	await _table()
+
+
+## Two presses drop nothing, the third one log, beyond the trunk; walking over
+## it carries it.
+func _first_log() -> void:
+	await _reset()
+	check("the marker shows over a tree in reach", elf.target_marker_target() == tree,
+			"over %s" % elf.target_marker_target())
+	var full := tree.get_node("Full") as Node3D
+	var crown := tree.get_node("Full/Crown") as MeshInstance3D
+	var top := crown.global_position.y + (crown.mesh as CylinderMesh).height * 0.5
+	var marker := elf.get_node("Reach/TargetMarker") as Node3D
+	check("the marker floats clear of the crown", marker.global_position.y > top + 0.1,
+			"marker %.2f m, crown's top %.2f m" % [marker.global_position.y, top])
+	for i in tree.hits_per_log - 1:
+		_stand()
+		await _press()
+		var tipped := 0.0
+		for frame in ceili(tree.shake_time * FPS):
+			tipped = maxf(tipped, full.basis.y.angle_to(Vector3.UP))
+			await wait_frames(1)
+		check("press %d shakes the tree, which ends upright" % (i + 1), tipped > deg_to_rad(tree.shake_degrees * 0.2)
+				and full.basis.y.angle_to(Vector3.UP) < 0.001, "%.1f degrees" % rad_to_deg(tipped))
+		await wait_seconds(elf.whack_cooldown)
+	check("the presses before the last drop nothing", _logs().is_empty() and tree.hits() == tree.hits_per_log - 1,
+			"%d logs, %d hits" % [_logs().size(), tree.hits()])
+	_stand()
+	await _press()
+	var logs := _logs()
+	check("press %d drops one log" % tree.hits_per_log, logs.size() == 1, "%d logs" % logs.size())
+	if logs.size() != 1:
+		return
+	var dropped := logs[0]
+	var landed_at: Array[Vector3] = []
+	dropped.landed.connect(func(at: Vector3, _collider: Object) -> void: landed_at.append(at))
+	await until(func() -> bool: return not landed_at.is_empty(), 2.0)
+	check("it lands log_toss from the trunk, on the far side from the elf", landed_at.size() == 1
+			and flat(landed_at[0] - Vector3.FORWARD * tree.log_toss).length() < 0.15, "at %s" % [landed_at])
+	await wait_seconds(1.0)
+	var rest := flat(dropped.global_position)
+	check("and comes to rest near there", rest.z < 0.0 and absf(rest.length() - tree.log_toss) < 0.4,
+			"at %s" % rest)
+	check("it's a loose unpacked log, not gathered, that never ages", dropped.item == load(LOG)
+			and not dropped.packed and not dropped.gathered and dropped.lifetime == 0.0
+			and dropped.loose_time() > 0.0)
+	elf.global_position = rest + Vector3.FORWARD * (elf.walk_pickup_range + 0.5)
+	await wait_frames(2)
+	check("setup: out of reach, the hands are empty", not elf.is_carrying())
+	_key(KEY_S, true)
+	await until(elf.is_carrying, 1.0)
+	_key(KEY_S, false)
+	check("walking over it puts it in the hands, not the bag", elf.carried_package() == dropped
+			and elf.bag().items().is_empty(), "carrying %s, bag %s" % [elf.carried_package(), elf.bag().items()])
+
+
+## logs_per_tree logs make it a stump: no target, no marker, presses swing at
+## nothing. regrow_time later it's a tree.
+func _stump_and_regrow() -> void:
+	await _reset()
+	tree.regrow_time = 1000.0
+	check("setup: a ray at 0.7 m hits the trunk", _blocked_at(0.7))
+	for i in tree.hits_per_log * tree.logs_per_tree:
+		check("still a tree before press %d" % (i + 1), tree.is_choppable())
+		await _chop()
+	check("after logs_per_tree logs it's a stump", not tree.is_choppable() and _logs().size() == tree.logs_per_tree,
+			"%d logs" % _logs().size())
+	check("the stump shows, not the tree", (tree.get_node("Stump") as Node3D).visible
+			and not (tree.get_node("Full") as Node3D).visible)
+	_stand()
+	await wait_frames(2)
+	check("no target or marker over a stump", elf.action_target() == null and elf.target_marker_target() == null,
+			"target %s" % elf.action_target())
+	await _press()
+	check("a press at a stump doesn't count", tree.hits() == 0 and _logs().size() == tree.logs_per_tree
+			and not tree.is_choppable(), "%d hits, %d logs" % [tree.hits(), _logs().size()])
+	check("nothing solid is left above the stump", not _blocked_at(0.7) and _blocked_at(0.15))
+	_stand()
+	_key(KEY_W, true)
+	await wait_seconds(1.0)
+	_key(KEY_W, false)
+	check("the stump still stops an elf walking at it", elf.global_position.z > 0.3, "at %s" % elf.global_position)
+	# Fell it again with a short regrow_time, to time the growing back.
+	await _reset()
+	tree.regrow_time = REGROW
+	for i in tree.hits_per_log * tree.logs_per_tree:
+		tree.chop(STAND)
+	await wait_seconds(REGROW * 0.8)
+	check("still a stump just before regrow_time", not tree.is_choppable())
+	var grown := await until(tree.is_choppable, REGROW * 0.2 + 0.1)
+	check("regrow_time later it's a tree again", grown and (tree.get_node("Full") as Node3D).visible)
+	await wait_frames(2)
+	check("and its trunk is solid again", _blocked_at(0.7))
+	await _chop()
+	check("and a press chops it again", tree.hits() == 1, "%d hits" % tree.hits())
+
+
+## A second press within whack_cooldown doesn't count; one after it does.
+func _cooldown() -> void:
+	await _reset()
+	await _press()
+	_stand()
+	await _press()
+	check("a press within whack_cooldown leaves the tree alone", tree.hits() == 1
+			and 8.0 / FPS < elf.whack_cooldown, "%d hits" % tree.hits())
+	await wait_seconds(elf.whack_cooldown)
+	_stand()
+	await _press()
+	check("after it, a press chops", tree.hits() == 2, "%d hits" % tree.hits())
+
+
+## A tree and, further off, a beetle, both in reach: the press whacks the
+## beetle.
+func _beetle_first() -> void:
+	await _reset()
+	var pest := add_scene(PEST_SCENE, STAND + Vector3(-0.6, 0, -1.2), world) as Pest
+	pest.start(PackedVector3Array([pest.position]), PackedVector3Array())
+	pest.set_physics_process(false)
+	await wait_frames(2)
+	check("setup: the tree is in reach, and nearer", elf._reach.chop_target() == tree
+			and flat(tree.global_position - elf.global_position).length()
+			< flat(pest.global_position - elf.global_position).length())
+	check("the target is the beetle", elf.action_target() == pest, "target %s" % elf.action_target())
+	await _press()
+	check("the press whacks the beetle, not the tree", pest.state() == Pest.State.DOWN and tree.hits() == 0,
+			"state %d, %d hits" % [pest.state(), tree.hits()])
+	pest.free()
+
+
+## A carrier's press at a tree in reach sets its item down; no whack.
+func _carrier() -> void:
+	await _reset()
+	check("setup: empty-handed, the tree is the target", elf.action_target() == tree)
+	_give(LAMP)
+	await wait_frames(2)
+	check("no target for a carrier", elf.action_target() == null, "target %s" % elf.action_target())
+	await _press()
+	check("a carrier's press doesn't chop", tree.hits() == 0 and not elf.is_carrying(),
+			"%d hits, carrying %s" % [tree.hits(), elf.is_carrying()])
+
+
+## A half-chopped tree and a stump are both full at the day's start, and the
+## stump's old regrow doesn't come later.
+func _day_start() -> void:
+	await _reset()
+	var stump := add_scene(TREE_SCENE, Vector3(8, 0, 0), world) as ChoppableTree
+	stump.regrow_time = REGROW
+	for i in stump.hits_per_log * stump.logs_per_tree:
+		stump.chop(STAND)
+	for i in tree.hits_per_log + 1:
+		tree.chop(STAND)
+	check("setup: a stump, and a tree one log and one whack in", not stump.is_choppable() and tree.hits() == 1)
+	var day := Day.new()
+	world.add_child(day)
+	day.start_now()
+	check("the day's start grows the stump back", stump.is_choppable())
+	check("and clears the other's whacks", tree.hits() == 0, "%d hits" % tree.hits())
+	stump.chop(STAND)
+	await wait_seconds(REGROW + 0.2)
+	check("the stump's old regrow is cancelled", stump.hits() == 1, "%d hits" % stump.hits())
+	var given := 0
+	while tree.is_choppable() and given < 100:
+		tree.chop(STAND)
+		given += 1
+	check("the half-chopped tree has all its logs again", given == tree.hits_per_log * tree.logs_per_tree,
+			"%d whacks to a stump" % given)
+	day.free()
+	stump.free()
+
+
+## Beside an empty table, a press with a log sets it down; with a lamp it goes
+## on the table.
+func _table() -> void:
+	await _reset()
+	var table := add_scene(TABLE_SCENE, Vector3(-8, 0, 0), world) as PackingTable
+	var side := table.position + Vector3(-1.0, 0, 0)
+	elf.global_position = side
+	var log_package := _give(LOG)
+	await wait_frames(2)
+	check("no marker over the table with a log", elf.action_target() == null, "target %s" % elf.action_target())
+	await _press()
+	check("a press with a log sets it down, the table stays empty", table.is_empty() and not elf.is_carrying()
+			and is_instance_valid(log_package) and log_package.is_in_group(&"packages")
+			and log_package.loose_time() >= 0.0, "on table %s, carrying %s" % [table.current(), elf.is_carrying()])
+	check("the table itself refuses a log", not table.place(log_package) and table.is_empty())
+	log_package.free()
+	elf.global_position = side
+	var lamp := _give(LAMP)
+	await wait_frames(2)
+	check("the marker shows over the table with a lamp", elf.action_target() == table,
+			"target %s" % elf.action_target())
+	await _press()
+	check("a press with a lamp puts it on the table", table.current() == lamp, "on table %s" % table.current())
+	table.free()
+
+
+## A fresh tree at the origin, no packages, and the elf empty-handed at STAND
+## facing it, out of any cooldown.
+func _reset() -> void:
+	if elf.is_carrying():
+		elf.carried_package().free()
+	for package in get_nodes_in_group(&"packages"):
+		package.free()
+	if tree:
+		tree.free()
+	tree = add_scene(TREE_SCENE, Vector3.ZERO, world) as ChoppableTree
+	await wait_seconds(elf.whack_cooldown + 0.1)
+	_stand()
+	await wait_frames(2)
+
+
+func _stand() -> void:
+	elf.global_position = STAND
+	elf.velocity = Vector3.ZERO
+	elf.rotation.y = 0.0
+
+
+## A press from STAND (each swing hops the elf ahead), then the cooldown.
+func _chop() -> void:
+	_stand()
+	await _press()
+	await wait_seconds(elf.whack_cooldown)
+
+
+func _press() -> void:
+	elf.touch_act = true
+	await wait_frames(2)
+	elf.touch_act = false
+	await wait_frames(2)
+
+
+## Puts a new unpacked item in the elf's arms.
+func _give(path: String) -> Package:
+	var package := ItemBin.make_item(load(path) as DeliveryItem, load(PACKAGE_SCENE) as PackedScene, 0.0)
+	world.add_child(package)
+	elf._pick_up(package)
+	return package
+
+
+## Whether a level ray through the tree's middle, [param height] up, hits the world.
+func _blocked_at(height: float) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(Vector3(-1, height, 0), Vector3(1, height, 0), 1)
+	return not world.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## The logs lying about or flying.
+func _logs() -> Array[Package]:
+	var found: Array[Package] = []
+	for node in get_nodes_in_group(&"packages"):
+		var package := node as Package
+		if package and package.item == load(LOG):
+			found.append(package)
+	return found
+
+
+func _key(code: Key, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.pressed = pressed
+	Input.parse_input_event(event)

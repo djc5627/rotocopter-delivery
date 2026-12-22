@@ -1,14 +1,13 @@
 extends GameTest
 ## Orders ahead. A CustomerSpawner with items picks order_preview orders ahead
 ## of the customers who'll take them (upcoming_orders()), and the next
-## customer to come out wants the first of them. The OrderBoard shows each
+## customer to come out wants the first of them. OrderTickets shows each
 ## upcoming order after the waiting tickets as a "next" ticket: grey, with the
 ## item's picture (ItemPicture), marked NEXT. With waves, no more are shown than customers
 ## left to come out, and none on the last customer. Builds its own world:
-## homes, a board and a spawner keeping one customer waiting.
+## homes, the tickets and a spawner keeping one customer waiting.
 
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
-const BOARD_SCENE := "res://entities/post_office/order_board.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const ITEMS := ["res://data/items/lamp.tres", "res://data/items/spore_jar.tres",
 		"res://data/items/fishbowl.tres"]
@@ -25,8 +24,7 @@ func run() -> void:
 		home.name = "Home%d" % i
 		home.position = Vector3(i * 9.0 - 13.5, 0, 0)
 		w.add_child(home)
-	var board := (load(BOARD_SCENE) as PackedScene).instantiate() as OrderBoard
-	board.position = Vector3(0, 2, -10)
+	var board := OrderTickets.new()
 	w.add_child(board)
 	var spawner := CustomerSpawner.new()
 	spawner.spawn_seed = 97
@@ -44,7 +42,7 @@ func run() -> void:
 	var upcoming := spawner.upcoming_orders()
 	check("one order is picked ahead", upcoming.size() == spawner.order_preview
 			and spawner.order_preview == 1, "%d upcoming" % upcoming.size())
-	check("the board shows one ticket and one next ticket", board.tickets().size() == 1
+	check("the row shows one ticket and one next ticket", board.tickets().size() == 1
 			and board.next_tickets().size() == 1,
 			"%d tickets, %d next" % [board.tickets().size(), board.next_tickets().size()])
 	if order.is_empty() or upcoming.is_empty() or board.next_tickets().is_empty():
@@ -56,7 +54,7 @@ func run() -> void:
 			and board.ticket_picture(next) == expected_picture,
 			"%s vs %s" % [board.ticket_picture(next), expected_picture])
 	check("it's grey and marked NEXT", board.ticket_color(next) == board.next_color
-			and next.get_node_or_null("Next") is Label3D,
+			and next.get_node_or_null("Next") is Label,
 			"colour %s" % board.ticket_color(next))
 	check("it's after the waiting ticket", next.position.x > board.tickets()[0].position.x,
 			"%.2f vs %.2f" % [next.position.x, board.tickets()[0].position.x])
@@ -68,7 +66,7 @@ func run() -> void:
 	box.item = first.wanted_item
 	first.serve_by_mailbox(box)
 	await until(func() -> bool: return order.size() == 2, spawner.wave_times[1] + 1.0)
-	# The board catches up on its next frames.
+	# The row catches up on its next frames.
 	await wait_seconds(0.3)
 	check("the second customer came out", order.size() == 2, "%d" % order.size())
 	if order.size() == 2:

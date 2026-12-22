@@ -1,0 +1,148 @@
+class_name ChoppableTree
+extends Node3D
+## A tree elves whack for logs (placeholder: a trunk and a cone crown).
+##
+## An empty-handed elf's press whacks it (ElfReach.chop_target, then chop()
+## from Elf._handle_act). Each whack shakes it, and every hits_per_log whacks
+## toss out one log: a loose, unpacked item, not gathered, that never ages, so
+## elves carry it in their hands. After logs_per_tree logs it's a stump, which
+## can't be chopped and grows back to a full tree regrow_time later. reset()
+## (which Day calls on group "choppable_trees" at day_started) makes it full
+## again at once.
+##
+## Its body (world layer) is solid as a stump too, only lower: packages fly over
+## it, but nobody can stand where the tree grows back. The body is wider than the
+## trunk, so elves stay out of the crown. The model is 2.5 m tall, under the elf's
+## target marker (Elf.target_marker_tree_height).
+##
+## In group "choppable_trees", so elves can find it.
+
+## How far out of the trunk's centre a log starts its toss, in m: just clear
+## of the trunk's body, which it would hit otherwise.
+const LOG_START := 0.5
+## How high a log starts its toss, in m, and its launch angle, in degrees.
+const LOG_HEIGHT := 0.5
+const LOG_ANGLE := 50.0
+## What a tossed log can land on: the world only.
+const LOG_LANDING_MASK := 1
+## How many times a shake swings there and back.
+const SHAKE_SWINGS := 2.0
+
+## What it drops (a log).
+@export var item: DeliveryItem
+## The package scene a log is made from.
+@export var package_scene: PackedScene = preload("res://entities/package/package.tscn")
+## Whacks for one log.
+@export_range(1, 20) var hits_per_log := 3
+## Logs it gives before it's a stump.
+@export_range(1, 20) var logs_per_tree := 2
+## Seconds a stump takes to grow back.
+@export_range(0.1, 300.0, 0.1) var regrow_time := 20.0
+## How far from the trunk (flat, in m) a log lands, away from the elf.
+@export_range(0.3, 5.0, 0.05) var log_toss := 1.1
+## Seconds the shake from a whack lasts.
+@export_range(0.0, 2.0, 0.01) var shake_time := 0.2
+## How far a whack tips the tree, in degrees.
+@export_range(0.0, 45.0, 0.5) var shake_degrees := 6.0
+
+## Whacks since the last log.
+var _hits := 0
+## Logs given since it was last full.
+var _logs := 0
+## Seconds until a stump is a tree again (0 while it's a tree).
+var _regrow_left := 0.0
+## Seconds left of the shake, and the axis (local) it tips round.
+var _shake_left := 0.0
+var _shake_axis := Vector3.RIGHT
+
+@onready var _full: Node3D = $Full
+@onready var _stump: Node3D = $Stump
+@onready var _trunk_shape: CollisionShape3D = $Body/TrunkShape
+
+
+func _ready() -> void:
+	add_to_group(&"choppable_trees")
+	reset()
+
+
+func _physics_process(delta: float) -> void:
+	if _shake_left > 0.0:
+		_shake_left = maxf(_shake_left - delta, 0.0)
+		_show_shake()
+	if not is_choppable():
+		_regrow_left -= delta
+		if _regrow_left <= 0.0:
+			reset()
+
+
+## True while it's a tree, false as a stump.
+func is_choppable() -> bool:
+	return _logs < logs_per_tree
+
+
+## Whacks since the last log (0 to hits_per_log - 1).
+func hits() -> int:
+	return _hits
+
+
+## One whack from [param from] (world): shakes the tree away from there and
+## counts. Returns the log it dropped, or null (every other whack, and any on
+## a stump, which does nothing).
+func chop(from: Vector3) -> Package:
+	if not is_choppable():
+		return null
+	var away := global_position - from
+	away.y = 0.0
+	away = away.normalized() if away.length_squared() > 0.0001 else Vector3.BACK
+	_shake_axis = (global_basis.inverse() * Vector3.UP.cross(away)).normalized()
+	_shake_left = shake_time
+	_hits += 1
+	if _hits < hits_per_log:
+		return null
+	_hits = 0
+	_logs += 1
+	if not is_choppable():
+		_regrow_left = regrow_time
+		_show_state()
+	return _drop_log(away)
+
+
+## A full tree again, upright: no whacks or logs counted, no regrow or shake
+## under way.
+func reset() -> void:
+	_hits = 0
+	_logs = 0
+	_regrow_left = 0.0
+	_shake_left = 0.0
+	_show_shake()
+	_show_state()
+
+
+## A new log, tossed along [param away] (flat, unit) to land log_toss from the
+## trunk on flat ground. Added to the tree's parent. Null with no item.
+func _drop_log(away: Vector3) -> Package:
+	var package := ItemBin.make_item(item, package_scene, 0.0)
+	if package == null:
+		return null
+	get_parent().add_child(package)
+	package.landing_mask = LOG_LANDING_MASK
+	var velocity := ThrowArc.launch_velocity(away, log_toss - LOG_START, LOG_ANGLE, Vector3.ZERO,
+			ThrowArc.default_gravity(), LOG_HEIGHT)
+	package.launch(global_position + away * LOG_START + Vector3.UP * LOG_HEIGHT, velocity)
+	return package
+
+
+## Shows the tree or the stump, with the trunk solid only for the tree (the
+## stump's low shape always is).
+func _show_state() -> void:
+	_full.visible = is_choppable()
+	_stump.visible = not is_choppable()
+	_trunk_shape.set_deferred(&"disabled", not is_choppable())
+
+
+## Tips the tree for where the shake is: away from the whack first, swinging
+## and dying down to upright.
+func _show_shake() -> void:
+	var left := _shake_left / shake_time if shake_time > 0.0 else 0.0
+	var angle := deg_to_rad(shake_degrees) * left * sin((1.0 - left) * TAU * SHAKE_SWINGS)
+	_full.basis = Basis(_shake_axis, angle)

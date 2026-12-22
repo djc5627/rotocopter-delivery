@@ -1,6 +1,8 @@
 # Spec: combat
 Status: built. Branch: `feature/combat`, cut from `main`.
 
+> **Round 2 supersedes parts of this spec.** [Combat round 2](combat_round_2.md) (built on the same branch, 2026-12-22, after the first playtest) changes the sight (a circle, not a cone), the whack's reach and outlines, the guard's shell and "Clunk!", the beetle and guard health, what a hit does during a wind-up, and the guard's facing. Where they differ, round 2 wins. The sections below are kept as first written; the current numbers are in [mechanics](../../built/mechanics.md#combat).
+
 ## Goal
 
 Step 3 of [the plan ahead](../roadmap.md#3-combat). Going into the danger zone becomes a risk you choose. Elves have three hearts for the whole day, beetles go for any elf they see, and beating one takes more than a single whack. A big guard beetle watches the far spore rock. Beetles still drop the lamps customers order, so the team needs someone willing to fight.

@@ -53,11 +53,11 @@ Numbers and details are in [mechanics.md](../built/mechanics.md#board-thief).
 
 ## Beetles (built)
 
-Dark stag beetles, with big pale jaws and a toothy grin, patrol the danger zone round the spores. They only see what's in front of them, so you can sneak round behind one.
+Dark stag beetles, with big pale jaws and a toothy grin, patrol the danger zone round the spores. They see all round them, in a circle you can see on the ground, so you keep your distance or fight.
 
-- **What they do:** go for any elf they see, carrying or not. One shakes and its eyes flash red, then it lunges, and a hit costs a heart. Only the lunge hurts, so stepping aside works. They leave everything on the ground alone and never leave the danger zone.
-- **Fighting one:** it takes two hits, whacks or throws. The first knocks it back and stops its attack; the second beats it. It drops something useful (a lamp, for now) and flees, and another comes later.
-- **The guard:** a big, slow beetle with a spiked shell and a thick horn, one a day, watching the far spore rock. It takes about four hits, hits twice as hard, isn't interrupted and shrugs off quick whacks. It won't chase far from its post, and it looks away from the rock at each end of its beat, so you can sneak in behind it. Once beaten it's gone until the next day.
+- **What they do:** go for any elf they see, carrying or not. One rears up glowing red, with a red strip on the ground where it's going, then it lunges, and a hit costs a heart. Only the lunge hurts, so stepping out of the strip works. They leave everything on the ground alone and never leave the danger zone.
+- **Fighting one:** it takes three hits, whacks or throws. Each turns it white and knocks it back, but once it has reared up its attack comes anyway. After a whack lands, a ring at your feet has to fill before you can hurt anything again: hit, step aside, hit. Beaten, it drops something useful (a lamp, for now) and flees, and another comes later.
+- **The guard:** a big, slow beetle with a spiked shell and a thick horn, one a day, watching the far spore rock. It takes six hits, hits twice as hard and is never knocked back. It won't chase far from its post, so you can sneak in while it's at the other end of its beat. Once beaten it's gone until the next day.
 
 Dark colours are kept for enemies, so a threat reads at a glance. Details are in [mechanics.md](../built/mechanics.md#pests).
 

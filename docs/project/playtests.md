@@ -19,6 +19,8 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## Acted on
 
+- **First combat playtest** (`feature/combat`, 2026-12-22, round 1 of the beetles): beetles were too easy. You could sneak up behind one, since they only saw a cone, and mashing Use beat them. The whack reach should be longer than Grab's and not need a highlight, enemies shouldn't be highlighted, and hits and attacks needed clearer feedback. Acted on in combat round 2 (see [spec](specs/combat_round_2.md)): beetles see all round in a circle, a whack reaches 2 m with no outline, a ring at the elf's feet has to refill before it hurts an enemy again, beetles rear up red with a red strip where they'll lunge, and a hit flashes white and throws up dust. Built, still to test in play.
+
 - **Web build lag and phone controls** (web build on a phone, 2026-12-22, `feature/look-test`): a little laggy at first. Acted on with Graphics presets (High, Medium, Low) and one-pass sun shadows, after which the user said "the frame rate is very good". Use was too far in to reach: the joystick and both buttons now rest by the screen's sides, the Graphics button is top-left on a phone held sideways, and a pause button sits beside skip. The user's reply: "looks good to me" (see [mechanics](../built/mechanics.md#phone-controls-on-the-board)).
 
 - **Faces are hidden under the big hats** (`feature/look-test`, 2026-12-22, moved from "To act on"): acted on in part. Customers now wear small headgear, one of three looks (sprouts, lank hair, a bowler too small), with faces drawn on toy heads, and bystanders are off the map. Whether the faces read from the couch still needs a playtest (see [mechanics](../built/mechanics.md#customers-and-waves)).

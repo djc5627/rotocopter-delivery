@@ -97,28 +97,27 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 
 ### 3. Combat
 
-Built on `feature/combat` (see the [combat spec](specs/combat.md)): built, but not yet played by the user.
+Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was played by the user on 2026-12-22; round 2 is built but not yet played.
 
 - [x] **Elves have hearts.** At zero they're knocked out, drop whatever they hold, and respawn at the post office after a while
 - [x] **Enemies have health:** the beetle, plus a tougher guard at the spore rock
 - [x] Enemies only hurt with attacks you can see coming, and guard their territory
-- [x] A hit interrupts harvesting, so you fight, sneak round their sight cones, or bring a teammate
+- [x] A hit interrupts harvesting, so you fight, keep out of their sight, or bring a teammate
 - [x] The danger ramps up over the week (by the beetles' numbers, 1, 1, 2, 2 and 3 from Monday to Friday, and the guard from Monday)
+- [x] Round 2, after the first playtest (see the [round 2 spec](specs/combat_round_2.md)): beetles see all round, in a circle; whacks reach 2 m with no highlight, and enemies aren't outlined; a recharge ring stops mashing; beetles rear up red and a red strip shows where they'll lunge; hits flash white and puff dust
 
 **Placeholder:** the elf's fall is a plain tip-over, not a ragdoll.
 
 **Why here:** spores are already ordered, so fighting has a reason from the first day.
 **The playtest asks:** is fighting fun and fair? Does a casual player avoid it or enjoy it, and is either fine?
-**To check in the playtest** (questions and things to look for, not findings: nobody has played this yet):
-- the questions in the combat spec's "For the playtest": is one heart for the rest of the day too harsh, above all for a solo player who still needs lamps? Do lamps run short with one normal beetle on Monday and Tuesday? Is 8 s out too long to sit and watch? Is it clear why the guard shrugs off quick whacks?
-- mashing Use still beats the guard from full health, at 2 of 3 hearts (test fight: 3.9 s); careful play loses none (13.3 s)
-- an elf standing past the guard's leash could throw at it without ever being targeted
+**To check in the playtest** (questions and things to look for, not findings: round 2 hasn't been played yet):
+- the combat spec's "For the playtest": is one heart for the rest of the day too harsh, above all for a solo player who still needs lamps? Is 8 s out too long to sit and watch?
+- the round 2 spec's "For the playtest": do lamps run short now that beetles take three hits? Is 1.2 s a rhythm or a wait? Can someone with a big box still dodge a lunge? Is the near rock worth going to alone late in the week, and is fighting alone then too hard (a scripted solo player that never backs off was knocked out 20 times on day 5, 5 in round 1: after the first knock-out it has 1 heart for the rest of the day)? Can the guard still be hit for free with throws from outside its leash?
 - an elf's heart row and box bubble can cover the face of a beetle just above it on screen, hiding the red-eye warning
 - the guard's heart row floats high above it
 - a carrier with a big box may be too slow to sidestep a lunge
-- after a whack a beetle ends up about 1.7 m away, just past whack range (1.5 m)
 
-**Built as:** 3 hearts, refilled only at the start of the next day (not at the post office); a lunge takes 1 heart (the guard's takes 2); a hit pushes the elf 1.2 m and blocks further hits for 1 s; knocked out, it's back at the post office with 1 heart after 8 s; a beetle takes 2 hits (a whack or a throw each), and the guard 4; no friendly fire; a beaten beetle drops a lamp and is replaced 15 s later, while the guard isn't back until the next day. Least sure: the 1 s and 8 s, and the guard's numbers (the spec's "Defaults to check"). Drops stay lamps.
+**Built as:** 3 hearts, refilled only at the start of the next day (not at the post office); a lunge takes 1 heart (the guard's takes 2); a hit pushes the elf 1.2 m and blocks further hits for 1 s; knocked out, it's back at the post office with 1 heart after 8 s; a beetle takes 3 hits (a whack or a throw each), and the guard 6; a whack that counts starts that elf's 1.2 s recharge (round 2); no friendly fire; a beaten beetle drops a lamp and is replaced 15 s later, while the guard isn't back until the next day. Least sure: the 1 s, 8 s and 1.2 s, and the guard's numbers. Drops stay lamps.
 
 ### 4. Recipes and box types
 

@@ -337,7 +337,7 @@ Each elf has two buttons. **Grab** is for hands: taking, putting down, putting i
 | Target | Grab | Use |
 |---|---|---|
 | Beetle or raider in whack reach | - | Whack (see [Whacking](#whacking)) |
-| Choppable tree in whack reach | - | Chop (the same swing) |
+| Choppable tree in chop reach (1.5 m) | - | Chop (the same swing) |
 | Spore patch, fishing spot | - | Hold to harvest; cast and reel in (see [Gathering](#gathering)) |
 | Item on the ground | Pick it up | - |
 | Box on the ground, full or empty | Pick it up, whole, on the press | - |
@@ -377,7 +377,7 @@ Only things in the elf's facing cone count here (`facing_cone_degrees`, 120 degr
 What Grab is for and what Use is for each get the same outline in the elf's colour, with a dark edge (`ElfOutline`, drawn round the thing's own shape). The band is 3 px thick and the edge 1 px, at a 1080-high screen (`width` and `edge_width`). It shows through anything standing in front of it. The outline is what a press would act on:
 
 - **Grab:** what it would take, or the box or packing table it would put its load in or on. A package held in front of its customer also outlines that customer, the one it would be handed to.
-- **Use:** what it would whack, chop, harvest, fish at or work at (the packing table, with or without an item on it).
+- **Use:** what it would chop, harvest, fish at or work at (the packing table, with or without an item on it). A beetle or the raider is never outlined, even when a whack would hit it. While one is in whack reach, nothing else is outlined for Use, since the whack is what Use would do (see [Whacking](#whacking)).
 - **Both on one thing:** one outline, since each thing is drawn once. In practice Grab and Use usually have different targets: at the packing table, Grab outlines the item on it and Use outlines the table. Nothing is outlined with no target.
 - **Two elves at one thing:** both colours show, one round the other (the higher player number's goes round the other's).
 
@@ -435,20 +435,21 @@ Handing over, posting and throwing are how a package reaches its customer. Only 
 
 ## Whacking
 
-Beetles and the raider are hit by a deliberate **Use** press, not by walking into them. A beetle takes two hits to beat (see [Combat](#combat)); the raider goes over in one.
+Beetles and the raider are hit by a deliberate **Use** press, not by walking into them. A beetle takes three hits to beat (see [Combat](#combat)); the raider goes over in one.
 
-- **Target:** an empty-handed Use press whacks the nearest active beetle or raider within 1.5 m (`whack_range`, flat) and inside a 140 degree cone (`whack_cone_degrees`) round the way the elf faces. Walking into one does nothing. A beetle that's down or fleeing isn't active, so it can't be whacked.
-- **Priority:** a whack target beats anything Grab or table work would take, so a beetle in front wins over a box in reach. It's outlined. A tree in reach comes after a whack target and before harvesting, fishing and table work.
+- **Target:** an empty-handed Use press whacks the nearest active beetle or raider within 2 m (`whack_range`, flat) and inside a 140 degree cone (`whack_cone_degrees`) round the way the elf faces. Walking into one does nothing. A beetle that's down or fleeing isn't active, so it can't be whacked. Grab's reach is 1.4 m (`pickup_range`), so the whack reaches further.
+- **Priority:** a whack target beats anything Grab or table work would take, so a beetle in front wins over a box in reach. It isn't outlined (see [Outlines](#outlines)). A tree in reach comes after a whack target and before harvesting, fishing and table work.
 - **Knock:** the target takes the hit away from the elf, and the elf leans into it for a quarter of a second (`knock_lean_time`). A thief is knocked over. A beetle takes a hit and is knocked over only by the hit that beats it (see [Combat](#combat)). The money is the same as for a knock-over: none (see [Money](#money)).
-- **Swing:** every whack, and every empty-handed Use press with nothing to whack, chop or gather, is a swing: the elf leans forward and hops 0.3 m (`whack_hop`) the way it faces, over 0.1 s. A hop stops at walls. A press in reach of a spore patch or fishing spot isn't a swing: it starts harvesting or fishing (see [Harvesting](#harvesting) and [Fishing spot](#fishing-spot)). A press in reach of the packing table isn't a swing either: it works at the table, or pops "Needs wood!" with none.
-- **Cooldown:** for 0.4 s after a swing (`whack_cooldown`), a Use press can't whack, chop or swing. Grab, and table work, still work, even with a beetle or the raider in reach.
+- **Swing:** every whack, and every empty-handed Use press with nothing to whack, chop or gather, is a swing, over 0.1 s. A whack leans the elf into its target and hops it up to 0.7 m (`whack_step`) towards it, stopping 1 m short. A swing at nothing or at a tree leans and hops 0.3 m (`whack_hop`) the way the elf faces. A hop stops at walls. A press in reach of a spore patch or fishing spot isn't a swing: it starts harvesting or fishing (see [Harvesting](#harvesting) and [Fishing spot](#fishing-spot)). A press in reach of the packing table isn't a swing either: it works at the table, or pops "Needs wood!" with none.
+- **Cooldown:** for 0.4 s after a swing (`whack_cooldown`), a Use press can't whack, chop or swing. Grab still works. With a beetle or the raider in reach, a Use press during the cooldown does nothing at all: it doesn't fall through to a tree, a harvest or the table.
+- **Recharge:** a whack that hurts a beetle or stops the raider starts that elf's recharge (see [Recharge](#recharge)). Until it's full, a press with a beetle or the raider in reach is only a swing, and the ring at the elf's feet pulses to show why: the enemy takes nothing. Misses, trees, gathering and throws neither start the recharge nor wait for it.
 - **Carrying:** an elf holding anything never whacks or chops. Use throws what it holds, a box with its items and all, and Grab sets it down or puts it away. A beetle's lunge takes a heart and leaves the load in the elf's arms, unless the elf is knocked out (see [Combat](#combat)).
 
 ## Choppable trees and logs
 
 Wild's woods have five choppable trees (`world/props/tree/choppable_tree.tscn`): slim, yellow-green pines (see [The toy look](#the-toy-look)), moved to the left of their patch. Each has a flared brown trunk, leaning 3°, and a rounded, lumpy crown of four tiers starting 0.82 m up, with a pale axe cut low on the trunk. It's 2.57 m tall and 1.12 m across at its widest (the crown's radius is 0.56 m), and solid for elves to walk round; the trunk's collision is 0.35 m in radius.
 
-- **Chopping:** an empty-handed Use press chops the nearest tree within the same reach and cone as a beetle's whack (1.5 m, 140 degrees), and it uses the whack's swing, hop and cooldown. A beetle or the raider in reach still comes first. A carrier never chops.
+- **Chopping:** an empty-handed Use press chops the nearest tree within 1.5 m (`chop_range`) and the same 140 degree cone as a whack, and it uses the whack's swing, hop and cooldown. A tree can be chopped while a recharge is filling. A beetle or the raider in reach still comes first. A carrier never chops.
 - **Logs:** every third whack (`hits_per_log` 3) gives a log. It goes into a box in range (see [Gathering](#gathering)), or lands on the ground 1.1 m from the trunk (`log_toss`) on the far side from the elf. Each whack shakes the tree for 0.2 s (`shake_time`), tipping it up to 6 degrees (`shake_degrees`).
 - **Stump:** after two logs (`logs_per_tree` 2) it's a stump: short, still solid, not a target and not outlined. It grows back to a full tree 20 s later (`regrow_time`). Every tree is full again at the start of each day.
 - **Outline:** a tree a press would chop is outlined (see [Outlines](#outlines)).
@@ -505,14 +506,14 @@ A hooded thief, the raider, sneaks in at the board's edge, steals a sealed packa
 - **Taking it:** it walks to within 0.5 m of the package (in front of the counter slot) and rummages for 1 s, rocking from side to side. Then the real package goes over its head, in its house colour, and it shouts "Mine!". If that package goes while it's rummaging, it picks another.
 - **Getting away:** it runs back the way it came, at 2.8 m/s, so players can see where it's headed. At the edge it's gone with the package. The box just disappears, and the customer it was for is still waiting: its cost is the work of packing it again. Once the day has ended, a thief getting away changes nothing. If the day is left while it's still running off with one, that package is gone too (see [Boxes overnight](#boxes-overnight)).
 - **Guarding doesn't scare it:** it comes whether or not an elf is near the post office. Elves walk through it; it steers round characters within 1 m, hops over yard fences, and hops over hedges and fence runs too (see [Layout pieces](#layout-pieces)). It wades across creeks, which push it (see [Layout pieces](#layout-pieces)).
-- **Whack:** an elf with empty hands that faces the raider within 1.5 m (flat) and inside its 140 degree whack cone knocks it over, away from the elf, when it presses Use (see [Whacking](#whacking)). Walking into it does nothing. Carrying, the elf has to throw or set down its load first. If a beetle is in reach as well, the nearer one goes down.
+- **Whack:** an elf with empty hands that faces the raider within 2 m (flat) and inside its 140 degree whack cone knocks it over, away from the elf, when it presses Use (see [Whacking](#whacking)). Walking into it does nothing. Carrying, the elf has to throw or set down its load first. If a beetle is in reach as well, the nearer one goes down.
 - **Throw:** an item, a box or a package that hits the thief knocks it over the same way, and a package bounces off, still loose, so it can be picked up and delivered. This works point blank too.
 - **Knocked over:** it tips over in 0.2 s and lies there for 4 s (its `down_time`, set in `thief.tscn`). As it tips it's lifted up to 0.42 m (`down_lift`), so it lies on the ground, not half in it. A package it's carrying drops loose where it stood, and is picked up with Grab. Then it gets up and runs off the way it came, empty-handed. It can't be hit or steal again.
 - **Money:** knocking it over by whacking it is "Gotcha!", and knocking it over with a thrown package is "Nice shot!". Both are $0 and count as a thief stopped on the results screen. Getting away with a package is "Stolen!", $0, in red (see [Money](#money)).
 
 ## Combat
 
-Built on `feature/combat` (the [combat spec](../project/specs/combat.md)), and not yet played by anyone. Beetles fight the elves now: any elf they see can be lunged at, and the lunge takes hearts. Elves have three hearts each for the day, and a beetle takes two hits to beat. The numbers are starting values, as in the sections below.
+Built on `feature/combat`: the [combat spec](../project/specs/combat.md), then [round 2](../project/specs/combat_round_2.md), which changed most of the numbers below. Round 1 was played on 2026-12-22; round 2 isn't played yet. Beetles fight the elves now: any elf they see can be lunged at, and the lunge takes hearts. Elves have three hearts each for the day, and a beetle takes three hits to beat. The numbers are starting values, as in the sections below.
 
 ### Elf hearts
 
@@ -520,6 +521,16 @@ Built on `feature/combat` (the [combat spec](../project/specs/combat.md)), and n
 - **Only a lunge hurts.** A beetle's touch is harmless, and so are teammates' whacks and throws. The raider hurts nobody. A lunge takes 1 heart (the guard's takes 2).
 - **After a hit that leaves hearts:** the elf is pushed 1.2 m (`knockback_distance`) along the hit, over 0.15 s, through its normal walking, so a wall stops it. It can't be hurt again for 1 s (`invulnerable_time`), and it blinks meanwhile. Its gathering, harvesting and table work stop, and need a new press. It keeps what it carries, and can still walk, whack and throw.
 - **Showing:** a row of red hearts, 18 px across with a thin dark edge, sits over the elf's hat, or over its box's speech bubble if it has one. Lost hearts are dark and hollow. The row shows while the elf is outside every safe zone, and for 3 s after a hit or after coming back, so inside a safe zone it only shows after a hit (see [Safe zones](#safe-zones)).
+
+### Recharge
+
+A whack on an enemy has to wait for the elf's recharge, so mashing Use doesn't beat a beetle (`ElfWhack`, the "Whack" node on each elf).
+
+- **After a hit that counts** on a beetle or the raider, a ring at that elf's feet starts to refill: 1.2 s (`recharge_time`). It's in the elf's colour, lies flat on the ground about 0.7 m out (just outside the elf's own ring), empties on the hit and fills as it goes. It's gone once full, so it shows only while the elf is waiting.
+- **Until it's full**, that elf's presses at an enemy only swing (see [Whacking](#whacking)). Pressing early doesn't restart it.
+- **Each elf has its own**, so two elves can take turns on one beetle.
+- **No stunlock:** a beetle that's staggered by a hit goes straight for the elf that hit it, with no alert. It's rearing up before that elf's ring is full, so the elf has to sidestep the lunge or be hit by it. Any upgrade that cuts `recharge_time` has to keep it above the 0.6 s stagger, with room to spare.
+- **Knocked out** clears the ring.
 
 ### Knocked out
 
@@ -531,11 +542,11 @@ Built on `feature/combat` (the [combat spec](../project/specs/combat.md)), and n
 
 ### Beetle health
 
-- **Two hits** (`max_health` 2): a whack, or a thrown box, package or item, takes 1 health. Each hit does the same, whatever it is.
-- **A hit that doesn't beat it** (`staggers` on, the default for a beetle) stops whatever it was doing, a wind-up or a lunge included. It's shoved 0.8 m (`stagger_distance`) along the hit, never into a safe zone, and stands dazed for 0.6 s (`stagger_time`) in all. It can be hit again meanwhile. A throw turns it to look back along the throw.
-- **Then it reacts:** after a whack it goes for the elf that whacked it, if that elf is still a target within 8 m. Otherwise it goes back to its route. After a throw it stands looking back along the throw for its patrol pause first.
+- **Three hits** (`max_health` 3): a whack, or a thrown box, package or item, takes 1 health. Each hit does the same, whatever it is.
+- **A hit that doesn't beat it** (`staggers` on, the default for a beetle) stops whatever it was doing, except a wind-up or a lunge: a hit then takes its health and the lunge still comes. Otherwise it holds still for 0.07 s, is shoved 2.0 m (`stagger_distance`) along the hit in about 0.15 s, never into a safe zone, and stands dazed for 0.6 s (`stagger_time`) in all. It can be hit again meanwhile.
+- **Then it reacts:** it chases at once, with no alert, the elf that whacked it if that elf is still a target within 8 m. After a throw it chases the nearest elf that is. Otherwise it goes back to its route.
 - **The hit that beats it** is the knock-over in [Pests](#pests): it drops its lamp and flees.
-- **Feedback:** a quick squash of its body for 0.2 s. A hit that doesn't beat it pops no word. "Shoo!" (or "Bonk!" for a throw) pops when it's beaten.
+- **Feedback:** every hit turns its whole body white for 0.12 s, holds it squashed for a moment, and knocks up a few round puffs of pale dust where it stood. A hit that doesn't beat it pops no word. "Shoo!" (or "Bonk!" for a throw) pops when it's beaten.
 - **Its health doesn't come back** when it loses track of an elf.
 - **Showing:** small violet hearts, 14 px across, sit over a beetle that's been hurt, and none show once it's beaten.
 
@@ -544,12 +555,12 @@ Built on `feature/combat` (the [combat spec](../project/specs/combat.md)), and n
 A big slow beetle (`entities/hazards/pest/guard.tscn`), about half as big again as a normal one, with a broad humped shell, a ridge of pale spikes, one thick horn between short pincers, and heavy brows over the same yellow eyes. It guards the far spore rock, and it's there from Monday.
 
 - **Sent once a day:** `start_day()` puts one guard out on its own beat, on top of the day's beetles. It isn't counted in their numbers, and it's never replaced.
-- **Beat:** on Wild, down the right of the far rock, from (11.4, -7.2) to (11.4, -4.2) (board space). It pauses 2.5 s at each end, facing away from the rock, which is long enough to walk in from outside its leash and harvest about two spores. Its facing comes from the first marker of the layout's `GuardRoute`.
-- **Health 4.** A hit takes 1, and for 0.9 s after it (`hurt_immunity`) further hits do nothing but pop a small grey "Clunk!" over it. So most quick whacks are shrugged off, and an elf that just mashes Use gets hit before it wins. A teammate helps by drawing its attention, not by doubling the damage.
-- **Not staggered:** a hit doesn't stop it, so it carries on with its wind-up or lunge, or its patrol.
-- **Lunge:** it winds up for 1 s, turning to face the elf until the last 0.35 s, then lunges 2.6 m at 5.5 m/s. It takes **2 hearts**. It rests 1.5 s after.
-- **Sight and chase:** it sees 3.2 m ahead, in a 160° cone. It walks at 1.0 m/s on its beat and 1.6 m/s chasing, and gives up at 4 m.
-- **Leash:** an elf more than 3.2 m (`leash_range`) from its post (the middle of its beat) is never its target. One it's chasing that crosses the leash is let go.
+- **Beat:** on Wild, down the right of the far rock, from (11.4, -7.2) to (11.4, -4.2) (board space). It pauses 2.5 s at each end, facing the way it walked in. The rotations of the layout's `GuardRoute` markers don't matter.
+- **Health 6.** Every hit takes 1. There's no shell or "Clunk!" any more: the recharge (see [Recharge](#recharge)) is what stops mashing.
+- **Not staggered:** a hit doesn't stop it, so it carries on with what it was doing: its wind-up, its lunge or its chase. Hit while it's only looking or patrolling, it's alerted at once to the elf that hit it (after a throw, the nearest elf), if that elf is a target within its `lose_range` (4 m) and its leash. It flashes, squashes and puffs as a beetle does, but stays put.
+- **Lunge:** it winds up for 1 s, turning to face the elf until the last 0.35 s, then lunges 2.6 m at 5.5 m/s. It takes **2 hearts**. It rests 1.5 s after. It rears up 20 degrees over 0.4 s (`guard_rear_degrees`, `guard_rear_time`) as its warning, slower than a beetle's, with its jaws opening the same way.
+- **Sight and chase:** it sees 2.9 m (`spot_range`) all round, whichever way it faces. It walks at 1.0 m/s on its beat and 1.6 m/s chasing, and gives up at 4 m.
+- **Leash:** an elf more than 3.6 m (`leash_range`) from its post (the middle of its beat) is never its target. One it's chasing that crosses the leash is let go, unless it's already winding up (see [Pests](#pests)).
 - **Beaten:** it drops one lamp and flees to the edge at 2.5 m/s. It doesn't come back until the next day.
 
 ### Hearts on screen
@@ -558,19 +569,21 @@ All the hearts are drawn over the elves and beetles, not in the HUD (`HeartRows`
 
 ## Pests
 
-Pests are dark beetles that patrol the danger zone and go after any elf they see, carrying or not. A beetle has 2 health (see [Beetle health](#beetle-health)): a whack or a thrown item takes 1, and the hit that beats it knocks it over. The one thing a beetle does to an elf is a lunge, which takes hearts (see [Elf hearts](#elf-hearts)). Its touch is harmless. Elves can see the lunge coming, and fend beetles off by whacking them (see [Whacking](#whacking)) or throwing something at them. Safe zones (see below) are the places a pest never steps.
+Pests are dark beetles that patrol the danger zone and go after any elf they see, carrying or not. A beetle has 3 health (see [Beetle health](#beetle-health)): a whack or a thrown item takes 1, and the hit that beats it knocks it over. The one thing a beetle does to an elf is a lunge, which takes hearts (see [Elf hearts](#elf-hearts)). Its touch is harmless. Elves can see the lunge coming, and fend beetles off by whacking them (see [Whacking](#whacking)) or throwing something at them. Safe zones (see below) are the places a pest never steps.
 
 - **Look:** a dark purple stag beetle with a split, spotted shell, six legs, big pale pincers with a tooth on the inside, and a jagged toothy grin. Its two eyes glow yellow. Dark colours are for enemies from now on.
 - **Patrol:** it walks a beat of two points at 1.8 m/s, to one, then to the other, and back again. At each point it stands still for 2.5 s (`patrol_pause`), facing the way it walked in, before walking on. Wild has two beats for these, both in the danger zone round the spore patch: one from (5, -7.8) to (9, -7.8), and one from (9, -4.2) to (5, -4.2) (board space). The guard has its own beat (see [The guard](#the-guard)). It moves like the board thief: it steers round characters, hops fences and hedges, and is pushed along by creeks.
 - **Leaves boxes alone:** a beetle walks past loose boxes, open boxes and packages on the ground and ignores them. It doesn't eat them: `eats_boxes` on `Pest` is off, and no scene turns it on. The only things it goes for are elves.
-- **Sight:** it only spots what's in front of it: within 5 m (flat, `spot_range`) and inside a 100 degree cone (`sight_cone_degrees`) centred on the way it faces. Something behind it, or off to the side, is safe, so an elf can get round the back. An elf right under it counts. A faint flat wedge on the ground shows the cone while it's patrolling.
+- **Sight:** it sees all round, in a circle: anything within 3.5 m (flat, `spot_range`), whichever way it faces. So nothing behind it is safe. The guard sees 2.9 m (see [The guard](#the-guard)). A faint flat circle on the ground shows how far it sees, with a stronger thin edge, while it's patrolling or walking in.
 - **Alert:** when it spots a target, a "!" pops over its head and it stands still for 0.5 s (`alert_time`), turning to face the target, then it chases.
 - **Targets:** any elf within its sight (see above) that isn't knocked out, carrying or not. An elf inside a safe zone doesn't count. It goes for the nearest one. The guard only targets elves within its leash (see [The guard](#the-guard)).
 - **Chasing:** it walks to its target at 2.4 m/s, a little faster than a carrier with a small box (2.25 m/s). It loses track when the target gets more than 8 m away (`lose_range`), walks into a safe zone, or is knocked out. It then walks back to the nearest point of its route at patrol speed.
-- **Lunge:** within 2 m (`lunge_range`) of the elf it's chasing, it stops and winds up for 0.6 s. It shakes side to side and its eyes flash red (`windup_eye_color`) against their yellow. That's the warning. It turns to face the elf until the last 0.2 s (`aim_lock_time`), then lunges 2.53 m at 5.95 m/s the way it faces, so an elf that keeps stepping aside is missed. The lunge hits the first elf within 0.8 m (`hit_range`, flat) of it, its target or not, and takes 1 heart (see [Elf hearts](#elf-hearts)). It passes an elf that can't be hurt right now, and never hits one inside a safe zone. Hit or miss, it rests for 0.8 s before it picks a target again. The load stays in the elf's arms. A hit on the beetle during its wind-up stops the lunge, unless it's the guard (see [Beetle health](#beetle-health)). A wind-up is also cancelled if its target crosses the guard's leash.
+- **Lunge:** within 2.4 m (`lunge_range`) of the elf it's chasing, it stops and winds up for 0.8 s (`windup_time`). That's the warning, in three parts. It rears up on its back legs over the first 0.25 s, 30 degrees, and its jaws swing wide open; it holds that, shaking, with a red glow pulsing over its whole body. Its eyes flash red (`windup_eye_color`) against their yellow. It turns to face the elf until the last 0.2 s (`aim_lock_time`), then lunges 2.53 m at 5.95 m/s the way it faces, so an elf that keeps stepping aside is missed. It slams down flat, jaws snapping shut, as the lunge starts. The lunge hits the first elf within 0.8 m (`hit_range`, flat) of it, its target or not, and takes 1 heart (see [Elf hearts](#elf-hearts)). It passes an elf that can't be hurt right now, and never hits one inside a safe zone. Hit or miss, it rests for 0.8 s before it picks a target again. The load stays in the elf's arms.
+- **Committed:** once it's winding up, a hit takes its health but doesn't stop the lunge, and nor does its target going past its leash or 8 m. Only a safe zone or a knock-out calls the wind-up off (see [Beetle health](#beetle-health)).
+- **Lunge strip:** while it winds up, a red strip on the ground shows where the lunge will go: from the beetle, `lunge_distance` plus `hit_range` long, and twice `hit_range` wide, with a rounded end. It's faint at first and fills from the beetle outwards until the aim locks, then goes solid. It turns with the beetle, stops at a safe zone's edge, and goes when the lunge ends.
 - **Touch:** harmless. Walking into a beetle hurts nothing and knocks nothing loose.
-- **Whack:** an empty-handed elf presses Use with a pest within 1.5 m (flat) and inside its 140 degree whack cone (see [Whacking](#whacking)), and the pest takes a hit, shoved away from the elf (see [Beetle health](#beetle-health)). A carrier can't whack: it has to drop or throw its load first. The pest must be active (not already down, and not leaving). If more than one is in reach, the nearest is hit.
-- **Knocked over:** the hit that beats it knocks it over, whether that's a whack or a thrown item, box or package. A throw can't go over a pest: what things hit is a column 1.2 m across and 20 m tall, from the ground up, so a lob that would pass over its head still hits it. It tips over in 0.2 s and lies there for 4 s (its `down_time`). As it tips it's lifted up to 0.3 m (`down_lift`), so it lies on the ground, not half in it. Then it gets up and goes back to a target or its route. It always comes back, unless it drops an item (see [Drops](#drops)).
+- **Whack:** an empty-handed elf presses Use with a pest within 2 m (flat) and inside its 140 degree whack cone (see [Whacking](#whacking)), and the pest takes a hit, shoved away from the elf (see [Beetle health](#beetle-health)). A carrier can't whack: it has to drop or throw its load first. The pest must be active (not already down, and not leaving). If more than one is in reach, the nearest is hit.
+- **Knocked over:** the hit that beats it knocks it over, whether that's a whack or a thrown item, box or package. A throw can't go over a pest: what things hit is a column 1.2 m across and 20 m tall, from the ground up, so a lob that would pass over its head still hits it. A package in the air is hit too when a pest walks into it, not only when it's thrown at one. It tips over in 0.2 s and lies there for 4 s (its `down_time`). As it tips it's lifted up to 0.3 m (`down_lift`), so it lies on the ground, not half in it. Then it gets up and goes back to a target or its route. It always comes back, unless it drops an item (see [Drops](#drops)).
 - **Eating (built, off):** the code for a beetle eating a loose box is still there, switched off by `eats_boxes`. If it's switched on, a beetle within 0.6 m of a loose box it's chasing stops and eats it over 6 s (`eat_time`), with a health bar draining over the box, and the box is gone when the bar is empty. Moving the box off, or knocking the beetle over, stops it, and the box is whole again. Nobody can pick up a box while it's being eaten. The combat step left it off: beetles go for elves, not boxes.
 - **When the day ends:** every pest stops what it's doing and walks at patrol speed to its nearest edge, where it's freed. It can't lunge or be knocked over on the way.
 
@@ -591,7 +604,7 @@ On Wild, the layout sets a `pest_drop` (a lamp). A beetle knocked over, by the h
 - **When:** none during the countdown. At "Go!" the day's number of beetles are already out, each standing on a point of its route and patrolling (two on one route start at opposite ends), and the guard on its beat. After that, one that leaves is replaced every 15 s (`spawn_interval`). They're sent off when the day ends. On a board with no day, the first comes 5 s after the first customer instead.
 - **Where:** each new pest takes the route with the fewest pests on it (ties are random), and (except those already out at "Go!") comes out of the trees at the edge nearest that route's first point. On Wild the edges are the danger zone's back edge at (8, -10) and its right edge at (12.5, -6). It pops out of the trees the way the thief does, but with no "!" warning first.
 - **Layouts:** switching layouts clears every pest.
-- **Money:** beating a pest is "Shoo!" in green when a whack does it, and "Bonk!" in green when a thrown package does. A hit that doesn't beat it pops nothing, and the guard shrugging off a quick hit pops a grey "Clunk!". All are $0 (see [Money](#money)). Pests knocked over don't count as thieves stopped on the results screen.
+- **Money:** beating a pest is "Shoo!" in green when a whack does it, and "Bonk!" in green when a thrown package does. A hit that doesn't beat it pops nothing. All are $0 (see [Money](#money)). Pests knocked over don't count as thieves stopped on the results screen.
 
 ## Safe zones
 

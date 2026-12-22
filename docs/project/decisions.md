@@ -151,7 +151,7 @@
 | Pest score: a shove +10 ("Shoo!"), a thrown package +30 ("Bonk!"), a box eaten 0 ("Eaten!", red). Bumps score nothing | Spec: pests and the raider. *Partly superseded 2026-12-17: the +10 now comes from walking into a pest.* |
 | Pests and the raider are knocked over by an elf walking into them, carrying a box or not. No button and no bump: the split between the shove and the auto-bump was confusing | User's call, 2026-12-17. Spec: pests, round 2. Replaces the shove and auto-bump rows above. *Superseded 2026-12-19: walking into them does nothing now; see the whack rows.* |
 | Pests walk two-point beats and stand still 2.5 s at each point, facing the way they came, so their patrols can be learned. Their big loops never stopped | User's call, 2026-12-17. Spec: pests, round 2 |
-| Pests only see what's in front of them: within 5 m and a 100 degree cone, for carriers and loose boxes alike, so an elf can get behind one. They all swarmed the post office door before | User's call, 2026-12-17. Spec: pests, round 2 |
+| Pests only see what's in front of them: within 5 m and a 100 degree cone, for carriers and loose boxes alike, so an elf can get behind one. *Superseded 2026-12-22: sight is a circle, 3.5 m (combat round 2)* They all swarmed the post office door before | User's call, 2026-12-17. Spec: pests, round 2 |
 | Pests and the raider stay down for 4 s, up from 1.5 s and 1.2 s. The stun was too short | User's call, 2026-12-17. Spec: pests, round 2 |
 | The board camera looks down at 65 degrees (from 55), 1.19 times closer than the whole-board framing and aimed 1.5 m up the board, staying perspective. The board's front edge moves 2.8 m in, and the bottom house 1.6 m up with a shorter yard (2.4 m on Open), so nothing is cut off | User's call from screenshots, 2026-12-18: everything bigger and easier to read; orthographic was looked at and turned down |
 | Only an empty-handed elf knocks a pest or the raider over by walking into it. *Superseded 2026-12-19: a deliberate whack replaces the walk-into knock-over (see the whack rows).* Carrying, a pest's touch or lunge knocks the box loose whichever way the elf faces, so a carrier drops the box to fight. The lunge goes 15% further (2.53 m) and 15% slower (5.95 m/s) | User's call to try in play, 2026-12-18. Replaces the carrier knock-over in the walk-into row above |
@@ -166,7 +166,7 @@
 | Wild is the first layout and the default, the start of the gather-and-fight direction: gathering, and fighting that drops something useful. Split and Open stay as they are | Agreed 2026-12-19 (gather prototype spec, `docs/project/specs/gather_prototype.md`). *Superseded 2026-12-19: Split and Open are deleted, so Wild is the only layout.* |
 | Spores on Wild come from a spore patch across the creek: three at a time, one back every 10 s. The post office has no spore bin on Wild, and no lamp bin either, so only its fishbowl bin is inside | Gather prototype, parts 1 and 2 (commits db767d1, 49784d2). Agreed 2026-12-19. *Superseded 2026-12-19: the lamp and spore jar bins are back and stored, and the spore jar bin only gets what's deposited.* *Superseded 2026-12-21: no bins are left on the board (see the crates rows).* |
 | The village side of Wild is a safe zone, so beetles stay in the wild | Gather prototype, part 1 (commit db767d1) |
-| An empty-handed press whacks the nearest beetle or the raider in reach (1.5 m, 140 degree cone), and walking into one does nothing. A whack beats picking anything up | Agreed 2026-12-19 (gather prototype, part 2). Commit ca46034 |
+| An empty-handed press whacks the nearest beetle or the raider in reach (1.5 m, 140 degree cone; *now 2 m, combat round 2*), and walking into one does nothing. A whack beats picking anything up | Agreed 2026-12-19 (gather prototype, part 2). Commit ca46034 |
 | A beetle knocked over by an elf or a thrown box drops one of the layout's `pest_drop` items (a lamp on Wild) and flees the board, and a new beetle comes spawn_interval after it starts to flee | Agreed 2026-12-19 (gather prototype, part 2). Commit 7be2394 |
 | The whack cooldown (0.4 s) blocks only whacks and swings, not picking things up | Stated for the whack, 2026-12-19. Commit ca46034 |
 | The drop's toss distance (1 m) and the flee pause (0.5 s) are constants, not exports | Gather prototype, part 2. Commit 7be2394 |
@@ -289,25 +289,34 @@
 | Hearts only come back the next day. Nothing heals during a day | User's call, 2026-12-22 (combat spec) |
 | A knocked-out elf comes back at the post office with 1 heart | User's call, 2026-12-22 (combat spec) |
 | Beetles attack any elf they see, carrying or not | User's call, 2026-12-22 (combat spec) |
-| A whack knocks a normal beetle back and interrupts it. The guard isn't interrupted | User's call, 2026-12-22 (combat spec) |
+| A whack knocks a normal beetle back and interrupts it. The guard isn't interrupted. *Superseded 2026-12-22: once it's rearing up, a hit no longer stops the lunge (combat round 2)* | User's call, 2026-12-22 (combat spec) |
 | A throw does the same as a whack | User's call, 2026-12-22 (combat spec) |
-| The guard is a big slow beetle: about 4 whacks, a 2-heart hit, one lamp, and gone for the rest of the day once beaten | User's call, 2026-12-22 (combat spec) |
+| The guard is a big slow beetle: about 4 whacks (*now 6, combat round 2*), a 2-heart hit, one lamp, and gone for the rest of the day once beaten | User's call, 2026-12-22 (combat spec) |
 | The guard is there from Monday, with 1, 1, 2, 2 and 3 normal beetles, Monday to Friday | User's call, 2026-12-22 (combat spec) |
 | A beaten normal beetle is replaced after about 15 s | User's call, 2026-12-22 (combat spec) |
 | Hearts show over the elf when they matter, not in the HUD | User's call, 2026-12-22 (combat spec) |
 | 1 s without being hurt again after a hit, and 8 s out when knocked out | Default, to check, 2026-12-22 (combat spec). Not the user's call |
 | Elves can't hurt each other | Default, to check, 2026-12-22 (combat spec). Not the user's call |
-| The guard's thick shell: after a hit, nothing hurts it for 0.9 s | Default, to check, 2026-12-22 (combat spec). Not the user's call. Without it, mashing Use beats it before it can attack once |
+| The guard's thick shell: after a hit, nothing hurts it for 0.9 s. *Superseded 2026-12-22 by the recharge ring (combat round 2)* | Default, to check, 2026-12-22 (combat spec). Not the user's call. Without it, mashing Use beats it before it can attack once |
 | A beetle fixes its aim for the last 0.2 s before its lunge, so stepping aside works | Default, to check, 2026-12-22 (combat spec). Not the user's call |
 | Enemies show their health as small violet hearts, only once hurt | Default, to check, 2026-12-22 (combat spec). Not the user's call |
 | A knocked-out elf falls over with stars round its head, then a ring fills where it will come back | Default, to check, 2026-12-22 (combat spec). Not the user's call |
 | A knocked-out elf's hidden body waits at its spawn, so gates, the creek and the camera don't react to it | Made while building, 2026-12-22 (combat spec). Not the user's call |
-| A shove takes the first quarter of the stagger. A hit squashes the beetle. A shrugged-off hit pops a grey "Clunk!" | Made while building, 2026-12-22 (combat spec). Not the user's call |
-| After a throw, a beetle looks back along it for its patrol pause | Made while building, 2026-12-22 (combat spec). Not the user's call |
-| The guard faces away from the rock at the ends of its beat (`pause_facing`, from the first marker of the layout's `GuardRoute`), so it can be sneaked up on | Made while building, 2026-12-22 (combat spec). Not the user's call |
-| A wind-up is cancelled if its target crosses the leash. The lunge itself ignores the leash | Made while building, 2026-12-22 (combat spec). Not the user's call |
+| A shove takes the first quarter of the stagger. A hit squashes the beetle. A shrugged-off hit pops a grey "Clunk!" *(Clunk superseded 2026-12-22: no shell; a hit now also flashes white and knocks up dust)* | Made while building, 2026-12-22 (combat spec). Not the user's call |
+| After a throw, a beetle looks back along it for its patrol pause. *Superseded 2026-12-22: after a throw it chases the nearest elf within `lose_range` (combat round 2)* | Made while building, 2026-12-22 (combat spec). Not the user's call |
+| The guard faces away from the rock at the ends of its beat (`pause_facing`, from the first marker of the layout's `GuardRoute`), so it can be sneaked up on. *Superseded 2026-12-22: it faces the way it walked in (combat round 2)* | Made while building, 2026-12-22 (combat spec). Not the user's call |
+| A wind-up is cancelled if its target crosses the leash. The lunge itself ignores the leash. *Superseded 2026-12-22: a wind-up is committed (combat round 2)* | Made while building, 2026-12-22 (combat spec). Not the user's call |
 | Only `start_day()` sends the guard, once a day | Made while building, 2026-12-22 (combat spec). Not the user's call |
 | `drop_lifetime` is unchanged: a dropped lamp still lies for 20 s | Made while building, 2026-12-22 (combat spec). Not the user's call |
+| Beetles see all round, in a circle, not a cone, so there's no safe side to sneak up on. The guard's circle is 2.9 m: at 2.5 m some harvest spots at its rock would always be safe | User's call, 2026-12-22 (combat round 2 spec): the circle. The 2.9 m was picked while planning, not the user's call |
+| Whacks reach 2 m, longer than Grab's reach, and beetles and the raider are never outlined. Trees, rocks, bins and tables keep their outlines | User's call, 2026-12-22 (playtest, combat round 2) |
+| After a whack that hurts a beetle or stops the raider, that elf waits for a ring to refill (1.2 s) before its next such whack counts. Each elf has its own, and it replaces the guard's shell | Asked for: a ring has to fill before an elf can hurt an enemy again (user, 2026-12-22). The 1.2 s and the per-elf rule were made while planning. Not the user's call |
+| Once a beetle rears up, its lunge comes anyway: a hit takes health but doesn't stop it, and its target passing the leash or 8 m doesn't either. Only a safe zone or a knock-out calls it off | User's call, 2026-12-22 (combat round 2 spec, approved). The leash part was added while building. Not the user's call |
+| No stunlock: a beetle staggered by a hit chases the elf that hit it with no alert, so it's rearing up before that elf's ring is full. `recharge_time` must stay above `stagger_time` with room to spare | Made while planning, 2026-12-22 (combat round 2 spec). Not the user's call |
+| The guard's leash is 3.6 m, past the end of its beat plus whack reach, so an elf just outside it can't hit it for free | Made while building, 2026-12-22 (combat round 2 spec). Not the user's call |
+| Red on a beetle always means "about to attack", white means "you hurt it" | Made while planning, 2026-12-22 (combat round 2 spec). Not the user's call |
+| Beetles take 3 hits, not 2, and the guard 6, not 4. The guard loses its shell and its "Clunk!" | User's call, 2026-12-22 (combat round 2 spec, approved) |
+| The guard no longer looks away from its rock at the ends of its beat. It faces the way it walked in, so it's sneaked up on by timing its walk | User's call, 2026-12-22 (combat round 2 spec, approved) |
 
 ## Open questions
 

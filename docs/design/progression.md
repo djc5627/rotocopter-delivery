@@ -36,7 +36,7 @@ Ideas the shop could draw on:
 - **Carrying:** walk faster while carrying, carry two packages, drop and grab quicker.
 - **Delivering:** a quicker hand-over, a tip for every hand-over in a row.
 - **Packages:** heavy (knock characters flat and plough through a line), bouncy (hit a second character), crates (splash a group).
-- **Defence:** a longer whack, thieves that wait longer before coming, a thrown package that knocks a thief out cold.
+- **Defence:** a longer whack, a whack that recharges faster (never faster than a beetle gets over a hit), thieves that wait longer before coming, a thrown package that knocks a thief out cold.
 - **Curses / trade-offs:** more customers for double pay; a vehicle that's fast but spills packages.
 
 **Design rule:** every upgrade opens a new option *and* adds tension (a bigger counter holds more, but gives thieves more to steal).

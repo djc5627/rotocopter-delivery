@@ -1,5 +1,5 @@
 # Spec: combat, round 2
-Status: approved 2026-12-22. Branch: `feature/combat` (not merged yet, so this goes on top of it).
+Status: built 2026-12-22, not played yet. Branch: `feature/combat` (not merged yet, so this goes on top of it).
 
 ## Goal
 

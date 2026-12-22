@@ -49,6 +49,11 @@ What the player sees and does, in a few sentences. Design refs by path.
 ## Rules
 Behaviour in plain words. Each tunable as `@export name = default` (unit).
 
+## Look
+Only if players see something new: each new thing's shape, colours and what
+makes it recognisable from the camera, per `docs/design/visual-style.md`.
+Mark placeholders, and the step that replaces them (or the roadmap item).
+
 ## Where it fits
 Folders and files (per CLAUDE.md layout), scene trees, class_names,
 signals, groups, and the existing code it calls or extends.
@@ -66,6 +71,9 @@ signals, groups, and the existing code it calls or extends.
 ```
 
 Rules for steps:
+- A step that adds something visible is done when a picture from the game's
+  camera matches `docs/design/visual-style.md`, on Forward+ and Compatibility.
+  The main session takes and judges that picture when reviewing the step.
 - One commit each, about 200 lines of change at most.
 - Mark a step **main session** if it edits a shared scene (`levels/`,
   `entities/post_office/post_office.tscn`), `project.godot` or the input map, or needs tricky physics

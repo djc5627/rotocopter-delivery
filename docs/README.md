@@ -30,6 +30,7 @@ Changes when the design changes.
 | File | What's in it |
 |---|---|
 | [vision.md](design/vision.md) | Tone, inspirations, art direction, pillars in detail |
+| [visual-style.md](design/visual-style.md) | How everything should look and how much detail it needs, with pictures to match |
 | [gameplay.md](design/gameplay.md) | Who it's for, run loop, players and jobs, controls, delivery tiers, throwing, a day, pressures and losing, the neighbourhood, vehicles, camera, readability |
 | [progression.md](design/progression.md) | In-run perks, long-term unlocks, copter parts, Drifters, endings |
 | [world-and-story.md](design/world-and-story.md) | The elf, elf culture, the Hollow Post, the Old Clock, Drifters, customers |

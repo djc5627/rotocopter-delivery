@@ -275,6 +275,7 @@
 | The web build gets High, Medium and Low graphics presets behind a corner button, with an FPS counter, remembered per browser. It starts on Medium | User's call, 2026-12-22: the web build was a little laggy |
 | The sun draws its shadows in one pass everywhere, not four | User's call, 2026-12-22: about 30% fewer draw calls, no visible change |
 | On a phone the joystick, Use and Grab rest close to the screen's sides, the Graphics button is top-left, and there's a pause button beside skip | User's call, 2026-12-22 (played on a phone): Use was too far in to reach |
+| New things follow a written visual style guide, with pictures to match; placeholders are allowed while testing an idea, if they're labelled and listed | User's call, 2026-12-22 |
 
 ## Open questions
 

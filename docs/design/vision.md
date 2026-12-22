@@ -22,6 +22,8 @@
 
 ## Art direction
 
+The rules for making things in this style, with pictures, are in [visual style](visual-style.md).
+
 - **A handmade toy diorama:** chunky rounded shapes, soft bevels and gentle colour gradients, with no detailed textures and no shine. Bright and saturated: rounded green pines, mushroom houses with spotted caps, soft green ground with wobbly edges, a pastel sky.
 - **A miniature village:** small mushroom houses and an open post office stand in a clearing, framed by trees.
 - **Signature look:** drawn 2D faces on smooth 3D bodies. The contrast is funny and a little unsettling, so it should be used across the cast. Faces have to read from the high camera.

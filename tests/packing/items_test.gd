@@ -1,6 +1,7 @@
 extends GameTest
-## Items and boxes: the three DeliveryItems load with distinct ids and
-## colours and only the fishbowl is big. A Package with an unpacked item shows
+## Items and boxes: the three packable DeliveryItems load with distinct ids and
+## only the fishbowl is big. All four items' colours are easy to tell apart, and
+## their models stand on y = 0 at a readable size. A Package with an unpacked item shows
 ## the item's model and no box; packed, it's a box banded in the item's
 ## colour with a small copy of the item on its lid. A packed big item's box
 ## (mesh and collision shape) is big_box_scale times a small one's. is_big()
@@ -11,15 +12,23 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const LAMP := "res://data/items/lamp.tres"
 const SPORE_JAR := "res://data/items/spore_jar.tres"
 const FISHBOWL := "res://data/items/fishbowl.tres"
+const LOG := "res://data/items/log.tres"
+## The least two items' colours may differ, as a distance in RGB.
+const COLOR_GAP := 0.25
+## The shortest and tallest an item's model may be, in m.
+const MODEL_HEIGHTS := Vector2(0.2, 0.6)
 
 
 func run() -> void:
 	var lamp := load(LAMP) as DeliveryItem
 	var jar := load(SPORE_JAR) as DeliveryItem
 	var bowl := load(FISHBOWL) as DeliveryItem
+	var wood := load(LOG) as DeliveryItem
 	_check_items(lamp, jar, bowl)
-	if lamp == null or jar == null or bowl == null:
+	check("the log loads", wood != null and wood.model != null)
+	if lamp == null or jar == null or bowl == null or wood == null:
 		return
+	_check_look([lamp, jar, bowl, wood])
 
 	var plain := _add_package(Vector3(0, 1, 0))
 	var lamp_box := _add_package(Vector3(2, 1, 0))
@@ -105,11 +114,29 @@ func _check_items(lamp: DeliveryItem, jar: DeliveryItem, bowl: DeliveryItem) -> 
 		return
 	var ids := {lamp.id: true, jar.id: true, bowl.id: true}
 	check("their ids are distinct", ids.size() == 3 and not ids.has(&""), str(ids.keys()))
-	check("their colours are distinct", lamp.color != jar.color and jar.color != bowl.color and lamp.color != bowl.color,
-			"%s / %s / %s" % [lamp.color, jar.color, bowl.color])
 	check("only the fishbowl is big", bowl.big and not lamp.big and not jar.big,
 			"lamp %s, jar %s, bowl %s" % [lamp.big, jar.big, bowl.big])
 	check("each has a model", lamp.model != null and jar.model != null and bowl.model != null)
+
+
+## Each pair's colours, and each model's bounds, measured before it has ever been
+## in the tree (as ItemPicture and the open box do).
+func _check_look(items: Array[DeliveryItem]) -> void:
+	for i in items.size():
+		var item := items[i]
+		for other: DeliveryItem in items.slice(i + 1):
+			var gap := Vector3(item.color.r, item.color.g, item.color.b).distance_to(
+					Vector3(other.color.r, other.color.g, other.color.b))
+			check("the %s and %s colours are easy to tell apart" % [item.id, other.id], gap >= COLOR_GAP,
+					"%.2f apart" % gap)
+		if item.model == null:
+			continue
+		var model := item.model.instantiate() as Node3D
+		var bounds := ItemPicture._bounds(model, Transform3D.IDENTITY)
+		model.free()
+		check("the %s model stands on y = 0" % item.id, absf(bounds.position.y) <= 0.01, str(bounds))
+		check("the %s model is a readable size" % item.id,
+				bounds.size.y >= MODEL_HEIGHTS.x and bounds.size.y <= MODEL_HEIGHTS.y, str(bounds))
 
 
 func _add_package(pos: Vector3) -> Package:

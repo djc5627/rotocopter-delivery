@@ -1,51 +1,23 @@
 [gd_scene format=3]
 
-[sub_resource type="StandardMaterial3D" id="Mat_jar"]
-albedo_color = Color(0.3, 0.75, 0.3, 1)
-roughness = 0.4
-
-[sub_resource type="StandardMaterial3D" id="Mat_lid"]
-albedo_color = Color(0.45, 0.3, 0.18, 1)
-roughness = 1.0
-
-[sub_resource type="StandardMaterial3D" id="Mat_spore"]
-albedo_color = Color(0.8, 0.95, 0.55, 1)
-emission_enabled = true
-emission = Color(0.8, 0.95, 0.55, 1)
-emission_energy_multiplier = 0.4
-roughness = 1.0
-
-[sub_resource type="CylinderMesh" id="Mesh_jar"]
-material = SubResource("Mat_jar")
-top_radius = 0.12
-bottom_radius = 0.13
-height = 0.28
-
-[sub_resource type="CylinderMesh" id="Mesh_lid"]
-material = SubResource("Mat_lid")
-top_radius = 0.1
-bottom_radius = 0.1
-height = 0.05
-
-[sub_resource type="SphereMesh" id="Mesh_spore"]
-material = SubResource("Mat_spore")
-radius = 0.045
-height = 0.09
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="1_part"]
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="2_model"]
 
 [node name="SporeJar" type="Node3D"]
+script = ExtResource("2_model")
 
 [node name="Jar" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
-mesh = SubResource("Mesh_jar")
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.14, 0, 0.17, 0.05, 0.17, 0.22, 0.11, 0.3, 0.11, 0.33)
+color = Color(0.68, 0.84, 0.25, 1)
 
-[node name="Lid" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.305, 0)
-mesh = SubResource("Mesh_lid")
+[node name="Cork" type="MeshInstance3D" parent="."]
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.12, 0.31, 0.13, 0.33, 0.125, 0.4, 0, 0.41)
+color = Color(0.72, 0.52, 0.34, 1)
 
-[node name="SporeA" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, 0.16, 0.1)
-mesh = SubResource("Mesh_spore")
-
-[node name="SporeB" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06, 0.1, 0.11)
-mesh = SubResource("Mesh_spore")
+[node name="Label" type="MeshInstance3D" parent="."]
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.176, 0.09, 0.176, 0.19)
+color = Color(0.96, 0.91, 0.8, 1)
+shade = 0.0

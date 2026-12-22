@@ -137,13 +137,16 @@ static func _frame(camera: Camera3D, subject: Node3D) -> void:
 
 
 ## The bounds of every visual under [param node] (in [param parent_xform]'s
-## space), walking the transforms by hand so it works outside the tree.
+## space), walking the transforms by hand so it works outside the tree. A ToyPart
+## has no mesh there until it's asked for one.
 static func _bounds(node: Node, parent_xform: Transform3D) -> AABB:
 	var xform := parent_xform
 	if node is Node3D:
 		xform = parent_xform * (node as Node3D).transform
 	var total := AABB()
 	var has := false
+	if node is ToyPart:
+		(node as ToyPart).ensure_built()
 	if node is VisualInstance3D:
 		total = xform * (node as VisualInstance3D).get_aabb()
 		has = true

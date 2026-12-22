@@ -3,8 +3,8 @@ extends Node
 ## The safety net for packages no one can reach: a loose package that rests
 ## more than max_height above the ground (on a roof, on the kiosk) or outside
 ## board_area for return_delay seconds is sent back:
-## - an unpacked item (an item with no box yet) just vanishes: the bins never
-##   run out;
+## - an unpacked item (an item with no box yet) just vanishes: elves can
+##   gather more;
 ## - anything else (a package, or an open box with what's in it) goes back on
 ##   the counter (PackageCounter.return_package: a free slot, or loose in front of it when it's full);
 ## - with no counter, it just vanishes.

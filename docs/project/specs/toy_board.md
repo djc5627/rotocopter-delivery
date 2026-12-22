@@ -259,3 +259,4 @@ New:
 | 8. Spore rock | implementer | 96k / 17 | Turned the cap spots from raw MultiMesh numbers into ToyParts, joined per mushroom. Cut stems are 0.12 m tall, not 0.07, or the moss hides them |
 | 7. Shelf and table | implementer | 113k / 23 | Joined the table. The hammer is 0.04 m further out than the mock, where it cut into a fishbowl |
 | 4. Stickers | implementer | 156k / 39 | The hat check measures the real highest point of the hat. New `hat_tip` export, so a bubble clears a hat that leans back |
+| 6. Bins | implementer | 151k / 28 | None. A model is sized to fit its place, so any item suits any holder; a two-digit number is drawn smaller |

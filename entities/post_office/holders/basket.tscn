@@ -1,0 +1,83 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="1_part"]
+[ext_resource type="Script" path="res://entities/post_office/holders/item_holder.gd" id="2_root"]
+
+[node name="Basket" type="Node3D"]
+script = ExtResource("2_root")
+
+[node name="Weave" type="MeshInstance3D" parent="."]
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.3, 0, 0.38, 0.12, 0.43, 0.32, 0.42, 0.56, 0.37, 0.56, 0.35, 0.24, 0, 0.22)
+segments = 32
+lump = 0.03
+lobes = 16
+color = Color(0.74, 0.55, 0.32, 1)
+shade = 0.45
+
+[node name="Band1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13, 0)
+script = ExtResource("1_part")
+shape = 3
+radius = 0.385
+tube_radius = 0.025
+segments = 32
+color = Color(0.72, 0.52, 0.34, 1)
+shade = 0.15
+
+[node name="Band2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.27, 0)
+script = ExtResource("1_part")
+shape = 3
+radius = 0.425
+tube_radius = 0.025
+segments = 32
+color = Color(0.72, 0.52, 0.34, 1)
+shade = 0.15
+
+[node name="Band3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0)
+script = ExtResource("1_part")
+shape = 3
+radius = 0.435
+tube_radius = 0.025
+segments = 32
+color = Color(0.72, 0.52, 0.34, 1)
+shade = 0.15
+
+[node name="Rim" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.57, 0)
+script = ExtResource("1_part")
+shape = 3
+radius = 0.4
+tube_radius = 0.05
+segments = 32
+color = Color(0.93, 0.66, 0.2, 1)
+shade = 0.15
+takes_color = true
+
+[node name="Places" type="Node3D" parent="."]
+
+[node name="Place1" type="Marker3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 0.98769, 0.15643, 0, -0.15643, 0.98769, 0, 0.36, 0.15)
+
+[node name="Place2" type="Marker3D" parent="Places"]
+transform = Transform3D(0.63302, -0.11162, 0.76604, 0.17365, 0.98481, 0, -0.75441, 0.13302, 0.64279, -0.15, 0.36, -0.06)
+
+[node name="Place3" type="Marker3D" parent="Places"]
+transform = Transform3D(-0.19776, 0.12156, 0.97268, -0.17151, 0.97268, -0.15643, -0.96513, -0.19776, -0.17151, 0.15, 0.36, -0.06)
+
+[node name="Place4" type="Marker3D" parent="Places"]
+transform = Transform3D(-0.86603, -0.078217, 0.49384, 0, 0.98769, 0.15643, -0.5, 0.13548, -0.85536, -0.16, 0.39, 0.1)
+
+[node name="Place5" type="Marker3D" parent="Places"]
+transform = Transform3D(-0.92542, 0.16318, -0.34202, 0.17365, 0.98481, 0, 0.33682, -0.059391, -0.93969, 0.16, 0.39, 0.1)
+
+[node name="Place6" type="Marker3D" parent="Places"]
+transform = Transform3D(-0.3113, -0.20416, -0.92812, -0.17151, 0.97268, -0.15643, 0.93471, 0.11049, -0.33781, 0, 0.52, -0.1)
+
+[node name="Place7" type="Marker3D" parent="Places"]
+transform = Transform3D(0.5, 0.13548, -0.85536, 0, 0.98769, 0.15643, 0.86603, -0.078217, 0.49384, -0.11, 0.54, 0.07)
+
+[node name="Place8" type="Marker3D" parent="Places"]
+transform = Transform3D(0.96985, -0.17101, -0.17365, 0.17365, 0.98481, 0, 0.17101, -0.030154, 0.98481, 0.12, 0.54, 0.05)

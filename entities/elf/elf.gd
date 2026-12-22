@@ -1,7 +1,8 @@
 class_name Elf
 extends CharacterBody3D
-## A player's elf on the greybox board (placeholder body: a capsule with a
-## pointy hat and a flat ring on the ground, both in the player's colour).
+## A player's elf on the greybox board: a big bearded head under a pointy hat,
+## with a flat ring on the ground, both in the player's colour. Its parts are
+## ToyParts under Visual, and its face is toy_face.gdshader.
 ##
 ## It walks where its keys or its controller's left stick point, relative to
 ## the screen: up is away from the active camera (its flat forward). With no
@@ -82,7 +83,8 @@ extends CharacterBody3D
 ## open box keeps what's in it, and only a package is graded where it lands. No
 ## carried velocity is added. While carrying, the package sits frozen in its arms
 ## (CarryPoint), touching nothing, and the elf walks at carry_speed_scale of
-## walk_speed.
+## walk_speed. Its hands move forward to the sides of what it carries, and back
+## down once it has let go (_move_hands), for show only.
 ##
 ## A big box (Package.is_big) is held a little further out and lower, slows
 ## the elf to big_carry_speed_scale, is thrown only big_lob_distance, and
@@ -135,7 +137,11 @@ signal package_mailed(package: Package, customer: Character)
 ## Which player this is (1 or 2): picks the keyboard actions.
 @export_range(1, 2) var player_index := 1
 ## The player's colour, for the hat and the ring.
-@export var color := Color(1.0, 0.55, 0.1)
+@export var color := Color(1.0, 0.55, 0.1):
+	set(value):
+		color = value
+		if is_node_ready():
+			_apply_color()
 ## Top walking speed, in m/s.
 @export_range(0.0, 20.0, 0.1) var walk_speed := 3.0
 ## How quickly it reaches walk_speed and stops again, in m/s².
@@ -174,6 +180,11 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.1, 15.0, 0.1) var free_throw_distance := 3.5
 ## Launch angle above horizontal for throws, in degrees.
 @export_range(5.0, 85.0, 1.0) var throw_angle := 50.0
+## Where its hands go while carrying (m, in the Visual's space): how far outside
+## the load's sides their middles are, how high, and how far ahead (-z).
+@export var hands_carrying := Vector3(0.03, 0.72, -0.42)
+## How fast they move there and back, in m/s.
+@export_range(0.1, 50.0, 0.1) var hand_speed := 5.0
 
 @export_group("Whacking")
 ## How close (flat, in m) a pest or thief must be for an empty-handed press to
@@ -250,12 +261,15 @@ var _push := Vector3.ZERO
 ## the PackingTable.job it started: the hold only counts for that one.
 var _packing_table: PackingTable
 var _packing_job := 0
+## Half the width of what it carries, for its hands (m).
+var _load_reach := 0.0
 
 @onready var _visual: Node3D = $Visual
 ## The Visual's upright pose, which a lean starts from and goes back to.
 @onready var _visual_rest := _visual.quaternion
-@onready var _hat: MeshInstance3D = $Visual/Hat
-@onready var _ring: MeshInstance3D = $Visual/Ring
+@onready var _hands: Array[Node3D] = [$Visual/HandL, $Visual/HandR]
+## Where the hands are with nothing in them.
+@onready var _hands_rest: Array[Vector3] = [_hands[0].position, _hands[1].position]
 @onready var _carry_point: Marker3D = $CarryPoint
 @onready var _reach: ElfReach = $Reach
 @onready var _outline: ElfOutline = $Outline
@@ -284,6 +298,7 @@ func _physics_process(delta: float) -> void:
 	_update_packing(delta)
 	_gather.update(delta)
 	_reach.update_outline()
+	_move_hands(delta)
 	var dir := move_direction()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	flat = flat.move_toward(dir * top_speed(), acceleration * delta)
@@ -700,6 +715,7 @@ func _pick_up(package: Package) -> void:
 	package.set_physics_process(false)
 	# It may have started shrinking away at the end of its lifetime.
 	(package.get_node(^"Mesh") as Node3D).scale = Vector3.ONE
+	_load_reach = _width_of(package) * 0.5
 
 
 ## Lets go of the carried package into the world, ready to fly, and returns it.
@@ -715,6 +731,25 @@ func _let_go() -> Package:
 	return package
 
 
+## Moves the hands towards the sides of what it carries, or back to rest.
+func _move_hands(delta: float) -> void:
+	for i in _hands.size():
+		var to := _hands_rest[i]
+		if is_carrying():
+			to = hands_carrying
+			to.x = signf(_hands_rest[i].x) * (_load_reach + hands_carrying.x)
+		_hands[i].position = _hands[i].position.move_toward(to, hand_speed * delta)
+
+
+## How wide [param package] is across the elf's arms, in m: its box, or the
+## loose item's model.
+static func _width_of(package: Package) -> float:
+	if package.shows_box():
+		return package.box_size().x
+	var holder := package.get_node(^"Mesh/Item") as Node3D
+	return ItemPicture._bounds(holder, Transform3D.IDENTITY).size.x
+
+
 static func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
 
@@ -726,10 +761,4 @@ func _read_stick() -> Vector2:
 
 
 func _apply_color() -> void:
-	for mesh: MeshInstance3D in [_hat, _ring]:
-		if mesh == null:
-			continue
-		var material := StandardMaterial3D.new()
-		material.albedo_color = color
-		material.roughness = 0.8
-		mesh.material_override = material
+	ToyPart.tint(_visual, color)

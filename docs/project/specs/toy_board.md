@@ -254,3 +254,4 @@ New:
 | 3. Items | implementer | 95k / 15 | ToyModel on each root |
 | 10. Water | implementer | 151k / 30 | None. The surface is at the creek's own height (0.02 m), so an elf's ring shows in it |
 | 9. Slim trees | implementer | 91k / 13 | A stale comment. The lean and the wider foot are new `PineModel` exports; the notch only shows from low down, as in the mock |
+| 11. Elves | implementer | 135k / 26 | Joined the still parts (17 meshes to 7). The bubble over a carried box has to go higher to clear the hat: done with step 4 |

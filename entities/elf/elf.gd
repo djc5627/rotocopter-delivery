@@ -58,7 +58,7 @@ extends CharacterBody3D
 ## table either, Use swings at nothing.
 ##
 ## A thick outline in the elf's colour goes round what Grab would take, or put
-## its load in or on, and what Use would act on (ElfOutline).
+## its load in or on, and what Use would act on, except enemies (ElfOutline).
 ##
 ## Carrying a package and facing a waiting customer within hand_over_range,
 ## Grab only starts a hold: held for hand_over_time it hands the package over
@@ -96,14 +96,15 @@ extends CharacterBody3D
 ## hitting it away from the elf and leaning into it (knock()). A hit knocks a
 ## thief over; a pest it hurts, and the last of its health knocks it over
 ## (Pest.take_hit). A target
-## to whack beats anything to gather or pack, and is outlined.
+## to whack beats anything to gather or pack, and is never outlined.
 ## Walking into one does nothing. With no hazard to whack, Use
-## chops the nearest ChoppableTree in the same reach and cone
+## chops the nearest ChoppableTree within chop_range and the same cone
 ## (ElfReach.chop_target) the same way: one whack on it (ChoppableTree.chop),
 ## leaning into it. Every whack, and an empty-handed
-## Use with nothing to work on, is a swing: the elf leans forward
-## and hops whack_hop ahead over WHACK_HOP_TIME, through its normal movement
-## (so walls stop it). For whack_cooldown after a swing a press that would
+## Use with nothing to work on, is a swing: the elf leans
+## and hops over WHACK_HOP_TIME, through its normal movement (so walls stop
+## it): towards a hazard by whack_step at most, stopping WHACK_STOP_SHORT from
+## it, or else whack_hop ahead. For whack_cooldown after a swing a press that would
 ## whack or swing does nothing (one that gathers or packs still works). A
 ## carrier never whacks: Use throws its load (which bonks what it hits). A pest's
 ## lunge takes hearts, carrying or not (see Hearts below).
@@ -127,8 +128,10 @@ const PLAYERS_LAYER := 1 << 6
 const WORLD_LAYER := 1
 ## Physics layer 8, named "fences": yard fences block walkers, not packages.
 const FENCES_LAYER := 1 << 7
-## Seconds a swing's hop (whack_hop) takes.
+## Seconds a swing's hop (whack_hop or whack_step) takes.
 const WHACK_HOP_TIME := 0.1
+## How far (flat, in m) from the pest or thief it whacks a hop stops.
+const WHACK_STOP_SHORT := 1.0
 
 ## Something (a package, an item or an open box) was thrown straight ahead.
 ## [param target] is {aim}: where it should land on
@@ -196,12 +199,18 @@ signal package_mailed(package: Package, customer: Character)
 @export_group("Whacking")
 ## How close (flat, in m) a pest or thief must be for an empty-handed press to
 ## whack it.
-@export_range(0.0, 5.0, 0.05) var whack_range := 1.5
-## Full width of the cone in front of the elf, in degrees, a pest or thief
+@export_range(0.0, 5.0, 0.05) var whack_range := 2.0
+## How close (flat, in m) a tree must be for an empty-handed press to chop it.
+@export_range(0.0, 5.0, 0.05) var chop_range := 1.5
+## Full width of the cone in front of the elf, in degrees, a pest, thief or tree
 ## must be inside to be whacked.
 @export_range(0.0, 360.0, 1.0) var whack_cone_degrees := 140.0
-## How far (in m) a swing hops the elf forward, over WHACK_HOP_TIME.
+## How far (in m) a swing at nothing or at a tree hops the elf forward, over
+## WHACK_HOP_TIME.
 @export_range(0.0, 2.0, 0.05) var whack_hop := 0.3
+## The most (in m) a whack hops the elf towards the pest or thief it's for, over
+## WHACK_HOP_TIME.
+@export_range(0.0, 2.0, 0.05) var whack_step := 0.7
 ## Seconds after a swing during which a press can't whack or swing again.
 @export_range(0.0, 3.0, 0.05) var whack_cooldown := 0.4
 ## How far the elf leans into a whack (or a swing at nothing), in degrees.
@@ -506,16 +515,18 @@ func _handle_use() -> void:
 		return
 	var hazard := _reach.whack_target()
 	if hazard and _whack_cooldown_left <= 0.0:
+		# Worked out before the hit, which may move it.
+		var hop := _hop_towards(hazard.global_position)
 		if not knock(hazard):
 			_lean(_flat(-global_basis.z))
-		_swing()
+		_swing(hop)
 		return
 	var tree := _reach.chop_target()
 	if tree and _whack_cooldown_left <= 0.0:
 		tree.chop(global_position, self)
 		var towards := _flat(tree.global_position - global_position)
 		_lean(towards if towards.length_squared() > 0.0001 else _flat(-global_basis.z))
-		_swing()
+		_swing(_hop_ahead())
 		return
 	var gather_target := _reach.gather_target()
 	if gather_target:
@@ -534,7 +545,7 @@ func _handle_use() -> void:
 	if _whack_cooldown_left > 0.0:
 		return
 	_lean(_flat(-global_basis.z))
-	_swing()
+	_swing(_hop_ahead())
 
 
 ## How far through the current hand-over or mailbox hold (0 to 1), 0 when
@@ -605,19 +616,31 @@ func whack_target() -> Hazard:
 	return _reach.whack_target()
 
 
-## Starts a swing: whack_cooldown, and a hop of whack_hop the way the elf
-## faces over WHACK_HOP_TIME (_hop_step). The caller leans.
-func _swing() -> void:
+## Starts a swing: whack_cooldown, and a hop of [param hop] (world, flat, m)
+## over WHACK_HOP_TIME (_hop_step). The caller leans.
+func _swing(hop: Vector3) -> void:
 	_whack_cooldown_left = whack_cooldown
-	var forward := _flat(-global_basis.z).normalized()
-	if forward == Vector3.ZERO:
-		forward = Vector3.FORWARD
-	_hop_velocity = forward * (whack_hop / WHACK_HOP_TIME)
+	_hop_velocity = hop / WHACK_HOP_TIME
 	_hop_left = WHACK_HOP_TIME
 
 
+## The hop of a swing at nothing or at a tree: whack_hop the way the elf faces.
+func _hop_ahead() -> Vector3:
+	var forward := _flat(-global_basis.z).normalized()
+	if forward == Vector3.ZERO:
+		forward = Vector3.FORWARD
+	return forward * whack_hop
+
+
+## The hop of a whack on a hazard at [param point] (world): towards it, whack_step
+## at most, stopping WHACK_STOP_SHORT from it. Zero if it's nearer than that.
+func _hop_towards(point: Vector3) -> Vector3:
+	var offset := _flat(point - global_position)
+	return offset.normalized() * clampf(offset.length() - WHACK_STOP_SHORT, 0.0, whack_step)
+
+
 ## The hop's velocity for this frame (scaled down on its last, partial
-## frame so it covers whack_hop exactly), counting it down; zero when not
+## frame so it covers the whole hop exactly), counting it down; zero when not
 ## hopping.
 func _hop_step(delta: float) -> Vector3:
 	if _hop_left <= 0.0 or delta <= 0.0:

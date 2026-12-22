@@ -177,3 +177,4 @@ Then the main session plays whole days with the scripted elf, and the docs-keepe
 
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1 | implementer | 107k / 14 | None |

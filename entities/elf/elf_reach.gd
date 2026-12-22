@@ -7,10 +7,12 @@ extends Node
 ## an ItemBin (grab_target), and what it would put its load in or on
 ## (put_target). ElfGrab acts on exactly these.
 ##
-## Every frame it has ElfOutline outline exactly those (update_outline).
+## Every frame it has ElfOutline outline exactly those, except a pest or thief
+## (update_outline).
 ##
 ## A child of the Elf (node "Reach"). The tuning (pickup_range,
-## facing_cone_degrees, whack_range, whack_cone_degrees) stays on the Elf and is read from it.
+## facing_cone_degrees, whack_range, chop_range, whack_cone_degrees) stays on the
+## Elf and is read from it.
 ##
 ## Picking is facing first: anything inside facing_cone_degrees ahead beats
 ## anything outside it, and the nearest wins within each (_reach_score). While
@@ -239,12 +241,12 @@ func whack_target() -> Hazard:
 			var hazard := node as Hazard
 			if hazard and hazard.is_active():
 				found.append(hazard)
-	return _nearest_to_whack(found) as Hazard
+	return _nearest_to_whack(found, elf.whack_range) as Hazard
 
 
 ## The tree an empty-handed Use would chop: the nearest ChoppableTree (group
-## "choppable_trees") that is_choppable(), so not a stump, in the same reach
-## and cone as whack_target. Null if none, while carrying, and while fishing.
+## "choppable_trees") that is_choppable(), so not a stump, within chop_range
+## (flat) and in the same cone as whack_target. Null if none, while carrying, and while fishing.
 func chop_target() -> ChoppableTree:
 	var elf := _elf()
 	if elf.is_carrying() or (elf.gather() and elf.gather().fishing_spot()):
@@ -254,17 +256,17 @@ func chop_target() -> ChoppableTree:
 		var tree := node as ChoppableTree
 		if tree and tree.is_choppable():
 			found.append(tree)
-	return _nearest_to_whack(found) as ChoppableTree
+	return _nearest_to_whack(found, elf.chop_range) as ChoppableTree
 
 
-## The nearest of [param nodes] within whack_range (flat) and inside
+## The nearest of [param nodes] within [param reach] (m, flat) and inside
 ## whack_cone_degrees around the way the elf faces, or null.
-func _nearest_to_whack(nodes: Array[Node3D]) -> Node3D:
+func _nearest_to_whack(nodes: Array[Node3D], reach: float) -> Node3D:
 	var elf := _elf()
 	var forward := _flat(-elf.global_basis.z)
 	var half_cone := deg_to_rad(elf.whack_cone_degrees) * 0.5
 	var best: Node3D = null
-	var best_distance := elf.whack_range
+	var best_distance := reach
 	for node in nodes:
 		var offset := _flat(node.global_position - elf.global_position)
 		var distance := offset.length()
@@ -279,7 +281,8 @@ func _nearest_to_whack(nodes: Array[Node3D]) -> Node3D:
 
 
 ## Outlines what each button is for this frame (ElfOutline): Grab's target, or
-## the customer or mailbox it would hand the package to, and Use's.
+## the customer or mailbox it would hand the package to, and Use's. A pest or
+## thief Use would whack is never outlined, but shown_use_target() is still it.
 func update_outline() -> void:
 	var elf := _elf()
 	var grab := grab_target()
@@ -287,7 +290,8 @@ func update_outline() -> void:
 		grab = put_target()
 	_grab_shown = grab
 	_use_shown = use_target()
-	elf.outline().show_on([grab, _use_shown, elf.hand_over().holds_at()])
+	var use := _use_shown if not _use_shown is Hazard else null
+	elf.outline().show_on([grab, use, elf.hand_over().holds_at()])
 
 
 ## Forgets what the buttons were for and empties the outline, for an elf that's

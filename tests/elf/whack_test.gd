@@ -4,7 +4,8 @@ extends GameTest
 ## Walking into a beetle it faces does nothing; an empty-handed press whacks a
 ## beetle (or the raider) in front within whack_range and whack_cone_degrees,
 ## knocking it over and scoring "pest" (or "thief"); one out of reach or
-## behind isn't; the whack beats taking from a bin (and use_target() is the
+## behind isn't; the whack hops the elf towards what it hits, whack_step at most,
+## stopping WHACK_STOP_SHORT from it; the whack beats taking from a bin (and use_target() is the
 ## beetle); a press at nothing hops the elf whack_hop forward; a second press
 ## within whack_cooldown does nothing, after it it works; a carrier's press
 ## never whacks.
@@ -60,7 +61,8 @@ func run() -> void:
 	await _walk_into_gone()
 	await _whack_pest()
 	await _whack_thief()
-	await _out_of_reach()
+	await _reach_edge()
+	await _step_in()
 	await _priority()
 	await _swing()
 	await _cooldown()
@@ -105,8 +107,8 @@ func _whack_pest() -> void:
 	var pest := _add_pest(SPOT + Vector3.FORWARD * 1.3)
 	await wait_frames(1)
 	check("setup: 1.3 m is inside whack_range", 1.3 <= elf.whack_range, "whack_range %.2f" % elf.whack_range)
-	check("the marker shows over the beetle", elf.shown_use_target() == pest,
-			"marker over %s" % elf.shown_use_target())
+	check("Use is for the beetle", elf.shown_use_target() == pest,
+			"for %s" % elf.shown_use_target())
 	var visual := elf.get_node("Visual") as Node3D
 	var leaned := 0.0
 	await _key(KEY_F, true)
@@ -138,14 +140,27 @@ func _whack_thief() -> void:
 	check("\"thief\" is scored once", results == ["thief"], str(results))
 
 
-## A beetle 1.8 m in front, or 1.0 m behind: a press doesn't knock it over.
-func _out_of_reach() -> void:
+## A beetle 0.1 m inside whack_range in front is knocked over by a press; one
+## 0.2 m outside it, or 1.0 m behind, isn't. whack_range is past chop_range.
+func _reach_edge() -> void:
 	await _reset()
-	var pest := _add_pest(SPOT + Vector3.FORWARD * 1.8)
+	check("a whack reaches further than a chop, and than picking up", elf.whack_range > elf.chop_range + 0.1
+			and elf.whack_range > elf.pickup_range + 0.1,
+			"%.2f m, %.2f m, %.2f m" % [elf.whack_range, elf.chop_range, elf.pickup_range])
+	var near := elf.whack_range - 0.1
+	var pest := _add_pest(SPOT + Vector3.FORWARD * near)
+	pest.set_physics_process(false)
 	await wait_frames(1)
-	check("setup: 1.8 m is out of whack_range", 1.8 > elf.whack_range, "whack_range %.2f" % elf.whack_range)
 	await _press()
-	check("a press with a beetle 1.8 m in front doesn't knock it over", pest.is_active() and knocks.is_empty(),
+	check("a press whacks a beetle %.1f m in front" % near, pest.state() == Pest.State.DOWN and knocks == [false],
+			"state %d, knocks %s" % [pest.state(), knocks])
+	await _reset()
+	var far := elf.whack_range + 0.2
+	pest = _add_pest(SPOT + Vector3.FORWARD * far)
+	pest.set_physics_process(false)
+	await wait_frames(1)
+	await _press()
+	check("a press with a beetle %.1f m in front doesn't knock it over" % far, pest.is_active() and knocks.is_empty(),
 			"state %d, knocks %s" % [pest.state(), knocks])
 	await _reset()
 	pest = _add_pest(SPOT + Vector3.BACK * 1.0)
@@ -153,6 +168,28 @@ func _out_of_reach() -> void:
 	await _press()
 	check("a press with a beetle 1.0 m right behind doesn't knock it over", pest.is_active() and knocks.is_empty(),
 			"state %d, knocks %s" % [pest.state(), knocks])
+
+
+## A whack hops the elf straight at the beetle, off to one side of the way it
+## faces: whack_step from far, less from nearer (it stops WHACK_STOP_SHORT away),
+## and not at all from nearer than that.
+func _step_in() -> void:
+	for distance: float in [elf.whack_range - 0.1, Elf.WHACK_STOP_SHORT + elf.whack_step * 0.5,
+			Elf.WHACK_STOP_SHORT - 0.2]:
+		await _reset()
+		var towards := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(40.0))
+		var at := SPOT + towards * distance
+		var pest := _add_pest(at)
+		pest.set_physics_process(false)
+		await wait_frames(1)
+		var from := elf.global_position
+		await _press()
+		await wait_seconds(Elf.WHACK_HOP_TIME + 0.1)
+		var moved := flat(elf.global_position - from)
+		var expected := clampf(distance - Elf.WHACK_STOP_SHORT, 0.0, elf.whack_step)
+		check("whacking a beetle %.2f m away hops the elf %.2f m straight at it" % [distance, expected],
+				knocks == [false] and (moved - towards * expected).length() < 0.05,
+				"moved %s, %.2f m from it, knocks %s" % [moved, flat(at - elf.global_position).length(), knocks])
 
 
 ## A beetle and a lamp bin both in reach in front: use_target() is the

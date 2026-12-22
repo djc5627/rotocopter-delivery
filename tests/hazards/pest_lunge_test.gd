@@ -208,7 +208,7 @@ func _lost() -> int:
 
 ## Puts Elf1 at ELF_AT facing [param facing], with all its hearts and a fresh box when
 ## [param carrying], and a new pest [param gap] m east of it, patrolling a
-## route of just that point, facing the elf (so it's in the pest's cone).
+## route of just that point, facing the elf.
 func _setup(facing: Vector3, carrying := true, gap := PEST_GAP) -> void:
 	if is_instance_valid(pest):
 		pest.free()

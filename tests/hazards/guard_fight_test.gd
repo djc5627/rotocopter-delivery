@@ -126,6 +126,7 @@ func _setup(gap: float) -> void:
 	elf.rotation.y = PI * 0.5
 	guard = add_scene(GUARD_SCENE, Vector3.ZERO, world) as Pest
 	guard.drop_item = LAMP
+	guard.leash_range = 0.0
 	guard.hurt.connect(func(left: int) -> void:
 		hurts.append(left)
 		hurt_in.append(guard.state()))

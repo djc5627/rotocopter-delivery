@@ -10,8 +10,8 @@ extends Node
 ## layout_parent, and applies it: run.plan, the board's CustomerSpawners'
 ## items (what customers order), the thief spawner's steal_area,
 ## edges and gates, the pest spawner's routes, edges, drop_item (the
-## layout's pest_drop, null without one), guard_route and guard_facing (empty
-## and zero for a layout without a GuardRoute), the elves moved to its spawn
+## layout's pest_drop, null without one), guard_route (empty for a
+## layout without a GuardRoute), the elves moved to its spawn
 ## markers (player n to ElfSpawn<n>), and the layout's display_name after the
 ## BuildStamp autoload's version (set_detail).
 ##
@@ -169,7 +169,6 @@ func _apply(layout: BoardLayout) -> void:
 		pest_spawner.edges = layout.pest_edges.duplicate()
 		pest_spawner.drop_item = layout.pest_drop
 		pest_spawner.guard_route = layout.guard_route()
-		pest_spawner.guard_facing = layout.guard_facing()
 	_place_elves(layout)
 	var stamp := get_node_or_null(^"/root/BuildStamp")
 	if stamp and stamp.has_method(&"set_detail"):

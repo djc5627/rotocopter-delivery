@@ -1,9 +1,8 @@
 extends GameTest
 ## The guard (guard.tscn), a big slow Pest: its own numbers, eyes, model and
 ## BonkZone load over the beetle's; it never goes after an elf past leash_range
-## from the middle of its beat, and lets one go that crosses it, whacks included; a
-## whack during its wind-up doesn't stop the lunge; and with a pause_facing it
-## stands that way at each end of its beat. Fighting it: guard_fight_test.gd.
+## from the middle of its beat, and lets one go that crosses it, whacks and
+## throws included; and a whack during its wind-up doesn't stop the lunge. Fighting it: guard_fight_test.gd.
 ##
 ## A bare world (no camera, so "up" is -Z) with a fresh guard for each part, on a
 ## beat along X through the origin, which is its post.
@@ -18,7 +17,7 @@ const RIGHT_KEY := KEY_D
 
 ## What the guard has more and less of than a beetle.
 const MORE: Array[StringName] = [&"max_health", &"lunge_damage", &"leash_range",
-		&"sight_cone_degrees", &"windup_time", &"aim_lock_time", &"lunge_distance", &"hit_range",
+		&"windup_time", &"aim_lock_time", &"lunge_distance", &"hit_range",
 		&"lunge_recover_time", &"down_lift", &"hide_depth"]
 const LESS: Array[StringName] = [&"patrol_speed", &"chase_speed", &"spot_range", &"lose_range",
 		&"lunge_speed", &"flee_speed"]
@@ -37,8 +36,8 @@ func run() -> void:
 	for state: Pest.State in [Pest.State.ALERTED, Pest.State.CHASING, Pest.State.WINDING_UP]:
 		await _crosses_the_leash(state)
 	await _whacked_from_past_the_leash()
+	await _thrown_at()
 	await _no_route()
-	await _pauses()
 
 
 ## Every override in guard.tscn applies, and the beetle's own parts are untouched.
@@ -103,7 +102,7 @@ func _whacked_winding_up() -> void:
 			"%d left" % elf.hearts().count())
 
 
-## It walks up to an elf standing just past the leash and pauses facing it, close
+## It walks up to an elf standing just past the leash and pauses there, close
 ## enough to see it, but doesn't notice it. Without a leash it would.
 func _past_the_leash() -> void:
 	await _setup(_leash() + 0.3)
@@ -114,7 +113,7 @@ func _past_the_leash() -> void:
 		await physics_frame
 		noticed += int(guard.target() != null or guard.state() != Pest.State.PATROLLING)
 		in_sight += int(_sees())
-	check("setup: the elf was in its cone and spot_range", in_sight > FPS, "%d frames" % in_sight)
+	check("setup: the elf was in spot_range", in_sight > FPS, "%d frames" % in_sight)
 	check("an elf past the leash isn't chased", noticed == 0, "%d frames" % noticed)
 	guard.leash_range = 0.0
 	await wait_frames(3)
@@ -128,7 +127,7 @@ func _crosses_the_leash(state: Pest.State) -> void:
 	await _setup(_leash() - 0.3)
 	# Far enough off to be chased, or near enough to be lunged at.
 	guard.global_position.x = elf.global_position.x - (guard.lunge_range - 0.1 if state == Pest.State.WINDING_UP
-			else guard.lunge_range + 0.7)
+			else guard.lunge_range + 0.3)
 	check("setup (%s): it's after the elf inside the leash" % name, await _reaches(state) and guard.target() == elf,
 			"state %d" % guard.state())
 	_key(RIGHT_KEY, true)
@@ -150,11 +149,11 @@ func _crosses_the_leash(state: Pest.State) -> void:
 func _whacked_from_past_the_leash() -> void:
 	for leashed: bool in [true, false]:
 		await _setup(_leash() + 0.3)
+		# So only the whack can draw it.
+		guard.spot_range = 0.0
 		if not leashed:
 			guard.leash_range = 0.0
 		guard.global_position.x = elf.global_position.x - 1.3
-		# Its back to the elf, so only the whack can draw it.
-		guard.global_rotation.y = PI * 0.5
 		elf.rotation.y = PI * 0.5
 		await _press()
 		check("setup: the whack counted", guard.health() == guard.max_health - 1, "health %d" % guard.health())
@@ -175,38 +174,29 @@ func _no_route() -> void:
 	check("with no route, its post is where it started", guard.target() == elf, "state %d" % guard.state())
 
 
-## Two guards on beats along Z: one with a pause_facing stands that way at each
-## end, and doesn't see an elf behind it; the other keeps facing along its beat.
-func _pauses() -> void:
-	await _setup(100.0)
-	guard.free()
-	var pair: Array[Pest] = []
-	for i in 2:
-		var each := add_scene(GUARD_SCENE, Vector3.ZERO, world) as Pest
-		var middle := Vector3(20.0 * i, 0, 0)
-		# Long, as it isn't turned there on the spot.
-		each.pause_facing = Vector3.RIGHT * 3.0 if i == 0 else Vector3.ZERO
-		each.start(PackedVector3Array([middle + Vector3.BACK * 0.5, middle + Vector3.FORWARD * 0.5]),
-				PackedVector3Array(), true)
-		pair.append(each)
-	guard = pair[0]
-	for end: Vector3 in [Vector3.FORWARD, Vector3.BACK]:
-		await until(func() -> bool: return guard.global_position.is_equal_approx(end * 0.5), 5.0)
-		await wait_seconds(0.5)
-		check("it pauses facing its pause_facing", _forward(guard).dot(Vector3.RIGHT) > 0.99, "%s" % _forward(guard))
-		check("without one it faces the way it walked in", _forward(pair[1]).dot(end) > 0.99, "%s" % _forward(pair[1]))
-		elf.global_position = guard.global_position + Vector3.LEFT * 1.4
-		await wait_seconds(guard.patrol_pause - 0.7)
-		check("and doesn't notice an elf behind it", guard.target() == null
-				and guard.global_position.is_equal_approx(end * 0.5), "state %d" % guard.state())
-		elf.global_position = Vector3(0, 0, 25)
-	# On its way back, so a throw's look is over the pause's.
-	var box := add_scene(PACKAGE_SCENE, Vector3.ZERO, world) as Package
-	box.launch(guard.global_position + Vector3(0, 0.8, 1.6), Vector3(0, 0.5, -10.0))
-	await until(func() -> bool: return guard.health() < guard.max_health, 0.5)
-	await wait_seconds(0.5)
-	check("hit by a throw, it looks back along that instead", guard.health() == guard.max_health - 1
-			and _forward(guard).dot(Vector3.BACK) > 0.99, "health %d, %s" % [guard.health(), _forward(guard)])
+## Hit by a throw, it goes for an elf past spot_range but inside the leash, and not
+## for one past the leash, though without a leash it would.
+func _thrown_at() -> void:
+	for part: String in ["inside", "past", "none"]:
+		await _setup(100.0)
+		var out := guard.leash_range + (-0.1 if part == "inside" else 0.2)
+		var gap := (guard.spot_range + guard.lose_range) * 0.5
+		if part == "none":
+			guard.leash_range = 0.0
+		guard.global_position = Vector3.RIGHT * (out - gap)
+		elf.global_position = Vector3.RIGHT * out
+		await wait_frames(1)
+		check("setup (%s): it hasn't noticed the elf" % part, guard.target() == null)
+		var box := add_scene(PACKAGE_SCENE, Vector3.ZERO, world) as Package
+		box.launch(guard.global_position + Vector3(0, 0.8, 1.6), Vector3(0, 0.5, -10.0))
+		await until(func() -> bool: return guard.health() < guard.max_health, 0.5)
+		var off := flat(elf.global_position - guard.global_position).length()
+		check("setup (%s): the throw counted, the elf between spot_range and lose_range" % part,
+				guard.health() == guard.max_health - 1 and off > guard.spot_range and off < guard.lose_range, "%.2f m" % off)
+		var drawn := guard.target() == elf and guard.state() == Pest.State.ALERTED
+		check({"inside": "hit by a throw, it goes for an elf inside its leash", "past": "but not for one past it",
+				"none": "without a leash it would"}[part], drawn == (part != "past"), "state %d" % guard.state())
+		box.free()
 
 
 ## A new guard at the west end of its beat, walking east, and a new elf at x
@@ -230,11 +220,7 @@ func _leash() -> float:
 
 
 func _sees() -> bool:
-	return guard._in_sight(elf) and flat(elf.global_position - guard.global_position).length() < guard.spot_range
-
-
-func _forward(of: Node3D) -> Vector3:
-	return -of.global_basis.z
+	return flat(elf.global_position - guard.global_position).length() < guard.spot_range
 
 
 func _reaches(state: Pest.State) -> bool:

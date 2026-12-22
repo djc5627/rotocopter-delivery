@@ -64,6 +64,7 @@ All numbers are starting values.
 - **No stunlock:** from the hit, a beetle must be rearing up before that elf's ring is full, even if the elf runs straight after it. So a beetle coming out of a stagger skips `alert_time` and chases the elf that hit it at once. That leaves about 0.6 s to spare (dazed for 0.6 s, ring full at 1.2 s). A later upgrade to `recharge_time` has to stay above `stagger_time`, with room to spare.
 - `lunge_range` is past the elf's 2 m reach, so a beetle coming at an elf that stands still always gets to rear up first.
 - **Committed:** a hit while it's `WINDING_UP` or `LUNGING` takes health but doesn't stagger it. The hit that finishes it still knocks it over.
+- **Committed to the leash too** (added while building): once it's `WINDING_UP`, its target stepping past `leash_range` or `lose_range` doesn't call the lunge off, or stepping over the guard's leash and back would be a free win. A safe zone or a knock-out still does.
 - Otherwise a hit staggers it as now, further back. It's never pushed into a safe zone.
 - What the numbers should give, and the tests check:
   - mashing costs at least one heart per beetle, whether the elf stands still or keeps walking at it;
@@ -179,3 +180,4 @@ Then the main session plays whole days with the scripted elf, and the docs-keepe
 |---|---|---|---|
 | 1 | implementer | 107k / 14 | None |
 | 2 | implementer | 156k / 21 | Set `thief_stop_test` to no recharge (it wasn't in the step's files), and a stale comment. The ring is 0.7 m, not 0.6, to clear the elf's own ring |
+| 3 | implementer | 185k / 28 | Stronger circle edge (0.6, 8 cm): it was lost on the purple ground in Forward+. Set-ups in `fishing_test` and `guard_fight_test`, two stale comments |

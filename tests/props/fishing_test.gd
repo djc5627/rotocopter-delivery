@@ -197,6 +197,8 @@ func _beetle() -> void:
 	var pest: Pest = (load(PEST_SCENE) as PackedScene).instantiate()
 	pest.drop_item = null
 	pest.max_health = 1
+	# It only stands there to be whacked.
+	pest.spot_range = 0.0
 	world.add_child(pest)
 	pest.start(PackedVector3Array([at]), PackedVector3Array())
 	await wait_frames(2)

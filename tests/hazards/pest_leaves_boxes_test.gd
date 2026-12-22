@@ -1,6 +1,6 @@
 extends GameTest
 ## A pest leaves everything on the ground alone (Pest.eats_boxes off, the
-## default): a package and a filled open box lying in its cone are never its
+## default): a package and a filled open box lying in its sight are never its
 ## target, for longer than it would take to walk up and eat them. With
 ## eats_boxes on, the same set-up ends with the package eaten (and the open box
 ## still whole). It still goes for an elf carrying an open box: it chases,
@@ -8,7 +8,7 @@ extends GameTest
 ## lands upright with everything in it, and is then left alone too.
 ##
 ## Each part builds its own bare world (a floor, no safe zones), with the pest
-## on a one-point route, facing what it should or shouldn't notice.
+## on a one-point route, with what it should or shouldn't notice in spot_range.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
@@ -33,7 +33,7 @@ func run() -> void:
 	await _carried()
 
 
-## A package and an open box in its cone: left alone, or with [param eats] the
+## A package and an open box in its sight: left alone, or with [param eats] the
 ## package is eaten in the same time.
 func _on_the_ground(eats: bool) -> void:
 	await _build_world()
@@ -47,8 +47,7 @@ func _on_the_ground(eats: bool) -> void:
 	box.release()
 	await wait_frames(1)
 	for each: Package in [package, box]:
-		check("setup: it's in its cone and range, outside any safe zone", pest._in_sight(each)
-				and flat(each.global_position - pest.global_position).length() < pest.spot_range
+		check("setup: it's in its sight, outside any safe zone", flat(each.global_position - pest.global_position).length() < pest.spot_range
 				and not SafeZones.contains(self, each.global_position), "at %s" % each.global_position)
 	check("setup: the package is one a pest could eat", Pest.loose_packages(self).has(package))
 	var walk := PACKAGE_AT.length() / pest.chase_speed
@@ -69,7 +68,7 @@ func _on_the_ground(eats: bool) -> void:
 	check("%s, the open box is whole" % ("eating" if eats else "not eating"), _is_whole(box), _says(box))
 
 
-## An elf carrying an open box in its cone, past lunge_range: chased, lunged at
+## An elf carrying an open box in its sight, past lunge_range: chased, lunged at
 ## and hit, it loses hearts and keeps the box. Then the box is knocked out of its
 ## arms: it lands loose and upright with its items, and the pest doesn't go
 ## after it.
@@ -99,17 +98,19 @@ func _carried() -> void:
 	check("it lands loose with its items", _is_whole(box) and box.loose_time() > 0.5
 			and box.get_parent() == world, _says(box))
 	check("upright", is_instance_valid(box) and box.global_basis.y.normalized().dot(Vector3.UP) > 0.99)
-	# Turned to the box, so only eats_boxes keeps the pest off it.
 	await until(func() -> bool: return pest.state() == Pest.State.PATROLLING, pest.lunge_recover_time + 1.0)
 	var package := _add_package(box.global_position + Vector3(0, 0, 0.6))
 	package.release()
+	# Right beside them, so only eats_boxes keeps it off them.
+	pest.global_position = flat(box.global_position) + Vector3(-1.0, 0, 0)
 	var noticed := 0
+	var in_sight := 0
 	for i in FPS:
-		var ahead := flat(box.global_position - pest.global_position)
-		pest.global_rotation = Vector3(0, atan2(-ahead.x, -ahead.z), 0)
 		await wait_frames(1)
 		if pest.target() != null:
 			noticed += 1
+		in_sight += int(flat(box.global_position - pest.global_position).length() < pest.spot_range)
+	check("setup: the box was in its sight all the while", in_sight == FPS, "%d frames" % in_sight)
 	check("then it leaves the box, and a package beside it, alone", noticed == 0 and _is_whole(box),
 			"noticed for %d frames, state %d" % [noticed, pest.state()])
 

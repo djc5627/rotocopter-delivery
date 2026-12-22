@@ -18,8 +18,7 @@ extends Node3D
 ## spawn_interval as above. No guard comes that way: only start_day() sends one.
 ##
 ## With a guard_route, start_day() also puts out one guard (guard_scene, a Pest
-## too) after the day's pests, already standing on the route's first point. It
-## turns to guard_facing while it pauses at each point. It isn't counted in
+## too) after the day's pests, already standing on the route's first point. It isn't counted in
 ## max_for_day(), has no route_of(), and is never replaced: beaten, it's gone
 ## until the first start_day() after a clear().
 ##
@@ -28,9 +27,8 @@ extends Node3D
 ## Each new pest takes the route (routes) with the fewest pests on it, ties
 ## picked by the spawner's own RandomNumberGenerator (seeded from spawn_seed,
 ## 0 = random; never the global randf()). Pest.start() puts it at the edge
-## (edges) nearest that route's first point. routes, edges, guard_route and
-## guard_facing are in WORLD space (not local to the spawner), as Pest takes
-## them; LayoutLoader sets them. With no routes, none come but the guard.
+## (edges) nearest that route's first point. routes, edges and guard_route
+## are in WORLD space (not local to the spawner), as Pest takes them; LayoutLoader sets them. With no routes, none come but the guard.
 ##
 ## Pests are added as children of the spawner.
 ##
@@ -74,10 +72,6 @@ var routes: Array[PackedVector3Array] = []
 var edges := PackedVector3Array()
 ## The guard's beat (world space), a loop of points. Empty: no guard comes.
 var guard_route := PackedVector3Array()
-## The way (world, flat) the guard faces while it pauses at a point of its beat
-## (Pest.pause_facing): away from what it guards, so an elf can sneak up to it.
-## Zero: the way it walked in.
-var guard_facing := Vector3.ZERO
 
 var _rng := RandomNumberGenerator.new()
 ## The day index (set_day).
@@ -272,7 +266,6 @@ func _send_guard() -> void:
 		return
 	_guard_sent = true
 	_guard = pest
-	pest.pause_facing = guard_facing
 	pest.start(guard_route, edges, true)
 	pest_came.emit(pest)
 

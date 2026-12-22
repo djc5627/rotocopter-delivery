@@ -12,7 +12,7 @@ extends GameTest
 ##
 ## Each part builds its own bare world (a floor, no safe zones, no customers or
 ## thieves), as in board_thief_stop_test.gd, with pests on one-point routes,
-## each set facing its box so the box is in its cone of sight. It's ALERTED for
+## each set facing its box. It's ALERTED for
 ## alert_time before it goes for the box, so the waits for it to start eating
 ## allow for that.
 

@@ -1,11 +1,11 @@
 extends GameTest
 ## The day's guard: PestSpawner.start_day() puts one on guard_route besides the
-## day's beetles, with the drop_item and the guard_facing. It isn't counted in
+## day's beetles, with the drop_item. It isn't counted in
 ## max_for_day() or replaced once beaten (a beaten beetle is), start_day() twice
 ## sends only one, clear() sends it off and the next start_day() brings a new
 ## one, the beetles come on the same routes with it as without, and none comes
 ## without a guard_route or from a first customer. Then where the route comes
-## from: BoardLayout.guard_route() and guard_facing(), passed on by LayoutLoader.
+## from: BoardLayout.guard_route(), passed on by LayoutLoader.
 ##
 ## Each part has its own spawner in one bare world, away from the origin (routes
 ## are world space), with its timings shortened and read back in the checks.
@@ -19,10 +19,7 @@ const ROUTES := [
 	[Vector3(-6, 0, -2), Vector3(-2, 0, -2)],
 	[Vector3(6, 0, -2), Vector3(2, 0, -2)],
 ]
-## Short, so the guard soon gets to the far end.
 const GUARD_ROUTE := [Vector3(0, 0, 4), Vector3(0, 0, 4.6)]
-## Square to its beat, so it only faces this way if it's told to.
-const FACING := Vector3.RIGHT
 const EDGES := [Vector3(-9, 0, -2), Vector3(9, 0, -2), Vector3(0, 0, 7)]
 
 var world: Node3D
@@ -49,7 +46,7 @@ func run() -> void:
 
 
 ## One guard on its beat besides the day's beetles; a second start_day() adds
-## none; at the far end of its beat it turns to guard_facing.
+## none.
 func _day_starts() -> void:
 	_add_spawner()
 	spawner.start_day()
@@ -69,15 +66,6 @@ func _day_starts() -> void:
 	spawner.start_day()
 	check("start_day() again sends no second guard", guards_came == 1 and spawner.guard() == guard,
 			"%d came" % guards_came)
-	var beat: float = GUARD_ROUTE[0].distance_to(GUARD_ROUTE[1])
-	await until(func() -> bool: return flat(guard.global_position - GUARD_ROUTE[1]).length() < 0.01,
-			beat / guard.patrol_speed + 0.5)
-	# Time to turn, well inside its pause.
-	await wait_seconds(0.5)
-	var ahead := -guard.global_basis.z
-	check("standing at the end of its beat, it faces guard_facing",
-			flat(guard.global_position - GUARD_ROUTE[1]).length() < 0.01 and ahead.dot(FACING) > 0.98,
-			"facing %s at %s" % [ahead, guard.global_position])
 
 
 ## With the guard still out, a beaten beetle is replaced. A beaten guard isn't,
@@ -159,8 +147,7 @@ func _same_beetles() -> void:
 	await wait_frames(1)
 
 
-## guard_route() and guard_facing() in board space, from a GuardRoute that's
-## moved and turned, whose first marker is turned and tipped too.
+## guard_route() in board space, from a GuardRoute that's moved and turned.
 func _reads_layout() -> void:
 	var layout := _layout()
 	var route := layout.guard_route()
@@ -168,18 +155,14 @@ func _reads_layout() -> void:
 	check("guard_route() has the markers in board space, in order", route.size() == 2
 			and route[0].is_equal_approx(Vector3(10, 0, -5)) and route[1].is_equal_approx(Vector3(12, 0, -8)),
 			str(route))
-	# The marker's quarter turn and GuardRoute's make a half turn: -Z to +Z.
-	check("guard_facing() is the first marker's forward, flat", layout.guard_facing().is_equal_approx(Vector3.BACK),
-			str(layout.guard_facing()))
 	check("GuardRoute isn't one of the pest_routes()", layout.pest_routes().is_empty())
 	layout.free()
 	var bare := BoardLayout.new()
-	check("with no GuardRoute, no route and no facing", bare.guard_route().is_empty()
-			and bare.guard_facing() == Vector3.ZERO)
+	check("with no GuardRoute, no route", bare.guard_route().is_empty())
 	bare.free()
 
 
-## LayoutLoader puts both on the spawner, and a layout without them clears them.
+## LayoutLoader puts it on the spawner, and a layout without one clears it.
 func _loader_passes_it_on() -> void:
 	LayoutLoader.start_id = ""
 	var layout := _layout()
@@ -200,18 +183,14 @@ func _loader_passes_it_on() -> void:
 	board.add_child(loader)
 	board.add_child(target)
 	world.add_child(board)
-	check("the layout's guard route and facing reach the spawner", target.guard_route.size() == 2
-			and target.guard_route == loader.current().guard_route()
-			and target.guard_facing.is_equal_approx(Vector3.BACK),
-			"%s, %s" % [target.guard_route, target.guard_facing])
+	check("the layout's guard route reaches the spawner", target.guard_route.size() == 2
+			and target.guard_route == loader.current().guard_route(), "%s" % target.guard_route)
 	loader.next_layout()
-	check("a layout without a GuardRoute clears them", loader.current_index() == 1
-			and target.guard_route.is_empty() and target.guard_facing == Vector3.ZERO,
-			"%s, %s" % [target.guard_route, target.guard_facing])
+	check("a layout without a GuardRoute clears it", loader.current_index() == 1
+			and target.guard_route.is_empty(), "%s" % target.guard_route)
 
 
-## A layout with only a GuardRoute, a quarter turn left at (10, 0, -4), its first
-## marker a quarter turn left and tipped down.
+## A layout with only a GuardRoute, a quarter turn left at (10, 0, -4).
 func _layout() -> BoardLayout:
 	var layout := BoardLayout.new()
 	layout.id = "guard_spawn_test"
@@ -226,7 +205,6 @@ func _layout() -> BoardLayout:
 		marker.position = at
 		route.add_child(marker)
 		marker.owner = layout
-	(route.get_child(0) as Marker3D).rotation_degrees = Vector3(-30, 90, 0)
 	return layout
 
 
@@ -247,7 +225,6 @@ func _add_spawner(with_guard := true) -> void:
 	spawner.edges = PackedVector3Array(EDGES)
 	if with_guard:
 		spawner.guard_route = PackedVector3Array(GUARD_ROUTE)
-		spawner.guard_facing = FACING
 	spawner.pest_came.connect(_on_pest_came)
 	world.add_child(spawner)
 	spawner.set_day(2)

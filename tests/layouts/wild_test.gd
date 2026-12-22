@@ -5,7 +5,8 @@ extends GameTest
 ## rect): two spore patches between two beetle beats, behind a creek with two
 ## bridges, and the only part no safe zone covers, so beetles stay in it. The
 ## guard walks past the far patch, its leash covering that one and leaving the
-## near one's bridge side free. The
+## near one's bridge side free; its walk leaves some of the spots to harvest the far
+## one from unseen for a while, and none for good. The
 ## pond: one FishingSpot of fishbowls on its bank, the bobber over the water,
 ## and the creek drains into it. The post office stand holds both elf spawns; its
 ## bins (lamp, spore jar, fishbowl, wood) are stored, empty but for the wood
@@ -28,10 +29,18 @@ const MARGIN := 0.5
 const BOARD := Rect2(-12, -9, 24, 15.2)
 ## Step of the grids sampled over zones and lawns (m).
 const STEP := 0.25
+## Step of the grid of spots to harvest from (m).
+const SPOT_STEP := 0.2
 ## Room a beetle needs between its beat and a spore patch's collision (m).
 const BEETLE_ROOM := 0.35
 ## Beetles out each day, Monday to Friday, besides the guard.
 const BEETLES := [1, 1, 2, 2, 3]
+## The share of the spots to harvest the far patch from that must go unseen by
+## the guard for UNSEEN_TIME (s) or more at a time.
+const UNSEEN_SHARE := 0.25
+const UNSEEN_TIME := 3.0
+## Step of the guard's walk in that check (s).
+const WALK_STEP := 0.05
 
 var level: Node
 var layout: BoardLayout
@@ -55,6 +64,7 @@ func run() -> void:
 	_check_spores()
 	_check_zones(loader)
 	_check_guard(loader)
+	_check_guard_walk()
 	_check_homes()
 	_check_woods()
 	_check_creek()
@@ -165,14 +175,13 @@ func _check_zones(loader: LayoutLoader) -> void:
 			loader.pest_spawner != null and loader.pest_spawner.routes == routes)
 
 
-## The guard's beat keeps to the danger zone, clear of the far patch, facing away
-## from it. Wherever an elf harvests the far patch from, it's inside the leash; on
+## The guard's beat keeps to the danger zone, clear of the far patch.
+## Wherever an elf harvests the far patch from, it's inside the leash; on
 ## the near patch's bridge side it's outside.
 func _check_guard(loader: LayoutLoader) -> void:
 	var spawner := loader.pest_spawner
 	var beat := layout.guard_route()
-	check("a guard's beat of two points reaches the spawner", beat.size() == 2 and spawner.guard_route == beat
-			and spawner.guard_facing == layout.guard_facing(), "%s" % beat)
+	check("a guard's beat of two points reaches the spawner", beat.size() == 2 and spawner.guard_route == beat, "%s" % beat)
 	var patches := _patches()
 	if beat.size() != 2 or patches.size() != 2:
 		return
@@ -187,8 +196,6 @@ func _check_guard(loader: LayoutLoader) -> void:
 	var closest := Geometry3D.get_closest_point_to_segment(far, beat[0], beat[1])
 	var radius := ((patches[1].get_node(^"Body/Shape") as CollisionShape3D).shape as CylinderShape3D).radius
 	check("clear of the far patch", closest.distance_to(far) > radius + BEETLE_ROOM, "%.2f m" % closest.distance_to(far))
-	check("it pauses facing away from it", layout.guard_facing().dot((closest - far).normalized()) > 0.9,
-			"%s" % layout.guard_facing())
 	var guard := (load(GUARD_SCENE) as PackedScene).instantiate() as Pest
 	var leash := guard.leash_range
 	guard.free()
@@ -210,6 +217,83 @@ func _check_guard(loader: LayoutLoader) -> void:
 		check("%d beetles besides it on day %d" % [BEETLES[i], i + 1], spawner.max_for_day() == BEETLES[i],
 				"%d" % spawner.max_for_day())
 	spawner.set_day(0)
+
+
+## Steps the real guard through its whole beat (walk and pauses, by its own
+## numbers, without waiting) with an elf on each spot it can harvest the far
+## patch from: enough spots go unseen for a while, none all the time.
+func _check_guard_walk() -> void:
+	var elf := get_first_node_in_group(&"players") as Elf
+	var home := elf.global_position
+	var patches := _patches()
+	patches.sort_custom(func(a: ItemBin, b: ItemBin) -> bool: return a.global_position.x < b.global_position.x)
+	var far := patches[1]
+	var spots := _harvest_spots(elf, far)
+	var guard := (load(GUARD_SCENE) as PackedScene).instantiate() as Pest
+	level.add_child(guard)
+	guard.start(layout.guard_route(), PackedVector3Array(), true)
+	guard.set_physics_process(false)
+	var walk := _walk_of(guard, layout.guard_route())
+	var long_enough := 0
+	var always: Array[Vector3] = []
+	var best := 0.0
+	for spot in spots:
+		elf.global_position = spot
+		# The longest unseen stretch. Twice round, so one over the end of the walk
+		# is whole.
+		var unseen := 0
+		var longest := 0
+		for i in walk.size() * 2:
+			guard.global_position = walk[i % walk.size()]
+			unseen = 0 if guard._best_target() == elf else unseen + 1
+			longest = maxi(longest, unseen)
+		if longest >= walk.size():
+			always.append(spot)
+			continue
+		best = maxf(best, longest * WALK_STEP)
+		long_enough += int(longest * WALK_STEP >= UNSEEN_TIME)
+	guard.free()
+	elf.global_position = home
+	var share := long_enough / maxf(spots.size(), 1.0)
+	check("setup: there are spots to harvest the far patch from", spots.size() >= 40, "%d" % spots.size())
+	check("enough of them go unseen by the guard for %.0f s or more" % UNSEEN_TIME, share >= UNSEEN_SHARE,
+			"%.0f%% of %d, %.2f s at best" % [share * 100.0, spots.size(), best])
+	check("none is always unseen", always.is_empty(), "%d, such as %s" % [always.size(), always.slice(0, 3)])
+
+
+## Where [param guard] is every WALK_STEP s of once round [param beat], from
+## arriving at its first point.
+func _walk_of(guard: Pest, beat: PackedVector3Array) -> PackedVector3Array:
+	var walk := PackedVector3Array()
+	for i in beat.size():
+		for step in roundi(guard.patrol_pause / WALK_STEP):
+			walk.append(beat[i])
+		var next := beat[(i + 1) % beat.size()]
+		var steps := roundi(beat[i].distance_to(next) / guard.patrol_speed / WALK_STEP)
+		for step in steps:
+			walk.append(beat[i].lerp(next, step / float(steps)))
+	return walk
+
+
+## Every spot, SPOT_STEP apart, where [param elf] has room to stand and an
+## empty-handed Use would harvest [param patch].
+func _harvest_spots(elf: Elf, patch: ItemBin) -> Array[Vector3]:
+	var spots: Array[Vector3] = []
+	var body: CollisionShape3D = elf.find_children("*", "CollisionShape3D", false, false)[0]
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = body.shape
+	query.collision_mask = elf.collision_mask
+	query.exclude = [elf.get_rid()]
+	var across := Vector2.ONE * elf.pickup_range
+	var middle := Vector2(patch.global_position.x, patch.global_position.z)
+	for spot in _grid(Rect2(middle - across, across * 2.0), SPOT_STEP):
+		elf.global_position = spot
+		# Just clear of the ground.
+		query.transform = body.global_transform.translated(Vector3.UP * 0.05)
+		if elf.reach().gather_target() == patch \
+				and elf.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+			spots.append(spot)
+	return spots
 
 
 func _check_homes() -> void:
@@ -339,12 +423,12 @@ func _in_danger(point: Vector3) -> bool:
 	return _danger_rect().has_point(Vector2(point.x, point.z))
 
 
-## Points STEP apart over [param rect] (x by z), its edges included.
-func _grid(rect: Rect2) -> Array[Vector3]:
+## Points [param step] apart over [param rect] (x by z), its edges included.
+func _grid(rect: Rect2, step := STEP) -> Array[Vector3]:
 	var points: Array[Vector3] = []
-	for col in int(rect.size.x / STEP) + 1:
-		for row in int(rect.size.y / STEP) + 1:
-			points.append(Vector3(rect.position.x + col * STEP, 0, rect.position.y + row * STEP))
+	for col in int(rect.size.x / step) + 1:
+		for row in int(rect.size.y / step) + 1:
+			points.append(Vector3(rect.position.x + col * step, 0, rect.position.y + row * step))
 	return points
 
 
@@ -355,7 +439,7 @@ func _check_lamps(loader: LayoutLoader) -> void:
 			"pest_drop %s, spawner %s" % [layout.pest_drop, spawner_drop])
 
 
-## A carrier on the front bridge's post office end, a beetle facing it from the
+## A carrier on the front bridge's post office end, a beetle near it at the
 ## other end: over 5 s the beetle never steps into a safe zone.
 func _check_beetle_stays_out() -> void:
 	var bridge := layout.get_node_or_null(^"Obstacles/FrontBridge") as Bridge
@@ -376,8 +460,6 @@ func _check_beetle_stays_out() -> void:
 	check("setup: the carrier is safe, the beetle isn't", SafeZones.contains(self, elf.global_position)
 			and not SafeZones.contains(self, at))
 	pest.start(PackedVector3Array([at, at + Vector3.RIGHT * 4.0]), PackedVector3Array())
-	# Facing +z, towards the elf (so it's in the beetle's cone).
-	pest.global_rotation = Vector3(0, PI, 0)
 	var stepped_in := false
 	for i in 5 * FPS:
 		await wait_frames(1)

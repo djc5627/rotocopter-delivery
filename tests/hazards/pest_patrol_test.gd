@@ -1,15 +1,15 @@
 extends GameTest
 ## A pest on the greybox board (Wild): it walks a two-point
 ## beat back and forth, standing patrol_pause at each point facing the way it
-## walked in; spots only inside its cone of sight (a carrier or a loose box
-## behind it is ignored); spots an empty-handed elf within spot_range as it does
+## walked in; sees all round it out to spot_range (a carrier behind it or
+## beside it, or a loose box with eats_boxes) and no further; spots an empty-handed elf within spot_range as it does
 ## a carrier, and is ALERTED for alert_time (standing still) before it chases; with eats_boxes, prefers a loose box over a carrier at the same distance
 ## (bait_bonus); loses track when its carrier walks into the post office and
 ## walks back to its route; and never steps into a safe zone grown by
 ## safe_margin, even chasing a carrier whose straight line crosses a yard.
-## Its cues: the "!" shows only while ALERTED; the sight wedge shows while it
-## patrols (not chasing or down), stays flat, and matches spot_range and
-## sight_cone_degrees, following them when they change.
+## Its cues: the "!" shows only while ALERTED; the sight circle (SightWedge)
+## shows while it patrols (not chasing or down), stays flat, goes all the way
+## round, and is spot_range in radius, following it when it changes.
 ##
 ## The day is held in its countdown (Day off) and the thief spawner is
 ## off, so no customers or thieves come. Wild's own safe zones are cleared and
@@ -27,10 +27,12 @@ const BEAT: Array[Vector3] = [Vector3(-2.5, 0, 0.7), Vector3(1.5, 0, 0.7)]
 const INSIDE := Vector3(0, 0, -3)
 ## Where a fenced home goes, facing the front, with room either side.
 const YARD_HOME_AT := Vector3(3, 0, 1.2)
-## The distance, in m, the spotting tests put targets at.
+## The distance, in m, the parts that aren't about spot_range put targets at,
+## and the spot_range they give the pest to see that far.
 const NEAR := 4.0
-## The distance, in m, the cone test puts targets at, in front or behind.
-const CONE_GAP := 3.0
+const FAR_SIGHT := 5.0
+## How far, in m, inside or outside spot_range a target stands.
+const HAIR := 0.2
 
 var level: Node
 var elf: Elf
@@ -64,7 +66,7 @@ func run() -> void:
 
 	_scene_parts()
 	await _patrol()
-	await _cone()
+	await _all_round()
 	await _empty_hands()
 	await _bait()
 	await _lose_track()
@@ -81,11 +83,11 @@ func _scene_parts() -> void:
 			and Pest.from_collider(fresh) == fresh and Pest.from_collider(elf) == null)
 	check("it has the parts the later steps use", fresh.get_node_or_null("Visual/HeldPackage") != null
 			and fresh.get_node_or_null("Shout") is Label3D and fresh.get_node_or_null("Visual/EyeLeft") != null)
-	var wedge := fresh.get_node_or_null("SightWedge") as MeshInstance3D
+	var circle := fresh.get_node_or_null("SightWedge") as MeshInstance3D
 	check("it has an Alert label and a SightWedge on its root", fresh.get_node_or_null("Alert") is Label3D
-			and wedge != null and wedge.get_parent() == fresh)
-	check("the wedge casts no shadow", wedge != null
-			and wedge.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+			and circle != null and circle.get_parent() == fresh)
+	check("the circle casts no shadow", circle != null
+			and circle.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	fresh.free()
 
 
@@ -140,104 +142,109 @@ func _patrol() -> void:
 			"strayed %.3f rad over %d frames" % [strayed, paused])
 	check("never stops between the points", longest_between <= 2, "still for %d frames" % longest_between)
 	check("never had a target", pest.target() == null)
-	await _wedge_shape()
+	await _circle_shape()
 
 
-## While patrolling: the wedge shows and the "!" doesn't; the wedge's mesh is
-## flat, reaches spot_range and spans sight_cone_degrees, and follows a change
-## to either.
-func _wedge_shape() -> void:
-	var wedge := pest.get_node("SightWedge") as MeshInstance3D
+## While patrolling: the circle shows and the "!" doesn't; its mesh is flat, goes
+## all the way round at spot_range, has an edge stronger than its fill, and
+## follows a change of spot_range.
+func _circle_shape() -> void:
+	var circle := pest.get_node("SightWedge") as MeshInstance3D
 	var alert := pest.get_node("Alert") as Label3D
-	check("patrolling, the wedge shows and the \"!\" doesn't", pest.state() == Pest.State.PATROLLING
-			and wedge.visible and not alert.visible, "state %d, wedge %s, alert %s"
-			% [pest.state(), wedge.visible, alert.visible])
-	var shape := _wedge_reach(wedge)
-	check("its farthest vertex is spot_range away", absf(shape.x - pest.spot_range) < 0.01,
+	check("patrolling, the circle shows and the \"!\" doesn't", pest.state() == Pest.State.PATROLLING
+			and circle.visible and not alert.visible, "state %d, circle %s, alert %s"
+			% [pest.state(), circle.visible, alert.visible])
+	var shape := _circle_reach(circle)
+	check("the circle's radius is spot_range", absf(shape.x - pest.spot_range) < 0.01,
 			"%.3f m, spot_range %.2f" % [shape.x, pest.spot_range])
-	check("its widest vertex is half sight_cone_degrees off its facing",
-			absf(shape.y - pest.sight_cone_degrees * 0.5) < 0.5,
-			"%.1f deg, cone %.1f" % [shape.y, pest.sight_cone_degrees])
+	check("it goes all the way round", shape.y < 10.0, "widest gap %.1f degrees" % shape.y)
 	check("it lies flat a few cm up", shape.z >= 0.0 and shape.z < 0.002
-			and wedge.global_position.y - pest.global_position.y > 0.005
-			and wedge.global_position.y - pest.global_position.y < 0.1,
-			"y spread %.4f, %.3f m up" % [shape.z, wedge.global_position.y - pest.global_position.y])
+			and circle.global_position.y - pest.global_position.y > 0.005
+			and circle.global_position.y - pest.global_position.y < 0.1,
+			"y spread %.4f, %.3f m up" % [shape.z, circle.global_position.y - pest.global_position.y])
+	var alphas := _circle_alphas(circle)
+	check("faint, with an edge a little stronger", alphas.x > 0.0 and alphas.x < alphas.y and alphas.y < 1.0,
+			"fill %.2f, edge %.2f" % [alphas.x, alphas.y])
 	var old_range := pest.spot_range
-	var old_cone := pest.sight_cone_degrees
-	pest.spot_range = 3.0
-	pest.sight_cone_degrees = 60.0
-	shape = _wedge_reach(wedge)
-	check("it follows a new spot_range and sight_cone_degrees", absf(shape.x - 3.0) < 0.01
-			and absf(shape.y - 30.0) < 0.5, "%.3f m, %.1f deg" % [shape.x, shape.y])
+	pest.spot_range = old_range * 0.6
+	shape = _circle_reach(circle)
+	check("it follows a new spot_range", absf(shape.x - old_range * 0.6) < 0.01 and shape.y < 10.0,
+			"%.3f m, wanted %.3f" % [shape.x, old_range * 0.6])
 	pest.spot_range = old_range
-	pest.sight_cone_degrees = old_cone
 
 
-## The wedge's farthest vertex from the pest (flat, m), its widest angle off
-## the pest's facing (degrees), and the spread of its vertices' heights (m),
-## all in world space.
-func _wedge_reach(wedge: MeshInstance3D) -> Vector3:
-	if wedge.mesh == null or wedge.mesh.get_surface_count() < 1:
-		return Vector3(-1, -1, -1)
-	var vertices: PackedVector3Array = wedge.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	var forward := _flat(-pest.global_basis.z).normalized()
+## The circle's farthest vertex from the pest (flat, m), the widest gap between
+## the bearings of the vertices that far out (degrees), and the spread of its
+## vertices' heights (m), all in world space.
+func _circle_reach(circle: MeshInstance3D) -> Vector3:
+	if circle.mesh == null or circle.mesh.get_surface_count() != 1:
+		return Vector3(-1, 360, -1)
+	var offsets: Array[Vector3] = []
 	var farthest := 0.0
-	var widest := 0.0
 	var low := INF
 	var high := -INF
-	for vertex in vertices:
-		var world := wedge.global_transform * vertex
-		var offset := _flat(world - pest.global_position)
-		farthest = maxf(farthest, offset.length())
-		if offset.length() > 0.01:
-			widest = maxf(widest, rad_to_deg(forward.angle_to(offset)))
+	for vertex: Vector3 in circle.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		var world := circle.global_transform * vertex
+		offsets.append(_flat(world - pest.global_position))
+		farthest = maxf(farthest, offsets[-1].length())
 		low = minf(low, world.y)
 		high = maxf(high, world.y)
+	var bearings: Array[float] = []
+	for offset in offsets:
+		if offset.length() > farthest - 0.01:
+			bearings.append(rad_to_deg(atan2(offset.x, offset.z)))
+	bearings.sort()
+	var widest := bearings[0] + 360.0 - bearings[-1]
+	for i in range(1, bearings.size()):
+		widest = maxf(widest, bearings[i] - bearings[i - 1])
 	return Vector3(farthest, widest, high - low)
 
 
-## Paused on a one-point route facing east: a carrier CONE_GAP m behind it is
-## never its target over a second, and the same carrier CONE_GAP m in front is.
-## With eats_boxes, a loose box behind it is ignored too, and the same box in
-## front isn't.
-func _cone() -> void:
+## How opaque the circle is at its middle (x) and at its rim (y).
+func _circle_alphas(circle: MeshInstance3D) -> Vector2:
+	var arrays := circle.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var alphas := Vector2.ZERO
+	for i in vertices.size():
+		if vertices[i].length() < 0.01:
+			alphas.x = colors[i].a
+		elif vertices[i].length() > pest.spot_range - 0.01:
+			alphas.y = colors[i].a
+	return alphas
+
+
+## Standing on a one-point route facing east: a carrier just past spot_range
+## behind it is never its target over half a second; just inside it is, behind it or
+## beside it. With eats_boxes, a loose box behind it is too.
+func _all_round() -> void:
 	var at := Vector3(-0.5, 0, 1.5)
-	var ahead := Vector3.RIGHT
-	_start_pest(PackedVector3Array([at]), PackedVector3Array())
-	await wait_frames(2)
-	_look(ahead)
-	_carry()
-	elf.global_position = at - ahead * CONE_GAP
-	var targeted := 0
-	for i in FPS:
-		await wait_frames(1)
-		if pest.target() != null:
-			targeted += 1
-	var gap := _flat(elf.global_position - pest.global_position).length()
-	check("a carrier behind it, within spot_range and out of safe zones, is never its target",
-			targeted == 0 and gap < pest.spot_range and not SafeZones.contains(self, elf.global_position)
-			and pest.state() == Pest.State.PATROLLING,
-			"targeted %d frames, %.2f m away, state %d" % [targeted, gap, pest.state()])
-	elf.global_position = at + ahead * CONE_GAP
-	await wait_frames(3)
-	check("the same carrier in front is", pest.target() == elf, "target %s" % pest.target())
+	for way: Vector3 in [Vector3.LEFT, Vector3.BACK]:
+		_start_pest(PackedVector3Array([at]), PackedVector3Array())
+		await wait_frames(2)
+		_look(Vector3.RIGHT)
+		_carry()
+		elf.global_position = at + way * (pest.spot_range + HAIR)
+		var targeted := 0
+		for i in FPS / 2:
+			await wait_frames(1)
+			targeted += int(pest.target() != null)
+		check("a carrier just past spot_range is never its target", targeted == 0
+				and not SafeZones.contains(self, elf.global_position) and pest.state() == Pest.State.PATROLLING,
+				"to %s, targeted %d frames, state %d" % [way, targeted, pest.state()])
+		check("setup: it still faces away from it", (-pest.global_basis.z).dot(way) < 0.1)
+		elf.global_position = at + way * (pest.spot_range - HAIR)
+		await wait_frames(3)
+		check("just inside it, it is, though the pest faces away", pest.target() == elf,
+				"to %s, target %s" % [way, pest.target()])
 
 	_start_pest(PackedVector3Array([at]), PackedVector3Array())
 	await wait_frames(2)
 	pest.eats_boxes = true
-	_look(ahead)
-	var box_at := at - ahead * CONE_GAP + Vector3.UP * 0.3
-	var loose := _add_loose(box_at)
-	targeted = 0
-	for i in FPS:
-		await wait_frames(1)
-		if pest.target() != null:
-			targeted += 1
-	check("a loose box behind it is never its target", targeted == 0
-			and not SafeZones.contains(self, loose.global_position), "targeted %d frames" % targeted)
-	_look(-ahead)
+	_look(Vector3.RIGHT)
+	var loose := _add_loose(at + Vector3.LEFT * (pest.spot_range - HAIR) + Vector3.UP * 0.3)
 	await wait_frames(3)
-	check("the same box in front is", pest.target() == loose, "target %s" % pest.target())
+	check("with eats_boxes, a loose box behind it is too", pest.target() == loose, "target %s" % pest.target())
 	loose.free()
 
 
@@ -245,12 +252,13 @@ func _cone() -> void:
 ## standing still, for about alert_time, then chases.
 func _empty_hands() -> void:
 	_start_pest(PackedVector3Array([Vector3(1.5, 0, 1.5), Vector3(2.5, 0, 1.5)]), PackedVector3Array())
+	pest.spot_range = FAR_SIGHT
 	await wait_frames(2)
 	pest.global_position = Vector3(1.5, 0, 1.5)
 	_look(Vector3.LEFT)
 	await wait_frames(5)
 	var alert := pest.get_node("Alert") as Label3D
-	var wedge := pest.get_node("SightWedge") as MeshInstance3D
+	var circle := pest.get_node("SightWedge") as MeshInstance3D
 	check("no \"!\" while it patrols", pest.state() == Pest.State.PATROLLING and not alert.visible,
 			"state %d, alert %s" % [pest.state(), alert.visible])
 	pest.global_position = Vector3(1.5, 0, 1.5)
@@ -260,10 +268,10 @@ func _empty_hands() -> void:
 	check("setup: the elf is within spot_range and past lunge_range", gap < pest.spot_range and gap > pest.lunge_range,
 			"%.2f m away" % gap)
 	await wait_frames(1)
-	check("an empty-handed elf in its cone is a target: it's alerted", not elf.is_carrying() and pest.target() == elf
+	check("an empty-handed elf in spot_range is a target: it's alerted", not elf.is_carrying() and pest.target() == elf
 			and pest.state() == Pest.State.ALERTED, "target %s, state %d" % [pest.target(), pest.state()])
-	check("alerted, the \"!\" shows and the wedge doesn't", alert.visible and not wedge.visible,
-			"alert %s, wedge %s" % [alert.visible, wedge.visible])
+	check("alerted, the \"!\" shows and the circle doesn't", alert.visible and not circle.visible,
+			"alert %s, circle %s" % [alert.visible, circle.visible])
 	var alert_at := pest.global_position
 	var alerted := 0
 	var drift := 0.0
@@ -283,31 +291,29 @@ func _empty_hands() -> void:
 	var after := _flat(elf.global_position - pest.global_position).length()
 	check("and it goes after it at chase_speed", absf(before - after - pest.chase_speed * 0.5) < 0.15,
 			"%.2f m closer in 0.5 s" % (before - after))
-	check("chasing, neither the \"!\" nor the wedge shows", pest.state() == Pest.State.CHASING
-			and not alert.visible and not wedge.visible, "state %d, alert %s, wedge %s"
-			% [pest.state(), alert.visible, wedge.visible])
+	check("chasing, neither the \"!\" nor the circle shows", pest.state() == Pest.State.CHASING
+			and not alert.visible and not circle.visible, "state %d, alert %s, circle %s"
+			% [pest.state(), alert.visible, circle.visible])
 	pest.knock_down(Vector3.RIGHT)
 	await wait_seconds(pest.fall_time + 0.1)
-	check("down, the wedge is hidden", pest.state() == Pest.State.DOWN and not wedge.visible
-			and not alert.visible, "state %d, wedge %s" % [pest.state(), wedge.visible])
-	check("and stays flat while it lies tipped over", wedge.global_basis.y.dot(Vector3.UP) > 0.999
+	check("down, the circle is hidden", pest.state() == Pest.State.DOWN and not circle.visible
+			and not alert.visible, "state %d, circle %s" % [pest.state(), circle.visible])
+	check("and stays flat while it lies tipped over", circle.global_basis.y.dot(Vector3.UP) > 0.999
 			and (pest.get_node("Visual") as Node3D).global_basis.y.dot(Vector3.UP) < 0.5,
-			"wedge up %s" % wedge.global_basis.y)
+			"circle up %s" % circle.global_basis.y)
 
 
-## A carrier 0.5 m nearer than NEAR and a loose box 0.5 m farther, both in
-## front of it (a little either side of the way it faces, well inside its
-## cone): within bait_bonus of each other, so with eats_boxes the box wins.
+## A carrier 0.5 m nearer than NEAR and a loose box 0.5 m farther, either side of
+## the way it faces: within bait_bonus of each other, so with eats_boxes the box wins.
 func _bait() -> void:
 	_start_pest(PackedVector3Array([Vector3(-0.5, 0, 1.5)]), PackedVector3Array())
+	pest.spot_range = FAR_SIGHT
 	await wait_frames(2)
 	pest.eats_boxes = true
 	pest.global_position = Vector3(-0.5, 0, 1.5)
 	var ahead := Vector3.LEFT
 	_look(ahead)
-	# Each a sixth of the cone off its facing, so after turning to the box the
-	# carrier is still a third of the cone off.
-	var off := deg_to_rad(pest.sight_cone_degrees / 6.0)
+	var off := deg_to_rad(17.0)
 	_carry()
 	elf.global_position = pest.global_position + ahead.rotated(Vector3.UP, off) * (NEAR - 0.5)
 	var box_at := pest.global_position + ahead.rotated(Vector3.UP, -off) * (NEAR + 0.5)
@@ -328,6 +334,7 @@ func _bait() -> void:
 func _lose_track() -> void:
 	var route := PackedVector3Array([Vector3(3.0, 0, 2.2), Vector3(5.0, 0, 2.2)])
 	_start_pest(route, PackedVector3Array())
+	pest.spot_range = FAR_SIGHT
 	await wait_frames(2)
 	_look(Vector3.LEFT)
 	_carry()
@@ -372,17 +379,19 @@ func _safe_edge() -> void:
 	var mid := home.global_position + facing * home.yard_depth * 0.5
 	var half := home.width * 0.5
 	var fresh: Pest = (load(PEST_SCENE) as PackedScene).instantiate()
-	var spot_range := fresh.spot_range
 	var lunge_range := fresh.lunge_range
 	fresh.free()
 	# Far enough past the yard that the pest's stopping point (lunge_range short
 	# of the carrier) is past it too, so its straight line runs through it.
 	var carrier_out := half + lunge_range + 0.4
 	var carrier_at := mid - side * carrier_out
-	var pest_at := mid + side * (spot_range - 0.3 - carrier_out)
+	var pest_out := half + 0.7
+	var pest_at := mid + side * pest_out
 	check("the carrier stands outside the yard", not SafeZones.contains(self, carrier_at), "at %s" % carrier_at)
 	check("the pest starts clear of it", not SafeZones.contains(self, pest_at, 0.5), "at %s" % pest_at)
 	_start_pest(PackedVector3Array([pest_at]), PackedVector3Array())
+	# It sees the carrier from there.
+	pest.spot_range = carrier_out + pest_out + 0.3
 	await wait_frames(2)
 	_look(-side)
 	_carry()

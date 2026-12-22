@@ -3,7 +3,7 @@ extends GameTest
 ## one that stands still, and misses one that keeps walking sideways, since it
 ## stops turning for the last aim_lock_time of its wind-up; the first elf in the
 ## way is the one hit, unless it can't be hurt just now or is in a safe zone; one
-## behind it isn't noticed; standing against it while it rests costs nothing; and
+## behind it is noticed inside spot_range, and not just outside; standing against it while it rests costs nothing; and
 ## it loses track of one that's knocked out.
 ##
 ## A bare world (no camera, so "up" is -Z) with a fresh elf and pest for each
@@ -93,21 +93,23 @@ func _walks_sideways() -> void:
 			% [rad_to_deg(dash_yaw), rad_to_deg(yaws[-1]), rad_to_deg(bearing)])
 
 
-## One behind it isn't noticed for longer than an alert, chase, wind-up and
-## lunge take; with the pest turned round, it is.
+## One just past spot_range behind it isn't noticed for a second; just inside, it
+## is, though the pest still faces away, and it comes after it and hits it.
 func _behind() -> void:
-	await _setup(-3.0)
+	await _setup(-100.0)
+	elf.global_position = Vector3.LEFT * (pest.spot_range + 0.2)
 	var noticed := 0
-	var seconds := pest.alert_time + 3.0 / pest.chase_speed + pest.windup_time + pest.lunge_distance / pest.lunge_speed
-	for i in ceili(seconds * FPS):
+	for i in FPS:
 		await physics_frame
-		if pest.target() != null or pest.state() != Pest.State.PATROLLING:
-			noticed += 1
-	check("an elf behind it isn't noticed", noticed == 0 and _lost(elf) == 0,
-			"%d frames of %.1f s, lost %d" % [noticed, seconds, _lost(elf)])
-	pest.global_rotation.y = _yaw_to(elf)
-	await wait_frames(3)
-	check("the same elf is once it turns round", pest.target() == elf, "target %s" % pest.target())
+		noticed += int(pest.target() != null or pest.state() != Pest.State.PATROLLING)
+	check("an elf behind it, just past spot_range, isn't noticed", noticed == 0, "%d frames" % noticed)
+	check("setup: it faces away from it", (-pest.global_basis.z).dot(Vector3.RIGHT) > 0.99)
+	elf.global_position = Vector3.LEFT * (pest.spot_range - 0.2)
+	await wait_frames(2)
+	check("just inside spot_range, it is", pest.target() == elf and pest.state() == Pest.State.ALERTED,
+			"target %s, state %d" % [pest.target(), pest.state()])
+	await _reaches(Pest.State.RECOVERING)
+	check("and it turns round and hits it", _lost(elf) == pest.lunge_damage, "lost %d" % _lost(elf))
 
 
 ## A second elf comes into the lunge's way during the wind-up (so it isn't the
@@ -198,7 +200,7 @@ func _knocked_out(state: Pest.State) -> void:
 			kept += 1
 		await physics_frame
 	check("%s, a knocked-out elf stops being its target" % name, kept == 0, "%d frames, state %d" % [kept, pest.state()])
-	check("setup (%s): it lies in plain sight" % name, elf.visual().visible and pest._in_sight(elf)
+	check("setup (%s): it lies in plain sight" % name, elf.visual().visible
 			and flat(elf.global_position - pest.global_position).length() < pest.spot_range, "%s" % elf.global_position)
 
 

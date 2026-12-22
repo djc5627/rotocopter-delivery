@@ -2,7 +2,8 @@ extends GameTest
 ## A beetle's health: two whacks, two throws or one of each beat it, and only the
 ## last drops its lamp. The first shoves it back stagger_distance, but never into
 ## a safe zone, and stops its wind-up. Then it goes for the elf that whacked it,
-## even from behind, or stands looking back along a throw. With staggers off it
+## or after a throw for the nearest one, within lose_range and even past its
+## sight; with none there it goes back to its route. With staggers off it
 ## carries on, and every whack counts. Getting up refills its health. The raider still goes down in one.
 ##
 ## A bare world with a fresh elf and pest for each part. The elf whacks with real
@@ -35,8 +36,9 @@ func run() -> void:
 	await _windup(false)
 	await _windup(true)
 	await _shove()
-	await _whacked_from_behind()
-	await _thrown_from_behind()
+	await _whacked_unseen()
+	await _thrown_from_afar()
+	await _thrown_from_too_far()
 	await _staggers_off()
 	await _gets_up()
 	await _raider()
@@ -124,39 +126,57 @@ func _shove() -> void:
 	zone.free()
 
 
-## Whacked from behind, it's alerted to that elf straight after its daze. It has
-## no route, so it wouldn't turn round by itself.
-func _whacked_from_behind() -> void:
-	await _setup(Vector3.FORWARD)
-	check("setup: it hasn't noticed the elf behind it", pest.target() == null and not pest._in_sight(elf))
+## Whacked by an elf it can't see, it's alerted to that elf straight after its daze.
+func _whacked_unseen() -> void:
+	await _setup(Vector3.FORWARD, PackedVector3Array(), true)
+	check("setup: it hasn't noticed the elf", pest.target() == null)
 	await _press()
 	check("setup: the whack counted", pest.health() == 1 and pest.target() == null, "health %d" % pest.health())
 	await until(func() -> bool: return pest.state() != Pest.State.STAGGERED, pest.stagger_time + 0.1)
-	check("whacked from behind, it then goes for that elf", pest.state() == Pest.State.ALERTED
+	check("whacked by an elf it can't see, it then goes for that elf", pest.state() == Pest.State.ALERTED
 			and pest.target() == elf, "state %d, target %s" % [pest.state(), pest.target()])
 
 
-## Hit from behind by a throw, with no elf about, it's facing back along the
-## throw after its daze, and stands there although its route is the other way.
-func _thrown_from_behind() -> void:
-	await _setup(Vector3.FORWARD, PackedVector3Array([Vector3.FORWARD * 4.0, Vector3.FORWARD * 9.0]))
-	elf.global_position = Vector3(20, 0, 20)
+## Hit by a throw with two elves past spot_range but within lose_range, on either
+## side of it, it goes for the nearer straight after its daze.
+func _thrown_from_afar() -> void:
+	await _setup(Vector3.FORWARD, PackedVector3Array(), false, 100.0)
+	var gap := (pest.spot_range + pest.lose_range) * 0.5
+	# The farther one first in the group, so it isn't just the first it finds.
+	elf.global_position = Vector3.LEFT * (gap + 1.0)
+	var mate := (load(ELF_SCENE) as PackedScene).instantiate() as Elf
+	mate.player_index = 2
+	mate.position = Vector3.RIGHT * gap
+	world.add_child(mate)
+	await wait_seconds(0.2)
+	check("setup: both are too far off to be noticed", pest.target() == null
+			and gap + 1.0 + pest.stagger_distance < pest.lose_range, "%.2f m and %.2f m" % [gap, gap + 1.0])
 	await _throw()
-	check("setup: the throw counted", pest.health() == 1, "health %d" % pest.health())
+	check("setup: the throw counted", pest.health() == 1 and pest.target() == null, "health %d" % pest.health())
+	await until(func() -> bool: return pest.state() != Pest.State.STAGGERED, pest.stagger_time + 0.1)
+	check("hit by a throw, it goes for the nearest elf within lose_range", pest.state() == Pest.State.ALERTED
+			and pest.target() == mate, "state %d, target %s" % [pest.state(), pest.target()])
+	mate.free()
+
+
+## Hit by a throw with the only elf past lose_range, it walks its route again.
+func _thrown_from_too_far() -> void:
+	await _setup(Vector3.FORWARD, PackedVector3Array([Vector3.FORWARD * 4.0, Vector3.FORWARD * 9.0]), false, 100.0)
+	elf.global_position = Vector3.BACK * (pest.lose_range + 0.5)
+	await _throw()
+	check("setup: the throw counted with nobody near", pest.health() == 1, "health %d" % pest.health())
 	await until(func() -> bool: return pest.state() != Pest.State.STAGGERED, pest.stagger_time + 0.1)
 	var at := pest.global_position
 	await wait_seconds(0.3)
-	check("hit by a throw, it looks back along it", (-pest.global_basis.z).dot(Vector3.BACK) > 0.99,
-			"faces %s" % -pest.global_basis.z)
-	check("and stands there looking", pest.state() == Pest.State.PATROLLING
-			and pest.global_position.is_equal_approx(at) and pest.patrol_pause > 0.4,
+	check("with none within lose_range, it goes back to its route", pest.target() == null
+			and pest.state() == Pest.State.PATROLLING and pest.global_position.z < at.z - 0.3,
 			"state %d, moved %s" % [pest.state(), pest.global_position - at])
 
 
 ## With staggers off: a whack takes health but doesn't move it, and it reacts at
 ## once; a second one straight after whack_cooldown counts too.
 func _staggers_off() -> void:
-	await _setup(Vector3.FORWARD)
+	await _setup(Vector3.FORWARD, PackedVector3Array(), true)
 	pest.max_health = 4
 	pest.staggers = false
 	pest.alert_time = 5.0
@@ -200,8 +220,9 @@ func _raider() -> void:
 
 
 ## A new pest at the origin facing [param facing] (the elf by default), patrolling
-## [param route], and a new empty-handed elf GAP south of it, facing it.
-func _setup(facing := Vector3.BACK, route := PackedVector3Array()) -> void:
+## [param route], and a new empty-handed elf [param gap] south of it, facing it.
+## With [param blind] it notices nobody by itself.
+func _setup(facing := Vector3.BACK, route := PackedVector3Array(), blind := false, gap := GAP) -> void:
 	for node: Node in [elf, pest]:
 		if is_instance_valid(node):
 			node.free()
@@ -209,9 +230,11 @@ func _setup(facing := Vector3.BACK, route := PackedVector3Array()) -> void:
 		node.free()
 	hurts.clear()
 	knocks.clear()
-	elf = add_scene(ELF_SCENE, Vector3.BACK * GAP, world) as Elf
+	elf = add_scene(ELF_SCENE, Vector3.BACK * gap, world) as Elf
 	elf.whack().recharge_time = 0.0
 	pest = add_scene(PEST_SCENE, Vector3.ZERO, world) as Pest
+	if blind:
+		pest.spot_range = 0.0
 	pest.hurt.connect(func(left: int) -> void: hurts.append(left))
 	pest.knocked_down.connect(func(_at: Vector3, by_throw: bool) -> void: knocks.append(by_throw))
 	# Far off, so fleeing takes a while.

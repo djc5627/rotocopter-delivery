@@ -9,21 +9,19 @@ extends Hazard
 ## patrol_speed, point to point in order and round again (two points: back and
 ## forth). start() with on_route skips the entrance: it's already standing on
 ## a point of its route, patrolling (the pests out when the day starts). At
-## each point it stands still for patrol_pause, facing the way it walked in (or
-## pause_facing), then walks on to the next.
+## each point it stands still for patrol_pause, facing the way it walked in, then
+## walks on to the next.
 ##
-## It only sees in front: within spot_range (flat) and inside sight_cone_degrees
-## (full width) round the way it faces (a target right under it counts). There
-## it picks a target: any elf that isn't knocked out, carrying or not (one that
+## It sees all round it, whichever way it faces: anything within spot_range (flat).
+## There it picks a target: any elf that isn't knocked out, carrying or not (one that
 ## can't be hurt just now still counts), or, with eats_boxes, a loose package
 ## (see loose_packages()), which scores bait_bonus closer than it really is. The
 ## lowest score wins; a target inside a safe zone (SafeZones) never counts. On
 ## spotting one (ALERTED) it stands still and turns to face it for alert_time,
-## then chases at chase_speed, still picking the best target in its cone each
+## then chases at chase_speed, still picking the best target it sees each
 ## frame (a better one takes over without a new alert). It loses track when the
 ## target goes beyond lose_range, into a safe zone, or stops being a target (the
-## elf knocked out, the box picked up), alerted, chasing or winding up; the cone
-## doesn't matter for that. With a leash_range, an elf further than that from its
+## elf knocked out, the box picked up), alerted, chasing or winding up. With a leash_range, an elf further than that from its
 ## post (the middle of its route, or where it started without one) is never a
 ## target either, so one that crosses it is let go in the same way. Then it walks
 ## back to the nearest point of its route, pauses there, and patrols on from
@@ -31,9 +29,9 @@ extends Hazard
 ## patrols, so a new target is alerted on too.
 ##
 ## Its cues: a "!" (Alert) shows over its head only while ALERTED, and a faint
-## flat wedge (SightWedge, built in code from spot_range and sight_cone_degrees,
-## rebuilt when they change) shows its cone on the ground only while it's
-## looking (ENTERING, PATROLLING).
+## flat circle with a stronger edge (SightWedge, built in code from spot_range,
+## rebuilt when it changes) shows how far it sees, on the ground, only while
+## it's looking (ENTERING, PATROLLING).
 ##
 ## It never steps into a safe zone grown by safe_margin: if its next step would,
 ## it stays put that frame, and if it was chasing it loses track.
@@ -68,11 +66,10 @@ extends Hazard
 ## With staggers, a hit that doesn't beat it stops whatever it was doing, wind-up,
 ## lunge and meal included: it's shoved stagger_distance along the hit, stopping
 ## at a safe zone's edge, and stands dazed for stagger_time in all (STAGGERED),
-## when another hit starts that again. A throw also turns it, while dazed, to face
-## back along the throw. Then it reacts (_react): it's alerted to the elf that
-## whacked it, in its cone or not, if that's still a target within lose_range.
-## After a throw it stands looking that way for patrol_pause before it goes back
-## to its route. Without staggers it carries on with what it was doing, but if it
+## when another hit starts that again. Then it reacts (_react): it's alerted to the
+## elf that whacked it, or after a throw to the nearest elf, if that's a target
+## within lose_range, however short its sight. Otherwise it goes back to its
+## route. Without staggers it carries on with what it was doing, but if it
 ## was only looking (ENTERING, PATROLLING) it reacts at once.
 ##
 ## knock_down() beats it, whatever its health: it tips over in fall_time, ending
@@ -110,11 +107,8 @@ signal hurt(left: int)
 ## end), in m/s.
 @export_range(0.0, 20.0, 0.1) var patrol_speed := 1.8
 ## Seconds it stands still at each point of its route, facing the way it
-## walked in (or pause_facing), before it walks on to the next.
+## walked in, before it walks on to the next.
 @export_range(0.0, 30.0, 0.1) var patrol_pause := 2.5
-## The way (world, flat) it turns to face while it stands at a point of its
-## route. Zero: it keeps facing the way it walked in.
-@export var pause_facing := Vector3.ZERO
 ## Speed it chases a target at, in m/s.
 @export_range(0.0, 20.0, 0.1) var chase_speed := 2.4
 ## What it drops when knocked over (and then it flees the board). Null: it
@@ -141,17 +135,11 @@ signal hurt(left: int)
 @export_range(0.0, 5.0, 0.05) var stagger_time := 0.6
 
 @export_group("Spotting")
-## How far (flat, in m) it looks for a target.
-@export_range(0.0, 30.0, 0.1) var spot_range := 5.0:
+## How far (flat, in m) it sees a target, whichever way it faces.
+@export_range(0.0, 30.0, 0.1) var spot_range := 3.5:
 	set(value):
 		spot_range = value
-		_build_wedge()
-## How wide (full width, in degrees, flat) its cone of sight is, round the way
-## it faces: it only spots targets inside it.
-@export_range(0.0, 360.0, 1.0) var sight_cone_degrees := 100.0:
-	set(value):
-		sight_cone_degrees = value
-		_build_wedge()
+		_build_sight_circle()
 ## Seconds it stands still, turning to face a target it has just spotted,
 ## before it chases.
 @export_range(0.0, 5.0, 0.05) var alert_time := 0.5
@@ -227,12 +215,21 @@ signal hurt(left: int)
 @export var windup_eye_color := Color(1.0, 0.12, 0.08)
 ## Eye flashes per second while winding up.
 @export_range(0.0, 20.0, 0.1) var windup_flash_rate := 5.0
-## How opaque the sight wedge on the ground in front of it is (0 to 1).
-@export_range(0.0, 1.0, 0.01) var sight_wedge_alpha := 0.12:
+## How opaque the sight circle on the ground round it is (0 to 1).
+@export_range(0.0, 1.0, 0.01) var sight_circle_alpha := 0.12:
 	set(value):
-		sight_wedge_alpha = value
-		if _wedge_material:
-			_wedge_material.albedo_color.a = value
+		sight_circle_alpha = value
+		_build_sight_circle()
+## How opaque the sight circle's edge is (0 to 1).
+@export_range(0.0, 1.0, 0.01) var sight_edge_alpha := 0.6:
+	set(value):
+		sight_edge_alpha = value
+		_build_sight_circle()
+## How wide the sight circle's edge is, in m, inwards from spot_range.
+@export_range(0.0, 0.5, 0.005) var sight_edge_width := 0.08:
+	set(value):
+		sight_edge_width = value
+		_build_sight_circle()
 ## How far it's lifted while it lies knocked over, in m, so it isn't half in the
 ## ground.
 @export_range(0.0, 1.0, 0.01) var down_lift := 0.3
@@ -242,10 +239,11 @@ signal hurt(left: int)
 @export_range(0.01, 2.0, 0.01) var hit_squash_time := 0.2
 @export_group("")
 
-## The sight wedge's colour (its alpha is sight_wedge_alpha).
-const SIGHT_WEDGE_COLOR := Color(0.3, 0.08, 0.42)
-## Arc segments in the sight wedge.
-const SIGHT_WEDGE_SEGMENTS := 16
+## The sight circle's colour (its alphas are sight_circle_alpha and
+## sight_edge_alpha).
+const SIGHT_COLOR := Color(0.3, 0.08, 0.42)
+## Segments round the sight circle.
+const SIGHT_SEGMENTS := 64
 ## How far (flat, in m) from it its dropped item lands, on flat ground.
 const DROP_DISTANCE := 1.0
 ## Height (m) its dropped item comes out at.
@@ -306,10 +304,8 @@ var _health := max_health
 ## The elf whose whack it's reacting to (may have been freed: check with
 ## _is_target), or null for a throw.
 var _hit_by: Elf
-## The way (flat, unit) to face while dazed and then while standing, back along
-## the throw that hit it; or while standing at a route point, pause_facing. Zero
-## for none.
-var _look_way := Vector3.ZERO
+## Whether the hit it's reacting to was a throw.
+var _hit_by_throw := false
 ## Seconds left of springing back from a hit's squash.
 var _squash_left := 0.0
 ## The way (flat, unit) it's lunging, or being shoved, and the m left to go.
@@ -325,17 +321,14 @@ var _leave_speed := 0.0
 ## Seconds left of getting up off its back as it starts to flee.
 var _rising := 0.0
 
-## The sight wedge's material (built in _ready).
-var _wedge_material: StandardMaterial3D
-
 @onready var _visual: Node3D = $Visual
 @onready var _bonk_zone: Area3D = $BonkZone
 ## The "!" over its head while ALERTED.
 @onready var _alert: Label3D = $Alert
-## The faint flat wedge on the ground showing its cone of sight, while it's
+## The faint flat circle on the ground showing how far it sees, while it's
 ## looking (ENTERING, PATROLLING). On the root, not the Visual, so it stays
 ## flat when it tips over.
-@onready var _wedge: MeshInstance3D = $SightWedge
+@onready var _sight_circle: MeshInstance3D = $SightWedge
 ## The BonkZone's layer, put back when it gets up.
 @onready var _bonk_layer := _bonk_zone.collision_layer
 
@@ -377,14 +370,16 @@ func _ready() -> void:
 	eye.material_override = _eye_material
 	_eye_color = _eye_material.albedo_color
 	($Visual/EyeRight as MeshInstance3D).material_override = _eye_material
-	_wedge_material = StandardMaterial3D.new()
-	_wedge_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_wedge_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_wedge_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_wedge_material.albedo_color = Color(SIGHT_WEDGE_COLOR, sight_wedge_alpha)
-	_wedge.material_override = _wedge_material
-	_wedge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_build_wedge()
+	var sight_material := StandardMaterial3D.new()
+	sight_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sight_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sight_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	sight_material.albedo_color = SIGHT_COLOR
+	# The mesh's vertices are white: only their alphas differ.
+	sight_material.vertex_color_use_as_albedo = true
+	_sight_circle.material_override = sight_material
+	_sight_circle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_build_sight_circle()
 	_update_cues()
 
 
@@ -485,7 +480,7 @@ func take_hit(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
 	var looking := _state == State.ENTERING or _state == State.PATROLLING
 	if staggers or looking:
 		_hit_by = by
-		_look_way = -_flat(direction).normalized() if by_throw else Vector3.ZERO
+		_hit_by_throw = by_throw
 	if staggers:
 		_stagger(direction)
 	elif looking:
@@ -612,27 +607,23 @@ func _physics_process(delta: float) -> void:
 
 
 ## Walks its route (or to it, entering or after losing track), standing
-## patrol_pause at each point it reaches (without turning, unless it has a
-## pause_facing or a throw has just hit it: _look_way), looking out for a target
-## all the while.
+## patrol_pause at each point it reaches (without turning), looking out for a
+## target all the while.
 func _update_patrolling(delta: float) -> void:
 	if _spot():
 		return
 	if _pause_left > 0.0:
-		_face(_look_way, delta)
 		_pause_left = maxf(_pause_left - delta, 0.0)
 		return
-	_look_way = Vector3.ZERO
 	if _route.is_empty():
 		return
 	if _move_to(_route[_route_index], patrol_speed, delta):
 		_state = State.PATROLLING
 		_route_index = (_route_index + 1) % _route.size()
 		_pause_left = patrol_pause
-		_look_way = _flat(pause_facing).normalized()
 
 
-## Picks the best target in its cone and spot_range and is alerted to it
+## Picks the best target in spot_range and is alerted to it
 ## (ALERTED). True if there was one.
 func _spot() -> bool:
 	var best := _best_target()
@@ -646,7 +637,6 @@ func _spot() -> bool:
 func _alert_to(node: Node3D) -> void:
 	_target = node
 	_pause_left = 0.0
-	_look_way = Vector3.ZERO
 	_state = State.ALERTED
 	_state_time = 0.0
 
@@ -669,7 +659,7 @@ func _update_chasing(delta: float) -> void:
 	if not _is_target(_target, lose_range):
 		_lose_track()
 		return
-	# A better target in its cone and spot_range (bait, say) takes over.
+	# A better target in spot_range (bait, say) takes over.
 	var best := _best_target()
 	if best and best != _target and _score(best) < _score(_target):
 		_target = best
@@ -739,30 +729,26 @@ func _hit_someone() -> bool:
 
 
 ## Is shoved over the first SHOVE_SHARE of stagger_time, stopping at a safe
-## zone's edge (_dash), and stands dazed for the rest, turning back along a throw;
-## then reacts.
+## zone's edge (_dash), and stands dazed for the rest; then reacts.
 func _update_staggered(delta: float) -> void:
 	_dash(stagger_distance / maxf(stagger_time * SHOVE_SHARE, delta) * delta)
 	# Shoved, not walking.
 	_moved = false
-	_face(_look_way, delta)
 	_state_time += delta
 	if _state_time >= stagger_time:
 		_react()
 
 
 ## What it does about the last hit once it's free to: goes for the elf that
-## whacked it, if that's a target within lose_range. Otherwise it goes back to
-## its route, first standing patrol_pause looking back along a throw.
+## whacked it, or after a throw the nearest one, if that's a target within
+## lose_range. Otherwise it goes back to its route.
 func _react() -> void:
+	if _hit_by_throw:
+		_hit_by = _nearest_elf(lose_range)
 	if _is_target(_hit_by, lose_range):
 		_alert_to(_hit_by)
-		return
-	var way := _look_way
-	_lose_track()
-	if way != Vector3.ZERO:
-		_look_way = way
-		_pause_left = patrol_pause
+	else:
+		_lose_track()
 
 
 ## Eats its box, facing it: once it's all eaten (gone), ate fires and it picks
@@ -857,42 +843,37 @@ func _lose_track() -> void:
 	_calm()
 	_target = null
 	_pause_left = 0.0
-	_look_way = Vector3.ZERO
 	_state = State.PATROLLING
 	_route_index = _nearest_index(_route, global_position)
 
 
-## The target in spot_range and its cone of sight with the lowest score, or
-## null.
-func _best_target() -> Node3D:
-	var best: Node3D = null
+## The nearest elf that's a target within [param reach] (flat, m), or null.
+func _nearest_elf(reach: float) -> Elf:
+	var best: Elf = null
 	var best_score := INF
 	for node in get_tree().get_nodes_in_group(&"players"):
 		var elf := node as Elf
-		if elf and _is_target(elf, spot_range) and _in_sight(elf):
+		if elf and _is_target(elf, reach):
 			var score := _score(elf)
 			if score < best_score:
 				best = elf
 				best_score = score
+	return best
+
+
+## The target in spot_range with the lowest score, or null.
+func _best_target() -> Node3D:
+	var best: Node3D = _nearest_elf(spot_range)
 	if not eats_boxes:
 		return best
+	var best_score := _score(best) if best else INF
 	for package in loose_packages(get_tree()):
-		if _is_target(package, spot_range) and _in_sight(package):
+		if _is_target(package, spot_range):
 			var score := _score(package)
 			if score < best_score:
 				best = package
 				best_score = score
 	return best
-
-
-## True if [param node] is inside its cone of sight: within half of
-## sight_cone_degrees (flat) of the way it faces, or right under it.
-func _in_sight(node: Node3D) -> bool:
-	var offset := _flat(node.global_position - global_position)
-	if offset.length_squared() < 0.0025:
-		return true
-	var forward := _flat(-global_basis.z).normalized()
-	return forward.dot(offset.normalized()) >= cos(deg_to_rad(sight_cone_degrees * 0.5))
 
 
 ## Its flat distance to [param node], less bait_bonus for a package.
@@ -1020,36 +1001,43 @@ func _color_eyes(color: Color) -> void:
 	_eye_material.emission = color
 
 
-## Shows the "!" only while ALERTED, and the sight wedge only while it's
+## Shows the "!" only while ALERTED, and the sight circle only while it's
 ## looking (ENTERING, PATROLLING) once started.
 func _update_cues() -> void:
 	if _alert:
 		_alert.visible = _started and _state == State.ALERTED
-	if _wedge:
-		_wedge.visible = _started and (_state == State.ENTERING or _state == State.PATROLLING)
+	if _sight_circle:
+		_sight_circle.visible = _started and (_state == State.ENTERING or _state == State.PATROLLING)
 
 
-## (Re)builds the sight wedge's mesh: a flat fan of SIGHT_WEDGE_SEGMENTS
-## triangles, radius spot_range, sight_cone_degrees wide round its forward
-## (-z), in the SightWedge's own plane. Empty with no range or width.
-func _build_wedge() -> void:
-	if _wedge == null:
+## (Re)builds the sight circle's mesh in the SightWedge's own plane: a flat disc
+## with a ring round it, sight_edge_width wide, whose outside is at spot_range.
+## They don't overlap, and only their vertices' alphas differ. Empty with no
+## range.
+func _build_sight_circle() -> void:
+	if _sight_circle == null:
 		return
 	var mesh := ArrayMesh.new()
-	var width := deg_to_rad(clampf(sight_cone_degrees, 0.0, 360.0))
-	if spot_range > 0.0 and width > 0.0:
+	if spot_range > 0.0:
+		var inner := maxf(spot_range - sight_edge_width, 0.0)
+		var fill := Color(1.0, 1.0, 1.0, sight_circle_alpha)
+		var edge := Color(1.0, 1.0, 1.0, sight_edge_alpha)
 		var vertices := PackedVector3Array()
-		for i in SIGHT_WEDGE_SEGMENTS:
-			var a := width * (float(i) / SIGHT_WEDGE_SEGMENTS - 0.5)
-			var b := width * (float(i + 1) / SIGHT_WEDGE_SEGMENTS - 0.5)
-			vertices.append(Vector3.ZERO)
-			vertices.append(Vector3(-sin(a), 0.0, -cos(a)) * spot_range)
-			vertices.append(Vector3(-sin(b), 0.0, -cos(b)) * spot_range)
+		var colors := PackedColorArray()
+		for i in SIGHT_SEGMENTS:
+			var a := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / SIGHT_SEGMENTS)
+			var b := Vector3.FORWARD.rotated(Vector3.UP, TAU * (i + 1) / SIGHT_SEGMENTS)
+			vertices.append_array([Vector3.ZERO, a * inner, b * inner])
+			colors.append_array([fill, fill, fill])
+			vertices.append_array([a * inner, a * spot_range, b * spot_range,
+					a * inner, b * spot_range, b * inner])
+			colors.append_array([edge, edge, edge, edge, edge, edge])
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_COLOR] = colors
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_wedge.mesh = mesh
+	_sight_circle.mesh = mesh
 
 
 ## The average of [param points] (zero when empty).

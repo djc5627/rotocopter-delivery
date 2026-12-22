@@ -17,10 +17,7 @@ extends Node3D
 ##
 ## A layout with a guard also has GuardRoute: a Node3D holding the Marker3Ds of
 ## the guard's beat in order (2 or more; it starts the day on the first), beside
-## what it guards. Turn the first marker so its forward (-Z, the opposite way to
-## the blue arrow in the editor) points away from that: the guard faces that way
-## while it pauses at every point, which is when elves can sneak in behind it.
-## The other markers' rotations do nothing.
+## what it guards. The markers' rotations do nothing.
 ##
 ## Positions are in board space: the layout and the ThiefSpawner both sit at
 ## the origin.
@@ -72,18 +69,6 @@ func pest_routes() -> Array[PackedVector3Array]:
 func guard_route() -> PackedVector3Array:
 	var holder := get_node_or_null("GuardRoute") as Node3D
 	return _route_points(holder) if holder else PackedVector3Array()
-
-
-## The way the guard faces while it pauses, as PestSpawner.guard_facing: the
-## forward (-Z) of GuardRoute's first Marker3D, flat and one long (board space).
-## Zero with no guard_route(), or if that marker points straight up or down.
-func guard_facing() -> Vector3:
-	if guard_route().is_empty():
-		return Vector3.ZERO
-	var holder := get_node("GuardRoute") as Node3D
-	var forward := -(transform * holder.transform * _markers(holder)[0].transform).basis.z
-	forward.y = 0.0
-	return forward.normalized() if forward.length_squared() > 0.0001 else Vector3.ZERO
 
 
 ## The positions (board space) of the Marker3Ds in [param route], in order.

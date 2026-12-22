@@ -39,16 +39,15 @@ extends CharacterBody3D
 ## upright, set_down_distance ahead, at least set_down_spacing from anything
 ## else lying there.
 ##
-## Nothing goes into the hands by walking over it. Only a gathered package
-## (Package.gathered, a beetle's drop, loose for walk_pickup_delay) is taken by
-## walking within walk_pickup_range: its item goes in the elf's bag (ElfBag,
-## the "Bag" child, bag_size slots) and it's freed, hands full or not, as long
-## as a slot is free. Grab doesn't take those.
+## Nothing is picked up by walking over it. What the elf gathers (a harvested
+## spore, a caught fish, a chopped log, a whacked beetle's lamp) hops into the
+## best open box on the ground within box_catch_range, or lands on the ground
+## (Gathered).
 ##
 ## Empty-handed, Use (_handle_use) first whacks a hazard, then a tree (see
 ## Whacking below). With neither, a harvest bin (ItemBin.harvest, the spore
-## patch) in pickup_range, with a free bag slot, starts a harvest hold: held,
-## it bags one item per harvest_time, and letting go loses the progress
+## patch) in pickup_range starts a harvest hold: held,
+## it gathers one item per harvest_time, and letting go loses the progress
 ## (ElfGather, the "Gather" child). Otherwise a PackingTable within
 ## pickup_range with a log or a box with an item on it starts work on that: the
 ## log becomes a box, the box is sealed. While Use stays held, the elf stays
@@ -172,12 +171,9 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.0, 5.0, 0.05) var target_marker_tree_height := 2.8
 ## How far apart (m) the two markers stand when they're over one thing.
 @export_range(0.0, 2.0, 0.05) var marker_side_gap := 0.4
-## How close (flat, in m) an elf puts a gathered package in its bag by walking over it.
-@export_range(0.0, 3.0, 0.05) var walk_pickup_range := 0.8
-## Seconds a gathered package must have lain loose before walking over it bags it.
-@export_range(0.0, 5.0, 0.05) var walk_pickup_delay := 0.4
-## How many gathered items the elf's bag (ElfBag) holds, one slot each.
-@export_range(0, 10) var bag_size := 3
+## How close (flat, in m) an open box on the ground must be to the elf for what
+## it gathers to hop in (Gathered).
+@export_range(0.0, 5.0, 0.05) var box_catch_range := 1.8
 ## Share of walk_speed it walks at while carrying a package.
 @export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.75
 ## Share of walk_speed it walks at while carrying a big box (Package.is_big).
@@ -281,7 +277,6 @@ var _packing_item: Package
 @onready var _grab: ElfGrab = $Grab
 @onready var _hand_over: ElfHandOver = $HandOver
 @onready var _throw: ElfThrow = $Throw
-@onready var _bag: ElfBag = $Bag
 @onready var _gather: ElfGather = $Gather
 
 
@@ -296,7 +291,6 @@ func _physics_process(delta: float) -> void:
 	_update_buttons()
 	_whack_cooldown_left = maxf(_whack_cooldown_left - delta, 0.0)
 	_dump_cooldown_left = maxf(_dump_cooldown_left - delta, 0.0)
-	_bag_gathered()
 	_hand_over.find_target()
 	if _grab_pressed:
 		_grab.press()
@@ -332,11 +326,6 @@ func _physics_process(delta: float) -> void:
 	velocity.z = walk.y
 
 
-## The elf's bag of gathered items.
-func bag() -> ElfBag:
-	return _bag
-
-
 ## The elf's gathering by holding (harvesting).
 func gather() -> ElfGather:
 	return _gather
@@ -355,17 +344,6 @@ func grab() -> ElfGrab:
 ## The elf's hand-overs and mailbox holds.
 func hand_over() -> ElfHandOver:
 	return _hand_over
-
-
-## Walking over a loose gathered package with a free bag slot puts its item in
-## the bag and frees the package (hands full or not).
-func _bag_gathered() -> void:
-	if not _bag.has_room():
-		return
-	var gathered := _reach.gathered_package_in_reach()
-	if gathered and _bag.add(gathered.item):
-		gathered.remove_from_group(&"packages")
-		gathered.queue_free()
 
 
 ## Pushes the elf by [param push] (world, flat, m/s) on top of its walking,
@@ -497,7 +475,7 @@ func _handle_use() -> void:
 		return
 	var tree := _reach.chop_target()
 	if tree and _whack_cooldown_left <= 0.0:
-		tree.chop(global_position)
+		tree.chop(global_position, self)
 		var towards := _flat(tree.global_position - global_position)
 		_lean(towards if towards.length_squared() > 0.0001 else _flat(-global_basis.z))
 		_swing()
@@ -554,7 +532,8 @@ func _wrong_customer_in_reach() -> Character:
 
 ## Knocks [param target] (a Hazard: a Pest or a Thief) over, away from the
 ## elf (the way the elf faces if they're on the same spot), by_throw false,
-## and leans into it. True if it went over; false, and nothing happens, if
+## and leans into it. A pest's drop goes to this elf (Pest.knock_down). True if
+## it went over; false, and nothing happens, if
 ## it's gone or isn't active. Used by a whack (_handle_use).
 func knock(target: Hazard) -> bool:
 	if not is_instance_valid(target):
@@ -563,7 +542,8 @@ func knock(target: Hazard) -> bool:
 	if direction.length_squared() < 0.0001:
 		direction = _flat(-global_basis.z)
 	direction = direction.normalized()
-	var knocked := target.knock_down(direction, false)
+	var pest := target as Pest
+	var knocked := pest.knock_down(direction, false, self) if pest else target.knock_down(direction, false)
 	if knocked:
 		_lean(direction)
 	return knocked
@@ -712,6 +692,9 @@ func _pick_up(package: Package) -> void:
 	if package == null:
 		return
 	_carried = package
+	if package.is_item():
+		# A beetle's drop only ages until someone picks it up.
+		package.lifetime = 0.0
 	if package.get_parent():
 		package.get_parent().remove_child(package)
 	package.linear_velocity = Vector3.ZERO

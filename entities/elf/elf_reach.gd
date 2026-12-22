@@ -5,17 +5,15 @@ extends Node
 ## spot) and the PackingTable with a log or box to work on (use_target). For
 ## Grab: what it would take, off the ground, a PackageCounter, a PackingTable or
 ## an ItemBin (grab_target), and what it would put its load in or on
-## (put_target). ElfGrab acts on exactly these. Also the gathered package it
-## would walk into its bag.
+## (put_target). ElfGrab acts on exactly these.
 ##
 ## Draws two markers in the elf's colour: a cone over what Grab is for
 ## (target_marker_target) and a small diamond over what Use would act on
 ## (use_marker_target), side by side when both are over one thing.
 ##
 ## A child of the Elf (node "Reach"). The tuning (pickup_range,
-## facing_cone_degrees, walk_pickup_range, walk_pickup_delay, the
-## target_marker_* heights, marker_side_gap, whack_range, whack_cone_degrees)
-## stays on the Elf and is read from it.
+## facing_cone_degrees, the target_marker_* heights, marker_side_gap,
+## whack_range, whack_cone_degrees) stays on the Elf and is read from it.
 ##
 ## Picking is facing first: anything inside facing_cone_degrees ahead beats
 ## anything outside it, and the nearest wins within each (_reach_score). While
@@ -82,15 +80,15 @@ func bin_in_reach() -> ItemBin:
 ## ElfGather), or null: a harvest bin (ItemBin.harvest) that can_take(),
 ## within pickup_range (flat), or a free FishingSpot the elf could cast at
 ## (FishingSpot.can_cast, within the spot's own reach), picked like
-## grab_target (in front first, then nearest). Null while carrying or with no
-## free bag slot. While the elf is fishing, it's always the elf's own spot, so
+## grab_target (in front first, then nearest). Null while carrying.
+## While the elf is fishing, it's always the elf's own spot, so
 ## Use reels in (ElfGather.start).
 func gather_target() -> Node3D:
 	var elf := _elf()
 	var own_spot: FishingSpot = elf.gather().fishing_spot() if elf.gather() else null
 	if own_spot:
 		return own_spot
-	if elf.is_carrying() or not elf.bag().has_room():
+	if elf.is_carrying():
 		return null
 	var found: Array = []
 	for node in get_tree().get_nodes_in_group(&"item_bins"):
@@ -166,9 +164,8 @@ func counter_of(package: Package) -> PackageCounter:
 
 
 ## True while [param package] is there for an empty-handed Grab: within
-## pickup_range (flat), on a counter or a table or lying loose, not being eaten,
-## and not a gathered one (Package.gathered: those go in the bag by walking over
-## them).
+## pickup_range (flat), on a counter or a table or lying loose, and not being
+## eaten.
 func can_grab(package: Package) -> bool:
 	return (_grabbable().has(package) or table_of(package) != null) \
 			and _best_in_reach([package], _elf().pickup_range) != null
@@ -266,9 +263,7 @@ func counter_slot_in_reach() -> Dictionary:
 ## Everything on the ground and the counters a Grab could go for, near or far.
 func _grabbable() -> Array[Package]:
 	var found: Array[Package] = []
-	for package in loose_packages():
-		if not package.gathered:
-			found.append(package)
+	found.append_array(loose_packages())
 	for node in get_tree().get_nodes_in_group(&"package_counters"):
 		if node is PackageCounter:
 			for package in (node as PackageCounter).packages():
@@ -346,23 +341,6 @@ func _nearest_to_whack(nodes: Array[Node3D]) -> Node3D:
 			continue
 		best = node
 		best_distance = distance
-	return best
-
-
-## The nearest gathered package (Package.gathered) within walk_pickup_range
-## (flat) that has lain for walk_pickup_delay, or null: walking over it puts
-## its item in the bag.
-func gathered_package_in_reach() -> Package:
-	var elf := _elf()
-	var best: Package = null
-	var best_distance := elf.walk_pickup_range
-	for package in loose_packages():
-		if not package.gathered or package.is_being_eaten() or package.loose_time() < elf.walk_pickup_delay:
-			continue
-		var distance := _flat_distance(package)
-		if distance <= best_distance:
-			best = package
-			best_distance = distance
 	return best
 
 

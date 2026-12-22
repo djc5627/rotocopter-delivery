@@ -2,16 +2,17 @@ class_name FishingSpot
 extends Node3D
 ## A fishing spot on the pond's bank: a small wooden jetty plank, with a
 ## Bobber marker out over the water. One elf at a time fishes here with a
-## one-button timing game, and a catch goes straight into its bag (ElfBag).
+## one-button timing game, and a catch goes into a box nearby or onto the bank
+## (Gathered.give).
 ##
 ## The elf's side (ElfGather) starts a round and feeds it: an empty-handed
-## elf within reach (flat, from this node's origin) with a free bag slot
+## elf within reach (flat, from this node's origin)
 ## holds the button for cast_time (a ProgressRing over the spot fills), then
 ## the bobber lands at Bobber. After a random wait between bite_min and
 ## bite_max it dips and a "!" pops over it: the elf has bite_window to press.
-## A press in the window bags one item ("Caught!"); a press before it reels
+## A press in the window catches one item ("Caught!"); a press before it reels
 ## in empty ("Too soon!"); no press lets it go ("Got away!"). Letting go
-## mid-cast, walking out of reach, picking something up or filling the bag
+## mid-cast, walking out of reach or picking something up
 ## cancels it with no popup (ElfGather calls cancel()).
 ##
 ## The spot is busy (fisher() not null) from the start of the cast until the
@@ -21,7 +22,7 @@ extends Node3D
 ## Where a round is.
 enum Phase { IDLE, CASTING, WAITING, BITE }
 
-## The item a catch puts in the bag (the fishbowl).
+## The item a catch gives (the fishbowl).
 @export var item: DeliveryItem
 ## How close (flat, from this node's origin) an elf has to be to fish, in m.
 @export_range(0.1, 5.0, 0.05) var reach := 1.4
@@ -126,10 +127,10 @@ func in_reach(elf: Node3D) -> bool:
 
 
 ## True if [param elf] could start a cast here: the spot has an item and is
-## free, and the elf is empty-handed, has a free bag slot and is in reach.
+## free, and the elf is empty-handed and in reach.
 func can_cast(elf: Elf) -> bool:
 	return item != null and not is_busy() and not elf.is_carrying() \
-			and elf.bag().has_room() and in_reach(elf)
+			and in_reach(elf)
 
 
 ## Starts [param elf]'s cast (see can_cast). Returns whether it started.
@@ -160,15 +161,16 @@ func cast_tick(delta: float) -> void:
 	_show_bobber()
 
 
-## The fisher's press after the cast: in the bite window it bags one item
+## The fisher's press after the cast: in the bite window it catches one item
 ## ("Caught!"); during the wait it reels in empty ("Too soon!"). Either way
 ## the spot is free again.
 func reel_in() -> void:
 	if _phase == Phase.BITE:
-		if is_instance_valid(_fisher) and _fisher.bag().add(item):
+		if is_instance_valid(_fisher):
+			# Out of the water at the bobber, but onto the bank beside the spot.
+			Gathered.give(_fisher, item, _bobber.global_position, 0.0,
+					Gathered.beside(_fisher, global_position))
 			_popup("Caught!", item.color)
-		else:
-			_popup("Got away!", miss_color)
 		_end()
 	elif _phase == Phase.WAITING:
 		_popup("Too soon!", miss_color)

@@ -12,9 +12,8 @@ extends Node
 ## countdown_time it starts the spawner, turns the thief spawner on, puts the
 ## day's pests out (PestSpawner.start_day()) and the day runs (RUNNING,
 ## day_started). At day_started every bin in group
-## "item_bins" goes back to its start stock (ItemBin.reset_stock()), every tree
-## in group "choppable_trees" is full again (ChoppableTree.reset()), and every
-## elf in group "players" has its bag (its "Bag" child, an ElfBag) emptied.
+## "item_bins" goes back to its start stock (ItemBin.reset_stock()), and every
+## tree in group "choppable_trees" is full again (ChoppableTree.reset()).
 ##
 ## While RUNNING the clock counts down from day_length (read live, so Run
 ## may set it after this node's _ready). The spawner's all_done (the bell)
@@ -190,15 +189,11 @@ func _start_day() -> void:
 
 
 ## Every day starts fresh: each bin in group "item_bins" back to its start
-## stock (ItemBin.reset_stock()), each tree in group "choppable_trees" full
-## again (ChoppableTree.reset()), and each player's bag emptied.
+## stock (ItemBin.reset_stock()), and each tree in group "choppable_trees" full
+## again (ChoppableTree.reset()).
 func _on_day_started() -> void:
 	get_tree().call_group(&"item_bins", &"reset_stock")
 	get_tree().call_group(&"choppable_trees", &"reset")
-	for node in get_tree().get_nodes_in_group(&"players"):
-		var bag := node.get_node_or_null(^"Bag") as ElfBag
-		if bag:
-			bag.clear()
 
 
 func _on_all_done() -> void:

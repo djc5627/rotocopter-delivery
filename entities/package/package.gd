@@ -38,14 +38,15 @@ extends RigidBody3D
 ##   two long flaps, folded down over the sides, are stamped with the item's
 ##   picture. It never tumbles: it flies, lands and lies upright. No customer
 ##   catches it, and nothing counts it as a package. Dumped out of one
-##   (ElfThrow.dump), an item hops to where it lies (tip_out_from()).
+##   (ElfThrow.dump), or gathered (Gathered), an item hops to where it lies
+##   (tip_out_from()), and one gathered into a box hops in (hop_in_from()).
 ## - is_sealed(): a package to deliver (a plain one too).
 ##
 ## A Pest can eat a loose package: start_eating() settles one eater on it (only
 ## one at a time), eat() drains it over the eater's eat_time, and a health bar
 ## (HealthBar, two billboarded quads built in code: green above half, yellow
 ## above a quarter, red below) floats over it meanwhile. A box being eaten
-## doesn't age away and isn't picked up by walking over it (Elf). stop_eating()
+## doesn't age away and can't be picked up. stop_eating()
 ## makes it whole again and hides the bar. Fully eaten, it emits eaten, an
 ## addressed package's customer gives up at once (as when a Thief gets
 ## away with it), and it vanishes. A thrown package hitting a Pest's BonkZone
@@ -85,10 +86,15 @@ signal contents_changed
 ## The widest an item standing in an open box shows, in m: a wider model is
 ## shrunk to this.
 @export_range(0.05, 0.6, 0.01) var open_item_width := 0.24
-## Seconds an item takes to hop out of a box that's dumped, for show.
+## Seconds an item takes to hop out of a dumped box, or onto the ground from
+## what it was gathered from, for show.
 @export_range(0.0, 1.0, 0.01) var tip_out_time := 0.2
 ## How high that hop goes, in m.
 @export_range(0.0, 2.0, 0.05) var tip_out_height := 0.3
+## Seconds a gathered item takes to arc into an open box, for show, and how high
+## the arc goes, in m.
+@export_range(0.0, 2.0, 0.01) var hop_time := 0.25
+@export_range(0.0, 2.0, 0.05) var hop_height := 0.6
 
 @export_group("Health bar")
 ## Width of the health bar shown while a pest eats it, in m.
@@ -155,10 +161,6 @@ var count: int:
 	set(value):
 		var held := clampi(value, 0, box_capacity)
 		_set_state(null if _open and held == 0 else _item, held, _open, _packed)
-
-## True for an item gathered in the world (a beetle's drop, Pest._drop): an
-## elf walking over it puts its item in its bag (ElfBag), never in its hands.
-var gathered := false
 
 ## Its own scene, for take_out() (loaded when needed: preloading it here would
 ## be a cycle).
@@ -831,8 +833,8 @@ func _get_caught(point: Vector3, collider: Object, character: Character) -> void
 	landed.emit(point, collider)
 
 
-## Shows it hopping from [param from] (world: the box it was dumped out of) to
-## where it is. Only the mesh hops: the body already lies there, loose.
+## Shows it hopping from [param from] (world: the box it was dumped out of, or
+## what it was gathered from) to where it is. Only the mesh hops: the body already lies there, loose.
 func tip_out_from(from: Vector3) -> void:
 	if tip_out_time <= 0.0:
 		return
@@ -843,6 +845,24 @@ func tip_out_from(from: Vector3) -> void:
 	var tween := create_tween()
 	tween.tween_method(hop, 0.0, 1.0, tip_out_time)
 	tween.tween_property(_mesh, "position", Vector3.ZERO, 0.0)
+
+
+## Shows a copy of [param new_item] arcing from [param from] (world) into the
+## open box, wherever that is by then. Only for show: take_in() counts it.
+func hop_in_from(new_item: DeliveryItem, from: Vector3) -> void:
+	if hop_time <= 0.0 or new_item == null or new_item.model == null:
+		return
+	var copy := new_item.model.instantiate() as Node3D
+	copy.name = "HoppingIn"
+	copy.top_level = true
+	add_child(copy, true)
+	copy.scale = Vector3.ONE * unpacked_scale
+	var hop := func(share: float) -> void:
+		copy.global_position = from.lerp(global_position, share) + Vector3.UP * hop_height * sin(share * PI)
+	hop.call(0.0)
+	var tween := copy.create_tween()
+	tween.tween_method(hop, 0.0, 1.0, hop_time)
+	tween.tween_callback(copy.queue_free)
 
 
 ## A quick squash and stretch, like the box crumpling on impact.

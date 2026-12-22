@@ -215,8 +215,16 @@ func _fishing() -> void:
 	Input.action_press("p1_use")
 	await wait_frames(3)
 	Input.action_release("p1_use")
-	check("and catches the spot's item", elf.bag().items().size() == 1 and elf.bag().items()[0] == spot.item,
-			"bag %s" % [elf.bag().items()])
+	# Long enough for the pond to drain it if it had come down in the water.
+	await wait_seconds(0.5)
+	var caught := get_nodes_in_group(&"packages").filter(func(package: Package) -> bool:
+			return package.item == spot.item and package.loose_time() > 0.0)
+	check("and the catch lies on the bank", caught.size() == 1
+			and not pond.contains((caught[0] as Package).global_position), "%d caught" % caught.size())
+	var dropped := Gathered.drop(world, spot.item, spot.global_position,
+			pond.global_position + Vector3(0, 0, pond.radius - 0.3))
+	check("what would land in the water lands on the bank", not pond.contains(dropped.global_position),
+			"at %s" % dropped.global_position)
 
 
 func _ground_patch() -> void:

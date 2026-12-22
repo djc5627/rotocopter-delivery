@@ -63,10 +63,11 @@ extends Hazard
 ## lies there (DOWN, its BonkZone off) for down_time, then gets up and picks a
 ## target again, or goes back to its route.
 ##
-## With a drop_item, a knock-over instead drops one unpacked item of it
-## (ItemBin.make_item, marked Package.gathered so an elf walking over it bags
-## it), tossed out of it to land loose about DROP_DISTANCE away
-## (along the knock, so away from the elf) and lie there for drop_lifetime.
+## With a drop_item, a knock-over instead drops one unpacked item of it. From an
+## elf's whack it hops into a box near that elf, if there is one (Gathered), and
+## there it lasts. Otherwise, and always from a throw, it lands loose about
+## DROP_DISTANCE away (along the knock, so away from the elf) and lies there for
+## drop_lifetime.
 ## After fall_time plus FLEE_DELAY on its back it gets up and flees: leave()
 ## at flee_speed. Leaving, it can't be knocked over, bonked or lunge.
 ##
@@ -197,19 +198,12 @@ signal ate(position: Vector3, package: Package)
 const SIGHT_WEDGE_COLOR := Color(0.3, 0.08, 0.42)
 ## Arc segments in the sight wedge.
 const SIGHT_WEDGE_SEGMENTS := 16
-## The scene its dropped item is made from (loaded when it drops, not
-## preloaded: the package script refers back to Hazard).
-const DROP_SCENE := "res://entities/package/package.tscn"
 ## How far (flat, in m) from it its dropped item lands, on flat ground.
 const DROP_DISTANCE := 1.0
-## Height (m) its dropped item is tossed from, and the toss's angle (degrees).
+## Height (m) its dropped item comes out at.
 const DROP_HEIGHT := 0.4
-const DROP_ANGLE := 55.0
 ## Seconds it lies on its back after fall_time before it flees.
 const FLEE_DELAY := 0.5
-## Only world geometry stops its dropped item (physics layer 1): it's a toss,
-## not a throw, so it never bonks a pest, a customer or the thief.
-const DROP_LANDING_MASK := 1
 
 enum State {
 	ENTERING,     ## Out of the trees, walking to its route.
@@ -408,9 +402,10 @@ func eating() -> Package:
 ## for down_time with its BonkZone off, then gets up and picks a target again.
 ## With a drop_item it drops one along [param direction] instead, and flees
 ## after fall_time + FLEE_DELAY. [param by_throw] is true when a thrown
-## package hit it (passed on by knocked_down). False, and nothing happens, if
+## package hit it (passed on by knocked_down), and [param by] is the elf that
+## whacked it, whose drop it is. False, and nothing happens, if
 ## it isn't active.
-func knock_down(direction: Vector3, by_throw := false) -> bool:
+func knock_down(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
 	if not is_active():
 		return false
 	_stop_eating()
@@ -430,31 +425,23 @@ func knock_down(direction: Vector3, by_throw := false) -> bool:
 		var toss := _flat(direction)
 		if toss.length_squared() < 0.0001:
 			toss = _flat(-global_basis.z)
-		_drop(toss.normalized())
+		_drop(toss.normalized(), by)
 	knocked_down.emit(global_position, by_throw)
 	return true
 
 
-## The item it drops (or null): a new unpacked, gathered drop_item, tossed out of it
-## along [param away] (flat, unit) to land loose DROP_DISTANCE from it on flat
-## ground. Added to its parent, so it stays when the pest is freed.
-func _drop(away: Vector3) -> Package:
-	var parent := get_parent()
-	if parent == null:
-		return null
-	var package := ItemBin.make_item(drop_item, load(DROP_SCENE) as PackedScene, drop_lifetime)
-	if package == null:
-		return null
-	package.gathered = true
-	parent.add_child(package)
-	package.landing_mask = DROP_LANDING_MASK
-	var velocity := ThrowArc.launch_velocity(away, DROP_DISTANCE, DROP_ANGLE, Vector3.ZERO,
-			ThrowArc.default_gravity(), DROP_HEIGHT)
-	package.launch(global_position + Vector3.UP * DROP_HEIGHT, velocity)
-	# Its first frame doesn't look for a hazard it starts inside (its own
-	# BonkZone switches off only at the end of this frame).
-	package.knocked_loose = true
-	return package
+## Drops its drop_item: to [param by], the elf that whacked it (Gathered.give:
+## a box nearby, else the ground), or on the ground with none. On the ground it
+## lies loose for drop_lifetime, DROP_DISTANCE from it along [param away]
+## (flat, unit) or at the nearest free spot. Beside the pest, not under it, so
+## it stays when the pest is freed.
+func _drop(away: Vector3, by: Elf) -> void:
+	var from := global_position + Vector3.UP * DROP_HEIGHT
+	var land := global_position + away * DROP_DISTANCE
+	if by:
+		Gathered.give(by, drop_item, from, drop_lifetime, land)
+	else:
+		Gathered.drop(get_parent(), drop_item, from, land, drop_lifetime)
 
 
 ## The day's over: it drops what it's doing and walks off at patrol_speed to

@@ -24,9 +24,10 @@ extends Node3D
 ##
 ## A harvest bin (harvest = true, the spore patch) can't be taken from by a
 ## press: ElfReach skips it in bin_in_reach and grab_target. An empty-handed
-## elf with a free bag slot holds its button at it instead (ElfGather): a
+## elf holds its Use button at it instead (ElfGather): a
 ## ProgressRing over the bin (harvest_ring(), added in code the first time
-## it's asked for) fills over harvest_time, then one take() goes into the bag.
+## it's asked for) fills over harvest_time, then one item goes into a box
+## nearby or on the ground (Gathered).
 
 ## Emitted when the stock changes (a take, a regrow, a deposit or a reset),
 ## with the new stock.
@@ -75,8 +76,8 @@ signal stock_changed(stock: int)
 			_reset_count()
 ## Colour of the Count label at 0 (greyed); above 0 it's white.
 @export var empty_count_color := Color(0.55, 0.55, 0.55, 0.8)
-## Taken from by holding the button (ElfGather), one item per harvest_time
-## into the elf's bag, never by a press into the hands.
+## Taken from by holding Use (ElfGather), one item per harvest_time into a box
+## nearby or onto the ground, never by a press into the hands.
 @export var harvest := false
 ## Seconds of holding for one harvested item.
 @export_range(0.05, 10.0, 0.05) var harvest_time := 0.8

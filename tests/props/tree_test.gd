@@ -1,7 +1,8 @@
 extends GameTest
 ## The choppable tree and its logs. Three presses (hits_per_log) drop one log,
-## tossed log_toss beyond the trunk; it's loose, unpacked and not gathered, and
-## Grab beside it, not walking over it, puts it in the hands. After logs_per_tree logs the tree is a
+## log_toss beyond the trunk; it's loose and unpacked, and Grab beside it, not
+## walking over it, puts it in the hands. All a tree's logs, chopped from one
+## place, lie clear of each other. (Into a box: tests/elf/gather_box_test.gd.) After logs_per_tree logs the tree is a
 ## stump, which a press and Use's marker ignore, until regrow_time later.
 ## A press within whack_cooldown, or a carrier's, leaves the tree alone, and a
 ## beetle in reach is whacked first. The day's start makes every tree full. A
@@ -70,19 +71,18 @@ func _first_log() -> void:
 	if logs.size() != 1:
 		return
 	var dropped := logs[0]
-	var landed_at: Array[Vector3] = []
-	dropped.landed.connect(func(at: Vector3, _collider: Object) -> void: landed_at.append(at))
-	await until(func() -> bool: return not landed_at.is_empty(), 2.0)
-	check("it lands log_toss from the trunk, on the far side from the elf", landed_at.size() == 1
-			and flat(landed_at[0] - Vector3.FORWARD * tree.log_toss).length() < 0.15, "at %s" % [landed_at])
+	var mesh := dropped.get_node("Mesh") as Node3D
+	check("it hops out of the trunk", mesh.global_position.y > dropped.global_position.y + 0.1,
+			"at %s" % mesh.global_position)
 	await wait_seconds(1.0)
 	var rest := flat(dropped.global_position)
-	check("and comes to rest near there", rest.z < 0.0 and absf(rest.length() - tree.log_toss) < 0.4,
+	check("it comes to rest log_toss from the trunk, on the far side from the elf",
+			(rest - Vector3.FORWARD * tree.log_toss).length() < 0.15 and mesh.position.length() < 0.001,
 			"at %s" % rest)
-	check("it's a loose unpacked log, not gathered, that never ages", dropped.item == load(LOG)
-			and not dropped.packed and not dropped.gathered and dropped.lifetime == 0.0
+	check("it's a loose unpacked log that never ages", dropped.item == load(LOG)
+			and not dropped.packed and dropped.lifetime == 0.0
 			and dropped.loose_time() > 0.0)
-	elf.global_position = rest + Vector3.FORWARD * (elf.walk_pickup_range + 0.5)
+	elf.global_position = rest + Vector3.FORWARD * 1.3
 	await wait_frames(2)
 	check("setup: out of reach, the hands are empty", not elf.is_carrying())
 	_key(KEY_S, true)
@@ -90,11 +90,10 @@ func _first_log() -> void:
 		return flat(dropped.global_position - elf.global_position).length() < 0.2, 1.5)
 	_key(KEY_S, false)
 	await wait_frames(5)
-	check("walking over it picks nothing up", over and not elf.is_carrying() and elf.bag().items().is_empty(),
+	check("walking over it picks nothing up", over and not elf.is_carrying(),
 			"over it %s, carrying %s" % [over, elf.carried_package()])
 	await _grab()
-	check("Grab puts it in the hands, not the bag", elf.carried_package() == dropped
-			and elf.bag().items().is_empty(), "carrying %s, bag %s" % [elf.carried_package(), elf.bag().items()])
+	check("Grab puts it in the hands", elf.carried_package() == dropped, "carrying %s" % elf.carried_package())
 
 
 ## logs_per_tree logs make it a stump: no target, no marker, presses swing at
@@ -108,6 +107,14 @@ func _stump_and_regrow() -> void:
 		await _chop()
 	check("after logs_per_tree logs it's a stump", not tree.is_choppable() and _logs().size() == tree.logs_per_tree,
 			"%d logs" % _logs().size())
+	await wait_seconds(1.0)
+	var closest := INF
+	var logs := _logs()
+	for i in logs.size():
+		for k in i:
+			closest = minf(closest, flat(logs[i].global_position - logs[k].global_position).length())
+	check("its logs lie clear of each other", logs.size() > 1 and closest >= elf.set_down_spacing - 0.05,
+			"%.2f m apart" % closest)
 	check("the stump shows, not the tree", (tree.get_node("Stump") as Node3D).visible
 			and not (tree.get_node("Full") as Node3D).visible)
 	_stand()

@@ -1,8 +1,8 @@
 extends GameTest
 ## The CustomerIcons overlay: one bubble per customer that shows what it
 ## wants (Character.shows_wanted_icon()), none for a bystander or a customer
-## with show_wanted_icon off and no item. Character.head_top() is the top of
-## the Body capsule; a bubble's drawn tail tip stands head_gap pixels straight
+## with show_wanted_icon off and no item. A bubble's drawn tail tip stands
+## head_gap pixels straight
 ## above it on screen, its round part straight above that. It holds
 ## ItemPicture's picture of the wanted item (the same texture for two
 ## customers wanting the same item, the package picture for one who takes
@@ -40,13 +40,6 @@ func run() -> void:
 			and not bystander.shows_wanted_icon())
 	check("no bubble for a customer with show_wanted_icon off and no item",
 			icons.bubble_for(hidden) == null and hidden.wants_package())
-
-	# The head top is the top of the body capsule.
-	var body := lamp_a.get_node("Visual/Body") as MeshInstance3D
-	var capsule := body.mesh as CapsuleMesh
-	var body_top := body.global_position.y + capsule.height * 0.5 * body.global_basis.get_scale().y
-	check("head_top() is the top of the body capsule", absf(lamp_a.head_top().y - body_top) < 0.1,
-			"head_top %.2f m, capsule top %.2f m" % [lamp_a.head_top().y, body_top])
 
 	for c: Character in [lamp_a, anything]:
 		var bubble := icons.bubble_for(c)

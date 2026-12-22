@@ -40,7 +40,7 @@ func _physics_process(_delta: float) -> bool:
 		if package_start == Vector3.ZERO:
 			package_start = package.global_position
 		var torso := folk._ragdoll.torso
-		var expected := torso.global_transform * Transform3D(Basis.IDENTITY, CharacterRagdoll.HOLD_OFFSET)
+		var expected := torso.global_transform * Transform3D(Basis.IDENTITY, folk._ragdoll.hold_offset)
 		max_gap = maxf(max_gap, package.global_position.distance_to(expected.origin))
 		package_travel = package.global_position.distance_to(package_start)
 		package_rise = maxf(package_rise, package.global_position.y - package_start.y)

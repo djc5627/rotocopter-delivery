@@ -52,7 +52,7 @@ func _physics_process(_delta: float) -> bool:
 		var torso := folk._ragdoll.torso
 		max_rise = maxf(max_rise, torso.global_position.y - start_y)
 		drift = torso.global_position - start_pos
-		var expected := torso.global_transform * Transform3D(Basis.IDENTITY, CharacterRagdoll.HOLD_OFFSET)
+		var expected := torso.global_transform * Transform3D(Basis.IDENTITY, folk._ragdoll.hold_offset)
 		max_gap = maxf(max_gap, package.global_position.distance_to(expected.origin))
 		if frame - lift_frame == 60 or frame - lift_frame == 60 * 4:
 			print("after %.0f s: rise" % ((frame - lift_frame) / 60.0), " rise %.1f m, drift %s, balloon-package %.2f m" % [max_rise, drift, balloon.global_position.distance_to(package.global_position)])

@@ -96,6 +96,9 @@ var missed := 0
 ## How many customers have come out.
 var spawned_count := 0
 
+## What customers look like, in the order they come out.
+const LOOKS: Array[Character.Look] = [Character.Look.SPROUTS, Character.Look.HAIR, Character.Look.BOWLER]
+
 var _rng := RandomNumberGenerator.new()
 var _homes: Array[Home] = []
 ## Home → the customer waiting there.
@@ -350,6 +353,8 @@ func _spawn() -> Character:
 	customer.balloon_keeps_hat = true
 	customer.show_wanted_icon = false
 	customer.customer_cap_color = home.address_color()
+	# In turn, not at random: neighbours look different.
+	customer.look = LOOKS[spawned_count % LOOKS.size()]
 	if not items.is_empty():
 		_fill_upcoming()
 		customer.wanted_item = _upcoming.pop_front()

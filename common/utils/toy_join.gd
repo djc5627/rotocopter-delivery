@@ -32,7 +32,7 @@ static func join(root: Node3D, keep: Array[Node] = []) -> MeshInstance3D:
 	var joined := MeshInstance3D.new()
 	joined.name = JOINED
 	joined.mesh = _joined_mesh(parts, places)
-	joined.material_override = _shared_material()
+	joined.material_override = material()
 	joined.cast_shadow = parts[0].cast_shadow
 	for part in parts:
 		part.leave_to_joined()
@@ -101,7 +101,8 @@ static func _make(parts: Array[ToyPart], places: Array[Transform3D]) -> ArrayMes
 	return mesh
 
 
-static func _shared_material() -> ShaderMaterial:
+## What a joined mesh is drawn with.
+static func material() -> ShaderMaterial:
 	if _material == null:
 		_material = ShaderMaterial.new()
 		_material.shader = SHADER

@@ -1,19 +1,20 @@
 class_name PackageCounter
 extends Node3D
 ## The post office's counter at its open front (placeholder: a long greybox
-## table), where packed boxes wait to be delivered.
+## table), where packages and open boxes stand.
 ##
 ## slot_count slots in a row along its local X axis, slot_spacing apart and
 ## centred on the counter, with boxes resting on top at counter_height. The
 ## table (a StaticBody3D on the world layer) is sized from the slots in _ready.
-## It makes no orders of its own: boxes come from the packing table (add_package) and from lost or drained boxes
-## coming back (return_package).
+## It makes no orders of its own: boxes come from the packing table
+## (add_package), from an elf putting one on a slot with Grab (add_package_at)
+## and from lost or drained boxes coming back (return_package).
 ##
 ## Counter boxes are frozen, collide with nothing, don't age away and are not
-## in group "packages", so walking past doesn't pick them up. In group
-## "package_counters", so elves can find it: an empty-handed elf takes the
-## nearest one in reach with its Grab button (Elf._handle_grab), through
-## take(), which gives the box back its collisions and its group.
+## in group "packages", so they don't count as lying loose. In group
+## "package_counters", so elves can find it: an empty-handed elf takes a box
+## in reach with its Grab button (ElfGrab), through take(), which gives the box
+## back its collisions and its group.
 
 ## The package scene whose collision layer and mask take() gives back.
 @export var package_scene: PackedScene = preload("res://entities/package/package.tscn")
@@ -73,6 +74,15 @@ func packages() -> Array[Package]:
 	return result
 
 
+## The slots with nothing on them.
+func free_slots() -> Array[int]:
+	var free_ones: Array[int] = []
+	for i in _slots.size():
+		if not is_instance_valid(_slots[i]):
+			free_ones.append(i)
+	return free_ones
+
+
 ## True if at least one slot is free.
 func has_room() -> bool:
 	return _free_slot() >= 0
@@ -93,14 +103,17 @@ func nearest_in_reach(from: Vector3, reach: float) -> Package:
 	return best
 
 
-## Puts [param package] (in the tree or not) in the first free slot: frozen,
-## touching nothing, not ageing and out of group "packages". Returns false
-## (and leaves it alone) if every slot is full.
+## Puts [param package] (in the tree or not) in the first free slot. Returns
+## false (and leaves it alone) if every slot is full. See add_package_at().
 func add_package(package: Package) -> bool:
-	if not is_instance_valid(package):
-		return false
-	var i := _free_slot()
-	if i < 0:
+	return add_package_at(package, _free_slot())
+
+
+## Puts [param package] (in the tree or not) in slot [param i]: frozen,
+## touching nothing, not ageing and out of group "packages". Returns false
+## (and leaves it alone) if there's no such slot or it's taken.
+func add_package_at(package: Package, i: int) -> bool:
+	if not is_instance_valid(package) or not free_slots().has(i):
 		return false
 	if package.get_parent():
 		package.get_parent().remove_child(package)
@@ -129,7 +142,7 @@ func take(package: Package) -> Package:
 		return null
 	_slots[i] = null
 	# release() zeroes the time it has lain (on the counter it kept counting),
-	# so it doesn't look long-loose and get walked out of the taker's hands;
+	# so it doesn't look long-loose;
 	# then it's frozen again with its own collisions back.
 	package.release()
 	package.lifetime = package_lifetime

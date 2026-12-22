@@ -15,28 +15,33 @@ extends CharacterBody3D
 ## drives player 1's elf through touch_move (added to the move input),
 ## touch_grab and touch_use (each holds its button).
 ##
-## Two buttons. Grab is for hands (take, put down, put on the table, hand
-## over): the "p<player_index>_grab" key, A on its own controller, or
-## touch_grab. Use is for work and throwing (whack, chop, gather, pack, swing,
-## throw): the "p<player_index>_use" key, X, or touch_use. grab_pressed() and
+## Two buttons. Grab is for hands (take, put in, put down, hand over): the
+## "p<player_index>_grab" key, A on its own controller, or touch_grab. Use
+## is for work and throwing (whack, chop, gather, pack, swing, throw): the
+## "p<player_index>_use" key, X, or touch_use. grab_pressed() and
 ## use_pressed() are true on the physics frame their button goes down,
 ## grab_held() and use_held() while it's down. The press that joins a
 ## controller counts as neither: each button is ignored until it's been up
 ## once. When both go down on the same frame only Grab acts.
 ##
-## Empty-handed, walking over a loose package (group "packages": landed,
-## not held, spent or flying, loose for walk_pickup_delay, and not being eaten
-## by a Pest) within walk_pickup_range picks it up, no button needed. A
-## gathered one (Package.gathered, a beetle's drop) never goes into the hands:
-## walking over it puts its item in the elf's bag (ElfBag, the "Bag" child,
-## bag_size slots) and frees it, hands full or not, as long as a slot is free.
+## Grab is ElfGrab (the "Grab" child), acting on what ElfReach (the "Reach"
+## child) picks. Empty-handed it takes the best thing within pickup_range
+## (flat): a loose item, box or package on the ground or a PackageCounter, or
+## a new item from an ItemBin. Anything inside facing_cone_degrees ahead beats
+## anything outside it, and the nearest wins within each. At a box with items
+## in it a tap takes one out and holding for lift_hold_time lifts the box.
+## Holding something, only what's inside that cone counts: an item goes in an
+## open box it fits or on an empty PackingTable, an open box scoops up a loose
+## item or goes on a free counter slot, and a package is handed over (below) or
+## goes on a free counter slot. With none of those it's set down, loose and
+## upright, set_down_distance ahead, at least set_down_spacing from anything
+## else lying there.
 ##
-## Empty-handed, Grab (_handle_grab) takes a PackageCounter box or a new
-## unpacked item from an ItemBin, within pickup_range (flat), picked by facing:
-## anything inside facing_cone_degrees ahead beats anything outside it, and the
-## nearest wins within each (ElfReach.grab_target, the "Reach" child). With
-## nothing to take it does nothing. Counter boxes aren't picked up by walking
-## past.
+## Nothing goes into the hands by walking over it. Only a gathered package
+## (Package.gathered, a beetle's drop, loose for walk_pickup_delay) is taken by
+## walking within walk_pickup_range: its item goes in the elf's bag (ElfBag,
+## the "Bag" child, bag_size slots) and it's freed, hands full or not, as long
+## as a slot is free. Grab doesn't take those.
 ##
 ## Empty-handed, Use (_handle_use) first whacks a hazard, then a tree (see
 ## Whacking below). With neither, a harvest bin (ItemBin.harvest, the spore
@@ -49,37 +54,26 @@ extends CharacterBody3D
 ## holding on does nothing: a new press is needed for the next one. With
 ## nothing to work on, Use swings at nothing.
 ##
-## A small cone in the elf's colour floats over what Use would act on, or else
-## what Grab would take or put its item on (ElfReach.marker_target).
+## A small cone in the elf's colour floats over what Grab would take or put its
+## load in or on, and a small diamond over what Use would act on.
 ##
-## Carrying an unpacked item (Package.item set, packed false), Grab puts it on
-## an empty PackingTable within pickup_range (flat; facing first); with none,
-## or an item that isn't packable (DeliveryItem.packable, a log), it sets it
-## down loose set_down_distance ahead, at the elf's feet. Use does nothing: an
-## unpacked item is never thrown, handed over or posted. The elf doesn't walk
-## what it set down back up until it has stepped out of walk_pickup_range of
-## it once.
-##
-## Carrying,
-## within hand_over_range of a waiting customer, Grab only starts a hold:
-## held for hand_over_time it hands the package over (Character.catch, no
-## flight), with a ProgressRing filling over the customer, who greets the
-## elf meanwhile (Character.greet); letting go or walking out of range
-## cancels, and the customer stops greeting (ElfHandOver, the "HandOver"
-## child). Carrying, within mailbox_range of a waiting customer's mailbox
-## (and no customer in reach), Grab starts a shorter hold the same way:
-## held for mailbox_hold_time it posts the package (package_mailed), with
-## the ring over the mailbox. Throws
-## pass through mailboxes, so a mailbox is only ever a hold.
+## Carrying a package and facing a waiting customer within hand_over_range,
+## Grab only starts a hold: held for hand_over_time it hands the package over
+## (Character.catch, no flight), with a ProgressRing filling over the customer,
+## who greets the elf meanwhile (Character.greet); letting go, turning away or
+## walking out of range cancels, and the customer stops greeting (ElfHandOver,
+## the "HandOver" child). Facing a waiting customer's mailbox within
+## mailbox_range (and no customer), Grab starts a shorter hold the same way:
+## held for mailbox_hold_time it posts the package (package_mailed), with the
+## ring over the mailbox. Throws pass through mailboxes, so a mailbox is only
+## ever a hold.
 ## A package addressed to a home (Package.address) only starts a hold on that
 ## home's customer or mailbox; a box of an item only on a customer who ordered
 ## that item (Character.wanted_item) or anything; a plain unaddressed one on
-## anyone's (see DeliveryRules.goes_to). Grab in reach of another waiting
-## customer (or their mailbox) starts nothing: that customer shouts one of
-## wrong_shouts (at most once per wrong_shout_cooldown). With no customer or
-## mailbox in reach, Grab sets the package down like an item.
-## A carried package never counts as loose, so no other elf walks it out of
-## its arms.
+## anyone's (see DeliveryRules.goes_to). Grab facing another waiting customer
+## (or their mailbox) in reach starts nothing: that customer shouts one of
+## wrong_shouts (at most once per wrong_shout_cooldown). An item or an open box
+## is never handed over, posted or (yet) thrown: Use does nothing with one.
 ## Carrying a package, Use throws it straight ahead, wherever the elf stands,
 ## free_throw_distance, where it lands loose and is graded where it lands
 ## (ElfThrow, the "Throw" child). No carried velocity is added. While
@@ -94,8 +88,8 @@ extends CharacterBody3D
 ## "pests") or Thief (group "thieves") within whack_range (flat) and inside
 ## whack_cone_degrees around the way the elf faces (ElfReach.whack_target),
 ## knocking it over away from the elf and leaning into it (knock()). A target
-## to whack beats anything to gather or pack, and the target marker shows
-## over it. Walking into one does nothing. With no hazard to whack, Use
+## to whack beats anything to gather or pack, and the diamond shows over it.
+## Walking into one does nothing. With no hazard to whack, Use
 ## chops the nearest ChoppableTree in the same reach and cone
 ## (ElfReach.chop_target) the same way: one whack on it (ChoppableTree.chop),
 ## leaning into it. Every whack, and an empty-handed
@@ -147,15 +141,19 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.0, 0.9, 0.01) var stick_deadzone := 0.2
 
 @export_group("Carrying")
-## How close (flat, in m) an empty-handed elf must be to a counter box, an
-## item bin or a packing table to use it.
+## How close (flat, in m) the elf must be to something on the ground or a
+## counter, an item bin or a packing table to take it, put its load there or
+## work at it.
 @export_range(0.0, 5.0, 0.05) var pickup_range := 1.4
 ## Width of the cone in front of the elf, in degrees, inside which the action
 ## picks things: in reach, anything in it beats anything outside it (behind or
 ## to the side), and the nearest wins among each. Outside it only counts when
-## nothing in it is in reach.
+## nothing in it is in reach, and never for Grab while holding something.
 @export_range(0.0, 360.0, 1.0) var facing_cone_degrees := 120.0
-## Height of the target marker over a picked package, and over anything else
+## Seconds Grab must be held at a box with items in it to lift the whole box:
+## letting go sooner takes one item out.
+@export_range(0.05, 3.0, 0.05) var lift_hold_time := 0.4
+## Height of the target markers over a package, box or item, and over anything else
 ## (bins), in m above its origin; over a packing table it floats
 ## target_marker_table_height up, clear of the packing ring.
 @export_range(0.0, 3.0, 0.05) var target_marker_package_height := 0.6
@@ -163,9 +161,11 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.0, 4.0, 0.05) var target_marker_table_height := 2.1
 ## The same over a tree it would chop, clear of the crown.
 @export_range(0.0, 5.0, 0.05) var target_marker_tree_height := 2.8
-## How close (flat, in m) an empty-handed elf picks up a loose package by walking over it.
+## How far apart (m) the two markers stand when they're over one thing.
+@export_range(0.0, 2.0, 0.05) var marker_side_gap := 0.4
+## How close (flat, in m) an elf puts a gathered package in its bag by walking over it.
 @export_range(0.0, 3.0, 0.05) var walk_pickup_range := 0.8
-## Seconds a package must have lain loose before walking over it picks it up.
+## Seconds a gathered package must have lain loose before walking over it bags it.
 @export_range(0.0, 5.0, 0.05) var walk_pickup_delay := 0.4
 ## How many gathered items the elf's bag (ElfBag) holds, one slot each.
 @export_range(0, 10) var bag_size := 3
@@ -178,6 +178,9 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.1, 10.0, 0.1) var big_lob_distance := 1.0
 ## How far ahead (flat, in m, from the elf) an item or package is set down.
 @export_range(0.0, 3.0, 0.05) var set_down_distance := 0.6
+## How far (flat, in m) something is set down from anything else lying there:
+## it goes to the nearest spot that's free.
+@export_range(0.0, 3.0, 0.05) var set_down_spacing := 0.7
 ## How far ahead (flat, in m, from the elf) a throw lands on flat ground.
 @export_range(0.1, 15.0, 0.1) var free_throw_distance := 3.5
 ## Launch angle above horizontal for throws, in degrees.
@@ -264,6 +267,7 @@ var _packing_item: Package
 @onready var _ring: MeshInstance3D = $Visual/Ring
 @onready var _carry_point: Marker3D = $CarryPoint
 @onready var _reach: ElfReach = $Reach
+@onready var _grab: ElfGrab = $Grab
 @onready var _hand_over: ElfHandOver = $HandOver
 @onready var _throw: ElfThrow = $Throw
 @onready var _bag: ElfBag = $Bag
@@ -281,19 +285,16 @@ func _physics_process(delta: float) -> void:
 	_update_buttons()
 	_whack_cooldown_left = maxf(_whack_cooldown_left - delta, 0.0)
 	_bag_gathered()
-	if not is_carrying():
-		var loose := _reach.loose_package_in_reach()
-		if loose:
-			_pick_up(loose)
 	_hand_over.find_target()
 	if _grab_pressed:
-		_handle_grab()
+		_grab.press()
 	elif _use_pressed:
 		_handle_use()
+	_grab.update(delta)
 	_hand_over.update(delta)
 	_update_packing(delta)
 	_gather.update(delta)
-	_reach.update_target_marker()
+	_reach.update_markers()
 	var dir := move_direction()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	flat = flat.move_toward(dir * top_speed(), acceleration * delta)
@@ -329,12 +330,27 @@ func gather() -> ElfGather:
 	return _gather
 
 
+## What the elf can reach.
+func reach() -> ElfReach:
+	return _reach
+
+
+## The elf's Grab button.
+func grab() -> ElfGrab:
+	return _grab
+
+
+## The elf's hand-overs and mailbox holds.
+func hand_over() -> ElfHandOver:
+	return _hand_over
+
+
 ## Walking over a loose gathered package with a free bag slot puts its item in
 ## the bag and frees the package (hands full or not).
 func _bag_gathered() -> void:
 	if not _bag.has_room():
 		return
-	var gathered := _reach.loose_package_in_reach(true)
+	var gathered := _reach.gathered_package_in_reach()
 	if gathered and _bag.add(gathered.item):
 		gathered.remove_from_group(&"packages")
 		gathered.queue_free()
@@ -440,37 +456,6 @@ func _update_buttons() -> void:
 		grab_presses += 1
 	if _use_pressed:
 		use_presses += 1
-
-
-## What a Grab press does. Empty-handed: take a box from a counter or an item
-## from a bin (ElfReach.grab_target, facing first), else nothing. Carrying an
-## unpacked item: put it on an empty table in reach (ElfReach.put_target), or
-## set it down. Carrying a package: start a hand-over or mailbox hold, shout
-## "Not mine!", or set it down.
-func _handle_grab() -> void:
-	if not is_carrying():
-		var target := _reach.grab_target()
-		if target is ItemBin:
-			_pick_up((target as ItemBin).take())
-		elif target and target.get_parent() is PackageCounter:
-			_pick_up((target.get_parent() as PackageCounter).take(target as Package))
-		return
-	if is_carrying_unpacked():
-		var free_table := _reach.put_target()
-		if free_table and free_table.place(_let_go()):
-			return
-		_set_down_carried()
-		return
-	if _hand_over.has_target():
-		# The hold is timed by ElfHandOver.
-		_hand_over.arm()
-		return
-	var wrong := _hand_over.wrong_customer_in_reach()
-	if wrong:
-		# The package is for another home: no hold, just a complaint.
-		DeliveryRules.shout_not_mine(wrong, wrong_shouts, wrong_shout_cooldown)
-		return
-	_set_down_carried()
 
 
 ## What a Use press does. Empty-handed, checked in order: whack a pest or
@@ -646,7 +631,7 @@ func grab_target() -> Node3D:
 	return _reach.grab_target()
 
 
-## What Grab would put the carried item on now, or null (ElfReach.put_target).
+## What Grab would put the carried thing in or on now, or null (ElfReach.put_target).
 func put_target() -> Node3D:
 	return _reach.put_target()
 
@@ -656,10 +641,16 @@ func use_target() -> Node3D:
 	return _reach.use_target()
 
 
-## The node the target marker is over now, or null if hidden
+## The node the cone is over now: what Grab is for, or null if hidden
 ## (ElfReach.target_marker_target).
 func target_marker_target() -> Node3D:
 	return _reach.target_marker_target()
+
+
+## The node the diamond is over now: what Use would act on, or null if hidden
+## (ElfReach.use_marker_target).
+func use_marker_target() -> Node3D:
+	return _reach.use_marker_target()
 
 
 ## The counter box Grab would take, or null (ElfReach; tests call it).
@@ -696,30 +687,6 @@ func is_carrying_unpacked() -> bool:
 	return package != null and not package.is_sealed()
 
 
-## Sets the carried package down loose on the ground set_down_distance ahead
-## (flat), with no throw: it drops from just above the elf's feet and lies
-## there. The elf won't walk it back up until it has stepped away once.
-func _set_down_carried() -> void:
-	var forward := _flat(-global_basis.z).normalized()
-	if forward == Vector3.ZERO:
-		forward = Vector3.FORWARD
-	var package := _let_go()
-	package.linear_velocity = Vector3.ZERO
-	package.angular_velocity = Vector3.ZERO
-	# Its collision shape's bottom just clears the ground.
-	var lift := 0.25
-	var shape := package.get_node_or_null("Shape") as CollisionShape3D
-	if shape and shape.shape is BoxShape3D:
-		lift = (shape.shape as BoxShape3D).size.y * 0.5 + 0.02
-	package.global_transform = Transform3D(Basis(Vector3.UP, rotation.y),
-			global_position + forward * set_down_distance + Vector3.UP * lift)
-	# Loose from now (release() starts its loose time), with its own collisions.
-	package.release()
-	package.collision_layer = _carried_layer
-	package.collision_mask = _carried_mask
-	_reach.note_set_down(package)
-
-
 ## Flat distance from the elf to [param node].
 func _flat_distance(node: Node3D) -> float:
 	return _flat(node.global_position - global_position).length()
@@ -748,6 +715,8 @@ func _pick_up(package: Package) -> void:
 	package.collision_layer = 0
 	package.collision_mask = 0
 	package.set_physics_process(false)
+	# It may have started shrinking away at the end of its lifetime.
+	(package.get_node(^"Mesh") as Node3D).scale = Vector3.ONE
 
 
 ## Lets go of the carried package into the world, ready to fly, and returns it.

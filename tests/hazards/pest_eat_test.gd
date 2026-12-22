@@ -108,9 +108,7 @@ func _no_pickup_then_knock_off() -> void:
 	check("the box is whole again", box.eat_progress() == 0.0 and not box.is_being_eaten(),
 			"%.2f" % box.eat_progress())
 	check("the bar is hidden", not _bar_shown(box))
-	# Not if walking over it already has: Grab would set it down again.
-	if not elf.is_carrying():
-		await _grab()
+	await _grab()
 	check("then the elf picks it up", elf.carried_package() == box, "carrying %s" % elf.carried_package())
 
 

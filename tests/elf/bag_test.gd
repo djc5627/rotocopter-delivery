@@ -1,8 +1,8 @@
 extends GameTest
 ## The elf's bag (ElfBag): walking over a loose gathered item (Package.gathered)
 ## puts it in the bag and frees it, even while carrying a box; every other
-## loose package (a packed box, an unpacked item that wasn't gathered) still
-## goes to the hands and never the bag; with a full bag a gathered item stays
+## loose package (a packed box, an unpacked item that wasn't gathered) only
+## goes to the hands, with Grab, and never the bag; with a full bag a gathered item stays
 ## on the ground, and a press doesn't take it either. The icon row shows one
 ## slot per bag_size (item models, or discs when empty) and hides when the bag
 ## is empty. A beetle ignores an elf whose only load is its bag, and
@@ -80,21 +80,32 @@ func _while_carrying(lamp_package: Package) -> void:
 	_empty_hands()
 
 
-## A loose packed lamp box and an unpacked lamp that wasn't gathered each go to the
-## hands, not the bag.
+## Walking over a loose packed lamp box or an unpacked lamp that wasn't gathered
+## takes neither, and Grab puts each in the hands, not the bag.
 func _hands_only(box: Package, unpacked: Package) -> void:
 	bag.clear()
 	elf.global_position = flat(box.global_position)
 	await wait_frames(3)
+	check("walking over a packed box doesn't take it", _still_loose(box) and not elf.is_carrying())
+	await _grab()
 	check("a loose packed box goes to the hands", elf.carried_package() == box, "carrying %s" % elf.carried_package())
 	check("not the bag", bag.items().is_empty(), "bag %s" % [bag.items()])
 	_empty_hands()
 	elf.global_position = flat(unpacked.global_position)
 	await wait_frames(3)
+	check("nor an unpacked lamp that wasn't gathered", _still_loose(unpacked) and not elf.is_carrying())
+	await _grab()
 	check("an unpacked lamp that wasn't gathered goes to the hands", elf.carried_package() == unpacked,
 			"carrying %s" % elf.carried_package())
 	check("not the bag either", bag.items().is_empty(), "bag %s" % [bag.items()])
 	_empty_hands()
+
+
+func _grab() -> void:
+	Input.action_press("p1_grab")
+	await wait_frames(2)
+	Input.action_release("p1_grab")
+	await wait_frames(2)
 
 
 ## With bag_size items bagged, a gathered lamp stays loose, the hands stay
@@ -112,11 +123,9 @@ func _full_bag(lamp_package: Package) -> void:
 	check("with a full bag a gathered lamp stays loose", _still_loose(lamp_package)
 			and bag.items().size() == elf.bag_size, "bag %d" % bag.items().size())
 	check("and the hands stay empty", not elf.is_carrying(), "carrying %s" % elf.carried_package())
-	Input.action_press("p1_grab")
-	await wait_frames(2)
-	Input.action_release("p1_grab")
-	await wait_frames(2)
-	check("a press on it doesn't pick it up", elf.grab_presses == 1 and not elf.is_carrying()
+	var before := elf.grab_presses
+	await _grab()
+	check("a press on it doesn't pick it up", elf.grab_presses == before + 1 and not elf.is_carrying()
 			and _still_loose(lamp_package), "presses %d, carrying %s" % [elf.grab_presses, elf.carried_package()])
 	lamp_package.queue_free()
 	elf.global_position = PARKED

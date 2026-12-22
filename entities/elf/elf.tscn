@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://entities/elf/elf_throw.gd" id="5_elf_throw"]
 [ext_resource type="Script" path="res://entities/elf/elf_bag.gd" id="6_elf_bag"]
 [ext_resource type="Script" path="res://entities/elf/elf_gather.gd" id="7_elf_gather"]
+[ext_resource type="Script" path="res://entities/elf/elf_grab.gd" id="8_elf_grab"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_elf"]
 radius = 0.32
@@ -90,6 +91,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -0.5)
 
 [node name="Reach" type="Node" parent="."]
 script = ExtResource("3_elf_reach")
+
+[node name="Grab" type="Node" parent="."]
+script = ExtResource("8_elf_grab")
 
 [node name="HandOver" type="Node" parent="."]
 script = ExtResource("4_elf_hand_over")

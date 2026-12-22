@@ -2,8 +2,8 @@ extends GameTest
 ## The post office's counter and item bins. An empty-handed elf pressing the
 ## button at a bin carries a new unpacked item of the bin's item, and the bin
 ## never runs out. Carrying an unpacked item, the button sets it down loose
-## set_down_distance ahead (no throw), and the elf doesn't walk it straight
-## back up. A box added to the counter is frozen, touching nothing and out of
+## set_down_distance ahead (no throw); walking over it doesn't pick it back up,
+## the button does. A box added to the counter is frozen, touching nothing and out of
 ## group "packages"; taking it puts it in the elf's arms and back in the group.
 ## With a bin and a counter box both in reach, the nearer is taken.
 ## return_package fills a free slot, or drops the box loose drop_offset in
@@ -69,17 +69,20 @@ func run() -> void:
 			and not item.is_flying() and item.global_position.y < 0.5 and item.loose_time() >= 0.0,
 			"y %.2f, loose %.2f" % [item.global_position.y if is_instance_valid(item) else INF,
 				item.loose_time() if is_instance_valid(item) else -1.0])
-	# Standing still beside it for a while, the elf doesn't walk it back up.
-	await wait_seconds(elf.walk_pickup_delay + 0.5)
+	# Standing beside it for a while, the elf doesn't pick it back up.
+	await wait_seconds(1.0)
 	check("standing beside it, the elf doesn't pick it back up", not elf.is_carrying()
-			and is_instance_valid(item) and item.loose_time() > elf.walk_pickup_delay,
+			and is_instance_valid(item) and item.loose_time() > 1.0,
 			"carrying %s, loose %.2f" % [elf.is_carrying(), item.loose_time() if is_instance_valid(item) else -1.0])
-	# Stepping away and back walks it up as usual.
+	# Nor does stepping away and back onto it; the button does.
 	elf.global_position = Vector3(-4.0, 0, 8.0)
 	await wait_frames(3)
 	elf.global_position = Vector3(item.global_position.x, 0, item.global_position.z + 0.4)
-	await wait_frames(3)
-	check("after stepping away, walking over it picks it up", elf.carried_package() == item,
+	await wait_seconds(0.5)
+	check("stepping away and back onto it doesn't pick it up", not elf.is_carrying(),
+			"carrying %s" % elf.carried_package())
+	await _press()
+	check("the button there does", elf.carried_package() == item,
 			"carrying %s" % elf.carried_package())
 	var held := elf._let_go()
 	held.queue_free()

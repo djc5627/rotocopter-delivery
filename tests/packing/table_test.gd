@@ -1,6 +1,6 @@
 extends GameTest
-## The packing table. An elf carrying an unpacked item presses action in reach
-## of the empty table: the item goes on the table and the elf's hands are
+## The packing table. An elf carrying an unpacked item presses action facing
+## the empty table in reach: the item goes on the table and the elf's hands are
 ## free. A second item can't go on while one is there: it's set down instead.
 ## Holding action fills the ring over pack_time; letting go keeps the progress
 ## and holding again finishes it. Two elves holding finish in about half the
@@ -9,7 +9,7 @@ extends GameTest
 ## table. Holding on after finishing doesn't start the next item. Builds its
 ## own world: a floor, a table at the origin facing +Z, a lamp bin off to its
 ## left, a counter well behind it, and two elves at the table's sides (no
-## camera, so they face -Z). The elves' holds are driven with touch_use.
+## camera, so their up is -Z). The elves' holds are driven with touch_use.
 
 const TABLE_SCENE := "res://entities/post_office/packing_table.tscn"
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
@@ -46,7 +46,8 @@ func run() -> void:
 	var item := elf.carried_package()
 	check("the elf fetched an unpacked lamp", item != null and item.item == lamp and not item.packed)
 	elf.global_position = LEFT_SIDE
-	elf.rotation.y = 0.0
+	# Facing the table (+X).
+	elf.rotation.y = -PI * 0.5
 	await wait_frames(2)
 	await _tap(elf)
 	check("action in reach of the empty table puts the item on it", table.current() == item

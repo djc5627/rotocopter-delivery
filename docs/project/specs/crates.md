@@ -286,3 +286,4 @@ The suite passes and the board is playable after every step.
 | 2. Two buttons on the phone | godot-implementer | 65k / 9 | none |
 | 3. The open box | godot-implementer | 158k / 24 | none; stamps sit on the long flaps, folded over the sides, so the camera sees them |
 | 9. Beetles and boxes | godot-implementer | 108k / 14 | none |
+| 4. Grab and boxes | godot-implementer | 240k / 33 | stale comments; `make_open_box` added to `GameTest` |

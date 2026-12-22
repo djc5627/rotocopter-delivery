@@ -9,7 +9,7 @@ extends Node3D
 ##
 ## In group "item_bins" while active, so elves can find it. An empty-handed
 ## elf within its pickup_range of the bin takes an unpacked item with its
-## Grab button (Elf._handle_grab), facing first, then nearest, against
+## Grab button (ElfGrab), facing first, then nearest, against
 ## counters and tables; bins that can't can_take() are skipped.
 ##
 ## If it has a child node "Stock", its first stock() children are shown and

@@ -5,7 +5,8 @@ extends GameTest
 ## and picks it up ("lawn"); at a customer with catches_throws they catch it
 ## ("doorstep"); at a board customer (catches_throws off) it drops at their
 ## feet, unbonked, graded "lawn", and they float off with their cap on
-## (balloon_keeps_hat). Walking over a loose package picks it up.
+## (balloon_keeps_hat). Walking over a loose package doesn't pick
+## it up; Grab beside it does.
 ## Builds its own scene: a floor, a Home facing +Z with a yard, a
 ## customer on its doorstep, an elf and Deliveries.
 
@@ -81,7 +82,7 @@ func run() -> void:
 	check("they keep their cap on the balloon", customer._ragdoll != null and customer._ragdoll.hat == null
 			and _has_cap(customer))
 
-	# Walking over a loose package picks it up.
+	# Walking over a loose package doesn't pick it up, and Grab does.
 	var loose: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
 	# It stays until picked up.
 	loose.lifetime = 0.0
@@ -92,12 +93,15 @@ func run() -> void:
 	await wait_seconds(1.0)
 	check("a package away from the elf isn't picked up", not elf.is_carrying())
 	Input.action_press("p1_left")
-	for i in 120:
-		if elf.is_carrying():
-			break
-		await wait_frames(1)
+	var over := await until(func() -> bool:
+		return flat(loose.global_position - elf.global_position).length() < 0.2, 2.0)
 	Input.action_release("p1_left")
-	check("walking over a loose package picks it up", elf.carried_package() == loose)
+	await wait_frames(5)
+	check("walking over a loose package doesn't pick it up", over and not elf.is_carrying(),
+			"over it %s, carrying %s" % [over, elf.carried_package()])
+	await _key(KEY_SPACE, true)
+	await _key(KEY_SPACE, false)
+	check("Grab there picks it up", elf.carried_package() == loose)
 
 
 ## Puts a package in the elf's arms, stands it free_throw_distance short of

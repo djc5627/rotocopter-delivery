@@ -6,7 +6,8 @@ extends Node
 ## customer, who greets the elf meanwhile. In reach of such a customer's
 ## mailbox instead (and no customer in reach), the hold is shorter
 ## (mailbox_hold_time) and posts the package. Letting go, walking out of
-## range or switching between customer and mailbox cancels it.
+## range or switching between customer and mailbox cancels it. Only customers
+## and mailboxes the elf faces (Elf.faces) count, so turning away cancels it too.
 ##
 ## A child of the Elf (node "HandOver"). The tuning (hand_over_range,
 ## hand_over_time, mailbox_range, mailbox_hold_time) stays on the Elf and is
@@ -137,8 +138,8 @@ func update(delta: float) -> void:
 	_greeted.greet(elf.global_position)
 
 
-## The nearest waiting customer within hand_over_range (flat) that the
-## carried package is for, or null. With [param wrong], the nearest it isn't
+## The nearest waiting customer within hand_over_range (flat), in front, that
+## the carried package is for, or null. With [param wrong], the nearest it isn't
 ## for instead.
 func customer_in_reach(wrong: bool = false) -> Character:
 	var elf := _elf()
@@ -150,7 +151,7 @@ func customer_in_reach(wrong: bool = false) -> Character:
 		if character == null or not character.wants_package() or not _is_standing(character):
 			continue
 		var distance := _flat(character.global_position - elf.global_position).length()
-		if distance > best_distance:
+		if distance > best_distance or not elf.faces(character.global_position):
 			continue
 		if DeliveryRules.goes_to(package, Home.of_customer(character), character) == wrong:
 			continue
@@ -160,7 +161,7 @@ func customer_in_reach(wrong: bool = false) -> Character:
 
 
 ## The waiting customer whose mailbox is nearest, within mailbox_range
-## (flat, elf to post), that the carried package is for, or null. With
+## (flat, elf to post) and in front, that the carried package is for, or null. With
 ## [param wrong], the nearest it isn't for instead.
 func mailbox_customer_in_reach(wrong: bool = false) -> Character:
 	var elf := _elf()
@@ -179,7 +180,7 @@ func mailbox_customer_in_reach(wrong: bool = false) -> Character:
 		if mailbox == null or DeliveryRules.goes_to(package, home, character) == wrong:
 			continue
 		var distance := _flat(mailbox.global_position - elf.global_position).length()
-		if distance <= best_distance:
+		if distance <= best_distance and elf.faces(mailbox.global_position):
 			best = character
 			best_distance = distance
 	return best

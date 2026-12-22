@@ -155,6 +155,21 @@ func add_scene(path: String, at: Vector3, parent: Node = null) -> Node:
 	return node
 
 
+## An open box holding [param count] of [param item] (null and 0: an empty
+## one), lying loose and upright on the ground at [param at], where it stays.
+## Added under [param parent] (the root when null).
+func make_open_box(item: DeliveryItem, count: int, at: Vector3, parent: Node = null) -> Package:
+	var box := (load("res://entities/package/package.tscn") as PackedScene).instantiate() as Package
+	box.lifetime = 0.0
+	box.open = true
+	box.item = item
+	box.count = count
+	box.position = at + Vector3.UP * 0.23
+	(parent if parent else root).add_child(box)
+	box.release()
+	return box
+
+
 ## Throws a fresh package.tscn from [param from] so its arc comes down
 ## through [param target], leaving at [param angle_degrees] above level (keep
 ## [param from] no lower than the target). Added under [param parent] (the

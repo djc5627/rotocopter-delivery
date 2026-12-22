@@ -4,7 +4,7 @@ extends Node3D
 ## unpacked item becomes a packed box.
 ##
 ## Holds one unpacked item at a time: an elf carrying one puts it on top with
-## its Grab button (place(), from Elf._handle_grab); an item that isn't
+## its Grab button (place(), from ElfGrab); an item that isn't
 ## DeliveryItem.packable (a log) doesn't go on. The item on the table is
 ## frozen, touching nothing and out of group "packages", like a counter box.
 ##

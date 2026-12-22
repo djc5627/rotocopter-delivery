@@ -3,7 +3,7 @@ extends GameTest
 ## button at the patch bags one spore per harvest_time, again and again while
 ## held; letting go loses the progress; it stops at a full bag or out of
 ## reach; a tap never takes a spore into the hands; a beetle in whack reach is
-## whacked instead of starting a harvest; the target marker is on the patch
+## whacked instead of starting a harvest; Use's marker is on the patch
 ## while it can be harvested, and off with a full bag.
 ##
 ## A bare world (no camera): the elf faces -Z with the real spore patch scene
@@ -55,8 +55,8 @@ func run() -> void:
 ## The marker is on the patch while the elf can harvest it.
 func _marker() -> void:
 	await _reset()
-	check("the target marker is on the patch", elf.target_marker_target() == patch,
-			"marker over %s" % elf.target_marker_target())
+	check("Use's marker is on the patch", elf.use_marker_target() == patch,
+			"marker over %s" % elf.use_marker_target())
 
 
 ## A tap (press and release) at the patch puts nothing in the hands or the bag.
@@ -115,8 +115,8 @@ func _full_bag() -> void:
 	for i in elf.bag_size:
 		bag.add(jar)
 	await wait_frames(2)
-	check("with a full bag the marker is off the patch", elf.target_marker_target() != patch,
-			"marker over %s" % elf.target_marker_target())
+	check("with a full bag the marker is off the patch", elf.use_marker_target() != patch,
+			"marker over %s" % elf.use_marker_target())
 	Input.action_press("p1_use")
 	await wait_seconds(patch.harvest_time * 1.5)
 	Input.action_release("p1_use")

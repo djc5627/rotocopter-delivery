@@ -2,39 +2,54 @@ class_name ElfReach
 extends Node
 ## What the elf can reach. For Use: the pest or thief it would whack, the tree
 ## it would chop, what it would gather by holding (a harvest bin or a fishing
-## spot) and the PackingTable with an item to pack (use_target). For Grab: the
-## PackageCounter box or ItemBin it would take from (grab_target), and the
-## empty table a carried unpacked item would go on (put_target). Also the loose
-## package it walks up (into its hands, or a gathered one into its bag). Draws
-## the target marker over one of them (marker_target).
+## spot) and the PackingTable with an item to pack (use_target). For Grab: what
+## it would take, off the ground, a PackageCounter or an ItemBin (grab_target),
+## and what it would put its load in or on (put_target). ElfGrab acts on
+## exactly these. Also the gathered package it would walk into its bag.
+##
+## Draws two markers in the elf's colour: a cone over what Grab is for
+## (target_marker_target) and a small diamond over what Use would act on
+## (use_marker_target), side by side when both are over one thing.
 ##
 ## A child of the Elf (node "Reach"). The tuning (pickup_range,
-## facing_cone_degrees, walk_pickup_range, walk_pickup_delay and the
-## target_marker_* heights, whack_range, whack_cone_degrees) stays on the
-## Elf and is read from it.
+## facing_cone_degrees, walk_pickup_range, walk_pickup_delay, the
+## target_marker_* heights, marker_side_gap, whack_range, whack_cone_degrees)
+## stays on the Elf and is read from it.
 ##
 ## Picking is facing first: anything inside facing_cone_degrees ahead beats
-## anything outside it, and the nearest wins within each (_reach_score). A
-## package a pest is eating is never picked.
+## anything outside it, and the nearest wins within each (_reach_score). While
+## the elf holds something, what's outside the cone doesn't count for Grab at
+## all, so it can always turn away and set its load down. A package a pest is
+## eating is never picked.
 
 ## Added to the pick score of anything outside the facing cone, so anything in
 ## front always beats anything behind (see _reach_score).
 const BEHIND_PENALTY := 100.0
 
+## How far above or below the elf (m) something on the ground still counts.
+const MAX_HEIGHT_APART := 1.5
+
 var _target_marker: MeshInstance3D
-## The item the elf just set down: not walked back up until the elf has
-## been out of walk_pickup_range of it once.
-var _set_down: Package
+var _use_marker: MeshInstance3D
+## What each marker was last put over (it may have been freed since).
+var _target_marked: Node3D
+var _use_marked: Node3D
 
 
 func _ready() -> void:
-	_make_target_marker()
-
-
-## Remembers [param package] as just set down, so loose_package_in_reach()
-## skips it until the elf has stepped out of walk_pickup_range of it once.
-func note_set_down(package: Package) -> void:
-	_set_down = package
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.14
+	cone.bottom_radius = 0.0
+	cone.height = 0.28
+	cone.radial_segments = 12
+	_target_marker = _make_marker(&"TargetMarker", cone)
+	# A sphere this coarse is an octahedron.
+	var diamond := SphereMesh.new()
+	diamond.radius = 0.11
+	diamond.height = 0.3
+	diamond.radial_segments = 4
+	diamond.rings = 1
+	_use_marker = _make_marker(&"UseMarker", diamond)
 
 
 ## The box on a PackageCounter within pickup_range (flat) that the elf would
@@ -105,19 +120,118 @@ func table_in_reach(with_item: bool) -> PackingTable:
 	return _best_in_reach(found, elf.pickup_range) as PackingTable
 
 
-## What an empty-handed Grab would take: a box on a counter or an item bin.
-## The one with the lowest _reach_score in pickup_range: in front first, then
-## nearest. Null if none, and while carrying.
+## Everything lying loose on the ground about level with the elf: in group
+## "packages", landed, and not spent, on its way out or in any elf's arms (a
+## carried one keeps the loose_time it had when picked up, so it's skipped by
+## name).
+func loose_packages() -> Array[Package]:
+	var carried: Array[Package] = []
+	for node in get_tree().get_nodes_in_group(&"players"):
+		var other := node as Elf
+		if other and other.is_carrying():
+			carried.append(other.carried_package())
+	var loose: Array[Package] = []
+	for node in get_tree().get_nodes_in_group(&"packages"):
+		var package := node as Package
+		if package and not package.is_queued_for_deletion() and package.loose_time() >= 0.0 \
+				and not carried.has(package) \
+				and absf(package.global_position.y - _elf().global_position.y) <= MAX_HEIGHT_APART:
+			loose.append(package)
+	return loose
+
+
+## The PackageCounter [param package] stands on, or null.
+func counter_of(package: Package) -> PackageCounter:
+	for node in get_tree().get_nodes_in_group(&"package_counters"):
+		var counter := node as PackageCounter
+		if counter and package and counter.packages().has(package):
+			return counter
+	return null
+
+
+## True while [param package] is there for an empty-handed Grab: within
+## pickup_range (flat), on a counter or lying loose, not being eaten, and not a
+## gathered one (Package.gathered: those go in the bag by walking over them).
+func can_grab(package: Package) -> bool:
+	return _grabbable().has(package) and _best_in_reach([package], _elf().pickup_range) != null
+
+
+## What Grab would take, or null. Empty-handed: the best (in front first, then
+## nearest) thing on the ground or a counter, or item bin, in pickup_range.
+## Holding an open box: the loose item in front it would scoop up, one that
+## fits (Package.can_take_in). Holding anything else: nothing.
 func grab_target() -> Node3D:
-	if _elf().is_carrying():
+	var elf := _elf()
+	var carried := elf.carried_package()
+	var found: Array = []
+	if carried == null:
+		found.append_array(_grabbable())
+		found.append(bin_in_reach())
+		return _best_in_reach(found, elf.pickup_range)
+	if not carried.is_open_box():
 		return null
-	return _best_in_reach([counter_package_in_reach(), bin_in_reach()], _elf().pickup_range)
+	for each in _grabbable():
+		if each.is_item() and carried.can_take_in(each.item):
+			found.append(each)
+	return _best_in_front(found)
 
 
-## The empty table Grab would put the carried unpacked item on, or null (see
-## table_in_reach). Null while empty-handed or carrying a packed box.
-func put_target() -> PackingTable:
-	return table_in_reach(false) if _elf().is_carrying_unpacked() else null
+## What Grab would put the carried thing in or on, only counting what's in
+## front, or null (it would be set down). An item: an open box it fits, on the
+## ground or a counter, or an empty table (see table_in_reach). An open box or
+## a package: the PackageCounter with the slot from counter_slot_in_reach, but
+## not while there's an item to scoop, or a customer to hand the package to (or
+## a wrong one to complain) in front.
+func put_target() -> Node3D:
+	var elf := _elf()
+	var carried := elf.carried_package()
+	if carried == null:
+		return null
+	if carried.is_item():
+		var found: Array = [table_in_reach(false)]
+		for each in _grabbable():
+			if each.can_take_in(carried.item):
+				found.append(each)
+		return _best_in_front(found)
+	var slot := counter_slot_in_reach()
+	if slot.is_empty() or grab_target():
+		return null
+	if carried.is_sealed() and (elf.hand_over().has_target() or elf.hand_over().wrong_customer_in_reach()):
+		return null
+	return slot.counter
+
+
+## The free counter slot in front nearest the elf, within pickup_range (flat):
+## {counter: PackageCounter, slot: int}, or empty.
+func counter_slot_in_reach() -> Dictionary:
+	var elf := _elf()
+	var best := {}
+	var best_distance := elf.pickup_range
+	for node in get_tree().get_nodes_in_group(&"package_counters"):
+		var counter := node as PackageCounter
+		if counter == null:
+			continue
+		for i in counter.free_slots():
+			var at := counter.slot_position(i)
+			var distance := _flat(at - elf.global_position).length()
+			if distance <= best_distance and elf.faces(at):
+				best = {counter = counter, slot = i}
+				best_distance = distance
+	return best
+
+
+## Everything on the ground and the counters a Grab could go for, near or far.
+func _grabbable() -> Array[Package]:
+	var found: Array[Package] = []
+	for package in loose_packages():
+		if not package.gathered:
+			found.append(package)
+	for node in get_tree().get_nodes_in_group(&"package_counters"):
+		if node is PackageCounter:
+			for package in (node as PackageCounter).packages():
+				if package:
+					found.append(package)
+	return found
 
 
 ## What an empty-handed Use would whack, chop, gather from or pack at (see
@@ -192,57 +306,58 @@ func _nearest_to_whack(nodes: Array[Node3D]) -> Node3D:
 	return best
 
 
-## What the target marker floats over: the use_target, else the grab_target,
-## else the put_target. Null with none of them.
-func marker_target() -> Node3D:
-	var target := use_target()
-	if target:
-		return target
-	target = grab_target()
-	return target if target else put_target()
-
-
-## The nearest loose package within walk_pickup_range (flat, and not far
-## above or below), or null. A package in any elf's arms isn't loose: it
-## keeps the loose_time it had when picked up, so it's skipped by name. Only
-## packages whose Package.gathered is [param gathered] count: gathered ones go
-## to the bag, every other one to the hands, so neither path takes the other's.
-func loose_package_in_reach(gathered := false) -> Package:
+## The nearest gathered package (Package.gathered) within walk_pickup_range
+## (flat) that has lain for walk_pickup_delay, or null: walking over it puts
+## its item in the bag.
+func gathered_package_in_reach() -> Package:
 	var elf := _elf()
 	var best: Package = null
 	var best_distance := elf.walk_pickup_range
-	var carried := []
-	for node in get_tree().get_nodes_in_group(&"players"):
-		var other := node as Elf
-		if other and other.is_carrying():
-			carried.append(other.carried_package())
-	if not is_instance_valid(_set_down) or _flat_distance(_set_down) > elf.walk_pickup_range:
-		_set_down = null
-	for node in get_tree().get_nodes_in_group(&"packages"):
-		var package := node as Package
-		if package == null or package.gathered != gathered or package.is_queued_for_deletion() \
-				or package.loose_time() < elf.walk_pickup_delay or carried.has(package) \
-				or package.is_being_eaten():
+	for package in loose_packages():
+		if not package.gathered or package.is_being_eaten() or package.loose_time() < elf.walk_pickup_delay:
 			continue
-		if package == _set_down:
-			continue
-		var offset := package.global_position - elf.global_position
-		if absf(offset.y) > 1.5:
-			continue
-		var distance := Vector2(offset.x, offset.z).length()
+		var distance := _flat_distance(package)
 		if distance <= best_distance:
 			best = package
 			best_distance = distance
 	return best
 
 
-## Puts the target marker over this frame's marker_target, bobbing, or hides it.
-func update_target_marker() -> void:
+## Puts both markers over this frame's targets, or hides them.
+func update_markers() -> void:
+	# A press waiting at a box is for that box, whatever is nearer now.
+	var grab: Node3D = _elf().grab().pressed_box()
+	if grab == null:
+		grab = grab_target()
+	if grab == null:
+		grab = put_target()
+	_place_markers(grab, use_target())
+
+
+## Puts the cone over [param grab] and the diamond over [param use], bobbing,
+## and hides one with no target. Over the same thing they stand side by side,
+## as the camera sees it.
+func _place_markers(grab: Node3D, use: Node3D) -> void:
+	_target_marked = grab
+	_use_marked = use
+	_target_marker.visible = grab != null
+	_use_marker.visible = use != null
+	var aside := Vector3.ZERO
+	if grab and grab == use:
+		var camera := get_viewport().get_camera_3d()
+		var right := _flat(camera.global_basis.x).normalized() if camera else Vector3.RIGHT
+		aside = right * _elf().marker_side_gap * 0.5
+	var bob := Vector3.UP * sin(Time.get_ticks_msec() * 0.006) * 0.06
+	if grab:
+		_target_marker.global_position = _marker_point(grab) - aside + bob
+	if use:
+		_use_marker.global_position = _marker_point(use) + aside + bob
+
+
+## Where a marker over [param target] floats. Over a counter it's over the slot
+## the carried box would go on.
+func _marker_point(target: Node3D) -> Vector3:
 	var elf := _elf()
-	var target := marker_target()
-	_target_marker.visible = target != null
-	if target == null:
-		return
 	var height := elf.target_marker_height
 	if target is Package:
 		height = elf.target_marker_package_height
@@ -250,14 +365,33 @@ func update_target_marker() -> void:
 		height = elf.target_marker_table_height
 	elif target is ChoppableTree:
 		height = elf.target_marker_tree_height
-	var bob := sin(Time.get_ticks_msec() * 0.006) * 0.06
-	_target_marker.global_transform = Transform3D(Basis.IDENTITY,
-			target.global_position + Vector3.UP * (height + bob))
+	elif target is PackageCounter:
+		var slot := counter_slot_in_reach()
+		if not slot.is_empty():
+			return (target as PackageCounter).slot_position(slot.slot) \
+					+ Vector3.UP * elf.target_marker_package_height
+	return target.global_position + Vector3.UP * height
 
 
-## The node the target marker is over now, or null if hidden.
+## The node the cone is over now (what Grab would take, or put its load in or
+## on), or null if hidden.
 func target_marker_target() -> Node3D:
-	return marker_target() if _target_marker and _target_marker.visible else null
+	return _target_marked if is_instance_valid(_target_marked) else null
+
+
+## The node the diamond is over now (what Use would act on), or null if hidden.
+func use_marker_target() -> Node3D:
+	return _use_marked if is_instance_valid(_use_marked) else null
+
+
+## The best of [param nodes] (nulls skipped) in pickup_range and in front
+## (Elf.faces), or null.
+func _best_in_front(nodes: Array) -> Node3D:
+	var ahead: Array = []
+	for node: Node3D in nodes:
+		if node and _elf().faces(node.global_position):
+			ahead.append(node)
+	return _best_in_reach(ahead, _elf().pickup_range)
 
 
 ## The node among [param nodes] (nulls and freed ones skipped) within
@@ -297,25 +431,21 @@ func _reach_score(node: Node3D) -> float:
 	return distance
 
 
-## The marker over the marker_target: a small downward cone in the elf's
-## colour, top_level, hidden until there's a target.
-func _make_target_marker() -> void:
-	_target_marker = MeshInstance3D.new()
-	_target_marker.name = "TargetMarker"
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.14
-	cone.bottom_radius = 0.0
-	cone.height = 0.28
-	cone.radial_segments = 12
-	_target_marker.mesh = cone
-	_target_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_target_marker.top_level = true
-	_target_marker.visible = false
+## A marker of [param mesh] in the elf's colour, top_level, hidden until it has
+## a target.
+func _make_marker(marker_name: StringName, mesh: Mesh) -> MeshInstance3D:
+	var marker := MeshInstance3D.new()
+	marker.name = marker_name
+	marker.mesh = mesh
+	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	marker.top_level = true
+	marker.visible = false
 	var material := StandardMaterial3D.new()
 	material.albedo_color = _elf().color
 	material.roughness = 0.8
-	_target_marker.material_override = material
-	add_child(_target_marker)
+	marker.material_override = material
+	add_child(marker)
+	return marker
 
 
 ## Flat distance from the elf to [param node].

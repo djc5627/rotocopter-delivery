@@ -76,8 +76,8 @@ func run() -> void:
 ## bobber shows while waiting, and the "!" during the bite.
 func _catch() -> void:
 	await _reset()
-	check("the marker is on the spot", elf.target_marker_target() == spot,
-			"marker over %s" % elf.target_marker_target())
+	check("the marker is on the spot", elf.use_marker_target() == spot,
+			"marker over %s" % elf.use_marker_target())
 	Input.action_press("p1_use")
 	await wait_seconds(spot.cast_time * 0.5)
 	check("the cast ring fills while held", spot.cast_ring().visible and spot.phase() == FishingSpot.Phase.CASTING,
@@ -144,7 +144,7 @@ func _walk_away() -> void:
 	Input.action_release("p1_use")
 
 
-## Picking a box up mid-wait (walking onto it) cancels the fishing.
+## Picking a box up mid-wait cancels the fishing.
 func _pick_up_cancels() -> void:
 	await _reset()
 	await _cast()
@@ -197,8 +197,8 @@ func _full_bag() -> void:
 	for i in elf.bag_size:
 		bag.add(fishbowl)
 	await wait_frames(2)
-	check("with a full bag the marker is off the spot", elf.target_marker_target() != spot,
-			"marker over %s" % elf.target_marker_target())
+	check("with a full bag the marker is off the spot", elf.use_marker_target() != spot,
+			"marker over %s" % elf.use_marker_target())
 	Input.action_press("p1_use")
 	await wait_seconds(spot.cast_time * 1.5)
 	check("with a full bag holding doesn't cast", not spot.is_busy(), "fisher %s" % spot.fisher())

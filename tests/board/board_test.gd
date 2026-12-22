@@ -286,6 +286,7 @@ func _pack_order(level: Node, p1: Elf, item: DeliveryItem, bins: Array, table: P
 	var at_table := table.to_global(Vector3(-(half_width + 0.45), 0, 0))
 	check("the spot beside the table is clear", _spot_clear(level, p1, at_table), "%s" % at_table)
 	p1.global_position = at_table
+	p1.look_at(Vector3(table.global_position.x, at_table.y, table.global_position.z))
 	await wait_frames(2)
 	await _press()
 	check("player 1 puts it on the packing table", not p1.is_carrying() and table.current() == held,

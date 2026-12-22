@@ -1,8 +1,8 @@
 extends GameTest
 ## The choppable tree and its logs. Three presses (hits_per_log) drop one log,
 ## tossed log_toss beyond the trunk; it's loose, unpacked and not gathered, and
-## walking over it puts it in the hands. After logs_per_tree logs the tree is a
-## stump, which a press and the target marker ignore, until regrow_time later.
+## Grab beside it, not walking over it, puts it in the hands. After logs_per_tree logs the tree is a
+## stump, which a press and Use's marker ignore, until regrow_time later.
 ## A press within whack_cooldown, or a carrier's, leaves the tree alone, and a
 ## beetle in reach is whacked first. The day's start makes every tree full. A
 ## log can't go on a packing table; a lamp can. Builds its own world: a floor
@@ -40,15 +40,15 @@ func run() -> void:
 
 
 ## Two presses drop nothing, the third one log, beyond the trunk; walking over
-## it carries it.
+## it does nothing and Grab carries it.
 func _first_log() -> void:
 	await _reset()
-	check("the marker shows over a tree in reach", elf.target_marker_target() == tree,
-			"over %s" % elf.target_marker_target())
+	check("the marker shows over a tree in reach", elf.use_marker_target() == tree,
+			"over %s" % elf.use_marker_target())
 	var full := tree.get_node("Full") as Node3D
 	var crown := tree.get_node("Full/Crown") as MeshInstance3D
 	var top := crown.global_position.y + (crown.mesh as CylinderMesh).height * 0.5
-	var marker := elf.get_node("Reach/TargetMarker") as Node3D
+	var marker := elf.get_node("Reach/UseMarker") as Node3D
 	check("the marker floats clear of the crown", marker.global_position.y > top + 0.1,
 			"marker %.2f m, crown's top %.2f m" % [marker.global_position.y, top])
 	for i in tree.hits_per_log - 1:
@@ -86,9 +86,14 @@ func _first_log() -> void:
 	await wait_frames(2)
 	check("setup: out of reach, the hands are empty", not elf.is_carrying())
 	_key(KEY_S, true)
-	await until(elf.is_carrying, 1.0)
+	var over := await until(func() -> bool:
+		return flat(dropped.global_position - elf.global_position).length() < 0.2, 1.5)
 	_key(KEY_S, false)
-	check("walking over it puts it in the hands, not the bag", elf.carried_package() == dropped
+	await wait_frames(5)
+	check("walking over it picks nothing up", over and not elf.is_carrying() and elf.bag().items().is_empty(),
+			"over it %s, carrying %s" % [over, elf.carried_package()])
+	await _grab()
+	check("Grab puts it in the hands, not the bag", elf.carried_package() == dropped
 			and elf.bag().items().is_empty(), "carrying %s, bag %s" % [elf.carried_package(), elf.bag().items()])
 
 
@@ -107,7 +112,7 @@ func _stump_and_regrow() -> void:
 			and not (tree.get_node("Full") as Node3D).visible)
 	_stand()
 	await wait_frames(2)
-	check("no target or marker over a stump", elf.use_target() == null and elf.target_marker_target() == null,
+	check("no target or marker over a stump", elf.use_target() == null and elf.use_marker_target() == null,
 			"target %s" % elf.use_target())
 	await _press()
 	check("a press at a stump doesn't count", tree.hits() == 0 and _logs().size() == tree.logs_per_tree
@@ -171,7 +176,7 @@ func _carrier() -> void:
 	check("setup: empty-handed, the tree is the target", elf.use_target() == tree)
 	_give(LAMP)
 	await wait_frames(2)
-	check("no target for a carrier", elf.target_marker_target() == null, "target %s" % elf.target_marker_target())
+	check("no target for a carrier", elf.use_marker_target() == null, "target %s" % elf.use_marker_target())
 	await _press()
 	check("a carrier's Use doesn't chop, and keeps the item", tree.hits() == 0 and elf.is_carrying(),
 			"%d hits, carrying %s" % [tree.hits(), elf.is_carrying()])
@@ -209,13 +214,14 @@ func _day_start() -> void:
 	stump.free()
 
 
-## Beside an empty table, a press with a log sets it down; with a lamp it goes
+## Facing an empty table, a press with a log sets it down; with a lamp it goes
 ## on the table.
 func _table() -> void:
 	await _reset()
 	var table := add_scene(TABLE_SCENE, Vector3(-8, 0, 0), world) as PackingTable
 	var side := table.position + Vector3(-1.0, 0, 0)
 	elf.global_position = side
+	elf.rotation.y = -PI * 0.5
 	var log_package := _give(LOG)
 	await wait_frames(2)
 	check("no marker over the table with a log", elf.target_marker_target() == null,

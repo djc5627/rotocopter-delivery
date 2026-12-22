@@ -226,15 +226,23 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0, -2.1)
 [node name="Route1" type="Node3D" parent="PestRoutes" unique_id=444920345]
 
 [node name="P1" type="Marker3D" parent="PestRoutes/Route1" unique_id=1322123848]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -7.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -7.8)
 
 [node name="P2" type="Marker3D" parent="PestRoutes/Route1" unique_id=417104813]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -7.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -7.8)
 
 [node name="Route2" type="Node3D" parent="PestRoutes" unique_id=2061972626]
 
 [node name="P1" type="Marker3D" parent="PestRoutes/Route2" unique_id=1064261329]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -4.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -4.2)
 
 [node name="P2" type="Marker3D" parent="PestRoutes/Route2" unique_id=608269429]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -4.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -4.2)
+
+[node name="GuardRoute" type="Node3D" parent="."]
+
+[node name="P1" type="Marker3D" parent="GuardRoute"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 11.4, 0, -7.2)
+
+[node name="P2" type="Marker3D" parent="GuardRoute"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.4, 0, -4.2)

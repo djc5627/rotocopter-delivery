@@ -4,6 +4,8 @@ extends GameTest
 ## overlap. The woods: five choppable trees. The danger zone (DangerGround's
 ## rect): two spore patches between two beetle beats, behind a creek with two
 ## bridges, and the only part no safe zone covers, so beetles stay in it. The
+## guard walks past the far patch, its leash covering that one and leaving the
+## near one's bridge side free. The
 ## pond: one FishingSpot of fishbowls on its bank, the bobber over the water,
 ## and the creek drains into it. The post office stand holds both elf spawns; its
 ## bins (lamp, spore jar, fishbowl, wood) are stored, empty but for the wood
@@ -12,6 +14,7 @@ extends GameTest
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
+const GUARD_SCENE := "res://entities/hazards/pest/guard.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const SPORE_JAR := "res://data/items/spore_jar.tres"
 const LAMP := "res://data/items/lamp.tres"
@@ -27,6 +30,8 @@ const BOARD := Rect2(-12, -9, 24, 15.2)
 const STEP := 0.25
 ## Room a beetle needs between its beat and a spore patch's collision (m).
 const BEETLE_ROOM := 0.35
+## Beetles out each day, Monday to Friday, besides the guard.
+const BEETLES := [1, 1, 2, 2, 3]
 
 var level: Node
 var layout: BoardLayout
@@ -49,6 +54,7 @@ func run() -> void:
 	_check_week()
 	_check_spores()
 	_check_zones(loader)
+	_check_guard(loader)
 	_check_homes()
 	_check_woods()
 	_check_creek()
@@ -157,6 +163,53 @@ func _check_zones(loader: LayoutLoader) -> void:
 				"at %s, %.2f m needed" % [patch.global_position, room])
 	check("the loader gave the spawner Wild's routes",
 			loader.pest_spawner != null and loader.pest_spawner.routes == routes)
+
+
+## The guard's beat keeps to the danger zone, clear of the far patch, facing away
+## from it. Wherever an elf harvests the far patch from, it's inside the leash; on
+## the near patch's bridge side it's outside.
+func _check_guard(loader: LayoutLoader) -> void:
+	var spawner := loader.pest_spawner
+	var beat := layout.guard_route()
+	check("a guard's beat of two points reaches the spawner", beat.size() == 2 and spawner.guard_route == beat
+			and spawner.guard_facing == layout.guard_facing(), "%s" % beat)
+	var patches := _patches()
+	if beat.size() != 2 or patches.size() != 2:
+		return
+	patches.sort_custom(func(a: ItemBin, b: ItemBin) -> bool: return a.global_position.x < b.global_position.x)
+	var near := patches[0].global_position
+	var far := patches[1].global_position
+	var outside: Array[Vector3] = []
+	for point in beat:
+		if SafeZones.contains(self, point, MARGIN) or not _in_danger(point):
+			outside.append(point)
+	check("the guard's beat is in the danger zone, clear of the safe zones", outside.is_empty(), "%s" % [outside])
+	var closest := Geometry3D.get_closest_point_to_segment(far, beat[0], beat[1])
+	var radius := ((patches[1].get_node(^"Body/Shape") as CollisionShape3D).shape as CylinderShape3D).radius
+	check("clear of the far patch", closest.distance_to(far) > radius + BEETLE_ROOM, "%.2f m" % closest.distance_to(far))
+	check("it pauses facing away from it", layout.guard_facing().dot((closest - far).normalized()) > 0.9,
+			"%s" % layout.guard_facing())
+	var guard := (load(GUARD_SCENE) as PackedScene).instantiate() as Pest
+	var leash := guard.leash_range
+	guard.free()
+	var elf := get_first_node_in_group(&"players") as Elf
+	var post := (beat[0] + beat[1]) * 0.5
+	var free_at_far: Array[Vector3] = []
+	var caught_at_near: Array[Vector3] = []
+	for i in 24:
+		var way := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24.0)
+		if (far + way * elf.pickup_range).distance_to(post) > leash:
+			free_at_far.append(far + way * elf.pickup_range)
+		# The bridges are to the west.
+		if way.x <= 0.0 and (near + way * elf.pickup_range).distance_to(post) <= leash:
+			caught_at_near.append(near + way * elf.pickup_range)
+	check("the leash reaches everywhere the far patch is harvested from", free_at_far.is_empty(), "not %s" % [free_at_far])
+	check("but not the near patch's bridge side", caught_at_near.is_empty(), "%s" % [caught_at_near])
+	for i in BEETLES.size():
+		spawner.set_day(i)
+		check("%d beetles besides it on day %d" % [BEETLES[i], i + 1], spawner.max_for_day() == BEETLES[i],
+				"%d" % spawner.max_for_day())
+	spawner.set_day(0)
 
 
 func _check_homes() -> void:

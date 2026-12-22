@@ -228,3 +228,4 @@ Then the docs-keeper: mechanics, roadmap, decisions, `cast.md` and `gameplay.md`
 | 4 | implementer, main session (board node) | 116k / 19 | none |
 | 5 | implementer | 157k / 34 | none; added `pause_facing` to `Pest`, since a beetle at the end of its beat only faces the way it walked in |
 | 6 | implementer | 110k / 16 | `pest_spawner_test` sets its own maximum and interval (it relied on Monday having 2) |
+| 7 | main session | n/a | none |

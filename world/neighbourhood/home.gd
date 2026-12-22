@@ -3,6 +3,8 @@ class_name Home
 extends Node3D
 ## A placeholder home built from simple shapes: a box of walls, a prism roof,
 ## a door with a window either side, a doorstep and (optionally) a mailbox post.
+## Its style can swap those looks for a mushroom house (MushroomHouse): the
+## collision, zones and spots stay the same.
 ##
 ## Local space: the front wall faces +Z and the origin is on the ground in the
 ## middle of the front wall. Everything is generated from the exports when the
@@ -10,6 +12,16 @@ extends Node3D
 ## nodes are internal and ownerless, so they're never saved into the scene.
 ## The Doorstep marker is a real child, moved to the doorstep's middle on each
 ## rebuild, for a customer to stand on.
+
+## BLOCK: plain boxes and a gabled roof. MUSHROOM: a round toy house with a
+## spotted cap.
+enum Style { BLOCK, MUSHROOM }
+
+## What the house looks like. It changes nothing about how it plays.
+@export var style := Style.BLOCK:
+	set(value):
+		style = value
+		_queue_rebuild()
 
 @export_group("Size")
 @export_range(0.5, 20.0, 0.05) var width := 3.0:
@@ -131,6 +143,8 @@ var _mailbox_zone: DeliveryZone
 var _porch_zone: DeliveryZone
 var _lawn_zone: DeliveryZone
 var _windows: Array[MeshInstance3D] = []
+## Each window's middle on the flat front wall, in local space.
+var _window_spots: Array[Vector3] = []
 var _broken: Array[bool] = [false, false]
 var _rebuild_queued := false
 
@@ -215,11 +229,12 @@ func get_windows() -> Array[MeshInstance3D]:
 	return _windows
 
 
-## Each front window's middle in world space, left then right.
+## Each front window's middle on the flat front wall, in world space, left then
+## right. The same for every style: a mushroom's panes stand further back.
 func get_window_points() -> Array[Vector3]:
 	var points: Array[Vector3] = []
-	for window in _windows:
-		points.append(window.global_position)
+	for spot in _window_spots:
+		points.append(to_global(spot))
 	return points
 
 
@@ -288,6 +303,7 @@ func _rebuild() -> void:
 	_mailbox = null
 	_mailbox_zone = null
 	_windows.clear()
+	_window_spots.clear()
 
 	_generated = Node3D.new()
 	_generated.name = "Generated"
@@ -304,6 +320,8 @@ func _rebuild() -> void:
 	_add_roof()
 	_add_front()
 	_add_doorstep()
+	if style == Style.MUSHROOM:
+		MushroomHouse.build(self, _generated)
 	if has_mailbox:
 		_add_mailbox()
 	if has_yard:
@@ -314,21 +332,23 @@ func _rebuild() -> void:
 func _add_walls() -> void:
 	var size := Vector3(width, wall_height, depth)
 	var centre := Vector3(0, wall_height * 0.5, -depth * 0.5)
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	_add_mesh("Walls", mesh, wall_color, centre)
+	if style == Style.BLOCK:
+		var mesh := BoxMesh.new()
+		mesh.size = size
+		_add_mesh("Walls", mesh, wall_color, centre)
 	var box := BoxShape3D.new()
 	box.size = size
 	_wall_shape = _add_shape("Walls", box, centre)
 
 
 func _add_roof() -> void:
-	# A PrismMesh's ridge runs along its Z; turned a quarter about Y so the
-	# ridge runs along X and the roof slopes to the front and back.
-	var mesh := PrismMesh.new()
-	mesh.size = Vector3(depth + ROOF_OVERHANG * 2.0, roof_height, width + ROOF_OVERHANG * 2.0)
-	var roof := _add_mesh("Roof", mesh, roof_color, Vector3(0, wall_height + roof_height * 0.5, -depth * 0.5))
-	roof.rotation.y = PI * 0.5
+	if style == Style.BLOCK:
+		# A PrismMesh's ridge runs along its Z; turned a quarter about Y so the
+		# ridge runs along X and the roof slopes to the front and back.
+		var mesh := PrismMesh.new()
+		mesh.size = Vector3(depth + ROOF_OVERHANG * 2.0, roof_height, width + ROOF_OVERHANG * 2.0)
+		var roof := _add_mesh("Roof", mesh, roof_color, Vector3(0, wall_height + roof_height * 0.5, -depth * 0.5))
+		roof.rotation.y = PI * 0.5
 
 	var shape := ConvexPolygonShape3D.new()
 	var half_w := width * 0.5
@@ -343,9 +363,10 @@ func _add_roof() -> void:
 
 func _add_front() -> void:
 	var door_h := minf(door_height, wall_height)
-	var door := BoxMesh.new()
-	door.size = Vector3(door_width, door_h, FACE_DEPTH * 2.0)
-	_add_mesh("Door", door, door_color, Vector3(0, door_h * 0.5, 0))
+	if style == Style.BLOCK:
+		var door := BoxMesh.new()
+		door.size = Vector3(door_width, door_h, FACE_DEPTH * 2.0)
+		_add_mesh("Door", door, door_color, Vector3(0, door_h * 0.5, 0))
 
 	# One window centred in the wall either side of the door.
 	var half_w := width * 0.5
@@ -358,7 +379,12 @@ func _add_front() -> void:
 		var window := BoxMesh.new()
 		window.size = Vector3(window_size, window_size, FACE_DEPTH * 2.0)
 		var x := sign_x * (door_width * 0.5 + side * 0.5)
-		_windows.append(_add_mesh("Window" + ("Left" if sign_x < 0 else "Right"), window, WINDOW_COLOR, Vector3(x, y, 0)))
+		var spot := Vector3(x, y, 0)
+		var pane := _add_mesh("Window" + ("Left" if sign_x < 0 else "Right"), window, WINDOW_COLOR, spot)
+		if style == Style.MUSHROOM:
+			pane.transform = MushroomHouse.window_transform(self, spot)
+		_windows.append(pane)
+		_window_spots.append(spot)
 	for i in _windows.size():
 		_apply_window_look(i)
 
@@ -401,9 +427,10 @@ func _apply_window_look(index: int) -> void:
 
 func _add_doorstep() -> void:
 	# Flat and walkable: a mesh with no collision.
-	var step := BoxMesh.new()
-	step.size = Vector3(door_width + 0.4, STEP_HEIGHT, doorstep_depth)
-	_add_mesh("Step", step, wall_color.darkened(0.25), Vector3(0, STEP_HEIGHT * 0.5, doorstep_depth * 0.5))
+	if style == Style.BLOCK:
+		var step := BoxMesh.new()
+		step.size = Vector3(door_width + 0.4, STEP_HEIGHT, doorstep_depth)
+		_add_mesh("Step", step, wall_color.darkened(0.25), Vector3(0, STEP_HEIGHT * 0.5, doorstep_depth * 0.5))
 
 	var marker := get_doorstep()
 	if marker == null:

@@ -8,7 +8,7 @@ A couch co-op delivery game for 1–4 players on one shared screen, inspired by 
 - **Players:** 1–4 on one screen, on a TV or a Steam Deck
 - **Runs:** many short days in one neighbourhood, ending with a Sunday finale and boss
 - **Tone:** goofy with an eerie edge
-- **Art:** bright, flat-shaded low-poly, with drawn 2D faces on 3D bodies
+- **Art:** a bright, handmade toy diorama, with drawn 2D faces on 3D bodies
 - **Scope:** solo hobby project
 
 ## Core gameplay

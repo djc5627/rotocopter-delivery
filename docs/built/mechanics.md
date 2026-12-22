@@ -85,7 +85,7 @@ A ground patch (`world/neighbourhood/ground_patch.tscn`, class `GroundPatch`) is
 
 ## The toy look
 
-This is a look test on part of the board, not yet approved (see [decisions](../project/decisions.md)). The homes, the trees and the forest edge use a handmade toy look: chunky rounded shapes with soft bevels, one shared material, no texture and no shine.
+The homes, the trees and the forest edge use a handmade toy look, the game's art direction (see [vision](../design/vision.md#art-direction)): chunky rounded shapes with soft bevels, one shared material, no texture and no shine. The rest of the board follows later.
 
 - **Colour:** each solid is one colour, a little darker and cooler at its bottom and lighter and warmer at its top, with soft light.
 - **Variation:** each object is up to 8% brighter or darker than its colour, depending on where it stands, so a row of trees isn't uniform. A home's roof cap doesn't vary, since its colour is its address.

@@ -1,6 +1,6 @@
 # Spec: look test
 
-Status: approved. Branch: `feature/look-test`, from `feature/crates` (it merges after crates does). Worktree: `.claude/worktrees/look-test`.
+Status: built, and the look was approved on 2026-12-22. Branch: `feature/look-test`, from `feature/crates` (it merges after crates does). Worktree: `.claude/worktrees/look-test`.
 
 ## Goal
 
@@ -13,7 +13,7 @@ The user judges it on the TV, and on the web if they ask for a web build. If the
 What it should look like (rough mock, rendered in the real board):
 - [desktop](look_test/desktop.jpg), [close-up](look_test/close_up.jpg), [web renderer with shadows](look_test/web_shadows.jpg)
 
-The mock's code is beside them: `look_test/toy.gdshader`, `look_test/ground.gdshader` and `look_test/mock_art.gd`. **It's a reference for shapes, colours and shader maths, not code to copy as it stands:** it swaps visuals at runtime, has no types in places, and is untested.
+The mock's code was beside them until the look was built (`toy.gdshader`, `ground.gdshader` and `mock_art.gd`, in git at 833d129). **It was a reference for shapes, colours and shader maths, not code to copy as it stands:** it swaps visuals at runtime, has no types in places, and is untested.
 
 Design refs: `docs/design/vision.md` (Art direction), `docs/design/gameplay.md` (the diorama map).
 
@@ -172,7 +172,7 @@ Changed: `home.gd`, `board_edge.gd`, `choppable_tree.tscn`, `sun.gd`, `day_sky.g
 - `docs/project/roadmap.md`: the "Placeholder / existing art only" line, and what's next for the art.
 - `docs/project/decisions.md`: the four decisions above, and web shadows with a dimmed sun.
 - `docs/built/mechanics.md`: homes, trees, ground, and the web's shadows.
-- Delete the mock's code from `look_test/`; keep the pictures.
+- Delete the mock's code from `look_test/`; keep the pictures. (Done.)
 
 ## Out of scope / open questions
 

@@ -22,7 +22,7 @@
 
 ## Art direction
 
-- Flat-shaded, low-poly, bright and saturated (green faceted pines with red trunks, soft green ground, pastel sky).
+- **A handmade toy diorama:** chunky rounded shapes, soft bevels and gentle colour gradients, with no detailed textures and no shine. Bright and saturated: rounded green pines, mushroom houses with spotted caps, soft green ground with wobbly edges, a pastel sky.
 - **A miniature village:** small mushroom houses and an open post office stand in a clearing, framed by trees.
 - **Signature look:** drawn 2D faces on smooth 3D bodies. The contrast is funny and a little unsettling, so it should be used across the cast. Faces have to read from the high camera.
 - **Readable from the couch:** big heads, bold colours (each home has its own roof colour), chunky popups and rings. Nothing small or fiddly.

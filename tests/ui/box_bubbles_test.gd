@@ -62,6 +62,11 @@ func _in_reach() -> void:
 		box.count = 2
 		await wait_frames(2)
 		check("taking one out leaves 2 pictures", bubble.pictures.size() == 2, str(bubble.pictures.size()))
+		var log_item := load("res://data/items/log.tres") as DeliveryItem
+		box.take_in(log_item)
+		await wait_frames(2)
+		check("a log put in with them shows as a log", bubble.pictures
+				== ([lamp, lamp, ItemPicture.texture_for(log_item.model)] as Array[Texture2D]), str(bubble.pictures))
 	elf2.global_position = AHEAD * 2.0
 	elf2.rotation.y = PI
 	await wait_frames(3)

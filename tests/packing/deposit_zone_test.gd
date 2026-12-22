@@ -46,6 +46,7 @@ func run() -> void:
 	check("setup: INSIDE is in it, OUTSIDE isn't", deposit.zone.contains(INSIDE)
 			and not deposit.zone.contains(OUTSIDE))
 	await _carried_in()
+	await _mixed_box()
 	await _in_arms_inside()
 	await _lands_there()
 	await _item_carried_in()
@@ -84,6 +85,26 @@ func _carried_in() -> void:
 	check("3 copies arc over", _copies() == 3, "%d" % _copies())
 	await wait_seconds(deposit.hop_time + 3 * deposit.hop_stagger + 0.1)
 	check("and are gone after", _copies() == 0, "%d" % _copies())
+
+
+## A box of a lamp, a log and something with no bin: each goes in its own bin,
+## and what has none stays in the box.
+func _mixed_box() -> void:
+	await _reset()
+	var odd := LAMP.duplicate() as DeliveryItem
+	odd.id = &"odd"
+	var wood := _bin("WoodBin").stock()
+	var box := make_open_box(LAMP, 1, OUTSIDE, world)
+	box.take_in(odd)
+	box.take_in(load("res://data/items/log.tres") as DeliveryItem)
+	elf._pick_up(box)
+	elf.global_position = INSIDE
+	await wait_frames(3)
+	check("a mixed box goes in each thing's own bin", _bin("LampBin").stock() == 1
+			and _bin("WoodBin").stock() == wood + 1 and _bin("SporeJarBin").stock() == 0,
+			"%d lamps, %d wood" % [_bin("LampBin").stock(), _bin("WoodBin").stock()])
+	check("and keeps what has no bin", elf.carried_package() == box
+			and box.contents() == ([odd] as Array[DeliveryItem]), str(box.contents()))
 
 
 ## A full box picked up inside the zone empties too.

@@ -3,9 +3,9 @@ extends RefCounted
 ## Where something an elf gathers goes: a harvested spore, a caught fish, a
 ## chopped log, the lamp of a beetle it whacked.
 ##
-## give() is the one rule for all of them. The item hops into the best open box
-## standing on the ground within Elf.box_catch_range (flat) of the elf
-## (box_for()), and with none it lands loose on the ground (drop()), where it
+## give() is the one rule for all of them. The item hops into the nearest open
+## box with room on the ground, within Elf.box_catch_range (flat) of the elf, of
+## what it came from or of where it would land (box_for()), and with none it lands loose on the ground (drop()), where it
 ## stays until it's picked up or its lifetime is over.
 
 ## How far (flat, in m) from what it came from an item lands, unless the caller
@@ -31,7 +31,7 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 
 
 ## Gives [param elf] the [param item] it gathered from something at
-## [param from] (world, the height it comes out at): into the best box, else
+## [param from] (world, the height it comes out at): into the nearest box, else
 ## loose on the ground with [param lifetime] (Package.lifetime; 0 never ages).
 ## [param land] is where on the ground it lands if it's free there; left out,
 ## that's beside [param from] (beside()). Returns the box it went
@@ -39,14 +39,14 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 static func give(elf: Elf, item: DeliveryItem, from: Vector3, lifetime := 0.0, land := Vector3.INF) -> Package:
 	if item == null:
 		return null
-	var box := box_for(elf, item)
+	if not land.is_finite():
+		land = beside(elf, from)
+	land.y = elf.global_position.y
+	var box := box_for(elf, item, [elf.global_position, from, land])
 	if box:
 		box.take_in(item)
 		box.hop_in_from(item, from)
 		return box
-	if not land.is_finite():
-		land = beside(elf, from)
-	land.y = elf.global_position.y
 	return drop(elf.get_parent(), item, from, land, lifetime)
 
 
@@ -58,27 +58,20 @@ static func beside(elf: Elf, from: Vector3) -> Vector3:
 	return from + towards.normalized().rotated(Vector3.UP, deg_to_rad(BESIDE_TURN)) * BESIDE
 
 
-## The box an item gathered by [param elf] goes into, or null: an open box it
-## fits (Package.can_take_in) on the ground within box_catch_range, not in
-## anyone's arms. One with the same item in it comes
-## before an empty one, then the nearest wins.
-static func box_for(elf: Elf, item: DeliveryItem) -> Package:
+## The box an item gathered by [param elf] goes into, or null: the open box it
+## fits (Package.can_take_in) nearest any of [param points] (world), within
+## box_catch_range (flat) of it, on the ground, not in anyone's arms.
+static func box_for(elf: Elf, item: DeliveryItem, points: Array[Vector3]) -> Package:
 	var best: Package = null
-	var best_distance := INF
+	var best_distance := elf.box_catch_range
 	for box in elf.reach().loose_packages():
 		if not box.can_take_in(item):
 			continue
-		var distance := _flat(box.global_position - elf.global_position).length()
-		if distance > elf.box_catch_range:
-			continue
-		var same := box.count > 0
-		if best and same != (best.count > 0):
-			if not same:
-				continue
-		elif distance >= best_distance:
-			continue
-		best = box
-		best_distance = distance
+		for point in points:
+			var distance := _flat(box.global_position - point).length()
+			if distance <= best_distance:
+				best = box
+				best_distance = distance
 	return best
 
 

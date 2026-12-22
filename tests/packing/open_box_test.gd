@@ -1,6 +1,6 @@
 extends GameTest
-## The open box (Package.open): it fills to box_capacity of one kind and
-## shows one model per item, its stamps only while it holds something, and is
+## The open box (Package.open): it fills to box_capacity with any
+## mix and shows one model per item, its stamps only while they're all one kind, and is
 ## neither an item nor a package. No customer is due one (goes_to), the counter
 ## and the table refuse it, a lost or drained one comes back to the ground in
 ## front of the counter with what's in it, no customer catches one and it's never graded, and it stays upright
@@ -23,6 +23,7 @@ func run() -> void:
 	# Nodes added before the first frame are not ready until it starts.
 	await wait_frames(1)
 	await _fills_and_empties()
+	await _mixes()
 	await _set_in_any_order()
 	await _one_kind_at_a_time()
 	await _seals()
@@ -40,12 +41,10 @@ func _fills_and_empties() -> void:
 	check("an empty box takes a lamp", box.take_in(lamp) and box.item == lamp and box.count == 1, _says(box))
 	check("it shows one model and two stamps", _models(box) == 1 and _stamps(box) == 2,
 			"%d models, %d stamps" % [_models(box), _stamps(box)])
-	check("then refuses a spore jar", not box.can_take_in(jar) and not box.take_in(jar)
-			and box.item == lamp and box.count == 1, _says(box))
 	while box.count < box.box_capacity and box.take_in(lamp):
 		pass
 	check("takes lamps up to box_capacity", box.count == box.box_capacity, _says(box))
-	check("and refuses one more", not box.can_take_in(lamp) and not box.take_in(lamp)
+	check("and refuses one more of anything", not box.can_take_in(lamp) and not box.can_take_in(jar) and not box.take_in(lamp)
 			and box.count == box.box_capacity, _says(box))
 	check("it shows one model per lamp", _models(box) == box.count, "%d models" % _models(box))
 
@@ -59,6 +58,31 @@ func _fills_and_empties() -> void:
 	box.empty_out()
 	check("empty_out() leaves an empty box", box.is_open_box() and box.item == null and box.count == 0
 			and _models(box) == 0, _says(box))
+	box.free()
+	await wait_frames(1)
+
+
+## A lamp, a jar and a lamp: listed in order, each with its own model, and no
+## stamps until what's left is one kind.
+func _mixes() -> void:
+	var box := _box(lamp, 1)
+	root.add_child(box)
+	check("a box of a lamp takes a spore jar", box.can_take_in(jar) and box.take_in(jar) and box.count == 2, _says(box))
+	check("and shows both, with no stamps", _models(box) == 2 and _stamps(box) == 0,
+			"%d models, %d stamps" % [_models(box), _stamps(box)])
+	box.take_in(lamp)
+	check("it lists them in order", box.contents() == ([lamp, jar, lamp] as Array[DeliveryItem]), str(box.contents()))
+	var shown: Array = box.get_node("Mesh/OpenBox/Items").get_children().map(
+			func(model: Node) -> String: return model.scene_file_path)
+	check("each as its own model", shown == [lamp.model.resource_path, jar.model.resource_path,
+			lamp.model.resource_path], str(shown))
+	check("full, it refuses more", not box.take_in(bowl) and box.count == 3)
+	box.count = 1
+	check("with only the lamp left it's stamped again", box.contents() == ([lamp] as Array[DeliveryItem])
+			and _models(box) == 1 and _stamps(box) == 2, str(box.contents()))
+	box.take_in(jar)
+	box.empty_out()
+	check("emptied, nothing is left", box.contents().is_empty() and _models(box) == 0 and _stamps(box) == 0)
 	box.free()
 	await wait_frames(1)
 

@@ -1,7 +1,7 @@
 extends GameTest
 ## Throwing an item near an open box (Package.box_pull_range): it goes into the
 ## nearest one it fits, on the ground or in a teammate's arms, whether it lands near it or flies
-## past it. Not into a full box, one of another kind, one out of range, or one
+## past it. Whatever is in the box. Not into a full one, one out of range, or one
 ## behind the thrower, and a thrown box never goes into another.
 ##
 ## A bare world: the elf stands at the origin facing -Z, driven by touch buttons.
@@ -31,7 +31,7 @@ func run() -> void:
 	await _case("a box it flies past", [[null, 0, Vector3(0.5, 0, -1.6)]], 0)
 	await _case("the nearer of two boxes", [[null, 0, land + Vector3.RIGHT * 1.2], [null, 0, land + Vector3.LEFT * 0.6]], 1)
 	await _case("the box it fits, past a full one", [[LOG, 3, land], [LOG, 1, land + Vector3.RIGHT]], 1)
-	await _case("a box of another kind", [[LAMP, 1, land]], -1)
+	await _case("a box of another kind", [[LAMP, 1, land]], 0)
 	await _case("a box out of range", [[null, 0, land + Vector3.RIGHT * (pull + 0.6)]], -1)
 	await _case("a box behind the elf", [[null, 0, Vector3(0, 0, 1.0)]], -1)
 	await _off_the_ground(land)
@@ -39,7 +39,7 @@ func run() -> void:
 	await _to_a_teammate("a teammate's empty box", null, 0, land, true)
 	await _to_a_teammate("a teammate's box of logs", LOG, 2, land + Vector3.RIGHT, true)
 	await _to_a_teammate("a teammate's full box", LOG, 3, land, false)
-	await _to_a_teammate("a teammate's box of lamps", LAMP, 1, land, false)
+	await _to_a_teammate("a teammate's box of lamps", LAMP, 1, land, true)
 	await _to_a_teammate("a teammate too far off", null, 0, land + Vector3.RIGHT * (pull + 1.5), false)
 
 
@@ -59,7 +59,7 @@ func _case(label: String, boxes: Array, into: int) -> void:
 		var expected: int = boxes[i][1] + (1 if i == into else 0)
 		check("%s: box %d holds %d" % [label, i, expected], made[i].count == expected, "%d" % made[i].count)
 	if into >= 0:
-		check("%s: the log is in it" % label, not is_instance_valid(thrown) and made[into].item == LOG)
+		check("%s: the log is in it" % label, not is_instance_valid(thrown) and made[into].contents().back() == LOG)
 	else:
 		check("%s: the log lies loose" % label, is_instance_valid(thrown) and thrown.loose_time() > 0.0)
 

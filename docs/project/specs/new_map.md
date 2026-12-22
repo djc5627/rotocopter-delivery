@@ -149,7 +149,7 @@ Positions are board space (x -12 to 12, z -9 at the back to 6.2 at the front) an
 
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
-| 1. Logs and choppable trees | godot-implementer | 123k / 18 | None. Added `systems/day/day.gd` (the day-start reset) and `ElfReach` skipping tables for a log |
+| 1. Logs and choppable trees | godot-implementer | 123k / 18 | None. A loose log is picked up only by walking over it, like every loose item, not by a press too. Added `systems/day/day.gd` (the day-start reset) and `ElfReach` skipping tables for a log |
 | 2. The pond and ground patches | godot-implementer | 96k / 11 | None |
 | 3. The post office as an open stand | main session | - | Bins at z -1.35, counter at z 1.5 and board at z -1.85, not -1.2, 1.3 and -1.5: the spec's gaps (0.5 m) were too narrow for an elf (0.64 m wide). Safe zone 7 by 4 m to match |
 | 4. The new Wild layout | main session | - | From the board camera the order board hid the woods' path and the side bridge at z -6.5, so both are at z -8.1. The danger patch runs right up to the safe zones' edges (x 4.05, z -2.55). Added a test that a box drifts down the whole creek to the counter |

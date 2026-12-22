@@ -25,8 +25,9 @@ func run() -> void:
 	var one := outline.get_child(0) as MeshInstance3D
 	# Still, so where it is now is where it was drawn.
 	box.freeze = true
-	box.global_position.x += 0.2
 	await wait_frames(2)
+	box.global_position.x += 0.2
+	await wait_frames(3)
 	check("it moves with the box", _covers(outline, box), str(one.global_position))
 
 	var tree := add_scene(TREE, Vector3(-0.5, 0, -1.1), world) as Node3D

@@ -253,6 +253,7 @@
 | A box in a teammate's arms catches thrown items too, by the same rule | User's call, 2026-12-22, after trying throws into boxes on the ground |
 | An open box holds up to 3 items in any mix, and each goes to its own bin at the post office | User's call, 2026-12-22. Boxes are only for gathering now, so one kind only had stopped earning its keep |
 | Gathered things go in the nearest box with room, within 1.8 m of the elf, of what they came from or of where they'd land | User's call for wood, 2026-12-22: a log fell on the far side of the tree from the elf, so a box right by it was missed. Making it the rule for everything gathered, and nearest first, were made while building |
+| No bystanders on the map. The character code that made them stays, since customers share it | User's call, 2026-12-22 |
 | The post office is spread out from its middle: bins further back and wider apart, the table and the counter further from each other, and its safe zone 7 by 5.6 m | User's call, 2026-12-22 (second playtest): it needed more room |
 | The outline is half as thick: a 3 px band and a 1 px edge | User's call, 2026-12-22 (second playtest), to try |
 | Look test: the homes are spotted mushroom houses, not rounded cottages | Decided with the user, 2026-12-22 (spec: look test). The block style stays in the code for now, as the default for homes elsewhere and in tests |

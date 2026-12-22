@@ -92,7 +92,7 @@ func run() -> void:
 	check("customers order items", not items.is_empty())
 	check("the spawner brings out %d customers" % waiting, customers.size() == waiting,
 			"found %d" % customers.size())
-	check("three bystanders", bystanders == 3, "found %d" % bystanders)
+	check("no bystanders", bystanders == 0, "found %d" % bystanders)
 	var used_doorsteps := {}
 	for customer in customers:
 		var nearest: Home = null

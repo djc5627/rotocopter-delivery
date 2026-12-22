@@ -3,7 +3,6 @@
 [ext_resource type="Script" uid="uid://bao2yddcxjq73" path="res://systems/board_layout/board_layout.gd" id="1_layout"]
 [ext_resource type="Resource" uid="uid://bo4ye1y4ou4uo" path="res://data/run/layouts/wild_week.tres" id="2_week"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/home.tscn" id="3_home"]
-[ext_resource type="PackedScene" path="res://entities/characters/character.tscn" id="4_character"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/path_strip.tscn" id="6_path"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/creek.tscn" id="10_creek"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/bridge.tscn" id="11_bridge"]
@@ -160,20 +159,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.6, 0, -5)
 
 [node name="Tree5" parent="Woods" instance=ExtResource("28_tree")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 0, -4.6)
-
-[node name="Bystanders" type="Node3D" parent="." unique_id=1622176699]
-
-[node name="Bystander1" parent="Bystanders" unique_id=546479970 instance=ExtResource("4_character")]
-transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -6.4, 0, -0.2)
-routine = 0
-
-[node name="Bystander2" parent="Bystanders" unique_id=358036647 instance=ExtResource("4_character")]
-transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, -9.2, 0, 5.6)
-routine = 0
-
-[node name="Bystander3" parent="Bystanders" unique_id=1037798775 instance=ExtResource("4_character")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.2, 0, 5.6)
-routine = 0
 
 [node name="Obstacles" type="Node3D" parent="." unique_id=643993415]
 

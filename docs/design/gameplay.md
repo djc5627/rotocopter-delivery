@@ -54,7 +54,7 @@ Several jobs run at once, spread around the board and linked to each other, so s
 | **Fighting** | Whack beetles in the danger zone to get at the spores and what they drop. A risk you choose, not one that follows you home. |
 | **Defending** | Stop the raider (the thief) stealing boxes from the post office counter. |
 | **Tidying** | Pick up dropped or stolen packages, clear a blocked path. |
-| **Mischief** | Bonk bystanders for laughs. |
+| **Mischief** | Bonk bystanders for laughs. Off for now: there are none on the map. |
 
 The chain **gather → pack → deliver → build** is this game's version of *PlateUp!*'s order → cook → serve → clean. Building isn't in yet (see [the plan ahead](../project/roadmap.md#the-plan-ahead)).
 
@@ -103,7 +103,7 @@ Aiming is about **who and where**, not whether you can hit them.
 
 - **A throw goes straight ahead**, a short way, and is graded where it lands. You aim by facing.
 - **No aim help.** An aim assist was tried and removed: it took away control, and throwing straight felt better.
-- **Bonking:** a throw that hits anyone else bonks them, with a funny ragdoll reaction. Bystanders are for mischief; troublemakers get knocked over. A thrown box is always a way to hit an enemy.
+- **Bonking:** a throw that hits anyone else bonks them, with a funny ragdoll reaction. Bystanders are for mischief (none on the map for now); troublemakers get knocked over. A thrown box is always a way to hit an enemy.
 - **Passing** to a teammate (they catch it) is planned, not built.
 
 ## A day

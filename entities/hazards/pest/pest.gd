@@ -21,9 +21,11 @@ extends Hazard
 ## then chases at chase_speed, still picking the best target it sees each
 ## frame (a better one takes over without a new alert). It loses track when the
 ## target goes beyond lose_range, into a safe zone, or stops being a target (the
-## elf knocked out, the box picked up), alerted, chasing or winding up. With a leash_range, an elf further than that from its
-## post (the middle of its route, or where it started without one) is never a
-## target either, so one that crosses it is let go in the same way. Then it walks
+## elf knocked out, the box picked up), alerted or chasing. With a leash_range, an
+## elf further than that from its post (the middle of its route, or where it
+## started without one) is never a target either, so one that crosses it is let
+## go in the same way. Winding up it's committed: only a safe zone or a knock-out
+## makes it lose track then, however far the elf gets. Then it walks
 ## back to the nearest point of its route, pauses there, and patrols on from
 ## there. Whenever it "picks a target again" below, it goes back to looking as it
 ## patrols, so a new target is alerted on too.
@@ -63,14 +65,17 @@ extends Hazard
 ## for a moment. The hit that takes the last beats it (knock_down, below). Losing
 ## track of an elf doesn't give health back.
 ##
-## With staggers, a hit that doesn't beat it stops whatever it was doing, wind-up,
-## lunge and meal included: it's shoved stagger_distance along the hit, stopping
-## at a safe zone's edge, and stands dazed for stagger_time in all (STAGGERED),
-## when another hit starts that again. Then it reacts (_react): it's alerted to the
-## elf that whacked it, or after a throw to the nearest elf, if that's a target
+## Winding up or lunging, a hit that doesn't beat it takes the health and nothing
+## more: the lunge comes anyway. At any other time, with staggers, such a hit stops
+## whatever it was doing, a meal included: it's shoved stagger_distance along the
+## hit, stopping at a safe zone's edge, and stands dazed for stagger_time in all
+## (STAGGERED), when another hit starts that again. Then it chases, with no alert,
+## the elf that whacked it, or after a throw the nearest elf, if that's a target
 ## within lose_range, however short its sight. Otherwise it goes back to its
-## route. Without staggers it carries on with what it was doing, but if it
-## was only looking (ENTERING, PATROLLING) it reacts at once.
+## route. stagger_time has to stay well under an elf's recharge
+## (ElfWhack.recharge_time), so it's winding up again before that elf can hit
+## it again. Without staggers it carries on with what it was doing, but if it was
+## only looking (ENTERING, PATROLLING) it's alerted to that elf at once.
 ##
 ## knock_down() beats it, whatever its health: it tips over in fall_time, ending
 ## any wind-up, lunge or meal; it lies there (DOWN, its BonkZone off) for
@@ -122,15 +127,15 @@ signal hurt(left: int)
 
 @export_group("Health")
 ## Hits it takes to beat it. Setting it refills its health.
-@export_range(1, 20) var max_health := 2:
+@export_range(1, 20) var max_health := 3:
 	set(value):
 		max_health = value
 		_health = value
 ## Whether a hit that doesn't beat it stops what it's doing, shoves it and dazes
-## it. Off, it loses the health but carries on.
+## it, unless it's winding up or lunging. Off, it loses the health but carries on.
 @export var staggers := true
 ## How far a hit shoves it, in m.
-@export_range(0.0, 5.0, 0.05) var stagger_distance := 0.8
+@export_range(0.0, 5.0, 0.05) var stagger_distance := 2.0
 ## Seconds it stands dazed after a hit, the shove included.
 @export_range(0.0, 5.0, 0.05) var stagger_time := 0.6
 
@@ -156,8 +161,9 @@ signal hurt(left: int)
 ## Seconds it keeps sliding the same way along a safe zone's edge after its
 ## last blocked step, so it follows the edge round a corner.
 @export_range(0.0, 3.0, 0.05) var slide_memory := 0.75
-## How close (flat, in m) it comes to an elf before it stops and winds up.
-@export_range(0.0, 10.0, 0.05) var lunge_range := 2.0
+## How close (flat, in m) it comes to an elf before it stops and winds up. Past an
+## elf's reach (Elf.whack_range), so one it comes at can't hit it first.
+@export_range(0.0, 10.0, 0.05) var lunge_range := 2.4
 ## How close (flat, in m) it comes to a loose box before it stops and eats it.
 @export_range(0.0, 5.0, 0.05) var eat_range := 0.6
 
@@ -177,7 +183,7 @@ signal hurt(left: int)
 
 @export_group("Lunge")
 ## Seconds it stands winding up before it lunges.
-@export_range(0.0, 5.0, 0.05) var windup_time := 0.6
+@export_range(0.0, 5.0, 0.05) var windup_time := 0.8
 ## Seconds at the end of windup_time during which it no longer turns: it lunges
 ## the way it faces then, so an elf that keeps moving aside isn't hit.
 @export_range(0.0, 5.0, 0.05) var aim_lock_time := 0.2
@@ -467,8 +473,9 @@ func eating() -> Package:
 
 ## A hit along [param direction] (world; flattened) takes 1 health, and the last
 ## one beats it (knock_down, which [param by_throw] and [param by], the elf that
-## whacked it, are for too). Otherwise it's staggered, or carries on without
-## staggers (see the class doc). False if it isn't active.
+## whacked it, are for too). Otherwise it's staggered, or carries on if it's
+## winding up or lunging or hasn't staggers (see the class doc). False if it isn't
+## active.
 func take_hit(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
 	if not is_active():
 		return false
@@ -477,14 +484,16 @@ func take_hit(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
 	hurt.emit(_health)
 	if _health <= 0:
 		return knock_down(direction, by_throw, by)
-	var looking := _state == State.ENTERING or _state == State.PATROLLING
-	if staggers or looking:
-		_hit_by = by
-		_hit_by_throw = by_throw
+	if _state == State.WINDING_UP or _state == State.LUNGING:
+		return true
+	_hit_by = by
+	_hit_by_throw = by_throw
 	if staggers:
 		_stagger(direction)
-	elif looking:
-		_react()
+	elif _state == State.ENTERING or _state == State.PATROLLING:
+		var elf := _hitter()
+		if elf:
+			_alert_to(elf)
 	return true
 
 
@@ -683,9 +692,10 @@ func _update_chasing(delta: float) -> void:
 
 ## Stands shaking with its eyes flashing (see _update_visual) for windup_time,
 ## turning to face its elf until the last aim_lock_time; then lunges the way it
-## faces. If the elf stops being a target meanwhile, it loses track.
+## faces. It's committed: the elf getting past lose_range or its leash doesn't
+## stop it, only being knocked out or in a safe zone does (it loses track).
 func _update_winding_up(delta: float) -> void:
-	if not _is_target(_target, lose_range) or not _target is Elf:
+	if not _is_target(_target, INF, false) or not _target is Elf:
 		_lose_track()
 		return
 	if _state_time < windup_time - aim_lock_time:
@@ -729,26 +739,30 @@ func _hit_someone() -> bool:
 
 
 ## Is shoved over the first SHOVE_SHARE of stagger_time, stopping at a safe
-## zone's edge (_dash), and stands dazed for the rest; then reacts.
+## zone's edge (_dash), and stands dazed for the rest; then chases the elf behind
+## the hit at once (_hitter), or goes back to its route.
 func _update_staggered(delta: float) -> void:
 	_dash(stagger_distance / maxf(stagger_time * SHOVE_SHARE, delta) * delta)
 	# Shoved, not walking.
 	_moved = false
 	_state_time += delta
-	if _state_time >= stagger_time:
-		_react()
-
-
-## What it does about the last hit once it's free to: goes for the elf that
-## whacked it, or after a throw the nearest one, if that's a target within
-## lose_range. Otherwise it goes back to its route.
-func _react() -> void:
-	if _hit_by_throw:
-		_hit_by = _nearest_elf(lose_range)
-	if _is_target(_hit_by, lose_range):
-		_alert_to(_hit_by)
-	else:
+	if _state_time < stagger_time:
+		return
+	var elf := _hitter()
+	if elf == null:
 		_lose_track()
+		return
+	_target = elf
+	_state = State.CHASING
+	_state_time = 0.0
+
+
+## Who it goes for after the last hit: the elf that whacked it, or after a throw
+## the nearest one, if that's a target within lose_range. Otherwise null.
+func _hitter() -> Elf:
+	if _hit_by_throw:
+		return _nearest_elf(lose_range)
+	return _hit_by if _is_target(_hit_by, lose_range) else null
 
 
 ## Eats its box, facing it: once it's all eaten (gone), ate fires and it picks
@@ -884,9 +898,9 @@ func _score(node: Node3D) -> float:
 
 ## True while [param node] (untyped: it may have been freed) is a target
 ## within [param reach] (flat, m): an elf that isn't knocked out or past its
-## leash (leash_range) or, with eats_boxes, a loose package (loose_packages()),
-## and not in a safe zone.
-func _is_target(node: Variant, reach: float) -> bool:
+## leash (leash_range, unless not [param leashed]) or, with eats_boxes, a loose
+## package (loose_packages()), and not in a safe zone.
+func _is_target(node: Variant, reach: float, leashed := true) -> bool:
 	if not is_instance_valid(node):
 		return false
 	var spot := node as Node3D
@@ -895,7 +909,7 @@ func _is_target(node: Variant, reach: float) -> bool:
 	if spot is Elf:
 		if (spot as Elf).hearts().is_knocked_out():
 			return false
-		if leash_range > 0.0 and _flat(spot.global_position - _post).length() > leash_range:
+		if leashed and leash_range > 0.0 and _flat(spot.global_position - _post).length() > leash_range:
 			return false
 	elif spot is Package:
 		if not eats_boxes or not loose_packages(get_tree()).has(spot):

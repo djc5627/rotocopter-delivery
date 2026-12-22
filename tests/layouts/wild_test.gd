@@ -212,6 +212,8 @@ func _check_guard(loader: LayoutLoader) -> void:
 			caught_at_near.append(near + way * elf.pickup_range)
 	check("the leash reaches everywhere the far patch is harvested from", free_at_far.is_empty(), "not %s" % [free_at_far])
 	check("but not the near patch's bridge side", caught_at_near.is_empty(), "%s" % [caught_at_near])
+	check("nobody can whack it on its beat from past the leash", beat[0].distance_to(post) + elf.whack_range < leash,
+			"%.2f m to an end, leash %.2f m" % [beat[0].distance_to(post), leash])
 	for i in BEETLES.size():
 		spawner.set_day(i)
 		check("%d beetles besides it on day %d" % [BEETLES[i], i + 1], spawner.max_for_day() == BEETLES[i],

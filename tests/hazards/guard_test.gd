@@ -2,7 +2,8 @@ extends GameTest
 ## The guard (guard.tscn), a big slow Pest: its own numbers, eyes, model and
 ## BonkZone load over the beetle's; it never goes after an elf past leash_range
 ## from the middle of its beat, and lets one go that crosses it, whacks and
-## throws included; and a whack during its wind-up doesn't stop the lunge. Fighting it: guard_fight_test.gd.
+## throws included, unless it's already winding up; and a whack during its wind-up
+## doesn't stop the lunge. Fighting it: guard_fight_test.gd.
 ##
 ## A bare world (no camera, so "up" is -Z) with a fresh guard for each part, on a
 ## beat along X through the origin, which is its post.
@@ -33,8 +34,9 @@ func run() -> void:
 	await _loads()
 	await _whacked_winding_up()
 	await _past_the_leash()
-	for state: Pest.State in [Pest.State.ALERTED, Pest.State.CHASING, Pest.State.WINDING_UP]:
+	for state: Pest.State in [Pest.State.ALERTED, Pest.State.CHASING]:
 		await _crosses_the_leash(state)
+	await _crosses_winding_up()
 	await _whacked_from_past_the_leash()
 	await _thrown_at()
 	await _no_route()
@@ -124,10 +126,9 @@ func _past_the_leash() -> void:
 ## there, though it's still well within lose_range.
 func _crosses_the_leash(state: Pest.State) -> void:
 	var name: String = Pest.State.find_key(state)
-	await _setup(_leash() - 0.3)
-	# Far enough off to be chased, or near enough to be lunged at.
-	guard.global_position.x = elf.global_position.x - (guard.lunge_range - 0.1 if state == Pest.State.WINDING_UP
-			else guard.lunge_range + 0.3)
+	await _setup(_leash() - 0.2)
+	# Far enough off to be chased, and still in sight once it's out.
+	guard.global_position.x = elf.global_position.x - (guard.lunge_range + 0.15)
 	check("setup (%s): it's after the elf inside the leash" % name, await _reaches(state) and guard.target() == elf,
 			"state %d" % guard.state())
 	_key(RIGHT_KEY, true)
@@ -141,6 +142,28 @@ func _crosses_the_leash(state: Pest.State) -> void:
 			"%.2f m" % off)
 	await wait_seconds(0.5)
 	check("%s, and it isn't noticed again" % name, guard.target() == null and elf.hearts().count() == elf.hearts().max_hearts,
+			"state %d" % guard.state())
+
+
+## One that walks out over the leash as it winds up is lunged at all the same, and
+## let go after that.
+func _crosses_winding_up() -> void:
+	await _setup(_leash() - 0.1)
+	guard.global_position.x = elf.global_position.x - (guard.lunge_range - 0.1)
+	check("setup: it winds up at an elf inside the leash", await _reaches(Pest.State.WINDING_UP))
+	_key(RIGHT_KEY, true)
+	await wait_seconds(0.2)
+	_key(RIGHT_KEY, false)
+	await wait_seconds(0.1)
+	var out := elf.global_position.x
+	check("winding up, it goes on with the elf past the leash", out > guard.leash_range + 0.2
+			and guard.state() == Pest.State.WINDING_UP and guard.target() == elf, "%.2f m out, state %d" % [out, guard.state()])
+	var lunged := await until(func() -> bool: return guard.state() == Pest.State.LUNGING, guard.windup_time)
+	await _reaches(Pest.State.RECOVERING)
+	check("and lunges at it, and hits it", lunged and elf.hearts().max_hearts - elf.hearts().count() == guard.lunge_damage,
+			"%d left" % elf.hearts().count())
+	await wait_seconds(guard.lunge_recover_time + 0.2)
+	check("then lets it go", guard.target() == null and guard.state() == Pest.State.PATROLLING and _sees(),
 			"state %d" % guard.state())
 
 

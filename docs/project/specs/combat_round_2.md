@@ -28,7 +28,7 @@ All numbers are starting values.
 
 ### Sight
 - `Pest.spot_range`: 5 becomes 3.5 (m), and the guard's 3.2 becomes 2.9. Anything inside it is seen, whichever way the beetle faces. `sight_cone_degrees` is deleted.
-- `alert_time`, `lose_range`, the safe zones and the guard's leash don't change.
+- `alert_time`, `lose_range` and the safe zones don't change. The guard's `leash_range` goes from 3.2 to 3.6 (added while building): it has to be past the end of its beat plus `whack_range`, or an elf just outside it whacks the guard for free.
 - What that means on Wild, worked out from the beats and every spot an elf can harvest from:
   - Far rock, guard only: about a third of those spots, on the west side, go unseen for 3 s or more at a time, and 4.75 s at best. Nowhere is always safe. At 2.5 m some spots always would be, so don't go that low.
   - Near rock: with a beetle on the upper beat, no spot goes unseen for even 3 s. With only one on the lower beat, the far side of the rock is safe.
@@ -181,3 +181,4 @@ Then the main session plays whole days with the scripted elf, and the docs-keepe
 | 1 | implementer | 107k / 14 | None |
 | 2 | implementer | 156k / 21 | Set `thief_stop_test` to no recharge (it wasn't in the step's files), and a stale comment. The ring is 0.7 m, not 0.6, to clear the elf's own ring |
 | 3 | implementer | 185k / 28 | Stronger circle edge (0.6, 8 cm): it was lost on the purple ground in Forward+. Set-ups in `fishing_test` and `guard_fight_test`, two stale comments |
+| 4 | implementer | 176k / 29 | Guard leash 3.2 to 3.6 m, closing a free win from just outside it. Separate commit: throws went through a charging beetle about 4 times in 10 (an older bug) |

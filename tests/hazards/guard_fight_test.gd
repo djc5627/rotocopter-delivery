@@ -1,9 +1,9 @@
 extends GameTest
-## Fighting the guard with real keys and presses. An elf that just mashes Use, and
-## keeps after it, is hit before it falls (most of its swings come before its
-## recharge, ElfWhack, is full); one that walks sideways through each wind-up and lunge, and
-## whacks only while it rests, beats it with every heart left. It falls after max_health
-## hits and drops one lamp.
+## Fighting the guard with real keys and presses, its leash included. An elf that just
+## mashes Use, on the spot or keeping after it, is knocked out before it falls; one
+## that walks sideways through each wind-up and lunge, and whacks only while it
+## rests, beats it with every heart left. It falls after max_health hits and drops one
+## lamp.
 ##
 ## A bare world (no camera, so "up" is -Z). Its beat is along X through the origin.
 
@@ -40,27 +40,24 @@ var held_left := 0
 func run() -> void:
 	await wait_frames(1)
 	world = make_world()
-	await _masher()
+	for walks: bool in [true, false]:
+		await _masher(walks)
 	await _careful()
 
 
-func _masher() -> void:
-	# Its first press counts, and it takes four swings to hop into the guard.
+func _masher(walks: bool) -> void:
 	await _setup(1.4)
-	var hit_at := -1.0
-	var left_then := 0
 	while guard.is_active() and not elf.hearts().is_knocked_out() and frames < TIMEOUT * FPS:
-		_go(_to_guard() if _to_guard().length() > CLOSE or elf.whack_target() == null else Vector3.ZERO)
+		if walks:
+			_go(_to_guard() if _to_guard().length() > CLOSE or elf.whack_target() == null else Vector3.ZERO)
 		_mash()
 		await _step()
-		if hit_at < 0.0 and _lost() > 0:
-			hit_at = frames / float(FPS)
-			left_then = guard.health()
 	_go(Vector3.ZERO)
-	check("mashing Use, the elf is hit before the guard falls", hit_at > 0.0 and left_then > 0,
-			"first hit after %.1f s with the guard on %d; over after %.1f s, guard on %d, %d hearts lost" % [
-			hit_at, left_then, frames / float(FPS), guard.health(), _lost()])
-	check("and most of its swings at the guard do nothing", hurts.size() > 0 and swings > hurts.size() * 2,
+	var what := "walking after it" if walks else "on the spot"
+	check("mashing Use %s, the elf is knocked out before the guard falls" % what, elf.hearts().is_knocked_out()
+			and guard.is_active() and guard.health() > 0, "%.1f s, guard on %d of %d, %d hearts lost to %d lunges" % [
+			frames / float(FPS), guard.health(), guard.max_health, _lost(), lunges])
+	check("and most of its swings at the guard do nothing (%s)" % what, hurts.size() > 0 and swings > hurts.size() * 2,
 			"%d swings, %d hits" % [swings, hurts.size()])
 
 
@@ -83,15 +80,15 @@ func _careful() -> void:
 				if elf.whack_target() == guard:
 					_mash()
 			Pest.State.PATROLLING:
-				# Back in front of it, to be seen.
-				var front := guard.global_position - guard.global_basis.z * 1.6 - elf.global_position
-				_go(flat(front) if front.length() > 0.3 else Vector3.ZERO)
+				# Back in its sight, on its post's side, so inside its leash.
+				var beside := guard.global_position - guard.global_position.limit_length(1.6) - elf.global_position
+				_go(flat(beside) if beside.length() > 0.3 else Vector3.ZERO)
 			_:
 				_go(Vector3.ZERO)
 		await _step()
 	_go(Vector3.ZERO)
 	check("whacking only while it rests beats it", guard.state() == Pest.State.DOWN and knocks == 1,
-			"%.1f s, state %d, health %d" % [frames / float(FPS), guard.state(), guard.health()])
+			"%.1f s, %d hits, state %d, health %d" % [frames / float(FPS), hurts.size(), guard.state(), guard.health()])
 	check("with every heart left", _lost() == 0, "%d lost to %d lunges" % [_lost(), lunges])
 	check("setup: it lunged, and was only hit while resting", lunges >= 2
 			and hurt_in.all(func(state: Pest.State) -> bool: return state == Pest.State.RECOVERING),
@@ -126,7 +123,6 @@ func _setup(gap: float) -> void:
 	elf.rotation.y = PI * 0.5
 	guard = add_scene(GUARD_SCENE, Vector3.ZERO, world) as Pest
 	guard.drop_item = LAMP
-	guard.leash_range = 0.0
 	guard.hurt.connect(func(left: int) -> void:
 		hurts.append(left)
 		hurt_in.append(guard.state()))

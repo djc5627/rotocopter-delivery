@@ -1,9 +1,10 @@
 extends GameTest
-## A beetle's health: two whacks, two throws or one of each beat it, and only the
-## last drops its lamp. The first shoves it back stagger_distance, but never into
-## a safe zone, and stops its wind-up. Then it goes for the elf that whacked it,
-## or after a throw for the nearest one, within lose_range and even past its
-## sight; with none there it goes back to its route. With staggers off it
+## A beetle's health: three hits, whacks or throws, beat it, and only the last
+## drops its lamp. The others shove it back stagger_distance, but never into a safe
+## zone, and then it chases the elf that whacked it at once, or after a throw the
+## nearest one, within lose_range and even past its sight; with none there it goes
+## back to its route. Winding up or lunging it's committed: a hit takes health, but
+## only the last one stops the lunge. With staggers off it
 ## carries on, and every whack counts. Getting up refills its health. The raider still goes down in one.
 ##
 ## A bare world with a fresh elf and pest for each part. The elf whacks with real
@@ -30,12 +31,14 @@ var knocks: Array[bool] = []
 func run() -> void:
 	await wait_frames(1)
 	world = make_world()
-	await _beaten([false, false])
-	await _beaten([true, true])
-	await _beaten([false, true])
+	await _beaten([false, false, false])
+	await _beaten([true, true, true])
+	await _beaten([false, true, false])
 	await _windup(false)
 	await _windup(true)
+	await _hit_lunging()
 	await _shove()
+	await _hit_chasing()
 	await _whacked_unseen()
 	await _thrown_from_afar()
 	await _thrown_from_too_far()
@@ -44,59 +47,109 @@ func run() -> void:
 	await _raider()
 
 
-## Two hits, each a throw or a whack ([param throws]): the first only hurts it,
-## the second beats it.
+## A throw or a whack for each of [param throws], as many as it has health: only the
+## last beats it.
 func _beaten(throws: Array[bool]) -> void:
 	var what := " then ".join(throws.map(func(throw: bool) -> String: return "a throw" if throw else "a whack"))
 	await _setup()
 	pest.drop_item = LAMP
 	var visual := pest.get_node("Visual") as Node3D
-	var first := await _hit(throws[0])
-	check("%s: the first leaves it active with 1 health" % what, pest.is_active() and pest.health() == 1
-			and hurts == [1], "state %d, health %d, hurts %s" % [pest.state(), pest.health(), hurts])
-	check("%s: with no lamp and no knocked_down" % what, knocks.is_empty() and _lamps() == 0,
-			"knocks %s, %d lamps" % [knocks, _lamps()])
-	check("%s: it's staggered and squashed" % what, pest.state() == Pest.State.STAGGERED
-			and visual.scale.y < 0.95, "state %d, scale %s" % [pest.state(), visual.scale])
-	if first:
-		check("%s: a throw that only hurt it knocked no one down, and bounced off" % what,
-				not first.knocked_someone_down() and first.linear_velocity.z > 0.5, "%s" % first.linear_velocity)
-	await wait_seconds(maxf(elf.whack_cooldown, pest.hit_squash_time) + 0.05)
-	check("%s: the squash ends at its normal size" % what, visual.scale.is_equal_approx(Vector3.ONE),
-			"scale %s" % visual.scale)
-	_stand(pest.global_position + Vector3.BACK * GAP)
-	var second := await _hit(throws[1])
-	check("%s: the second beats it" % what, pest.state() == Pest.State.DOWN and pest.health() == 0
-			and hurts == [1, 0] and knocks == [throws[1]],
+	check("setup (%s): one hit for each of its health" % what, throws.size() == pest.max_health, "%d" % pest.max_health)
+	var expected: Array[int] = []
+	for i in throws.size() - 1:
+		var each := "%s, hit %d" % [what, i + 1]
+		var box := await _hit(throws[i])
+		expected.append(pest.max_health - 1 - i)
+		check("%s: it's still active, with one health less" % each, pest.is_active() and pest.health() == expected[-1]
+				and hurts == expected, "state %d, health %d, hurts %s" % [pest.state(), pest.health(), hurts])
+		check("%s: with no lamp and no knocked_down" % each, knocks.is_empty() and _lamps() == 0,
+				"knocks %s, %d lamps" % [knocks, _lamps()])
+		check("%s: it's staggered and squashed" % each, pest.state() == Pest.State.STAGGERED
+				and visual.scale.y < 0.95, "state %d, scale %s" % [pest.state(), visual.scale])
+		if box:
+			check("%s: a throw that only hurt it knocked no one down, and bounced off" % each,
+					not box.knocked_someone_down() and box.linear_velocity.z > 0.5, "%s" % box.linear_velocity)
+			box.free()
+		await wait_seconds(maxf(elf.whack_cooldown, pest.hit_squash_time) + 0.05)
+		check("%s: the squash ends at its normal size" % each, visual.scale.is_equal_approx(Vector3.ONE),
+				"scale %s" % visual.scale)
+		_stand(pest.global_position + Vector3.BACK * GAP)
+	var last := await _hit(throws[-1])
+	expected.append(0)
+	check("%s: the last beats it" % what, pest.state() == Pest.State.DOWN and pest.health() == 0
+			and hurts == expected and knocks == [throws[-1]],
 			"state %d, hurts %s, knocks %s" % [pest.state(), hurts, knocks])
-	if second:
-		check("%s: that throw knocked it down" % what, second.knocked_someone_down())
+	if last:
+		check("%s: that throw knocked it down" % what, last.knocked_someone_down())
 	await wait_seconds(pest.fall_time + Pest.FLEE_DELAY + 0.1)
 	check("%s: it drops one lamp and flees" % what, _lamps() == 1 and pest.state() == Pest.State.LEAVING,
 			"%d lamps, state %d" % [_lamps(), pest.state()])
 
 
-## A pest halfway through its wind-up, [param whacked] or left alone, watched for
-## longer than the rest of it: only the one left alone lunges.
-func _windup(whacked: bool) -> void:
+## A pest whacked halfway through its wind-up, watched for longer than the rest of
+## it: it loses the health but isn't shoved, and lunges all the same, unless that
+## was its last ([param beaten]).
+func _windup(beaten: bool) -> void:
 	await _setup()
 	pest.alert_time = 0.1
+	if beaten:
+		pest.max_health = 1
 	var winding := await until(func() -> bool: return pest.state() == Pest.State.WINDING_UP, 2.0)
 	await wait_seconds(pest.windup_time * 0.5)
 	check("setup: it's winding up", winding and pest.state() == Pest.State.WINDING_UP, "state %d" % pest.state())
-	if whacked:
-		# So a new alert can't end inside the time watched.
-		pest.alert_time = 5.0
-		await _press()
+	var at := pest.global_position
+	await _press()
+	check("a whack as it winds up counts", hurts == [pest.max_health - 1], "%s" % [hurts])
+	if not beaten:
+		check("but doesn't shove it or stop it", pest.state() == Pest.State.WINDING_UP
+				and pest.global_position.is_equal_approx(at), "state %d, moved %s" % [pest.state(), pest.global_position - at])
 	var lunged := false
 	for i in ceili((pest.windup_time * 0.5 + 0.3) * FPS):
 		lunged = lunged or pest.state() == Pest.State.LUNGING
 		await physics_frame
-	if whacked:
-		check("whacked as it winds up, it never lunges", not lunged and pest.health() == 1 and _lost() == 0,
-				"lunged %s, health %d, lost %d" % [lunged, pest.health(), _lost()])
+	if beaten:
+		check("the last hit as it winds up knocks it over, with no lunge", not lunged and pest.state() == Pest.State.DOWN
+				and _lost() == 0, "lunged %s, state %d, lost %d" % [lunged, pest.state(), _lost()])
 	else:
-		check("setup: left alone, it lunges", lunged)
+		check("and the lunge still comes, and hurts", lunged and _lost() == pest.lunge_damage,
+				"lunged %s, lost %d" % [lunged, _lost()])
+
+
+## Hit just after its lunge starts, it loses the health and goes on to hit the elf.
+func _hit_lunging() -> void:
+	await _setup(Vector3.BACK, PackedVector3Array(), false, pest.lunge_range - 0.1)
+	check("setup: it lunges", await until(func() -> bool: return pest.state() == Pest.State.LUNGING, 3.0))
+	pest.take_hit(Vector3.FORWARD, false, elf)
+	await wait_frames(2)
+	check("a hit as it lunges counts but doesn't stop it", pest.health() == pest.max_health - 1
+			and pest.state() == Pest.State.LUNGING and _lost() == 0, "health %d, state %d" % [pest.health(), pest.state()])
+	await until(func() -> bool: return pest.state() != Pest.State.LUNGING, 1.0)
+	check("and it still hits the elf", _lost() == pest.lunge_damage, "lost %d" % _lost())
+
+
+## Hit while it's chasing, it's shoved the whole stagger_distance. By a throw, since
+## it rears up before it's in reach of a whack, and from the side: one straight at
+## a pest coming the other way can start a frame inside its BonkZone and miss.
+func _hit_chasing() -> void:
+	await _setup(Vector3.BACK, PackedVector3Array(), false, 3.4)
+	check("setup: it chases", await until(func() -> bool: return pest.state() == Pest.State.CHASING, 1.0))
+	var box := add_scene(PACKAGE_SCENE, Vector3.ZERO, world) as Package
+	box.launch(pest.global_position + Vector3(-1.0, 0.8, 0), Vector3(10.0, 0.5, 0))
+	var before := pest.state()
+	var from := pest.global_position
+	for i in FPS / 2:
+		if not hurts.is_empty():
+			break
+		before = pest.state()
+		from = pest.global_position
+		await physics_frame
+	await wait_seconds(pest.stagger_time * 0.5)
+	var moved := pest.global_position - from
+	# It may take a step of the chase or the shove on the frame it's hit.
+	check("hit while it chases, it's shoved stagger_distance", before == Pest.State.CHASING
+			and pest.state() == Pest.State.STAGGERED and pest.health() == pest.max_health - 1
+			and moved.distance_to(Vector3.RIGHT * pest.stagger_distance) < 0.05,
+			"from state %d, %s" % [before, moved])
 
 
 ## The shove is stagger_distance long, over by partway through the daze; with a
@@ -121,19 +174,22 @@ func _shove() -> void:
 	await _press()
 	await wait_seconds(pest.stagger_time * 0.5)
 	var went := from.z - pest.global_position.z
-	check("but only up to a safe zone's edge", went > room - 0.12 and went <= room + 0.001
+	# It stops at the last whole step that fits.
+	var step := pest.stagger_distance / (pest.stagger_time * Pest.SHOVE_SHARE) / FPS
+	check("but only up to a safe zone's edge", went > room - step - 0.001 and went <= room + 0.001
 			and pest.state() == Pest.State.STAGGERED, "%.2f m of %.2f" % [went, room])
 	zone.free()
 
 
-## Whacked by an elf it can't see, it's alerted to that elf straight after its daze.
+## Whacked by an elf it can't see, it chases that elf straight after its daze, with
+## no alert first.
 func _whacked_unseen() -> void:
 	await _setup(Vector3.FORWARD, PackedVector3Array(), true)
 	check("setup: it hasn't noticed the elf", pest.target() == null)
 	await _press()
-	check("setup: the whack counted", pest.health() == 1 and pest.target() == null, "health %d" % pest.health())
+	check("setup: the whack counted", pest.health() == pest.max_health - 1 and pest.target() == null, "health %d" % pest.health())
 	await until(func() -> bool: return pest.state() != Pest.State.STAGGERED, pest.stagger_time + 0.1)
-	check("whacked by an elf it can't see, it then goes for that elf", pest.state() == Pest.State.ALERTED
+	check("whacked by an elf it can't see, it then chases that elf at once", pest.state() == Pest.State.CHASING
 			and pest.target() == elf, "state %d, target %s" % [pest.state(), pest.target()])
 
 
@@ -150,11 +206,11 @@ func _thrown_from_afar() -> void:
 	world.add_child(mate)
 	await wait_seconds(0.2)
 	check("setup: both are too far off to be noticed", pest.target() == null
-			and gap + 1.0 + pest.stagger_distance < pest.lose_range, "%.2f m and %.2f m" % [gap, gap + 1.0])
+			and Vector2(gap + 1.0, pest.stagger_distance).length() < pest.lose_range, "%.2f m and %.2f m" % [gap, gap + 1.0])
 	await _throw()
-	check("setup: the throw counted", pest.health() == 1 and pest.target() == null, "health %d" % pest.health())
+	check("setup: the throw counted", pest.health() == pest.max_health - 1 and pest.target() == null, "health %d" % pest.health())
 	await until(func() -> bool: return pest.state() != Pest.State.STAGGERED, pest.stagger_time + 0.1)
-	check("hit by a throw, it goes for the nearest elf within lose_range", pest.state() == Pest.State.ALERTED
+	check("hit by a throw, it chases the nearest elf within lose_range", pest.state() == Pest.State.CHASING
 			and pest.target() == mate, "state %d, target %s" % [pest.state(), pest.target()])
 	mate.free()
 
@@ -164,7 +220,7 @@ func _thrown_from_too_far() -> void:
 	await _setup(Vector3.FORWARD, PackedVector3Array([Vector3.FORWARD * 4.0, Vector3.FORWARD * 9.0]), false, 100.0)
 	elf.global_position = Vector3.BACK * (pest.lose_range + 0.5)
 	await _throw()
-	check("setup: the throw counted with nobody near", pest.health() == 1, "health %d" % pest.health())
+	check("setup: the throw counted with nobody near", pest.health() == pest.max_health - 1, "health %d" % pest.health())
 	await until(func() -> bool: return pest.state() != Pest.State.STAGGERED, pest.stagger_time + 0.1)
 	var at := pest.global_position
 	await wait_seconds(0.3)

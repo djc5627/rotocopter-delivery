@@ -3,8 +3,10 @@ extends GameTest
 ## one that stands still, and misses one that keeps walking sideways, since it
 ## stops turning for the last aim_lock_time of its wind-up; the first elf in the
 ## way is the one hit, unless it can't be hurt just now or is in a safe zone; one
-## behind it is noticed inside spot_range, and not just outside; standing against it while it rests costs nothing; and
-## it loses track of one that's knocked out.
+## behind it is noticed inside spot_range, and not just outside; standing against it
+## while it rests costs nothing; it loses track of one that's knocked out; and once
+## it winds up, one stepping into a safe zone stops it, but not one getting past
+## lose_range.
 ##
 ## A bare world (no camera, so "up" is -Z) with a fresh elf and pest for each
 ## part: the pest at the origin facing east, the elf that far east of it.
@@ -34,6 +36,8 @@ func run() -> void:
 	await _against_a_resting_one()
 	for state: Pest.State in [Pest.State.ALERTED, Pest.State.CHASING, Pest.State.WINDING_UP]:
 		await _knocked_out(state)
+	await _gets_away(false)
+	await _gets_away(true)
 
 
 ## An empty-handed elf standing still in front loses lunge_damage hearts, once,
@@ -179,8 +183,9 @@ func _against_a_resting_one() -> void:
 ## isn't drawn to the elf lying there. One that's only been hurt stays its target.
 func _knocked_out(state: Pest.State) -> void:
 	var name: String = Pest.State.find_key(state)
-	# With no route it stays put, facing the elf, once it loses track.
-	await _setup(3.0, false)
+	# With no route it stays put, facing the elf, once it loses track. Far enough
+	# off that it chases for a while.
+	await _setup(_spot_range() - 0.1, false)
 	check("setup (%s): the elf is its target" % name, await _reaches(state) and pest.target() == elf,
 			"state %d" % pest.state())
 	elf.hearts().knockback_distance = 0.0
@@ -204,6 +209,35 @@ func _knocked_out(state: Pest.State) -> void:
 			and flat(elf.global_position - pest.global_position).length() < pest.spot_range, "%s" % elf.global_position)
 
 
+## Halfway through its wind-up its elf is suddenly past lose_range, or
+## [param safe] in a safe zone: only the second calls the lunge off.
+func _gets_away(safe: bool) -> void:
+	await _setup(_near(), false)
+	check("setup: it winds up", await _reaches(Pest.State.WINDING_UP))
+	await wait_seconds(pest.windup_time * 0.5)
+	check("setup: it still is", pest.state() == Pest.State.WINDING_UP and pest.target() == elf, "state %d" % pest.state())
+	var zone: SafeZone
+	if safe:
+		zone = SafeZone.new()
+		zone.size = Vector2.ONE
+		zone.center = Vector2.ZERO
+		zone.position = elf.global_position
+		world.add_child(zone)
+	else:
+		pest.lose_range = flat(elf.global_position - pest.global_position).length() - 0.5
+	var lunged := false
+	for i in ceili((pest.windup_time * 0.5 + 0.3) * FPS):
+		await physics_frame
+		lunged = lunged or pest.state() == Pest.State.LUNGING
+	if safe:
+		check("winding up, an elf in a safe zone calls it off", not lunged and pest.target() == null
+				and _lost(elf) == 0, "lunged %s, state %d" % [lunged, pest.state()])
+		zone.free()
+	else:
+		check("winding up, an elf past lose_range doesn't", lunged and _lost(elf) == pest.lunge_damage,
+				"lunged %s, lost %d" % [lunged, _lost(elf)])
+
+
 ## A new empty-handed elf [param gap] m east of a new pest, which faces east at
 ## the origin, on a route of just that point, or with none.
 func _setup(gap: float, with_route := true) -> void:
@@ -225,6 +259,13 @@ func _near() -> float:
 	var gap := probe.lunge_range - 0.1
 	probe.free()
 	return gap
+
+
+func _spot_range() -> float:
+	var probe := (load(PEST_SCENE) as PackedScene).instantiate() as Pest
+	var reach := probe.spot_range
+	probe.free()
+	return reach
 
 
 ## Waits for the pest to be in [param state]; true if it was in time.

@@ -179,16 +179,17 @@ func _beetle() -> void:
 		var top := _top_of(pest.get_node(^"Visual"))
 		check("over it, clear of its model", _is_over(row, pest.global_position) and row.rect().end.y < top,
 				"row %s, top %.1f" % [row.rect(), top])
-	pest.max_health = 3
+	pest.max_health += 1
 	await wait_frames(2)
 	check("setting max_health refills it, so it isn't hurt", overlay.row_for(pest) == null)
 	pest.take_hit(Vector3.RIGHT)
 	await wait_frames(2)
 	row = overlay.row_for(pest)
-	check("setup: hurt again, 2 of 3", row != null and row.full == 2 and row.total == 3)
+	check("setup: hurt again, with one lost of one more", row != null and row.full == pest.max_health - 1
+			and row.total == pest.max_health)
 	pest.down_time = 0.3
-	pest.take_hit(Vector3.RIGHT)
-	pest.take_hit(Vector3.RIGHT)
+	for i in pest.max_health - 1:
+		pest.take_hit(Vector3.RIGHT)
 	await wait_frames(2)
 	check("beaten, it has none", pest.state() == Pest.State.DOWN and overlay.row_for(pest) == null)
 	await until(func() -> bool: return pest.is_active(), 1.0)

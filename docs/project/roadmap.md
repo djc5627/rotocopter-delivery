@@ -51,9 +51,9 @@ Playtest notes to act on are in [playtests.md](playtests.md); ideas for later ar
 - How long should a day be, and how many customers?
 - Is losing a customer to the thief too harsh for a casual player?
 
-## Next: gather and fight
+## Gather and fight (built)
 
-The direction agreed on 2026-12-19: elves go out and gather, fighting the beetles is a choice that drops something useful, and the post office is a place to pack and deliver. The first test is the [gather prototype spec](specs/gather_prototype.md). Its steps come in order, with a playtest after each part. Both parts are built and were playtested on 2026-12-19 (see [playtests](playtests.md)).
+The direction agreed on 2026-12-19, built and playtested before the plan ahead below: elves go out and gather, fighting the beetles is a choice that drops something useful, and the post office is a place to pack and deliver. The first test is the [gather prototype spec](specs/gather_prototype.md). Its steps come in order, with a playtest after each part. Both parts are built and were playtested on 2026-12-19 (see [playtests](playtests.md)).
 
 - [x] Gather part 1, the Wild layout: spores come from a spore patch across the creek (three at a time, one back every 10 s).
 - [x] Gather part 2, the whack: an empty-handed press whacks a beetle or the raider in front, and a beetle knocked over drops a lamp and flees the board.
@@ -61,29 +61,98 @@ The direction agreed on 2026-12-19: elves go out and gather, fighting the beetle
 - [x] Open cottages (replaces "roaming customers", which was dropped on 2026-12-19): Wild's four cottages lose their fences, gates and mailboxes and stand open. Customers wait a step (1 m) out from the door, and a throw that hits them or lands on the open ground in front of the cottage pays $10 (a hand-over $12). Beetles can reach the two cottages across the creek. Liked in play (see [spec](specs/open_cottages.md)).
 - [x] Day flow and money: patience, strikes and the aim assist are gone. A day is 5 minutes with customers in four waves, and every customer must be served before the clock runs out (or the run is lost). Money ($12 a hand-over, $10 a doorstep, mailbox or lawn delivery) replaces the score, carries within a run, and the best is the furthest day. There's no money target per day, and no spending yet (see [spec](specs/day_flow_and_money.md)).
 
-## Version 2: "One full run" (sketch)
+## The plan ahead
 
-- [x] Several days in a run on the same board, getting busier each day, Monday to Friday (the Sunday finale and the Postmaster come later)
-- [ ] Between-day choices: a pick of perks or equipment, paid for with tips
-- [ ] The handcart: push it, park it, take packages from it. Built, then shelved after the playtest, and since deleted: its code is in git history (see [spec](specs/handcart.md))
-- [ ] Passing a package to a teammate
-- [ ] A second troublemaker (mushroom birds harassing carriers), announced in the newspaper
-- [ ] Basic newspaper: headline, forecast, one notice
-- [x] Game over when a day runs out of time with a customer still unserved (strikes are gone; see Day flow and money), and a quick restart
-- [ ] Bare-basics hub: start a run, the Hollow Post counter, a placeholder shop stall
-- [ ] Faces that read from the high camera (test a few head and hat shapes on the TV)
-- [ ] Up to 4 players, with fewer customers for fewer players
+Agreed on 2026-12-21 (see [decisions](decisions.md)). It replaces the old Version 2 and 3 sketches, whose items are folded in below or listed at the end.
 
-**Questions version 1 should answer first**
-- Which jobs did players enjoy, and which did nobody take?
-- How punishing should running out of time be?
-- Which perks would actually change how you play together?
+The game is one loop, **gather → pack → deliver → build**, and delivery stays at its centre: it's the only thing that earns money, and the box goes through every part of the loop. Inspirations: *PlateUp!* (carry one thing, put it down, everything on a counter), the *Stardew Valley* mines (risky combat that guards the good resources), and *Terraria*, *Don't Starve* and *Core Keeper* (gather to build things that make your job easier), all kept to two buttons and one TV screen.
 
-## Version 3: "Why keep playing"
+The steps come in order, each planned with `/spec` and ending in a playtest. Steps 1 to 3 are the firmest; their playtests may reorder steps 4 to 6.
 
-- [ ] Long-term currency
-- [ ] Underground shop in the hub
-- [ ] A second vehicle on the ladder, and the first copter part
-- [ ] A second neighbourhood
-- [ ] 1–2 Drifters to test rescues
-- [ ] More troublemakers, perks and homes
+### 1. The new map
+
+- [ ] A board in zones: the **town** (the cottages and their customers) in one corner, the **woods** (a safe resource: trees to chop for logs) in another, the **danger zone** (the spore rock, guarded by beetles, behind the creek with two bridges) in another, and the pond (fishing) or a space kept for later in the fourth
+- [ ] The post office as compact as it can be, in the middle, so every trip is short and everything passes through it
+- [ ] Beetles stay in the danger zone, so the delivery routes are calm. The raider stays as the post office's only threat
+- [ ] The whack chops trees
+
+**Why first:** every later step needs the zones, and moving the beetles off the streets fixes what felt annoying about them.
+**The playtest asks:** does a zoned board read well on the TV, is there room enough, and does the fixed camera still hold?
+
+### 2. Crates and two buttons
+
+- [ ] **Hands hold one thing:** an item, a crate or a package. The bag goes
+- [ ] **Two buttons:** Grab (pick up, put down, put into) and Use (empty-handed: whack, chop, mine; holding something: throw or dump)
+- [ ] **A crate holds up to 3 of one kind.** What's inside reads from the items poking out of it and a big stamp on its side, with no icons over heads. Mixed contents only ever exist in a sealed package
+- [ ] **A crate set down is a bin:** grab one item out of it. Players lay out their own post office with the crates they bring back
+- [ ] **Dump, don't pick:** Use tips a whole crate out, so there's never a choice of which item to take
+- [ ] Boxes are made from logs at the table
+- [ ] A speech bubble shows a box's contents only while an elf is next to it or carrying it
+- [ ] Thrown boxes still knock enemies over (and hurt them, from step 3)
+
+**Why here:** combat needs it (empty hands to swing, dropping what you hold when knocked out), and so do recipes (ingredients go into a box).
+**The playtest asks:** is it simple enough for a casual player, and can you tell what's in each crate without squinting?
+**Planned in:** [the crates spec](specs/crates.md).
+
+### 3. Combat
+
+- [ ] **Elves have hearts.** At zero they're knocked out, drop whatever they hold, and respawn at the post office after a while
+- [ ] **Enemies have health:** the beetle, plus a tougher guard at the spore rock
+- [ ] Enemies only hurt with attacks you can see coming, and guard their territory
+- [ ] A hit interrupts harvesting, so you fight, sneak round their sight cones, or bring a teammate
+- [ ] The danger ramps up over the week
+
+**Why here:** spores are already ordered, so fighting has a reason from the first day.
+**The playtest asks:** is fighting fun and fair? Does a casual player avoid it or enjoy it, and is either fine?
+**Leanings to confirm in its spec:** 3 hearts refilled at the post office; knockback, a flash and a moment of invulnerability per hit; about 5 s before respawning; a whack and a throw each do 1 damage; no friendly fire; beetles come back during the day; drops are materials for later steps. Least sure: healing at the post office, and what enemies drop (whether lamps stay a beetle drop).
+
+### 4. Recipes and box types
+
+- [ ] Orders with two ingredients (three later), ramping from single items on Monday to combinations by Friday. The best ones need combat drops
+- [ ] Packing PlateUp!-style: drop ingredients one at a time into a box on the table, and the order board ticks each one off
+- [ ] **Box choice is the player's:** a fancy box pays more but breaks if it's dropped, so it has to be packed again
+
+**The playtest asks:** is packing a real job now, and do players take the fancy box?
+
+### 5. Carrying a stack and passing
+
+- [ ] Carry a stack of up to 3 packages, so a trip can serve several customers
+- [ ] Throw a package or a crate to a teammate (across the creek, from the gatherer to the packer)
+
+**The playtest asks:** is delivering more than walking now, and do players pass without being told?
+
+### 6. Building and the shop
+
+- [ ] Money from deliveries buys blueprints between days; materials build them
+- [ ] **Building is a delivery:** a blueprint is an order from the Hollow Post itself, built by delivering a box of materials to its site (a box of 3 wood for a bridge)
+- [ ] Things that make jobs easier: more counter space, a second table, a bigger crate, tool tiers
+- [ ] Light automation: machines you load and leave, Stardew-style (a sawmill turns logs into boxes over time), each with one slot so the post office stays small
+
+**The playtest asks:** does building make a job easier in a way you can feel, and does the week feel like progress?
+
+### 7. A deeper wild
+
+- [ ] New materials and enemy types
+- [ ] Tougher areas opened by better tools or a built bridge (the fourth corner)
+- [ ] Customers outside the town, so some deliveries go into danger
+
+### 8. The hub and progression across runs
+
+- [ ] Long-term currency and what carries over between runs
+- [ ] Bare-basics hub: start a run, the Hollow Post counter
+- [ ] The first copter part
+
+### Still planned, not yet placed
+
+- Up to 4 players, with fewer customers for fewer players
+- Faces that read from the high camera (test a few head and hat shapes on the TV)
+- Basic newspaper: headline, forecast, one notice
+- The Sunday finale and the Postmaster
+- A second neighbourhood, and 1–2 Drifters to test rescues
+- **Camera:** stay on the fixed whole-board view as long as the board fits. If it outgrows one view, try a shared camera that frames every elf (zooming out to a limit, never splitting the screen); the zoom-to-fit mode is a rough version already. The goal is that 2–4 players can follow it on a TV
+
+### Dropped from the old sketches
+
+- Mushroom birds harassing carriers: enemies stay off the delivery routes. A bird could come back as a danger-zone enemy
+- The handcart (deleted; vehicles come back with progression)
+- Perks and equipment between days as their own system: the shop and building in step 6 cover them

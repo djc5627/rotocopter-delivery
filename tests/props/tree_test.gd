@@ -31,6 +31,9 @@ func run() -> void:
 	elf = add_scene(ELF_SCENE, STAND, world) as Elf
 	await wait_frames(3)
 	await _pine()
+	_default_pine()
+	_slim_crown()
+	await _every_side()
 	await _first_log()
 	await _stump_and_regrow()
 	await _cooldown()
@@ -39,19 +42,19 @@ func run() -> void:
 	await _day_start()
 
 
-## The pine's trunk and crown are parts an outline finds, share their meshes with
+## The pine's trunk, crown and notch are parts an outline finds, share their meshes with
 ## other trees', follow the exports, and tip with the tree without turning.
 func _pine() -> void:
 	await _reset()
 	var pine := tree.get_node("Full") as PineModel
 	var parts := _pine_parts(pine)
-	check("a pine is two visible meshes, not internal and with no owner", parts.size() == 2
-			and pine.get_child_count() == 2 and parts.all(func(part: MeshInstance3D) -> bool:
+	check("a pine is three visible meshes, not internal and with no owner", parts.size() == 3
+			and pine.get_child_count() == 3 and parts.all(func(part: MeshInstance3D) -> bool:
 				return part.is_visible_in_tree() and part.mesh != null and part.owner == null),
 			"%d parts" % parts.size())
 	check("setup: the elf's Use is for the tree", elf.use_target() == tree)
-	check("an elf in reach outlines both", elf.outline().shown_count() >= 2, "%d outlined" % elf.outline().shown_count())
-	if parts.size() != 2:
+	check("an elf in reach outlines them all", elf.outline().shown_count() >= 3, "%d outlined" % elf.outline().shown_count())
+	if parts.size() != 3:
 		return
 	var crown := pine.get_node("Crown") as MeshInstance3D
 	var top := crown.position.y + crown.mesh.get_aabb().end.y
@@ -65,9 +68,10 @@ func _pine() -> void:
 
 	# Only the tree tips: the crown keeps its turn on it.
 	var turned := other_crown.basis
+	var upright := other_crown.global_basis.y
 	other.chop(other.position + Vector3.BACK)
 	await wait_seconds(other.shake_time * 0.15)
-	var tipped := other_crown.global_basis.y.angle_to(Vector3.UP)
+	var tipped := other_crown.global_basis.y.angle_to(upright)
 	check("the crown tips with the shake and keeps its turn", tipped > 0.001 and other_crown.basis.is_equal_approx(turned),
 			"tipped %.1f degrees" % rad_to_deg(tipped))
 
@@ -77,11 +81,89 @@ func _pine() -> void:
 	var new_top := other_crown.position.y + other_crown.mesh.get_aabb().end.y
 	var material := other_crown.material_override as ShaderMaterial
 	check("changing its exports changes the pine", absf(new_top - other_pine.height) < 0.01
-			and material.get_shader_parameter(&"base_color") == Color.RED and other_pine.get_child_count() == 2,
+			and material.get_shader_parameter(&"base_color") == Color.RED and other_pine.get_child_count() == 3,
 			"%.2f m, %d parts" % [new_top, other_pine.get_child_count()])
 	check("and not the others", crown.mesh != other_crown.mesh
 			and absf(crown.position.y + crown.mesh.get_aabb().end.y - pine.height) < 0.01)
 	other.free()
+
+
+## With its default exports a pine is the one it always was. The numbers are
+## written out, so a changed default fails.
+func _default_pine() -> void:
+	var pine := PineModel.new()
+	pine.position = Vector3(8, 0, 1)
+	world.add_child(pine)
+	var trunk := pine.get_node("Trunk") as MeshInstance3D
+	var crown := pine.get_node("Crown") as MeshInstance3D
+	check("a default pine has only a trunk and a crown", pine.get_child_count() == 2, "%d parts" % pine.get_child_count())
+	check("a default pine's trunk is the same as ever", _same_mesh(trunk.mesh, ToyMesh.trunk(0.8, 0.98 * 0.37))
+			and trunk.transform.is_equal_approx(Transform3D.IDENTITY), "%s" % trunk.mesh.get_aabb())
+	check("and its crown", _same_mesh(crown.mesh, ToyMesh.pine(2.0, 0.98, 3))
+			and crown.position.is_equal_approx(Vector3.UP * 0.5) and crown.basis.y.is_equal_approx(Vector3.UP),
+			"%s at %s" % [crown.mesh.get_aabb(), crown.position])
+	pine.notch = true
+	var had := pine.get_child_count()
+	pine.notch = false
+	check("notch adds a part, and takes it away again", had == 3 and pine.get_child_count() == 2,
+			"%d, then %d" % [had, pine.get_child_count()])
+	pine.free()
+
+
+## Whether two meshes have the same vertices.
+func _same_mesh(a: Mesh, b: Mesh) -> bool:
+	var ours: PackedVector3Array = a.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var theirs: PackedVector3Array = b.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	if ours.size() != theirs.size():
+		return false
+	for i in ours.size():
+		if not ours[i].is_equal_approx(theirs[i]):
+			return false
+	return true
+
+
+## The tree's crown starts at crown_base, is no wider than radius and leans a
+## little, and the notch shows on the trunk below it.
+func _slim_crown() -> void:
+	var pine := tree.get_node("Full") as PineModel
+	var crown := pine.get_node("Crown") as MeshInstance3D
+	var bounds := crown.mesh.get_aabb()
+	check("the crown starts at crown_base", absf(crown.position.y + bounds.position.y - pine.crown_base) < 0.01,
+			"%.2f m, for %.2f" % [crown.position.y + bounds.position.y, pine.crown_base])
+	var widest := maxf(bounds.end.x, maxf(bounds.end.z, -minf(bounds.position.x, bounds.position.z)))
+	check("and is no wider than radius", widest <= pine.radius * (1.0 + ToyMesh.PINE_LUMP) + 0.001
+			and widest > pine.radius * 0.9, "%.2f m, for %.2f" % [widest, pine.radius])
+	var leans := rad_to_deg(crown.basis.y.angle_to(Vector3.UP))
+	check("it leans, by lean at most", pine.lean > 0.0 and leans > pine.lean * 0.6 and leans < pine.lean + 0.01,
+			"%.1f degrees" % leans)
+	var notch := (pine.get_node("Notch") as MeshInstance3D).mesh.get_aabb()
+	check("the notch is under the crown", notch.position.y > 0.0 and notch.end.y < pine.crown_base,
+			"%.2f to %.2f m" % [notch.position.y, notch.end.y])
+	var shape := (tree.get_node("Body/TrunkShape") as CollisionShape3D).shape as CylinderShape3D
+	var stump := (tree.get_node("Body/StumpShape") as CollisionShape3D).shape as CylinderShape3D
+	check("the trunk is inside its collision, which the stump's matches", shape.radius == stump.radius
+			and (pine.get_node("Trunk") as MeshInstance3D).mesh.get_aabb().end.x <= shape.radius,
+			"%.2f and %.2f m" % [shape.radius, stump.radius])
+
+
+## From all round it, an elf right up against the trunk outlines the tree and
+## its press chops it.
+func _every_side() -> void:
+	for side in 8:
+		await _reset()
+		var angle := TAU * side / 8.0
+		elf.global_position = Vector3(sin(angle), 0.0, cos(angle)) * STAND.z
+		elf.rotation.y = angle
+		# Straight at the trunk until it stops the elf.
+		for frame in 30:
+			elf.move_and_collide(elf.global_basis * Vector3.FORWARD * 0.03)
+		await wait_frames(2)
+		var gap := flat(elf.global_position).length()
+		var outlined := elf.outline().shown_count()
+		await _press()
+		check("from %d degrees an elf at the trunk outlines and chops it" % (side * 45), outlined >= 3
+				and tree.hits() == 1 and gap < STAND.z - 0.05,
+				"%d outlined, %d hits, from %.2f m" % [outlined, tree.hits(), gap])
 
 
 ## The meshes among [param pine]'s ordinary (not internal) children.

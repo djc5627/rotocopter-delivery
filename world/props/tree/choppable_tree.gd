@@ -12,8 +12,8 @@ extends Node3D
 ## again at once.
 ##
 ## Its body (world layer) is solid as a stump too, only lower: packages fly over
-## it, but nobody can stand where the tree grows back. The body is wider than the
-## trunk, so elves stay out of the crown. The model is 2.5 m tall.
+## it, but nobody can stand where the tree grows back. The crown starts
+## 0.8 m up and is wider than the body, so an elf can stand partly under it.
 ##
 ## In group "choppable_trees", so elves can find it.
 

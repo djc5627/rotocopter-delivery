@@ -253,3 +253,4 @@ New:
 | 2b. ToyJoin and ToyModel | main session | - | Not in the plan as a step: draws a model's parts as one mesh. Pixel for pixel the same on both renderers; the four items went from 16 draws to 6 |
 | 3. Items | implementer | 95k / 15 | ToyModel on each root |
 | 10. Water | implementer | 151k / 30 | None. The surface is at the creek's own height (0.02 m), so an elf's ring shows in it |
+| 9. Slim trees | implementer | 91k / 13 | A stale comment. The lean and the wider foot are new `PineModel` exports; the notch only shows from low down, as in the mock |

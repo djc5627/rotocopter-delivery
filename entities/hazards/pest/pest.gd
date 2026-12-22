@@ -66,14 +66,17 @@ extends Hazard
 ## Stopping always makes the box whole again (Package.stop_eating).
 ##
 ## take_hit() (an elf's whack, see Elf.knock, or a thrown package on its
-## BonkZone) takes 1 of its health (max_health when it comes out) and squashes it
-## for a moment. The hit that takes the last beats it (knock_down, below). Losing
-## track of an elf doesn't give health back.
+## BonkZone) takes 1 of its health (max_health when it comes out). Every hit
+## turns its whole body white for hit_flash_time, over any red, squashes it for
+## hit_hold_time before it springs back, and knocks up some dust (HitPuff). The hit
+## that takes the last beats it (knock_down, below). Losing track of an elf doesn't
+## give health back.
 ##
 ## Winding up or lunging, a hit that doesn't beat it takes the health and nothing
 ## more: the lunge comes anyway. At any other time, with staggers, such a hit stops
-## whatever it was doing, a meal included: it's shoved stagger_distance along the
-## hit, stopping at a safe zone's edge, and stands dazed for stagger_time in all
+## whatever it was doing, a meal included: it holds still for hit_hold_time, then it's
+## shoved stagger_distance along the hit, stopping at a safe zone's edge, and stands
+## dazed, for stagger_time in all
 ## (STAGGERED), when another hit starts that again. Then it chases, with no alert,
 ## the elf that whacked it, or after a throw the nearest elf, if that's a target
 ## within lose_range, however short its sight. Otherwise it goes back to its
@@ -82,7 +85,8 @@ extends Hazard
 ## it again. Without staggers it carries on with what it was doing, but if it was
 ## only looking (ENTERING, PATROLLING) it's alerted to that elf at once.
 ##
-## knock_down() beats it, whatever its health: it tips over in fall_time, ending
+## knock_down() beats it, whatever its health: it holds still for hit_hold_time and
+## tips over, in fall_time in all, ending
 ## any wind-up, lunge or meal; it lies there (DOWN, its BonkZone off) for
 ## down_time, then gets up with full health and picks a target again, or goes
 ## back to its route.
@@ -141,7 +145,7 @@ signal hurt(left: int)
 @export var staggers := true
 ## How far a hit shoves it, in m.
 @export_range(0.0, 5.0, 0.05) var stagger_distance := 2.0
-## Seconds it stands dazed after a hit, the shove included.
+## Seconds it stands dazed after a hit, hit_hold_time and the shove included.
 @export_range(0.0, 5.0, 0.05) var stagger_time := 0.6
 
 @export_group("Spotting")
@@ -263,10 +267,24 @@ signal hurt(left: int)
 ## How far it's lifted while it lies knocked over, in m, so it isn't half in the
 ## ground.
 @export_range(0.0, 1.0, 0.01) var down_lift := 0.3
-## How much flatter a hit squashes it at first, as a share of its height.
+## The colour a hit turns its whole body, how strongly (0 to 1), and for how many
+## seconds.
+@export var hit_flash_color := Color.WHITE
+@export_range(0.0, 1.0, 0.01) var hit_flash_strength := 0.95
+@export_range(0.0, 1.0, 0.01) var hit_flash_time := 0.12
+## Seconds a hit holds it still, squashed, before it's shoved or tips over. Part of
+## stagger_time and fall_time, not added to them. Winding up or lunging, or without
+## staggers, it's squashed as long but isn't held.
+@export_range(0.0, 0.5, 0.01) var hit_hold_time := 0.07
+## How much flatter a hit squashes it, as a share of its height.
 @export_range(0.0, 0.9, 0.01) var hit_squash := 0.35
-## Seconds it takes to spring back from that.
+## Seconds it takes to spring back from that, after hit_hold_time.
 @export_range(0.01, 2.0, 0.01) var hit_squash_time := 0.2
+## The colour of the dust a hit knocks up, the radius its puffs swell to (as a share
+## of its BonkZone's), and the seconds until it's gone.
+@export var puff_color := Color(0.93, 0.87, 0.75)
+@export_range(0.0, 2.0, 0.01) var puff_size := 0.36
+@export_range(0.05, 2.0, 0.01) var puff_time := 0.5
 @export_group("")
 
 ## The sight circle's colour (its alphas are sight_circle_alpha and
@@ -280,7 +298,7 @@ const DROP_DISTANCE := 1.0
 const DROP_HEIGHT := 0.4
 ## Seconds it lies on its back after fall_time before it flees.
 const FLEE_DELAY := 0.5
-## Share of stagger_time the shove (stagger_distance) takes, at its start.
+## Share of stagger_time the shove (stagger_distance) takes, after hit_hold_time.
 const SHOVE_SHARE := 0.25
 
 enum State {
@@ -336,8 +354,9 @@ var _health := max_health
 var _hit_by: Elf
 ## Whether the hit it's reacting to was a throw.
 var _hit_by_throw := false
-## Seconds left of springing back from a hit's squash.
+## Seconds left of a hit's squash, held and then springing back, and of its flash.
 var _squash_left := 0.0
+var _flash_left := 0.0
 ## The way (flat, unit) it's lunging, or being shoved, and the m left to go.
 var _dash_dir := Vector3.ZERO
 var _dash_left := 0.0
@@ -521,7 +540,9 @@ func eating() -> Package:
 func take_hit(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
 	if not is_active():
 		return false
-	_squash_left = hit_squash_time
+	_squash_left = hit_hold_time + hit_squash_time
+	_flash_left = hit_flash_time
+	_puff(direction)
 	_health -= 1
 	hurt.emit(_health)
 	if _health <= 0:
@@ -537,6 +558,14 @@ func take_hit(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
 		if elf:
 			_alert_to(elf)
 	return true
+
+
+## Knocks up dust round where it stands, for a hit along [param direction]. Beside the
+## pest, not under it, so it stays when the pest is shoved off or freed.
+func _puff(direction: Vector3) -> void:
+	var body := ($BonkZone/Shape as CollisionShape3D).shape as CylinderShape3D
+	HitPuff.spawn(get_parent(), global_position, _flat(direction), body.radius, body.radius * puff_size,
+			puff_time, puff_color)
 
 
 ## Stops whatever it was doing (a box it was eating is whole again), to be shoved
@@ -782,11 +811,15 @@ func _hit_someone() -> bool:
 	return false
 
 
-## Is shoved over the first SHOVE_SHARE of stagger_time, stopping at a safe
-## zone's edge (_dash), and stands dazed for the rest; then chases the elf behind
+## Holds still for hit_hold_time, is shoved over the next SHOVE_SHARE of stagger_time,
+## stopping at a safe zone's edge (_dash), and stands dazed for the rest; then chases the elf behind
 ## the hit at once (_hitter), or goes back to its route.
 func _update_staggered(delta: float) -> void:
-	_dash(stagger_distance / maxf(stagger_time * SHOVE_SHARE, delta) * delta)
+	# Never held so long that the shove wouldn't fit in.
+	var hold := minf(hit_hold_time, stagger_time * (1.0 - SHOVE_SHARE))
+	# How much of this frame comes after the hold.
+	var shoved := clampf(_state_time + delta - hold, 0.0, delta)
+	_dash(stagger_distance / maxf(stagger_time * SHOVE_SHARE, delta) * shoved)
 	# Shoved, not walking.
 	_moved = false
 	_state_time += delta
@@ -1063,12 +1096,13 @@ func _hop_duration() -> float:
 
 ## Rises out of the ground, hops, bobs as it walks, dips its head as it eats,
 ## rears up as it winds up, and tips over while down. A hit squashes it flat and wide
-## on top of any of those, springing back over hit_squash_time.
+## on top of any of those for hit_hold_time, springing back over hit_squash_time, and
+## turns it white for hit_flash_time.
 func _update_visual(delta: float) -> void:
 	var tipped := 0.0
 	var tilt := Basis.IDENTITY
 	if _state == State.DOWN:
-		tipped = _tipped(_state_time)
+		tipped = _tipped(_fall_elapsed())
 		tilt = Basis(_fall_axis, PI * 0.5 * tipped)
 	elif _rising > 0.0:
 		# Getting up off its back as it starts to flee, over fall_time.
@@ -1079,12 +1113,13 @@ func _update_visual(delta: float) -> void:
 	elif _state == State.EATING:
 		var dip := 0.5 - 0.5 * cos(TAU * chew_rate * _state_time)
 		tilt = Basis(Vector3.RIGHT, -deg_to_rad(chew_dip_degrees) * dip)
+	_flash_left = maxf(_flash_left - delta, 0.0)
 	var shake := _update_rearing(delta)
 	var rear: Transform3D = _model.rear_pose(_reared)
 	_visual.basis = tilt * rear.basis
 	if _squash_left > 0.0:
 		_squash_left = maxf(_squash_left - delta, 0.0)
-		var share := _squash_left / maxf(hit_squash_time, 0.001)
+		var share := minf(_squash_left / maxf(hit_squash_time, 0.001), 1.0)
 		var squash := hit_squash * share * share
 		# In its own frame, so it goes with whatever tilt it has.
 		_visual.basis *= Basis.from_scale(Vector3(1.0 + squash * 0.5, 1.0 - squash, 1.0 + squash * 0.5))
@@ -1095,6 +1130,16 @@ func _update_visual(delta: float) -> void:
 	if _state == State.WINDING_UP:
 		_lay_strip()
 	_update_cues()
+
+
+## Seconds since it was knocked over, for how far it has tipped (_tipped): none while
+## the hit holds it still, then catching up by fall_time, so it's flat, and up again,
+## when it would be anyway.
+func _fall_elapsed() -> float:
+	if _state_time >= fall_time:
+		return _state_time
+	var hold := minf(hit_hold_time, fall_time * 0.5)
+	return fall_time * maxf(_state_time - hold, 0.0) / (fall_time - hold)
 
 
 ## The warning before a lunge: rears up over its model's rear_seconds() while winding up,
@@ -1119,8 +1164,12 @@ func _update_rearing(delta: float) -> float:
 
 
 ## Lays [param color] over its whole body, [param strength] opaque (0 to 1). At 0
-## there's nothing over it, so it costs nothing to draw.
+## there's nothing over it, so it costs nothing to draw. While it's white from a hit,
+## it's that instead.
 func _tint_body(color: Color, strength: float) -> void:
+	if _flash_left > 0.0:
+		color = hit_flash_color
+		strength = hit_flash_strength
 	_tint.albedo_color = Color(color, strength)
 	var overlay: Material = _tint if strength > 0.0 else null
 	for mesh in _body_meshes:

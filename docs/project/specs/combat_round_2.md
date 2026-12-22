@@ -184,3 +184,4 @@ Then the main session plays whole days with the scripted elf, and the docs-keepe
 | 4 | implementer | 176k / 29 | Guard leash 3.2 to 3.6 m, closing a free win from just outside it. Separate commit: throws went through a charging beetle about 4 times in 10 (an older bug) |
 | 5 | implementer | 197k / 52 | Mesh count in `enemy_looks_test` (two jaws more) |
 | 6 | implementer | 141k / 35 | None. It also has a stronger edge line, so the unfilled part shows on the purple ground |
+| 7 | implementer | 145k / 27 | Smaller dust puffs: they looked like marbles |

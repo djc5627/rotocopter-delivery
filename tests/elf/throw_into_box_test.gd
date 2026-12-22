@@ -1,6 +1,6 @@
 extends GameTest
 ## Throwing an item near an open box (Package.box_pull_range): it goes into the
-## nearest one on the ground that it fits, whether it lands near it or flies
+## nearest one it fits, on the ground or in a teammate's arms, whether it lands near it or flies
 ## past it. Not into a full box, one of another kind, one out of range, or one
 ## behind the thrower, and a thrown box never goes into another.
 ##
@@ -36,6 +36,11 @@ func run() -> void:
 	await _case("a box behind the elf", [[null, 0, Vector3(0, 0, 1.0)]], -1)
 	await _off_the_ground(land)
 	await _thrown_box(land)
+	await _to_a_teammate("a teammate's empty box", null, 0, land, true)
+	await _to_a_teammate("a teammate's box of logs", LOG, 2, land + Vector3.RIGHT, true)
+	await _to_a_teammate("a teammate's full box", LOG, 3, land, false)
+	await _to_a_teammate("a teammate's box of lamps", LAMP, 1, land, false)
+	await _to_a_teammate("a teammate too far off", null, 0, land + Vector3.RIGHT * (pull + 1.5), false)
 
 
 ## Throws a log with [param boxes] ([item, count, where]) about. It should go
@@ -87,6 +92,27 @@ func _thrown_box(land: Vector3) -> void:
 	await _tap_use()
 	await wait_seconds(2.0)
 	check("a thrown box keeps its items", is_instance_valid(thrown) and thrown.count == 2 and box.count == 0)
+
+
+## Throws a log towards a second elf at [param at], who faces the thrower with a
+## box in the arms.
+func _to_a_teammate(label: String, item: DeliveryItem, count: int, at: Vector3, caught: bool) -> void:
+	await _reset()
+	var mate := add_scene(ELF_SCENE, at, world) as Elf
+	mate.player_index = 2
+	mate.rotation.y = PI
+	await wait_frames(2)
+	var box := make_open_box(item, count, Vector3(0, 0, 20), world)
+	mate._pick_up(box)
+	var thrown := _log()
+	elf._pick_up(thrown)
+	await wait_frames(2)
+	await _tap_use()
+	await wait_seconds(2.0)
+	check("%s: %s" % [label, "it catches the log" if caught else "it's left alone"],
+			box.count == count + (1 if caught else 0) and is_instance_valid(thrown) != caught, "%d in it" % box.count)
+	check("%s: they still carry it" % label, mate.carried_package() == box)
+	mate.free()
 
 
 func _log() -> Package:

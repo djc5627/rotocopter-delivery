@@ -676,6 +676,7 @@ func _pick_up(package: Package) -> void:
 	if package == null:
 		return
 	_carried = package
+	package.in_arms = true
 	_from_stock = false
 	if package.is_item():
 		# A beetle's drop only ages until someone picks it up.
@@ -705,6 +706,7 @@ func _pick_up(package: Package) -> void:
 func _let_go() -> Package:
 	var package := _carried
 	_carried = null
+	package.in_arms = false
 	_from_stock = false
 	package.reparent(get_parent())
 	package.collision_layer = _carried_layer

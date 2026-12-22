@@ -249,7 +249,8 @@
 | Unsold packages don't come back as boxes: they're gone overnight, like loose items | Made while building, 2026-12-22 (crates spec, round 2), not the user's call |
 | Stored bins keep what's put in before "Go!"; the day's start doesn't reset them | Made while building, 2026-12-22 (crates spec, round 2). Resetting at "Go!" wiped what elves had put in during the countdown |
 | Grab's target and Use's target get the same outline | Made while building, 2026-12-22 (crates spec, round 2), not the user's call |
-| A thrown item goes into the nearest open box it fits, within 1.5 m of where it lands or flies past | User's call, 2026-12-22 (second playtest): items on the ground should be pulled in like gathered ones. The 1.5 m, and that a box in an elf's arms doesn't catch, were made while building |
+| A thrown item goes into the nearest open box it fits, within 1.5 m of where it lands or flies past | User's call, 2026-12-22 (second playtest): items on the ground should be pulled in like gathered ones. The 1.5 m was made while building |
+| A box in a teammate's arms catches thrown items too, by the same rule | User's call, 2026-12-22, after trying throws into boxes on the ground |
 | The post office is spread out from its middle: bins further back and wider apart, the table and the counter further from each other, and its safe zone 7 by 5.6 m | User's call, 2026-12-22 (second playtest): it needed more room |
 | The outline is half as thick: a 3 px band and a 1 px edge | User's call, 2026-12-22 (second playtest), to try |
 

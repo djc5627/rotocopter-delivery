@@ -174,6 +174,8 @@ const THROWER_BACK := 0.5
 ## Set for a throw by an elf: an open box close to where an item passes or lands
 ## pulls it in (box_pull_range). Off again once it lands.
 var seeks_box := false
+## True while an elf carries it (set by the Elf).
+var in_arms := false
 ## Set after launch() when it was knocked out of an elf's arms rather than
 ## thrown (Elf.knock_carried_loose): its next flight then doesn't hit a pest or
 ## board thief it starts inside of (the one that knocked it loose). Cleared on
@@ -331,8 +333,8 @@ func launch(origin: Vector3, velocity: Vector3) -> void:
 	_spin_axis = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized()
 
 
-## Pulls a thrown item into the nearest open box on the ground that it fits,
-## within box_pull_range (flat): one ahead of where it was thrown from that it's
+## Pulls a thrown item into the nearest open box it fits, on the ground
+## or in a teammate's arms, within box_pull_range (flat): one ahead of where it was thrown from that it's
 ## just passing, or with [param at_rest] any. Freed if it goes in.
 func _seek_box(at_rest: bool) -> void:
 	var way := Vector2(_velocity.x, _velocity.z)
@@ -341,8 +343,10 @@ func _seek_box(at_rest: bool) -> void:
 	var best_distance := box_pull_range
 	for node in get_tree().get_nodes_in_group(&"packages"):
 		var box := node as Package
-		if box == null or not box.can_take_in(item) or box.loose_time() < 0.0 or box.freeze \
-				or box.is_queued_for_deletion():
+		if box == null or not box.can_take_in(item) or box.is_queued_for_deletion():
+			continue
+		# In a teammate's arms (the thrower's are empty), or lying loose.
+		if not box.in_arms and (box.loose_time() < 0.0 or box.freeze):
 			continue
 		var at := Vector2(box.global_position.x, box.global_position.z)
 		if not at_rest and ((at - Vector2(_origin.x, _origin.z)).dot(way) <= 0.0 or (at - here).dot(way) > 0.0):

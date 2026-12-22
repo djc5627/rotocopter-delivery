@@ -134,8 +134,8 @@ static func from_collider(collider: Object) -> Thief:
 
 
 ## Every package a thief may take inside [param area] (world x by z): the
-## packed boxes on a PackageCounter (group "package_counters"). Not an
-## unpacked item (is_unpacked()), nor anything lying loose, in an elf's arms
+## sealed packages on a PackageCounter (group "package_counters"). Not an
+## unpacked item or an open box, nor anything lying loose, in an elf's arms
 ## or in the air. Items in a bin or on a packing table are never seen.
 static func stealable(tree: SceneTree, area: Rect2) -> Array[Package]:
 	var result: Array[Package] = []
@@ -144,14 +144,9 @@ static func stealable(tree: SceneTree, area: Rect2) -> Array[Package]:
 		if counter == null or counter.is_queued_for_deletion():
 			continue
 		for package in counter.packages():
-			if package and not is_unpacked(package) and _is_inside(package, area):
+			if package and package.is_sealed() and _is_inside(package, area):
 				result.append(package)
 	return result
-
-
-## True for an unpacked item (an item, no box yet): the thief never takes one.
-static func is_unpacked(package: Package) -> bool:
-	return package.item != null and not package.packed
 
 
 static func _is_inside(package: Package, area: Rect2) -> bool:

@@ -17,8 +17,8 @@ extends StaticBody3D
 ##
 ## A loose package that comes down in it (its centre within TOUCH_HEIGHT of
 ## the ground where contains() is true) is drained like one at a creek's end
-## (Creek.drain_package): a box goes back to the counter, an unpacked item
-## vanishes. Flying, bouncing and carried ones aren't touched.
+## (Creek.drain_package): a box, open or not, goes back to the counter, an
+## unpacked item vanishes. Flying, bouncing and carried ones aren't touched.
 ## In group "ponds" (not in the editor).
 
 ## Radius of the water and its bank, in m.

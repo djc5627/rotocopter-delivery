@@ -92,7 +92,7 @@ func find_target() -> void:
 	var elf := _elf()
 	_customer = null
 	_at_mailbox = false
-	if not elf.is_carrying() or elf.is_carrying_unpacked():
+	if not elf.is_carrying() or not elf.carried_package().is_sealed():
 		return
 	_customer = customer_in_reach()
 	if _customer:
@@ -186,9 +186,11 @@ func mailbox_customer_in_reach(wrong: bool = false) -> Character:
 
 
 ## The waiting customer (or customer whose mailbox is) in hold reach that the
-## carried package is not for (another home's, or another item), or null.
+## carried package is not for (another home's, or another item), or null. Null
+## too while carrying anything but a sealed package.
 func wrong_customer_in_reach() -> Character:
-	if _elf().carried_package() == null:
+	var package := _elf().carried_package()
+	if package == null or not package.is_sealed():
 		return null
 	var wrong := customer_in_reach(true)
 	return wrong if wrong else mailbox_customer_in_reach(true)

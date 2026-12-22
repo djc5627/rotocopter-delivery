@@ -74,11 +74,12 @@ func progress() -> float:
 
 ## Puts unpacked [param package] on the table: frozen, touching nothing, not
 ## ageing and out of group "packages". Returns false (and leaves it alone) if
-## the table is taken, or it isn't an unpacked item, or not a packable one.
+## the table is taken, or it isn't an unpacked item (an open box isn't one), or
+## not a packable one.
 func place(package: Package) -> bool:
 	if not is_instance_valid(package) or not is_empty():
 		return false
-	if package.item == null or package.packed or not package.item.packable:
+	if not package.is_item() or not package.item.packable:
 		return false
 	if package.get_parent():
 		package.get_parent().remove_child(package)

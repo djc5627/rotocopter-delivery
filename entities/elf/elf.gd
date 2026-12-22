@@ -689,10 +689,11 @@ func _update_packing(delta: float) -> void:
 		_packing_item = null
 
 
-## True while the elf carries an item that isn't packed yet.
+## True while the elf carries something that isn't a sealed package: an
+## unpacked item or an open box.
 func is_carrying_unpacked() -> bool:
 	var package := carried_package()
-	return package != null and package.item != null and not package.packed
+	return package != null and not package.is_sealed()
 
 
 ## Sets the carried package down loose on the ground set_down_distance ahead

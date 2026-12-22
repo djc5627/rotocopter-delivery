@@ -5,8 +5,8 @@ extends Node
 ## board_area for return_delay seconds is sent back:
 ## - an unpacked item (an item with no box yet) just vanishes: the bins never
 ##   run out;
-## - anything else goes back on the counter (PackageCounter.return_package: a
-##   free slot, or loose in front of it when it's full);
+## - anything else (a package, or an open box with what's in it) goes back on
+##   the counter (PackageCounter.return_package: a free slot, or loose in front of it when it's full);
 ## - with no counter, it just vanishes.
 ##
 ## Watches group "packages" each physics frame. Only loose ones count:
@@ -84,7 +84,7 @@ func _find_counter() -> void:
 
 func _return(package: Package) -> void:
 	package_returned.emit(package)
-	if package.item != null and not package.packed:
+	if package.is_item():
 		package.vanish()
 		return
 	_find_counter()

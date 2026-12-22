@@ -29,7 +29,8 @@ extends Area3D
 ##   to the push. Bridges don't stop that; packages float under them.
 ## - A loose package within DRAIN_RANGE of a drain piece's downstream end is
 ##   drained: an unpacked item (an item with no box yet) just vanishes (the
-##   bins never run out); anything else goes back on the counter
+##   bins never run out); anything else (a package, or an open box with
+##   what's in it) goes back on the counter
 ##   (PackageCounter.return_package on the first in group "package_counters":
 ##   a free slot, or loose in front when it's full). With no counter, it just
 ##   vanishes. A Pond shares this (is_adrift() and drain_package()).
@@ -186,7 +187,7 @@ static func is_adrift(package: Package, in_arms: Array[Package]) -> bool:
 ## Drains [param package]: an unpacked item vanishes; anything else goes back
 ## to the first counter (group "package_counters"), or vanishes without one.
 static func drain_package(package: Package) -> void:
-	if package.item != null and not package.packed:
+	if package.is_item():
 		package.vanish()
 		return
 	for node in package.get_tree().get_nodes_in_group(&"package_counters"):

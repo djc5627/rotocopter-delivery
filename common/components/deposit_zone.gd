@@ -55,7 +55,8 @@ func bin_for(item: DeliveryItem) -> ItemBin:
 	return null
 
 
-## Puts what's in an open box, or a loose item, in its bin. [param elf] is who
+## Puts each thing in an open box, or a loose item, in its own bin. What has no
+## bin stays where it is. [param elf] is who
 ## holds it, or null when it's lying on the ground.
 func _deposit(package: Package, elf: Elf = null) -> void:
 	if package.is_queued_for_deletion() or package.is_being_eaten():
@@ -63,25 +64,28 @@ func _deposit(package: Package, elf: Elf = null) -> void:
 	var box := package.is_open_box() and package.count > 0
 	if not box and not (package.is_item() and (elf == null or not elf.carries_from_stock())):
 		return
-	# Emptying the box forgets what was in it.
-	var item := package.item
-	var bin := bin_for(item)
-	if bin == null:
+	var items := package.contents()
+	if not box:
+		items.append(package.item)
+	var going := items.filter(func(item: DeliveryItem) -> bool: return bin_for(item) != null)
+	if going.is_empty():
 		return
 	var from := package.global_position
-	var count := 1
 	if box:
-		count = package.count
 		package.empty_out()
+		for item in items:
+			if not going.has(item):
+				package.take_in(item)
 	else:
 		if elf:
 			elf._let_go()
 		# Out of its group at once, so nothing else goes for it this frame.
 		package.remove_from_group(&"packages")
 		package.queue_free()
-	bin.deposit(count)
-	for i in count:
-		_hop(item, from, bin, i * hop_stagger, package.unpacked_scale)
+	for i in going.size():
+		var bin := bin_for(going[i])
+		bin.deposit()
+		_hop(going[i], from, bin, i * hop_stagger, package.unpacked_scale)
 
 
 ## Shows a copy of [param item], [param size] times its model's own size, arcing

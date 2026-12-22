@@ -30,12 +30,12 @@ extends RigidBody3D
 ##
 ## Exactly one of these is true at any time:
 ## - is_item(): one loose thing with no box. seal() makes it a package.
-## - is_open_box(): a box with no lid (open), holding count items of one kind
-##   (item, null while empty), up to box_capacity. take_in() and empty_out()
-##   change what's in it. The contents are only a kind and a count, never
-##   child packages. Its items stand in a row sticking out of the top, and its
-##   two long flaps, folded down over the sides, are stamped with the item's
-##   picture. It never tumbles: it flies, lands and lies upright. No customer
+## - is_open_box(): a box with no lid (open), holding count items of any
+##   mix of kinds, up to box_capacity. contents() lists them; item is the first
+##   (null while empty). take_in() and empty_out() change what's in it. The
+##   contents are only a list, never child packages. Its items stand in a row
+##   sticking out of the top, and its two long flaps, folded down over the
+##   sides, are stamped with the item's picture while they're all one kind. It never tumbles: it flies, lands and lies upright. No customer
 ##   catches it, and nothing counts it as a package. A gathered item
 ##   (Gathered) hops into one (hop_in_from()), or to where it lies on the ground
 ##   (tip_out_from()).
@@ -92,6 +92,9 @@ signal eaten
 ## the arc goes, in m.
 @export_range(0.0, 2.0, 0.01) var hop_time := 0.25
 @export_range(0.0, 2.0, 0.05) var hop_height := 0.6
+## How close (flat, in m) a thrown item (seeks_box) must pass or land for an open
+## box to pull it in.
+@export_range(0.0, 5.0, 0.05) var box_pull_range := 1.5
 
 @export_group("Health bar")
 ## Width of the health bar shown while a pest eats it, in m.
@@ -117,7 +120,8 @@ var address: Home:
 			_apply_look()
 
 ## What's inside, or null for a plain package or an empty open box. Changes
-## the look (see the class docs). Set on an empty open box, it holds one.
+## the look (see the class docs). For an open box it's the first thing in it;
+## setting it fills the box with that kind (one, if it was empty).
 var item: DeliveryItem:
 	get:
 		return _item
@@ -150,14 +154,18 @@ var open: bool:
 		else:
 			_set_state(_item, 0, false, true)
 
-## How many of item an open box holds, 0 to box_capacity (always 0 for
-## anything else). Setting an open box's to 0 clears its item.
+## How many items an open box holds, 0 to box_capacity (always 0 for anything
+## else). Setting it lower takes out the last ones in, higher adds more of item,
+## and to 0 clears its item.
 var count: int:
 	get:
 		return _count if _open and _item else 0
 	set(value):
 		var held := clampi(value, 0, box_capacity)
-		_set_state(null if _open and held == 0 else _item, held, _open, _packed)
+		var kept := contents().slice(0, held)
+		while not kept.is_empty() and kept.size() < held:
+			kept.append(_item)
+		_set_state(null if _open and held == 0 else _item, held, _open, _packed, kept)
 
 ## A model this many times wider than it's tall (a log) is stood on end in an
 ## open box.
@@ -168,6 +176,11 @@ const OPEN_ITEM_STAGGER := 0.05
 ## How far behind the launch point the thrower stands, roughly, in m.
 const THROWER_BACK := 0.5
 
+## Set for a throw by an elf: an open box close to where an item passes or lands
+## pulls it in (box_pull_range). Off again once it lands.
+var seeks_box := false
+## True while an elf carries it (set by the Elf).
+var in_arms := false
 ## Set after launch() when it was knocked out of an elf's arms rather than
 ## thrown (Elf.knock_carried_loose): its next flight then doesn't hit a pest or
 ## board thief it starts inside of (the one that knocked it loose). Cleared on
@@ -177,11 +190,12 @@ var knocked_loose := false
 ## Behind item, count, open and packed: only _set_state() changes them.
 var _item: DeliveryItem
 var _count := 0
+## Everything in the open box, in the order it went in (empty: _count of _item).
+var _mix: Array[DeliveryItem] = []
 var _open := false
 var _packed := true
 ## What the open box's models show now.
-var _shown_item: DeliveryItem
-var _shown_count := 0
+var _shown: Array[DeliveryItem] = []
 
 var _origin := Vector3.ZERO
 var _velocity := Vector3.ZERO
@@ -250,11 +264,22 @@ func is_sealed() -> bool:
 	return packed and not open
 
 
-## Whether take_in([param new_item]) would work: an open box that's empty, or
-## holds the same item with room left.
+## Whether take_in([param new_item]) would work: an open box with
+## room left, whatever is in it.
 func can_take_in(new_item: DeliveryItem) -> bool:
-	return open and new_item != null and count < box_capacity \
-			and (count == 0 or DeliveryRules.same_item(item, new_item))
+	return open and new_item != null and count < box_capacity
+
+
+## Everything in the open box, in the order it went in (empty for anything else).
+func contents() -> Array[DeliveryItem]:
+	if count == 0:
+		return []
+	if not _mix.is_empty():
+		return _mix.duplicate()
+	var all: Array[DeliveryItem] = []
+	all.resize(count)
+	all.fill(item)
+	return all
 
 
 ## Puts one [param new_item] in the open box. False, and nothing happens, if
@@ -262,7 +287,9 @@ func can_take_in(new_item: DeliveryItem) -> bool:
 func take_in(new_item: DeliveryItem) -> bool:
 	if not can_take_in(new_item):
 		return false
-	_set_state(item if count > 0 else new_item, count + 1, true, false)
+	var all := contents()
+	all.append(new_item)
+	_set_state(all[0], all.size(), true, false, all)
 	return true
 
 
@@ -281,11 +308,14 @@ func seal() -> bool:
 	return true
 
 
-## Changes what it is and holds in one go, then the look.
-func _set_state(new_item: DeliveryItem, new_count: int, new_open: bool, new_packed: bool) -> void:
+## Changes what it is and holds in one go, then the look. [param mix] is what's
+## in an open box, or empty for new_count of new_item.
+func _set_state(new_item: DeliveryItem, new_count: int, new_open: bool, new_packed: bool,
+		mix: Array[DeliveryItem] = []) -> void:
 	var was_open := _open
 	_item = new_item
 	_count = new_count
+	_mix = mix
 	_open = new_open
 	_packed = new_packed
 	if is_node_ready():
@@ -323,6 +353,38 @@ func launch(origin: Vector3, velocity: Vector3) -> void:
 	global_position = origin
 	_stand_upright()
 	_spin_axis = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized()
+
+
+## Pulls a thrown item into the nearest open box it fits, on the ground
+## or in a teammate's arms, within box_pull_range (flat): one ahead of where it was thrown from that it's
+## just passing, or with [param at_rest] any. Freed if it goes in.
+func _seek_box(at_rest: bool) -> void:
+	var way := Vector2(_velocity.x, _velocity.z)
+	var here := Vector2(global_position.x, global_position.z)
+	var best: Package = null
+	var best_distance := box_pull_range
+	for node in get_tree().get_nodes_in_group(&"packages"):
+		var box := node as Package
+		if box == null or not box.can_take_in(item) or box.is_queued_for_deletion():
+			continue
+		# In a teammate's arms (the thrower's are empty), or lying loose.
+		if not box.in_arms and (box.loose_time() < 0.0 or box.freeze):
+			continue
+		var at := Vector2(box.global_position.x, box.global_position.z)
+		if not at_rest and ((at - Vector2(_origin.x, _origin.z)).dot(way) <= 0.0 or (at - here).dot(way) > 0.0):
+			continue
+		var distance := at.distance_to(here)
+		if distance <= best_distance:
+			best = box
+			best_distance = distance
+	if best == null:
+		return
+	best.take_in(item)
+	best.hop_in_from(item, global_position)
+	_flying = false
+	# Out of its group at once, so nothing else goes for it this frame.
+	remove_from_group(&"packages")
+	queue_free()
 
 
 func is_flying() -> bool:
@@ -544,25 +606,26 @@ func _apply_look() -> void:
 	_apply_address_tint()
 
 
-## Shows the open box, with one model per item in it and the item's picture
-## stamped on both long sides, or hides it.
+## Shows the open box, with one model per item in it and, while they're all one
+## kind, its picture stamped on both long sides, or hides it.
 func _apply_open_look() -> void:
 	_open_box.visible = open
-	var shown := item if count > 0 else null
-	_padding.visible = shown != null
-	if shown == _shown_item and count == _shown_count:
+	var inside := contents()
+	_padding.visible = not inside.is_empty()
+	if inside == _shown:
 		return
-	_shown_item = shown
-	_shown_count = count
+	_shown = inside
 	for child in _open_items.get_children():
 		_open_items.remove_child(child)
 		child.queue_free()
 	var stamp: StandardMaterial3D = null
-	if shown and shown.model:
+	for i in inside.size():
+		if inside[i].model:
+			_open_items.add_child(_standing_model(inside[i].model, i))
+	var one_kind := inside.all(func(each: DeliveryItem) -> bool: return DeliveryRules.same_item(each, inside[0]))
+	if not inside.is_empty() and one_kind and inside[0].model:
 		stamp = _stamps[0].mesh.surface_get_material(0).duplicate() as StandardMaterial3D
-		stamp.albedo_texture = ItemPicture.texture_for(shown.model)
-		for i in count:
-			_open_items.add_child(_standing_model(shown.model, i))
+		stamp.albedo_texture = ItemPicture.texture_for(inside[0].model)
 	for node in _stamps:
 		node.visible = stamp != null
 		node.material_override = stamp
@@ -702,8 +765,15 @@ func _fly(delta: float) -> void:
 				_bonk(hit.position, hit.collider)
 		else:
 			_land(hit.position, hit.collider)
+		if seeks_box and is_item():
+			_seek_box(true)
+		seeks_box = false
 		return
 	global_position = to
+	if seeks_box and is_item():
+		_seek_box(false)
+		if is_queued_for_deletion():
+			return
 	if not open:
 		_mesh.rotate(_spin_axis, TAU * flight_spin * delta)
 	if _flight_time >= max_flight_time:

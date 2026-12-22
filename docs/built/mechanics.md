@@ -149,8 +149,8 @@ The board's homes are cottages, not the homes' default size (see [Homes](#the-gr
 
 The post office is one stand (`entities/post_office/post_office.tscn`). It's the place the packing loop happens: customers order an item, elves put the item on the packing table, seal it for one wood, and the package goes onto the counter, ready to deliver. It has four bins behind the packing table (lamp, spore jar, fishbowl and wood), and the counter. Items come from the [spore patch](#spore-patch), the [fishing spot](#fishing-spot), the [choppable trees](#choppable-trees-and-logs) and beetles, and elves carry them in (see [Gathering](#gathering)).
 
-- **Stand:** an open stand in the middle of the board, facing the front, with no walls and no roof, so elves can walk in from any side. Its safe zone is 7 by 4 m, centred on the stand, so beetles stay out of it (see [Safe zones](#safe-zones)).
-- **Inside:** the packing table stands in the middle of the stand, and the package counter about 1.4 m in front of it, with its three slots. The four bins stand in a row behind the table (see [Bins](#bins)). Open ground is all round them. The gaps are wide enough for an elf (0.64 m wide) to walk between the table and the counter.
+- **Stand:** an open stand in the middle of the board, facing the front, with no walls and no roof, so elves can walk in from any side. Its safe zone is 7 by 5.6 m, from behind the bins to just past the counter, so beetles stay out of it (see [Safe zones](#safe-zones)).
+- **Inside:** the packing table stands in the middle of the stand, and the package counter 2 m in front of it, with its three slots. The four bins stand in a row 2.2 m behind the table, 1.5 m apart (see [Bins](#bins)). Open ground is all round them. The gaps are wide enough for an elf (0.64 m wide) to walk between the table and the counter.
 - **Group:** `post_office`. It's not a home.
 
 ### Items and orders
@@ -178,9 +178,9 @@ Four stored bins stand in a row behind the packing table, in this order: lamp, s
 
 ### Auto-deposit
 
-Inside the post office's own rectangle (its safe zone, 7 by 4 m, `DepositZone`), what elves bring in goes into the bin of its kind by itself. Anything with no bin of its kind stays as it is.
+Inside the post office's own rectangle (its safe zone, 7 by 5.6 m, `DepositZone`), what elves bring in goes into the bin of its kind by itself. Each thing in a mixed box goes to its own bin. Anything with no bin of its kind stays as it is.
 
-- **A box with items in it,** carried in or lying there, is emptied into its bin, and the box stays where it is, now empty. A carried box stays in the elf's arms.
+- **A box with items in it,** carried in or lying there, is emptied into the bins, and the box stays where it is, now empty. A carried box stays in the elf's arms.
 - **A loose item carried in** goes into its bin, unless the elf took it from a bin or the packing table and hasn't let go of it since. Then it stays in the hands.
 - **A loose item lying there** goes into its bin, so setting one down puts it back.
 - **The bin counts it at once.** A copy of each item arcs over to the bin for show: 0.3 s each (`hop_time`), 0.06 s apart (`hop_stagger`).
@@ -233,7 +233,7 @@ The fishbowl packs into a big box, 1.6 times as large (`big_box_scale`). It's sl
 Everything an elf carries or leaves lying is one of three things, and the game tells them apart by what they hold.
 
 - **Item:** one loose thing with no box: a log, a spore jar, a lamp or a fishbowl. It's the item's model at 1.5 times its size (`unpacked_scale` on `Package`). No customer takes one, it's never handed over or posted, and it's never graded as a delivery when thrown.
-- **Open box:** a box with no lid, holding 0 to 3 items of one kind (`box_capacity`, 3). An empty box holds none and takes anything.
+- **Open box:** a box with no lid, holding 0 to 3 items (`box_capacity`, 3), in any mix.
 - **Package:** a sealed box with one item in it, ready to deliver. A plain package with no item is sealed too.
 
 ### Loose items
@@ -244,13 +244,12 @@ Everything an elf carries or leaves lying is one of three things, and the game t
 
 ### Open boxes
 
-- **Look:** an open box is the paper box with no lid and its two long flaps folded out. Its items stand in it in a row, sticking well out of the top, one model per item (a model wider than 0.24 m, `open_item_width`, is shrunk to fit; a long one, such as a log, is stood on end). A big stamp of the item's picture (`ItemPicture`) is on both long sides. An empty box has no stamp.
-- **Filling:** an open box takes an item if it's empty, or holds the same kind with room left. That goes for boxes on the ground, but not one in another elf's arms.
+- **Look:** an open box is the paper box with no lid and its two long flaps folded out. Its items stand in it in a row, sticking well out of the top, one model per item (a model wider than 0.24 m, `open_item_width`, is shrunk to fit; a long one, such as a log, is stood on end). A big stamp of the item's picture (`ItemPicture`) is on both long sides while everything in it is one kind. A mixed or empty box has no stamp.
+- **Filling:** an open box takes any item while it has room, whatever is in it. That goes for boxes on the ground, but not one in another elf's arms.
 - **Carrying:** an elf carrying an open box walks at 0.75 of its walk speed (2.25 m/s), whatever is in it.
 - **Upright:** an open box stays upright. It doesn't tumble when it's knocked loose or thrown; it lands and lies flat.
 - **Knocked out of the arms:** it keeps what's in it, and lands loose.
 - **Lifetime:** boxes on the ground last until someone picks them up.
-- **Mixing:** no open box holds two kinds at once yet. Recipes will allow it later.
 
 ### Contents bubbles
 
@@ -301,15 +300,16 @@ Only things in the elf's facing cone count here (`facing_cone_degrees`, 120 degr
 
 - **Only packages go on the counter.** Items and boxes never do, and boxes never go on the packing table either.
 - **Items from a bin or the table** ignore boxes: they can go back on the empty packing table or be set down, but not put in a box.
-- **Fits:** an open box takes an item if it's empty, or holds the same kind with room left (up to 3). That goes for boxes on the ground, but not one in another elf's arms.
+- **Fits:** an open box takes any item while it has room (up to 3), whatever is in it. That goes for boxes on the ground, but not one in another elf's arms.
 - **Setting down** puts it `set_down_distance` (0.6 m) ahead, upright, on the ground. If another box or item already lies there, it goes to the nearest free spot at least `set_down_spacing` (0.7 m) from any other, so boxes never overlap. The search reaches 2.5 m. Elves walk through set-down boxes and items.
 - **Setting a package down** on a customer's lawn isn't a delivery. Only a throw or a hand-over is, as today.
-- **Throwing** (Use with anything in hand) sends it `free_throw_distance` (3.5 m) ahead on a 50 degree arc (`throw_angle`). An item or an empty box lands loose and never ages. An open box lands upright with what's in it, and lies there until someone picks it up. Only a sealed package is graded where it lands. A big box lobs only 1.0 m (see [Big boxes](#big-boxes)). A throw knocks over a beetle or the raider in the way, the same way as a package does (see [Pests](#pests) and [Board thief](#board-thief)).
+- **Throwing** (Use with anything in hand) sends it `free_throw_distance` (3.5 m) ahead on a 50 degree arc (`throw_angle`). An item goes into an open box near its path (see below), or lands loose; it never ages, and neither does an empty box. An open box lands upright with what's in it, and lies there until someone picks it up. Only a sealed package is graded where it lands. A big box lobs only 1.0 m (see [Big boxes](#big-boxes)). A throw knocks over a beetle or the raider in the way, the same way as a package does (see [Pests](#pests) and [Board thief](#board-thief)).
+- **Throwing into a box:** a thrown item is pulled into the nearest open box it fits, on the ground or in a teammate's arms, if it lands within 1.5 m of it (`box_pull_range` on the package, flat) or flies past it that close. It hops in as a gathered item does. A box behind the thrower doesn't catch what flies away from it. A teammate keeps hold of the box that catches. Boxes and packages are never pulled in, and nor is anything knocked out of an elf's arms.
 - **No dumping:** a box is always whole. Use throws it with its contents, and Grab lifts it with them.
 
 ### Outlines
 
-What Grab is for and what Use is for each get the same thick outline in the elf's colour, with a dark edge (`ElfOutline`, drawn round the thing's own shape). The band is 6 px thick and the edge 2 px, at a 1080-high screen (`width` and `edge_width`). It shows through anything standing in front of it. The outline is what a press would act on:
+What Grab is for and what Use is for each get the same outline in the elf's colour, with a dark edge (`ElfOutline`, drawn round the thing's own shape). The band is 3 px thick and the edge 1 px, at a 1080-high screen (`width` and `edge_width`). It shows through anything standing in front of it. The outline is what a press would act on:
 
 - **Grab:** what it would take, or the box or packing table it would put its load in or on. A package held in front of its customer also outlines that customer, the one it would be handed to.
 - **Use:** what it would whack, chop, harvest, fish at or work at (the packing table, with or without an item on it).
@@ -320,12 +320,12 @@ There are no labels, and no cones or diamonds: the outline alone says what a pre
 
 ## Gathering
 
-Everything gathered goes through one rule (`Gathered`). It hops into the best open box **standing on the ground** within `box_catch_range` (1.8 m, flat) of the elf that gathered it. A box with the same kind and room comes first, then an empty box, nearest first within each. A box in another elf's arms gets nothing. With no box in range, the item lands loose on the ground, beside what it came from (1 m out, on the elf's side), at least 0.7 m from anything else lying there, and never inside something solid.
+Everything gathered goes through one rule (`Gathered`). It hops into the nearest open box with room **standing on the ground**, whatever is in it. The box counts if it's within `box_catch_range` (1.8 m, flat) of the elf that gathered it, of what it came from (the tree, say), or of where it would land. So a log goes in a box on the far side of its tree. A box in another elf's arms gets nothing. With no box in range, the item lands loose on the ground, beside what it came from (1 m out, on the elf's side), at least 0.7 m from anything else lying there, and never inside something solid.
 
 - **Into a box:** a copy of the item arcs into the box over 0.25 s for show. The box counts it at once.
 - **Harvesting and fishing** need empty hands only, not bag space: there's no bag.
 - **Sources:** a harvested spore jar, a caught fish, a chopped log, and a beetle's lamp when an elf whacks it (see [Drops](#drops)).
-- **Full box:** a full box, or one of another kind, refuses the item, which lands on the ground instead.
+- **Full box:** a full box refuses the item. With no other box in range, it lands on the ground.
 
 ### Spore patch
 
@@ -465,7 +465,7 @@ Pests are dark beetles that patrol the danger zone and go after elves carrying t
 
 On Wild, the layout sets a `pest_drop` (a lamp). A beetle knocked over drops one lamp, which depends on how it went down:
 
-- **Whacked by an elf:** the lamp goes into an open box standing on the ground within `box_catch_range` (1.8 m) of that elf, as [Gathering](#gathering) says. With no box in range it lands on the ground about 1 m from the beetle, out along the knock (away from the elf), and lies there for 20 s (`drop_lifetime`) until someone picks it up.
+- **Whacked by an elf:** the lamp goes into an open box standing on the ground within `box_catch_range` (1.8 m) of that elf, the beetle or where the lamp would land, as [Gathering](#gathering) says. With no box in range it lands on the ground about 1 m from the beetle, out along the knock (away from the elf), and lies there for 20 s (`drop_lifetime`) until someone picks it up.
 - **Knocked over by a thrown item or box:** it always lands on the ground about 1 m from the beetle, for 20 s, as above.
 - **Picking it up:** Grab, like any loose item. A lamp in a box lasts; one on the ground fades after its 20 s if nobody has picked it up.
 - **The flee:** the beetle tips over in 0.2 s, lies on its back for 0.5 s, then gets up and flees to its nearest edge at 3.5 m/s (`flee_speed`), and is gone there. It doesn't go back to its route.
@@ -484,7 +484,7 @@ On Wild, the layout sets a `pest_drop` (a lamp). A beetle knocked over drops one
 
 Pests never step into a safe zone. Elves and the raider go in as before.
 
-- **The post office:** the stand, a 7 by 4 m zone centred on it.
+- **The post office:** the stand, a 7 by 5.6 m zone from behind its bins to just past the counter.
 - **Yards:** every home with a yard has a safe zone from wall to wall, covering the house and its fenced front yard, back to the yard's front fence. A home with no yard has none, so Wild's open cottages have none.
 - **Wild:** `VillageSafeZone` covers x -12.5 to 4, the whole town, woods and stand, on every z. `PondSafeZone` covers x 4 to 12.5 and z -2.5 to 6.5, the pond's side. So beetles stay in the danger zone (x 4 to 12, z -9 to -2.55): they keep 0.3 m clear of these zones' edges and lose any target that goes in. The raider ignores them.
 - **What it does:** a pest keeps 0.3 m clear of a zone's edge. If its next step would take it in, it stays put for that frame, or slides along the edge, rather than stalling there. A chasing pest loses track of a target that walks into a zone.

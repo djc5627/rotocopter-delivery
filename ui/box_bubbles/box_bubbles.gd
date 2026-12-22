@@ -99,9 +99,11 @@ func bubbles() -> Array[Bubble]:
 ## The pictures for what's in [param box], one per item, at most max_pictures.
 func pictures_for(box: Package) -> Array[Texture2D]:
 	var pictures: Array[Texture2D] = []
-	var inside := box.count if box.is_open_box() else int(box.is_sealed() and box.item != null)
-	for i in mini(inside, max_pictures):
-		pictures.append(ItemPicture.texture_for(box.item.model))
+	var inside := box.contents()
+	if box.is_sealed() and box.item != null:
+		inside.append(box.item)
+	for each in inside.slice(0, max_pictures):
+		pictures.append(ItemPicture.texture_for(each.model))
 	return pictures
 
 

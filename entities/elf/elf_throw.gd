@@ -4,7 +4,9 @@ extends Node
 ##
 ## lob(): throws whatever it is straight ahead, free_throw_distance
 ## (big_lob_distance for a big box), where it lands loose. An open box lands
-## upright with what's in it. Only a package is graded there (Deliveries). A
+## upright with what's in it. Only a package is graded there (Deliveries). An item
+## goes into an open box it fits that it passes or lands close to
+## (Package.box_pull_range). A
 ## thrown item or open box never ages away: it lies there until someone picks it
 ## up.
 ##
@@ -38,6 +40,7 @@ func lob() -> void:
 		package.lifetime = 0.0
 	# Mailboxes don't catch it: posting is a hold at the mailbox.
 	package.landing_mask &= ~MAILBOX_TARGETS_LAYER
+	package.seeks_box = package.is_item()
 	package.launch(origin, velocity)
 	elf.package_thrown.emit(package, {aim = aim})
 

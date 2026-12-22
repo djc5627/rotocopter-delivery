@@ -130,7 +130,7 @@ func _walking_over() -> void:
 
 
 ## A lamp goes in a box of lamps in front, and its
-## package is gone. At a box of jars, a full one, or one behind, it's set down,
+## package is gone. A box of jars takes it too. At a full one, or one behind, it's set down,
 ## and so it is at a counter.
 func _put_in() -> void:
 	await _reset()
@@ -143,9 +143,17 @@ func _put_in() -> void:
 	check("a lamp goes in a box of lamps", box.count == 2 and not elf.is_carrying(), "%d in it" % box.count)
 	check("and its package is gone", not is_instance_valid(item))
 
-	for each: String in ["of jars", "that's full", "behind"]:
+	await _reset()
+	box = _box(JAR, 1, AHEAD)
+	elf._pick_up(_thing(LAMP, false, PARKED))
+	await wait_frames(2)
+	await _press()
+	check("a lamp goes in a box of jars", box.contents() == ([JAR, LAMP] as Array[DeliveryItem])
+			and not elf.is_carrying(), str(box.contents()))
+
+	for each: String in ["that's full", "behind"]:
 		await _reset()
-		box = _box(JAR if each == "of jars" else LAMP, 3 if each == "that's full" else 1,
+		box = _box(LAMP, 3 if each == "that's full" else 1,
 				-AHEAD if each == "behind" else AHEAD)
 		var held := box.count
 		item = _thing(LAMP, false, PARKED)
@@ -190,7 +198,7 @@ func _from_the_table() -> void:
 	check("one from anywhere else goes in the box", elf.put_target() == box)
 
 
-## A carried box of 2 lamps scoops up a loose lamp in front, not a jar, a
+## A carried box of 2 lamps scoops up a loose lamp or jar in front, not a
 ## sealed lamp or a lamp behind; an empty one takes anything.
 func _scoop() -> void:
 	await _reset()
@@ -202,11 +210,19 @@ func _scoop() -> void:
 	await _press()
 	check("a box of 2 lamps scoops up a third", elf.carried_package() == box and box.count == 3
 			and not is_instance_valid(item), "%d in it" % box.count)
-	for each: String in ["a jar", "a package of a lamp", "a lamp behind"]:
+	await _reset()
+	box = _box(LAMP, 2, PARKED)
+	elf._pick_up(box)
+	_thing(JAR, false, AHEAD)
+	await wait_frames(2)
+	await _press()
+	check("and a jar", elf.carried_package() == box and box.contents() == ([LAMP, LAMP, JAR] as Array[DeliveryItem]),
+			str(box.contents()))
+	for each: String in ["a package of a lamp", "a lamp behind"]:
 		await _reset()
 		box = _box(LAMP, 2, PARKED)
 		elf._pick_up(box)
-		item = _thing(JAR if each == "a jar" else LAMP, each == "a package of a lamp",
+		item = _thing(LAMP, each == "a package of a lamp",
 				-AHEAD if each == "a lamp behind" else AHEAD)
 		await wait_frames(2)
 		await _press()

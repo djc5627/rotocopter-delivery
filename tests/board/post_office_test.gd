@@ -195,7 +195,8 @@ func _check_stand(post_office: Node3D, counter: PackageCounter, tag: String) -> 
 ## 5.5 m, local): it's open, so elves work at it from every side.
 func _in_room(post_office: Node3D, point: Vector3) -> bool:
 	var local := post_office.to_local(point)
-	return absf(local.x) < 3.5 and local.z > -2.75 and local.z < 2.75
+	var zone := post_office.get_node(^"SafeZone") as SafeZone
+	return absf(local.x - zone.center.x) < zone.size.x * 0.5 and absf(local.z - zone.center.y) < zone.size.y * 0.5
 
 
 ## The walk grid's nodes at the stand where an elf-sized sphere is clear.

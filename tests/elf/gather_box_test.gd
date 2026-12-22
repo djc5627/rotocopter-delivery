@@ -1,9 +1,9 @@
 extends GameTest
-## Where gathered things go (Gathered): into the best open box on the ground
-## within box_catch_range of the elf, whether they're harvested, fished, chopped
+## Where gathered things go (Gathered): into the nearest open box with room on the
+## ground within box_catch_range of the elf, of what it came from or of where it
+## would land, whatever is in the box, whether they're harvested, fished, chopped
 ## or whacked out of a beetle; else loose on the ground, clear of each other.
-## The same item before an empty box, then the nearest; never a full or
-## other-kind box, or one in someone's arms. What's
+## Never a full box, or one in someone's arms. What's
 ## thrown out of a beetle lands on the ground.
 ##
 ## A bare world: the elf at the origin facing -Z, with what it gathers from in
@@ -37,6 +37,7 @@ func run() -> void:
 	await _thrown_at()
 	await _caught()
 	await _chopped()
+	await _chopped_far_side()
 	await _by_a_creek()
 
 
@@ -70,7 +71,7 @@ func _fills_a_box() -> void:
 ## other and of the mound, and the harvest goes on.
 func _no_box() -> void:
 	await _build()
-	var far := make_open_box(null, 0, Vector3(elf.box_catch_range + 0.2, 0, 0), world)
+	var far := make_open_box(null, 0, Vector3(elf.box_catch_range + 1.2, 0, 0), world)
 	await _harvest(3)
 	var jars := _loose(JAR)
 	check("with no box in range each harvest leaves a loose jar", jars.size() == 3 and patch.stock() == 0,
@@ -95,37 +96,30 @@ func _no_box() -> void:
 	check("moved into range, that box gets the next", far.count == 1, "%d in it" % far.count)
 
 
-## A box with a jar in it, farther off, beats a nearer empty one, whichever was
-## there first; of two empty ones the nearer wins.
+## The nearer box wins, whatever is in it.
 func _best_box() -> void:
-	for same_first: bool in [true, false]:
-		await _build()
-		var same: Package
-		var empty: Package
-		if same_first:
-			same = make_open_box(JAR, 1, Vector3(1.5, 0, 0), world)
-		empty = make_open_box(null, 0, Vector3(-0.8, 0, 0), world)
-		if not same_first:
-			same = make_open_box(JAR, 1, Vector3(1.5, 0, 0), world)
-		await _harvest(1)
-		check("the same kind farther off beats a nearer empty box", same.count == 2 and empty.count == 0,
-				"%d and %d" % [same.count, empty.count])
 	await _build()
-	var far := make_open_box(null, 0, Vector3(1.5, 0, 0), world)
-	var near := make_open_box(null, 0, Vector3(-0.8, 0, 0), world)
+	var same := make_open_box(JAR, 1, Vector3(1.7, 0, 0.5), world)
+	var lamps := make_open_box(LAMP, 1, Vector3(-0.6, 0, 0), world)
+	await _harvest(1)
+	check("a nearer box of lamps beats a box of jars", same.count == 1
+			and lamps.contents() == ([LAMP, JAR] as Array[DeliveryItem]), "%d, %s" % [same.count, lamps.contents()])
+	await _build()
+	var far := make_open_box(null, 0, Vector3(1.7, 0, 0.5), world)
+	var near := make_open_box(null, 0, Vector3(-0.6, 0, 0), world)
 	await _harvest(1)
 	check("of two empty boxes the nearer wins", near.count == 1 and far.count == 0,
 			"%d and %d" % [near.count, far.count])
 
 
-## A full box of jars and a box of lamps both refuse a jar.
+## A full box refuses a jar, whatever is in it.
 func _refused() -> void:
 	await _build()
 	var full := make_open_box(JAR, 3, Vector3(0.9, 0, 0), world)
-	var lamps := make_open_box(LAMP, 1, Vector3(-0.9, 0, 0), world)
+	var lamps := make_open_box(LAMP, 3, Vector3(-0.9, 0, 0), world)
 	await _harvest(1)
-	check("a full box and a box of lamps refuse a jar, which lands on the ground", full.count == full.box_capacity
-			and lamps.count == 1 and lamps.item == LAMP and _loose(JAR).size() == 1,
+	check("full boxes refuse a jar, which lands on the ground", full.count == full.box_capacity
+			and lamps.count == 3 and _loose(JAR).size() == 1,
 			"%d, %d, %d loose" % [full.count, lamps.count, _loose(JAR).size()])
 
 
@@ -152,7 +146,7 @@ func _in_arms() -> void:
 
 
 ## A whacked beetle's lamp goes into the box near the elf, and lasts there. The
-## box is measured from the elf: it's out of range of the beetle.
+## box is behind the elf, out of range of the beetle.
 func _whacked() -> void:
 	await _build(false)
 	var pest := _add_pest(Vector3(0, 0, -1.2))
@@ -226,6 +220,26 @@ func _chopped() -> void:
 		elf.global_position = Vector3.ZERO
 	check("a chopped log goes in the box", box.count == 1 and box.item == LOG and _loose(LOG).is_empty(),
 			"%d in it, %d loose" % [box.count, _loose(LOG).size()])
+
+
+## A box past the tree, out of the elf's own range, by where the log lands; and
+## one of spores beside the tree.
+func _chopped_far_side() -> void:
+	for label: String in ["past the tree", "of jars beside the tree"]:
+		await _build(false)
+		var tree := add_scene(TREE_SCENE, Vector3(0, 0, -1.1), world) as ChoppableTree
+		var box := make_open_box(null, 0, Vector3(0, 0, -2.9), world) if label == "past the tree" \
+				else make_open_box(JAR, 1, Vector3(1.7, 0, -1.1), world)
+		var had := box.count
+		await wait_frames(2)
+		for i in tree.hits_per_log:
+			await _tap()
+			await wait_seconds(elf.whack_cooldown)
+			elf.global_position = Vector3.ZERO
+		check("a chopped log goes in a box %s" % label, box.count == had + 1 and box.contents().back() == LOG
+				and _loose(LOG).is_empty()
+				and flat(box.global_position - elf.global_position).length() > elf.box_catch_range,
+				"%d in it, %d loose" % [box.count, _loose(LOG).size()])
 
 
 ## Something that would land in a creek lands beside it.

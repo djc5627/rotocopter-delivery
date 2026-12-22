@@ -83,7 +83,7 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 
 - [x] **Hands hold one thing:** an item, a crate or a package. The bag goes
 - [x] **Two buttons:** Grab (pick up, put down, put into) and Use (empty-handed: whack, chop, harvest, make and seal at the table; holding something: throw)
-- [x] **A crate holds up to 3 of one kind.** What's inside reads from the items poking out of it and a big stamp on its side, with no icons over heads. Mixed contents only ever exist in a sealed package
+- [x] **A box holds up to 3 items, in any mix** (one kind only until 2026-12-22). What's inside reads from the items poking out of it and the bubble over it, with a stamp on its side when they're all the same
 - [x] **Bins behind the packing table** (lamp, spore jar, fishbowl, wood): what elves carry into the post office goes in by itself, and a tap of Grab takes one item out. Boxes are for gathering only
 - [x] **Whole, not one at a time:** a tap of Grab lifts a box whole, and Use throws it whole. Dumping is gone
 - [x] Boxes are made at the empty packing table from one wood (a log from the wood bin)
@@ -92,7 +92,7 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 
 **Why here:** combat needs it (empty hands to swing, dropping what you hold when knocked out), and so do recipes (ingredients go into a box).
 **The playtest asks:** is it simple enough for a casual player, and can you tell what's in each crate without squinting?
-**Planned in:** [the crates spec](specs/crates.md). Round 2 (2026-12-22, after the first playtest) is built on `feature/crates`, but nobody has played it by hand yet.
+**Planned in:** [the crates spec](specs/crates.md). Round 2 (2026-12-22, after the first playtest) is built on `feature/crates`, and was liked on its first playtest the same day.
 
 ### 3. Combat
 

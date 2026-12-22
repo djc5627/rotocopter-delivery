@@ -1,5 +1,5 @@
 # Spec: crates and two buttons
-Status: built (2026-12-21); round 2 built (2026-12-22, after the first playtest, see [Round 2](#round-2-after-the-first-playtest), which wins wherever it differs from the rules before it). Nobody has played round 2 by hand yet. Branch: `feature/crates`, cut from `main` **after `feature/new-map` is merged**.
+Status: built (2026-12-21); round 2 built (2026-12-22, after the first playtest, see [Round 2](#round-2-after-the-first-playtest), which wins wherever it differs from the rules before it). Played and liked the same day. The tweaks that followed (boxes hold any mix, thrown items go in boxes) win over this spec too: see `docs/project/decisions.md`. Branch: `feature/crates`, cut from `main` **after `feature/new-map` is merged**.
 
 **Needs from the [new map](new_map.md):** `ChoppableTree`, `data/items/log.tres`, `DeliveryItem.packable` and the open post office stand. Don't start before they're on `main`.
 

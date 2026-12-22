@@ -8,7 +8,7 @@ The neighbourhood is full of characters, and bonking them with packages is the h
 - **Characters do something.** Watering a lawn, walking a dog, sneaking towards the counter. A target with a routine is funnier to interrupt than a box.
 - **Cheeky, not cruel.** Everyone gets up, shakes a fist and carries on. It's Paperboy mischief, not violence.
 - **Danger is somewhere you choose to go.** Enemies live in the danger zone, guarding a good resource, and stay off the delivery routes. The raider is the one threat that comes to the post office. For now both only go after packages; planned: enemies in the danger zone fight the elves, who have hearts (see [the roadmap](../project/roadmap.md#3-combat)).
-- **Easy to hit.** Characters are big targets and the action button works up close, so dealing with a troublemaker never needs fine aim.
+- **Easy to hit.** Characters are big targets and the Use button works up close, so dealing with a troublemaker never needs fine aim.
 - **Always telegraph.** Every threat is visible and announced early enough to react: a "!" shows where the raider will come in, and it shouts as it comes out of the trees. If something feels unfair, it needs more warning, not the players more skill.
 - **One new threat at a time.** Each new troublemaker arrives on its own, announced in the newspaper.
 
@@ -54,7 +54,7 @@ Numbers and details are in [mechanics.md](../built/mechanics.md#board-thief).
 
 Dark beetles patrol the danger zone round the spores. They only see what's in front of them, so you can sneak round behind one.
 
-- **What they do:** eat a loose box, or knock one out of a carrier's arms. They never leave the danger zone.
+- **What they do:** knock what an elf carries out of its arms. They leave everything on the ground alone. They never leave the danger zone.
 - **Fighting one:** a whack or a thrown box knocks it over. It drops something useful (a lamp, for now) and flees, and another comes later.
 - **Planned:** hearts for elves, health for enemies, and a tougher guard at the spores.
 

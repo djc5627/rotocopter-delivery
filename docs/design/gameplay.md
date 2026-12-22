@@ -47,7 +47,7 @@ Several jobs run at once, spread around the board and linked to each other, so s
 
 | Job | What it is |
 |---|---|
-| **Gathering** | Bring back what orders need: fish at the pond, harvest spores in the danger zone, and chop trees in the woods for logs (to make boxes from, planned). |
+| **Gathering** | Bring back what orders need: fish at the pond, harvest spores in the danger zone, and chop trees in the woods for logs (to make boxes from). |
 | **Packing** | Pack the ordered item into a box at the table. A calm, low-skill home-base job. |
 | **Delivering** | Get a packed box to a customer who ordered what's in it. The core fun. |
 | **Passing** | Throw a package to a teammate, so someone at the post office can feed someone out on the street. The most co-op verb. Not built yet. |
@@ -65,8 +65,7 @@ The jobs don't divide themselves: everyone ends up doing the same thing unless s
 *PlateUp!*-small, so anyone can play:
 
 - **Stick:** move.
-- **One action button** (today) that does what fits where you are: pick up, pack or hand over (a short hold), gather, whack, or throw.
-- **Two buttons** (planned, and the most there will be): **Grab** is for hands (pick up, put down, put in, give) and **Use** is for work and getting rid of things (whack, chop, gather, pack, throw). See the [crates spec](../project/specs/crates.md).
+- **Two buttons** (the most there will be): **Grab** is for hands (pick up, put down, put in, give) and **Use** is for work and getting rid of things (whack, chop, gather, pack, throw). See the [crates spec](../project/specs/crates.md).
 
 ## Moving around
 

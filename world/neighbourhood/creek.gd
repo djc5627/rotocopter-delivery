@@ -29,7 +29,7 @@ extends Area3D
 ##   to the push. Bridges don't stop that; packages float under them.
 ## - A loose package within DRAIN_RANGE of a drain piece's downstream end is
 ##   drained: an unpacked item (an item with no box yet) just vanishes (the
-##   bins never run out); anything else (a package, or an open box with
+##   elves can gather more); anything else (a package, or an open box with
 ##   what's in it) goes back on the counter
 ##   (PackageCounter.return_package on the first in group "package_counters":
 ##   a free slot, or loose in front when it's full). With no counter, it just

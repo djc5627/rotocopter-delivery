@@ -1,5 +1,5 @@
 # Spec: crates and two buttons
-Status: approved. Branch: `feature/crates`, cut from `main` **after `feature/new-map` is merged**.
+Status: built (2026-12-21). Branch: `feature/crates`, cut from `main` **after `feature/new-map` is merged**.
 
 **Needs from the [new map](new_map.md):** `ChoppableTree`, `data/items/log.tres`, `DeliveryItem.packable` and the open post office stand. Don't start before they're on `main`.
 

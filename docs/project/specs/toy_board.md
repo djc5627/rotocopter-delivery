@@ -249,3 +249,4 @@ New:
 |---|---|---|---|
 | 1. Merge crates | main session | - | None; 114 passed |
 | 13. House caps | implementer | 68k / 10 | None. Corners stick out 0.08 m at the front on Wild's homes. A mushroom on a home's default 3 × 2.5 m footprint would stick out 0.13 m; no board has one |
+| 2. ToyPart | implementer | 101k / 11 | None. Added `tube()`, `tint_shift` and `tube_radius`. No glow export: the mock's spore caps are only a bright colour |

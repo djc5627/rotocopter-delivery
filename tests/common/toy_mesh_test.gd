@@ -10,6 +10,9 @@ func run() -> void:
 	_check_controls()
 	_check_lathe()
 	_check_rounded_box()
+	_check_ball()
+	_check_ring()
+	_check_shared()
 	_check_pine()
 	_check_trunk()
 	_check_material()
@@ -69,6 +72,61 @@ func _check_rounded_box() -> void:
 		var expected := minf(radius, 0.25) * (sqrt(3.0) - 1.0)
 		check(label + " has no sharp corner", absf(sharpest - expected) < 0.01,
 				"nearest %.3f m, expected %.3f" % [sharpest, expected])
+
+
+func _check_ball() -> void:
+	var ball := ToyMesh.ball(0.3)
+	_check_solid("ball", ball)
+	var box := ball.get_aabb()
+	check("ball is the size asked for, round the origin", _is_size(box, Vector3.ONE * 0.6) and box.get_center().length() < 0.001, "%s" % box)
+	var furthest := 0.0
+	var nearest := INF
+	for vertex in _vertices(ball):
+		furthest = maxf(furthest, vertex.length())
+		nearest = minf(nearest, vertex.length())
+	check("ball is round", nearest > 0.299 and furthest < 0.301, "%.4f to %.4f m from its middle" % [nearest, furthest])
+
+
+func _check_ring() -> void:
+	var ring := ToyMesh.ring(0.4, 0.05)
+	_check_solid("ring", ring)
+	var box := ring.get_aabb()
+	check("ring is as wide and thick as asked, round the origin",
+			box.size.distance_to(Vector3(0.9, 0.1, 0.9)) < 0.001 and box.get_center().length() < 0.001, "%s" % box)
+	var hole := INF
+	for vertex in _vertices(ring):
+		hole = minf(hole, flat(vertex).length())
+	check("ring has a hole", absf(hole - 0.35) < 0.001, "%.3f m" % hole)
+	_check_solid("ring too thick for its hole", ToyMesh.ring(0.1, 0.3))
+
+
+## The same arguments share a mesh, and any other argument gives another.
+func _check_shared() -> void:
+	var profile := PackedVector2Array([Vector2(0.3, 0.0), Vector2(0.2, 0.7)])
+	var lathe := ToyMesh.lathe(profile, 16, 0.05, 4)
+	check("the same lathe is the same mesh",
+			ToyMesh.lathe(PackedVector2Array([Vector2(0.3, 0.0), Vector2(0.2, 0.7)]), 16, 0.05, 4) == lathe)
+	check("another segment count is another lathe", ToyMesh.lathe(profile, 17, 0.05, 4) != lathe)
+	check("another lump is another lathe", ToyMesh.lathe(profile, 16, 0.06, 4) != lathe)
+	check("another lobe count is another lathe", ToyMesh.lathe(profile, 16, 0.05, 5) != lathe)
+	profile[1] = Vector2(0.2, 0.9)
+	var taller := ToyMesh.lathe(profile, 16, 0.05, 4)
+	check("a profile changed in place is another lathe", taller != lathe and absf(taller.get_aabb().end.y - 0.9) < 0.001,
+			"%.2f m tall" % taller.get_aabb().end.y)
+	check("and the first profile still gives the first",
+			ToyMesh.lathe(PackedVector2Array([Vector2(0.3, 0.0), Vector2(0.2, 0.7)]), 16, 0.05, 4) == lathe)
+
+	var size := Vector3(0.4, 0.3, 0.2)
+	var box := ToyMesh.rounded_box(size, 0.03, 4)
+	check("the same box is the same mesh", ToyMesh.rounded_box(size, 0.03, 4) == box)
+	check("another size is another box", ToyMesh.rounded_box(size * 1.1, 0.03, 4) != box)
+	check("another radius is another box", ToyMesh.rounded_box(size, 0.04, 4) != box)
+	check("another detail is another box", ToyMesh.rounded_box(size, 0.03, 8) != box)
+
+	check("the same ball is the same mesh", ToyMesh.ball(0.2) == ToyMesh.ball(0.2))
+	check("another ball is another mesh", ToyMesh.ball(0.2) != ToyMesh.ball(0.21))
+	check("the same ring is the same mesh", ToyMesh.ring(0.2, 0.03) == ToyMesh.ring(0.2, 0.03))
+	check("another tube is another ring", ToyMesh.ring(0.2, 0.03) != ToyMesh.ring(0.2, 0.04))
 
 
 func _check_pine() -> void:

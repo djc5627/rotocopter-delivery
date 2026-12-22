@@ -3,13 +3,20 @@ class_name ToyMesh
 extends RefCounted
 ## Builds the chunky, rounded meshes of the handmade toy look. All of them are
 ## closed and smooth, with one surface and no UVs.
+##
+## The same arguments give the same mesh, shared by everything that asks and kept
+## for good. So colour it with a material override, never change it, and don't ask
+## for a new size every frame.
 
 ## How far pine()'s lumps stick out or in, as a share of its radius.
 const PINE_LUMP := 0.045
 ## Sizes below this (m) count as nothing.
 const TINY := 0.0001
 
-## The meshes pine() and trunk() have made, by their arguments.
+## How many sides ring()'s tube has. A multiple of 4, so it's as thick as asked.
+const TUBE_SIDES := 12
+
+## The meshes made so far, by their arguments.
 static var _made: Dictionary[Array, ArrayMesh] = {}
 
 
@@ -20,6 +27,83 @@ static var _made: Dictionary[Array, ArrayMesh] = {}
 ## sides out and in by that share of the radius, [param lobes] times round.
 static func lathe(profile: PackedVector2Array, segments := 20, lump := 0.0, lobes := 5) -> ArrayMesh:
 	var sides := maxi(segments, 3)
+	var key := [&"lathe", profile, sides, lump, lobes]
+	if not _made.has(key):
+		var mesh := _make_lathe(profile, sides, lump, lobes)
+		if mesh.get_surface_count() == 0:
+			return mesh
+		# Its own copy: the caller may change the array afterwards.
+		key[1] = profile.duplicate()
+		_made[key] = mesh
+	return _made[key]
+
+
+## A box of [param size], centred on the origin, with every edge and corner
+## rounded to [param radius] (m, at most half its shortest side).
+## [param detail] is how many steps each edge is rounded in: it's rounded up to
+## an even number.
+static func rounded_box(size: Vector3, radius: float, detail := 8) -> ArrayMesh:
+	var steps := maxi(ceili(detail * 0.5), 1)
+	var key := [&"rounded_box", size, radius, steps]
+	if not _made.has(key):
+		_made[key] = _make_rounded_box(size, radius, steps)
+	return _made[key]
+
+
+## A ball of [param radius], centred on the origin, with [param segments] sides.
+static func ball(radius: float, segments := 24) -> ArrayMesh:
+	var profile := PackedVector2Array([Vector2(0.0, -radius)])
+	for step in range(1, 12):
+		var angle := PI * (step / 12.0 - 0.5)
+		profile.append(Vector2(cos(angle), sin(angle)) * radius)
+	profile.append(Vector2(0.0, radius))
+	return lathe(profile, segments)
+
+
+## A ring lying flat, centred on the origin: a tube of radius [param thickness]
+## bent round at [param radius] (m, to the middle of the tube) in
+## [param segments] steps. The tube is at most as thick as closes the hole.
+static func ring(radius: float, thickness: float, segments := 32) -> ArrayMesh:
+	var sides := maxi(segments, 3)
+	var key := [&"ring", radius, thickness, sides]
+	if not _made.has(key):
+		var tube := minf(thickness, radius * 0.99)
+		var torus := TorusMesh.new()
+		torus.inner_radius = radius - tube
+		torus.outer_radius = radius + tube
+		torus.rings = sides
+		torus.ring_segments = TUBE_SIDES
+		var arrays := torus.get_mesh_arrays()
+		_made[key] = _mesh(arrays[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_NORMAL], arrays[Mesh.ARRAY_INDEX])
+	return _made[key]
+
+
+## A pine's crown standing on y = 0: [param tiers] rounded, slightly lumpy
+## skirts with a soft tip at [param height]. The lowest is the widest, at
+## [param radius] (give or take PINE_LUMP).
+static func pine(height: float, radius: float, tiers := 3) -> ArrayMesh:
+	var count := maxi(tiers, 1)
+	var key := [&"pine", height, radius, count]
+	if not _made.has(key):
+		_made[key] = _make_pine(height, radius, count)
+	return _made[key]
+
+
+## A tree trunk standing on y = 0, [param height] tall and flared at the foot.
+## [param radius] is at the ground, its widest: the top is half that.
+static func trunk(height: float, radius: float) -> ArrayMesh:
+	var key := [&"trunk", height, radius]
+	if not _made.has(key):
+		_made[key] = lathe(PackedVector2Array([
+			Vector2(radius, 0.0),
+			Vector2(radius * 0.67, height * 0.15),
+			Vector2(radius * 0.53, height * 0.5),
+			Vector2(radius * 0.5, height),
+		]), 12)
+	return _made[key]
+
+
+static func _make_lathe(profile: PackedVector2Array, sides: int, lump: float, lobes: int) -> ArrayMesh:
 	var points := PackedVector2Array()
 	for point in profile:
 		if points.is_empty() or point.distance_to(points[-1]) > TINY:
@@ -68,18 +152,13 @@ static func lathe(profile: PackedVector2Array, segments := 20, lump := 0.0, lobe
 	return _mesh(vertices, normals, triangles)
 
 
-## A box of [param size], centred on the origin, with every edge and corner
-## rounded to [param radius] (m, at most half its shortest side).
-## [param detail] is how many steps each edge is rounded in: it's rounded up to
-## an even number.
-static func rounded_box(size: Vector3, radius: float, detail := 8) -> ArrayMesh:
+static func _make_rounded_box(size: Vector3, radius: float, steps: int) -> ArrayMesh:
 	var half := size * 0.5
 	var shortest := minf(half.x, minf(half.y, half.z))
 	var bevel := clampf(radius, shortest * 0.01, shortest)
 	var inner := half - Vector3.ONE * bevel
 	# Every face is a grid on the box, with half of each rounded edge along its
 	# sides and one flat step between. rows holds each axis's grid lines.
-	var steps := maxi(ceili(detail * 0.5), 1)
 	var rows: Array[PackedFloat32Array] = []
 	for axis in 3:
 		if inner[axis] < TINY:
@@ -128,34 +207,6 @@ static func rounded_box(size: Vector3, radius: float, detail := 8) -> ArrayMesh:
 					else:
 						triangles.append_array([a, c, b, a, d, c])
 	return _mesh(vertices, normals, triangles)
-
-
-## A pine's crown standing on y = 0: [param tiers] rounded, slightly lumpy
-## skirts with a soft tip at [param height]. The lowest is the widest, at
-## [param radius] (give or take PINE_LUMP). The same arguments give the same
-## mesh, shared by everything that asks, so colour it with a material override
-## and don't change it.
-static func pine(height: float, radius: float, tiers := 3) -> ArrayMesh:
-	var count := maxi(tiers, 1)
-	var key := [&"pine", height, radius, count]
-	if not _made.has(key):
-		_made[key] = _make_pine(height, radius, count)
-	return _made[key]
-
-
-## A tree trunk standing on y = 0, [param height] tall and flared at the foot.
-## [param radius] is at the ground, its widest: the top is half that. Shared
-## like pine().
-static func trunk(height: float, radius: float) -> ArrayMesh:
-	var key := [&"trunk", height, radius]
-	if not _made.has(key):
-		_made[key] = lathe(PackedVector2Array([
-			Vector2(radius, 0.0),
-			Vector2(radius * 0.67, height * 0.15),
-			Vector2(radius * 0.53, height * 0.5),
-			Vector2(radius * 0.5, height),
-		]), 12)
-	return _made[key]
 
 
 static func _make_pine(height: float, radius: float, tiers: int) -> ArrayMesh:

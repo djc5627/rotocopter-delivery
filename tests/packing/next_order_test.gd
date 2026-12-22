@@ -3,7 +3,7 @@ extends GameTest
 ## of the customers who'll take them (upcoming_orders()), and the next
 ## customer to come out wants the first of them. OrderTickets shows each
 ## upcoming order after the waiting tickets as a "next" ticket: grey, with the
-## item's picture (ItemPicture), marked NEXT. With waves, no more are shown than customers
+## item's sticker (ItemPicture) on paper in the item's colour, greyed, marked NEXT. With waves, no more are shown than customers
 ## left to come out, and none on the last customer. Builds its own world:
 ## homes, the tickets and a spawner keeping one customer waiting.
 
@@ -49,13 +49,18 @@ func run() -> void:
 		w.queue_free()
 		return
 	var next := board.next_tickets()[0]
-	var expected_picture := ItemPicture.texture_for(upcoming[0].model)
+	var expected_picture := ItemPicture.sticker_for(upcoming[0].model)
 	check("the next ticket shows the upcoming item's picture", board.ticket_picture(next) != null
 			and board.ticket_picture(next) == expected_picture,
 			"%s vs %s" % [board.ticket_picture(next), expected_picture])
 	check("it's grey and marked NEXT", board.ticket_color(next) == board.next_color
 			and next.get_node_or_null("Next") is Label,
 			"colour %s" % board.ticket_color(next))
+	var paper := board.ticket_paper(next)
+	var item_color := upcoming[0].color
+	check("its paper is its item's colour, greyed", paper.is_equal_approx(
+			item_color.lerp(board.next_paper_color, board.next_paper_mix))
+			and paper != item_color and paper != board.next_paper_color, "%s, item %s" % [paper, item_color])
 	check("it's after the waiting ticket", next.position.x > board.tickets()[0].position.x,
 			"%.2f vs %.2f" % [next.position.x, board.tickets()[0].position.x])
 

@@ -8,13 +8,14 @@ extends CanvasLayer
 ## would put its load in). So walking up to a box shows what's in it and walking
 ## away hides it. Two elves at one box share its bubble.
 ##
-## A bubble holds one picture per item (ItemPicture) side by side, at most
+## A bubble holds one sticker per item (ItemPicture) side by side, at most
 ## max_pictures: an open box's items, or a sealed package's one. A loose item,
 ## an empty box and a plain package have no bubble.
 ##
 ## The tail's tip floats over the box: box_height above it on the ground or a
-## counter. Over one in an elf's arms it's held_box_height above the box, or level with hat_height over the elf if that's higher on screen, so it
-## covers neither the box nor the hat whichever way the elf faces. Drawn like
+## counter. Over one in an elf's arms it's held_box_height above the box, or
+## level with hat_height over the elf or its hat_tip if that's higher on screen,
+## so it covers neither the box nor the hat whichever way the elf faces. Drawn like
 ## CustomerIcons' bubbles (flat, Node2Ds, under the HUD, after the camera has
 ## moved) but smaller and without the pulse. Sizes are in the base window's
 ## pixels (the canvas_items stretch scales them).
@@ -22,9 +23,9 @@ extends CanvasLayer
 ## Height of the bubble's round part, in pixels. With one picture it's a circle.
 @export_range(8.0, 256.0, 1.0) var bubble_size := 28.0
 ## Sideways distance between neighbouring pictures, in pixels.
-@export_range(4.0, 256.0, 1.0) var picture_spacing := 21.0
-## Width and height of each picture (which has some margin of its own), in pixels.
-@export_range(4.0, 256.0, 1.0) var picture_size := 26.0
+@export_range(4.0, 256.0, 1.0) var picture_spacing := 22.0
+## Width and height of each picture, in pixels.
+@export_range(4.0, 256.0, 1.0) var picture_size := 23.0
 ## The most pictures one bubble shows.
 @export_range(1, 20) var max_pictures := 3
 ## How far the tail reaches below the round part, in pixels.
@@ -40,9 +41,11 @@ extends CanvasLayer
 @export_range(0.0, 3.0, 0.05) var box_height := 0.7
 ## The least the tail's tip is above the middle of a carried box, in m.
 @export_range(0.0, 3.0, 0.05) var held_box_height := 0.45
-## The least it's above the feet of the elf carrying it, in m (the hat's top
-## is at 1.8).
+## The least it's above the feet of the elf carrying it, in m.
 @export_range(0.0, 4.0, 0.05) var hat_height := 1.9
+## Just over the tip of the carrying elf's hat, from its feet, in m. The hat leans
+## back (+Z), so when the elf faces the camera its tip is higher on screen.
+@export var hat_tip := Vector3(0.0, 1.75, 0.52)
 
 ## Bubbles by their box's instance id.
 var _bubbles := {}
@@ -67,7 +70,8 @@ func _process(_delta: float) -> void:
 		var held := elf.carried_package()
 		if is_instance_valid(held):
 			_show(held, [held.global_position + Vector3.UP * held_box_height,
-					elf.global_position + Vector3.UP * hat_height], camera, shown)
+					elf.global_position + Vector3.UP * hat_height,
+					elf.global_transform * hat_tip], camera, shown)
 	for elf in elves:
 		var box := elf.shown_grab_target() as Package
 		if box:
@@ -103,7 +107,7 @@ func pictures_for(box: Package) -> Array[Texture2D]:
 	if box.is_sealed() and box.item != null:
 		inside.append(box.item)
 	for each in inside.slice(0, max_pictures):
-		pictures.append(ItemPicture.texture_for(each.model))
+		pictures.append(ItemPicture.sticker_for(each.model))
 	return pictures
 
 
@@ -147,7 +151,7 @@ class Bubble:
 	var pictures: Array[Texture2D] = []
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 	## The round part with its border, in the overlay's (screen) space.
 	func rect() -> Rect2:

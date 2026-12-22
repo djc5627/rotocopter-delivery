@@ -2,7 +2,8 @@ extends GameTest
 ## Order tickets. OrderTickets finds the waiting customers of the spawners in
 ## group "customer_spawners" by itself and shows one ticket each, oldest on
 ## the left (rising x), in their home's roof colour with their wanted item's
-## flat picture (the same ItemPicture texture as the speech bubble).
+## sticker (the same ItemPicture texture as the speech bubble) on paper in the
+## item's colour, which follows a changed order.
 ## Serving the middle customer removes their ticket
 ## and the row closes up; a customer giving up removes theirs. With more than
 ## max_tickets waiting, only the oldest max_tickets show, and the next one
@@ -58,11 +59,13 @@ func _three() -> void:
 					home.address_color() if home else null]
 		var picture := board.ticket_picture(ticket)
 		if customer.wanted_item == null or picture == null \
-				or picture != ItemPicture.texture_for(customer.wanted_item.model):
+				or picture != ItemPicture.sticker_for(customer.wanted_item.model):
 			items_ok = false
 			detail += "ticket %d picture %s; " % [i, picture]
 	check("three: each ticket in its customer's roof colour", colours_ok, detail)
 	check("three: each ticket shows its customer's item picture", items_ok, detail)
+
+	await _papers(board, spawner)
 
 	# Serve the middle one through the mailbox serve.
 	var slot_x: Array[float] = []
@@ -91,6 +94,31 @@ func _three() -> void:
 			and is_equal_approx(board.tickets()[0].position.x, slot_x[0]), _xs(board))
 	w.world.queue_free()
 	await wait_frames(3)
+
+
+## Each ticket's paper is its customer's item's colour. Changing the first one's
+## order changes their paper, not their card, and no longer wanting anything in
+## particular gives plain paper.
+func _papers(board: OrderTickets, spawner: CustomerSpawner) -> void:
+	for i in board.tickets().size():
+		var wanted := board.ticket_customers()[i].wanted_item
+		check("paper: ticket %d's is its item's colour" % i, wanted != null
+				and board.ticket_paper(board.tickets()[i]) == wanted.color,
+				str(board.ticket_paper(board.tickets()[i])))
+	var customer := board.ticket_customers()[0]
+	var ticket := board.tickets()[0]
+	var first := customer.wanted_item
+	var other := items[(items.find(first) + 1) % items.size()]
+	for each: DeliveryItem in [other, null, first]:
+		customer.wanted_item = each
+		await wait_frames(2)
+		var expected := each.color if each else board.paper_color
+		check("paper: follows the order to %s" % (each.id if each else &"anything"),
+				board.tickets()[0] == ticket and board.ticket_paper(ticket) == expected,
+				"%s vs %s" % [board.ticket_paper(ticket), expected])
+		check("paper: and the card stays the home's colour",
+				board.ticket_color(ticket) == _home_of(spawner, customer).address_color(),
+				str(board.ticket_color(ticket)))
 
 
 ## More than max_tickets waiting: only the oldest max_tickets show; when one

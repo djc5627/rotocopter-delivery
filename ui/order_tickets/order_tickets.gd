@@ -4,9 +4,9 @@ extends CanvasLayer
 ## beside the HUD's clock bar: one per waiting customer, oldest on the left.
 ##
 ## Each ticket is a card in its customer's roof colour (Home.address_color())
-## with a paper square holding the flat picture of their wanted_item
-## (ItemPicture, the same picture as the customer's speech bubble; a
-## package's picture for a customer who takes any package). The row has
+## with a paper square in their wanted_item's colour holding the item's sticker
+## (ItemPicture, the same as in the customer's speech bubble; a package's on
+## plain paper for a customer who takes any package). The row has
 ## max_tickets fixed slots, the last against the right edge (inside a phone's
 ## notch), so a ticket doesn't move when later ones arrive. It shows the
 ## oldest max_tickets; the rest wait their turn. A ticket goes when its
@@ -15,8 +15,9 @@ extends CanvasLayer
 ##
 ## After them, in the slots left, come "next" tickets: the spawners'
 ## upcoming_orders() (orders picked for customers yet to come out), each grey
-## and marked NEXT under it, so an elf can pack ahead. When that customer
-## comes out, theirs becomes a normal ticket in their roof colour.
+## with its paper mixed towards grey (next_paper_mix) and marked NEXT under it,
+## so an elf can pack ahead. When that customer comes out, theirs becomes a
+## normal ticket in their roof colour.
 ##
 ## It finds its customers itself: the spawner export if set, else every
 ## CustomerSpawner in group "customer_spawners". Built in code. Sizes are in
@@ -44,12 +45,16 @@ extends CanvasLayer
 @export_range(0, 16, 1) var outline_width := 3
 @export_range(0, 32, 1) var corner_radius := 7
 @export var outline_color := Color(0.15, 0.12, 0.18)
+## The paper of a customer who takes any package. The others' are in their item's
+## colour.
 @export var paper_color := Color(1.0, 0.97, 0.9)
 
 @export_group("Next tickets")
 ## Card colour of a "next" ticket (an order whose customer hasn't come out).
 @export var next_color := Color(0.62, 0.62, 0.66)
 @export var next_paper_color := Color(0.86, 0.86, 0.88)
+## How far a "next" ticket's paper goes from its item's colour to next_paper_color.
+@export_range(0.0, 1.0, 0.05) var next_paper_mix := 0.6
 ## How solid the item's picture is on a "next" ticket.
 @export_range(0.0, 1.0, 0.05) var next_picture_alpha := 0.7
 @export var next_text_color := Color(1.0, 0.97, 0.9)
@@ -103,7 +108,12 @@ func ticket_color(ticket: Control) -> Color:
 	return (ticket.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color
 
 
-## The item picture shown on [param ticket] (ItemPicture's texture), or null.
+## The colour of [param ticket]'s paper.
+func ticket_paper(ticket: Control) -> Color:
+	return _paper_style(ticket).bg_color
+
+
+## The sticker shown on [param ticket] (ItemPicture's texture), or null.
 func ticket_picture(ticket: Control) -> Texture2D:
 	return (ticket.get_node(^"Picture") as TextureRect).texture
 
@@ -183,11 +193,11 @@ func _update_tickets() -> void:
 		var ticket: Control = _tickets.get(customer)
 		if ticket == null:
 			var home := _entries[i][1] as Home
-			ticket = _make_ticket(home.address_color() if is_instance_valid(home) else Color.WHITE,
-					paper_color)
+			ticket = _make_ticket(home.address_color() if is_instance_valid(home) else Color.WHITE)
 			_tickets[customer] = ticket
 			_row.add_child(ticket)
-		_show_item(ticket, customer.wanted_item)
+		var item := customer.wanted_item
+		_show_item(ticket, item, item.color if item else paper_color)
 		ticket.position = _slot_position(i)
 	_update_next_tickets(shown.size())
 
@@ -206,7 +216,9 @@ func _update_next_tickets(used: int) -> void:
 		_row.add_child(ticket)
 		_next_tickets.append(ticket)
 	for i in count:
-		_show_item(_next_tickets[i], upcoming[i])
+		var item := upcoming[i]
+		_show_item(_next_tickets[i], item,
+				item.color.lerp(next_paper_color, next_paper_mix) if item else next_paper_color)
 		_next_tickets[i].position = _slot_position(used + i)
 
 
@@ -220,9 +232,9 @@ func _slot_position(i: int) -> Vector2:
 	return Vector2(i * (ticket_size.x + ticket_gap), 0.0)
 
 
-## A ticket: a card in [param color] with a [param paper] square on it, and an
-## empty picture over that (filled by _show_item).
-func _make_ticket(color: Color, paper: Color) -> Panel:
+## A ticket: a card in [param color] with a square of paper on it, and an empty
+## picture over that (_show_item fills in both).
+func _make_ticket(color: Color) -> Panel:
 	var ticket := Panel.new()
 	ticket.name = "Ticket"
 	ticket.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -241,13 +253,13 @@ func _make_ticket(color: Color, paper: Color) -> Panel:
 	sheet.position = area.position
 	sheet.size = area.size
 	var sheet_style := StyleBoxFlat.new()
-	sheet_style.bg_color = paper
 	sheet_style.set_corner_radius_all(maxi(corner_radius - outline_width, 0))
 	sheet.add_theme_stylebox_override(&"panel", sheet_style)
 	ticket.add_child(sheet)
 	var picture := TextureRect.new()
 	picture.name = "Picture"
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	picture.position = area.position
@@ -258,7 +270,7 @@ func _make_ticket(color: Color, paper: Color) -> Panel:
 
 ## A grey ticket marked NEXT just under it.
 func _make_next_ticket() -> Panel:
-	var ticket := _make_ticket(next_color, next_paper_color)
+	var ticket := _make_ticket(next_color)
 	ticket.name = "NextTicket"
 	(ticket.get_node(^"Picture") as TextureRect).modulate.a = next_picture_alpha
 	var label := Label.new()
@@ -275,9 +287,17 @@ func _make_next_ticket() -> Panel:
 	return ticket
 
 
-## Shows [param item]'s picture on [param ticket] (a package's for no item).
-func _show_item(ticket: Control, item: DeliveryItem) -> void:
+## Shows [param item]'s sticker on [param ticket] (a package's for no item), on
+## [param paper].
+func _show_item(ticket: Control, item: DeliveryItem, paper: Color) -> void:
 	var picture := ticket.get_node(^"Picture") as TextureRect
-	var texture := ItemPicture.texture_for(item.model if item else null)
+	var texture := ItemPicture.sticker_for(item.model if item else null)
 	if picture.texture != texture:
 		picture.texture = texture
+	var sheet := _paper_style(ticket)
+	if sheet.bg_color != paper:
+		sheet.bg_color = paper
+
+
+func _paper_style(ticket: Control) -> StyleBoxFlat:
+	return (ticket.get_node(^"Paper") as Panel).get_theme_stylebox(&"panel") as StyleBoxFlat

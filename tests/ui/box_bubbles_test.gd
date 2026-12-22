@@ -53,7 +53,7 @@ func _in_reach() -> void:
 	var bubble := overlay.bubble_for(box)
 	check("a box of 3 in Grab reach has a bubble", bubble != null and overlay.bubbles().size() == 1)
 	if bubble:
-		var lamp := ItemPicture.texture_for(LAMP.model)
+		var lamp := ItemPicture.sticker_for(LAMP.model)
 		check("it shows 3 lamps", bubble.pictures.size() == 3
 				and bubble.pictures.all(func(t: Texture2D) -> bool: return t == lamp), str(bubble.pictures))
 		var top := camera.unproject_position(box.global_position + Vector3.UP * 0.4)
@@ -66,7 +66,7 @@ func _in_reach() -> void:
 		box.take_in(log_item)
 		await wait_frames(2)
 		check("a log put in with them shows as a log", bubble.pictures
-				== ([lamp, lamp, ItemPicture.texture_for(log_item.model)] as Array[Texture2D]), str(bubble.pictures))
+				== ([lamp, lamp, ItemPicture.sticker_for(log_item.model)] as Array[Texture2D]), str(bubble.pictures))
 	elf2.global_position = AHEAD * 2.0
 	elf2.rotation.y = PI
 	await wait_frames(3)
@@ -137,8 +137,7 @@ func _carried() -> void:
 			and absf(bubble.position.x - on_screen.x) < 10.0 and bubble.position.y < on_screen.y,
 			"from %s to %s, box at %s" % [before, bubble.position, on_screen])
 	var hat := elf.get_node(^"Visual/Hat") as MeshInstance3D
-	var hat_top := camera.unproject_position(hat.global_position
-			+ Vector3.UP * (hat.mesh as CylinderMesh).height * 0.5)
+	var hat_top := _highest(hat, camera)
 	check("it clears the elf's hat", bubble.rect().end.y < hat_top.y,
 			"bottom %.1f, hat top %.1f" % [bubble.rect().end.y, hat_top.y])
 	elf.touch_move = Vector2.DOWN
@@ -146,8 +145,7 @@ func _carried() -> void:
 	elf.touch_move = Vector2.ZERO
 	await wait_seconds(0.5)
 	check("setup: it faces the camera", box.global_position.z > elf.global_position.z)
-	hat_top = camera.unproject_position(hat.global_position
-			+ Vector3.UP * (hat.mesh as CylinderMesh).height * 0.5)
+	hat_top = _highest(hat, camera)
 	check("also facing the camera", bubble.rect().end.y < hat_top.y,
 			"bottom %.1f, hat top %.1f" % [bubble.rect().end.y, hat_top.y])
 	elf.rotation.y = 0.0
@@ -176,3 +174,13 @@ func _package(item: DeliveryItem, packed: bool) -> Package:
 	world.add_child(package)
 	package.release()
 	return package
+
+
+## Where on screen the highest point of [param part] is.
+func _highest(part: MeshInstance3D, camera: Camera3D) -> Vector2:
+	var highest := Vector2(0.0, INF)
+	for point in part.mesh.get_faces():
+		var at := camera.unproject_position(part.global_transform * point)
+		if at.y < highest.y:
+			highest = at
+	return highest

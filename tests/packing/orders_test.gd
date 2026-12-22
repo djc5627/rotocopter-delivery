@@ -2,7 +2,7 @@ extends GameTest
 ## Orders. A CustomerSpawner with items gives each customer it puts out a
 ## wanted_item from the list, rolled with its own seeded RNG; over 30 customers
 ## each item comes up. They show that item overhead (shows_wanted_icon(): the
-## CustomerIcons bubble, with ItemPicture's picture of the item's model) even
+## CustomerIcons bubble, with ItemPicture's sticker of the item's model) even
 ## with show_wanted_icon off, and carry no 3D copy of the model. Only a packed
 ## box of their item serves them: handed over it's
 ## "handed_over"; another item's box at the hand-over starts no hold and they
@@ -153,12 +153,12 @@ func _icon() -> void:
 			_icon_text(customer))
 	check("icon: no copy of the spore jar's model on the customer",
 			not _has_model_copy(customer, jar), _icon_text(customer))
-	var pictures := [ItemPicture.texture_for(lamp.model), ItemPicture.texture_for(jar.model),
-			ItemPicture.package_texture()]
+	var pictures := [ItemPicture.sticker_for(lamp.model), ItemPicture.sticker_for(jar.model),
+			ItemPicture.sticker_for(null)]
 	check("icon: the lamp, the spore jar and a package each have their own picture",
 			pictures.all(func(p: Texture2D) -> bool: return p != null)
 			and pictures[0] != pictures[1] and pictures[0] != pictures[2] and pictures[1] != pictures[2]
-			and ItemPicture.texture_for(lamp.model) == pictures[0], str(pictures))
+			and ItemPicture.sticker_for(lamp.model) == pictures[0], str(pictures))
 	customer.wanted_item = lamp
 
 

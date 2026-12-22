@@ -59,6 +59,7 @@ Each rule below is a starting value.
 - If it's chasing when that happens, it loses track.
 
 **Lunge** (only at a carrier)
+*Superseded 2026-12-22 by the [combat spec](combat.md): the lunge takes hearts, not the carried load, and the touch and `knock_loose_distance` are gone.*
 - **Wind-up:** within `@export lunge_range = 2.0` (m) of the carrier it's chasing, it stops and winds up for `@export windup_time = 0.6` (s). It shakes side to side and its eyes flash brighter, which is the telegraph.
 - **Lunge:** then it lunges straight at where the carrier is at that moment, `@export lunge_distance = 2.2` (m) at `@export lunge_speed = 7.0` (m/s).
 - **A lunge that reaches the carrier** comes within `@export hit_range = 0.8` (m, flat):

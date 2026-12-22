@@ -284,6 +284,30 @@
 | A carried open box takes in loose items within 1.5 m of it, with no press, so Grab with one in hand only sets it down | User's call, 2026-12-22: no need to press Grab for each item. The 1.5 m is the same as for throws into a box, picked while building |
 | The fishbowl packs into a normal box, the same size as the others, so it's carried, thrown and posted like them. The big-box rules stay in the code, but no item uses them | User's call, 2026-12-22: didn't like how big it was, or walking extra slowly with it |
 | A knocked-over beetle or raider is lifted to lie on the ground, not half in it | Made while building, 2026-12-22. Not the user's call |
+| Beetles keep dropping lamps when they're beaten | User's call, 2026-12-22 (combat spec) |
+| A hit costs hearts, and the elf keeps its load. It drops the load only when knocked out | User's call, 2026-12-22 (combat spec) |
+| Hearts only come back the next day. Nothing heals during a day | User's call, 2026-12-22 (combat spec) |
+| A knocked-out elf comes back at the post office with 1 heart | User's call, 2026-12-22 (combat spec) |
+| Beetles attack any elf they see, carrying or not | User's call, 2026-12-22 (combat spec) |
+| A whack knocks a normal beetle back and interrupts it. The guard isn't interrupted | User's call, 2026-12-22 (combat spec) |
+| A throw does the same as a whack | User's call, 2026-12-22 (combat spec) |
+| The guard is a big slow beetle: about 4 whacks, a 2-heart hit, one lamp, and gone for the rest of the day once beaten | User's call, 2026-12-22 (combat spec) |
+| The guard is there from Monday, with 1, 1, 2, 2 and 3 normal beetles, Monday to Friday | User's call, 2026-12-22 (combat spec) |
+| A beaten normal beetle is replaced after about 15 s | User's call, 2026-12-22 (combat spec) |
+| Hearts show over the elf when they matter, not in the HUD | User's call, 2026-12-22 (combat spec) |
+| 1 s without being hurt again after a hit, and 8 s out when knocked out | Default, to check, 2026-12-22 (combat spec). Not the user's call |
+| Elves can't hurt each other | Default, to check, 2026-12-22 (combat spec). Not the user's call |
+| The guard's thick shell: after a hit, nothing hurts it for 0.9 s | Default, to check, 2026-12-22 (combat spec). Not the user's call. Without it, mashing Use beats it before it can attack once |
+| A beetle fixes its aim for the last 0.2 s before its lunge, so stepping aside works | Default, to check, 2026-12-22 (combat spec). Not the user's call |
+| Enemies show their health as small violet hearts, only once hurt | Default, to check, 2026-12-22 (combat spec). Not the user's call |
+| A knocked-out elf falls over with stars round its head, then a ring fills where it will come back | Default, to check, 2026-12-22 (combat spec). Not the user's call |
+| A knocked-out elf's hidden body waits at its spawn, so gates, the creek and the camera don't react to it | Made while building, 2026-12-22 (combat spec). Not the user's call |
+| A shove takes the first quarter of the stagger. A hit squashes the beetle. A shrugged-off hit pops a grey "Clunk!" | Made while building, 2026-12-22 (combat spec). Not the user's call |
+| After a throw, a beetle looks back along it for its patrol pause | Made while building, 2026-12-22 (combat spec). Not the user's call |
+| The guard faces away from the rock at the ends of its beat (`pause_facing`, from the first marker of the layout's `GuardRoute`), so it can be sneaked up on | Made while building, 2026-12-22 (combat spec). Not the user's call |
+| A wind-up is cancelled if its target crosses the leash. The lunge itself ignores the leash | Made while building, 2026-12-22 (combat spec). Not the user's call |
+| Only `start_day()` sends the guard, once a day | Made while building, 2026-12-22 (combat spec). Not the user's call |
+| `drop_lifetime` is unchanged: a dropped lamp still lies for 20 s | Made while building, 2026-12-22 (combat spec). Not the user's call |
 
 ## Open questions
 

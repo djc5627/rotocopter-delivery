@@ -1,5 +1,5 @@
 # Spec: combat
-Status: approved. Branch: `feature/combat`, cut from `main`.
+Status: built. Branch: `feature/combat`, cut from `main`.
 
 ## Goal
 

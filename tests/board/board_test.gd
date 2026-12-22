@@ -19,7 +19,7 @@ const TV_SIZE := Vector2i(1920, 1080)
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const BLOCKING_MASK := 1 | (1 << 7)  # world and fences
 ## Open ground on Wild's village side, where player 1 starts the edge walk.
-const OPEN_GROUND := Vector3(-2, 0, 0)
+const OPEN_GROUND := Vector3(-2, 0, 2.1)
 
 
 func run() -> void:
@@ -237,7 +237,7 @@ func run() -> void:
 				and camera.is_position_in_frustum((board[0] as Node3D).global_position))
 
 	# Holding A for 8 s takes player 1 to the left edge and no further, from
-	# open ground (it starts in the post office room, walled on the left).
+	# open ground (through the town, clear of its cottages).
 	var edge := level.get_node("BoardEdge") as BoardEdge
 	var elf1 := elves[0]
 	elf1.global_position = OPEN_GROUND
@@ -351,14 +351,15 @@ func _thief_run(level: Node, thieves: ThiefSpawner, counter: PackageCounter, cus
 	var stands: Array[Vector3] = []
 	for i in counter.slot_count:
 		stands.append(counter.slot_position(i) + counter.global_basis.z.normalized() * stand_off)
+	# It only raids the counter, so that's what the steal area must cover.
 	var area := thieves.world_steal_area()
+	check("every counter slot is in the steal area", stands.size() > 0 and range(counter.slot_count).all(
+			func(i: int) -> bool: return area.has_point(Vector2(counter.slot_position(i).x, counter.slot_position(i).z))))
 	var space := (level as Node3D).get_world_3d().direct_space_state
 	var blocked: Array[String] = []
 	for i in thieves.gates.size():
 		var edge := thieves.to_global(thieves.edges[i])
 		var gate := thieves.to_global(thieves.gates[i])
-		if not area.grow(0.01).has_point(Vector2(gate.x, gate.z)):
-			blocked.append("gate %d outside the steal area" % i)
 		if not _clear(space, edge, gate):
 			blocked.append("edge %d to its gate" % i)
 		for j in stands.size():

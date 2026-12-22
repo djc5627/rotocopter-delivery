@@ -11,9 +11,9 @@ const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const BIN_SCENE := "res://entities/post_office/item_bin.tscn"
 const LAMP := "res://data/items/lamp.tres"
 ## Open street in front of the post office, where the test's bins stand.
-const SPOT := Vector3(-1.0, 0, -1.5)
+const SPOT := Vector3(-1.0, 0, 1.5)
 ## Inside the post office room, where the elves wait when not used.
-const INSIDE := Vector3(0, 0, -6)
+const INSIDE := Vector3(0, 0, -3)
 
 var level: Node
 var elf: Elf

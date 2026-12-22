@@ -13,7 +13,7 @@ extends GameTest
 ## sight_cone_degrees, following them when they change.
 ##
 ## The day is held in its countdown (Day off) and the thief spawner is
-## off, so no customers or thieves come. Wild's village safe zone is cleared and
+## off, so no customers or thieves come. Wild's own safe zones are cleared and
 ## its beetles drop nothing, so they get up again. The board's elves are borrowed: Elf1
 ## as the carrier, Elf2 left empty-handed in the post office.
 
@@ -21,11 +21,13 @@ const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
-## A two-point beat on open street on the village side, between the post
-## office's front and the creek (Wild's village safe zone is cleared).
-const BEAT: Array[Vector3] = [Vector3(-2.5, 0, -2.3), Vector3(1.5, 0, -2.3)]
+## A two-point beat on open ground in front of the post office (Wild's own
+## safe zones are cleared).
+const BEAT: Array[Vector3] = [Vector3(-2.5, 0, 0.7), Vector3(1.5, 0, 0.7)]
 ## Inside the post office room.
-const INSIDE := Vector3(0, 0, -6)
+const INSIDE := Vector3(0, 0, -3)
+## Where a fenced home goes, facing the front, with room either side.
+const YARD_HOME_AT := Vector3(3, 0, 1.2)
 ## The distance, in m, the spotting tests put targets at.
 const NEAR := 4.0
 ## The distance, in m, the cone test puts targets at, in front or behind.
@@ -45,7 +47,7 @@ func run() -> void:
 		node.process_mode = Node.PROCESS_MODE_DISABLED
 	for node in level.find_children("*", "ThiefSpawner", true, false):
 		(node as ThiefSpawner).enabled = false
-	# The beetles here work the village side, Wild's safe zone, and get up
+	# The beetles here work ground in Wild's safe zones, and get up
 	# again after a knock-over.
 	clear_village_safe_zone()
 	no_pest_drop()
@@ -199,7 +201,7 @@ func _wedge_reach(wedge: MeshInstance3D) -> Vector3:
 ## never its target over a second, and the same carrier CONE_GAP m in front is.
 ## A loose box behind it is ignored too, and the same box in front isn't.
 func _cone() -> void:
-	var at := Vector3(-0.5, 0, -1.5)
+	var at := Vector3(-0.5, 0, 1.5)
 	var ahead := Vector3.RIGHT
 	_start_pest(PackedVector3Array([at]), PackedVector3Array())
 	await wait_frames(2)
@@ -242,11 +244,11 @@ func _cone() -> void:
 ## carrying is: it's ALERTED, standing still, for about alert_time, then
 ## chases.
 func _empty_hands() -> void:
-	_start_pest(PackedVector3Array([Vector3(1.5, 0, -1.5), Vector3(2.5, 0, -1.5)]), PackedVector3Array())
+	_start_pest(PackedVector3Array([Vector3(1.5, 0, 1.5), Vector3(2.5, 0, 1.5)]), PackedVector3Array())
 	await wait_frames(2)
-	pest.global_position = Vector3(1.5, 0, -1.5)
+	pest.global_position = Vector3(1.5, 0, 1.5)
 	_look(Vector3.LEFT)
-	elf.global_position = Vector3(1.5 - NEAR, 0, -1.5)
+	elf.global_position = Vector3(1.5 - NEAR, 0, 1.5)
 	await wait_frames(5)
 	var gap := _flat(elf.global_position - pest.global_position).length()
 	check("an empty-handed elf within spot_range, in front of it, isn't a target", pest.target() == null
@@ -297,9 +299,9 @@ func _empty_hands() -> void:
 ## front of it (a little either side of the way it faces, well inside its
 ## cone): within bait_bonus of each other, so the box wins.
 func _bait() -> void:
-	_start_pest(PackedVector3Array([Vector3(-0.5, 0, -1.5)]), PackedVector3Array())
+	_start_pest(PackedVector3Array([Vector3(-0.5, 0, 1.5)]), PackedVector3Array())
 	await wait_frames(2)
-	pest.global_position = Vector3(-0.5, 0, -1.5)
+	pest.global_position = Vector3(-0.5, 0, 1.5)
 	var ahead := Vector3.LEFT
 	_look(ahead)
 	# Each a sixth of the cone off its facing, so after turning to the box the
@@ -323,8 +325,7 @@ func _bait() -> void:
 ## Chasing a carrier, which is then put inside the post office: it loses track
 ## and heads back to its route.
 func _lose_track() -> void:
-	# Clear of Bystander2, at (4, -1.8), by more than avoid_range.
-	var route := PackedVector3Array([Vector3(3.0, 0, -0.8), Vector3(5.0, 0, -0.8)])
+	var route := PackedVector3Array([Vector3(3.0, 0, 2.2), Vector3(5.0, 0, 2.2)])
 	_start_pest(route, PackedVector3Array())
 	await wait_frames(2)
 	_look(Vector3.LEFT)
@@ -349,7 +350,8 @@ func _lose_track() -> void:
 ## A carrier beside a yard, the pest on the other side of it: the straight line
 ## crosses the yard, so it presses up against the yard's edge and never in.
 func _safe_edge() -> void:
-	# Wild's cottages are open, so swap Home1 for a fenced home in its place.
+	# Wild's cottages are open and stand close together, so add a fenced home
+	# of their size on the open ground in front of the post office.
 	var open_home := level.find_child("Home1", true, false) as Home
 	check("Home1 is on the board", open_home != null)
 	if open_home == null:
@@ -360,11 +362,8 @@ func _safe_edge() -> void:
 	home.width = open_home.width
 	home.depth = open_home.depth
 	home.yard_depth = open_home.yard_depth
-	home.transform = open_home.transform
-	var parent := open_home.get_parent()
-	parent.remove_child(open_home)
-	open_home.queue_free()
-	parent.add_child(home)
+	home.position = YARD_HOME_AT
+	open_home.get_parent().add_child(home)
 	await wait_frames(2)
 	check("the stand-in home has a yard", home.has_yard and home.is_in_group("yards"))
 	var side := home.global_basis.x.normalized()
@@ -416,8 +415,8 @@ func _safe_edge() -> void:
 ## Told to leave, it walks to its nearest edge, not the one it came from, and
 ## is freed there.
 func _leave() -> void:
-	var edges := PackedVector3Array([Vector3(-1.5, 0, -0.8), Vector3(3.0, 0, -0.8)])
-	_start_pest(PackedVector3Array([Vector3(-0.5, 0, -0.8), Vector3(1.8, 0, -0.8)]), edges)
+	var edges := PackedVector3Array([Vector3(-1.5, 0, 2.2), Vector3(3.0, 0, 2.2)])
+	_start_pest(PackedVector3Array([Vector3(-0.5, 0, 2.2), Vector3(1.8, 0, 2.2)]), edges)
 	var gones := [0]
 	pest.gone.connect(func() -> void: gones[0] += 1)
 	# Past its pause at its first point and over halfway to its second, so the

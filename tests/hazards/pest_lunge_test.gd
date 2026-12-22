@@ -17,13 +17,12 @@ extends GameTest
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-## Open street on the village side, between the post office's front and the
-## creek (Wild's village safe zone is cleared).
-const ELF_AT := Vector3(-1.0, 0, -1.5)
+## Open ground in front of the post office (Wild's own safe zones are cleared).
+const ELF_AT := Vector3(-1.0, 0, 1.5)
 ## Where the pest starts: east of the elf, inside lunge_range.
 const PEST_GAP := 1.5
 ## Inside the post office room.
-const INSIDE := Vector3(0, 0, -6)
+const INSIDE := Vector3(0, 0, -3)
 
 var level: Node
 var elf: Elf
@@ -39,7 +38,7 @@ func run() -> void:
 		node.process_mode = Node.PROCESS_MODE_DISABLED
 	for node in level.find_children("*", "ThiefSpawner", true, false):
 		(node as ThiefSpawner).enabled = false
-	# The beetles here work the village side, Wild's safe zone, and get up
+	# The beetles here work ground in Wild's safe zones, and get up
 	# again after a knock-over.
 	clear_village_safe_zone()
 	no_pest_drop()

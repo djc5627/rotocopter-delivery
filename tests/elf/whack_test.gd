@@ -16,9 +16,9 @@ const BIN_SCENE := "res://entities/post_office/item_bin.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const LAMP := "res://data/items/lamp.tres"
 ## Open street on the village side, between the post office's front and the creek.
-const SPOT := Vector3(-1.0, 0, -1.5)
+const SPOT := Vector3(-1.0, 0, 1.5)
 ## Inside the post office room, where the elves wait when not used.
-const INSIDE := Vector3(0, 0, -6)
+const INSIDE := Vector3(0, 0, -3)
 
 var level: Node
 var elf: Elf

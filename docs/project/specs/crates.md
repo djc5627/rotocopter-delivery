@@ -283,3 +283,4 @@ The suite passes and the board is playable after every step.
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1. Two buttons | main session | - | the "both buttons at once" check couldn't fail at first: now done at a counter box. Not in the file list: `day_results.gd` (either button plays on). Until step 4 there's one target marker (Use's target first), and until step 5 Use does nothing with an unpacked item |
+| 2. Two buttons on the phone | godot-implementer | 65k / 9 | none |

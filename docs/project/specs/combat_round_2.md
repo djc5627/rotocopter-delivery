@@ -182,3 +182,4 @@ Then the main session plays whole days with the scripted elf, and the docs-keepe
 | 2 | implementer | 156k / 21 | Set `thief_stop_test` to no recharge (it wasn't in the step's files), and a stale comment. The ring is 0.7 m, not 0.6, to clear the elf's own ring |
 | 3 | implementer | 185k / 28 | Stronger circle edge (0.6, 8 cm): it was lost on the purple ground in Forward+. Set-ups in `fishing_test` and `guard_fight_test`, two stale comments |
 | 4 | implementer | 176k / 29 | Guard leash 3.2 to 3.6 m, closing a free win from just outside it. Separate commit: throws went through a charging beetle about 4 times in 10 (an older bug) |
+| 5 | implementer | 197k / 52 | Mesh count in `enemy_looks_test` (two jaws more) |

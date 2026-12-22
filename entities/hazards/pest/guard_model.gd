@@ -6,8 +6,8 @@ extends Node3D
 ## between short pincers, and heavy brows. Its eyes aren't here: they're the pest's
 ## own (EyeLeft, EyeRight in guard.tscn), so they can flash.
 ##
-## Built when it loads, like BeetleModel, in the beetle's colours. All guards share
-## their meshes.
+## Built when it loads, like BeetleModel, in the beetle's colours, with the same
+## pincer pivots. All guards share their meshes.
 
 const HEAD_RADIUS := 0.4
 ## The right eye's middle and radius: as guard.tscn's. The left mirrors it.
@@ -23,8 +23,25 @@ const SPIKES: Array[Vector4] = [
 ]
 ## How far along the body each pair of legs is (m).
 const LEGS: Array[float] = [-0.32, 0.16, 0.62]
+## A foot's height (m), and how far along its leg's place is multiplied by.
+const FOOT_HEIGHT := 0.1
+const FOOT_SPREAD := 1.45
+## The right pincer's hinge. The left mirrors it.
+const JAW_AT := Vector3(0.4, 0.4, -0.95)
+
+# Not named as BeetleModel's: this script replaces that one on guard.tscn's Model, and
+# an export of the same name would keep the beetle's value instead of its own.
+## How far its front lifts as it rears up to lunge, in degrees.
+@export_range(0.0, 80.0, 1.0) var guard_rear_degrees := 20.0
+## Seconds it takes to rear up.
+@export_range(0.01, 2.0, 0.01) var guard_rear_time := 0.4
+## How far each pincer swings out when wide open, in degrees.
+@export_range(0.0, 90.0, 1.0) var guard_jaw_open_degrees := 50.0
 
 static var _face: ShaderMaterial
+
+## The pincers' pivots, at their hinges: left (-X), then right.
+var _jaws: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -44,7 +61,35 @@ func _ready() -> void:
 	head.scale = Vector3(1.2, 0.88, 0.85)
 	add_child(head)
 	if not Engine.is_editor_hint():
-		ToyJoin.join(self)
+		_join()
+
+
+## Swings the pincers out: [param share] 0 is as built, 1 wide open.
+func open_jaws(share: float) -> void:
+	for i in _jaws.size():
+		_jaws[i].rotation.y = deg_to_rad(guard_jaw_open_degrees) * share * (1.0 if i == 0 else -1.0)
+
+
+## How it stands reared up on its back feet, which stay where they are: [param share] 0
+## is flat, 1 all the way up.
+func rear_pose(share: float) -> Transform3D:
+	var turn := Basis(Vector3.RIGHT, deg_to_rad(guard_rear_degrees) * share)
+	var feet := Vector3(0, FOOT_HEIGHT, LEGS[-1] * FOOT_SPREAD)
+	return Transform3D(turn, feet - turn * feet)
+
+
+## Seconds it takes to rear up.
+func rear_seconds() -> float:
+	return guard_rear_time
+
+
+## Joins the body into one mesh and each pincer into its own.
+func _join() -> void:
+	var keep: Array[Node] = []
+	keep.assign(_jaws)
+	ToyJoin.join(self, keep)
+	for jaw in _jaws:
+		ToyJoin.join(jaw)
 
 
 func _add_shell() -> void:
@@ -67,12 +112,18 @@ func _add_legs() -> void:
 	for along in LEGS:
 		for side: int in [-1, 1]:
 			ToyPart.add_limb(self, [Vector3(side * 0.5, 0.4, along), Vector3(side * 0.82, 0.46, along * 1.3),
-					Vector3(side * 0.95, 0.1, along * 1.45)], [0.1, 0.105, 0.095], BeetleModel.DARK)
+					Vector3(side * 0.95, FOOT_HEIGHT, along * FOOT_SPREAD)], [0.1, 0.105, 0.095], BeetleModel.DARK)
 
 
 func _add_pincer(side: int) -> void:
-	ToyPart.add_curve(self, Vector3(side * 0.4, 0.4, -0.95), Vector3(side * 0.8, 0.42, -1.12),
-			Vector3(side * 0.47, 0.44, -1.36), 0.11, 0.045, BeetleModel.HORN)
+	var hinge := Vector3(JAW_AT.x * side, JAW_AT.y, JAW_AT.z)
+	var jaw := Node3D.new()
+	jaw.name = "JawLeft" if side < 0 else "JawRight"
+	jaw.position = hinge
+	ToyPart.add_curve(jaw, Vector3.ZERO, Vector3(side * 0.8, 0.42, -1.12) - hinge,
+			Vector3(side * 0.47, 0.44, -1.36) - hinge, 0.11, 0.045, BeetleModel.HORN)
+	add_child(jaw)
+	_jaws.append(jaw)
 
 
 func _add_eye(side: int) -> void:

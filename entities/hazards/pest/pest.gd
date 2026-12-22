@@ -39,10 +39,12 @@ extends Hazard
 ## it stays put that frame, and if it was chasing it loses track.
 ##
 ## Within lunge_range of the elf it's chasing, it stops and winds up for
-## windup_time (WINDING_UP: it shakes side to side and its eyes flash), turning
+## windup_time (WINDING_UP: it rears up on its back legs, jaws wide, shaking and
+## pulsing red, and its eyes flash), turning
 ## with the elf until the last aim_lock_time, when it stops turning. Then it
 ## lunges straight the way it faces, wherever the elf is by now, lunge_distance
-## at lunge_speed (LUNGING), stopping at a safe zone's edge.
+## at lunge_speed (LUNGING), stopping at a safe zone's edge. It slams down flat, its
+## jaws snapping shut, as the lunge starts.
 ##
 ## Only the lunge hurts; touching it at any other time is harmless. It hits the
 ## first elf it comes within hit_range (flat) of, its target or not, for
@@ -221,6 +223,16 @@ signal hurt(left: int)
 @export var windup_eye_color := Color(1.0, 0.12, 0.08)
 ## Eye flashes per second while winding up.
 @export_range(0.0, 20.0, 0.1) var windup_flash_rate := 5.0
+## Seconds it takes to slam down from rearing up. How far up it goes, and how fast,
+## is its model's (BeetleModel, GuardModel).
+@export_range(0.0, 1.0, 0.01) var slam_time := 0.1
+## The colour its whole body glows while winding up.
+@export var windup_glow_color := Color(1.0, 0.1, 0.06)
+## How strong that glow is (0 to 1) at its weakest and at its strongest.
+@export_range(0.0, 1.0, 0.01) var windup_glow_low := 0.4
+@export_range(0.0, 1.0, 0.01) var windup_glow_high := 0.65
+## Glow pulses per second while winding up.
+@export_range(0.0, 20.0, 0.1) var windup_glow_rate := 3.0
 ## How opaque the sight circle on the ground round it is (0 to 1).
 @export_range(0.0, 1.0, 0.01) var sight_circle_alpha := 0.12:
 	set(value):
@@ -264,7 +276,7 @@ enum State {
 	PATROLLING,   ## Walking its route (or back to it after losing track), or paused at a point.
 	ALERTED,      ## Just spotted a target: standing still, turning to face it.
 	CHASING,      ## Going after its target.
-	WINDING_UP,   ## Stopped near an elf, shaking, eyes flashing.
+	WINDING_UP,   ## Stopped near an elf, reared up, shaking and glowing red.
 	LUNGING,      ## Lunging the way it faced as it wound up.
 	RECOVERING,   ## Resting after a lunge.
 	DOWN,         ## Knocked over, lying there.
@@ -324,10 +336,17 @@ var _fall_axis := Vector3.RIGHT
 var _flees := false
 ## Speed it walks off at while LEAVING (patrol_speed, or flee_speed).
 var _leave_speed := 0.0
+## How far it's reared up to lunge, from 0 (flat) to 1.
+var _reared := 0.0
+## Its own see-through colour, laid over its body (_tint_body), and the meshes it goes on.
+var _tint := StandardMaterial3D.new()
+var _body_meshes: Array[MeshInstance3D] = []
 ## Seconds left of getting up off its back as it starts to flee.
 var _rising := 0.0
 
 @onready var _visual: Node3D = $Visual
+## A BeetleModel or a GuardModel.
+@onready var _model := $Visual/Model
 @onready var _bonk_zone: Area3D = $BonkZone
 ## The "!" over its head while ALERTED.
 @onready var _alert: Label3D = $Alert
@@ -376,6 +395,12 @@ func _ready() -> void:
 	eye.material_override = _eye_material
 	_eye_color = _eye_material.albedo_color
 	($Visual/EyeRight as MeshInstance3D).material_override = _eye_material
+	_tint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for node in _visual.find_children("*", "MeshInstance3D", true, false):
+		# The parts of a joined model are left with no mesh.
+		if (node as MeshInstance3D).mesh:
+			_body_meshes.append(node)
 	var sight_material := StandardMaterial3D.new()
 	sight_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sight_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -690,7 +715,7 @@ func _update_chasing(delta: float) -> void:
 		_lose_track()
 
 
-## Stands shaking with its eyes flashing (see _update_visual) for windup_time,
+## Stands reared up, shaking and glowing (see _update_visual), for windup_time,
 ## turning to face its elf until the last aim_lock_time; then lunges the way it
 ## faces. It's committed: the elf getting past lose_range or its leash doesn't
 ## stop it, only being knocked out or in a safe zone does (it loses track).
@@ -843,10 +868,8 @@ func _dash(step: float) -> bool:
 	return true
 
 
-## Stops the wind-up's shake and eye flash.
+## Stops the wind-up's eye flash. (_update_visual brings the body down.)
 func _calm() -> void:
-	if _visual:
-		_visual.position.x = 0.0
 	if _eye_material:
 		_color_eyes(_eye_color)
 
@@ -974,24 +997,26 @@ func _hop_duration() -> float:
 
 
 ## Rises out of the ground, hops, bobs as it walks, dips its head as it eats,
-## and tips over while down. A hit squashes it flat and wide on top of any of
-## those, springing back over hit_squash_time.
+## rears up as it winds up, and tips over while down. A hit squashes it flat and wide
+## on top of any of those, springing back over hit_squash_time.
 func _update_visual(delta: float) -> void:
 	var tipped := 0.0
+	var tilt := Basis.IDENTITY
 	if _state == State.DOWN:
 		tipped = _tipped(_state_time)
-		_visual.basis = Basis(_fall_axis, PI * 0.5 * tipped)
+		tilt = Basis(_fall_axis, PI * 0.5 * tipped)
 	elif _rising > 0.0:
 		# Getting up off its back as it starts to flee, over fall_time.
 		_rising = maxf(_rising - delta, 0.0)
 		var t := _rising / maxf(fall_time, 0.001)
 		tipped = 1.0 - (1.0 - t) * (1.0 - t)
-		_visual.basis = Basis(_fall_axis, PI * 0.5 * tipped)
+		tilt = Basis(_fall_axis, PI * 0.5 * tipped)
 	elif _state == State.EATING:
 		var dip := 0.5 - 0.5 * cos(TAU * chew_rate * _state_time)
-		_visual.basis = Basis(Vector3.RIGHT, -deg_to_rad(chew_dip_degrees) * dip)
-	else:
-		_visual.basis = Basis.IDENTITY
+		tilt = Basis(Vector3.RIGHT, -deg_to_rad(chew_dip_degrees) * dip)
+	var shake := _update_rearing(delta)
+	var rear: Transform3D = _model.rear_pose(_reared)
+	_visual.basis = tilt * rear.basis
 	if _squash_left > 0.0:
 		_squash_left = maxf(_squash_left - delta, 0.0)
 		var share := _squash_left / maxf(hit_squash_time, 0.001)
@@ -1001,13 +1026,39 @@ func _update_visual(delta: float) -> void:
 	var rise := _rise_and_hop(delta, pop_speed, hop_height)
 	_walked = _walked + delta if _moved else 0.0
 	var bob := walk_bob * absf(sin(TAU * walk_bob_rate * 0.5 * _walked))
-	_visual.position.y = rise + bob + down_lift * tipped
-	if _state == State.WINDING_UP:
-		# The telegraph: a side-to-side shake (in its own frame) and flashing eyes.
-		_visual.position.x = windup_shake * sin(TAU * windup_shake_rate * _state_time)
-		var flash := 0.5 - 0.5 * cos(TAU * windup_flash_rate * _state_time)
-		_color_eyes(_eye_color.lerp(windup_eye_color, flash))
+	_visual.position = tilt * rear.origin + Vector3(shake, rise + bob + down_lift * tipped, 0.0)
 	_update_cues()
+
+
+## The warning before a lunge: rears up over its model's rear_seconds() while winding up,
+## jaws opening, with a pulsing red glow and flashing eyes. In any other state it
+## comes back down in slam_time. Returns how far to the side (m) it's shaken.
+func _update_rearing(delta: float) -> float:
+	var winding := _state == State.WINDING_UP
+	if winding:
+		var left := 1.0 - clampf(_state_time / maxf(minf(_model.rear_seconds(), windup_time), 0.001), 0.0, 1.0)
+		_reared = 1.0 - left * left
+	elif _reared > 0.0:
+		_reared = move_toward(_reared, 0.0, delta / maxf(slam_time, 0.001))
+	_model.open_jaws(_reared)
+	if not winding:
+		# Still red on the way down, but no longer pulsing.
+		_tint_body(windup_glow_color, windup_glow_low * _reared)
+		return 0.0
+	var pulse := 0.5 - 0.5 * cos(TAU * windup_glow_rate * _state_time)
+	_tint_body(windup_glow_color, lerpf(windup_glow_low, windup_glow_high, pulse) * _reared)
+	_color_eyes(_eye_color.lerp(windup_eye_color, 0.5 - 0.5 * cos(TAU * windup_flash_rate * _state_time)))
+	return windup_shake * sin(TAU * windup_shake_rate * _state_time)
+
+
+## Lays [param color] over its whole body, [param strength] opaque (0 to 1). At 0
+## there's nothing over it, so it costs nothing to draw.
+func _tint_body(color: Color, strength: float) -> void:
+	_tint.albedo_color = Color(color, strength)
+	var overlay: Material = _tint if strength > 0.0 else null
+	for mesh in _body_meshes:
+		if mesh.material_overlay != overlay:
+			mesh.material_overlay = overlay
 
 
 func _color_eyes(color: Color) -> void:

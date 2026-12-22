@@ -24,7 +24,7 @@ func _beetle() -> void:
 	pest.visible = true
 	await wait_frames(2)
 	var meshes := _drawn(pest.get_node("Visual"))
-	check("a beetle is its body, its face and two eyes", meshes.size() == 4, "%d meshes" % meshes.size())
+	check("a beetle is its body, its face, two jaws and two eyes", meshes.size() == 6, "%d meshes" % meshes.size())
 	for side: String in ["EyeLeft", "EyeRight"]:
 		var eye := pest.get_node("Visual/" + side) as MeshInstance3D
 		var at := BeetleModel.EYE_AT * Vector3(-1.0 if side == "EyeLeft" else 1.0, 1, 1)

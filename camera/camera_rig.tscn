@@ -12,7 +12,7 @@ fov = 40.0
 [node name="Overlay" type="CanvasLayer" parent="."]
 layer = 5
 
-[node name="Label" type="Label" parent="Overlay"]
+[node name="Label" type="Label" parent="Overlay" groups=["key_hints"]]
 modulate = Color(1, 1, 1, 0.6)
 offset_left = 6.0
 offset_top = 4.0

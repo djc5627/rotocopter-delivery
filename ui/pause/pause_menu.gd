@@ -14,12 +14,17 @@ extends CanvasLayer
 @export_range(8, 256, 1) var hint_font_size := 40
 @export_range(0, 64, 1) var outline_size := 24
 
+## The hint for a pause from the keyboard or a controller.
+const HINT := "Start / Esc to resume"
+
 var _dim: ColorRect
+var _hint: Label
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 20
+	add_to_group(&"pause_menus")
 	_dim = ColorRect.new()
 	_dim.name = "Dim"
 	_dim.color = dim_color
@@ -33,7 +38,8 @@ func _ready() -> void:
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dim.add_child(box)
 	box.add_child(_label("Title", "Paused", font_size))
-	box.add_child(_label("Hint", "Start / Esc to resume", hint_font_size))
+	_hint = _label("Hint", HINT, hint_font_size)
+	box.add_child(_hint)
 	_show(false)
 
 
@@ -54,7 +60,9 @@ func toggle() -> void:
 
 
 ## Pauses ([param paused] true) or resumes the game, showing or hiding the screen.
-func set_paused(paused: bool) -> void:
+## [param hint] says how to resume.
+func set_paused(paused: bool, hint := HINT) -> void:
+	_hint.text = hint
 	get_tree().paused = paused
 	_show(paused)
 

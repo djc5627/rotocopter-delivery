@@ -562,7 +562,7 @@ A safety net for boxes and items no one can reach, so a bad throw costs only tim
 
 ## Graphics presets (web build)
 
-The web build has a small "Graphics" button in the bottom-left corner (`QualityMenu`, `ui/quality/`, autoloaded as `GraphicsMenu`). It opens a panel with the FPS and three presets. The game carries on while it's open, so it can be left open to watch the FPS. A choice applies straight away and is remembered in that browser. Until one is made it's Medium.
+The web build has a small "Graphics" button in the bottom-left corner, or the top-left on a phone held sideways, clear of the thumbs (`QualityMenu`, `ui/quality/`, autoloaded as `GraphicsMenu`). It opens a panel with the FPS and three presets. The game carries on while it's open, so it can be left open to watch the FPS. A choice applies straight away and is remembered in that browser. Until one is made it's Medium.
 
 | Preset | Edge smoothing (MSAA) | 3D picture drawn at | Sun shadows |
 |---|---|---|---|
@@ -580,12 +580,13 @@ The web build has a small "Graphics" button in the bottom-left corner (`QualityM
 On a phone, the board shows on-screen controls for player 1's elf only (player 2 has no touch controls yet). They're shown in the web build on iOS or Android, once the screen has been touched, or with `?touch` in the page address (a mouse acts as a finger). They hide while a controller is in use and come back on touch. Held upright, the "turn your phone sideways" prompt shows and pauses the game.
 
 - **Left half: a joystick.** Touch anywhere on the left half and a ring appears under the thumb, with a knob that follows the finger and stops at the ring's edge (110 px radius). Tilting it walks the elf that way. A small tilt (under 15% of the ring) doesn't move it. Lifting the finger stops the elf.
-- **Right half: two buttons, side by side.** The outer part, by the screen's edge, is **Grab**; the inner part, by the middle, is **Use**. Each holds its button for as long as its finger stays down, so a quick tap is a press, and a hold covers hand-overs, mailbox posts, harvesting and sealing at the table. A finger that lands in a part stays on that button even if it slides out. Each button has its own ring (70 px radius) under the finger, gold while held, and a faint ring marked "Grab" or "Use" when idle. The debug buttons along the top right (below) take touches on them, so a touch there doesn't act the elf.
+- **Right half: two buttons, side by side.** The outer part, the 178 px by the screen's edge, is **Grab**; the rest, up to the middle, is **Use**. Each holds its button for as long as its finger stays down, so a quick tap is a press, and a hold covers hand-overs, mailbox posts, harvesting and sealing at the table. A finger that lands in a part stays on that button even if it slides out. Each button has its own ring (70 px radius) under the finger, gold while held, and a faint ring marked "Grab" or "Use" when idle, side by side near the right edge, within a thumb's reach. The debug buttons along the top right (below) take touches on them, so a touch there doesn't act the elf.
 - **Debug buttons (for playtesting):** small round buttons (30 px radius) in a row under the order tickets, starting 104 px from the top (`buttons_top`) and 20 px from the right edge and running leftwards 24 px apart. Each shows with the other phone controls only when what it drives is on the board, and the row closes up around a missing one:
   - **Skip (">>")**, whenever the debug skip is on (see [The day on the board](#the-day-on-the-board)). Hold a finger on it for 1 s: a gold ring fills clockwise, and at 1 s the day skips, once, as the debug skip does on a keyboard.
+  - **Pause (two bars)**, left of skip, on a board with a pause screen. A tap pauses the game, and the button turns into a play sign; another tap resumes.
   - **Next map (">")** and **previous map ("<")**: these need more than one layout, so with Wild as the only one they don't show. (In code, holding them restarts the run, as N or B does.)
 
   Lifting early from a hold button cancels it, and holding on doesn't fire again. A touch where a hidden button would be acts the elf as the rest of the right half does.
 - **Both at once:** one finger on each half works, and each button can be held with its own finger, so a thumb can steer while the other holds an action.
-- **At rest:** a faint joystick and the two action rings show in each half, so it's clear where to touch.
+- **At rest:** a faint joystick shows 24 px from the left edge and the two action rings the same from the right (`side_margin`), so it's clear where to touch. A phone doesn't show the camera's key hints in the top-left corner.
 - **Play again:** the results screen's Play again button still takes taps, and either Grab or Use presses it too.

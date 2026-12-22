@@ -29,6 +29,14 @@ func run() -> void:
 			and touch.split_x() < grab.x and grab.x < screen.x,
 			"use %.0f, split %.0f, grab %.0f of %.0f" % [use.x, touch.split_x(), grab.x, screen.x])
 
+	# Everything at rest is within a thumb's reach of its side.
+	var stick := touch.joystick_center()
+	var ring := touch.action_ring_radius
+	check("the joystick rests by the left edge", stick.x - radius >= 0.0 and stick.x - radius < 40.0, str(stick))
+	check("Grab rests by the right edge", grab.x + ring <= screen.x and grab.x + ring > screen.x - 40.0, str(grab))
+	check("Use is right beside Grab, not touching it", grab.x - use.x > ring * 2.0 and grab.x - use.x < ring * 2.5,
+			"%.0f apart" % (grab.x - use.x))
+
 	# Drag right on the left half: the elf walks right, and lifting stops it.
 	var start_x := elf1.global_position.x
 	await _touch(0, left, true)

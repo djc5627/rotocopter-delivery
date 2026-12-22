@@ -37,6 +37,8 @@ extends CanvasLayer
 ## board:
 ## - skip (">>"): an enabled RunDebugSkip (group "run_debug_skips"); holding
 ##   it for skip_hold_time calls skip() once;
+## - pause: a PauseMenu (group "pause_menus"); a tap pauses, and another (its
+##   mark is then a play sign) resumes;
 ## - next map (">") and previous map ("<"): a LayoutLoader (group
 ##   "layout_loaders") with more than one layout; holding for
 ##   layout_hold_time calls next_layout() or previous_layout() once.
@@ -52,17 +54,19 @@ extends CanvasLayer
 @export_range(10.0, 400.0, 1.0) var joystick_radius := 110.0
 ## Joystick tilt (0 to 1) below which the elf doesn't move.
 @export_range(0.0, 0.9, 0.01) var joystick_deadzone := 0.15
-## How much of the right half is Grab, from the screen's edge inwards; the
-## rest, up to the middle, is Use.
-@export_range(0.2, 0.8, 0.05) var grab_share := 0.5
 ## Radius of the Grab and Use rings, in pixels.
 @export_range(10.0, 300.0, 1.0) var action_ring_radius := 70.0
 ## Size of the names in the Grab and Use rings, in pixels.
 @export_range(8, 96, 1) var label_font_size := 32
-## Where the idle joystick rests, as a share of the left half (x) and of the
-## screen's height (y). The Grab and Use rings rest at the same height, each
-## in the middle of its part.
-@export var rest_ratio := Vector2(0.35, 0.7)
+## Gap from the screen's sides to the idle joystick (left) and Grab ring
+## (right), in pixels.
+@export_range(0.0, 300.0, 1.0) var side_margin := 24.0
+## Gap between the idle Grab and Use rings, in pixels. The right half splits
+## in the middle of it: Grab on the outside, Use from there to the middle.
+@export_range(0.0, 200.0, 1.0) var action_gap := 20.0
+## How far down the screen the joystick and both rings rest, as a share of its
+## height.
+@export_range(0.0, 1.0, 0.01) var rest_height := 0.7
 @export var ring_color := Color(1, 1, 1, 0.25)
 @export var knob_color := Color(1, 1, 1, 0.45)
 @export var held_color := Color(1, 0.82, 0.3, 0.6)
@@ -86,6 +90,7 @@ extends CanvasLayer
 @export_range(1.0, 3.0, 0.05) var skip_touch_slack := 1.4
 
 const SKIP := &"skip"
+const PAUSE := &"pause"
 const NEXT_MAP := &"next_map"
 const PREVIOUS_MAP := &"previous_map"
 
@@ -175,6 +180,10 @@ func _refresh() -> void:
 	_controls_shown = show_controls
 	_overlay.visible = show_controls
 	_set_paused(portrait)
+	# On a phone the graphics button goes to the top, clear of the thumbs, in
+	# place of the camera's key hints, which are no use there.
+	get_tree().call_group(&"touch_blockers", &"set_at_top", _phone and not portrait)
+	get_tree().set_group(&"key_hints", &"visible", not _phone)
 	if show_controls:
 		_layout(screen)
 	else:
@@ -306,6 +315,10 @@ func _fire(id: StringName) -> void:
 			var skip := debug_skip()
 			if skip:
 				skip.skip()
+		PAUSE:
+			var menu := pause_menu()
+			if menu:
+				menu.set_paused(not menu.is_paused(), "Tap the play button to resume")
 		NEXT_MAP:
 			var loader := layout_loader()
 			if loader:
@@ -358,17 +371,22 @@ func is_use_held() -> bool:
 
 ## Where the right half splits, in pixels: Use to the left, Grab to the right.
 func split_x() -> float:
-	return lerpf(_right_edge, _middle_x(), grab_share)
+	return grab_center().x - action_ring_radius - action_gap * 0.5
 
 
-## Where the idle Grab ring rests, in pixels: the middle of the outer part.
+## Where the idle Grab ring rests, in pixels: by the right edge.
 func grab_center() -> Vector2:
-	return Vector2((split_x() + _right_edge) * 0.5, _rest_y())
+	return Vector2(_right_edge - side_margin - action_ring_radius, _rest_y())
 
 
-## Where the idle Use ring rests, in pixels: the middle of the inner part.
+## Where the idle Use ring rests, in pixels: just inside Grab.
 func use_center() -> Vector2:
-	return Vector2((_middle_x() + split_x()) * 0.5, _rest_y())
+	return grab_center() + Vector2.LEFT * (action_ring_radius * 2.0 + action_gap)
+
+
+## Where the idle joystick rests, in pixels: by the left edge.
+func joystick_center() -> Vector2:
+	return Vector2(_left_edge + side_margin + joystick_radius, _rest_y())
 
 
 func _middle_x() -> float:
@@ -376,7 +394,7 @@ func _middle_x() -> float:
 
 
 func _rest_y() -> float:
-	return get_viewport().get_visible_rect().size.y * rest_ratio.y
+	return get_viewport().get_visible_rect().size.y * rest_height
 
 
 ## The board's enabled RunDebugSkip, or null.
@@ -386,6 +404,11 @@ func debug_skip() -> RunDebugSkip:
 		if skip and skip.enabled:
 			return skip
 	return null
+
+
+## The board's PauseMenu, or null.
+func pause_menu() -> PauseMenu:
+	return get_tree().get_first_node_in_group(&"pause_menus") as PauseMenu
 
 
 ## The board's LayoutLoader when it has more than one layout, or null.
@@ -405,6 +428,8 @@ func debug_buttons() -> Array[StringName]:
 		return ids
 	if debug_skip():
 		ids.append(SKIP)
+	if pause_menu():
+		ids.append(PAUSE)
 	if layout_loader():
 		ids.append(NEXT_MAP)
 		ids.append(PREVIOUS_MAP)
@@ -515,7 +540,7 @@ func _draw_overlay() -> void:
 	var center := _move_origin
 	var knob := Vector2.ZERO
 	if _move_finger == -1:
-		center = Vector2(lerpf(_left_edge, _middle_x(), rest_ratio.x), _rest_y())
+		center = joystick_center()
 	else:
 		knob = (_move_at - _move_origin).limit_length(joystick_radius)
 	_overlay.draw_circle(center, joystick_radius, Color(ring_color, ring_color.a * 0.4))
@@ -540,7 +565,7 @@ func _draw_action(label: String, held: bool, at: Vector2) -> void:
 			HORIZONTAL_ALIGNMENT_CENTER, action_ring_radius * 2.0, label_font_size, knob_color)
 
 
-## A debug button: a faint ring with its mark (">>", ">" or "<"); while
+## A debug button: a faint ring with its mark (">>", two bars, ">" or "<"); while
 ## a hold button is held, a gold ring fills clockwise from the top.
 func _draw_button(id: StringName) -> void:
 	var c := button_center(id)
@@ -553,6 +578,13 @@ func _draw_button(id: StringName) -> void:
 		SKIP:
 			for dx: float in [-h * 0.9, h * 0.5]:
 				_draw_triangle(c + Vector2(dx + h, 0.0), h, 1.0)
+		PAUSE:
+			if pause_menu().is_paused():
+				_draw_triangle(c + Vector2(h * 0.9, 0.0), h * 1.2, 1.0)
+			else:
+				for side: float in [-1.0, 1.0]:
+					var bar := Vector2(h * 0.6, h * 2.2)
+					_overlay.draw_rect(Rect2(c + Vector2(side * h * 0.65, 0.0) - bar * 0.5, bar), knob_color)
 		NEXT_MAP:
 			_draw_triangle(c + Vector2(h * 0.7, 0.0), h, 1.0)
 		PREVIOUS_MAP:

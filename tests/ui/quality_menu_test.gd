@@ -57,8 +57,21 @@ func run() -> void:
 func _test_touch(menu: QualityMenu) -> void:
 	var touch := (load(CONTROLS_SCENE) as PackedScene).instantiate() as TouchControls
 	touch.always_show = true
+	var hint := Label.new()
+	hint.add_to_group(&"key_hints")
+	root.add_child(hint)
+	var screen := root.get_visible_rect()
+	var toggle := _button(menu, "Graphics")
+	var panel := menu.find_child("Panel", true, false) as Control
+	check("without touch the button is at the bottom", toggle.get_global_rect().position.y > screen.size.y * 0.8
+			and panel.get_global_rect().end.y <= toggle.get_global_rect().position.y, str(toggle.get_global_rect()))
 	root.add_child(touch)
 	await wait_frames(2)
+	check("on a phone it's at the top left, opening downwards",
+			toggle.get_global_rect().end.y < screen.size.y * 0.15 and toggle.get_global_rect().position.x < 40.0
+			and panel.get_global_rect().position.y >= toggle.get_global_rect().end.y
+			and screen.encloses(panel.get_global_rect()), "%s, panel %s" % [toggle.get_global_rect(), panel.get_global_rect()])
+	check("a phone doesn't show key hints", not hint.visible)
 	var on_button := _button(menu, "Low").get_global_rect().get_center()
 	check("a touch on the menu doesn't steer", not await _steers(touch, on_button))
 	menu.set_open(false)

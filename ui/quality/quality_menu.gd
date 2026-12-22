@@ -1,7 +1,7 @@
 class_name QualityMenu
 extends CanvasLayer
-## The web build's graphics menu: a small button in the bottom-left corner that
-## opens the presets (GraphicsQuality) and an FPS counter. Picking a preset
+## The web build's graphics menu: a small button in the bottom-left corner (the
+## top-left on a phone, set by TouchControls, clear of the thumbs) that opens the presets (GraphicsQuality) and an FPS counter. Picking a preset
 ## applies it straight away and remembers it. The game carries on while it's
 ## open, so it can be left open to watch the FPS while playing.
 ##
@@ -38,6 +38,7 @@ var _fps: Label
 var _toggle: Button
 var _choices := {}
 var _fps_wait := 0.0
+var _at_top := false
 
 
 func _ready() -> void:
@@ -64,6 +65,14 @@ func _process(delta: float) -> void:
 func choose(id: StringName) -> void:
 	_set_preset(id)
 	GraphicsQuality.save_choice(save_path, id)
+
+
+## Moves the button to the top-left corner, opening downwards, or back to the
+## bottom-left, opening upwards.
+func set_at_top(at_top: bool) -> void:
+	_at_top = at_top
+	if _corner:
+		_place()
 
 
 func is_open() -> bool:
@@ -94,8 +103,6 @@ func _build() -> void:
 	_corner = VBoxContainer.new()
 	_corner.name = "Corner"
 	_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_corner.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_corner)
 
 	_panel = PanelContainer.new()
@@ -139,6 +146,10 @@ func _button(text: String) -> Button:
 ## Keeps the corner clear of a phone's notch and home bar.
 func _place() -> void:
 	var inset := TouchControls.safe_insets(get_viewport().get_visible_rect().size)
+	_corner.move_child(_toggle, 0 if _at_top else 1)
+	_corner.set_anchors_preset(Control.PRESET_TOP_LEFT if _at_top else Control.PRESET_BOTTOM_LEFT)
+	_corner.grow_vertical = Control.GROW_DIRECTION_END if _at_top else Control.GROW_DIRECTION_BEGIN
 	_corner.offset_left = margin + inset.x
-	_corner.offset_bottom = -margin - inset.z
-	_corner.offset_top = _corner.offset_bottom
+	_corner.offset_right = _corner.offset_left
+	_corner.offset_top = margin if _at_top else -margin - inset.z
+	_corner.offset_bottom = _corner.offset_top

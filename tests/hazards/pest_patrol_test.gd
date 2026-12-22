@@ -2,9 +2,8 @@ extends GameTest
 ## A pest on the greybox board (Wild): it walks a two-point
 ## beat back and forth, standing patrol_pause at each point facing the way it
 ## walked in; spots only inside its cone of sight (a carrier or a loose box
-## behind it is ignored); spots an elf carrying a package within spot_range but
-## never an empty-handed one, and is ALERTED for alert_time (standing still)
-## before it chases; with eats_boxes, prefers a loose box over a carrier at the same distance
+## behind it is ignored); spots an empty-handed elf within spot_range as it does
+## a carrier, and is ALERTED for alert_time (standing still) before it chases; with eats_boxes, prefers a loose box over a carrier at the same distance
 ## (bait_bonus); loses track when its carrier walks into the post office and
 ## walks back to its route; and never steps into a safe zone grown by
 ## safe_margin, even chasing a carrier whose straight line crosses a yard.
@@ -15,7 +14,7 @@ extends GameTest
 ## The day is held in its countdown (Day off) and the thief spawner is
 ## off, so no customers or thieves come. Wild's own safe zones are cleared and
 ## its beetles drop nothing, so they get up again. The board's elves are borrowed: Elf1
-## as the carrier, Elf2 left empty-handed in the post office.
+## as the one it goes for, Elf2 left in the post office.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
@@ -242,27 +241,26 @@ func _cone() -> void:
 	loose.free()
 
 
-## An empty-handed elf at NEAR m in front of it isn't a target; the same elf
-## carrying is: it's ALERTED, standing still, for about alert_time, then
-## chases.
+## An empty-handed elf at NEAR m in front of it is a target: it's ALERTED,
+## standing still, for about alert_time, then chases.
 func _empty_hands() -> void:
 	_start_pest(PackedVector3Array([Vector3(1.5, 0, 1.5), Vector3(2.5, 0, 1.5)]), PackedVector3Array())
 	await wait_frames(2)
 	pest.global_position = Vector3(1.5, 0, 1.5)
 	_look(Vector3.LEFT)
-	elf.global_position = Vector3(1.5 - NEAR, 0, 1.5)
 	await wait_frames(5)
-	var gap := _flat(elf.global_position - pest.global_position).length()
-	check("an empty-handed elf within spot_range, in front of it, isn't a target", pest.target() == null
-			and gap < pest.spot_range and gap > pest.lunge_range, "target %s, %.2f m away" % [pest.target(), gap])
 	var alert := pest.get_node("Alert") as Label3D
 	var wedge := pest.get_node("SightWedge") as MeshInstance3D
 	check("no \"!\" while it patrols", pest.state() == Pest.State.PATROLLING and not alert.visible,
 			"state %d, alert %s" % [pest.state(), alert.visible])
-	var box := _add_package()
-	elf._pick_up(box)
+	pest.global_position = Vector3(1.5, 0, 1.5)
+	_look(Vector3.LEFT)
+	elf.global_position = Vector3(1.5 - NEAR, 0, 1.5)
+	var gap := _flat(elf.global_position - pest.global_position).length()
+	check("setup: the elf is within spot_range and past lunge_range", gap < pest.spot_range and gap > pest.lunge_range,
+			"%.2f m away" % gap)
 	await wait_frames(1)
-	check("the same elf carrying a box is: it's alerted", pest.target() == elf
+	check("an empty-handed elf in its cone is a target: it's alerted", not elf.is_carrying() and pest.target() == elf
 			and pest.state() == Pest.State.ALERTED, "target %s, state %d" % [pest.target(), pest.state()])
 	check("alerted, the \"!\" shows and the wedge doesn't", alert.visible and not wedge.visible,
 			"alert %s, wedge %s" % [alert.visible, wedge.visible])

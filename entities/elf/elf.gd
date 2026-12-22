@@ -103,9 +103,8 @@ extends CharacterBody3D
 ## and hops whack_hop ahead over WHACK_HOP_TIME, through its normal movement
 ## (so walls stop it). For whack_cooldown after a swing a press that would
 ## whack or swing does nothing (one that gathers or packs still works). A
-## carrier never whacks: Use throws its load (which bonks what it hits). A pest
-## that touches a carrier (its lunge, or just being within its hit_range) knocks
-## the load loose (knock_carried_loose), whichever way the elf faces.
+## carrier never whacks: Use throws its load (which bonks what it hits). A pest's
+## lunge takes hearts, carrying or not (see Hearts below).
 ##
 ## In a Creek, the water pushes it along (add_push) on top of its own walking,
 ## for that frame's move only, so the push never builds up in its velocity.
@@ -694,7 +693,7 @@ func _stop_moving() -> void:
 	_knockback_left = 0.0
 
 
-## Knocks the carried package out of the elf's arms (a pest's lunge): any hold
+## Knocks the carried package out of the elf's arms (it's knocked out): any hold
 ## is cancelled and it's tossed along [param direction] (flat) so it lands
 ## loose about [param distance] (flat, in m) from the elf on flat ground. It
 ## isn't a throw: package_thrown isn't emitted. Returns it, or null when

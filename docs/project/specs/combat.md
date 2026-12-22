@@ -223,3 +223,4 @@ Then the docs-keeper: mechanics, roadmap, decisions, `cast.md` and `gameplay.md`
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1 | implementer | 161k / 29 | none |
+| 2 | implementer | 145k / 16 | two stale comments in `elf.gd` |

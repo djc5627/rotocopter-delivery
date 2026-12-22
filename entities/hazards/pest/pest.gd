@@ -1,8 +1,8 @@
 class_name Pest
 extends Hazard
 ## A pest: a dark beetle that patrols the streets of the greybox board and goes
-## after what elves carry (see docs/project/specs/pests.md). It leaves everything
-## on the ground alone, unless eats_boxes is on.
+## after the elves it sees (see docs/project/specs/combat.md). It leaves
+## everything on the ground alone, unless eats_boxes is on.
 ##
 ## start() pops it out of the trees at the edge nearest its route's first
 ## point; it walks to its route's nearest point and patrols the route at
@@ -14,18 +14,19 @@ extends Hazard
 ##
 ## It only sees in front: within spot_range (flat) and inside sight_cone_degrees
 ## (full width) round the way it faces (a target right under it counts). There
-## it picks a target: an elf carrying anything or, with eats_boxes, a loose
-## package (see loose_packages()), which scores bait_bonus closer than it really is. The
-## lowest score wins; a target inside a safe zone (SafeZones) never counts, and
-## an empty-handed elf is never one. On spotting one (ALERTED) it stands still
-## and turns to face it for alert_time, then chases at chase_speed, still
-## picking the best target in its cone each frame (a better one takes over
-## without a new alert). It loses track when the target goes beyond
-## lose_range, into a safe zone, or stops being a target (the box delivered,
-## the elf's hands empty), alerted or chasing; the cone doesn't matter for
-## that. Then it walks back to the nearest point of its route, pauses there,
-## and patrols on from there. Whenever it "picks a target again" below, it
-## goes back to looking as it patrols, so a new target is alerted on too.
+## it picks a target: any elf that isn't knocked out, carrying or not (one that
+## can't be hurt just now still counts), or, with eats_boxes, a loose package
+## (see loose_packages()), which scores bait_bonus closer than it really is. The
+## lowest score wins; a target inside a safe zone (SafeZones) never counts. On
+## spotting one (ALERTED) it stands still and turns to face it for alert_time,
+## then chases at chase_speed, still picking the best target in its cone each
+## frame (a better one takes over without a new alert). It loses track when the
+## target goes beyond lose_range, into a safe zone, or stops being a target (the
+## elf knocked out, the box picked up), alerted, chasing or winding up; the cone
+## doesn't matter for that. Then it walks back to the nearest point of its
+## route, pauses there, and patrols on from there. Whenever it "picks a target
+## again" below, it goes back to looking as it patrols, so a new target is
+## alerted on too.
 ##
 ## Its cues: a "!" (Alert) shows over its head only while ALERTED, and a faint
 ## flat wedge (SightWedge, built in code from spot_range and sight_cone_degrees,
@@ -35,19 +36,18 @@ extends Hazard
 ## It never steps into a safe zone grown by safe_margin: if its next step would,
 ## it stays put that frame, and if it was chasing it loses track.
 ##
-## Within lunge_range of the carrier it's chasing, it stops and winds up for
-## windup_time (WINDING_UP: it shakes side to side and its eyes flash), then
-## lunges straight at where the carrier is then, lunge_distance at lunge_speed
-## (LUNGING), stopping at a safe zone's edge. A lunge that comes within
-## hit_range (flat) of the carrier hits once: the box is knocked loose,
-## whichever way the elf faces, landing knock_loose_distance from the elf along
-## the lunge (Elf.knock_carried_loose). Any other touch does the same: while
-## it's active (and not entering or lunging), every carrier within hit_range,
-## outside a safe zone, loses its box, tossed away from the pest
-## (_touch_carriers). Hit or miss, it rests for
-## lunge_recover_time (RECOVERING), then picks a target again (with eats_boxes,
-## usually the loose box). If the carrier stops being a target during the wind-up, it loses
-## track instead.
+## Within lunge_range of the elf it's chasing, it stops and winds up for
+## windup_time (WINDING_UP: it shakes side to side and its eyes flash), turning
+## with the elf until the last aim_lock_time, when it stops turning. Then it
+## lunges straight the way it faces, wherever the elf is by now, lunge_distance
+## at lunge_speed (LUNGING), stopping at a safe zone's edge.
+##
+## Only the lunge hurts; touching it at any other time is harmless. It hits the
+## first elf it comes within hit_range (flat) of, its target or not, for
+## lunge_damage hearts along the lunge (ElfHearts.hit), and ends there. It
+## passes an elf that can't be hurt right now, and never hits one inside a safe
+## zone. Hit or miss, it rests for lunge_recover_time (RECOVERING), then picks a
+## target again.
 ##
 ## With eats_boxes, within eat_range of a loose box it's chasing, it stops on
 ## the spot and eats it (EATING): it faces the box and bobs its head at chew_rate while the box
@@ -121,22 +121,21 @@ signal ate(position: Vector3, package: Package)
 ## How far (flat, in m) a target may get before it loses track.
 @export_range(0.0, 30.0, 0.1) var lose_range := 8.0
 ## How much closer (in m) a loose package scores than it really is, so bait
-## wins over a carrier at about the same range.
+## wins over an elf at about the same range.
 @export_range(0.0, 10.0, 0.1) var bait_bonus := 2.0
 ## How far (in m) safe zones are grown for its steps: it never steps closer.
 @export_range(0.0, 3.0, 0.05) var safe_margin := 0.3
 ## Seconds it keeps sliding the same way along a safe zone's edge after its
 ## last blocked step, so it follows the edge round a corner.
 @export_range(0.0, 3.0, 0.05) var slide_memory := 0.75
-## How close (flat, in m) it comes to a carrier before it stops (and, from the
-## lunge step on, winds up).
+## How close (flat, in m) it comes to an elf before it stops and winds up.
 @export_range(0.0, 10.0, 0.05) var lunge_range := 2.0
 ## How close (flat, in m) it comes to a loose box before it stops and eats it.
 @export_range(0.0, 5.0, 0.05) var eat_range := 0.6
 
 @export_group("Eating")
 ## Whether it goes after loose packages and eats them. Off, it never notices
-## anything on the ground, only elves carrying something.
+## anything on the ground, only elves.
 @export var eats_boxes := false
 ## Seconds it takes to eat a whole box.
 @export_range(0.1, 60.0, 0.1) var eat_time := 6.0
@@ -151,15 +150,17 @@ signal ate(position: Vector3, package: Package)
 @export_group("Lunge")
 ## Seconds it stands winding up before it lunges.
 @export_range(0.0, 5.0, 0.05) var windup_time := 0.6
+## Seconds at the end of windup_time during which it no longer turns: it lunges
+## the way it faces then, so an elf that keeps moving aside isn't hit.
+@export_range(0.0, 5.0, 0.05) var aim_lock_time := 0.2
 ## How far it lunges, in m.
 @export_range(0.0, 10.0, 0.05) var lunge_distance := 2.53
 ## How fast it lunges, in m/s.
 @export_range(0.1, 30.0, 0.1) var lunge_speed := 5.95
-## How close (flat, in m) a lunge must come to the carrier to hit.
+## How close (flat, in m) a lunge must come to an elf to hit it.
 @export_range(0.0, 5.0, 0.05) var hit_range := 0.8
-## How far (flat, in m) a knocked-loose box lands from the carrier, along the
-## lunge.
-@export_range(0.0, 10.0, 0.05) var knock_loose_distance := 1.5
+## Hearts a lunge takes from the elf it hits.
+@export_range(0, 10) var lunge_damage := 1
 ## Seconds it rests after a lunge, hit or miss.
 @export_range(0.0, 5.0, 0.05) var lunge_recover_time := 0.8
 
@@ -213,8 +214,8 @@ enum State {
 	PATROLLING,   ## Walking its route (or back to it after losing track), or paused at a point.
 	ALERTED,      ## Just spotted a target: standing still, turning to face it.
 	CHASING,      ## Going after its target.
-	WINDING_UP,   ## Stopped by a carrier, shaking, eyes flashing.
-	LUNGING,      ## Lunging at where the carrier was.
+	WINDING_UP,   ## Stopped near an elf, shaking, eyes flashing.
+	LUNGING,      ## Lunging the way it faced as it wound up.
 	RECOVERING,   ## Resting after a lunge.
 	DOWN,         ## Knocked over, lying there.
 	EATING,       ## Settled on a box, eating it.
@@ -233,7 +234,7 @@ var _pause_left := 0.0
 var _edges := PackedVector3Array()
 ## Where it's leaving to (the nearest edge, once leave() is called).
 var _exit := Vector3.ZERO
-## What it's after: an Elf carrying something, or a loose Package (may have
+## What it's after: an Elf, or with eats_boxes a loose Package (may have
 ## been freed: check with _is_target).
 var _target: Node3D
 ## Seconds it's been walking, for the walking bob (0 while standing).
@@ -388,7 +389,7 @@ func is_active() -> bool:
 	return _started and _state != State.DOWN and _state != State.LEAVING
 
 
-## What it's after (a carrying Elf or a loose Package), or null.
+## What it's after (an Elf or a loose Package), or null.
 func target() -> Node3D:
 	return _target if is_instance_valid(_target) else null
 
@@ -473,7 +474,6 @@ func _physics_process(delta: float) -> void:
 	if not _started:
 		return
 	_moved = false
-	_touch_carriers()
 	match _state:
 		State.ENTERING, State.PATROLLING:
 			_update_patrolling(delta)
@@ -572,68 +572,51 @@ func _update_chasing(delta: float) -> void:
 		_lose_track()
 
 
-## Stands facing its carrier, shaking with its eyes flashing (see
-## _update_visual), for windup_time; then lunges at where the carrier is now.
-## If the carrier stops being a target meanwhile, it loses track.
+## Stands shaking with its eyes flashing (see _update_visual) for windup_time,
+## turning to face its elf until the last aim_lock_time; then lunges the way it
+## faces. If the elf stops being a target meanwhile, it loses track.
 func _update_winding_up(delta: float) -> void:
 	if not _is_target(_target, lose_range) or not _target is Elf:
 		_lose_track()
 		return
-	var offset := _flat(_target.global_position - global_position)
-	_face(offset, delta)
+	if _state_time < windup_time - aim_lock_time:
+		_face(_flat(_target.global_position - global_position), delta)
 	_state_time += delta
 	if _state_time < windup_time:
 		return
 	_calm()
 	_dash_dir = _flat(-global_basis.z).normalized()
-	if offset.length_squared() > 0.0001:
-		_dash_dir = offset.normalized()
 	_dash_left = lunge_distance
 	_state = State.LUNGING
 	_state_time = 0.0
-	global_rotation.y = atan2(-_dash_dir.x, -_dash_dir.z)
 
 
 ## Lunges straight along its lunge way at lunge_speed, stopping at a safe
-## zone's edge; within hit_range of its carrier, it hits (_hit). Either way it
-## then rests (RECOVERING).
+## zone's edge or at the first elf it hurts (_hit_someone). Either way it then
+## rests (RECOVERING).
 func _update_lunging(delta: float) -> void:
 	var moved := _dash(lunge_speed * delta)
-	var elf: Elf = _target as Elf if is_instance_valid(_target) else null
-	if elf and elf.is_carrying() and _flat(elf.global_position - global_position).length() <= hit_range \
-			and not SafeZones.contains(get_tree(), elf.global_position):
-		_hit(elf)
-		return
-	if not moved or _dash_left <= 0.0:
+	if _hit_someone() or not moved or _dash_left <= 0.0:
 		_recover()
 
 
-## The lunge reaches [param elf]: its box is knocked loose along the lunge,
-## whichever way the elf faces (a carrier can't knock a pest over), and it
-## rests.
-func _hit(elf: Elf) -> void:
-	elf.knock_carried_loose(_dash_dir, knock_loose_distance)
-	# The box is flying now: with eats_boxes, _spot() finds it after the rest.
-	_recover()
-
-
-## Touching a carrier knocks its box loose: any elf carrying a package within
-## hit_range (flat), outside a safe zone, loses it, tossed away from the pest
-## to land knock_loose_distance from the elf (Elf.knock_carried_loose). Only
-## while it's active and not lunging (a lunge hits through _hit).
-func _touch_carriers() -> void:
-	if not is_active() or _state == State.LUNGING or _state == State.ENTERING:
-		return
+## Hits the nearest elf within hit_range (flat) and outside safe zones, its
+## target or not, for lunge_damage along the lunge. One that can't be hurt now
+## is passed over for the next nearest. True if one was hurt.
+func _hit_someone() -> bool:
+	var close: Array[Elf] = []
 	for node in get_tree().get_nodes_in_group(&"players"):
 		var elf := node as Elf
-		if elf == null or not elf.is_carrying():
-			continue
-		var away := _flat(elf.global_position - global_position)
-		if away.length() > hit_range or SafeZones.contains(get_tree(), elf.global_position):
-			continue
-		if away.length_squared() < 0.0001:
-			away = _flat(-global_basis.z)
-		elf.knock_carried_loose(away.normalized(), knock_loose_distance)
+		if elf and _flat(elf.global_position - global_position).length() <= hit_range \
+				and not SafeZones.contains(get_tree(), elf.global_position):
+			close.append(elf)
+	close.sort_custom(func(a: Elf, b: Elf) -> bool:
+		return _flat(a.global_position - global_position).length_squared() \
+				< _flat(b.global_position - global_position).length_squared())
+	for elf in close:
+		if elf.hearts().hit(lunge_damage, _dash_dir):
+			return true
+	return false
 
 
 ## Eats its box, facing it: once it's all eaten (gone), ate fires and it picks
@@ -771,7 +754,7 @@ func _score(node: Node3D) -> float:
 
 
 ## True while [param node] (untyped: it may have been freed) is a target
-## within [param reach] (flat, m): an elf carrying something or, with
+## within [param reach] (flat, m): an elf that isn't knocked out or, with
 ## eats_boxes, a loose package (loose_packages()), and not in a safe zone.
 func _is_target(node: Variant, reach: float) -> bool:
 	if not is_instance_valid(node):
@@ -780,7 +763,7 @@ func _is_target(node: Variant, reach: float) -> bool:
 	if spot == null or spot.is_queued_for_deletion():
 		return false
 	if spot is Elf:
-		if not (spot as Elf).is_carrying():
+		if (spot as Elf).hearts().is_knocked_out():
 			return false
 	elif spot is Package:
 		if not eats_boxes or not loose_packages(get_tree()).has(spot):

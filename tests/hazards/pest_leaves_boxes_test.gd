@@ -4,8 +4,8 @@ extends GameTest
 ## target, for longer than it would take to walk up and eat them. With
 ## eats_boxes on, the same set-up ends with the package eaten (and the open box
 ## still whole). It still goes for an elf carrying an open box: it chases,
-## lunges and knocks the box loose, which lands upright with everything in it,
-## and is then left alone too.
+## lunges and takes a heart, and the box stays in its arms; knocked loose, it
+## lands upright with everything in it, and is then left alone too.
 ##
 ## Each part builds its own bare world (a floor, no safe zones), with the pest
 ## on a one-point route, facing what it should or shouldn't notice.
@@ -70,8 +70,9 @@ func _on_the_ground(eats: bool) -> void:
 
 
 ## An elf carrying an open box in its cone, past lunge_range: chased, lunged at
-## and hit. The box lands loose and upright with its items, and the pest
-## doesn't go after it.
+## and hit, it loses hearts and keeps the box. Then the box is knocked out of its
+## arms: it lands loose and upright with its items, and the pest doesn't go
+## after it.
 func _carried() -> void:
 	await _build_world()
 	var gap := (pest.lunge_range + pest.spot_range) * 0.5
@@ -81,13 +82,17 @@ func _carried() -> void:
 	elf._pick_up(box)
 	check("setup: the elf carries the open box", elf.carried_package() == box and _is_whole(box), _says(box))
 	var seen := {}
-	var lost := await until(func() -> bool:
+	var hurt := await until(func() -> bool:
 		seen[pest.state()] = true
-		return not elf.is_carrying(),
+		return elf.hearts().count() < elf.hearts().max_hearts,
 		pest.alert_time + gap / pest.chase_speed + pest.windup_time + 2.0)
 	check("it chases the carrier and lunges", seen.has(Pest.State.CHASING) and seen.has(Pest.State.LUNGING),
 			"states %s" % [seen.keys()])
-	check("and knocks the box loose", lost, "state %d" % pest.state())
+	check("and takes lunge_damage hearts", hurt
+			and elf.hearts().count() == elf.hearts().max_hearts - pest.lunge_damage, "%d left" % elf.hearts().count())
+	await wait_seconds(pest.lunge_recover_time * 0.5)
+	check("the box stays in its arms, with its items", elf.carried_package() == box and _is_whole(box), _says(box))
+	elf.knock_carried_loose(Vector3.RIGHT, 1.5)
 	# Well away, so nobody picks the box up again.
 	elf.global_position = Vector3(0, 0, 15)
 	await until(func() -> bool: return is_instance_valid(box) and box.loose_time() > 0.5, 3.0)

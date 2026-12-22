@@ -47,7 +47,7 @@ Several jobs run at once, spread around the board and linked to each other, so s
 
 | Job | What it is |
 |---|---|
-| **Gathering** | Bring back what orders need: fish at the pond, harvest spores in the danger zone, and chop trees in the woods for logs (to make boxes from). |
+| **Gathering** | Bring back what orders need: fish at the pond, harvest spores in the danger zone, and chop trees in the woods for wood (to seal packages and make boxes with). |
 | **Packing** | Pack the ordered item into a box at the table. A calm, low-skill home-base job. |
 | **Delivering** | Get a packed box to a customer who ordered what's in it. The core fun. |
 | **Passing** | Throw a package to a teammate, so someone at the post office can feed someone out on the street. The most co-op verb. Not built yet. |
@@ -154,7 +154,7 @@ It's split into **zones, each with its own job**, so players spread out and ever
 | **Post office** | Packing, in the middle, so every trip is short and everything passes through it |
 
 - **A diorama, not to scale**, like *Animal Crossing*, *Untitled Goose Game* or *Overcooked*'s outdoor levels. Shrink buildings and distances, not characters: homes are one to two times a character's height. The forest helps: mushroom houses, hollow stumps, burrows under roots, a teapot cottage.
-- **The post office** is an open stand with no walls, the landmark everyone orbits: a packing table and a counter where packed boxes wait. It stays small.
+- **The post office** is an open stand with no walls, the landmark everyone orbits: bins that fill from what you carry in, a packing table and a counter where packed boxes wait. It stays small.
 - **Homes are open cottages** round a square: no fences, gates or mailboxes. Only the fronts matter. Backs and roofs can be squat.
 - **Trees around the edge** frame the board and hide where the world stops. The raider and new beetles come out of them.
 - **No empty space:** every bit of ground is a path, a place to stand or decoration at the edge.

@@ -1,5 +1,5 @@
 # Spec: crates and two buttons
-Status: built (2026-12-21); changed after the first playtest (2026-12-22, see [Round 2](#round-2-after-the-first-playtest), which wins wherever it differs from the rules before it). Branch: `feature/crates`, cut from `main` **after `feature/new-map` is merged**.
+Status: built (2026-12-21); round 2 built (2026-12-22, after the first playtest, see [Round 2](#round-2-after-the-first-playtest), which wins wherever it differs from the rules before it). Nobody has played round 2 by hand yet. Branch: `feature/crates`, cut from `main` **after `feature/new-map` is merged**.
 
 **Needs from the [new map](new_map.md):** `ChoppableTree`, `data/items/log.tres`, `DeliveryItem.packable` and the open post office stand. Don't start before they're on `main`.
 
@@ -313,7 +313,12 @@ Playtest, 2026-12-22: the markers were far too small to see. The box did two job
 - **Recipes:** several ingredients in one box, ticking them off on the order tickets, and undoing a mixed box: step 4 of the plan. So are box types.
 - **Throwing boxes to a teammate** and carrying a stack: step 5 of the plan.
 - **Hearts and enemy health:** step 3 of the plan. Until then a beetle only knocks things out of your hands.
-- Playtest questions: is tap or hold clear to a casual player, or does it need a small ring? Is one log per box right (Monday has 10 customers, so at least 10 logs)? Is a Monday that opens with chopping too slow? Is a 3-slot counter enough with open boxes on it?
+- Wood: is the cost right? A package takes one wood, and so does an extra box. Monday has 10 customers and starts with 3 wood, so at least 7 logs.
+- Round 2 questions (for the first hand playtest):
+  - Does holding Use at the empty table at the start waste wood by accident?
+  - Is 3 starting wood right?
+  - Is the outline alone enough to tell which button does what?
+  - Is the empty table's constant outline distracting?
 
 ## Log
 
@@ -330,3 +335,6 @@ Playtest, 2026-12-22: the markers were far too small to see. The box did two job
 | 10. Boxes overnight | main session | - | built before step 8: nothing in it needed the bins gone. A box a raider was running off with comes back to the counter |
 | 7. Gathering into boxes | godot-implementer | 227k / 33 | none; its free-spot search is close to `ElfGrab`'s, left as two |
 | 8. The post office without bins | main session | - | plain `ItemBin`s that a press takes from still work (tests use them), but nothing on the board is one |
+| 12. Bins and auto-deposit | godot-implementer | 176k / 22 | none |
+| 13, 14, 15 and 17. The table with wood, one-tap boxes, starting boxes, the whole loop | godot-implementer | 334k / 40 | items from the table skipped boxes; a reference loop between PackingTable and Elf crashed Godot on quit |
+| 16. Outlines | main session | - | - |

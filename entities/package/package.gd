@@ -20,13 +20,13 @@ extends RigidBody3D
 ##
 ## A package can be addressed to one Home: its box takes that home's
 ## address colour, and only that home's customer takes it. Unaddressed
-## (address null) packages keep the paper colour and go to anyone.
+## (address null) packages keep the cardboard's own colour and go to anyone.
 ##
 ## A package can also carry a DeliveryItem. Unpacked (packed false), it's just
-## the item's model, with no box. Packed, it's a paper box with a band in the
-## item's colour and a small copy of the item on the lid; a big item's box is
+## the item's model, with no box. Packed, it's a cardboard box with flaps in the
+## item's colour and the item's sticker on top (PackageLook); a big item's box is
 ## big_box_scale times as large (mesh and collision shape, never the node's
-## scale). With no item it looks and acts as a plain package.
+## scale). With no item it's a plain package: a paper box tied with string.
 ##
 ## Exactly one of these is true at any time:
 ## - is_item(): one loose thing with no box. seal() makes it a package.
@@ -35,7 +35,7 @@ extends RigidBody3D
 ##   (null while empty). take_in() and empty_out() change what's in it. The
 ##   contents are only a list, never child packages. Its items stand in a row
 ##   sticking out of the top, and its two long flaps, folded down over the
-##   sides, are stamped with the item's picture while they're all one kind. It never tumbles: it flies, lands and lies upright. No customer
+##   sides, are stamped with the item's sticker while they're all one kind. It never tumbles: it flies, lands and lies upright. No customer
 ##   catches it, and nothing counts it as a package. A gathered item
 ##   (Gathered) hops into one (hop_in_from()), or to where it lies on the ground
 ##   (tip_out_from()).
@@ -112,7 +112,7 @@ signal eaten
 @export_group("")
 
 ## The home this package is for, or null for one any customer takes. Tints
-## the box to the home's address colour (null restores the paper colour).
+## the box to the home's address colour (null restores its own colour).
 var address: Home:
 	set(value):
 		address = value
@@ -223,29 +223,24 @@ var _health_fill_material: StandardMaterial3D
 
 @onready var _mesh: Node3D = $Mesh
 @onready var _shape: CollisionShape3D = $Shape
-@onready var _band: MeshInstance3D = $Mesh/Band
-@onready var _lid: Node3D = $Mesh/Lid
+@onready var _look: PackageLook = $Mesh/Look
 @onready var _item_holder: Node3D = $Mesh/Item
 @onready var _open_box: Node3D = $Mesh/OpenBox
 @onready var _open_items: Node3D = $Mesh/OpenBox/Items
 @onready var _padding: Node3D = $Mesh/OpenBox/Padding
 @onready var _stamps: Array[MeshInstance3D] = [
 	$Mesh/OpenBox/FlapFront/Stamp, $Mesh/OpenBox/FlapBack/Stamp]
-## The scene's (shared) small box mesh and shape, and per-package big copies.
+## The scene's (shared) plain box mesh and small box shape, and a per-package big
+## copy of the shape.
 @onready var _box_mesh: Mesh = (_mesh as MeshInstance3D).mesh
-@onready var _box_shape: Shape3D = _shape.shape
-var _big_box_mesh: BoxMesh
+@onready var _box_shape := _shape.shape as BoxShape3D
 var _big_box_shape: BoxShape3D
-## The box dressing's transforms at the small size, scaled up for a big box.
-var _dressing_transforms := {}
 
 
 func _ready() -> void:
 	add_to_group(&"packages")
 	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	freeze = true
-	for node: Node3D in [$Mesh/StringA, $Mesh/StringB, _band, _lid]:
-		_dressing_transforms[node] = node.transform
 	_apply_look()
 
 
@@ -331,14 +326,15 @@ func is_big() -> bool:
 
 ## True while it shows a box, open or not (not for an unpacked item).
 func shows_box() -> bool:
-	return open or (_mesh as MeshInstance3D).mesh != null
+	return not is_item()
 
 
-## The box's size (zero while unpacked). An open box's is the small box's,
-## without its flaps or what sticks out of it.
+## The box's size, the same as its collision shape's (zero while unpacked). An
+## open box's is the small box's, without its flaps or what sticks out of it.
 func box_size() -> Vector3:
-	var box := _box_mesh if open else (_mesh as MeshInstance3D).mesh
-	return box.get_aabb().size if box else Vector3.ZERO
+	if is_item():
+		return Vector3.ZERO
+	return _box_shape.size * (big_box_scale if is_big() else 1.0)
 
 
 ## Starts the flight. Call right after adding the package to the tree.
@@ -575,39 +571,33 @@ func vanish() -> void:
 	tween.tween_callback(queue_free)
 
 
-## Shows the box or the item, sized and dressed for the item, then tints.
+## Shows the box or the item, sized and dressed for the item and the address.
 func _apply_look() -> void:
 	var box := _mesh as MeshInstance3D
-	var unpacked := is_item()
-	var big := is_big()
-	lock_rotation = open
-	if unpacked or open:
-		box.mesh = null
-	elif big:
-		box.mesh = _big_mesh()
-	else:
-		box.mesh = _box_mesh
-	_shape.shape = _big_shape() if big else _box_shape
-	var scale_by := big_box_scale if big else 1.0
-	for node: Node3D in _dressing_transforms:
-		node.transform = (_dressing_transforms[node] as Transform3D).scaled(Vector3.ONE * scale_by)
 	var plain := item == null and not open
+	lock_rotation = open
+	_shape.shape = _big_shape() if is_big() else _box_shape
+	box.material_override = null
+	if is_sealed() and item:
+		var card := address.address_color() if address else _look.cardboard
+		box.mesh = _look.dress(item, box_size(), big_box_scale if is_big() else 1.0, card)
+		box.material_override = ToyJoin.material()
+	else:
+		_look.undress()
+		box.mesh = _box_mesh if plain else null
+		if plain and address:
+			var tinted := _box_mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+			tinted.albedo_color = address.address_color()
+			box.material_override = tinted
 	$Mesh/StringA.visible = plain
 	$Mesh/StringB.visible = plain
-	_band.visible = item != null and packed
-	if _band.visible:
-		var band_material := _band.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
-		band_material.albedo_color = item.color
-		_band.material_override = band_material
-	_set_model(_lid, item.model if _band.visible else null)
-	_set_model(_item_holder, item.model if unpacked else null)
+	_set_model(_item_holder, item.model if is_item() else null)
 	_item_holder.scale = Vector3.ONE * unpacked_scale
 	_apply_open_look()
-	_apply_address_tint()
 
 
 ## Shows the open box, with one model per item in it and, while they're all one
-## kind, its picture stamped on both long sides, or hides it.
+## kind, its sticker stamped on both long sides, or hides it.
 func _apply_open_look() -> void:
 	_open_box.visible = open
 	var inside := contents()
@@ -624,8 +614,7 @@ func _apply_open_look() -> void:
 			_open_items.add_child(_standing_model(inside[i].model, i))
 	var one_kind := inside.all(func(each: DeliveryItem) -> bool: return DeliveryRules.same_item(each, inside[0]))
 	if not inside.is_empty() and one_kind and inside[0].model:
-		stamp = _stamps[0].mesh.surface_get_material(0).duplicate() as StandardMaterial3D
-		stamp.albedo_texture = ItemPicture.texture_for(inside[0].model)
+		stamp = PackageLook.sticker_material(ItemPicture.sticker_for(inside[0].model))
 	for node in _stamps:
 		node.visible = stamp != null
 		node.material_override = stamp
@@ -683,32 +672,11 @@ func _set_model(holder: Node3D, model: PackedScene) -> void:
 		holder.add_child(model.instantiate())
 
 
-func _big_mesh() -> BoxMesh:
-	if _big_box_mesh == null:
-		_big_box_mesh = _box_mesh.duplicate() as BoxMesh
-		_big_box_mesh.size *= big_box_scale
-	return _big_box_mesh
-
-
 func _big_shape() -> BoxShape3D:
 	if _big_box_shape == null:
 		_big_box_shape = _box_shape.duplicate() as BoxShape3D
 		_big_box_shape.size *= big_box_scale
 	return _big_box_shape
-
-
-## Box tint: a per-package copy of the box material in the address's colour,
-## or none (the scene's shared paper material) when unaddressed.
-func _apply_address_tint() -> void:
-	var box := _mesh as MeshInstance3D
-	if box == null:
-		return
-	if address == null or box.mesh == null:
-		box.material_override = null
-		return
-	var tinted := box.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
-	tinted.albedo_color = address.address_color()
-	box.material_override = tinted
 
 
 ## Let go by whoever held it: tumbles and ages away as if it had landed.

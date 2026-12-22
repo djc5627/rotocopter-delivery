@@ -260,3 +260,5 @@ New:
 | 7. Shelf and table | implementer | 113k / 23 | Joined the table. The hammer is 0.04 m further out than the mock, where it cut into a fishbowl |
 | 4. Stickers | implementer | 156k / 39 | The hat check measures the real highest point of the hat. New `hat_tip` export, so a bubble clears a hat that leans back |
 | 6. Bins | implementer | 151k / 28 | None. A model is sized to fit its place, so any item suits any holder; a two-digit number is drawn smaller |
+| 5. Packages | implementer | 165k / 34 | Two in three thrown boxes come to rest on another side, which hid the sticker: it now moves to the side that's up (looks only, boxes tumble as before) |
+| 14. On the board | main session | - | Slim trees shade less ground. Wide stickers and two-digit numbers moved apart on the signs |

@@ -167,7 +167,8 @@ func _seals() -> void:
 			and loose.box_size().is_equal_approx(small * loose.big_box_scale)
 			and _shape_size(loose).is_equal_approx(small * loose.big_box_scale), "size %s" % loose.box_size())
 	check("it looks and tumbles like a package", not (loose.get_node("Mesh/OpenBox") as Node3D).visible
-			and (loose.get_node("Mesh/Band") as Node3D).visible and _models(loose) == 0 and not loose.lock_rotation)
+			and (loose.get_node("Mesh/Look") as PackageLook).flap_color == bowl.color
+			and (loose.get_node("Mesh/Look") as Node3D).visible and _models(loose) == 0 and not loose.lock_rotation)
 	check("a package can't be sealed again", not loose.seal())
 	loose.free()
 	await wait_frames(1)

@@ -1,0 +1,273 @@
+class_name PackageLook
+extends Node3D
+## What a sealed package with an item in it looks like: a cardboard box whose two
+## closed flaps and low front corners are painted in the item's colour, with the
+## item's sticker flat on top.
+##
+## A child of the Package's Mesh, sitting where the middle of the box is. The box
+## is one mesh, drawn by Mesh itself (dress() returns it), and packages that look
+## the same share it. This node carries the sticker and turns it, so it stays the
+## right way up on screen while the box is upright. In flight, or while it
+## tumbles, the sticker turns with the box. Thrown boxes mostly come to rest on
+## another side: the sticker then moves to the side that's up.
+##
+## To change the box, change _add_parts().
+
+## The cardboard of a box with no address.
+@export var cardboard := Color(0.82, 0.62, 0.4)
+## Width and height of the sticker on a small box, in m.
+@export_range(0.05, 1.0, 0.01) var sticker_size := 0.5
+## Seconds the sticker takes to turn the right way up once a tumbled box settles,
+## or to grow on the side that's up if that's another one.
+@export_range(0.0, 1.0, 0.01) var turn_time := 0.15
+
+## How far the box's body stops below the top of the space it fills, for the
+## flaps to lie in, in m.
+const FLAPS_ROOM := 0.04
+## How far the sticker lies above the flaps, in m.
+const STICKER_GAP := 0.006
+## The most of a side the sticker covers. The box's sides are lower than its top is
+## deep.
+const STICKER_SHARE := 0.95
+## A box leaning less than the first of these (degrees) off one of its sides and spinning slower than
+## STEADY_SPIN (radians per second) has settled; it's tumbling again past the second.
+const UPRIGHT_LEAN := 8.0
+const TUMBLING_LEAN := 20.0
+const STEADY_SPIN := 2.0
+## What the parts are built in, to be painted per package (see _painted()).
+const CARD_KEY := Color(1, 0, 0)
+const FLAP_KEY := Color(0, 1, 0)
+const CORNER_KEY := Color(0, 0, 1)
+const GAP_COLOR := Color(0.296, 0.226, 0.19)
+
+## The box of each size before it's painted, the painted ones, and the stickers'
+## materials, made so far.
+static var _shapes: Dictionary[Array, ArrayMesh] = {}
+static var _boxes: Dictionary[Array, ArrayMesh] = {}
+static var _materials: Dictionary[Texture2D, StandardMaterial3D] = {}
+
+## The colours the box is painted in, and the sticker on it (null with no item).
+var card_color: Color:
+	get:
+		return _card_color
+var flap_color: Color:
+	get:
+		return _flap_color
+var sticker_texture: Texture2D:
+	get:
+		return _sticker_texture
+
+var _card_color := Color.WHITE
+var _flap_color := Color.WHITE
+var _sticker_texture: Texture2D
+var _sticker: MeshInstance3D
+## Which way the side with the sticker on faces, in the box.
+var _side := Vector3.UP
+## How far the sticker is turned round on that side (radians).
+var _angle := 0.0
+## The box from its middle to just past each side, and all of it (m).
+var _low := Vector3.ZERO
+var _high := Vector3.ZERO
+var _size := Vector3.ZERO
+## Seconds until the sticker has grown on a new side.
+var _growing := 0.0
+## The sticker is being kept the right way up.
+var _following := false
+## Turn it the right way up at once, not over turn_time.
+var _snap := true
+## How far off it was (radians) when it began to turn, and the seconds left.
+var _off := 0.0
+var _turning := 0.0
+## What it was last turned for.
+var _last_turn := Basis.IDENTITY
+var _last_ahead := Vector3.ZERO
+
+@onready var _box := get_parent() as Node3D
+@onready var _package := _box.get_parent() as Package
+
+
+func _ready() -> void:
+	# After the elves and the camera have moved this frame.
+	process_priority = 15
+	set_process(_sticker != null and visible)
+
+
+## Puts [param item]'s sticker on, and returns the mesh of its box: it fills
+## [param size] (m) and is [param grown] times the small one. Its cardboard is
+## [param card].
+func dress(item: DeliveryItem, size: Vector3, grown: float, card: Color) -> Mesh:
+	_card_color = card
+	_flap_color = item.color
+	_sticker_texture = ItemPicture.sticker_for(item.model)
+	var mesh := _box_mesh(size, grown, card, item.color)
+	if _sticker == null:
+		_sticker = MeshInstance3D.new()
+		_sticker.name = "Sticker"
+		_sticker.mesh = QuadMesh.new()
+		_sticker.rotation_degrees.x = -90.0
+		_sticker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Internal, so the elves' outline doesn't go round its square.
+		add_child(_sticker, false, Node.INTERNAL_MODE_BACK)
+	_sticker.material_override = sticker_material(_sticker_texture)
+	(_sticker.mesh as QuadMesh).size = Vector2.ONE * sticker_size * grown
+	_size = size
+	_low = mesh.get_aabb().position
+	_high = mesh.get_aabb().end
+	_place()
+	if not visible or not is_processing():
+		_snap = true
+	visible = true
+	set_process(true)
+	return mesh
+
+
+## Takes the sticker off: the package isn't a sealed box with an item in it.
+func undress() -> void:
+	_sticker_texture = null
+	visible = false
+	_following = false
+	set_process(false)
+
+
+## What [param texture] is drawn with wherever it's stuck on a box (shared).
+static func sticker_material(texture: Texture2D) -> StandardMaterial3D:
+	if not _materials.has(texture):
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		material.albedo_texture = texture
+		_materials[texture] = material
+	return _materials[texture]
+
+
+func _process(delta: float) -> void:
+	var turn := _box.global_basis
+	if not _can_follow(turn):
+		_following = false
+		_snap = false
+		return
+	var ahead := _screen_up()
+	if _following and _turning <= 0.0 and _growing <= 0.0 and turn == _last_turn and ahead == _last_ahead:
+		return
+	_last_turn = turn
+	_last_ahead = ahead
+	var side := _side if _following else _side_up(turn)
+	var lying := turn.orthonormalized() * _side_basis(side)
+	var upright := atan2(-lying.x.dot(ahead), -lying.z.dot(ahead))
+	if not _following:
+		_following = true
+		# On another side it grows there instead of turning.
+		_growing = turn_time if side != _side and not _snap else 0.0
+		_turning = turn_time if side == _side and not _snap else 0.0
+		_off = wrapf(_angle - upright, -PI, PI)
+		_side = side
+		_snap = false
+	# Only what it was off by is eased, so it doesn't trail behind a turning elf.
+	_turning = maxf(_turning - delta, 0.0)
+	_growing = maxf(_growing - delta, 0.0)
+	_angle = upright + (_off * smoothstep(0.0, turn_time, _turning) if _turning > 0.0 else 0.0)
+	_place()
+
+
+## Puts the sticker on its side, turned round by _angle.
+func _place() -> void:
+	basis = _side_basis(_side) * Basis(Vector3.UP, _angle)
+	var axis := _side.abs().max_axis_index()
+	_sticker.position.y = (_high[axis] if _side[axis] > 0.0 else -_low[axis]) + STICKER_GAP
+	var fit := 1.0
+	if axis != Vector3.AXIS_Y:
+		var room := minf(_size.y, _size.z if axis == Vector3.AXIS_X else _size.x)
+		fit = minf(room * STICKER_SHARE / (_sticker.mesh as QuadMesh).size.x, 1.0)
+	var grown := smoothstep(0.0, turn_time, turn_time - _growing) if _growing > 0.0 else 1.0
+	_sticker.scale = Vector3.ONE * maxf(fit * grown, 0.001)
+
+
+## Which of the box's sides is up, with the box turned by [param turn].
+static func _side_up(turn: Basis) -> Vector3:
+	var up := turn.orthonormalized().inverse() * Vector3.UP
+	var axis := up.abs().max_axis_index()
+	var side := Vector3.ZERO
+	side[axis] = signf(up[axis])
+	return side
+
+
+## What turns the top of the box to face [param side].
+static func _side_basis(side: Vector3) -> Basis:
+	if side.is_equal_approx(Vector3.DOWN):
+		return Basis(Vector3.RIGHT, PI)
+	return Basis(Quaternion(Vector3.UP, side))
+
+
+## Whether the box, turned by [param turn], is lying still enough on one of its
+## sides for the sticker to be kept the right way up.
+func _can_follow(turn: Basis) -> bool:
+	if _package.is_flying():
+		return false
+	var side := _side if _following else _side_up(turn)
+	var up := turn.orthonormalized() * side
+	if _following:
+		return up.y > cos(deg_to_rad(TUMBLING_LEAN))
+	return up.y > cos(deg_to_rad(UPRIGHT_LEAN)) \
+			and (_package.freeze or _package.angular_velocity.length() < STEADY_SPIN)
+
+
+## The way along the ground that's up on screen.
+func _screen_up() -> Vector3:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return Vector3.FORWARD
+	var ahead := -camera.global_basis.z
+	if absf(ahead.y) > 0.999:
+		# Looking straight down.
+		ahead = camera.global_basis.y
+	return Vector3(ahead.x, 0.0, ahead.z).normalized()
+
+
+## The whole box as one mesh, drawn with ToyJoin.material().
+static func _box_mesh(size: Vector3, grown: float, card: Color, flaps: Color) -> ArrayMesh:
+	var key := [size, grown, card, flaps]
+	if not _boxes.has(key):
+		var shape_key := [size, grown]
+		if not _shapes.has(shape_key):
+			var model := Node3D.new()
+			_add_parts(model, size, grown)
+			_shapes[shape_key] = ToyJoin.join(model).mesh as ArrayMesh
+			model.free()
+		_boxes[key] = _painted(_shapes[shape_key], card, flaps)
+	return _boxes[key]
+
+
+static func _add_parts(to: Node3D, size: Vector3, grown: float) -> void:
+	var tall := size.y - FLAPS_ROOM
+	var top := size.y * 0.5 - FLAPS_ROOM
+	to.add_child(ToyPart.box(Vector3(size.x, tall, size.z), CARD_KEY, Vector3(0, top - tall * 0.5, 0),
+			Vector3.ZERO, 0.025, 0.42))
+	# Dark, seen between the flaps.
+	to.add_child(ToyPart.box(Vector3(size.x - 0.02, 0.02, size.z - 0.02), GAP_COLOR, Vector3(0, top, 0),
+			Vector3.ZERO, 0.008, 0.0))
+	# Two flaps that don't quite meet, one a bit lifted.
+	for side: int in [-1, 1]:
+		var lift := 0.034 if side > 0 else 0.022
+		to.add_child(ToyPart.box(Vector3(size.x + 0.015, 0.03, size.z * 0.485), FLAP_KEY,
+				Vector3(0, top + lift, side * size.z * 0.258), Vector3(3.5 * side, 0, 0), 0.012, 0.0))
+	for side: int in [-1, 1]:
+		to.add_child(ToyPart.box(Vector3(0.1, 0.1, 0.02) * grown, CORNER_KEY,
+				Vector3(side * (size.x - 0.1 * grown) * 0.5, -size.y * 0.5 + 0.06 * grown, size.z * 0.5),
+				Vector3.ZERO, 0.008, 0.0))
+
+
+## A copy of [param shape] in these colours. Painting is much quicker than
+## building, and there's a new pair of colours for every item and address.
+static func _painted(shape: ArrayMesh, card: Color, flaps: Color) -> ArrayMesh:
+	var arrays := shape.surface_get_arrays(0)
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var paints := {CARD_KEY: card, FLAP_KEY: flaps, CORNER_KEY: flaps.darkened(0.2)}
+	for i in colors.size():
+		colors[i] = paints.get(colors[i], colors[i])
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	# The outline only follows the shape, so every colour can share it.
+	mesh.set_meta(OutlineMesh.CACHE, OutlineMesh.of(shape))
+	return mesh

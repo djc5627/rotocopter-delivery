@@ -33,5 +33,5 @@ Three things next to each other on a gray floor. No town layout, no environment 
 
 | Shop | Where | Currency | Lasts |
 |---|---|---|---|
-| In-run shop | Between days | Tips | This run only |
+| In-run shop | Between days | Money | This run only |
 | Underground shop | Hub | Long-term currency | Forever |

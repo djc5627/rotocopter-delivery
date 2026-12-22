@@ -5,7 +5,7 @@ Two layers with **separate currencies**, so in-run power and long-term power nev
 ```mermaid
 flowchart TB
     subgraph Run["During a run (lost when the run ends)"]
-        Tips[Tips] --> Perks[Perks, vehicles, equipment, building]
+        Money[Money] --> Build[Blueprints, tools, stations]
     end
     subgraph Meta["Across runs (kept forever)"]
         Rep[Long-term currency] --> Unlocks[Copter parts, vehicles, neighbourhoods, perk unlocks, shop stock]
@@ -16,29 +16,30 @@ flowchart TB
 
 ## In-run progression
 
-- **Currency:** tips, earned from deliveries (more for hand-overs), plus a little for stopping troublemakers.
-- **Spent at:** the evening, between days. What matters is a good sense of progression and interesting choices, so these are tried side by side.
+- **Currency:** money, earned only from deliveries (more for a hand-over). It carries through the week. There's nothing to spend it on yet.
+- **Spent at:** the evening, between days (planned, see [building and the shop](../project/roadmap.md#6-building-and-the-shop)). What matters is a good sense of progression and interesting choices.
 - **Lost** when the run ends.
 
 ### Between-day choices
 
-- **Buy perks or equipment:** a pick of a few offered perks, new or better vehicles, more carrying capacity.
-- **Sell old equipment** to pay for something better.
-- **Rearrange the board:** move the handcart's parking spot, a depot or a mailbox stand.
-- **Build or upgrade paths:** a shortcut, a smoother path that's quicker to push a cart along.
-- **Buy defences:** traps to keep thieves off the shelf, a scarecrow against birds, a bell that warns when a thief comes.
-- **Build new things:** a package chute at a far corner, a second shelf.
+The plan is **building and a shop**, rather than perks and equipment as a system of their own:
 
-### Perk categories
+- **Buy blueprints with money, build them with materials.** Building is a delivery: a box of materials taken to the site (three wood for a bridge).
+- **Things that make jobs easier:** more counter space, a second table, a bigger crate, better tools.
+- **Light automation:** machines you load and leave, like a sawmill that turns logs into boxes over time.
+- **Ideas:** a shortcut or a smoother path, traps to keep thieves off the counter, a bell that warns when one comes, a package chute at a far corner.
+
+### Perk ideas
+
+Ideas the shop could draw on:
 
 - **Carrying:** walk faster while carrying, carry two packages, drop and grab quicker.
-- **Delivering:** a quicker hand-over, a mailbox that takes thrown packages, a tip for every hand-over in a row.
+- **Delivering:** a quicker hand-over, a tip for every hand-over in a row.
 - **Packages:** heavy (knock characters flat and plough through a line), bouncy (hit a second character), crates (splash a group).
-- **Defence:** a longer shove, thieves that wait longer before coming, a thrown package that knocks a thief out cold.
-- **Aim (with the aim assist):** better odds at range, "window insurance" (a broken window costs nothing), a lucky first throw each day.
-- **Curses / trade-offs:** more customers for double tips; a vehicle that's fast but spills packages.
+- **Defence:** a longer whack, thieves that wait longer before coming, a thrown package that knocks a thief out cold.
+- **Curses / trade-offs:** more customers for double pay; a vehicle that's fast but spills packages.
 
-**Design rule:** every perk opens a new option *and* adds tension (a bigger handcart carries more, but it's a juicier target for thieves).
+**Design rule:** every upgrade opens a new option *and* adds tension (a bigger counter holds more, but gives thieves more to steal).
 
 ## Long-term progression
 

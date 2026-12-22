@@ -15,7 +15,7 @@ The between-days screen. Your deliveries *are* the news. In-world it can be the 
 
 ## Final edition (end of run)
 
-- Summarizes the run: customers served, thieves stopped, bystanders bonked, which day the third strike came or what you achieved.
+- Summarizes the run: customers served, thieves stopped, bystanders bonked, which day the clock ran out or what you achieved.
 - Pinned to a wall in the hub, so run history becomes part of the world.
 
 ## Story role
@@ -31,7 +31,7 @@ The between-days screen. Your deliveries *are* the news. In-world it can be the 
 ## Implementation notes
 
 - The forecast just reads tomorrow's pre-generated changes (see [gameplay.md](gameplay.md#it-changes-through-the-run)).
-- Headlines come from templates filled with run stats, e.g. `{AREA} Rocked by {COUNT} Broken Windows`. A few dozen templates per section go a long way.
+- Headlines come from templates filled with run stats, e.g. `{AREA} Rocked by {COUNT} Flying Parcels`. A few dozen templates per section go a long way.
 
 ## Version 2 scope
 

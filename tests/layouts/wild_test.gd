@@ -2,7 +2,7 @@ extends GameTest
 ## The Wild layout, a board in zones. The town: four open cottages (no yard,
 ## fence or mailbox, customers 1 m out from the doorstep) whose lawns don't
 ## overlap. The woods: five choppable trees. The danger zone (DangerGround's
-## rect): the spore patch between two beetle beats, behind a creek with two
+## rect): two spore patches between two beetle beats, behind a creek with two
 ## bridges, and the only part no safe zone covers, so beetles stay in it. The
 ## pond: one FishingSpot of fishbowls on its bank, the bobber over the water,
 ## and the creek drains into it. The post office stand holds both elf spawns; its
@@ -25,6 +25,8 @@ const MARGIN := 0.5
 const BOARD := Rect2(-12, -9, 24, 15.2)
 ## Step of the grids sampled over zones and lawns (m).
 const STEP := 0.25
+## Room a beetle needs between its beat and a spore patch's collision (m).
+const BEETLE_ROOM := 0.35
 
 var level: Node
 var layout: BoardLayout
@@ -75,14 +77,14 @@ func _check_week() -> void:
 
 func _check_spores() -> void:
 	var jar := load(SPORE_JAR) as DeliveryItem
-	var patch := layout.get_node_or_null(^"SporePatch") as ItemBin
-	check("the patch is a harvest bin of spore jars", patch != null and patch.active
-			and patch.harvest and patch.item == jar)
-	check("the patch is in the danger zone", patch != null and _in_danger(patch.global_position),
-			"at %s" % (patch.global_position if patch else Vector3.ZERO))
-	check("the patch holds 3 and regrows", patch != null and patch.max_stock == 3 and patch.stock() == 3)
+	var patches := _patches()
+	check("two spore patches", patches.size() == 2, "%d" % patches.size())
+	for patch in patches:
+		check("%s is a harvest bin of spore jars" % patch.name, patch.active and patch.harvest and patch.item == jar)
+		check("%s is in the danger zone" % patch.name, _in_danger(patch.global_position), "at %s" % patch.global_position)
+		check("%s holds 3 and regrows" % patch.name, patch.max_stock == 3 and patch.stock() == 3 and patch.regrow_time > 0.0)
 	var others: Array[Node] = layout.find_children("*", "ItemBin", true, false).filter(
-			func(bin: Node) -> bool: return bin != patch)
+			func(bin: Node) -> bool: return not patches.has(bin))
 	check("the only other bins are the post office's four", others.size() == 4 and others.all(
 			func(bin: Node) -> bool: return bin.get_parent() == layout.get_node(^"PostOffice")), "%s" % [others])
 	for bin_name: String in ["LampBin", "SporeJarBin", "FishbowlBin"]:
@@ -146,9 +148,13 @@ func _check_zones(loader: LayoutLoader) -> void:
 			and layout.pest_edges.size() > 0, "%s" % [outside])
 	var routes := layout.pest_routes()
 	check("two beats", routes.size() == 2, "%d" % routes.size())
-	var patch := layout.get_node(^"SporePatch") as Node3D
-	check("one beat behind the spore patch, one in front", routes.size() == 2
-			and routes[0][0].z < patch.global_position.z and routes[1][0].z > patch.global_position.z)
+	for patch in _patches():
+		var cylinder := (patch.get_node(^"Body/Shape") as CollisionShape3D).shape as CylinderShape3D
+		var room := cylinder.radius + BEETLE_ROOM
+		check("one beat passes behind %s, one in front, clear of it" % patch.name, routes.size() == 2
+				and Array(routes[0]).all(func(point: Vector3) -> bool: return point.z < patch.global_position.z - room)
+				and Array(routes[1]).all(func(point: Vector3) -> bool: return point.z > patch.global_position.z + room),
+				"at %s, %.2f m needed" % [patch.global_position, room])
 	check("the loader gave the spawner Wild's routes",
 			loader.pest_spawner != null and loader.pest_spawner.routes == routes)
 
@@ -247,6 +253,15 @@ func _check_spawns() -> void:
 	var spawns := layout.elf_spawns()
 	check("two elf spawns, on the post office stand", spawns.size() == 2 and zone != null
 			and spawns.all(func(spawn: Marker3D) -> bool: return zone.contains(spawn.global_position)))
+
+
+## The layout's own bins, not the post office's: the spore patches.
+func _patches() -> Array[ItemBin]:
+	var found: Array[ItemBin] = []
+	for bin: ItemBin in layout.find_children("*", "ItemBin", true, false):
+		if bin.get_parent() == layout:
+			found.append(bin)
+	return found
 
 
 func _pond() -> Pond:

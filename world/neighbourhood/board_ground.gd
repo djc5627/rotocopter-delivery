@@ -105,7 +105,7 @@ const EDGE_ROOM := 0.5
 	set(value):
 		dark_strength = value
 		_apply_look()
-## How far out from a home or tree it fades away, in m.
+## How far out from a home it fades away, in m. Slim things like trees have less.
 @export_range(0.1, 5.0, 0.05) var dark_reach := 1.0:
 	set(value):
 		dark_reach = value

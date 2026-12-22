@@ -78,7 +78,7 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9.3, 0, 3.6)
 style = 1
 width = 1.6
 depth = 1.5
-wall_height = 1.2
+wall_height = 1.32
 roof_height = 1.4
 has_mailbox = false
 customer_distance = 1.0
@@ -91,7 +91,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0, -0.6)
 style = 1
 width = 1.6
 depth = 1.5
-wall_height = 1.2
+wall_height = 1.32
 roof_height = 1.4
 has_mailbox = false
 customer_distance = 1.0
@@ -105,7 +105,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -0.6)
 style = 1
 width = 1.6
 depth = 1.5
-wall_height = 1.2
+wall_height = 1.32
 roof_height = 1.4
 has_mailbox = false
 customer_distance = 1.0
@@ -119,7 +119,7 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3.2, 0, 4.2)
 style = 1
 width = 1.6
 depth = 1.5
-wall_height = 1.2
+wall_height = 1.32
 roof_height = 1.4
 has_mailbox = false
 customer_distance = 1.0
@@ -128,7 +128,10 @@ yard_depth = 3.0
 roof_color = Color(0.56, 0.28, 0.78, 1)
 
 [node name="SporePatch" parent="." unique_id=1742751041 instance=ExtResource("12_patch")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 0, -6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.9, 0, -6.7)
+
+[node name="SporePatch2" parent="." instance=ExtResource("12_patch")]
+transform = Transform3D(0.669131, 0, -0.743145, 0, 1, 0, 0.743145, 0, 0.669131, 10, 0, -5.5)
 
 [node name="FishingSpot" parent="." unique_id=790237486 instance=ExtResource("25_fishing")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6.3, 0, 3.4)
@@ -146,19 +149,19 @@ center = Vector2(8.25, 2)
 [node name="Woods" type="Node3D" parent="."]
 
 [node name="Tree1" parent="Woods" instance=ExtResource("28_tree")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.8, 0, -7.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.7, 0, -7.3)
 
 [node name="Tree2" parent="Woods" instance=ExtResource("28_tree")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.2, 0, -8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.2, 0, -7.9)
 
 [node name="Tree3" parent="Woods" instance=ExtResource("28_tree")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8, 0, -7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.9, 0, -7.1)
 
 [node name="Tree4" parent="Woods" instance=ExtResource("28_tree")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.6, 0, -5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 0, -4.9)
 
 [node name="Tree5" parent="Woods" instance=ExtResource("28_tree")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 0, -4.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.9, 0, -4.7)
 
 [node name="Obstacles" type="Node3D" parent="." unique_id=643993415]
 

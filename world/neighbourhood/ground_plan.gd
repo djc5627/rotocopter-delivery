@@ -15,7 +15,7 @@ extends RefCounted
 ## How far from a quarter turn still counts as one, in degrees.
 const TURN_TOLERANCE := 1.0
 ## Half the width of a tree at the ground, in m (a ChoppableTree's body).
-const TREE_RADIUS := 0.45
+const TREE_RADIUS := 0.35
 
 ## The PathStrips, in tree order.
 var paths: Array[Vector4] = []

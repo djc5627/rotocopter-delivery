@@ -24,7 +24,7 @@ const ROOF_COLORS: Array[Color] = [
 const BLOCKING_MASK := 1 | (1 << 7)  # world and fences
 const WORLD_MASK := 1
 ## A cottage's size: width, depth, wall and roof height.
-const COTTAGE := [1.6, 1.5, 1.2, 1.4]
+const COTTAGE := [1.6, 1.5, 1.32, 1.4]
 ## Layouts the board must list, in order.
 const EXPECTED_IDS: Array[String] = ["wild"]
 ## Layouts with fewer than five homes (Wild has no Home5).

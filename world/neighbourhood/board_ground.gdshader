@@ -157,8 +157,10 @@ void fragment() {
 		// Overlapping ones don't add up: the darkest counts.
 		float light = 1.0;
 		for (int i = 0; i < dark_patch_count; i++) {
-			float d = box(p, dark_patches[i], min(dark_patches[i].z, dark_patches[i].w));
-			light = min(light, smoothstep(-0.05, dark_reach, d));
+			float half_width = min(dark_patches[i].z, dark_patches[i].w);
+			float d = box(p, dark_patches[i], half_width);
+			// Slim things, under 0.6 m from middle to side, shade less ground.
+			light = min(light, smoothstep(-0.05, dark_reach * min(half_width / 0.6, 1.0), d));
 		}
 		// Shade is cooler as well as darker.
 		color *= mix(vec3(0.75, 0.85, 1.0) * (1.0 - dark_strength), vec3(1.0), light);

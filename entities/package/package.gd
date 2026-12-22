@@ -92,6 +92,9 @@ signal eaten
 ## the arc goes, in m.
 @export_range(0.0, 2.0, 0.01) var hop_time := 0.25
 @export_range(0.0, 2.0, 0.05) var hop_height := 0.6
+## How close (flat, in m) a thrown item (seeks_box) must pass or land for an open
+## box to pull it in.
+@export_range(0.0, 5.0, 0.05) var box_pull_range := 1.5
 
 @export_group("Health bar")
 ## Width of the health bar shown while a pest eats it, in m.
@@ -168,6 +171,9 @@ const OPEN_ITEM_STAGGER := 0.05
 ## How far behind the launch point the thrower stands, roughly, in m.
 const THROWER_BACK := 0.5
 
+## Set for a throw by an elf: an open box close to where an item passes or lands
+## pulls it in (box_pull_range). Off again once it lands.
+var seeks_box := false
 ## Set after launch() when it was knocked out of an elf's arms rather than
 ## thrown (Elf.knock_carried_loose): its next flight then doesn't hit a pest or
 ## board thief it starts inside of (the one that knocked it loose). Cleared on
@@ -323,6 +329,36 @@ func launch(origin: Vector3, velocity: Vector3) -> void:
 	global_position = origin
 	_stand_upright()
 	_spin_axis = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized()
+
+
+## Pulls a thrown item into the nearest open box on the ground that it fits,
+## within box_pull_range (flat): one ahead of where it was thrown from that it's
+## just passing, or with [param at_rest] any. Freed if it goes in.
+func _seek_box(at_rest: bool) -> void:
+	var way := Vector2(_velocity.x, _velocity.z)
+	var here := Vector2(global_position.x, global_position.z)
+	var best: Package = null
+	var best_distance := box_pull_range
+	for node in get_tree().get_nodes_in_group(&"packages"):
+		var box := node as Package
+		if box == null or not box.can_take_in(item) or box.loose_time() < 0.0 or box.freeze \
+				or box.is_queued_for_deletion():
+			continue
+		var at := Vector2(box.global_position.x, box.global_position.z)
+		if not at_rest and ((at - Vector2(_origin.x, _origin.z)).dot(way) <= 0.0 or (at - here).dot(way) > 0.0):
+			continue
+		var distance := at.distance_to(here)
+		if distance <= best_distance:
+			best = box
+			best_distance = distance
+	if best == null:
+		return
+	best.take_in(item)
+	best.hop_in_from(item, global_position)
+	_flying = false
+	# Out of its group at once, so nothing else goes for it this frame.
+	remove_from_group(&"packages")
+	queue_free()
 
 
 func is_flying() -> bool:
@@ -702,8 +738,15 @@ func _fly(delta: float) -> void:
 				_bonk(hit.position, hit.collider)
 		else:
 			_land(hit.position, hit.collider)
+		if seeks_box and is_item():
+			_seek_box(true)
+		seeks_box = false
 		return
 	global_position = to
+	if seeks_box and is_item():
+		_seek_box(false)
+		if is_queued_for_deletion():
+			return
 	if not open:
 		_mesh.rotate(_spin_axis, TAU * flight_spin * delta)
 	if _flight_time >= max_flight_time:

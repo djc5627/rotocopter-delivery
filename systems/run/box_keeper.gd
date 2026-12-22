@@ -22,9 +22,9 @@ extends Node
 ## front), in the order they're used: on either side of the counter, then in front
 ## of that.
 @export var starting_spots := PackedVector3Array([
-	Vector3(-2.6, 0, 1.5), Vector3(2.6, 0, 1.5),
-	Vector3(-2.6, 0, 2.4), Vector3(2.6, 0, 2.4),
-	Vector3(-1.6, 0, 2.9), Vector3(1.6, 0, 2.9),
+	Vector3(-2.6, 0, 1.9), Vector3(2.6, 0, 1.9),
+	Vector3(-2.6, 0, 2.8), Vector3(2.6, 0, 2.8),
+	Vector3(-1.6, 0, 3.3), Vector3(1.6, 0, 3.3),
 ])
 ## How far (flat, in m) a new box stands from other boxes and from the elves.
 @export_range(0.0, 3.0, 0.05) var starting_clearance := 0.7

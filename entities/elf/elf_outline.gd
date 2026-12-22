@@ -1,6 +1,6 @@
 class_name ElfOutline
 extends Node
-## Draws a thick outline, in the elf's colour with a thin dark edge, round what
+## Draws an outline, in the elf's colour with a thin dark edge, round what
 ## its buttons are for now. ElfReach says what that is (show_on()).
 ##
 ## Copies of the things' visible meshes (OutlineMesh), kept by this node and
@@ -21,9 +21,9 @@ const MASK := preload("res://entities/elf/outline_mask.gdshader")
 const MASK_PRIORITY := 100
 
 ## Thickness of the coloured part, in pixels of a 1080-high screen.
-@export_range(1.0, 30.0, 0.5) var width := 6.0
+@export_range(1.0, 30.0, 0.5) var width := 3.0
 ## Thickness of the dark edge outside it, in the same pixels.
-@export_range(0.0, 10.0, 0.5) var edge_width := 2.0
+@export_range(0.0, 10.0, 0.5) var edge_width := 1.0
 @export var edge_color := Color(0.1, 0.08, 0.14)
 ## How much lighter than the elf's own colour it is.
 @export_range(0.0, 1.0, 0.05) var lighten := 0.05

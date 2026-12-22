@@ -92,7 +92,7 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 
 **Why here:** combat needs it (empty hands to swing, dropping what you hold when knocked out), and so do recipes (ingredients go into a box).
 **The playtest asks:** is it simple enough for a casual player, and can you tell what's in each crate without squinting?
-**Planned in:** [the crates spec](specs/crates.md). Round 2 (2026-12-22, after the first playtest) is built on `feature/crates`, but nobody has played it by hand yet.
+**Planned in:** [the crates spec](specs/crates.md). Round 2 (2026-12-22, after the first playtest) is built on `feature/crates`, and was liked on its first playtest the same day.
 
 ### 3. Combat
 

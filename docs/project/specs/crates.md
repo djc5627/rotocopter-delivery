@@ -1,5 +1,5 @@
 # Spec: crates and two buttons
-Status: built (2026-12-21); round 2 built (2026-12-22, after the first playtest, see [Round 2](#round-2-after-the-first-playtest), which wins wherever it differs from the rules before it). Played and liked the same day. The tweaks that followed (boxes hold any mix, thrown items go in boxes) win over this spec too: see `docs/project/decisions.md`. Branch: `feature/crates`, cut from `main` **after `feature/new-map` is merged**.
+Status: built (2026-12-21); round 2 built (2026-12-22, after the first playtest, see [Round 2](#round-2-after-the-first-playtest), which wins wherever it differs from the rules before it). Played and liked the same day. The tweaks that followed (boxes hold any mix, thrown items go in boxes, a carried box fills itself, no starting boxes, the fishbowl packs into a normal box, a roomier post office, a 3 px outline) win over this spec too: see `docs/project/decisions.md`. Branch: `feature/crates`, cut from `main` **after `feature/new-map` is merged**.
 
 **Needs from the [new map](new_map.md):** `ChoppableTree`, `data/items/log.tres`, `DeliveryItem.packable` and the open post office stand. Don't start before they're on `main`.
 
@@ -283,7 +283,7 @@ Playtest, 2026-12-22: the markers were far too small to see. The box did two job
 - **Use with anything in the arms throws it.** A box with items in it is thrown whole and lands upright with its contents. Dumping goes.
 - **Bins:** four stored bins behind the table: lamp, spore jar, fishbowl, wood. They hold only what was put in them, show their count, and have no limit. Empty-handed Grab takes one item. The wood bin isn't a Grab target: the table uses its wood.
 - **Stock resets each morning.** The wood bin starts each day with `start_stock` 3, the others with 0.
-- **Auto-deposit,** inside the post office's own rectangle (its `SafeZone` node, 7 by 4 m):
+- **Auto-deposit,** inside the post office's own rectangle (its `SafeZone` node, 7 by 4 m; *now 7 by 5.6 m, 2026-12-22*):
   - a box carried in, or landing there, empties into the bins of its kind. The box stays in the arms, or where it lies;
   - a loose item carried in goes in its bin, unless the elf took it from a bin or the table and hasn't let go of it since;
   - a loose item lying there goes in its bin, so setting one down puts it back.
@@ -304,7 +304,7 @@ Playtest, 2026-12-22: the markers were far too small to see. The box did two job
 | 12. Bins and auto-deposit | `item_bin.gd`/`.tscn` (stored code back), `common/components/deposit_zone.gd`, `post_office.tscn` | `deposit_zone_test`: a carried box of 3 empties and stays in the arms; also one picked up inside, and one that lands there; not in the village's safe zone; not into the spore patch; an item from a bin stays in the hands, one from outside goes in; a set-down item goes back |
 | 13. The table works with wood | `packing_table.gd`, `elf.gd`, `elf_reach.gd`, `elf_grab.gd` | `wood_table_test`: sealing takes one wood on finishing, not before; none and it pops "Needs wood!"; an empty table makes a box into the arms; two elves holding through a seal don't make a box; letting go keeps the ring |
 | 14. One-tap boxes | `elf_grab.gd`, `elf_reach.gd`, `elf_throw.gd`, `elf.gd`, `package_counter.gd` | `grab_box_test`: a tap lifts a box of 3 whole on the press; Use throws it whole; a box never goes on the counter or table |
-| 15. Starting boxes | `box_keeper.gd` | `box_keeper_test`: Monday has one per elf; a box left in the woods is still there, plus one; five stay five; an unsold package is gone |
+| 15. Starting boxes | `box_keeper.gd` | `box_keeper_test`: Monday has one per elf; a box left in the woods is still there, plus one; five stay five; an unsold package is gone. *Superseded 2026-12-22: no starting boxes, so Monday has none.* |
 | 16. Outlines | `common/utils/outline_mesh.gd`, `entities/elf/elf_outline.gd`, `elf_reach.gd`, `box_bubbles.gd` | `outline_test`: follows Grab's and Use's targets, hides with none, survives its target being freed, two elves show two widths; looked at in the web renderer |
 | 17. The whole loop | `box_loop_test` | from a starting box: gather, walk in, seal with one wood, hand over for $12, by presses only |
 

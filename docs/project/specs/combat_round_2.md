@@ -35,6 +35,7 @@ All numbers are starting values.
   - The normal beetles' circles also reach the far rock, so a safe moment there needs them to be at the other end of their beats too.
 - **Hit by a throw,** a beetle goes for the nearest elf that's a target within `lose_range`. Today it only turns to look back along the throw, and with shorter sight a throw from out of range would be free. The guard's leash still applies.
 - `pause_facing`, `guard_facing` and `_look_way` have nothing left to do, and are deleted.
+- **Beats moved in** (added while building): with a 2 m whack, an elf standing in a safe zone could beat the guard in 9 s without being attacked, and beetles from the upper bridge. All three beats on Wild now stay more than 2 m from any safe place an elf can walk to, and `wild_test` checks it.
 
 ### Whacking
 - `Elf.whack_range`: 1.5 becomes 2.0 (m), for beetles and the raider. `whack_cone_degrees` stays 140.
@@ -185,3 +186,4 @@ Then the main session plays whole days with the scripted elf, and the docs-keepe
 | 5 | implementer | 197k / 52 | Mesh count in `enemy_looks_test` (two jaws more) |
 | 6 | implementer | 141k / 35 | None. It also has a stronger edge line, so the unfilled part shows on the purple ground |
 | 7 | implementer | 145k / 27 | Smaller dust puffs: they looked like marbles |
+| After | main session | - | Whole days by script. Beats moved in, see Sight |

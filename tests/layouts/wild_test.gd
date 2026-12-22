@@ -65,6 +65,7 @@ func run() -> void:
 	_check_zones(loader)
 	_check_guard(loader)
 	_check_guard_walk()
+	_check_beats_out_of_safe_reach()
 	_check_homes()
 	_check_woods()
 	_check_creek()
@@ -219,6 +220,57 @@ func _check_guard(loader: LayoutLoader) -> void:
 		check("%d beetles besides it on day %d" % [BEETLES[i], i + 1], spawner.max_for_day() == BEETLES[i],
 				"%d" % spawner.max_for_day())
 	spawner.set_day(0)
+
+
+## Nowhere an elf can walk to in a safe zone is in whack reach of a beat: from there
+## it could beat a pest that can't touch it.
+func _check_beats_out_of_safe_reach() -> void:
+	var elf := get_first_node_in_group(&"players") as Elf
+	var beats := layout.pest_routes()
+	beats.append(layout.guard_route())
+	var bad: Array[Vector3] = []
+	var nearest := INF
+	for spot in _walkable(elf):
+		if not SafeZones.contains(self, spot):
+			continue
+		for beat in beats:
+			var gap := spot.distance_to(Geometry3D.get_closest_point_to_segment(spot, beat[0], beat[1]))
+			nearest = minf(nearest, gap)
+			if gap <= elf.whack_range:
+				bad.append(spot)
+	check("setup: an elf can walk to safe places not far past whack reach", nearest < elf.whack_range + 1.0,
+			"nearest %.2f m" % nearest)
+	check("no pest on its beat can be whacked from a safe zone", bad.is_empty(),
+			"%.2f m at the nearest, from %s" % [nearest, bad.slice(0, 6)])
+
+
+## Every spot of a SPOT_STEP grid [param elf] can walk to from where it is.
+func _walkable(elf: Elf) -> Array[Vector3]:
+	var body := CapsuleShape3D.new()
+	body.radius = 0.32
+	body.height = 1.2
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = body
+	query.collision_mask = elf.collision_mask
+	query.exclude = [elf.get_rid()]
+	var space := elf.get_world_3d().direct_space_state
+	var start := flat(elf.global_position)
+	var found: Array[Vector3] = [start]
+	var seen: Dictionary[Vector2i, bool] = {Vector2i.ZERO: true}
+	var open: Array[Vector2i] = [Vector2i.ZERO]
+	while not open.is_empty():
+		var at: Vector2i = open.pop_back()
+		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next := at + step
+			if seen.has(next) or absi(next.x) > 100 or absi(next.y) > 100:
+				continue
+			seen[next] = true
+			var spot := start + Vector3(next.x, 0, next.y) * SPOT_STEP
+			query.transform.origin = spot + Vector3.UP * 0.75
+			if space.intersect_shape(query, 1).is_empty():
+				found.append(spot)
+				open.append(next)
+	return found
 
 
 ## Steps the real guard through its whole beat (walk and pauses, by its own

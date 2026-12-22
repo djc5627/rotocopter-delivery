@@ -112,7 +112,7 @@ Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was 
 **The playtest asks:** is fighting fun and fair? Does a casual player avoid it or enjoy it, and is either fine?
 **To check in the playtest** (questions and things to look for, not findings: round 2 hasn't been played yet):
 - the combat spec's "For the playtest": is one heart for the rest of the day too harsh, above all for a solo player who still needs lamps? Is 8 s out too long to sit and watch?
-- the round 2 spec's "For the playtest": do lamps run short now that beetles take three hits? Is 1.2 s a rhythm or a wait? Can someone with a big box still dodge a lunge? Is the near rock worth going to alone late in the week, and is fighting alone then too hard (a scripted solo player that never backs off was knocked out 20 times on day 5, 5 in round 1: after the first knock-out it has 1 heart for the rest of the day)? Can the guard still be hit for free with throws from outside its leash?
+- the round 2 spec's "For the playtest": do lamps run short now that beetles take three hits? Is 1.2 s a rhythm or a wait? Can someone with a big box still dodge a lunge? Is the near rock worth going to alone late in the week, and is fighting alone then too hard (a scripted solo player that never backs off was knocked out 7 to 21 times on day 5, up from 5 in round 1, mostly with several beetles on it or stuck against a rock)? Can the guard still be hit for free with throws from outside its leash?
 - an elf's heart row and box bubble can cover the face of a beetle just above it on screen, hiding the red-eye warning
 - the guard's heart row floats high above it
 - a carrier with a big box may be too slow to sidestep a lunge

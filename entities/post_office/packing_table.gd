@@ -1,6 +1,6 @@
 class_name PackingTable
 extends Node3D
-## The post office's packing table (placeholder: a greybox table), where items
+## The post office's packing table (a sawn stump with tools on it), where items
 ## are sealed into packages and boxes are made, both out of the wood in the
 ## post office's wood bin (wood()).
 ##

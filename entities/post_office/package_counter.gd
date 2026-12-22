@@ -1,11 +1,12 @@
 class_name PackageCounter
 extends Node3D
-## The post office's counter at its open front (placeholder: a long greybox
-## table), where packages stand. Nothing else goes on it.
+## The post office's counter at its open front: a rough shelf (ShelfModel) where
+## packages stand. Nothing else goes on it.
 ##
 ## slot_count slots in a row along its local X axis, slot_spacing apart and
 ## centred on the counter, with boxes resting on top at counter_height. The
-## table (a StaticBody3D on the world layer) is sized from the slots in _ready.
+## shelf and its body (a StaticBody3D on the world layer) are sized from the slots
+## in _ready.
 ## It makes no orders of its own: boxes come from the packing table
 ## (add_package), from an elf putting one on a slot with Grab (add_package_at)
 ## and from lost or drained ones coming back (return_package; open boxes come
@@ -28,7 +29,7 @@ extends Node3D
 @export_range(0.3, 3.0, 0.05) var slot_spacing := 1.05
 ## Height of the counter top (where boxes rest), in m.
 @export_range(0.1, 3.0, 0.05) var counter_height := 0.8
-## Depth of the table, in m.
+## Depth of the shelf, in m.
 @export_range(0.2, 2.0, 0.05) var counter_depth := 0.6
 ## Where (local, +Z is the front) an open box that comes back drops, and a package
 ## when every slot is full.
@@ -216,17 +217,17 @@ func _free_slot() -> int:
 	return -1
 
 
-## Sizes the table's collision and mesh (per-instance copies) from the slots.
+## Sizes the collision (a per-instance copy) from the slots, and builds the shelf
+## in place of the scene's plain box.
 func _size_table() -> void:
 	var size := Vector3(slot_count * slot_spacing, counter_height, counter_depth)
 	var box := BoxShape3D.new()
 	box.size = size
 	_body_shape.shape = box
 	_body_shape.position = Vector3(0.0, counter_height * 0.5, 0.0)
-	var old := _table.mesh as BoxMesh
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	if old:
-		mesh.material = old.material
-	_table.mesh = mesh
-	_table.position = Vector3(0.0, counter_height * 0.5, 0.0)
+	_table.mesh = null
+	_table.position = Vector3.ZERO
+	var shelf := ShelfModel.new()
+	shelf.name = "Shelf"
+	shelf.build(slot_count, slot_spacing, counter_height, counter_depth)
+	_table.add_child(shelf)

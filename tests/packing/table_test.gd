@@ -6,7 +6,8 @@ extends GameTest
 ## and holding again finishes it. Two elves holding finish in about half the
 ## time. The finished item is a package, in a counter
 ## slot, or with the counter full, loose about drop_offset in front of the
-## table. Holding on after finishing doesn't start the next one. (wood_table_test
+## table. Holding on after finishing doesn't start the next one. The stump's top is
+## at table_height. (wood_table_test
 ## covers the wood, making boxes and taking off.) Builds its own world: a floor, a
 ## table at the origin facing +Z, a counter well behind it, a bin with plenty of
 ## wood off to the side, and two elves at the table's sides (no
@@ -40,6 +41,8 @@ func run() -> void:
 	check("elves at the table's sides are in pickup_range of it", _flat_distance(elf, table) <= elf.pickup_range
 			and _flat_distance(helper, table) <= helper.pickup_range,
 			"%.2f m, %.2f m" % [_flat_distance(elf, table), _flat_distance(helper, table)])
+
+	_check_stump(table)
 
 	# Press beside the empty table with a lamp: it goes on.
 	var item := _loose_item(lamp, w.world)
@@ -148,6 +151,23 @@ func run() -> void:
 			and next.is_in_group(&"packages") and not next.freeze and next.global_position.y < 0.6,
 			"%.2f m from %s, at %s" % [off, front, next.global_position if is_instance_valid(next) else Vector3.INF])
 	check("still loose, no elf walked it up", not elf.is_carrying() and not helper.is_carrying())
+
+
+## The stump's sawn top is where items rest, and its body is still the plain
+## table's box, which elves walk round.
+func _check_stump(table: PackingTable) -> void:
+	var shape := table.get_node(^"Body/Shape") as CollisionShape3D
+	var size := (shape.shape as BoxShape3D).size
+	check("the table's collision is the same as before", size.is_equal_approx(Vector3(1.2, 0.8, 0.8))
+			and shape.position.is_equal_approx(Vector3(0, 0.4, 0)), "%s at %s" % [size, shape.position])
+	# The wood itself, not the tools lying on it.
+	var top := -INF
+	for part in table.get_node(^"Table").get_children():
+		if part is ToyPart:
+			for point in (part as ToyPart).profile:
+				top = maxf(top, (part as ToyPart).position.y + point.y)
+	check("the stump's top is at table_height", absf(top - table.table_height) <= 0.02,
+			"%.3f m, table_height %.2f" % [top, table.table_height])
 
 
 ## Presses and releases [param elf]'s Grab button.

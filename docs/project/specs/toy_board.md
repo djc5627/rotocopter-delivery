@@ -1,6 +1,6 @@
 # Spec: the toy look on the rest of the board
 
-Status: approved. Branch: `feature/look-test` (worktree `.claude/worktrees/look-test`), after the [look test](look_test.md).
+Status: built. Branch: `feature/look-test` (worktree `.claude/worktrees/look-test`), after the [look test](look_test.md).
 
 ## Goal
 

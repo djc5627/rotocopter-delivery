@@ -66,11 +66,6 @@ static func preload_stickers(items: Array[DeliveryItem]) -> void:
 			sticker_for(item.model)
 
 
-## The same as sticker_for(), for the open box's stamps until they move to it.
-static func texture_for(model: PackedScene) -> Texture2D:
-	return sticker_for(model)
-
-
 ## A greybox package: the paper box with its two strings, sitting on its
 ## origin like the item models.
 static func _package_box() -> Node3D:

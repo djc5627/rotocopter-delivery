@@ -157,10 +157,9 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 			unique_ids == item_ids, "bins %s, items %s" % [bin_ids, item_ids])
 	var tables := post_office.find_children("*", "PackingTable", true, false)
 	var counters := post_office.find_children("*", "PackageCounter", true, false)
-	var boards := post_office.find_children("*", "OrderBoard", true, false)
-	check("%s: a packing table, a counter and an order board" % tag,
-			tables.size() == 1 and counters.size() == 1 and boards.size() == 1,
-			"%d tables, %d counters, %d boards" % [tables.size(), counters.size(), boards.size()])
+	check("%s: a packing table and a counter" % tag,
+			tables.size() == 1 and counters.size() == 1,
+			"%d tables, %d counters" % [tables.size(), counters.size()])
 	if counters.size() != 1:
 		return
 	var counter := counters.front() as PackageCounter

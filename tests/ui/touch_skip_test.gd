@@ -22,8 +22,8 @@ func run() -> void:
 	await wait_frames(2)
 	check("the button shows with a RunDebugSkip", touch.is_skip_button_shown())
 	var at := touch.skip_button_center()
-	check("the button sits in the top-right corner",
-			at.x > screen.x * 0.85 and at.y < screen.y * 0.15, str(at))
+	check("the button sits at the top right, under the tickets",
+			at.x > screen.x * 0.85 and at.y < screen.y * 0.25, str(at))
 
 	# Lifting early cancels.
 	var presses := elf.act_presses

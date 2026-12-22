@@ -2,7 +2,7 @@ extends GameTest
 ## Customers wear no cap by default (customer_wears_cap off: the Cap node is
 ## hidden, on the head and when knocked flying); bystanders wear theirs.
 ## The cap still takes their home's roof colour (Home.address_color(), the
-## colour of their ticket on the OrderBoard), set by the CustomerSpawner as it
+## colour of their ticket in the OrderTickets), set by the CustomerSpawner as it
 ## puts them out. A bystander keeps its own colour. The cap keeps the colour
 ## when a knock flings it off and when the balloon lifts them away with it on
 ## (balloon_keeps_hat). Builds its own world: two Homes with different roofs,

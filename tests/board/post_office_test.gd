@@ -164,7 +164,7 @@ func _front_edge(node: Node3D, path: NodePath) -> float:
 
 
 ## No walls, the lamp, spore jar and fishbowl bins left to right in one row
-## behind the table, the board behind them, and 3 slots on the counter.
+## behind the table, nothing standing behind them, and 3 slots on the counter.
 func _check_stand(post_office: Node3D, counter: PackageCounter, tag: String) -> void:
 	var walls := post_office.find_children("*Wall*", "", true, false)
 	check("%s: the stand has no walls" % tag, walls.is_empty(), "%s" % [walls])
@@ -175,12 +175,11 @@ func _check_stand(post_office: Node3D, counter: PackageCounter, tag: String) -> 
 		if bin:
 			row.append(bin.position)
 	var table := post_office.get_node(^"PackingTable") as Node3D
-	var board := post_office.get_node(^"OrderBoard") as Node3D
 	check("%s: the bins stand in a row: lamp, spore jar, fishbowl" % tag, row.size() == 3
 			and row[0].x < row[1].x and row[1].x < row[2].x
 			and row[0].z == row[1].z and row[1].z == row[2].z, "%s" % [row])
-	check("%s: back to front: board, bins, table, counter" % tag, row.size() == 3
-			and board.position.z < row[0].z and row[0].z < table.position.z
+	check("%s: back to front: bins, table, counter" % tag, row.size() == 3
+			and row[0].z < table.position.z
 			and table.position.z < counter.position.z)
 
 

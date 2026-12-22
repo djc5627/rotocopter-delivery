@@ -232,9 +232,6 @@ func run() -> void:
 		for corner_x: float in [-3.5, 3.5]:
 			var corner := post_office.to_global(Vector3(corner_x, 0.8, -2.0))
 			check("post office back corner in view", camera.is_position_in_frustum(corner), "at %s" % corner)
-		var board := post_office.find_children("*", "OrderBoard", true, false)
-		check("the order board is in view", board.size() == 1
-				and camera.is_position_in_frustum((board[0] as Node3D).global_position))
 
 	# Holding A for 8 s takes player 1 to the left edge and no further, from
 	# open ground (through the town, clear of its cottages).

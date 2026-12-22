@@ -18,6 +18,8 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## Acted on
 
+- **New map, order board** (`feature/new-map`, 2026-12-21): the order board stood in the middle of the map and covered what was behind it. Acted on: the orders are tickets in the top-right corner of the screen (see [decisions](decisions.md) and [mechanics](../built/mechanics.md#the-post-office)). Not yet re-checked in play.
+
 - **Packing playtest, item icons** (the packing build, moved from "To act on"): the ordered-item icons over customers and the order board tickets were unreadable from the couch. Acted on for the icon over customers, 2026-12-21: it's now a flat 2D speech bubble over the head, in place of the 3D icon (see [mechanics](../built/mechanics.md#the-post-office)). The order board tickets are unchanged, at 2.4 times the item.
 
 - **Day flow build, follow-up** (`feature/day-flow-and-money`, 2026-12-21): the first wave moved from 30 s to 5 s, and the day's beetles are out at "Go!" (see [decisions](decisions.md) and [mechanics](../built/mechanics.md#the-day-on-the-board)).

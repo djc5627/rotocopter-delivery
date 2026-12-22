@@ -104,7 +104,7 @@ The table holds one thing: a log, or an open box with at most one item.
 
 ### The post office
 
-- The lamp, spore jar and fishbowl bins go. What's left on the stand is the table, the 3-slot counter, the order board and open floor.
+- The lamp, spore jar and fishbowl bins go. What's left on the stand is the table, the 3-slot counter and open floor (the orders are tickets on the screen since 2026-12-21).
 - **The counter takes packages and open boxes.** A sealed package from the table still goes to the first free slot. With open boxes filling it, packages land in front of it.
 - **The raider only steals sealed packages.** Open boxes on the counter are safe.
 
@@ -273,7 +273,7 @@ The suite passes and the board is playable after every step.
 
 ## Out of scope / open questions
 
-- **Recipes:** several ingredients in one box, ticking them off on the order board, and undoing a mixed box: step 4 of the plan. So are box types.
+- **Recipes:** several ingredients in one box, ticking them off on the order tickets, and undoing a mixed box: step 4 of the plan. So are box types.
 - **Throwing boxes to a teammate** and carrying a stack: step 5 of the plan.
 - **Hearts and enemy health:** step 3 of the plan. Until then a beetle only knocks things out of your hands.
 - Playtest questions: is tap or hold clear to a casual player, or does it need a small ring? Is one log per box right (Monday has 10 customers, so at least 10 logs)? Is a Monday that opens with chopping too slow? Is a 3-slot counter enough with open boxes on it?

@@ -109,7 +109,7 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 ### 4. Recipes and box types
 
 - [ ] Orders with two ingredients (three later), ramping from single items on Monday to combinations by Friday. The best ones need combat drops
-- [ ] Packing PlateUp!-style: drop ingredients one at a time into a box on the table, and the order board ticks each one off
+- [ ] Packing PlateUp!-style: drop ingredients one at a time into a box on the table, and the order ticket ticks each one off
 - [ ] **Box choice is the player's:** a fancy box pays more but breaks if it's dropped, so it has to be packed again
 
 **The playtest asks:** is packing a real job now, and do players take the fancy box?

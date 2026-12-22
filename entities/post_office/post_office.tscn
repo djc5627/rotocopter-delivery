@@ -3,19 +3,10 @@
 [ext_resource type="PackedScene" path="res://entities/post_office/item_bin.tscn" id="2_bin"]
 [ext_resource type="PackedScene" path="res://entities/post_office/packing_table.tscn" id="3_table"]
 [ext_resource type="PackedScene" path="res://entities/post_office/package_counter.tscn" id="4_counter"]
-[ext_resource type="PackedScene" path="res://entities/post_office/order_board.tscn" id="5_board"]
 [ext_resource type="Resource" path="res://data/items/lamp.tres" id="6_lamp"]
 [ext_resource type="Resource" path="res://data/items/spore_jar.tres" id="7_jar"]
 [ext_resource type="Resource" path="res://data/items/fishbowl.tres" id="8_bowl"]
 [ext_resource type="Script" path="res://common/components/safe_zone.gd" id="9_safe"]
-
-[sub_resource type="StandardMaterial3D" id="Mat_post"]
-albedo_color = Color(0.5, 0.36, 0.22, 1)
-roughness = 1.0
-
-[sub_resource type="BoxMesh" id="Mesh_post"]
-material = SubResource("Mat_post")
-size = Vector3(0.1, 1.1, 0.1)
 
 [node name="PostOffice" type="Node3D" groups=["post_office"]]
 
@@ -30,13 +21,6 @@ item = ExtResource("7_jar")
 [node name="FishbowlBin" parent="." instance=ExtResource("2_bin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, -1.35)
 item = ExtResource("8_bowl")
-
-[node name="OrderBoard" parent="." instance=ExtResource("5_board")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, -1.85)
-
-[node name="BoardPost" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, -1.85)
-mesh = SubResource("Mesh_post")
 
 [node name="PackingTable" parent="." instance=ExtResource("3_table")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.1)

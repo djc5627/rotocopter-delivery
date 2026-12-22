@@ -50,7 +50,7 @@ Design refs: [roadmap](../roadmap.md#the-plan-ahead), [decisions](../decisions.m
 
 - `post_office.tscn` loses its three walls. What's left, in local space (the stand faces +z, towards the front):
   - The three bins in a row along the back (z -1.2): lamp, spore jar and fishbowl, 1.5 m apart (x -1.5, 0, 1.5). They stay stored, for the bag's deposits, until the crates spec removes them.
-  - The order board on a thin post behind the bins (z -1.5), at the height it has now. A greybox post mesh, 0.1 m thick, reaching the board's bottom.
+  - The order board on a thin post behind the bins (z -1.5), at the height it has now. A greybox post mesh, 0.1 m thick, reaching the board's bottom. *Superseded 2026-12-21 (playtest): the board is off the map; the orders are tickets in the top-right corner of the screen.*
   - The packing table in the middle (z 0.1).
   - The package counter at the front (z 1.3), `slot_count = 3`.
   - The safe zone sized to the stand, about 7 by 3.6 m. It's also what walking-in deposits use.

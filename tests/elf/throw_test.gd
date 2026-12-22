@@ -110,9 +110,9 @@ func _at_bystander(moving: bool, how: String) -> void:
 ## A big box goes only big_lob_distance ahead.
 func _big_box() -> void:
 	var box: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
-	box.item = load(FISHBOWL) as DeliveryItem
+	box.item = make_big_item(FISHBOWL)
 	box.packed = true
-	check("big box: a fishbowl box is big", box.is_big())
+	check("setup: the box is big", box.is_big())
 	if elf.is_carrying():
 		elf._let_go().queue_free()
 	elf._pick_up(box)

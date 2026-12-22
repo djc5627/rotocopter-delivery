@@ -220,11 +220,11 @@ The post office is one stand (`entities/post_office/post_office.tscn`). It's the
 
 There are three items to order, each a small toy model in its own colour (the wood, a log, is never ordered):
 
-| Item | Colour | Size |
-|---|---|---|
-| Lamp | amber | small |
-| Spore jar | yellow-green | small |
-| Fishbowl | teal | big |
+| Item | Colour |
+|---|---|
+| Lamp | amber |
+| Spore jar | yellow-green |
+| Fishbowl | teal |
 
 - **Orders:** each customer who comes out wants one item, picked at random, each equally likely. While they wait, a flat 2D speech bubble floats over their head (`CustomerIcons`, a screen overlay on the board, so it casts no shadow): a round bubble in the item's colour, 46 px across at the 1152x648 base size (`bubble_size`), with a thin dark edge (2 px), a small tail pointing down at the head and the item's sticker inside (see [Stickers](#stickers)). A customer who takes any package has a white bubble with a package's sticker. The sticker fills 0.86 of the bubble's inside (`picture_share`). The tail's tip sits 3 px straight up the screen from the top of the head (`head_gap`; `Character.head_top()`, which for a customer is the top of its headgear: 1.95 m above its feet for the sprouts and the hair, 1.75 m for the bowler, from `CustomerLook`; a bystander's is 1.45 m, `head_top_height`), so the bubble is centred over the head in the camera's view. It pulses smoothly about the tail's tip, 5% bigger and smaller once every 1.4 s (`pulse_amount`, `pulse_period`), each customer out of step with the others. Each bubble draws itself (a Node2D, not a Control, so it isn't snapped to whole pixels). It hides while the head is behind the camera. The order tickets list it too (see below).
 - **Order tickets:** a row in the top-right corner of the screen, beside the clock bar (`OrderTickets`, `ui/order_tickets/`), so nothing of it stands on the map. One ticket per waiting customer, oldest on the left, up to five in all (`max_tickets`). A ticket is a 54 by 66 px card at the 1152x648 base size, 4 px from the next, in that customer's roof colour, with the item's sticker on a paper square in the item's colour (the same sticker as the speech bubbles; a customer who wants any package gets cream paper). Five just fit between the clock bar and the screen's edge on a 16:9 screen, so bigger tickets would need a narrower bar, fewer tickets or a second row. The row keeps clear of a phone's notch. A ticket goes when its customer is served, and the row closes up. After the waiting customers' tickets come the next orders (see below).
@@ -280,7 +280,7 @@ The table holds one packable item at a time: a lamp, a spore jar or a fishbowl. 
 
 ### Big boxes
 
-The fishbowl packs into a big box, 1.6 times as large (`big_box_scale`). It's slow to carry, short to throw and too big for a mailbox. Only a sealed fishbowl package is big: an open box of fishbowls carries and throws like any other open box, with its bowls shrunk to fit.
+No item uses a big box now: the fishbowl had one until 2026-12-22, and packs into a normal box like the others since. The rules are still in the code for any item with `big` ticked (`DeliveryItem`). Its sealed package is 1.6 times as large (`big_box_scale`), slow to carry, short to throw and too big for a mailbox. An open box is never big.
 
 - **Carrying:** at half of walk speed (1.5 m/s), against 0.75 (2.25 m/s) for a small box.
 - **Lob:** a big box is lobbed 1.0 m ahead (`big_lob_distance`), against 3.5 m straight ahead for a small box (see Throwing under [Deliveries on the board](#deliveries-on-the-board)).

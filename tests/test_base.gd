@@ -153,6 +153,14 @@ func add_scene(path: String, at: Vector3, parent: Node = null) -> Node:
 	return node
 
 
+## A copy of the item at [param path] that packs into a big box, for tests of the
+## big box's rules: none of the game's own items is big.
+func make_big_item(path := "res://data/items/fishbowl.tres") -> DeliveryItem:
+	var item := (load(path) as DeliveryItem).duplicate() as DeliveryItem
+	item.big = true
+	return item
+
+
 ## An open box holding [param count] of [param item] (null and 0: an empty
 ## one), lying loose and upright on the ground at [param at], where it stays.
 ## Added under [param parent] (the root when null).

@@ -163,9 +163,9 @@ func _seals() -> void:
 	loose.packed = false
 	root.add_child(loose)
 	check("a loose fishbowl can", loose.seal())
-	check("it's a big package of the fishbowl", _kinds(loose) == ["sealed"] and loose.item == bowl and loose.is_big()
-			and loose.box_size().is_equal_approx(small * loose.big_box_scale)
-			and _shape_size(loose).is_equal_approx(small * loose.big_box_scale), "size %s" % loose.box_size())
+	check("it's a package of the fishbowl, the size of any other", _kinds(loose) == ["sealed"] and loose.item == bowl and not loose.is_big()
+			and loose.box_size().is_equal_approx(small)
+			and _shape_size(loose).is_equal_approx(small), "size %s" % loose.box_size())
 	check("it looks and tumbles like a package", not (loose.get_node("Mesh/OpenBox") as Node3D).visible
 			and (loose.get_node("Mesh/Look") as PackageLook).flap_color == bowl.color
 			and (loose.get_node("Mesh/Look") as Node3D).visible and _models(loose) == 0 and not loose.lock_rotation)

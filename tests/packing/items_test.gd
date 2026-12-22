@@ -1,6 +1,6 @@
 extends GameTest
 ## Items and boxes: the three packable DeliveryItems load with distinct ids and
-## only the fishbowl is big. All four items' colours are easy to tell apart, and
+## none of them is big. All four items' colours are easy to tell apart, and
 ## their models stand on y = 0 at a readable size. A Package with an unpacked item shows
 ## the item's model and no box; packed, it's a cardboard box (the address's
 ## colour if it has one) with flaps in the item's colour and its sticker on top,
@@ -67,13 +67,21 @@ func run() -> void:
 	check("a small packed box is the plain box size", lamp_box.box_size().is_equal_approx(plain_size),
 			"%s vs %s" % [lamp_box.box_size(), plain_size])
 
-	# Big: the fishbowl's box is big_box_scale times the lamp's.
+	# A fishbowl's box is the same size as a lamp's.
 	bowl_box.item = bowl
+	bowl_box.packed = true
+	check("a packed fishbowl's box is the size of a lamp's", not bowl_box.is_big()
+			and bowl_box.box_size().is_equal_approx(lamp_box.box_size())
+			and _shape_size(bowl_box).is_equal_approx(_shape_size(lamp_box)), str(bowl_box.box_size()))
+	_check_fits(bowl_box, "fishbowl")
+
+	# Big: a big item's box is big_box_scale times the lamp's.
+	bowl_box.item = make_big_item(FISHBOWL)
 	bowl_box.packed = false
-	check("an unpacked fishbowl is not big", not bowl_box.is_big())
+	check("an unpacked big item is not big", not bowl_box.is_big())
 	bowl_box.packed = true
 	var want := lamp_box.box_size() * bowl_box.big_box_scale
-	check("a packed fishbowl's box is big_box_scale times a lamp's", bowl_box.box_size().is_equal_approx(want),
+	check("a packed big item's box is big_box_scale times a lamp's", bowl_box.box_size().is_equal_approx(want),
 			"%s vs %s (scale %.2f)" % [bowl_box.box_size(), want, bowl_box.big_box_scale])
 	var want_shape := _shape_size(lamp_box) * bowl_box.big_box_scale
 	check("and so is its collision shape", _shape_size(bowl_box).is_equal_approx(want_shape),
@@ -87,7 +95,7 @@ func run() -> void:
 			"%s, shape %s" % [plain.box_size(), _shape_size(plain)])
 
 	# is_big().
-	check("is_big is true for a packed fishbowl", bowl_box.is_big())
+	check("is_big is true for a packed big item", bowl_box.is_big())
 	check("is_big is false for a packed lamp", not lamp_box.is_big())
 	check("is_big is false for a plain package", not plain.is_big())
 
@@ -278,7 +286,7 @@ func _check_items(lamp: DeliveryItem, jar: DeliveryItem, bowl: DeliveryItem) -> 
 		return
 	var ids := {lamp.id: true, jar.id: true, bowl.id: true}
 	check("their ids are distinct", ids.size() == 3 and not ids.has(&""), str(ids.keys()))
-	check("only the fishbowl is big", bowl.big and not lamp.big and not jar.big,
+	check("none is big", not bowl.big and not lamp.big and not jar.big,
 			"lamp %s, jar %s, bowl %s" % [lamp.big, jar.big, bowl.big])
 	check("each has a model", lamp.model != null and jar.model != null and bowl.model != null)
 

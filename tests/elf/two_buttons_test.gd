@@ -39,7 +39,7 @@ func run() -> void:
 	await _beetle()
 	await _bin()
 	await _package(null)
-	await _package(load(FISHBOWL) as DeliveryItem)
+	await _package(make_big_item(FISHBOWL))
 	await _item()
 	await _both_at_once()
 	await _customer()

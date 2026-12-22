@@ -120,9 +120,9 @@ func _not_on() -> void:
 
 
 ## Sealing takes one wood as it finishes, and gives a package on the counter: a
-## big one for a fishbowl.
+## big one for a big item.
 func _seal() -> void:
-	for item: DeliveryItem in [LAMP, BOWL]:
+	for item: DeliveryItem in [LAMP, BOWL, make_big_item()]:
 		await _reset()
 		var thing := _item(item)
 		elf._pick_up(thing)

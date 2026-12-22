@@ -1,5 +1,6 @@
 extends GameTest
-## Big boxes. Carrying a packed fishbowl box (Package.is_big), the elf walks at
+## Big boxes. No item in the game is big, so this uses a fishbowl made big
+## (make_big_item). Carrying its packed box (Package.is_big), the elf walks at
 ## big_carry_speed_scale of walk_speed (slower than with a small box), holds
 ## it so its back sits no closer to the body than a small box's, and throws
 ## it only big_lob_distance ahead. At a mailbox it gets no hold (a small box
@@ -37,7 +38,7 @@ var landed := {}
 func run() -> void:
 	lamp = load(LAMP) as DeliveryItem
 	jar = load(SPORE_JAR) as DeliveryItem
-	bowl = load(FISHBOWL) as DeliveryItem
+	bowl = make_big_item(FISHBOWL)
 
 	_build_world()
 	await wait_frames(3)

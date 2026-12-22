@@ -12,7 +12,7 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 - [x] Delivery tiers: hand it over (a hold with a greeting), the mailbox (a walk-up hold), the lawn (a throw); "Not mine!" for the wrong item; one shared team money ($12 a hand-over, $10 for the doorstep, mailbox or lawn)
 - [x] Customers come out at random homes and wait until served (no patience; see Day flow and money)
 - [x] The board thief (now the raider): steals from the post office counter only, and comes in through the town (since the new map, from the board's left and front edges); whack it or throw at it
-- [x] Slow, deliberate movement: carrying slows you (to 0.75 of walk speed, half with a big box)
+- [x] Slow, deliberate movement: carrying slows you (to 0.75 of walk speed)
 - [x] A day: a 3-2-1 countdown as the morning prep (an untimed prep waits for a reason to prep, see [ideas](ideas.md)), customers in four waves at set times on a 5-minute clock, a bell (early once everyone is served), and a results screen with "play again"
 - [x] Time: a day is a 5-minute clock with customers in waves, and the day ends early when all are served (strikes went with the patience, see Day flow and money)
 - [x] Simple art only: the toy look on the ground, trees and homes (done, see the [look test](specs/look_test.md)), and the post office, items, boxes, spore rocks, water, elves, customers, beetles, the raider, bridges, the jetty and the fishing spot (done, see the [toy board spec](specs/toy_board.md))

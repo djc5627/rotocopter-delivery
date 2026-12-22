@@ -179,7 +179,7 @@ func run() -> void:
 	var full := counter.packages().all(func(p: Package) -> bool: return p != null)
 	check("the counter is full at slot_count boxes", full and counter.packages().size() == counter.slot_count,
 			"%d slots" % counter.packages().size())
-	var extra := _packed_box(bowl)
+	var extra := _packed_box(make_big_item(FISHBOWL))
 	(w.world as Node3D).add_child(extra)
 	extra.global_position = Vector3(-5, 0.6, 5)
 	await wait_frames(2)

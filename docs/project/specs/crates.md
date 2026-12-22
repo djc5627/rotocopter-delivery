@@ -78,7 +78,7 @@ Only things inside the facing cone (`facing_cone_degrees`) count here, so an elf
 - Exports on `Package`: `@export box_capacity := 3`. On `Elf`: `@export lift_hold_time := 0.4` (s), `@export set_down_spacing := 0.7` (m), `@export box_catch_range := 1.8` (m).
 - **It reads at a glance:** an open box is the paper box with no lid and flaps folded out. Its items stand in it in a row, sticking well out of the top, one model per item. A big stamp of the item's picture (`ItemPicture`) is on its two long sides. An empty box has no stamp.
 - Carrying an open box slows an elf like a small package (`carry_speed_scale`), whatever is in it.
-- Big items (the fishbowl) fit an open box like any other, their models shrunk to fit. The package becomes a big box when it's sealed, as today.
+- Big items (the fishbowl) fit an open box like any other, their models shrunk to fit. The package becomes a big box when it's sealed, as today. *Superseded 2026-12-22: the fishbowl's package is the same size as the others.*
 - An open box stays upright: it doesn't tumble when knocked loose or thrown.
 - A box knocked out of an elf's arms keeps what's in it.
 - Boxes and items on the ground last until someone picks them up. Only a beetle's lamp on the ground still goes after its `drop_lifetime` (20 s); in a box it lasts.
@@ -230,7 +230,7 @@ The suite passes and the board is playable after every step.
   - an empty box on the table can't be sealed: `pack_time` of holding Use does nothing;
   - a log doesn't go into a box on the table;
   - letting go halfway keeps the ring; two elves take half the time;
-  - sealing a fishbowl gives a big box.
+  - sealing a fishbowl gives a big box. *Superseded 2026-12-22: a normal one.*
 
 ### 7. Gathering into boxes; the bag goes (implementer) [after: 4]
 - Files: `common/utils/gathered.gd` (new), `entities/elf/elf_gather.gd`, `elf.gd`, `elf.tscn`, `elf_reach.gd`, `elf_bag.gd` (deleted, with its `.uid`), `entities/package/package.gd` (`gathered` removed), `world/props/fishing_spot/fishing_spot.gd`, `world/props/tree/choppable_tree.gd`, `entities/hazards/pest/pest.gd` (`_drop`; a whack passes the elf on), `systems/day/day.gd` (no bag to clear), `tests/elf/gather_box_test.gd`, `tests/elf/harvest_test.gd`, `tests/props/fishing_test.gd`, `tests/props/tree_test.gd`, `tests/hazards/pest_drop_test.gd`, `pest_drop_spawn_test.gd`, `pest_drop_pickup_test.gd`; delete `tests/elf/bag_test.gd` and `bag_deposit_test.gd`.

@@ -15,6 +15,7 @@ extends Resource
 ## The item's colour: its box band, and how it reads at a glance.
 @export var color := Color.WHITE
 ## Packs into a big box: slow to carry, short to throw, too big for a mailbox.
+## No item is one for now.
 @export var big := false
 ## Whether it can be sealed into a package. Off for a log, the wood a
 ## PackingTable works with.

@@ -46,6 +46,15 @@ func has_target() -> bool:
 	return _customer != null
 
 
+## Where Grab would start a hold now: the customer the carried package is for,
+## or their mailbox. Null with neither in reach.
+func holds_at() -> Node3D:
+	if _customer == null or not _at_mailbox:
+		return _customer
+	var home := Home.of_customer(_customer)
+	return home.get_mailbox() if home else null
+
+
 ## Arms a hold at this frame's target (a press in reach; see has_target).
 func arm() -> void:
 	_armed = true

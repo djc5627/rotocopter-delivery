@@ -4,21 +4,19 @@ extends CanvasLayer
 ##
 ## Each frame it finds the elves (group "players") and shows one bubble over
 ## the box or package each one holds, and one over the box its Grab is for
-## (Elf.target_marker_target(), what the cone is over: a waiting press's box,
-## else what Grab would take, else what it would put its load in), or over the
-## open box on a PackingTable that Grab is for. So walking up to a box shows
-## what's in it and walking away hides it. Two elves at one box share its
-## bubble.
+## (Elf.shown_grab_target(), what's outlined: a waiting press's box,
+## else what Grab would take, else what it would put its load in). So walking up
+## to a box shows what's in it and walking away hides it. Two elves at one box
+## share its bubble.
 ##
 ## A bubble holds one picture per item (ItemPicture) side by side, at most
 ## max_pictures: an open box's items, or a sealed package's one. A loose item,
 ## an empty box and a plain package have no bubble.
 ##
-## The tail's tip floats over the box: marker_clearance above the elf's cone
-## over a box on the ground, a counter or a table (point_over()). Over one in
-## an elf's arms it's held_box_height above the box, or level with hat_height
-## over the elf if that's higher on screen, so it covers neither the box nor
-## the hat whichever way the elf faces. Drawn like
+## The tail's tip floats over the box: box_height above it on the ground, a
+## counter or a table. Over one in an elf's arms it's held_box_height above the
+## box, or level with hat_height over the elf if that's higher on screen, so it
+## covers neither the box nor the hat whichever way the elf faces. Drawn like
 ## CustomerIcons' bubbles (flat, Node2Ds, under the HUD, after the camera has
 ## moved) but smaller and without the pulse. Sizes are in the base window's
 ## pixels (the canvas_items stretch scales them).
@@ -39,9 +37,9 @@ extends CanvasLayer
 @export_range(0.0, 20.0, 0.5) var border_width := 2.0
 @export var fill_color := Color(1.0, 1.0, 1.0)
 @export var border_color := Color(0.12, 0.1, 0.14, 0.75)
-## How far the tail's tip is above the middle of the elf's target marker, in
-## m: over half the cone's height and its bob.
-@export_range(0.0, 2.0, 0.05) var marker_clearance := 0.25
+## How far the tail's tip is above the middle of a box that isn't carried, in m:
+## clear of it, what stands in it and its outline.
+@export_range(0.0, 3.0, 0.05) var box_height := 0.7
 ## The least the tail's tip is above the middle of a carried box, in m.
 @export_range(0.0, 3.0, 0.05) var held_box_height := 0.45
 ## The least it's above the feet of the elf carrying it, in m (the hat's top
@@ -73,10 +71,10 @@ func _process(_delta: float) -> void:
 			_show(held, [held.global_position + Vector3.UP * held_box_height,
 					elf.global_position + Vector3.UP * hat_height], camera, shown)
 	for elf in elves:
-		var target := elf.target_marker_target()
+		var target := elf.shown_grab_target()
 		var box := box_at(target)
 		if box:
-			_show(box, [point_over(target, elf)], camera, shown)
+			_show(box, [box.global_position + Vector3.UP * box_height], camera, shown)
 	for id: int in _bubbles.keys():
 		if not shown.has(id):
 			var old := _bubbles[id] as Bubble
@@ -117,17 +115,6 @@ func pictures_for(box: Package) -> Array[Texture2D]:
 	for i in mini(inside, max_pictures):
 		pictures.append(ItemPicture.texture_for(box.item.model))
 	return pictures
-
-
-## Where (in the world) the tail's tip goes for [param elf]'s [param target]. For
-## a box on a table it's over the table, as the markers are.
-func point_over(target: Node3D, elf: Elf) -> Vector3:
-	var table := elf.reach().table_of(target as Package)
-	if table:
-		target = table
-	var marker := elf.target_marker_table_height if target is PackingTable \
-			else elf.target_marker_package_height
-	return target.global_position + Vector3.UP * (marker + marker_clearance)
 
 
 ## Puts [param box]'s bubble with its tip at the first of [param points] (in the

@@ -40,7 +40,6 @@ func run() -> void:
 	await _in_reach()
 	await _nothing_to_show()
 	await _put_into()
-	await _on_table()
 	await _carried()
 	await _freed()
 
@@ -57,12 +56,9 @@ func _in_reach() -> void:
 		var lamp := ItemPicture.texture_for(LAMP.model)
 		check("it shows 3 lamps", bubble.pictures.size() == 3
 				and bubble.pictures.all(func(t: Texture2D) -> bool: return t == lamp), str(bubble.pictures))
-		var marker := elf.get_node(^"Reach/TargetMarker") as MeshInstance3D
-		var top := camera.unproject_position(marker.global_position
-				+ Vector3.UP * (marker.mesh as CylinderMesh).height * 0.5)
-		check("it's straight above the cone, clear of it", marker.visible and bubble.position.y < top.y
-				and bubble.rect().end.y < top.y and absf(bubble.position.x - top.x) < 2.0,
-				"tip %s, cone top %s" % [bubble.position, top])
+		var top := camera.unproject_position(box.global_position + Vector3.UP * 0.4)
+		check("it's straight above the box, clear of it", bubble.rect().end.y < top.y
+				and absf(bubble.position.x - top.x) < 2.0, "tip %s, box top %s" % [bubble.position, top])
 		box.count = 2
 		await wait_frames(2)
 		check("taking one out leaves 2 pictures", bubble.pictures.size() == 2, str(bubble.pictures.size()))
@@ -112,27 +108,6 @@ func _put_into() -> void:
 			and overlay.bubbles().size() == 1, str(overlay.bubbles().size()))
 	elf.carried_package().free()
 	box.free()
-
-
-## A box of one on a packing table: both markers are over the table, and the
-## bubble is clear of them.
-func _on_table() -> void:
-	var table := add_scene("res://entities/post_office/packing_table.tscn", AHEAD, world) as PackingTable
-	var box := make_open_box(LAMP, 1, AHEAD * 3.0, world)
-	check("setup: the box goes on the table", table.place(box))
-	elf.global_position = Vector3.ZERO
-	await wait_frames(3)
-	check("setup: Grab is for the box and Use for the table", elf.grab_target() == box and elf.use_target() == table)
-	var bubble := overlay.bubble_for(box)
-	check("a box on the table has a bubble with its one lamp", bubble != null and bubble.pictures.size() == 1)
-	if bubble:
-		for marker_name: String in ["TargetMarker", "UseMarker"]:
-			var marker := elf.get_node(NodePath("Reach/" + marker_name)) as MeshInstance3D
-			var top := camera.unproject_position(marker.global_position + Vector3.UP * 0.15)
-			check("it's clear of the %s" % marker_name, marker.visible and bubble.rect().end.y < top.y,
-					"bottom %.0f, marker top %.0f" % [bubble.rect().end.y, top.y])
-	table.free()
-	await wait_frames(2)
 
 
 func _carried() -> void:

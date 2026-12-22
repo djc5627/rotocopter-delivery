@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://entities/elf/elf_throw.gd" id="5_elf_throw"]
 [ext_resource type="Script" path="res://entities/elf/elf_gather.gd" id="7_elf_gather"]
 [ext_resource type="Script" path="res://entities/elf/elf_grab.gd" id="8_elf_grab"]
+[ext_resource type="Script" path="res://entities/elf/elf_outline.gd" id="9_elf_outline"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_elf"]
 radius = 0.32
@@ -102,3 +103,6 @@ script = ExtResource("5_elf_throw")
 
 [node name="Gather" type="Node" parent="."]
 script = ExtResource("7_elf_gather")
+
+[node name="Outline" type="Node" parent="."]
+script = ExtResource("9_elf_outline")

@@ -19,15 +19,19 @@ static var run_total := 0
 static var run_seed := 0
 ## One record per finished day, in order (Dictionaries from make_record()).
 static var records: Array[Dictionary] = []
+## The boxes on the board when the last day was left, for the next one to put
+## back empty (BoxKeeper).
+static var boxes: Array[Dictionary] = []
 
 
-## Starts a new run on day 0 with $0 and no records. [param new_seed]
+## Starts a new run on day 0 with $0, no records and no boxes. [param new_seed]
 ## 0 picks a random seed (never 0).
 static func start_new_run(new_seed := 0) -> void:
 	running = true
 	day_index = 0
 	run_total = 0
 	records.clear()
+	boxes.clear()
 	run_seed = new_seed
 	while run_seed == 0:
 		run_seed = randi()
@@ -88,3 +92,4 @@ static func reset() -> void:
 	run_total = 0
 	run_seed = 0
 	records.clear()
+	boxes.clear()

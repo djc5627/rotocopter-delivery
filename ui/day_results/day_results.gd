@@ -280,6 +280,8 @@ func _play_again_now() -> void:
 		if _run_ending:
 			RunState.start_new_run(run.new_run_seed)
 		else:
+			# Now, not at the bell: elves can still move things behind this screen.
+			get_tree().call_group(&"box_keepers", &"save_boxes")
 			RunState.advance()
 	play_again.emit()
 	if reload_on_play_again:

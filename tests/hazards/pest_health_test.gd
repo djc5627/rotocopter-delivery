@@ -2,12 +2,12 @@ extends GameTest
 ## A beetle's health: two whacks, two throws or one of each beat it, and only the
 ## last drops its lamp. The first shoves it back stagger_distance, but never into
 ## a safe zone, and stops its wind-up. Then it goes for the elf that whacked it,
-## even from behind, or stands looking back along a throw. With staggers off and
-## hurt_immunity set it carries on, and shrugs off a second whack too soon after
-## the first. Getting up refills its health. The raider still goes down in one.
+## even from behind, or stands looking back along a throw. With staggers off it
+## carries on, and every whack counts. Getting up refills its health. The raider still goes down in one.
 ##
 ## A bare world with a fresh elf and pest for each part. The elf whacks with real
-## presses of Use, and throws are boxes launched at the pest.
+## presses of Use, and throws are boxes launched at the pest. Its recharge is off
+## here: see tests/elf/recharge_test.gd.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
@@ -21,10 +21,9 @@ var world: Node3D
 var elf: Elf
 var pest: Pest
 ## What the pest or raider sent: health left at each hurt, by_throw at each
-## knocked_down, and how many hits it shrugged off.
+## knocked_down.
 var hurts: Array[int] = []
 var knocks: Array[bool] = []
-var shrugs := 0
 
 
 func run() -> void:
@@ -38,7 +37,7 @@ func run() -> void:
 	await _shove()
 	await _whacked_from_behind()
 	await _thrown_from_behind()
-	await _shrugs_off()
+	await _staggers_off()
 	await _gets_up()
 	await _raider()
 
@@ -154,14 +153,12 @@ func _thrown_from_behind() -> void:
 			"state %d, moved %s" % [pest.state(), pest.global_position - at])
 
 
-## With staggers off and hurt_immunity set: a whack takes health but doesn't move
-## it, and it reacts at once; one inside hurt_immunity takes nothing; one after
-## it counts.
-func _shrugs_off() -> void:
+## With staggers off: a whack takes health but doesn't move it, and it reacts at
+## once; a second one straight after whack_cooldown counts too.
+func _staggers_off() -> void:
 	await _setup(Vector3.FORWARD)
 	pest.max_health = 4
 	pest.staggers = false
-	pest.hurt_immunity = elf.whack_cooldown + 0.3
 	pest.alert_time = 5.0
 	var from := pest.global_position
 	await _press()
@@ -171,16 +168,8 @@ func _shrugs_off() -> void:
 	await wait_seconds(elf.whack_cooldown)
 	_stand(from + Vector3.BACK * GAP)
 	await _press()
-	check("a whack inside hurt_immunity takes nothing and is shrugged off", pest.health() == 3 and shrugs == 1
-			and hurts == [3], "health %d, %d shrugs, hurts %s" % [pest.health(), shrugs, hurts])
-	var texts := pest.find_children("*", "Label3D", true, false).filter(
-			func(label: Label3D) -> bool: return label.text == pest.shrug_text)
-	check("with one Clunk! over it", texts.size() == 1, "%d" % texts.size())
-	await wait_seconds(elf.whack_cooldown)
-	_stand(from + Vector3.BACK * GAP)
-	await _press()
-	check("one after it counts", pest.health() == 2 and shrugs == 1 and hurts == [3, 2],
-			"health %d, %d shrugs, hurts %s" % [pest.health(), shrugs, hurts])
+	check("and a second whack after whack_cooldown counts", pest.health() == 2 and hurts == [3, 2],
+			"health %d, hurts %s" % [pest.health(), hurts])
 
 
 ## Beaten with nothing to drop, it gets up again with full health.
@@ -220,12 +209,11 @@ func _setup(facing := Vector3.BACK, route := PackedVector3Array()) -> void:
 		node.free()
 	hurts.clear()
 	knocks.clear()
-	shrugs = 0
 	elf = add_scene(ELF_SCENE, Vector3.BACK * GAP, world) as Elf
+	elf.whack().recharge_time = 0.0
 	pest = add_scene(PEST_SCENE, Vector3.ZERO, world) as Pest
 	pest.hurt.connect(func(left: int) -> void: hurts.append(left))
 	pest.knocked_down.connect(func(_at: Vector3, by_throw: bool) -> void: knocks.append(by_throw))
-	pest.shrugged_off.connect(func() -> void: shrugs += 1)
 	# Far off, so fleeing takes a while.
 	pest.start(route, PackedVector3Array([Vector3.FORWARD * 25.0]), true)
 	pest.global_position = Vector3.ZERO

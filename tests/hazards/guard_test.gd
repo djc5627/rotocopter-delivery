@@ -17,9 +17,9 @@ const HALF_BEAT := 1.5
 const RIGHT_KEY := KEY_D
 
 ## What the guard has more and less of than a beetle.
-const MORE: Array[StringName] = [&"max_health", &"lunge_damage", &"hurt_immunity", &"leash_range",
+const MORE: Array[StringName] = [&"max_health", &"lunge_damage", &"leash_range",
 		&"sight_cone_degrees", &"windup_time", &"aim_lock_time", &"lunge_distance", &"hit_range",
-		&"lunge_recover_time", &"shrug_text_height", &"down_lift", &"hide_depth"]
+		&"lunge_recover_time", &"down_lift", &"hide_depth"]
 const LESS: Array[StringName] = [&"patrol_speed", &"chase_speed", &"spot_range", &"lose_range",
 		&"lunge_speed", &"flee_speed"]
 

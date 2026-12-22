@@ -62,9 +62,8 @@ extends Hazard
 ##
 ## take_hit() (an elf's whack, see Elf.knock, or a thrown package on its
 ## BonkZone) takes 1 of its health (max_health when it comes out) and squashes it
-## for a moment. The hit that takes the last beats it (knock_down, below). For
-## hurt_immunity after a hit, whoever made it, further hits do nothing but pop up
-## shrug_text (shrugged_off). Losing track of an elf doesn't give health back.
+## for a moment. The hit that takes the last beats it (knock_down, below). Losing
+## track of an elf doesn't give health back.
 ##
 ## With staggers, a hit that doesn't beat it stops whatever it was doing, wind-up,
 ## lunge and meal included: it's shoved stagger_distance along the hit, stopping
@@ -106,8 +105,6 @@ signal ate(position: Vector3, package: Package)
 ## Emitted when a hit takes health, with what's [param left]: 0 for the one that
 ## beats it, just before knocked_down.
 signal hurt(left: int)
-## Emitted when a hit does nothing because of hurt_immunity.
-signal shrugged_off
 
 ## Speed it patrols its route at (and walks back to it, and leaves at day's
 ## end), in m/s.
@@ -142,8 +139,6 @@ signal shrugged_off
 @export_range(0.0, 5.0, 0.05) var stagger_distance := 0.8
 ## Seconds it stands dazed after a hit, the shove included.
 @export_range(0.0, 5.0, 0.05) var stagger_time := 0.6
-## Seconds after a hit during which nothing more hurts it.
-@export_range(0.0, 5.0, 0.05) var hurt_immunity := 0.0
 
 @export_group("Spotting")
 ## How far (flat, in m) it looks for a target.
@@ -245,11 +240,6 @@ signal shrugged_off
 @export_range(0.0, 0.9, 0.01) var hit_squash := 0.35
 ## Seconds it takes to spring back from that.
 @export_range(0.01, 2.0, 0.01) var hit_squash_time := 0.2
-## What pops up over it when it shrugs a hit off, how high (m) that starts, and
-## its font size.
-@export var shrug_text := "Clunk!"
-@export_range(0.0, 4.0, 0.05) var shrug_text_height := 1.5
-@export_range(1, 200) var shrug_font_size := 36
 @export_group("")
 
 ## The sight wedge's colour (its alpha is sight_wedge_alpha).
@@ -264,8 +254,6 @@ const DROP_HEIGHT := 0.4
 const FLEE_DELAY := 0.5
 ## Share of stagger_time the shove (stagger_distance) takes, at its start.
 const SHOVE_SHARE := 0.25
-## The colour of shrug_text.
-const SHRUG_COLOR := Color(0.72, 0.72, 0.74)
 
 enum State {
 	ENTERING,     ## Out of the trees, walking to its route.
@@ -313,9 +301,8 @@ var _eye_material: StandardMaterial3D
 var _eye_color := Color.WHITE
 ## Seconds in the current alert, wind-up, lunge, rest, meal, daze or time down.
 var _state_time := 0.0
-## Health left, and seconds left of hurt_immunity.
+## Health left.
 var _health := max_health
-var _immune_left := 0.0
 ## The elf whose whack it's reacting to (may have been freed: check with
 ## _is_target), or null for a throw.
 var _hit_by: Elf
@@ -486,17 +473,10 @@ func eating() -> Package:
 ## A hit along [param direction] (world; flattened) takes 1 health, and the last
 ## one beats it (knock_down, which [param by_throw] and [param by], the elf that
 ## whacked it, are for too). Otherwise it's staggered, or carries on without
-## staggers (see the class doc). False if it isn't active, or shrugs it off
-## (hurt_immunity).
+## staggers (see the class doc). False if it isn't active.
 func take_hit(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
 	if not is_active():
 		return false
-	if _immune_left > 0.0:
-		FloatingText.spawn(self, shrug_text, global_position + Vector3.UP * shrug_text_height,
-				SHRUG_COLOR, shrug_font_size)
-		shrugged_off.emit()
-		return false
-	_immune_left = hurt_immunity
 	_squash_left = hit_squash_time
 	_health -= 1
 	hurt.emit(_health)
@@ -601,7 +581,6 @@ func _physics_process(delta: float) -> void:
 	if not _started:
 		return
 	_moved = false
-	_immune_left = maxf(_immune_left - delta, 0.0)
 	match _state:
 		State.ENTERING, State.PATROLLING:
 			_update_patrolling(delta)
@@ -829,7 +808,6 @@ func _update_down(delta: float) -> void:
 		return
 	_bonk_zone.set_deferred(&"collision_layer", _bonk_layer)
 	_health = max_health
-	_immune_left = 0.0
 	_lose_track()
 
 

@@ -8,7 +8,7 @@ extends GameTest
 ## stopping WHACK_STOP_SHORT from it; the whack beats taking from a bin (and use_target() is the
 ## beetle); a press at nothing hops the elf whack_hop forward; a second press
 ## within whack_cooldown does nothing, after it it works; a carrier's press
-## never whacks.
+## never whacks. The recharge after a whack is off here: see recharge_test.gd.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
@@ -56,6 +56,7 @@ func run() -> void:
 		return
 	elf = elves[0]
 	for i in elves.size():
+		elves[i].whack().recharge_time = 0.0
 		elves[i].global_position = INSIDE + Vector3(2.0 + i, 0, 0)
 
 	await _walk_into_gone()

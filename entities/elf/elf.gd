@@ -97,6 +97,9 @@ extends CharacterBody3D
 ## thief over; a pest it hurts, and the last of its health knocks it over
 ## (Pest.take_hit). A target
 ## to whack beats anything to gather or pack, and is never outlined.
+## A whack that counts starts the elf's recharge (ElfWhack, the "Whack" child):
+## until it's full, a press with a pest or thief in reach only swings at it and
+## pulses the ring round the elf's feet.
 ## Walking into one does nothing. With no hazard to whack, Use
 ## chops the nearest ChoppableTree within chop_range and the same cone
 ## (ElfReach.chop_target) the same way: one whack on it (ChoppableTree.chop),
@@ -105,7 +108,8 @@ extends CharacterBody3D
 ## and hops over WHACK_HOP_TIME, through its normal movement (so walls stop
 ## it): towards a hazard by whack_step at most, stopping WHACK_STOP_SHORT from
 ## it, or else whack_hop ahead. For whack_cooldown after a swing a press that would
-## whack or swing does nothing (one that gathers or packs still works). A
+## whack or swing does nothing (one that gathers or packs still works, but not
+## with a pest or thief in reach: the press is always for that). A
 ## carrier never whacks: Use throws its load (which bonks what it hits). A pest's
 ## lunge takes hearts, carrying or not (see Hearts below).
 ##
@@ -301,6 +305,7 @@ var _load_reach := 0.0
 @onready var _throw: ElfThrow = $Throw
 @onready var _gather: ElfGather = $Gather
 @onready var _hearts: ElfHearts = $Hearts
+@onready var _whack: ElfWhack = $Whack
 @onready var _stars: Node3D = $Stars
 
 
@@ -362,6 +367,11 @@ func gather() -> ElfGather:
 ## The elf's hearts, and whether it's knocked out.
 func hearts() -> ElfHearts:
 	return _hearts
+
+
+## The elf's recharge after a whack that hurt an enemy, and its ring.
+func whack() -> ElfWhack:
+	return _whack
 
 
 ## Its body, which a lean and a fall tip over and a hit makes blink.
@@ -503,21 +513,28 @@ func _update_buttons() -> void:
 
 
 ## What a Use press does. Empty-handed, checked in order: whack a pest or
-## thief in reach (ElfReach.whack_target); chop a tree (ElfReach.chop_target);
+## thief in reach (ElfReach.whack_target), or only swing at it and pulse the ring
+## while the recharge isn't full (ElfWhack); chop a tree (ElfReach.chop_target);
 ## start a harvest hold, cast or reel in (ElfReach.gather_target, ElfGather);
 ## start work at a table (ElfReach.use_target; with no wood there it says so);
 ## or swing at nothing. During whack_cooldown the whack, the chop and the swing do
-## nothing (gathering and packing still work). Carrying anything: throw it
-## straight ahead.
+## nothing (gathering and packing still work, unless there's a pest or thief in
+## reach). Carrying anything: throw it straight ahead.
 func _handle_use() -> void:
 	if is_carrying():
 		_throw.lob()
 		return
 	var hazard := _reach.whack_target()
-	if hazard and _whack_cooldown_left <= 0.0:
+	if hazard:
+		# Never on to a tree, a bin or a table with an enemy in reach.
+		if _whack_cooldown_left > 0.0:
+			return
 		# Worked out before the hit, which may move it.
 		var hop := _hop_towards(hazard.global_position)
-		if not knock(hazard):
+		if not _whack.is_ready():
+			_lean(_way_to(hazard))
+			_whack.pulse()
+		elif not knock(hazard):
 			_lean(_flat(-global_basis.z))
 		_swing(hop)
 		return
@@ -533,7 +550,7 @@ func _handle_use() -> void:
 		# Starts a harvest hold: timed by ElfGather.update.
 		_gather.start(gather_target)
 		return
-	# Not one behind a pest or tree the cooldown is still on for.
+	# Not one behind a tree the cooldown is still on for.
 	var table := _reach.use_target() as PackingTable
 	if table:
 		if not table.has_wood():
@@ -584,20 +601,27 @@ func _wrong_customer_in_reach() -> Character:
 ## Hits [param target] (a Hazard: a Pest or a Thief) away from the elf (the way
 ## the elf faces if they're on the same spot), by_throw false, and leans into it
 ## (Hazard.take_hit). A thief goes over; a pest loses health, and when it's beaten
-## its drop goes to this elf. True if the hit counted; false, and the elf doesn't
-## lean, if it's gone, isn't active or shrugged it off. Used by a whack
-## (_handle_use).
+## its drop goes to this elf. True if the hit counted, which starts the recharge
+## (ElfWhack.start); false, and the elf doesn't lean, if it's gone or isn't
+## active. Used by a whack (_handle_use), which checks the recharge first.
 func knock(target: Hazard) -> bool:
 	if not is_instance_valid(target):
 		return false
-	var direction := _flat(target.global_position - global_position)
-	if direction.length_squared() < 0.0001:
-		direction = _flat(-global_basis.z)
-	direction = direction.normalized()
+	var direction := _way_to(target)
 	var counted := target.take_hit(direction, false, self)
 	if counted:
+		_whack.start()
 		_lean(direction)
 	return counted
+
+
+## The way (flat, unit) from the elf to [param node], or the way it faces if
+## they're on the same spot.
+func _way_to(node: Node3D) -> Vector3:
+	var direction := _flat(node.global_position - global_position)
+	if direction.length_squared() < 0.0001:
+		direction = _flat(-global_basis.z)
+	return direction.normalized()
 
 
 ## True if [param point] (world) is inside facing_cone_degrees around the way
@@ -684,6 +708,7 @@ func go_down(direction: Vector3, drop_distance: float) -> void:
 	_reach.clear_shown()
 	_stop_moving()
 	_whack_cooldown_left = 0.0
+	_whack.clear()
 	if _lean_tween:
 		_lean_tween.kill()
 	pose_visual(Quaternion.IDENTITY, 0.0)

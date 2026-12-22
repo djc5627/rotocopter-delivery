@@ -28,7 +28,6 @@ chase_speed = 1.6
 flee_speed = 2.5
 max_health = 4
 staggers = false
-hurt_immunity = 0.9
 spot_range = 3.2
 sight_cone_degrees = 160.0
 lose_range = 4.0
@@ -42,7 +41,6 @@ lunge_damage = 2
 lunge_recover_time = 1.5
 hide_depth = 1.4
 down_lift = 0.5
-shrug_text_height = 2.0
 
 [node name="Model" parent="Visual" index="0"]
 script = ExtResource("2_model")

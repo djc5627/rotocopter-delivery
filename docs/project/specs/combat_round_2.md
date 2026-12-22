@@ -75,7 +75,7 @@ All numbers are starting values.
 Red on a beetle always means "about to attack". White means "you hurt it".
 
 - **Sight circle:** the ground wedge becomes a full circle with the same faint dark violet, plus a slightly stronger thin edge so its size reads. It shows while the beetle is looking, as now.
-- **Recharge ring:** a `ProgressRing` flat on the ground round the elf's feet, in its colour, about 0.6 m in radius. It empties on the hit, fills clockwise and disappears when full. A press that's too early makes it grow by about 15% and shrink back in 0.15 s.
+- **Recharge ring:** a `ProgressRing` flat on the ground round the elf's feet, in its colour, about 0.7 m in radius, just outside the elf's own. It empties on the hit, fills clockwise and disappears when full. A press that's too early makes it grow by about 15% and shrink back in 0.15 s.
 - **Rearing up:** over the first 0.25 s of the wind-up the front of the body lifts about 30 degrees, pivoting at the back legs, and the jaws swing wide open. It holds that, shaking, with a pulsing red glow over the whole body. It slams down flat as the lunge starts, and the jaws snap shut. The guard does the same, more slowly, lifting about 20 degrees.
 - **Lunge strip:** a flat red strip on the ground from the beetle to where the lunge can reach: `lunge_distance + hit_range` long and twice `hit_range` wide, with a rounded end. It's faint at first and fills from the beetle outwards over the wind-up. It turns with the beetle, then goes solid when the aim locks (`aim_lock_time`). It stops at a safe zone's edge, and goes when the lunge ends.
 - **Being hit:** the body goes white for 0.12 s and holds still, squashed, for 0.07 s. The hold is part of `stagger_time`, not added to it. Then it flies back with four or five small round puffs of pale dust where it stood. The guard flashes, squashes and puffs, but stays put. The hit that finishes a beetle does the same before it falls.
@@ -178,3 +178,4 @@ Then the main session plays whole days with the scripted elf, and the docs-keepe
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1 | implementer | 107k / 14 | None |
+| 2 | implementer | 156k / 21 | Set `thief_stop_test` to no recharge (it wasn't in the step's files), and a stale comment. The ring is 0.7 m, not 0.6, to clear the elf's own ring |

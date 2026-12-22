@@ -820,7 +820,7 @@ func _hazard_thrown_into(from: Vector3) -> Hazard:
 
 ## Hit a hazard (a Pest or the board's Thief): hit it (Hazard.take_hit: a thief
 ## goes over, a pest loses health) and bounce back off, still loose, whether that
-## beat it, only hurt it or was shrugged off. The landing is reported
+## beat it or only hurt it. The landing is reported
 ## on its BonkZone (see Hazard.from_collider()).
 func _bonk_hazard(point: Vector3, collider: Object) -> void:
 	var hazard := Hazard.from_collider(collider)

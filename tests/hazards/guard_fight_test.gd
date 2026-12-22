@@ -1,7 +1,7 @@
 extends GameTest
 ## Fighting the guard with real keys and presses. An elf that just mashes Use, and
-## keeps after it, is hit before it falls (its shell, hurt_immunity, shrugs most of
-## the whacks off); one that walks sideways through each wind-up and lunge, and
+## keeps after it, is hit before it falls (most of its swings come before its
+## recharge, ElfWhack, is full); one that walks sideways through each wind-up and lunge, and
 ## whacks only while it rests, beats it with every heart left. It falls after max_health
 ## hits and drops one lamp.
 ##
@@ -26,7 +26,8 @@ var guard: Pest
 ## Health left at each hit that counted, and the state the guard was in.
 var hurts: Array[int] = []
 var hurt_in: Array[Pest.State] = []
-var shrugs := 0
+## Presses of Use made with the guard in whack reach.
+var swings := 0
 var knocks := 0
 var lunges := 0
 ## Frames since the fight began, until Use may be pressed again, and until it's
@@ -59,7 +60,8 @@ func _masher() -> void:
 	check("mashing Use, the elf is hit before the guard falls", hit_at > 0.0 and left_then > 0,
 			"first hit after %.1f s with the guard on %d; over after %.1f s, guard on %d, %d hearts lost" % [
 			hit_at, left_then, frames / float(FPS), guard.health(), _lost()])
-	check("and most of its whacks are shrugged off", shrugs > hurts.size(), "%d shrugs, %d hits" % [shrugs, hurts.size()])
+	check("and most of its swings at the guard do nothing", hurts.size() > 0 and swings > hurts.size() * 2,
+			"%d swings, %d hits" % [swings, hurts.size()])
 
 
 func _careful() -> void:
@@ -113,7 +115,7 @@ func _setup(gap: float) -> void:
 		node.free()
 	hurts.clear()
 	hurt_in.clear()
-	shrugs = 0
+	swings = 0
 	knocks = 0
 	lunges = 0
 	frames = 0
@@ -127,7 +129,6 @@ func _setup(gap: float) -> void:
 	guard.hurt.connect(func(left: int) -> void:
 		hurts.append(left)
 		hurt_in.append(guard.state()))
-	guard.shrugged_off.connect(func() -> void: shrugs += 1)
 	guard.knocked_down.connect(func(_at: Vector3, _by_throw: bool) -> void: knocks += 1)
 	guard.start(PackedVector3Array([Vector3.LEFT * HALF_BEAT, Vector3.RIGHT * HALF_BEAT]),
 			PackedVector3Array([Vector3.FORWARD * 25.0]), true)
@@ -154,6 +155,7 @@ func _mash() -> void:
 	# A press takes a frame to land, so a frame less now and then falls just short.
 	wait_left = ceili(elf.whack_cooldown * FPS) + 2
 	held_left = 3
+	swings += int(elf.whack_target() == guard)
 	Input.action_press("p1_use")
 
 

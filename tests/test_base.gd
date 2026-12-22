@@ -152,7 +152,12 @@ func make_open_box(item: DeliveryItem, count: int, at: Vector3, parent: Node = n
 	box.count = count
 	box.position = at + Vector3.UP * 0.23
 	(parent if parent else root).add_child(box)
+	# Loose, with its own collisions (release() sets others).
+	var layer := box.collision_layer
+	var mask := box.collision_mask
 	box.release()
+	box.collision_layer = layer
+	box.collision_mask = mask
 	return box
 
 

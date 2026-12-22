@@ -70,6 +70,11 @@ func _overnight() -> void:
 	check("one within 0.1 m of where it was", near and flat(near.global_position - was_at).length() < 0.1,
 			"%s, was %s" % [near.global_position if near else null, was_at])
 	check("turned the same way", near and absf(angle_difference(near.global_rotation.y, TURN)) < 0.05)
+	var fresh := _package()
+	check("with a fresh package's collisions", near and near.collision_layer == fresh.collision_layer
+			and near.collision_mask == fresh.collision_mask,
+			"layer %d, mask %d" % [near.collision_layer, near.collision_mask] if near else "")
+	fresh.free()
 	check("on the ground", near and absf(near.global_position.y - was_at.y) < 0.1)
 	var on_counter := _counter().packages()
 	check("one in slot 1, the other slots free", on_counter[1] != null and _counter().free_slots() == [0, 2],

@@ -103,4 +103,9 @@ func _put_on_ground(box: Package, at: Vector3, turn: float) -> void:
 	get_parent().add_child(box)
 	box.global_transform = Transform3D(Basis(Vector3.UP, turn),
 			at + Vector3.UP * (box.box_size().y * 0.5 + 0.02))
+	# Loose, with its own collisions (release() sets others).
+	var layer := box.collision_layer
+	var mask := box.collision_mask
 	box.release()
+	box.collision_layer = layer
+	box.collision_mask = mask

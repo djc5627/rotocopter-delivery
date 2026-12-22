@@ -2,7 +2,7 @@
 
 > Working title. Leading candidate: *The Hollow Post*.
 
-A couch co-op delivery game for 1–4 players on one shared screen, inspired by *PlateUp!* and *Paperboy*. A small team of postal elves runs the deliveries for one cosy, slightly eerie forest neighbourhood for **The Hollow Post**: grabbing packages at the post office, getting them to the customers waiting at their homes, and bonking the thieves and troublemakers who get in the way. Every run saves toward the hero's real dream: building a rotocopter and becoming a pilot. Underneath the cheery surface, a corrupted ancient machine called **the Old Clock** controls elf society, and only flight can reach it.
+A couch co-op delivery game for 1–4 players on one shared screen, inspired by *PlateUp!* and *Paperboy*. A small team of postal elves runs the deliveries for one cosy, slightly eerie forest neighbourhood for **The Hollow Post**: gathering what customers order, packing it at the post office, getting it to the customers waiting at their homes, and bonking the thieves and troublemakers who get in the way. Every run saves toward the hero's real dream: building a rotocopter and becoming a pilot. Underneath the cheery surface, a corrupted ancient machine called **the Old Clock** controls elf society, and only flight can reach it.
 
 - **Engine:** Godot 4.7 (3D, Forward+, Jolt Physics)
 - **Players:** 1–4 on one screen, on a TV or a Steam Deck
@@ -16,11 +16,11 @@ A couch co-op delivery game for 1–4 players on one shared screen, inspired by 
 The design; [Status](#status) says what's built so far.
 
 - **One neighbourhood on one screen:** a small diorama of homes around a post office, with a fixed camera that shows it all.
-- **Same verbs for everyone:** walk, carry, deliver and throw with a stick and one action button, which also whacks troublemakers over. No fixed roles: players split the jobs (loading, delivering, defending) as they go.
-- **Delivery tiers:** hand a package over (slow, worth the most), post it in the mailbox, or throw it on the lawn and move on. Each customer orders an item; a packed box of that item goes to anyone who ordered it.
-- **Troublemakers** go after the packages: a thief sneaks in to steal one, and someone has to drop what they're carrying and stop it.
-- **Gentle losing:** customers have patience, and three lost in a day ends the run.
-- **Progression:** tips buy perks and equipment between days. Vehicles, copter parts, new neighbourhoods and rescued Drifters carry over between runs, and building the copter leads to the true ending.
+- **Same verbs for everyone:** walk, carry, deliver and throw with a stick and one action button, which also whacks troublemakers over. No fixed roles: players split the jobs (gathering, packing, delivering, defending) as they go.
+- **Delivery tiers:** hand a package over (slower, pays the most), or throw it to them and move on. Each customer orders an item; a packed box of that item goes to anyone who ordered it.
+- **Troublemakers** go after the packages: a thief sneaks in to steal one from the counter, and beetles guard the danger zone where the spores grow.
+- **Gentle losing:** customers wait until they're served, and a run only ends if the day's clock runs out first.
+- **Progression:** money from deliveries will buy things to build between days. Vehicles, copter parts, new neighbourhoods and rescued Drifters carry over between runs, and building the copter leads to the true ending.
 
 ## Design pillars
 

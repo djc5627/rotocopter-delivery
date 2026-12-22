@@ -41,12 +41,12 @@ Every delivered package carries a Hollow Post balloon that lifts the customer aw
 - Elves who broke from their assignments to do what they love (painting instead of digging, cooking instead of guarding).
 - They live on the edges of things and run the **underground shop** in the roots.
 - The players find them hiding around the neighbourhood and can rescue them.
-- **Eerie beat:** sometimes a package addressed to a Drifter shows up on the shelf. Soon after, the newspaper says they were "reassigned."
+- **Eerie beat:** sometimes a package addressed to a Drifter shows up on the counter. Soon after, the newspaper says they were "reassigned."
 - They help build the copter. The elf's dream makes him a rule-breaker like them.
 
 ## Customers
 
-- **Mushroom folk:** the everyday customers. Pale blue bodies, polka-dot caps, long yellow bird legs and unsettling grins. Friendly, but their orders are strange and they stare too long. They come out on their doorsteps to wait for their package, grumble when it lands on the lawn, and fall over like bowling pins.
+- **Mushroom folk:** the everyday customers. Pale blue bodies, long yellow bird legs and unsettling grins. Bystanders wear polka-dot caps; waiting customers go without. Friendly, but their orders are strange and they stare too long. They come out in front of their homes to wait for their package, grumble when it lands on the lawn, and fall over like bowling pins.
 - **Forest oddballs:** a witch ordering ingredients, a hermit in a stump who only accepts packages through a hole, a mole family receiving deliveries underground.
 - **The doorless house:** a home with no doors or windows whose orders get stranger every run. A long-term mystery thread built up through the newspaper.
 

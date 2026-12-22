@@ -18,7 +18,7 @@ A couch co-op delivery game for 1–4 players on one shared screen, inspired by 
 1. **Anyone on the couch can play.** One screen, simple controls, nothing that needs fine aiming or sharp eyes.
 2. **Every throw is a choice, every hit is a punchline.** The challenge is where to go and what to risk. Every hit gets a funny ragdoll reaction.
 3. **Together, without fixed roles.** Everyone has the same verbs; jobs pull players apart.
-4. **Forgiving moments, gentle losing.** A lost customer is a strike; only a bad day ends a run.
+4. **Forgiving moments, gentle losing.** Customers wait until they're served; only running out of day ends a run.
 5. **Dream, progression and mystery are the same thing.** Building the copter advances the players, the story and the gameplay at once.
 
 ## Documents

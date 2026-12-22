@@ -23,15 +23,15 @@
 ## Art direction
 
 - Flat-shaded, low-poly, bright and saturated (green faceted pines with red trunks, soft green ground, pastel sky).
-- **A miniature village:** small mushroom houses and a bigger post office in a clearing, framed by trees.
+- **A miniature village:** small mushroom houses and an open post office stand in a clearing, framed by trees.
 - **Signature look:** drawn 2D faces on smooth 3D bodies. The contrast is funny and a little unsettling, so it should be used across the cast. Faces have to read from the high camera.
 - **Readable from the couch:** big heads, bold colours (each home has its own roof colour), chunky popups and rings. Nothing small or fiddly.
 - Keep materials simple so a solo developer can produce content quickly.
 
 ## Design pillars (detail)
 
-1. **Anyone on the couch can play.** One screen, a stick and one button, and nothing that needs fine aiming or sharp eyes. A casual player understands what's happening and enjoys it. It starts slow and ramps up.
-2. **Every throw is a choice, every hit is a punchline.** The fun is deciding where to go and what to risk: walk up and hand it over, post it, or throw it on the lawn and move on; deliver, or drop the package and chase the thief. Every hit gets a funny ragdoll reaction.
+1. **Anyone on the couch can play.** One screen, a stick and two buttons at most, and nothing that needs fine aiming or sharp eyes. A casual player understands what's happening and enjoys it. It starts slow and ramps up.
+2. **Every throw is a choice, every hit is a punchline.** The fun is deciding where to go and what to risk: walk up and hand it over, or throw it and move on; deliver, or go and stop the thief; stay safe, or fight for the good stuff. Every hit gets a funny ragdoll reaction.
 3. **Together, without fixed roles.** Everyone has the same verbs. Jobs spread around the board pull players apart, and roles come out of play, so a casual player can settle into whatever feels comfortable.
-4. **Forgiving moments, gentle losing.** A mistake costs a little, a lost customer is a strike, and only a bad day ends a run. Losing should feel like "we got overwhelmed on Thursday", never "one slip ruined it".
+4. **Forgiving moments, gentle losing.** A mistake costs a little time, customers wait until they're served, and only running out of day ends a run. Losing should feel like "we got overwhelmed on Thursday", never "one slip ruined it".
 5. **Dream, progression and mystery are one thing.** The copter is the elves' dream, the top of the vehicle ladder, the meta-progression goal and the only way to reach the story's answer.

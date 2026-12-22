@@ -6,12 +6,12 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 
 **Only goal:** find out whether delivering together on one screen is fun, played on the TV with a casual player.
 
-- [x] The greybox board: one screen, a fixed, close three-quarter camera (its edges are cropped a little), five homes with fenced yards and a post office, trees around the edge
+- [x] The greybox board: one screen, a fixed, close three-quarter camera (its edges are cropped a little), homes and a post office, trees around the edge (the fenced yards are gone on Wild, where the cottages stand open)
 - [x] Two elves on one keyboard or controllers (press a button to join), a stick and one action button
 - [x] A post office packing loop: customers order a lamp, a spore jar or a fishbowl; elves fetch the item from its bin, pack it at a table, and the box waits at the counter for any customer who ordered that item
 - [x] Delivery tiers: hand it over (a hold with a greeting), the mailbox (a walk-up hold), the lawn (a throw); "Not mine!" for the wrong item; one shared team money ($12 a hand-over, $10 for the doorstep, mailbox or lawn)
 - [x] Customers come out at random homes and wait until served (no patience; see Day flow and money)
-- [x] The board thief (now the raider): steals from the post office counter only, and comes in on the post office's side; whack it or throw at it
+- [x] The board thief (now the raider): steals from the post office counter only, and comes in through the town (since the new map, from the board's left and front edges); whack it or throw at it
 - [x] Slow, deliberate movement: carrying slows you (to 0.75 of walk speed, half with a big box)
 - [x] A day: a 3-2-1 countdown as the morning prep (an untimed prep waits for a reason to prep, see [ideas](ideas.md)), customers in four waves at set times on a 5-minute clock, a bell (early once everyone is served), and a results screen with "play again"
 - [x] Time: a day is a 5-minute clock with customers in waves, and the day ends early when all are served (strikes went with the patience, see Day flow and money)
@@ -57,8 +57,8 @@ The direction agreed on 2026-12-19, built and playtested before the plan ahead b
 
 - [x] Gather part 1, the Wild layout: spores come from a spore patch across the creek (three at a time, one back every 10 s).
 - [x] Gather part 2, the whack: an empty-handed press whacks a beetle or the raider in front, and a beetle knocked over drops a lamp and flees the board.
-- [x] Bag and stored bins: elves gather into a 3-slot bag of their own, not their hands, and walking into the post office empties it into the bins. The post office's bins are stored on Wild: they hold only what was deposited, and start each day at 0, so packing uses stock that was gathered. Spores come from holding at the spore patch, and fishbowls from a fishing spot on the creek bank. Split and Open are deleted.
-- [x] Open cottages (replaces "roaming customers", which was dropped on 2026-12-19): Wild's four cottages lose their fences, gates and mailboxes and stand open. Customers wait a step (1 m) out from the door, and a throw that hits them or lands on the open ground in front of the cottage pays $10 (a hand-over $12). Beetles can reach the two cottages across the creek. Liked in play (see [spec](specs/open_cottages.md)).
+- [x] Bag and stored bins: elves gather into a 3-slot bag of their own, not their hands, and walking into the post office empties it into the bins. The post office's bins are stored on Wild: they hold only what was deposited, and start each day at 0, so packing uses stock that was gathered. Spores come from holding at the spore patch, and fishbowls from a fishing spot on the creek bank (on the new map, the pond's bank). Split and Open are deleted.
+- [x] Open cottages (replaces "roaming customers", which was dropped on 2026-12-19): Wild's four cottages lose their fences, gates and mailboxes and stand open. Customers wait a step (1 m) out from the door, and a throw that hits them or lands on the open ground in front of the cottage pays $10 (a hand-over $12). Beetles could reach the two cottages across the creek (on the new map the town is a safe zone, so they can't). Liked in play (see [spec](specs/open_cottages.md)).
 - [x] Day flow and money: patience, strikes and the aim assist are gone. A day is 5 minutes with customers in four waves, and every customer must be served before the clock runs out (or the run is lost). Money ($12 a hand-over, $10 a doorstep, mailbox or lawn delivery) replaces the score, carries within a run, and the best is the furthest day. There's no money target per day, and no spending yet (see [spec](specs/day_flow_and_money.md)).
 
 ## The plan ahead

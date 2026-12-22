@@ -7,7 +7,7 @@ What playing the game has shown, and what to do about it. Add notes as they come
 - **Packing playtest** (December 2026, the packing build): three things are built on `feature/packing` and still to test in play, and the fourth is still open.
   - The post office room was cramped. Built: a wider room, about 9 × 5.3 m, since replaced by the open stand (see [mechanics](../built/mechanics.md#the-post-office)).
   - Picking up from the bin behind while trying to pack. Built: a press takes what's in front first, with a marker over what it would take (see [mechanics](../built/mechanics.md#deliveries-on-the-board)).
-  - Rarely able to pack ahead. Built: the next customer's order shows on the board as a grey NEXT ticket (see [mechanics](../built/mechanics.md#the-post-office)).
+  - Rarely able to pack ahead. Built: the next orders show as grey NEXT tickets in the order tickets at the top right of the screen (the whole next wave before each wave, from 2026-12-20) (see [mechanics](../built/mechanics.md#the-post-office)).
   - The walk from the post office to the customer is the least interesting part. A big box was the worst: too slow, and too heavy to throw ahead. Stopgap built: carrying is faster (0.75 of walk speed, half with a big box). The real fix is to be specced separately: customer waves with carried stacks next, then customers who move about (see [ideas](ideas.md)).
 
 - **"Not mine!" isn't really tested yet** (addressed-packages playtest): the board isn't hectic enough to bring a package to the wrong house by accident, and homes are close enough that a customer never gave up mid-carry. Check whether either feels unfair once the game is busier.
@@ -18,9 +18,9 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## Acted on
 
-- **New map, order board** (`feature/new-map`, 2026-12-21): the order board stood in the middle of the map and covered what was behind it. Acted on: the orders are tickets in the top-right corner of the screen (see [decisions](decisions.md) and [mechanics](../built/mechanics.md#the-post-office)). Not yet re-checked in play.
+- **New map, order board** (`feature/new-map`, 2026-12-21): the order board stood in the middle of the map and covered what was behind it. Acted on: the orders are tickets in the top-right corner of the screen, with the phone's debug buttons moved under them (see [decisions](decisions.md) and [mechanics](../built/mechanics.md#the-post-office)). The same playtest said the trees were too small and hard to see on the dark ground, and the zones' colours didn't fit the palette: acted on with 2.5 m trees, a dirt-brown woods and a pale mauve danger zone, and the pond moved to the front-right corner (see [decisions](decisions.md)). The user has looked at the new map build and said "The feature looks good" (2026-12-21). That's the only check so far.
 
-- **Packing playtest, item icons** (the packing build, moved from "To act on"): the ordered-item icons over customers and the order board tickets were unreadable from the couch. Acted on for the icon over customers, 2026-12-21: it's now a flat 2D speech bubble over the head, in place of the 3D icon (see [mechanics](../built/mechanics.md#the-post-office)). The order board tickets are unchanged, at 2.4 times the item.
+- **Packing playtest, item icons** (the packing build, moved from "To act on"): the ordered-item icons over customers and the order board tickets were unreadable from the couch. Acted on for the icon over customers, 2026-12-21: it's now a flat 2D speech bubble over the head, in place of the 3D icon (see [mechanics](../built/mechanics.md#the-post-office)). The order board tickets were unchanged then, at 2.4 times the item. The board has since gone, and the orders are flat-picture tickets in the top-right corner (see the new map entry above).
 
 - **Day flow build, follow-up** (`feature/day-flow-and-money`, 2026-12-21): the first wave moved from 30 s to 5 s, and the day's beetles are out at "Go!" (see [decisions](decisions.md) and [mechanics](../built/mechanics.md#the-day-on-the-board)).
 

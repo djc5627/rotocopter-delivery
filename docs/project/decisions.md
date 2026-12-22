@@ -262,6 +262,16 @@
 | Look test: built in its own worktree, off crates, to be dropped if the look is refused | Decided with the user, 2026-12-22 (spec: look test). |
 | The art direction is a handmade toy diorama (rounded shapes, soft gradients, no detailed textures), replacing flat-shaded low-poly. The rest of the board follows | User's call, 2026-12-22, from the look test's screenshots: "Keep it" |
 | The web build gets sun shadows, with the sun's energy multiplied by 0.04 on Compatibility while it casts them; the desktop is unchanged | Look test, 2026-12-22: a shadowed sun was drawn far too bright on the web. 0.15 looked right at the start of the day but washed out at midday. |
+| The same die-cut sticker of an item everywhere: packages, bin signs, customers' bubbles and tickets. Bubbles and ticket papers take the item's colour | User's call, 2026-12-22 |
+| Packages are cardboard with two flaps in the item's colour and a big sticker on top (style C of the mocks), with no dark outline | User's call, 2026-12-22 |
+| Bins have four holders (crate, basket, barrel, rack) that fill up with the item's own model, any holder with any item, and a wooden sign with the sticker and number in place of the floating number | User's call, 2026-12-22 |
+| A crude dark plank shelf and a stump table, so packages stand out on them | User's call, 2026-12-22 |
+| Customers are bright on the surface and eerie underneath, with three looks handed out in turn: sprouting mushrooms, lank hair, or a bowler that's too small. This gives them headgear, after "Customers wear no cap" (2026-12-21). The bubble still stands out: it's coloured, bigger and over the head | User's call, 2026-12-22 |
+| Nothing is made for one particular item, as the items may all be replaced | User's call, 2026-12-22 |
+| Choppable trees are slim, yellow-green and moved left. Two spore rocks of the same shape hold 3 each: up to 6 spores, twice the regrowth. The first is 1.1 m from a beetle's beat, to test in play | User's call, 2026-12-22 |
+| Smaller mushroom caps that lean back, so the front of the houses shows | User's call, 2026-12-22 |
+| A wall corner may stick out from under a house's cap by up to 0.1 m, since a package would have to land exactly there | Made while building, 2026-12-22 (toy board spec, step 13), to go with the smaller caps. Not the user's call |
+| A thrown box mostly comes to rest on another side, so its sticker moves to whichever side is up. Looks only: boxes tumble as before | Made while building, 2026-12-22. Not the user's call |
 
 ## Open questions
 

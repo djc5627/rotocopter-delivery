@@ -71,7 +71,7 @@ The best moments come from one hit causing another:
 
 ## Character ideas for the forest
 
-- **Mushroom folk:** the everyday customers and bystanders. Slow and wobbly; fall over like bowling pins.
+- **Mushroom folk:** the everyday customers and bystanders. Slow and wobbly; fall over like bowling pins. Customers look cheerful at first and eerie underneath: pale blue, with staring eyes, too many teeth, long arms and bird feet. Each has one of three looks: sprouting mushrooms, lank hair, or a bowler that's too small.
 - **The raider:** sneaks in through the town for the boxes on the counter (built). Later: a magpie, or a squirrel gang that scatters when one is hit.
 - **Beetles:** patrol the danger zone (built). Later: a tougher guard at the spores.
 - **Mushroom birds:** harassing carriers on the delivery routes is dropped, but one could come back as a danger-zone enemy. They stare.

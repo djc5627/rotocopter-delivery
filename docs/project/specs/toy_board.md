@@ -9,7 +9,7 @@ The post office, packages, items, water, spore rocks, choppable trees, elves and
 What it should look like, rendered in the real board from a mock:
 [desktop](toy_board/desktop.jpg), [web](toy_board/web.jpg), [post office](toy_board/post.jpg), [trees](toy_board/trees.jpg), [spore rocks](toy_board/spores.jpg), [packages](toy_board/packages.jpg) (build **C**), [customers](toy_board/customers.jpg).
 
-The mock's code is beside them: `mock_models.gd` (every shape, size and colour), `mock_face.gdshader`, `mock_water.gdshader`. **Copy its numbers, not its structure:** it is untyped, uncached, untested, and reads images back in slow loops. It is deleted in the last step.
+The mock's code was beside them until the board was built (`mock_models.gd`, `mock_face.gdshader` and `mock_water.gdshader`, in git at a174301). **It was a reference for shapes, sizes and colours, not code to copy as it stands:** it's untyped, uncached and untested.
 
 Design refs: `docs/design/vision.md` (art direction, tone), `docs/design/cast.md` (customers).
 
@@ -262,3 +262,4 @@ New:
 | 6. Bins | implementer | 151k / 28 | None. A model is sized to fit its place, so any item suits any holder; a two-digit number is drawn smaller |
 | 5. Packages | implementer | 165k / 34 | Two in three thrown boxes come to rest on another side, which hid the sticker: it now moves to the side that's up (looks only, boxes tumble as before) |
 | 14. On the board | main session | - | Slim trees shade less ground. Wide stickers and two-digit numbers moved apart on the signs |
+| 15. Docs | docs-keeper | 208k / 61 | One sentence on box colours. `cast.md` was edited by the main session |

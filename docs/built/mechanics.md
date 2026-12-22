@@ -6,9 +6,9 @@ Numbers are the defaults in the inspector (the scene's values where it overrides
 
 ## The greybox board (main scene)
 
-The game starts on the greybox board, the first test of the couch co-op game ([design](../design/gameplay.md)). It's a placeholder neighbourhood on one screen. Customers wait at the homes until they're served, and elves deliver to them for shared team money (see [Deliveries on the board](#deliveries-on-the-board)). The board plays a run: five days, Monday to Friday, one after another (see [The run on the board](#the-run-on-the-board)). Each day is a countdown, then a five-minute clock while the day's customers come out in waves. The day ends early when everyone is served, or when the clock runs out with anyone still unserved, which ends the run (see [The day on the board](#the-day-on-the-board)).
+The game starts on the greybox board, the first test of the couch co-op game ([design](../design/gameplay.md)). It's a neighbourhood on one screen, in the handmade toy look (see [The toy look](#the-toy-look)). Customers wait at the homes until they're served, and elves deliver to them for shared team money (see [Deliveries on the board](#deliveries-on-the-board)). The board plays a run: five days, Monday to Friday, one after another (see [The run on the board](#the-run-on-the-board)). Each day is a countdown, then a five-minute clock while the day's customers come out in waves. The day ends early when everyone is served, or when the clock runs out with anyone still unserved, which ends the run (see [The day on the board](#the-day-on-the-board)).
 
-- **Two elves:** placeholder bodies (a capsule with a pointy hat and a flat ring under them). Player 1 is orange, player 2 blue.
+- **Two elves:** a big bearded head with a bushy moustache, long ears and wary eyes, under a pointy hat that leans back so the face shows from above, with a flat ring under them. The hat and the ring are the player's colour: player 1 is orange, player 2 blue.
 - **Keyboard:** player 1 uses W, A, S and D to walk; player 2 uses the arrow keys. Two people can share one keyboard. Each elf has two buttons (see [Hands: Grab and Use](#hands-grab-and-use)): player 1 has **Space** (Grab) and **F** (Use); player 2 has **Enter** or numpad Enter (Grab) and **/** or numpad 0 (Use).
 - **Controller:** the left stick walks. **A** is Grab and **X** is Use. Any face button joins (see below).
 - **Pause:** Start on any controller, or Escape on the keyboard, pauses the whole game and shows "Paused" over a dimmed screen, with "Start / Esc to resume" under it. Press it again to carry on. Big text, so it reads from the couch. Only the board has it (`PauseMenu` in `levels/greybox_board/greybox_board.tscn`).
@@ -37,7 +37,7 @@ The square, the camera and the screen are the same in every layout. What changes
 - **Wild** (the only layout): a board in zones, in board space (x -12 to 12, z -9 at the back to 6.2 at the front). Each job has its own place:
   - **Town** (front left): four [cottages](#cottages) round a square, about (-7, 3). Every customer waits here, and no beetle comes in (see [Safe zones](#safe-zones)). The raider comes in through its left and front edges.
   - **Woods** (back left, x -12 to -3.9, z -9 to -2.3): a dirt-brown [ground patch](#ground-patches) with five [choppable trees](#choppable-trees-and-logs).
-  - **Danger zone** (back right, x 4 to 12, z -9 to -2.55): a pale mauve [ground patch](#ground-patches) with the [spore patch](#spore-patch) near its middle, at (8.5, -6), and two beetle beats round it (see [Pests](#pests)). Only beetles come here. The creek runs down its left side and along its front.
+  - **Danger zone** (back right, x 4 to 12, z -9 to -2.55): a pale mauve [ground patch](#ground-patches) with the [spore patch](#spore-patch) (two spore rocks) in its middle, at (6.9, -6.7) and (10, -5.5), and two beetle beats round it (see [Pests](#pests)). Only beetles come here. The creek runs down its left side and along its front.
   - **Creek:** down x 4 from the back edge to z -2.5, then along z -2.5 to x 9.2, then towards the front into the pond. Two bridges (see [Layout pieces](#layout-pieces)) cross it: the side bridge at (4, -8.1), from the woods' path, and the front bridge at (5.5, -2.5), from the post office's path.
   - **Pond** (front right): the [pond](#the-pond), centred on (9.2, 3.4), with the [fishing spot](#fishing-spot) on its left bank.
   - **Post office** in the middle: the open [stand](#the-post-office) at (0, 0, -3), facing the front. Both elves start on it, at (-1.2, -2.4) and (1.2, -2.4).
@@ -66,7 +66,7 @@ Pieces are placed by hand in a layout's scene, and can be resized in the inspect
   - **The board thief and the pests** wade across, and are pushed sideways at the same speed, so a getaway over water is slower. They don't steer around the water.
   - Where pieces overlap, a body takes the push of the strongest piece it's in, never the sum of them.
   - **Drain:** a creek piece set to drain (its last piece) takes a loose box or item that reaches its downstream end. A sealed package goes back on the counter (see [Lost packages](#lost-packages)), or loose in front of it if the counter is full; an open box lands on the ground in front of the counter, with what's in it; an item just vanishes. Without a drain piece, a package stops against the board's edge wall. On Wild the last piece is 4.9 m long and runs into the [pond](#the-pond), which drains what comes down in it.
-  - An animated stripe shows the flow.
+  - The flow is drawn by [BoardWater](#the-water) instead of a stripe.
 - **Bridge:** a plank deck across a creek, flush with the ground, 2.4 m long and 1.4 m wide. Elves and the thief on a bridge aren't pushed by the water. Packages under it still drift.
 
 **Layout pieces in the board:** the board's edge walls (see [The greybox board](#the-greybox-board-main-scene)) still keep elves on the square. The layouts add walls and water inside it, never a bigger square.
@@ -85,13 +85,42 @@ A ground patch (`world/neighbourhood/ground_patch.tscn`, class `GroundPatch`) is
 
 ## The toy look
 
-The homes, the trees and the forest edge use a handmade toy look, the game's art direction (see [vision](../design/vision.md#art-direction)): chunky rounded shapes with soft bevels, one shared material, no texture and no shine. The rest of the board follows later.
+The board's solid things use a handmade toy look, the game's art direction (see [vision](../design/vision.md#art-direction)): chunky rounded shapes with soft bevels, one shared material, no texture and no shine. The homes, trees, forest edge, post office and its bins, items, boxes, spore rocks, water, elves and customers all use it. Beetles, the raider, the bridges, the jetty, the fishing spot and the open boxes' shape keep their current look.
 
 - **Colour:** each solid is one colour, a little darker and cooler at its bottom and lighter and warmer at its top, with soft light.
 - **Variation:** each object is up to 8% brighter or darker than its colour, depending on where it stands, so a row of trees isn't uniform. A home's roof cap doesn't vary, since its colour is its address.
-- **Trees:** the choppable trees and the forest edge share one pine: a flared trunk and three rounded, lumpy tiers under a soft tip (see [Choppable trees and logs](#choppable-trees-and-logs)). The forest edge's pines are 2.8 m tall, with crowns 1.02 m out on 1 m trunks, each tree scaled 0.75 to 1.35. They're a lighter green than the choppable ones, which stand out as usable.
+- **Trees:** the choppable trees are slim and yellow-green, so they stand out as usable: a flared trunk and four rounded, lumpy tiers under a pale axe cut, the tiers starting 0.82 m up (see [Choppable trees and logs](#choppable-trees-and-logs)). The forest edge's pines are a deeper green (its canopy colour): 2.8 m tall, with crowns 1.02 m out on 1 m trunks, each tree scaled 0.75 to 1.35, and three tiers under a soft tip.
 - **Homes:** see [Cottages](#cottages).
-- **Everything else** (the post office, bins, items, boxes, characters, bridges and the UI) keeps its current look.
+- **Post office, items and boxes:** the post office, its bins and their holders, the shelf and the table, the items, the packages and the open boxes' contents are toy models (see [Bins](#bins), [Packed boxes](#packed-boxes) and [Stickers](#stickers)).
+- **Spore rocks:** a mossy rock with three glowing mushrooms (see [Spore patch](#spore-patch)).
+- **Elves and customers:** an elf is the big bearded head described under [The greybox board](#the-greybox-board-main-scene). A customer is pale blue, with wide staring eyes, a toothy grin, a frilled collar, long arms and big gold bird feet, and one of three looks on its head (see [Customers and waves](#customers-and-waves)).
+- **Water:** see [The water](#the-water).
+- **Unchanged:** beetles, the raider, the bridges, the jetty, the fishing spot, the open boxes' shape and the UI.
+
+### Making a model
+
+Every fixed model is a scene of `ToyPart` nodes (`common/utils/toy_part.gd`): solid toy shapes (a lathe, a box, a ball, a ring or a tube), set up and moved in the editor, with a colour and a shade. A part with `takes_color` gets its colour from outside (`ToyPart.tint`), as a holder's rim does from its item. The root of a finished model is a `ToyModel` (`common/utils/toy_model.gd`). In the game, `ToyJoin` draws its parts as one mesh, so a model takes a few draw calls, not one per part; in the editor they stay as parts to change. Only the shelf, the customers and the packages, whose shapes follow numbers, are built in code.
+
+- **A new item:** a model scene of ToyParts with a ToyModel root, and the item's colour on its `DeliveryItem`. Its sticker, bubbles, tickets and packages then follow from the model and the colour.
+- **A new holder:** a scene with an `ItemHolder` root (`entities/post_office/holders/item_holder.gd`), its rim in `takes_color` ToyParts, and a `Marker3D` for each place. Any holder can hold any item.
+
+Drawing the toy look costs about what it did before: on the dev PC, 0.59 ms a frame in Forward+ and 0.69 ms in Compatibility, with the full board.
+
+### The water
+
+`BoardWater` (`world/neighbourhood/board_water.gd`) draws the creek and the pond as one surface, in place of their own meshes: white foam along the banks, a lighter shallow edge, a deeper middle, and curved strokes that drift the way each creek piece flows, at its `push_speed` (1.5 m/s on Wild). The pond has slow rings and `lily_count` lily pads (4 by default). It reads the layout's pieces and follows a layout swap. It's for looks only: the flow and the collision are as in [Layout pieces](#layout-pieces). The banks are still drawn by [The ground](#the-ground).
+
+## Stickers
+
+An item is shown flat as a sticker (`ItemPicture.sticker_for(model)`, `ui/customer_icons/item_picture.gd`): the item, cropped to its shape, on a cream die-cut edge about 6% of its width. It's the same sticker everywhere an item is shown flat:
+
+- **Packages:** on top of a sealed box, 0.5 m across (`sticker_size`; see [Packed boxes](#packed-boxes)).
+- **Bins:** on the wooden sign behind a bin with a holder, 0.7 m across (see [Bins](#bins)).
+- **Open boxes:** stamped big on both long sides while everything in the box is one kind.
+- **Speech bubbles and order tickets:** see [The post office](#the-post-office).
+- **Box bubbles:** 23 px across (`picture_size`), on a white bubble.
+
+A sticker is drawn once per model, 256 px square, and shared. The customer overlay asks for every item's sticker when the board loads, so none hitches when a customer first appears. A null model gives the plain package's sticker. Where nothing can be drawn (no screen, as in the tests), the sticker is empty rather than an error.
 
 ## The ground
 
@@ -140,7 +169,7 @@ A run is the week the board plays, one day after another. A new run starts on Mo
 A day is one round on the board, and nothing is in play until its countdown ends.
 
 - **Countdown:** the board loads with the elves free to walk, but no customers and no thieves. The day's 5-minute clock starts at "Go!", not before. A big banner counts "3", "2", "1", one number a second, then shows "Go!" for 0.8 s, and the day starts. A smaller line above the count shows the day's name ("Monday"), during the count and "Go!". The morning prep is this plain countdown for now. An untimed prep is an idea for later (see [ideas](../project/ideas.md)).
-- **Fresh start:** the day's reset happens when "Go!" starts the day, not at load. The spore patch and every tree are full again (see [Spore patch](#spore-patch) and [Choppable trees and logs](#choppable-trees-and-logs)). Boxes aren't reset by the day: they're the ones left overnight (see [Boxes overnight](#boxes-overnight)).
+- **Fresh start:** the day's reset happens when "Go!" starts the day, not at load. The spore rocks and every tree are full again (see [Spore patch](#spore-patch) and [Choppable trees and logs](#choppable-trees-and-logs)). Boxes aren't reset by the day: they're the ones left overnight (see [Boxes overnight](#boxes-overnight)).
 - **Waves:** the day has the customers in its row of the [run table](#the-run-on-the-board) (11 on Tuesday, 14 on Friday). They come out in four waves at 5, 90, 150 and 210 s after "Go!", each wave the size its row gives. Before each wave, the NEXT tickets at the top right of the screen (see [Next orders](#items-and-orders)) let the elves start packing for it. When a wave is due, as many of its customers come out at once as there are free cottages. The rest are held over and join the next wave, coming out at its time; those held over from the last wave come out one at a time as cottages free. Customers wait until they're served. There's no patience and no giving up.
 - **Thieves:** the first is due the day's first delay after "Go!" (30 s on Monday, 20 s on Friday), and the rest come as described under [Board thief](#board-thief).
 - **The bell:** once every wave has come out and every one of the day's customers is served, the day ends at once as a pass, even with time left on the clock. The banner reads "Day done!", and the results screen's title is "Monday done!" (the day's name), or "Week done!" on Friday. A thief that gets away with a box doesn't stop this, since the box isn't a customer (see [Board thief](#board-thief)).
@@ -170,9 +199,9 @@ Only the open boxes on the board are kept for the next morning (`BoxKeeper` on t
 
 The board's homes are cottages, not the homes' default size (see [Homes](#the-greybox-board-main-scene)). They leave room for the post office stand and the town square.
 
-- **Size:** 1.6 m wide, 1.5 m deep, 1.2 m walls and a 1.4 m roof, tall and in its roof colour. The invisible lawn in front of each cottage is 3 m deep (`yard_depth` on each home in `levels/greybox_board/layouts/wild.tscn`).
+- **Size:** 1.6 m wide, 1.5 m deep, 1.32 m walls and a 1.4 m roof, tall and in its roof colour. The invisible lawn in front of each cottage is 3 m deep (`yard_depth` on each home in `levels/greybox_board/layouts/wild.tscn`).
 - **Open cottages:** no fence, no gate and no mailbox (`has_yard = false` and `has_mailbox = false` on each home in `wild.tscn`). The cottages stand open on the board. The town is a safe zone, so beetles never come near them (see [Safe zones](#safe-zones)).
-- **Look:** mushroom houses (`style` MUSHROOM on each home in `wild.tscn`), not boxes. A fat cream stem in the wall colour, 0.88 m out at its widest, holds up a wide round cap in the roof colour: 1.23 m out at its rim, about 2.3 m to its top. The cap overhangs the walls' corners, which are hidden under it. It has six small cream spots, a stubby chimney, a framed door, two framed windows and a round stone doorstep. The cap is one bold colour, since its colour is the home's address. Apart from the look it plays the same as a block home: the walls' collision box, the delivery zones, the doorstep and the windows (see [Homes](#the-greybox-board-main-scene)).
+- **Look:** mushroom houses (`style` MUSHROOM on each home in `wild.tscn`), not boxes. A fat cream stem in the wall colour, 0.88 m out at its widest, holds up a small round cap in the roof colour, leaning back 11° so the door and windows show: about 1.04 m out at its rim, and about 2.3 m to its top. A wall corner can stick out from under the rim by up to 0.1 m (the limit the tests check). It has six small cream spots, a stubby chimney, a framed door, two framed windows and a round stone doorstep. The cap is one bold colour, since its colour is the home's address. Apart from the look it plays the same as a block home: the walls' collision box, the delivery zones, the doorstep and the windows (see [Homes](#the-greybox-board-main-scene)).
 - **Customers:** a customer waits 1 m out from the doorstep, not on it (`customer_distance = 1.0`), facing out. The invisible lawn still covers that spot.
 - **Parts:** the door, two windows and the doorstep.
 
@@ -186,24 +215,24 @@ The post office is one stand (`entities/post_office/post_office.tscn`). It's the
 
 ### Items and orders
 
-There are three items, each a small greybox model with a colour:
+There are three items to order, each a small toy model in its own colour (the wood, a log, is never ordered):
 
 | Item | Colour | Size |
 |---|---|---|
-| Lamp | yellow | small |
-| Spore jar | green | small |
-| Fishbowl | blue | big |
+| Lamp | amber | small |
+| Spore jar | yellow-green | small |
+| Fishbowl | teal | big |
 
-- **Orders:** each customer who comes out wants one item, picked at random, each equally likely. While they wait, a flat 2D speech bubble floats over their head (`CustomerIcons`, a screen overlay on the board, so it casts no shadow): a round white bubble, 40 px across at the 1152x648 base size, with a thin dark edge (2 px), a small tail pointing down at the head and a picture of the item inside. Item pictures are rendered once from each item's 3D model (`ItemPicture`); a customer who takes any package gets a box picture. The picture fills 1.09 of the bubble's inside (`picture_share`; the picture has a transparent margin). The tail's tip sits 3 px straight up the screen from the top of the head (`head_gap`; `Character.head_top()`, 1.45 m up by default, `head_top_height`), so the bubble is centred over the head in the camera's view. It pulses smoothly about the tail's tip, 5% bigger and smaller once every 1.4 s (`pulse_amount`, `pulse_period`), each customer out of step with the others. Each bubble draws itself (a Node2D, not a Control, so it isn't snapped to whole pixels). It hides while the head is behind the camera. The order tickets list it too (see below).
-- **Order tickets:** a row in the top-right corner of the screen, beside the clock bar (`OrderTickets`, `ui/order_tickets/`), so nothing of it stands on the map. One ticket per waiting customer, oldest on the left, up to five in all (`max_tickets`). A ticket is a 54 by 66 px card at the 1152x648 base size, 4 px from the next, in that customer's roof colour, with the item's flat picture on a paper square (the same `ItemPicture` as the speech bubbles). Five just fit between the clock bar and the screen's edge on a 16:9 screen, so bigger tickets would need a narrower bar, fewer tickets or a second row. The row keeps clear of a phone's notch. A ticket goes when its customer is served, and the row closes up. After the waiting customers' tickets come the next orders (see below).
-- **Next orders:** the spawner picks orders ahead of the customers coming out. In a day of waves the row shows the whole next wave's orders (plus any customers held over), so before each wave every one of its orders is up; with no waves it's `order_preview` on `CustomerSpawner` (1 by default). The row shows them after the waiting tickets, in the slots left over (5 tickets in all), each a grey ticket marked NEXT underneath, so an elf can start packing that item before its customer comes out. When the customer comes out, the ticket turns into a normal one in their roof colour. There are no NEXT tickets once the day's last customer has come out.
+- **Orders:** each customer who comes out wants one item, picked at random, each equally likely. While they wait, a flat 2D speech bubble floats over their head (`CustomerIcons`, a screen overlay on the board, so it casts no shadow): a round bubble in the item's colour, 46 px across at the 1152x648 base size (`bubble_size`), with a thin dark edge (2 px), a small tail pointing down at the head and the item's sticker inside (see [Stickers](#stickers)). A customer who takes any package has a white bubble with a package's sticker. The sticker fills 0.86 of the bubble's inside (`picture_share`). The tail's tip sits 3 px straight up the screen from the top of the head (`head_gap`; `Character.head_top()`, which for a customer is the top of its headgear: 1.95 m above its feet for the sprouts and the hair, 1.75 m for the bowler, from `CustomerLook`; a bystander's is 1.45 m, `head_top_height`), so the bubble is centred over the head in the camera's view. It pulses smoothly about the tail's tip, 5% bigger and smaller once every 1.4 s (`pulse_amount`, `pulse_period`), each customer out of step with the others. Each bubble draws itself (a Node2D, not a Control, so it isn't snapped to whole pixels). It hides while the head is behind the camera. The order tickets list it too (see below).
+- **Order tickets:** a row in the top-right corner of the screen, beside the clock bar (`OrderTickets`, `ui/order_tickets/`), so nothing of it stands on the map. One ticket per waiting customer, oldest on the left, up to five in all (`max_tickets`). A ticket is a 54 by 66 px card at the 1152x648 base size, 4 px from the next, in that customer's roof colour, with the item's sticker on a paper square in the item's colour (the same sticker as the speech bubbles; a customer who wants any package gets cream paper). Five just fit between the clock bar and the screen's edge on a 16:9 screen, so bigger tickets would need a narrower bar, fewer tickets or a second row. The row keeps clear of a phone's notch. A ticket goes when its customer is served, and the row closes up. After the waiting customers' tickets come the next orders (see below).
+- **Next orders:** the spawner picks orders ahead of the customers coming out. In a day of waves the row shows the whole next wave's orders (plus any customers held over), so before each wave every one of its orders is up; with no waves it's `order_preview` on `CustomerSpawner` (1 by default). The row shows them after the waiting tickets, in the slots left over (5 tickets in all), each a grey ticket marked NEXT underneath, its paper the item's colour mixed 60% towards grey, so an elf can start packing that item before its customer comes out. When the customer comes out, the ticket turns into a normal one in their roof colour. There are no NEXT tickets once the day's last customer has come out.
 - **Who takes what:** a customer takes only a sealed package of the item they ordered. A package of any other item is refused (see [Wrong item](#wrong-item)). An open box is never taken: it has to be sealed first. A customer who wants any package (for example, on a spawner with no items) takes any sealed package.
 
 ### Bins
 
-Four stored bins stand in a row behind the packing table, in this order: lamp, spore jar, fishbowl and wood (`ItemBin`, `stored`, on the post office's scene). Each shows a copy of its item on top, and a count on its front.
+Four stored bins stand in a row behind the packing table, in this order: lamp, spore jar, fishbowl and wood (`ItemBin`, `stored`, on the post office's scene). Each stands in a holder (`ItemBin.holder`): a crate for the lamp, a basket for the spore jar, a barrel for the fishbowl and a rack for the wood. Its rim is the item's colour, and it fills with copies of its item's model as the stock grows, one per place (8 in the crate, basket and barrel, 6 in the rack), then stays full. Any holder can hold any item. A wooden sign on a post behind it shows the item's sticker and the count (see [Stickers](#stickers)).
 
-- **Only what's put in:** a bin holds any number of its item, with no cap and no regrowing. Its count shows in white, or greyed at 0.
+- **Only what's put in:** a bin holds any number of its item, with no cap and no regrowing. On the sign the count is white, faded at 0, and hidden on a bottomless bin.
 - **Start of each day:** the wood bin starts at 3 (`start_stock`), the others at 0. What's put in before "Go!" stays, so the countdown doesn't wipe it.
 - **Taking:** an empty-handed Grab at a bin takes one item, on the press. The wood bin can't be taken from (`hand_out` is off): the packing table uses its wood.
 
@@ -221,6 +250,7 @@ Inside the post office's own rectangle (its safe zone, 7 by 5.6 m, `DepositZone`
 
 The table holds one packable item at a time: a lamp, a spore jar or a fishbowl. What's on it is frozen and touches nothing, so only an elf at the table works on it (`PackingTable`, `entities/post_office/packing_table.tscn`). Boxes, logs and packages don't go on it.
 
+- **Look:** a wide sawn stump with rings, with a hammer and a saw beside the item.
 - **Grab at the empty table** puts a loose packable item on it. **Grab at a table with an item on it** takes the item back, into the hands.
 - **Making a box:** hold **Use** at the empty table for `craft_time` (1.5 s). One wood comes out of the wood bin when it finishes, and an empty box goes into the arms of the elf who finished it.
 - **Sealing:** hold **Use** at the table with an item on it for `pack_time` (1.5 s). One wood comes out of the wood bin when it finishes, and the item becomes a package on the counter's first free slot. If the counter is full, it's dropped loose 0.9 m in front of the table (`drop_offset`).
@@ -232,6 +262,7 @@ The table holds one packable item at a time: a lamp, a spore jar or a fishbowl. 
 ### Package counter
 
 - **Slots:** three (`slot_count` on the post office's counter), 1.05 m apart, for packages only. Open boxes and items never go on the counter.
+- **Look:** a crude dark plank shelf: three uneven planks on stumps, with nail heads and a worn patch under each slot, so packages stand out on it. It's built from the counter's slots, so it grows with `slot_count`.
 - **What goes on:** a sealed package from the packing table, a sealed package an elf sets on a free slot with Grab, and a package returned by the safety net or a drain.
 - **Taking:** a tap of Grab at a package takes it on the press.
 - **Returning:** a sealed package that's lost or drained goes back into a free slot. With none free, it's dropped loose in front of the counter. An open box is never put on the counter: it's dropped on the ground in front of it, with what's in it.
@@ -240,7 +271,7 @@ The table holds one packable item at a time: a lamp, a spore jar or a fishbowl. 
 
 ### Packed boxes
 
-- **Look:** a paper box, 0.6 m wide, 0.42 m tall and 0.48 m deep, with a band in the item's colour and a small copy of the item on the lid, so it reads at a glance.
+- **Look:** a cardboard box, 0.6 m wide, 0.42 m tall and 0.48 m deep (its size and collision are unchanged), with two closed flaps and two low front corners in the item's colour, and the item's sticker (0.5 m) flat on top, so it reads at a glance. The sticker stays the right way up while the box is upright, and turns with the box in flight and while it tumbles. A box that lands on another side shows the sticker on the side that's up. A plain package (no item) keeps its strings and paper colour.
 - **Address:** none. A packed box goes to any customer who ordered its item.
 - **Mailbox:** a mailbox post hands the customer a fresh box of the same item.
 
@@ -275,7 +306,7 @@ Everything an elf carries or leaves lying is one of three things, and the game t
 
 ### Open boxes
 
-- **Look:** an open box is the paper box with no lid and its two long flaps folded out. Its items stand in it in a row, sticking well out of the top, one model per item (a model wider than 0.24 m, `open_item_width`, is shrunk to fit; a long one, such as a log, is stood on end). A big stamp of the item's picture (`ItemPicture`) is on both long sides while everything in it is one kind. A mixed or empty box has no stamp.
+- **Look:** an open box is the cardboard box with no lid and its two long flaps folded out. Its items stand in it in a row, sticking well out of the top, one model per item (a model wider than 0.24 m, `open_item_width`, is shrunk to fit; a long one, such as a log, is stood on end). The item's sticker is stamped big on both long sides while everything in it is one kind. A mixed or empty box has no stamp.
 - **Filling:** an open box takes any item while it has room, whatever is in it. That goes for boxes on the ground, but not one in another elf's arms.
 - **Carrying:** an elf carrying an open box walks at 0.75 of its walk speed (2.25 m/s), whatever is in it.
 - **Upright:** an open box stays upright. It doesn't tumble when it's knocked loose or thrown; it lands and lies flat.
@@ -284,7 +315,7 @@ Everything an elf carries or leaves lying is one of three things, and the game t
 
 ### Contents bubbles
 
-- **What:** a white speech bubble, like the customers' but without the pulse, shows what's in a box: one picture per item, up to 3 (`max_pictures`). An empty box has none, and a loose item or a plain package has none.
+- **What:** a white speech bubble, like the customers' but without the pulse, shows what's in a box: one sticker per item, up to 3 (`max_pictures`). An empty box has none, and a loose item or a plain package has none.
 - **When:** over the box or package an elf is holding, and over the box its Grab is for (a box it's about to scoop from or put an item into). Walking up to a box shows what's in it, and walking away hides it. One bubble per box, even with two elves at it.
 - **Look:** the tail points at the box (`BoxBubbles`, `ui/box_bubbles/`). Over a carried box it sits above that box, or level with the elf's hat if that's higher on screen.
 
@@ -360,12 +391,12 @@ Everything gathered goes through one rule (`Gathered`). It hops into the nearest
 
 ### Spore patch
 
-Wild's spore patch (`world/props/spore_patch/spore_patch.tscn`) is a low, mossy mound in the danger zone, past the creek, with the spore jars shown as three mushroom caps on it. It's gathered by holding Use, not by a press (see [Harvesting](#harvesting)).
+Wild's spore patch is two spore rocks in the danger zone, past the creek (`world/props/spore_patch/spore_patch.tscn`), at (6.9, -6.7) and (10, -5.5), the second turned 48° so no mushroom hides another. Each is a mossy grey-violet rock with three glowing spotted mushrooms, and each mushroom is one spore jar. They're gathered by holding Use, not by a press (see [Harvesting](#harvesting)). The first is 1.1 m from the beetle beat that runs along z -7.8 (see [Pests](#pests)).
 
-- **Stock:** three, and it starts full. The caps show how many are left.
-- **Regrowing:** one comes back every 10 s (`regrow_time`) while it's below three. The clock starts when it drops below full and stops while it's full. At the start of each day it's full again.
-- **Empty:** with no caps left it can't be harvested, and it isn't outlined.
-- **Look:** no item model on top (`show_model` is off); the caps are the stock.
+- **Stock:** three on each rock, so six at most, and both start full. The mushrooms show how many are left: a picked one leaves its cut stem behind, so the count reads at a glance.
+- **Regrowing:** each rock grows one back every 10 s (`regrow_time`) while it's below three. The clock starts when it drops below full and stops while it's full. At the start of each day it's full again.
+- **Empty:** a rock with no mushrooms left can't be harvested, and it isn't outlined.
+- **Look:** no item model on top (`show_model` is off); the mushrooms are the stock.
 
 ### Harvesting
 
@@ -411,7 +442,7 @@ Beetles and the raider are knocked over by a deliberate **Use** press, not by wa
 
 ## Choppable trees and logs
 
-Wild's woods have five choppable trees (`world/props/tree/choppable_tree.tscn`): a pine (see [The toy look](#the-toy-look)): a flared brown trunk with a rounded, lumpy crown of three tiers, 2.5 m tall and about 1.96 m across at its widest, solid for elves to walk round.
+Wild's woods have five choppable trees (`world/props/tree/choppable_tree.tscn`): slim, yellow-green pines (see [The toy look](#the-toy-look)), moved to the left of their patch. Each has a flared brown trunk, leaning 3°, and a rounded, lumpy crown of four tiers starting 0.82 m up, with a pale axe cut low on the trunk. It's 2.57 m tall and 1.12 m across at its widest (the crown's radius is 0.56 m), and solid for elves to walk round; the trunk's collision is 0.35 m in radius.
 
 - **Chopping:** an empty-handed Use press chops the nearest tree within the same reach and cone as a beetle's whack (1.5 m, 140 degrees), and it uses the whack's swing, hop and cooldown. A beetle or the raider in reach still comes first. A carrier never chops.
 - **Logs:** every third whack (`hits_per_log` 3) gives a log. It goes into a box in range (see [Gathering](#gathering)), or lands on the ground 1.1 m from the trunk (`log_toss`) on the far side from the elf. Each whack shakes the tree for 0.2 s (`shake_time`), tipping it up to 6 degrees (`shake_degrees`).
@@ -448,13 +479,13 @@ Each delivery pops up its word, with its money under it in bigger gold text ("+$
 
 On the board, no package is addressed to a home. A packed box goes to any customer who ordered its item (see [The post office](#the-post-office)). The rules below are what the code does for a package with an address (`Package.address`). Nothing in the game sets one now (the package shelf did), so they don't come up on the board. They're kept for when addresses come back.
 
-- **Colours:** a home's roof colour is its address colour. An addressed package takes that colour on its box, which is 0.6 m wide, 0.42 m tall and 0.48 m deep. Boxes on the board take their item's band instead. No roof uses an elf's colour (orange or blue).
+- **Colours:** a home's roof colour is its address colour. An addressed package takes that colour as its cardboard, which is 0.6 m wide, 0.42 m tall and 0.48 m deep. One with no address keeps plain cardboard. The flaps are the item's colour either way. No roof uses an elf's colour (orange or blue).
 - **Right house only:** a carried addressed package starts a hand-over or a mailbox hold only at its own customer (or their mailbox). Pressing Grab at a different waiting customer, or their mailbox, within reach starts nothing: that customer shouts "Not mine!" (at most once a second per customer), and the elf keeps the package.
 - **Wrong house, thrown:** a throw of an addressed package that lands on another waiting customer's lawn or porch, or hits them and drops at their feet, scores nothing. The customer shouts "Not mine!" and the package stays where it fell, for anyone to pick up. A throw onto the right home's lawn or porch is a lawn delivery as before.
 
 ### Customers and waves
 
-- Customers wait each at their own home, where `customer_spot()` puts them: on the doorstep, or 1 m out in front of it on Wild's cottages. On the board the day's waves bring them out at random free homes (see [The day on the board](#the-day-on-the-board)). Customers wear no cap (`customer_wears_cap` off on `Character`; bystanders keep theirs), so the icon over them stands out. Their cap colour is still set to their home's roof colour, for if caps come back. The item they ordered shows in a speech bubble over their head, and the order tickets list it too (see [The post office](#the-post-office)).
+- Customers wait each at their own home, where `customer_spot()` puts them: on the doorstep, or 1 m out in front of it on Wild's cottages. On the board the day's waves bring them out at random free homes (see [The day on the board](#the-day-on-the-board)). Customers wear no cap (`customer_wears_cap` is off on `Character`), but each wears headgear from its look (see [The toy look](#the-toy-look)): little mushrooms growing out of its head, lank hair, or a bowler too small for it. The spawner gives the three looks out in turn, so neighbours differ. The headgear is in muted colours, and the bubble still stands out: it's in the item's colour, bigger than the box bubbles, and sits over the head. Their cap colour is still set to their home's roof colour, for if caps come back. The item they ordered shows in a speech bubble over their head, and the order tickets list it too (see [The post office](#the-post-office)).
 - Customers have no patience: a customer waits until they're served, with no timer and no ring, and nobody gives up. The day's clock is the only clock.
 - **Served customers leave on a balloon.** After a hand-over, a mailbox post or a lawn pick-up (where they grumble first), the customer shouts about their new job ("Promoted!", "A new job!", and so on). A Hollow Post balloon pops out of the package, and the customer strains on tiptoe before it lifts them off, drifting towards the Old Clock. Their ragdoll is removed once they're high up.
 

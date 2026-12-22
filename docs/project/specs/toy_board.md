@@ -247,3 +247,5 @@ New:
 
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1. Merge crates | main session | - | None; 114 passed |
+| 13. House caps | implementer | 68k / 10 | None. Corners stick out 0.08 m at the front on Wild's homes. A mushroom on a home's default 3 × 2.5 m footprint would stick out 0.13 m; no board has one |

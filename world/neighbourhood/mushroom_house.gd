@@ -7,8 +7,9 @@ extends RefCounted
 ## zones and window panes itself, the same for every style.
 ##
 ## Everything is sized from the home's exports. The stem and cap are round,
-## measured from the middle of the footprint to its corners, so the cap always
-## covers the corners of the invisible walls.
+## measured from the middle of the footprint to its corners. The cap is small and
+## leans back so the door and windows show, which leaves the corners of the
+## invisible walls sticking out from under it a little (up to 0.1 m).
 
 const TRIM_COLOR := Color(1.0, 0.97, 0.9)
 const SPOT_COLOR := Color(1.0, 0.97, 0.88)
@@ -18,18 +19,22 @@ const STONE_COLOR := Color(0.7, 0.67, 0.62)
 ## The stem's widest radius and the cap's rim, as shares of the distance from
 ## the footprint's middle to its corners.
 const STEM_RADIUS := 0.8
-const CAP_RADIUS := 1.12
-## Where the cap's rim hangs, as a share of wall_height.
+const CAP_RADIUS := 0.952
+## Where the middle of the cap's underside hangs, as a share of wall_height.
 const CAP_BASE := 0.92
 ## The cap's height, as a share of roof_height.
-const CAP_HEIGHT := 0.86
+const CAP_HEIGHT := 0.774
+## How far the cap leans back, lifting its rim over the door (degrees). The
+## spots and chimney lean with it.
+const CAP_LEAN := 11.0
 ## The stem's outline, bottom to top: (share of its radius, share of
 ## wall_height). build() carries it on up into the cap.
 const STEM_PROFILE: Array[Vector2] = [
 	Vector2(0.955, 0.0), Vector2(1.0, 0.117), Vector2(0.932, 0.417), Vector2(0.773, 0.833), Vector2(0.74, 0.92),
 ]
-## How far the stem goes up inside the cap, as a share of the cap's height. The
-## cap is hollow underneath, so it has to be past that.
+## How far the stem goes up inside the cap, as a share of the cap's height, on
+## top of what the lean lifts the cap off its front. The cap is hollow
+## underneath, so it has to be past that.
 const STEM_IN_CAP := 0.2
 ## The cap's outline, from the middle of its underside, out round the rim and
 ## over the top: (share of its radius, share of its height).
@@ -46,6 +51,9 @@ const SPOTS: Array[Vector3] = [
 	Vector3(0.0, 0.41, 0.17), Vector3(0.9, 0.77, 0.138), Vector3(2.0, 0.69, 0.163),
 	Vector3(3.1, 0.81, 0.13), Vector3(4.1, 0.65, 0.154), Vector3(5.2, 0.81, 0.122),
 ]
+## Where the chimney stands on the cap: shares of the home's width, the cap's
+## height and the home's depth. Its foot is sunk into the cap.
+const CHIMNEY_SPOT := Vector3(0.26, 0.7, -0.2)
 ## How far a spot stands out of the cap (m).
 const SPOT_BULGE := 0.03
 ## The door frame's width as a share of door_width, and its height as a share
@@ -74,20 +82,25 @@ static func build(home: Home, parent: Node3D) -> void:
 	var middle := Vector3(0, 0, -home.depth * 0.5)
 	var cap_height := home.roof_height * CAP_HEIGHT
 	var stem := _scaled(STEM_PROFILE, _stem_radius(home), home.wall_height)
-	stem.append(Vector2(stem[-1].x, home.wall_height * CAP_BASE + cap_height * STEM_IN_CAP))
+	var lift := stem[-1].x * tan(deg_to_rad(CAP_LEAN))
+	stem.append(Vector2(stem[-1].x, home.wall_height * CAP_BASE + lift + cap_height * STEM_IN_CAP))
 	_add(parent, "Walls", ToyMesh.lathe(stem, 28),
 			ToyMaterial.make(home.wall_color, -0.1, home.wall_height, 0.3), middle)
 
 	var cap_radius := _corner_distance(home) * CAP_RADIUS
 	var cap := _scaled(CAP_PROFILE, cap_radius, cap_height)
-	var cap_at := middle + Vector3.UP * home.wall_height * CAP_BASE
+	# Everything on the cap is placed in its space, so it leans too.
+	var cap_place := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-CAP_LEAN)),
+			middle + Vector3.UP * home.wall_height * CAP_BASE)
 	# No variation: the cap's colour is the delivery address.
-	_add(parent, "Roof", ToyMesh.lathe(cap, 32),
-			ToyMaterial.make(home.roof_color, -0.1, cap_height * 0.85, 0.3, false), cap_at)
-	_add(parent, "Spots", _spots_mesh(cap, cap_radius),
-			ToyMaterial.make(SPOT_COLOR, 0.0, cap_height, 0.12, false), cap_at)
+	var roof := _add(parent, "Roof", ToyMesh.lathe(cap, 32),
+			ToyMaterial.make(home.roof_color, -0.1, cap_height * 0.85, 0.3, false), Vector3.ZERO)
+	roof.transform = cap_place
+	var spots := _add(parent, "Spots", _spots_mesh(cap, cap_radius),
+			ToyMaterial.make(SPOT_COLOR, 0.0, cap_height, 0.12, false), Vector3.ZERO)
+	spots.transform = cap_place
 
-	_add_chimney(home, parent, cap_at, cap_height)
+	_add_chimney(home, parent, cap_place, cap_height)
 	_add_door(home, parent)
 	for pane in home.get_windows():
 		var pane_size := (pane.mesh as BoxMesh).size
@@ -124,7 +137,7 @@ static func stem_radius_at(home: Home, y: float) -> float:
 	return radius * _stem_radius(home)
 
 
-static func _add_chimney(home: Home, parent: Node3D, cap_at: Vector3, cap_height: float) -> void:
+static func _add_chimney(home: Home, parent: Node3D, cap_place: Transform3D, cap_height: float) -> void:
 	var radius := home.width * 0.12
 	var height := home.roof_height * 0.4
 	var profile := PackedVector2Array([
@@ -132,8 +145,9 @@ static func _add_chimney(home: Home, parent: Node3D, cap_at: Vector3, cap_height
 		Vector2(radius, height * 0.95), Vector2(radius * 0.8, height), Vector2(radius * 0.5, height),
 		Vector2(0.0, height * 0.88),
 	])
-	_add(parent, "Chimney", ToyMesh.lathe(profile, 14), ToyMaterial.make(CHIMNEY_COLOR, 0.0, height),
-			cap_at + Vector3(home.width * 0.31, cap_height * 0.7, -home.depth * 0.23))
+	var chimney := _add(parent, "Chimney", ToyMesh.lathe(profile, 14),
+			ToyMaterial.make(CHIMNEY_COLOR, 0.0, height), Vector3.ZERO)
+	chimney.transform = cap_place.translated_local(CHIMNEY_SPOT * Vector3(home.width, cap_height, home.depth))
 
 
 ## The door and its frame: boxes standing just out of the stem, reaching back

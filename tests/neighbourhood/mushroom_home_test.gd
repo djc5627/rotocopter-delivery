@@ -1,12 +1,16 @@
 extends GameTest
 ## A MUSHROOM home plays exactly like a BLOCK one (collision, delivery zones,
 ## customer and window spots), has the same named parts, breaks and mends its
-## windows, keeps its cap in the address colour and over the walls' corners, and
-## rebuilds when an export changes. Builds its own scene: one of each with the
-## Wild layout's sizes, the mushroom turned and moved.
+## windows, keeps its cap in the address colour, leant back and close to the
+## walls' corners, and rebuilds when an export changes. Builds its own
+## scene: one of each with the Wild layout's sizes, the mushroom turned and moved.
 
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PARTS := ["Walls", "Roof", "Door", "WindowLeft", "WindowRight", "Step"]
+## How far a corner of the invisible walls may stick out from under the cap (m).
+const MAX_CORNER_OUT := 0.1
+## How far a spot's edge may be sunk into or stand off the cap (m).
+const MAX_SPOT_OFF := 0.1
 
 var block: Home
 var mushroom: Home
@@ -23,11 +27,12 @@ func run() -> void:
 	_check_same_gameplay()
 	_check_parts()
 	_check_windows()
-	_check_cap_covers_corners()
-	_check_stem_reaches_cap()
+	_check_cap_near_corners()
+	_check_cap()
 	_check_spots()
 	_check_door_meets_step()
 	await _check_rebuild()
+	await _check_other_sizes()
 
 
 ## With Wild's exports. [param style] below 0 leaves it alone.
@@ -112,12 +117,17 @@ func _check_windows() -> void:
 	check("repair_windows() removes the cracks", windows[0].get_node_or_null("Cracks") == null)
 
 
-## The cap's narrowest reach, all the way round, is past the walls' corners.
-func _check_cap_covers_corners() -> void:
+func _check_cap() -> void:
+	_check_cap_leans_back()
+	_check_stem_reaches_cap()
+	_check_on_cap()
+
+
+## The cap may leave the invisible walls' corners sticking out, but only a little.
+func _check_cap_near_corners() -> void:
 	var cap := _part(mushroom, "Roof")
 	var rim := PackedVector2Array()
-	for vertex: Vector3 in cap.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-		var at := cap.transform * vertex
+	for at in _points(cap):
 		rim.append(Vector2(at.x, at.z))
 	var hull := Geometry2D.convex_hull(rim)
 	var wall := mushroom.get_wall_shape()
@@ -125,18 +135,112 @@ func _check_cap_covers_corners() -> void:
 	for x: float in [-half.x, half.x]:
 		for z: float in [-half.z, half.z]:
 			var corner := Vector2(wall.position.x + x, wall.position.z + z)
-			check("the cap covers the walls' corner %s" % corner, Geometry2D.is_point_in_polygon(corner, hull),
-					"cap %s" % [cap.transform * cap.mesh.get_aabb()])
+			var out := 0.0
+			if not Geometry2D.is_point_in_polygon(corner, hull):
+				out = INF
+				for i in range(1, hull.size()):
+					out = minf(out, corner.distance_to(Geometry2D.get_closest_point_to_segment(corner, hull[i - 1], hull[i])))
+			check("%s: the walls' corner %s is no more than %.1f m outside the cap" % [_sizes(), corner, MAX_CORNER_OUT],
+					out <= MAX_CORNER_OUT, "%.3f m" % out)
 
 
-## No gap to see through: the stem's top is above the highest point of the cap's
-## hollow underside, which is the first point of its outline.
+## The rim is higher over the door than at the back.
+func _check_cap_leans_back() -> void:
+	var front := Vector3(0, 0, -INF)
+	var back := Vector3(0, 0, INF)
+	for at in _points(_part(mushroom, "Roof")):
+		if at.z > front.z:
+			front = at
+		if at.z < back.z:
+			back = at
+	check("%s: the cap's front rim is higher than its back rim" % _sizes(), front.y > back.y + 0.1,
+			"front %.3f, back %.3f" % [front.y, back.y])
+
+
+## No gap to see through: all round, the stem's top is inside the cap, above its
+## hollow underside and below its outside.
 func _check_stem_reaches_cap() -> void:
 	var stem := _part(mushroom, "Walls")
 	var cap := _part(mushroom, "Roof")
-	var stem_top := (stem.transform * stem.mesh.get_aabb()).end.y
-	var hollow := cap.position.y + MushroomHouse.CAP_PROFILE[0].y * cap.mesh.get_aabb().size.y
-	check("the stem reaches into the cap", stem_top > hollow, "stem to %.3f, cap's hollow to %.3f" % [stem_top, hollow])
+	var surface := cap.mesh.generate_triangle_mesh()
+	var top := (stem.transform * stem.mesh.get_aabb()).end.y
+	var under := INF
+	var over := INF
+	for point in _points(stem):
+		if point.y < top - 0.001:
+			continue
+		var at := cap.transform.affine_inverse() * point
+		under = minf(under, at.y - _surface_y(surface, at, Vector3.UP))
+		over = minf(over, _surface_y(surface, at, Vector3.DOWN) - at.y)
+	check("%s: the stem reaches into the cap" % _sizes(), under > 0.0 and under < INF, "by %.3f" % under)
+	check("%s: the stem doesn't come out of the cap" % _sizes(), over > 0.0 and over < INF, "%.3f below" % over)
+
+
+## The spots lie on the cap, and the chimney stands in it, leaning with it.
+func _check_on_cap() -> void:
+	var cap := _part(mushroom, "Roof")
+	var surface := cap.mesh.generate_triangle_mesh()
+	var to_cap := cap.transform.affine_inverse()
+	var lowest := INF
+	var highest := -INF
+	for point in _points(_part(mushroom, "Spots")):
+		var at := to_cap * point
+		var above := at.y - _surface_y(surface, at, Vector3.DOWN)
+		lowest = minf(lowest, above)
+		highest = maxf(highest, above)
+	check("%s: the spots lie on the cap" % _sizes(), lowest > -MAX_SPOT_OFF and highest > 0.0 and highest < MAX_SPOT_OFF,
+			"%.3f to %.3f m above it" % [lowest, highest])
+
+	var chimney := _part(mushroom, "Chimney")
+	var box := chimney.mesh.get_aabb()
+	var foot_out := -INF
+	for point: Vector3 in chimney.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if point.y < box.position.y + 0.001:
+			var at := to_cap * chimney.transform * point
+			foot_out = maxf(foot_out, at.y - _surface_y(surface, at, Vector3.DOWN))
+	var head := to_cap * chimney.transform * Vector3(0, box.end.y, 0)
+	var head_out := head.y - _surface_y(surface, head, Vector3.DOWN)
+	check("%s: the chimney's foot is in the cap" % _sizes(), foot_out < 0.0, "%.3f m above it" % foot_out)
+	check("%s: the chimney's top is out of the cap" % _sizes(), head_out > 0.1 and head_out < INF, "%.3f m above it" % head_out)
+	check("%s: the chimney leans with the cap" % _sizes(), chimney.basis.y.angle_to(cap.basis.y) < 0.01,
+			"%.3f rad apart" % chimney.basis.y.angle_to(cap.basis.y))
+
+
+## The height of [param surface] at [param at], coming from above (DOWN) or
+## below (UP). Off its edge it's -INF from above and INF from below, which
+## fails every check here.
+func _surface_y(surface: TriangleMesh, at: Vector3, direction: Vector3) -> float:
+	var hit := surface.intersect_ray(Vector3(at.x, 0, at.z) - direction * 20.0, direction)
+	return direction.y * INF if hit.is_empty() else (hit.position as Vector3).y
+
+
+## [param part]'s vertices, in the home's space.
+func _points(part: MeshInstance3D) -> PackedVector3Array:
+	return part.transform * (part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+
+
+func _sizes() -> String:
+	return "%.2f x %.2f, walls %.2f" % [mushroom.width, mushroom.depth, mushroom.wall_height]
+
+
+## The same rules on Wild's footprint with its raised walls and a home's default
+## ones, then on a home's default footprint. Not the corners there: what sticks
+## out grows with the footprint, and no board has a mushroom that big.
+func _check_other_sizes() -> void:
+	var plain := (load(HOME_SCENE) as PackedScene).instantiate() as Home
+	mushroom.width = block.width
+	for height: float in [1.32, plain.wall_height]:
+		mushroom.wall_height = height
+		await wait_frames(2)
+		_check_cap_near_corners()
+		_check_cap()
+		_check_door_meets_step()
+	mushroom.width = plain.width
+	mushroom.depth = plain.depth
+	mushroom.roof_height = plain.roof_height
+	plain.free()
+	await wait_frames(2)
+	_check_cap()
 
 
 ## From above, the spots leave the cap's colour bold.
@@ -171,7 +275,8 @@ func _check_rebuild() -> void:
 			"%.2f -> %.2f" % [before, roof.mesh.get_aabb().size.x])
 	var color: Color = (roof.material_override as ShaderMaterial).get_shader_parameter(&"base_color")
 	check("a new roof_color recolours the cap", color == mushroom.roof_color, "%s" % color)
-	_check_cap_covers_corners()
+	_check_cap_near_corners()
+	_check_cap()
 
 	mushroom.style = Home.Style.BLOCK
 	await wait_frames(2)

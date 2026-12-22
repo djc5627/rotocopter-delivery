@@ -7,7 +7,7 @@ extends Node
 ## ending (Day clears it at day_started); a box knocked out of the elf's arms
 ## leaves it alone, and beetles ignore it.
 ##
-## Deposit: while the elf stands inside the post office room (the SafeZone
+## Deposit: while the elf stands on the post office stand (the SafeZone
 ## child of the node in group "post_office"), each bagged item goes into an
 ## active, stored ItemBin (group "item_bins") of that item, and the rest stay
 ## in the bag. One FloatingText "+N" per item type deposited, in that item's
@@ -91,7 +91,7 @@ func clear() -> void:
 	_changed()
 
 
-## True while the elf stands inside the post office room (the rect of the
+## True while the elf stands on the post office stand (the rect of the
 ## SafeZone child of a node in group "post_office").
 func in_post_office() -> bool:
 	var elf := _elf()

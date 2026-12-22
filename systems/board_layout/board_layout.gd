@@ -7,8 +7,8 @@ extends Node3D
 ## points, and what its pests drop (pest_drop).
 ##
 ## Children are the layout's own things: Paths, PostOffice (an instance of
-## entities/post_office/post_office.tscn, group "post_office": a roofless
-## sorting room with item bins, an order board, a packing table and the
+## entities/post_office/post_office.tscn, group "post_office": an open
+## stand with item bins, an order board, a packing table and the
 ## package counter at its open front), Homes (5 cottage-sized Homes),
 ## Bystanders, Obstacles (kit pieces), two Marker3Ds, ElfSpawn1 and
 ## ElfSpawn2, where players 1 and 2 start, and PestRoutes: one Node3D per pest

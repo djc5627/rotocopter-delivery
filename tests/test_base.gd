@@ -96,12 +96,13 @@ func bottomless_bins() -> void:
 			bin.max_stock = -1
 
 
-## Frees Wild's VillageSafeZone (the whole village side of the creek), for
-## pest tests that need beetles on the village side. Yards and the post
+## Frees Wild's VillageSafeZone and PondSafeZone (everywhere but the danger
+## zone), for pest tests that need beetles outside it. Yards and the post
 ## office keep their own safe zones. Call once the level is in the tree.
 func clear_village_safe_zone() -> void:
-	for node: Node in root.find_children("VillageSafeZone", "", true, false):
-		node.free()
+	for zone_name: String in ["VillageSafeZone", "PondSafeZone"]:
+		for node: Node in root.find_children(zone_name, "", true, false):
+			node.free()
 
 
 ## Clears the drop_item of every PestSpawner and every pest out, so a

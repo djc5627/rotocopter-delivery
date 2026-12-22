@@ -258,6 +258,17 @@ func _check_sides(item: DeliveryItem, world: Node3D) -> void:
 				room = minf(room, half[axis] * 2.0)
 		check("%s box with %s up: it fits there, full-grown" % [item.id, side],
 				width <= room * 1.05 and width > room * 0.8, "%.2f m on %.2f m" % [width, room])
+
+	# Thrown again before the sticker has grown on its new side.
+	var full := _sticker(package).scale.x
+	package.basis = Basis(Vector3.RIGHT, PI)
+	await until(func() -> bool: return _sticker(package).scale.x < full * 0.9, 0.5)
+	var part_way := _sticker(package).scale.x
+	package.launch(world.position + Vector3(0, 1, 0), Vector3(1, 6, 0))
+	await wait_frames(3)
+	check("%s box thrown while its sticker grows: it's full-size" % item.id, package.is_flying()
+			and part_way < full * 0.9 and is_equal_approx(_sticker(package).scale.x, full),
+			"%.2f part way, then %.2f of %.2f" % [part_way, _sticker(package).scale.x, full])
 	package.free()
 
 

@@ -146,6 +146,9 @@ func _process(delta: float) -> void:
 	if not _can_follow(turn):
 		_following = false
 		_snap = false
+		if _growing > 0.0:
+			_growing = 0.0
+			_place()
 		return
 	var ahead := _screen_up()
 	if _following and _turning <= 0.0 and _growing <= 0.0 and turn == _last_turn and ahead == _last_ahead:

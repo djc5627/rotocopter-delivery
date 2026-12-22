@@ -12,6 +12,7 @@ func run() -> void:
 	_check_rounded_box()
 	_check_ball()
 	_check_ring()
+	_check_bent_tube()
 	_check_shared()
 	_check_pine()
 	_check_trunk()
@@ -101,6 +102,24 @@ func _check_ring() -> void:
 
 
 ## The same arguments share a mesh, and any other argument gives another.
+func _check_bent_tube() -> void:
+	var radii := PackedFloat32Array([0.1, 0.08, 0.05])
+	for path: PackedVector3Array in [
+			PackedVector3Array([Vector3.ZERO, Vector3(0.0, 0.3, 0.1), Vector3(0.0, 0.4, 0.4)]),
+			PackedVector3Array([Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.7, 0.0), Vector3(0.0, 0.4, 0.0)])]:
+		var tube := ToyMesh.bent_tube(path, radii)
+		_check_solid("bent tube to %s" % path[2], tube)
+		var nearest := INF
+		var furthest := 0.0
+		for vertex in _vertices(tube):
+			nearest = minf(nearest, vertex.distance_to(path[0]))
+			furthest = maxf(furthest, vertex.distance_to(path[0]))
+		check("it's as thick as asked at its start", absf(nearest - 0.1) < 0.001, "%.3f m" % nearest)
+		var length := path[0].distance_to(path[2])
+		check("and reaches its far end", furthest > length and furthest < length + 0.051,
+				"%.3f of %.3f m" % [furthest, length])
+
+
 func _check_shared() -> void:
 	var profile := PackedVector2Array([Vector2(0.3, 0.0), Vector2(0.2, 0.7)])
 	var lathe := ToyMesh.lathe(profile, 16, 0.05, 4)

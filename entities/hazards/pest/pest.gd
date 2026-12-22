@@ -182,8 +182,8 @@ signal ate(position: Vector3, package: Package)
 @export_range(0.0, 0.5, 0.005) var windup_shake := 0.05
 ## Shakes per second while winding up.
 @export_range(0.0, 40.0, 0.5) var windup_shake_rate := 9.0
-## How many times brighter its eyes flash at the peak of each wind-up flash.
-@export_range(1.0, 20.0, 0.1) var windup_eye_flash := 4.0
+## The colour its eyes flash while winding up.
+@export var windup_eye_color := Color(1.0, 0.12, 0.08)
 ## Eye flashes per second while winding up.
 @export_range(0.0, 20.0, 0.1) var windup_flash_rate := 5.0
 ## How opaque the sight wedge on the ground in front of it is (0 to 1).
@@ -192,6 +192,9 @@ signal ate(position: Vector3, package: Package)
 		sight_wedge_alpha = value
 		if _wedge_material:
 			_wedge_material.albedo_color.a = value
+## How far it's lifted while it lies knocked over, in m, so it isn't half in the
+## ground.
+@export_range(0.0, 1.0, 0.01) var down_lift := 0.3
 @export_group("")
 
 ## The sight wedge's colour (its alpha is sight_wedge_alpha).
@@ -242,9 +245,9 @@ var _moved := false
 var _slide_dir := Vector3.ZERO
 var _slide_left := 0.0
 ## Its own copy of the eye material, so its eyes can flash alone, and the
-## eyes' resting emission energy.
+## eyes' resting colour.
 var _eye_material: StandardMaterial3D
-var _eye_energy := 1.0
+var _eye_color := Color.WHITE
 ## Seconds in the current alert, wind-up, lunge, rest, meal or time down.
 var _state_time := 0.0
 ## The way (flat, unit) it's lunging, and the m left to go.
@@ -310,7 +313,7 @@ func _ready() -> void:
 	var eye := $Visual/EyeLeft as MeshInstance3D
 	_eye_material = (eye.mesh.surface_get_material(0) as StandardMaterial3D).duplicate()
 	eye.material_override = _eye_material
-	_eye_energy = _eye_material.emission_energy_multiplier
+	_eye_color = _eye_material.albedo_color
 	($Visual/EyeRight as MeshInstance3D).material_override = _eye_material
 	_wedge_material = StandardMaterial3D.new()
 	_wedge_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -715,7 +718,7 @@ func _calm() -> void:
 	if _visual:
 		_visual.position.x = 0.0
 	if _eye_material:
-		_eye_material.emission_energy_multiplier = _eye_energy
+		_color_eyes(_eye_color)
 
 
 ## Gives up on its target and walks back to the nearest point of its route
@@ -844,13 +847,16 @@ func _hop_duration() -> float:
 ## Rises out of the ground, hops, bobs as it walks, dips its head as it eats,
 ## and tips over while down.
 func _update_visual(delta: float) -> void:
+	var tipped := 0.0
 	if _state == State.DOWN:
-		_visual.basis = Basis(_fall_axis, PI * 0.5 * _tipped(_state_time))
+		tipped = _tipped(_state_time)
+		_visual.basis = Basis(_fall_axis, PI * 0.5 * tipped)
 	elif _rising > 0.0:
 		# Getting up off its back as it starts to flee, over fall_time.
 		_rising = maxf(_rising - delta, 0.0)
 		var t := _rising / maxf(fall_time, 0.001)
-		_visual.basis = Basis(_fall_axis, PI * 0.5 * (1.0 - (1.0 - t) * (1.0 - t)))
+		tipped = 1.0 - (1.0 - t) * (1.0 - t)
+		_visual.basis = Basis(_fall_axis, PI * 0.5 * tipped)
 	elif _state == State.EATING:
 		var dip := 0.5 - 0.5 * cos(TAU * chew_rate * _state_time)
 		_visual.basis = Basis(Vector3.RIGHT, -deg_to_rad(chew_dip_degrees) * dip)
@@ -859,13 +865,18 @@ func _update_visual(delta: float) -> void:
 	var rise := _rise_and_hop(delta, pop_speed, hop_height)
 	_walked = _walked + delta if _moved else 0.0
 	var bob := walk_bob * absf(sin(TAU * walk_bob_rate * 0.5 * _walked))
-	_visual.position.y = rise + bob
+	_visual.position.y = rise + bob + down_lift * tipped
 	if _state == State.WINDING_UP:
 		# The telegraph: a side-to-side shake (in its own frame) and flashing eyes.
 		_visual.position.x = windup_shake * sin(TAU * windup_shake_rate * _state_time)
 		var flash := 0.5 - 0.5 * cos(TAU * windup_flash_rate * _state_time)
-		_eye_material.emission_energy_multiplier = _eye_energy * lerpf(1.0, windup_eye_flash, flash)
+		_color_eyes(_eye_color.lerp(windup_eye_color, flash))
 	_update_cues()
+
+
+func _color_eyes(color: Color) -> void:
+	_eye_material.albedo_color = color
+	_eye_material.emission = color
 
 
 ## Shows the "!" only while ALERTED, and the sight wedge only while it's

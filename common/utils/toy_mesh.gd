@@ -15,6 +15,8 @@ const TINY := 0.0001
 
 ## How many sides ring()'s tube has. A multiple of 4, so it's as thick as asked.
 const TUBE_SIDES := 12
+## How many steps each round end of bent_tube() has.
+const END_STEPS := 3
 
 ## The meshes made so far, by their arguments.
 static var _made: Dictionary[Array, ArrayMesh] = {}
@@ -101,6 +103,77 @@ static func trunk(height: float, radius: float) -> ArrayMesh:
 			Vector2(radius * 0.5, height),
 		]), 12)
 	return _made[key]
+
+
+## A tube with round ends, bending smoothly through [param points] and
+## [param radii] thick at each (m, one for each point). Neighbouring points must
+## be apart. The ends reach their radius past the first and last points.
+static func bent_tube(points: PackedVector3Array, radii: PackedFloat32Array, segments := 12) -> ArrayMesh:
+	if points.size() < 2 or points.size() != radii.size():
+		push_error("ToyMesh.bent_tube needs at least two points, and a radius for each.")
+		return ArrayMesh.new()
+	var sides := maxi(segments, 3)
+	var key := [&"bent_tube", points, radii, sides]
+	if not _made.has(key):
+		# Its own copies: the caller may change the arrays afterwards.
+		key[1] = points.duplicate()
+		key[2] = radii.duplicate()
+		_made[key] = _make_bent_tube(points, radii, sides)
+	return _made[key]
+
+
+static func _make_bent_tube(points: PackedVector3Array, radii: PackedFloat32Array, sides: int) -> ArrayMesh:
+	var last := points.size() - 1
+	var middles := PackedVector3Array()
+	var widths := PackedFloat32Array()
+	var frames: Array[Basis] = []
+	# Turned only as far as the tube bends from point to point, so it never twists.
+	var frame := Basis.IDENTITY
+	for i in points.size():
+		var along := (points[mini(i + 1, last)] - points[maxi(i - 1, 0)]).normalized()
+		frame = (Basis(_shortest_turn(frame.y, along)) * frame).orthonormalized()
+		if i == 0:
+			for step in range(1, END_STEPS + 1):
+				var angle := PI * 0.5 * step / (END_STEPS + 1)
+				middles.append(points[0] - along * cos(angle) * radii[0])
+				widths.append(sin(angle) * radii[0])
+				frames.append(frame)
+		middles.append(points[i])
+		widths.append(radii[i])
+		frames.append(frame)
+		if i == last:
+			for step in range(END_STEPS, 0, -1):
+				var angle := PI * 0.5 * step / (END_STEPS + 1)
+				middles.append(points[i] + along * cos(angle) * radii[i])
+				widths.append(sin(angle) * radii[i])
+				frames.append(frame)
+
+	var vertices := PackedVector3Array([points[0] - frames[0].y * radii[0]])
+	var triangles := PackedInt32Array()
+	for i in middles.size():
+		var ring := vertices.size()
+		for side in sides:
+			var angle := TAU * side / sides
+			vertices.append(middles[i] + frames[i] * Vector3(cos(angle), 0.0, sin(angle)) * widths[i])
+			var next := (side + 1) % sides
+			if i == 0:
+				triangles.append_array([0, ring + next, ring + side])
+			else:
+				triangles.append_array([ring - sides + side, ring - sides + next, ring + side,
+						ring - sides + next, ring + next, ring + side])
+	var tip := vertices.size()
+	vertices.append(points[last] + frame.y * radii[last])
+	for side in sides:
+		triangles.append_array([tip - sides + side, tip - sides + (side + 1) % sides, tip])
+	return _mesh(vertices, _smooth_normals(vertices, triangles), triangles)
+
+
+## The smallest turn from [param from] to [param to], both of length 1.
+static func _shortest_turn(from: Vector3, to: Vector3) -> Quaternion:
+	if from.dot(to) < -0.9999:
+		# Straight back, any axis across it will do.
+		return Quaternion(from.cross(Vector3.RIGHT if absf(from.x) < 0.9 else Vector3.UP).normalized(), PI)
+	return Quaternion(from, to)
 
 
 static func _make_lathe(profile: PackedVector2Array, sides: int, lump: float, lobes: int) -> ArrayMesh:

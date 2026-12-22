@@ -82,6 +82,9 @@ signal escaped(position: Vector3)
 @export_range(0.0, 20.0, 0.1) var rummage_rate := 4.0
 ## Size of the shout text.
 @export_range(8, 512) var shout_font_size := 110
+## How far it's lifted while it lies knocked over, in m, so it isn't half in the
+## ground.
+@export_range(0.0, 1.0, 0.01) var down_lift := 0.42
 @export_group("")
 
 enum State {
@@ -470,7 +473,9 @@ func _hop_duration() -> float:
 func _update_visual(delta: float) -> void:
 	_visual.position.y = _rise_and_hop(delta, pop_speed, hop_height)
 	if _state == State.DOWN:
-		_visual.basis = Basis(_fall_axis, PI * 0.5 * _tipped(_down_elapsed))
+		var tipped := _tipped(_down_elapsed)
+		_visual.basis = Basis(_fall_axis, PI * 0.5 * tipped)
+		_visual.position.y += down_lift * tipped
 	else:
 		_visual.rotation = Vector3(0.0, 0.0, deg_to_rad(rummage_degrees) * sin(TAU * rummage_rate * _rummaged) \
 				if _state == State.TAKING else 0.0)

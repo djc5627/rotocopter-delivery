@@ -1,7 +1,7 @@
 class_name FishingSpot
 extends Node3D
-## A fishing spot on the pond's bank: a small wooden jetty plank, with a
-## Bobber marker out over the water. One elf at a time fishes here with a
+## A fishing spot on the pond's bank: a small rough jetty (JettyModel) with a rod
+## propped up on it, and a Bobber marker out over the water. One elf at a time fishes here with a
 ## one-button timing game, and a catch goes into a box nearby or onto the bank
 ## (Gathered.give).
 ##
@@ -16,7 +16,7 @@ extends Node3D
 ## cancels it with no popup (ElfGather calls cancel()).
 ##
 ## The spot is busy (fisher() not null) from the start of the cast until the
-## round ends. The wait comes from the spot's own RandomNumberGenerator, so
+## round ends. With no line out, the bobber hangs from the tip of the rod. The wait comes from the spot's own RandomNumberGenerator, so
 ## fishing never shifts the level's other random rolls.
 
 ## Where a round is.
@@ -61,6 +61,7 @@ var _ring: ProgressRing
 @onready var _bobber: Node3D = $Bobber
 @onready var _ball: Node3D = $Bobber/Ball
 @onready var _alert: Label3D = $Bobber/Alert
+@onready var _jetty: JettyModel = $Jetty
 
 
 func _ready() -> void:
@@ -193,7 +194,7 @@ func _end() -> void:
 
 
 ## Shows the ball while the bobber is out (bobbing gently, dipped during a
-## bite) and the "!" during a bite.
+## bite) and the "!" during a bite, with the rod's line to wherever it is.
 func _show_bobber() -> void:
 	if _ball == null:
 		return
@@ -206,6 +207,7 @@ func _show_bobber() -> void:
 		_ball.position.y = sin(_bob_time * bob_speed) * bob_height
 	else:
 		_ball.position.y = 0.0
+	_jetty.show_line(out, _ball.global_position)
 
 
 func _popup(text: String, color: Color) -> void:

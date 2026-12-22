@@ -201,8 +201,9 @@ func _on_the_board() -> void:
 
 ## What's wrong with where the pads are, or "".
 func _pad_trouble(pond: Pond, creeks: Array, spot: FishingSpot) -> String:
-	var plank := spot.get_node("Plank") as MeshInstance3D
-	var jetty := plank.global_transform * plank.get_aabb()
+	# The deck, its posts and the bucket.
+	var wood := spot.get_node("Jetty/Still/Joined") as MeshInstance3D
+	var jetty := wood.global_transform * wood.get_aabb()
 	var bobber := flat(spot.bobber().global_position)
 	var trouble := ""
 	for pad in water.lily_pads():

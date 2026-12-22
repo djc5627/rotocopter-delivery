@@ -71,18 +71,26 @@ func _wind_up_and_knock_loose() -> void:
 	check("the carrier faces away from the pest", not elf.faces(pest.global_position))
 	var box := elf.carried_package()
 	var expected := ELF_AT + Vector3.LEFT * pest.knock_loose_distance
+	var eye := (pest.get_node("Visual/EyeLeft") as MeshInstance3D).material_override as StandardMaterial3D
+	var calm := eye.albedo_color
+	var reddest := calm
 	var winding := 0
 	var lunged := false
 	for i in 2 * FPS:
 		await wait_frames(1)
 		if pest.state() == Pest.State.WINDING_UP:
 			winding += 1
+			if eye.albedo_color.g < reddest.g:
+				reddest = eye.albedo_color
 		elif pest.state() == Pest.State.LUNGING:
 			lunged = true
 			break
 	var wanted := roundi(pest.windup_time * FPS)
 	check("it winds up for windup_time", absi(winding - wanted) <= 2, "%d frames, wanted %d" % [winding, wanted])
 	check("then lunges", lunged, "state %d" % pest.state())
+	check("its eyes flash another colour as it winds up, and go back", reddest.is_equal_approx(pest.windup_eye_color)
+			and not calm.is_equal_approx(reddest) and eye.albedo_color.is_equal_approx(calm),
+			"%s, then %s, then %s" % [calm, reddest, eye.albedo_color])
 	for i in FPS:
 		await wait_frames(1)
 		if not elf.is_carrying():

@@ -12,14 +12,16 @@ uniform float radius = 0.36;
 /** How far the face is tipped up from straight ahead, in degrees. */
 uniform float tilt : hint_range(0.0, 90.0) = 42.0;
 /** Whose face it is. Elf: tired, wary blue eyes, and no mouth (its beard covers
- * it). Customer: wide staring eyes and a toothy grin on a pale mask. */
-uniform int kind : hint_enum("Elf", "Customer") = 0;
+ * it). Customer: wide staring eyes and a toothy grin on a pale mask. Raider: mean,
+ * half-shut eyes that don't match, and a jagged grin from ear to ear. Beetle: only
+ * a small jagged grin (its eyes are balls of their own). */
+uniform int kind : hint_enum("Elf", "Customer", "Raider", "Beetle") = 0;
 /** Where the pupils point, as they're seen on the face: x to the side, y up,
  * each -1 to 1. */
 uniform vec2 look = vec2(0.0);
-/** Customer: the colour of the head round the mask. */
+/** Customer and raider: the colour of the head round the mask. */
 uniform vec4 crown : source_color = vec4(0.4, 0.5, 0.7, 1.0);
-/** Customer: how wide the grin is, as a share of the usual. */
+/** Not the elf: how wide the grin is, as a share of the usual. */
 uniform float wide : hint_range(0.5, 1.3) = 1.0;
 
 // How much darker the bottom is.
@@ -92,6 +94,48 @@ vec3 draw_customer(vec3 color, vec3 skin, vec2 p) {
 	return mix(color, mix(INK, WHITE * vec3(1.0, 0.97, 0.82), tooth), fill(mouth));
 }
 
+// Two rows of pointed teeth in a mouth that's open by `open` either side of its
+// middle line, with `count` teeth to a row. from_line is how far above the line p is.
+vec3 draw_fangs(vec2 p, float from_line, float open, float count) {
+	float upper = open - from_line - open * 1.45 * abs(fract(p.x * count + 0.25) - 0.5) * 2.0;
+	float lower = open + from_line - open * 1.25 * abs(fract(p.x * count + 0.75) - 0.5) * 2.0;
+	return mix(vec3(0.2, 0.012, 0.04), WHITE * vec3(1.0, 0.98, 0.86), fill(min(upper, lower)));
+}
+
+vec3 draw_raider(vec3 color, vec3 skin, vec2 p) {
+	float side = p.x < 0.0 ? -1.0 : 1.0;
+	float big = side > 0.0 ? 1.0 : 0.74;
+	vec2 half_face = vec2(abs(p.x), p.y);
+	vec2 eye_at = vec2(0.34, 0.24);
+	float eye = ellipse(half_face, eye_at, vec2(0.29, 0.31) * big);
+	color = mix(color, skin * vec3(0.5, 0.42, 0.55), 0.85 * (1.0 - smoothstep(0.02, 0.14, eye)));
+	color = mix(color, INK, fill(eye - 0.028));
+	color = mix(color, WHITE * vec3(1.03, 1.0, 0.81), fill(eye));
+	// Cross-eyed.
+	float pupil = length(half_face - eye_at + vec2(0.095, 0.06) - vec2(look.x * side, look.y) * 0.13);
+	color = mix(color, INK, fill(pupil - 0.078 * mix(0.8, 1.0, step(0.0, side))));
+	// Heavy lids, sloping down to the middle.
+	float lid = eye_at.y + 0.1 * big + (half_face.x - eye_at.x) * 0.5;
+	color = mix(color, INK, fill(max(eye - 0.028, lid - 0.04 - p.y)));
+	color = mix(color, skin * vec3(0.6, 0.52, 0.66), fill(max(eye, lid - p.y)));
+	// The grin, higher on one side.
+	float half_width = 0.82 * wide;
+	float from_line = p.y + 0.42 - p.x * p.x * 0.72 - p.x * 0.12;
+	float open = 0.2 * pow(max(1.0 - pow(abs(p.x) / half_width, 2.0), 0.0), 0.4);
+	float mouth = max(abs(from_line) - open, abs(p.x) - half_width);
+	color = mix(color, INK, fill(mouth - 0.03));
+	return mix(color, draw_fangs(p, from_line, open, 3.7), fill(mouth));
+}
+
+vec3 draw_beetle(vec3 color, vec2 p) {
+	float half_width = 0.7 * wide;
+	float from_line = p.y + 0.38 - p.x * p.x * 0.45;
+	float open = 0.17 * sqrt(max(1.0 - pow(abs(p.x) / half_width, 2.0), 0.0));
+	float mouth = max(abs(from_line) - open, abs(p.x) - half_width);
+	color = mix(color, INK, fill(mouth - 0.03));
+	return mix(color, draw_fangs(p, from_line, open, 3.6), fill(mouth));
+}
+
 void fragment() {
 	// In linear on both renderers: see toy.gdshader.
 	vec3 skin = OUTPUT_IS_SRGB ? to_linear(base_color.rgb) : base_color.rgb;
@@ -101,15 +145,20 @@ void fragment() {
 	float tip = radians(tilt);
 	vec3 forward = vec3(0.0, sin(tip), -cos(tip));
 	vec2 p = vec2(at.x, dot(at, vec3(0.0, cos(tip), sin(tip))));
-	if (kind == 1) {
+	if (kind == 1 || kind == 2) {
 		// The face is a pale mask with a wavy edge; the rest of the head is darker.
 		vec3 hood = OUTPUT_IS_SRGB ? to_linear(crown.rgb) : crown.rgb;
 		float edge = dot(normalize(at), forward) + 0.045 * sin(atan(p.y, p.x) * 7.0);
-		color = mix(hood * mix(0.75, 1.15, height), color, smoothstep(0.2, 0.26, edge));
+		color = mix(hood * mix(0.75, 1.15, height), color, smoothstep(0.0, 0.06, edge - (kind == 1 ? 0.2 : 0.1)));
 	}
 	// Only on the front: p is the same on the back of the ball.
 	if (dot(at, forward) > 0.12) {
-		color = kind == 1 ? draw_customer(color, skin, p) : draw_elf(color, skin, p);
+		switch (kind) {
+			case 0: color = draw_elf(color, skin, p); break;
+			case 1: color = draw_customer(color, skin, p); break;
+			case 2: color = draw_raider(color, skin, p); break;
+			case 3: color = draw_beetle(color, p); break;
+		}
 	}
 	color = clamp(color, 0.0, 1.0);
 	ALBEDO = OUTPUT_IS_SRGB ? to_srgb(color) : color;

@@ -23,10 +23,14 @@ enum Shape {
 	BALL,
 	## Lying flat, centred on the origin.
 	RING,
+	## A tube with round ends, bending through [member path].
+	CURVE,
 }
 
 ## How many steps a BOX's edges are rounded in.
 const BOX_DETAIL := 4
+## A limb's joints, as a share of how thick it is there.
+const JOINT_SIZE := 0.95
 
 ## The materials made so far, by their arguments.
 static var _materials: Dictionary[Array, ShaderMaterial] = {}
@@ -64,7 +68,17 @@ static var _materials: Dictionary[Array, ShaderMaterial] = {}
 		if value != tube_radius:
 			tube_radius = value
 			_changed()
-## LATHE, BALL, RING: how many sides it has, going round.
+## CURVE: the points it goes through, in m.
+@export var path := PackedVector3Array([Vector3.ZERO, Vector3(0.0, 0.5, 0.0)]):
+	set(value):
+		path = value.duplicate()
+		_changed()
+## CURVE: how thick it is at each point of [member path], in m.
+@export var path_radii := PackedFloat32Array([0.05, 0.05]):
+	set(value):
+		path_radii = value.duplicate()
+		_changed()
+## LATHE, BALL, RING, CURVE: how many sides it has, going round.
 @export_range(3, 80) var segments := 24:
 	set(value):
 		if value != segments:
@@ -174,6 +188,37 @@ static func tube(from: Vector3, to: Vector3, from_radius: float, to_radius: floa
 	return part
 
 
+## Adds a bending limb to [param to]: tubes through [param points] with a ball at
+## each, [param radii] thick there (m, one for each point).
+static func add_limb(to: Node3D, points: PackedVector3Array, radii: PackedFloat32Array, paint: Color,
+		shading := 0.0) -> void:
+	for i in points.size():
+		# Just inside the tubes, or it shows through them as specks.
+		var inside := 1.0 if i == 0 or i == points.size() - 1 else JOINT_SIZE
+		var joint := ball(radii[i] * inside, paint, points[i], Vector3.ONE, shading)
+		joint.segments = 12
+		to.add_child(joint)
+		if i > 0:
+			to.add_child(tube(points[i - 1], points[i], radii[i - 1], radii[i], paint, shading))
+
+
+## Adds a smooth curved limb to [param to], from [param from] to
+## [param to_point] and pulled towards [param bend], in [param steps] pieces.
+static func add_curve(to: Node3D, from: Vector3, bend: Vector3, to_point: Vector3, from_radius: float,
+		to_radius: float, paint: Color, steps := 10) -> void:
+	var points := PackedVector3Array()
+	var thickness := PackedFloat32Array()
+	for i in steps + 1:
+		var t := float(i) / steps
+		points.append(from.lerp(bend, t).lerp(bend.lerp(to_point, t), t))
+		thickness.append(lerpf(from_radius, to_radius, t))
+	var part := _make(Shape.CURVE, paint, Vector3.ZERO, Vector3.ZERO, 0.0)
+	part.path = points
+	part.path_radii = thickness
+	part.segments = 12
+	to.add_child(part)
+
+
 ## Sets the colour of [param root] and every part under it that has
 ## [member takes_color], each changed by its [member tint_shift].
 static func tint(root: Node, to_color: Color) -> void:
@@ -222,9 +267,11 @@ func _validate_property(property: Dictionary) -> void:
 		"size":
 			_show_if(property, shape == Shape.BOX)
 		"radius":
-			_show_if(property, shape != Shape.LATHE)
+			_show_if(property, shape != Shape.LATHE and shape != Shape.CURVE)
 		"tube_radius":
 			_show_if(property, shape == Shape.RING)
+		"path", "path_radii":
+			_show_if(property, shape == Shape.CURVE)
 		"segments":
 			_show_if(property, shape != Shape.BOX)
 
@@ -254,7 +301,19 @@ func _shape_mesh() -> Mesh:
 			return ToyMesh.ball(radius, segments) if radius > ToyMesh.TINY else null
 		Shape.RING:
 			return ToyMesh.ring(radius, tube_radius, segments) if minf(radius, tube_radius) > ToyMesh.TINY else null
+		Shape.CURVE:
+			return ToyMesh.bent_tube(path, path_radii, segments) if _is_curve() else null
 	return ToyMesh.lathe(profile, segments, lump, lobes) if _is_solid(profile) else null
+
+
+## Whether [member path] and [member path_radii] make a tube.
+func _is_curve() -> bool:
+	if path.size() < 2 or path.size() != path_radii.size():
+		return false
+	for i in path.size():
+		if path_radii[i] <= ToyMesh.TINY or (i > 0 and path[i].distance_to(path[i - 1]) <= ToyMesh.TINY):
+			return false
+	return true
 
 
 ## Whether spinning [param points] gives a mesh with anything in it.

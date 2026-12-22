@@ -188,6 +188,9 @@ var in_arms := false
 ## board thief it starts inside of (the one that knocked it loose). Cleared on
 ## that flight's first frame.
 var knocked_loose := false
+## Whether this flight also hits a hazard it's already inside: not one that was
+## knocked_loose, which starts in the pest that did it.
+var _hits_from_inside := true
 
 ## Behind item, count, open and packed: only _set_state() changes them.
 var _item: DeliveryItem
@@ -708,9 +711,12 @@ func _physics_process(delta: float) -> void:
 
 func _fly(delta: float) -> void:
 	var from := global_position
-	if _flight_time == 0.0 and knocked_loose:
+	if _flight_time == 0.0:
+		_hits_from_inside = not knocked_loose
 		knocked_loose = false
-	elif _flight_time == 0.0:
+	if _hits_from_inside:
+		# Every frame, not just the first: one walking at it can step over it
+		# between two frames, and the ray would then start inside it too.
 		var hazard := _hazard_thrown_into(from)
 		if hazard:
 			_bonk_hazard(from, hazard)
@@ -792,9 +798,9 @@ func _drop_at(point: Vector3, collider: Object) -> void:
 	landed.emit(point, collider)
 
 
-## The hazard (a Pest or the board's Thief) this was thrown at from so close
-## that it starts inside its BonkZone (a ray from in there wouldn't hit), or
-## null. Not one behind the thrower.
+## The hazard (a Pest or the board's Thief) whose BonkZone [param from] is inside
+## (a ray from in there wouldn't hit it), or null: thrown at it from that close, or
+## it stepped over this in the air. Not one that's behind it.
 func _hazard_thrown_into(from: Vector3) -> Hazard:
 	var query := PhysicsPointQueryParameters3D.new()
 	query.position = from

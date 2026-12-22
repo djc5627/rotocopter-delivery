@@ -1,9 +1,9 @@
 extends GameTest
-## The board's post office on every layout: a roofless sorting room (a Node3D
-## in group "post_office") that is open at the front, so a walk leads from the
-## counter out to every home's gate and from inside the room out past the
-## counter. Each bin, the packing table and every counter slot can be reached
-## from a clear spot inside the room where it's the nearest thing the elf's
+## The board's post office on every layout: an open stand with no walls (a Node3D
+## in group "post_office"): three bins in a row along the back, the order board
+## behind them, a table and a 3-slot counter. A walk leads from the counter out
+## to every home's gate and from inside the stand out past the counter. Each bin, the packing table and every counter slot can be reached
+## from a clear spot at the stand where it's the nearest thing the elf's
 ## action button would pick. LostPackages sends boxes back to its counter.
 ##
 ## Layouts are swapped in place (reload_on_switch off), saving the choice to a
@@ -66,6 +66,7 @@ func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 			"%d bins, %d tables, %d counters" % [bins.size(), tables.size(), counters.size()])
 	if bins.is_empty() or tables.size() != 1 or counters.size() != 1:
 		return
+	_check_stand(post_office, counters[0] as PackageCounter, tag)
 	var table := tables[0] as PackingTable
 	var counter := counters[0] as PackageCounter
 
@@ -94,20 +95,31 @@ func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 	var table_shape := table.get_node("Body/Shape") as CollisionShape3D
 	var half_width := (table_shape.shape as BoxShape3D).size.x * 0.5
 	var inside := table.to_global(Vector3(half_width + radius + 0.25, 0, 0))
-	check("%s: beside the table is inside the room" % tag, _in_room(post_office, inside),
+	check("%s: beside the table is at the stand" % tag, _in_room(post_office, inside),
 			"local %s" % post_office.to_local(inside))
 	var out := WalkDistances.measure(space, inside, PackedVector3Array([start]), BOUNDS, radius)
-	check("%s: a walk leads from inside the room out past the counter" % tag, out[0] >= 0.0,
+	check("%s: a walk leads from at the stand out past the counter" % tag, out[0] >= 0.0,
 			"%.2f m" % out[0])
 
-	# Clear, reachable spots inside the room.
+	# An elf fits between the bins and the table, and the table and the counter
+	# (too narrow for the walk grid's cells).
+	var bins_front := _front_edge(bins[0], ^"Body/Shape")
+	var table_z := table.position.z
+	var table_half := (table_shape.shape as BoxShape3D).size.z * 0.5
+	var counter_back := counter.position.z - counter.counter_depth * 0.5
+	check("%s: an elf fits between the bins and the table" % tag,
+			table_z - table_half - bins_front > radius * 2.0, "%.2f m" % (table_z - table_half - bins_front))
+	check("%s: an elf fits between the table and the counter" % tag,
+			counter_back - table_z - table_half > radius * 2.0, "%.2f m" % (counter_back - table_z - table_half))
+
+	# Clear, reachable spots at the stand.
 	var spots := _room_spots(space, post_office, radius)
 	var walk := WalkDistances.measure(space, start, spots, BOUNDS, radius)
 	var standable: Array[Vector3] = []
 	for i in spots.size():
 		if walk[i] >= 0.0:
 			standable.append(spots[i])
-	check("%s: clear spots inside the room can be walked to" % tag, standable.size() > 10,
+	check("%s: clear spots at the stand can be walked to" % tag, standable.size() > 10,
 			"%d of %d" % [standable.size(), spots.size()])
 
 	# Every bin, nearest of the bins (and of the table, which may hold an item).
@@ -118,12 +130,12 @@ func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 		var rivals := bin_points.filter(func(p: Vector3) -> bool: return p != bin.global_position)
 		rivals.append(table.global_position)
 		var spot: Variant = _spot_for(standable, bin.global_position, rivals, reach)
-		check("%s: %s can be taken from inside the room" % [tag, bin.name], spot != null,
+		check("%s: %s can be taken from at the stand" % [tag, bin.name], spot != null,
 				"no clear spot within %.2f m where it's the nearest" % reach)
 	# The table, to place an item (only empty tables count) and to pack (the
 	# bins compete).
 	var spot_at_table: Variant = _spot_for(standable, table.global_position, bin_points, reach)
-	check("%s: the table can be packed at from inside the room" % tag, spot_at_table != null,
+	check("%s: the table can be packed at from at the stand" % tag, spot_at_table != null,
 			"no clear spot within %.2f m nearer it than the bins" % reach)
 	# Every counter slot, from inside.
 	var all_rivals: Array = bin_points.duplicate()
@@ -132,7 +144,7 @@ func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 	for i in counter.slot_count:
 		if _spot_for(standable, counter.slot_position(i), all_rivals, reach) == null:
 			unreached.append(i)
-	check("%s: every counter slot can be reached from inside the room" % tag, unreached.is_empty(),
+	check("%s: every counter slot can be reached from at the stand" % tag, unreached.is_empty(),
 			"slots %s" % [unreached])
 
 	# LostPackages sends lost boxes back to this counter. It finds the counter
@@ -146,13 +158,40 @@ func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 			"found %d" % lost.size())
 
 
-## True if [param point] is inside the post office room (7 x 4 m, local).
+## The local z of [param node]'s front edge, from its box shape at [param path].
+func _front_edge(node: Node3D, path: NodePath) -> float:
+	return node.position.z + ((node.get_node(path) as CollisionShape3D).shape as BoxShape3D).size.z * 0.5
+
+
+## No walls, the lamp, spore jar and fishbowl bins left to right in one row
+## behind the table, the board behind them, and 3 slots on the counter.
+func _check_stand(post_office: Node3D, counter: PackageCounter, tag: String) -> void:
+	var walls := post_office.find_children("*Wall*", "", true, false)
+	check("%s: the stand has no walls" % tag, walls.is_empty(), "%s" % [walls])
+	check("%s: the counter has 3 slots" % tag, counter.slot_count == 3, "%d" % counter.slot_count)
+	var row: Array[Vector3] = []
+	for bin_name: String in ["LampBin", "SporeJarBin", "FishbowlBin"]:
+		var bin := post_office.get_node_or_null(bin_name) as Node3D
+		if bin:
+			row.append(bin.position)
+	var table := post_office.get_node(^"PackingTable") as Node3D
+	var board := post_office.get_node(^"OrderBoard") as Node3D
+	check("%s: the bins stand in a row: lamp, spore jar, fishbowl" % tag, row.size() == 3
+			and row[0].x < row[1].x and row[1].x < row[2].x
+			and row[0].z == row[1].z and row[1].z == row[2].z, "%s" % [row])
+	check("%s: back to front: board, bins, table, counter" % tag, row.size() == 3
+			and board.position.z < row[0].z and row[0].z < table.position.z
+			and table.position.z < counter.position.z)
+
+
+## True if [param point] is on the post office stand or a step round it (7 x
+## 5.5 m, local): it's open, so elves work at it from every side.
 func _in_room(post_office: Node3D, point: Vector3) -> bool:
 	var local := post_office.to_local(point)
-	return absf(local.x) < 3.5 and local.z > -2.0 and local.z < 2.0
+	return absf(local.x) < 3.5 and local.z > -2.75 and local.z < 2.75
 
 
-## The walk grid's nodes inside the room where an elf-sized sphere is clear.
+## The walk grid's nodes at the stand where an elf-sized sphere is clear.
 func _room_spots(space: PhysicsDirectSpaceState3D, post_office: Node3D, radius: float) -> PackedVector3Array:
 	var sphere := SphereShape3D.new()
 	sphere.radius = radius

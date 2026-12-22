@@ -112,6 +112,8 @@ func _unpacked_lamps() -> Array[Package]:
 ## point, with one edge.
 func _add_pest(at: Vector3, edge: Vector3) -> Pest:
 	var pest: Pest = (load(PEST_SCENE) as PackedScene).instantiate()
+	# One hit beats it: how many it takes is pest_health_test.gd's.
+	pest.max_health = 1
 	pest.drop_item = lamp
 	world.add_child(pest)
 	pest.knocked_down.connect(func(_at: Vector3, by_throw: bool) -> void: knocks.append(by_throw))

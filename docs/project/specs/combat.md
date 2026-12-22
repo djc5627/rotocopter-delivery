@@ -224,3 +224,4 @@ Then the docs-keeper: mechanics, roadmap, decisions, `cast.md` and `gameplay.md`
 |---|---|---|---|
 | 1 | implementer | 161k / 29 | none |
 | 2 | implementer | 145k / 16 | two stale comments in `elf.gd` |
+| 3 | implementer | 141k / 19 | `max_health = 1` in two more tests that aren't about health: `wood_table_test` (failed) and `fishing_test` (couldn't fail any more) |

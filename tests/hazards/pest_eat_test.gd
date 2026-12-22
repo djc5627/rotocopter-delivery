@@ -322,6 +322,8 @@ func _build_world(with_counter := false) -> void:
 ## facing [param look_at] (world, flat).
 func _add_pest(at: Vector3, look_at := BOX_AT) -> Pest:
 	var pest: Pest = (load(PEST_SCENE) as PackedScene).instantiate()
+	# One hit beats it: how many it takes is pest_health_test.gd's.
+	pest.max_health = 1
 	pest.eats_boxes = true
 	world.add_child(pest)
 	pest.knocked_down.connect(func(_at: Vector3, by_throw: bool) -> void: knocks.append(by_throw))

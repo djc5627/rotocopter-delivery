@@ -93,7 +93,9 @@ extends CharacterBody3D
 ## Whacking: an empty-handed Use whacks the nearest active Pest (group
 ## "pests") or Thief (group "thieves") within whack_range (flat) and inside
 ## whack_cone_degrees around the way the elf faces (ElfReach.whack_target),
-## knocking it over away from the elf and leaning into it (knock()). A target
+## hitting it away from the elf and leaning into it (knock()). A hit knocks a
+## thief over; a pest it hurts, and the last of its health knocks it over
+## (Pest.take_hit). A target
 ## to whack beats anything to gather or pack, and is outlined.
 ## Walking into one does nothing. With no hazard to whack, Use
 ## chops the nearest ChoppableTree in the same reach and cone
@@ -568,11 +570,12 @@ func _wrong_customer_in_reach() -> Character:
 	return _hand_over.wrong_customer_in_reach()
 
 
-## Knocks [param target] (a Hazard: a Pest or a Thief) over, away from the
-## elf (the way the elf faces if they're on the same spot), by_throw false,
-## and leans into it. A pest's drop goes to this elf (Pest.knock_down). True if
-## it went over; false, and nothing happens, if
-## it's gone or isn't active. Used by a whack (_handle_use).
+## Hits [param target] (a Hazard: a Pest or a Thief) away from the elf (the way
+## the elf faces if they're on the same spot), by_throw false, and leans into it
+## (Hazard.take_hit). A thief goes over; a pest loses health, and when it's beaten
+## its drop goes to this elf. True if the hit counted; false, and the elf doesn't
+## lean, if it's gone, isn't active or shrugged it off. Used by a whack
+## (_handle_use).
 func knock(target: Hazard) -> bool:
 	if not is_instance_valid(target):
 		return false
@@ -580,11 +583,10 @@ func knock(target: Hazard) -> bool:
 	if direction.length_squared() < 0.0001:
 		direction = _flat(-global_basis.z)
 	direction = direction.normalized()
-	var pest := target as Pest
-	var knocked := pest.knock_down(direction, false, self) if pest else target.knock_down(direction, false)
-	if knocked:
+	var counted := target.take_hit(direction, false, self)
+	if counted:
 		_lean(direction)
-	return knocked
+	return counted
 
 
 ## True if [param point] (world) is inside facing_cone_degrees around the way

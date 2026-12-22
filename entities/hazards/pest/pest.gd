@@ -58,10 +58,26 @@ extends Hazard
 ## or stops being loose, it stops; a knock-over or leave() stops it too.
 ## Stopping always makes the box whole again (Package.stop_eating).
 ##
-## knock_down() (an elf's whack, see Elf.knock, or a thrown package on its
-## BonkZone) tips it over in fall_time, ending any wind-up, lunge or meal; it
-## lies there (DOWN, its BonkZone off) for down_time, then gets up and picks a
-## target again, or goes back to its route.
+## take_hit() (an elf's whack, see Elf.knock, or a thrown package on its
+## BonkZone) takes 1 of its health (max_health when it comes out) and squashes it
+## for a moment. The hit that takes the last beats it (knock_down, below). For
+## hurt_immunity after a hit, whoever made it, further hits do nothing but pop up
+## shrug_text (shrugged_off). Losing track of an elf doesn't give health back.
+##
+## With staggers, a hit that doesn't beat it stops whatever it was doing, wind-up,
+## lunge and meal included: it's shoved stagger_distance along the hit, stopping
+## at a safe zone's edge, and stands dazed for stagger_time in all (STAGGERED),
+## when another hit starts that again. A throw also turns it, while dazed, to face
+## back along the throw. Then it reacts (_react): it's alerted to the elf that
+## whacked it, in its cone or not, if that's still a target within lose_range.
+## After a throw it stands looking that way for patrol_pause before it goes back
+## to its route. Without staggers it carries on with what it was doing, but if it
+## was only looking (ENTERING, PATROLLING) it reacts at once.
+##
+## knock_down() beats it, whatever its health: it tips over in fall_time, ending
+## any wind-up, lunge or meal; it lies there (DOWN, its BonkZone off) for
+## down_time, then gets up with full health and picks a target again, or goes
+## back to its route.
 ##
 ## With a drop_item, a knock-over instead drops one unpacked item of it. From an
 ## elf's whack it hops into a box near that elf, if there is one (Gathered), and
@@ -83,8 +99,13 @@ extends Hazard
 ## own walking (a Creek's push), never into a safe zone.
 
 ## Emitted when it has eaten [param package] (at the box). (knocked_down,
-## for an elf's whack or a throw, and gone, are Hazard's.)
+## for the whack or throw that beats it, and gone, are Hazard's.)
 signal ate(position: Vector3, package: Package)
+## Emitted when a hit takes health, with what's [param left]: 0 for the one that
+## beats it, just before knocked_down.
+signal hurt(left: int)
+## Emitted when a hit does nothing because of hurt_immunity.
+signal shrugged_off
 
 ## Speed it patrols its route at (and walks back to it, and leaves at day's
 ## end), in m/s.
@@ -102,6 +123,22 @@ signal ate(position: Vector3, package: Package)
 @export_range(0.0, 120.0, 0.5) var drop_lifetime := 20.0
 ## Speed it flees to its nearest edge at after dropping its item, in m/s.
 @export_range(0.0, 20.0, 0.1) var flee_speed := 3.5
+
+@export_group("Health")
+## Hits it takes to beat it. Setting it refills its health.
+@export_range(1, 20) var max_health := 2:
+	set(value):
+		max_health = value
+		_health = value
+## Whether a hit that doesn't beat it stops what it's doing, shoves it and dazes
+## it. Off, it loses the health but carries on.
+@export var staggers := true
+## How far a hit shoves it, in m.
+@export_range(0.0, 5.0, 0.05) var stagger_distance := 0.8
+## Seconds it stands dazed after a hit, the shove included.
+@export_range(0.0, 5.0, 0.05) var stagger_time := 0.6
+## Seconds after a hit during which nothing more hurts it.
+@export_range(0.0, 5.0, 0.05) var hurt_immunity := 0.0
 
 @export_group("Spotting")
 ## How far (flat, in m) it looks for a target.
@@ -196,6 +233,15 @@ signal ate(position: Vector3, package: Package)
 ## How far it's lifted while it lies knocked over, in m, so it isn't half in the
 ## ground.
 @export_range(0.0, 1.0, 0.01) var down_lift := 0.3
+## How much flatter a hit squashes it at first, as a share of its height.
+@export_range(0.0, 0.9, 0.01) var hit_squash := 0.35
+## Seconds it takes to spring back from that.
+@export_range(0.01, 2.0, 0.01) var hit_squash_time := 0.2
+## What pops up over it when it shrugs a hit off, how high (m) that starts, and
+## its font size.
+@export var shrug_text := "Clunk!"
+@export_range(0.0, 4.0, 0.05) var shrug_text_height := 1.5
+@export_range(1, 200) var shrug_font_size := 36
 @export_group("")
 
 ## The sight wedge's colour (its alpha is sight_wedge_alpha).
@@ -208,6 +254,10 @@ const DROP_DISTANCE := 1.0
 const DROP_HEIGHT := 0.4
 ## Seconds it lies on its back after fall_time before it flees.
 const FLEE_DELAY := 0.5
+## Share of stagger_time the shove (stagger_distance) takes, at its start.
+const SHOVE_SHARE := 0.25
+## The colour of shrug_text.
+const SHRUG_COLOR := Color(0.72, 0.72, 0.74)
 
 enum State {
 	ENTERING,     ## Out of the trees, walking to its route.
@@ -220,6 +270,7 @@ enum State {
 	DOWN,         ## Knocked over, lying there.
 	EATING,       ## Settled on a box, eating it.
 	LEAVING,      ## The day is over: walking off to its nearest edge.
+	STAGGERED,    ## Hit but not beaten: shoved back, then standing dazed.
 }
 
 var _state := State.ENTERING
@@ -249,9 +300,20 @@ var _slide_left := 0.0
 ## eyes' resting colour.
 var _eye_material: StandardMaterial3D
 var _eye_color := Color.WHITE
-## Seconds in the current alert, wind-up, lunge, rest, meal or time down.
+## Seconds in the current alert, wind-up, lunge, rest, meal, daze or time down.
 var _state_time := 0.0
-## The way (flat, unit) it's lunging, and the m left to go.
+## Health left, and seconds left of hurt_immunity.
+var _health := max_health
+var _immune_left := 0.0
+## The elf whose whack it's reacting to (may have been freed: check with
+## _is_target), or null for a throw.
+var _hit_by: Elf
+## The way (flat, unit) back along the throw that hit it, to face while dazed and
+## then while standing; zero for none.
+var _look_way := Vector3.ZERO
+## Seconds left of springing back from a hit's squash.
+var _squash_left := 0.0
+## The way (flat, unit) it's lunging, or being shoved, and the m left to go.
 var _dash_dir := Vector3.ZERO
 var _dash_left := 0.0
 ## The axis (in its own frame) it tips over about while down.
@@ -394,6 +456,11 @@ func target() -> Node3D:
 	return _target if is_instance_valid(_target) else null
 
 
+## Hits left before it's beaten (0 once it is, until it gets up).
+func health() -> int:
+	return _health
+
+
 ## The box it's eating, or null.
 func eating() -> Package:
 	if _state != State.EATING or not is_instance_valid(_target):
@@ -401,8 +468,52 @@ func eating() -> Package:
 	return _target as Package
 
 
-## Knocks it over, tipping towards [param direction] (world; flattened): it
-## stops whatever it was doing (a box it was eating is whole again), lies there
+## A hit along [param direction] (world; flattened) takes 1 health, and the last
+## one beats it (knock_down, which [param by_throw] and [param by], the elf that
+## whacked it, are for too). Otherwise it's staggered, or carries on without
+## staggers (see the class doc). False if it isn't active, or shrugs it off
+## (hurt_immunity).
+func take_hit(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
+	if not is_active():
+		return false
+	if _immune_left > 0.0:
+		FloatingText.spawn(self, shrug_text, global_position + Vector3.UP * shrug_text_height,
+				SHRUG_COLOR, shrug_font_size)
+		shrugged_off.emit()
+		return false
+	_immune_left = hurt_immunity
+	_squash_left = hit_squash_time
+	_health -= 1
+	hurt.emit(_health)
+	if _health <= 0:
+		return knock_down(direction, by_throw, by)
+	var looking := _state == State.ENTERING or _state == State.PATROLLING
+	if staggers or looking:
+		_hit_by = by
+		_look_way = -_flat(direction).normalized() if by_throw else Vector3.ZERO
+	if staggers:
+		_stagger(direction)
+	elif looking:
+		_react()
+	return true
+
+
+## Stops whatever it was doing (a box it was eating is whole again), to be shoved
+## along [param direction] and stand dazed (_update_staggered).
+func _stagger(direction: Vector3) -> void:
+	_stop_eating()
+	_calm()
+	_target = null
+	_pause_left = 0.0
+	_dash_dir = _flat(direction).normalized()
+	_dash_left = stagger_distance if _dash_dir != Vector3.ZERO else 0.0
+	_state = State.STAGGERED
+	_state_time = 0.0
+	_update_cues()
+
+
+## Knocks it over, whatever its health, tipping towards [param direction]
+## (world; flattened): it stops whatever it was doing (a box it was eating is whole again), lies there
 ## for down_time with its BonkZone off, then gets up and picks a target again.
 ## With a drop_item it drops one along [param direction] instead, and flees
 ## after fall_time + FLEE_DELAY. [param by_throw] is true when a thrown
@@ -415,6 +526,7 @@ func knock_down(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
 	_stop_eating()
 	_calm()
 	_target = null
+	_health = 0
 	_state = State.DOWN
 	_state_time = 0.0
 	_dash_left = 0.0
@@ -474,6 +586,7 @@ func _physics_process(delta: float) -> void:
 	if not _started:
 		return
 	_moved = false
+	_immune_left = maxf(_immune_left - delta, 0.0)
 	match _state:
 		State.ENTERING, State.PATROLLING:
 			_update_patrolling(delta)
@@ -493,6 +606,8 @@ func _physics_process(delta: float) -> void:
 			_update_down(delta)
 		State.EATING:
 			_update_eating(delta)
+		State.STAGGERED:
+			_update_staggered(delta)
 		State.LEAVING:
 			if _move_to(_exit, _leave_speed, delta):
 				_go()
@@ -503,15 +618,17 @@ func _physics_process(delta: float) -> void:
 
 
 ## Walks its route (or to it, entering or after losing track), standing
-## patrol_pause at each point it reaches (without turning), looking out for a
-## target all the while.
+## patrol_pause at each point it reaches (without turning, unless a throw has just
+## hit it: _look_way), looking out for a target all the while.
 func _update_patrolling(delta: float) -> void:
 	if _spot():
 		return
-	if _route.is_empty():
-		return
 	if _pause_left > 0.0:
+		_face(_look_way, delta)
 		_pause_left = maxf(_pause_left - delta, 0.0)
+		return
+	_look_way = Vector3.ZERO
+	if _route.is_empty():
 		return
 	if _move_to(_route[_route_index], patrol_speed, delta):
 		_state = State.PATROLLING
@@ -525,11 +642,17 @@ func _spot() -> bool:
 	var best := _best_target()
 	if best == null:
 		return false
-	_target = best
+	_alert_to(best)
+	return true
+
+
+## Makes [param node] its target and stops to turn to it (ALERTED).
+func _alert_to(node: Node3D) -> void:
+	_target = node
 	_pause_left = 0.0
+	_look_way = Vector3.ZERO
 	_state = State.ALERTED
 	_state_time = 0.0
-	return true
 
 
 ## Stands still, turning to face the target it has just spotted, for
@@ -619,6 +742,33 @@ func _hit_someone() -> bool:
 	return false
 
 
+## Is shoved over the first SHOVE_SHARE of stagger_time, stopping at a safe
+## zone's edge (_dash), and stands dazed for the rest, turning back along a throw;
+## then reacts.
+func _update_staggered(delta: float) -> void:
+	_dash(stagger_distance / maxf(stagger_time * SHOVE_SHARE, delta) * delta)
+	# Shoved, not walking.
+	_moved = false
+	_face(_look_way, delta)
+	_state_time += delta
+	if _state_time >= stagger_time:
+		_react()
+
+
+## What it does about the last hit once it's free to: goes for the elf that
+## whacked it, if that's a target within lose_range. Otherwise it goes back to
+## its route, first standing patrol_pause looking back along a throw.
+func _react() -> void:
+	if _is_target(_hit_by, lose_range):
+		_alert_to(_hit_by)
+		return
+	var way := _look_way
+	_lose_track()
+	if way != Vector3.ZERO:
+		_look_way = way
+		_pause_left = patrol_pause
+
+
 ## Eats its box, facing it: once it's all eaten (gone), ate fires and it picks
 ## a target again. If the box is moved more than eat_slip past eat_range, or
 ## stops being loose, it stops eating (the box is whole again) and picks a
@@ -649,8 +799,8 @@ func _stop_eating() -> void:
 		box.stop_eating()
 
 
-## Lies knocked over for down_time, then gets up (its BonkZone back on) and
-## picks a target again, or goes back to its route. Having dropped its item,
+## Lies knocked over for down_time, then gets up (its BonkZone back on, its
+## health full) and picks a target again, or goes back to its route. Having dropped its item,
 ## it flees instead after fall_time + FLEE_DELAY.
 func _update_down(delta: float) -> void:
 	_state_time += delta
@@ -661,6 +811,8 @@ func _update_down(delta: float) -> void:
 	if _state_time < down_time:
 		return
 	_bonk_zone.set_deferred(&"collision_layer", _bonk_layer)
+	_health = max_health
+	_immune_left = 0.0
 	_lose_track()
 
 
@@ -710,6 +862,7 @@ func _lose_track() -> void:
 	_calm()
 	_target = null
 	_pause_left = 0.0
+	_look_way = Vector3.ZERO
 	_state = State.PATROLLING
 	_route_index = _nearest_index(_route, global_position)
 
@@ -828,7 +981,8 @@ func _hop_duration() -> float:
 
 
 ## Rises out of the ground, hops, bobs as it walks, dips its head as it eats,
-## and tips over while down.
+## and tips over while down. A hit squashes it flat and wide on top of any of
+## those, springing back over hit_squash_time.
 func _update_visual(delta: float) -> void:
 	var tipped := 0.0
 	if _state == State.DOWN:
@@ -845,6 +999,12 @@ func _update_visual(delta: float) -> void:
 		_visual.basis = Basis(Vector3.RIGHT, -deg_to_rad(chew_dip_degrees) * dip)
 	else:
 		_visual.basis = Basis.IDENTITY
+	if _squash_left > 0.0:
+		_squash_left = maxf(_squash_left - delta, 0.0)
+		var share := _squash_left / maxf(hit_squash_time, 0.001)
+		var squash := hit_squash * share * share
+		# In its own frame, so it goes with whatever tilt it has.
+		_visual.basis *= Basis.from_scale(Vector3(1.0 + squash * 0.5, 1.0 - squash, 1.0 + squash * 0.5))
 	var rise := _rise_and_hop(delta, pop_speed, hop_height)
 	_walked = _walked + delta if _moved else 0.0
 	var bob := walk_bob * absf(sin(TAU * walk_bob_rate * 0.5 * _walked))

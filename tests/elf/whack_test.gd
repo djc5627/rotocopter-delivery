@@ -271,6 +271,8 @@ func _reset() -> void:
 ## A beetle at [param at] on a route of just that point, facing the elf.
 func _add_pest(at: Vector3) -> Pest:
 	var pest: Pest = (load(PEST_SCENE) as PackedScene).instantiate()
+	# One hit beats it: how many it takes is pest_health_test.gd's.
+	pest.max_health = 1
 	level.add_child(pest)
 	_watch(pest)
 	pest.start(PackedVector3Array([Vector3(at.x, 0, at.z)]), PackedVector3Array())

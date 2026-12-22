@@ -4,8 +4,9 @@ extends Node3D
 ## lines by setting global_position (flat, no physics), steering sideways round
 ## Characters and hopping fences ahead, turn to face where they go, pop out of
 ## the ground when they arrive, can be pushed along by a Creek (add_push), and
-## can be knocked over (knock_down) by an elf or a thrown package on their
-## BonkZone (a child Area3D).
+## can be hit (take_hit) by an elf or a thrown package on their BonkZone (a child
+## Area3D). One hit knocks it over (knock_down), unless the subclass makes it
+## take more (Pest's health).
 ##
 ## A subclass calls _move_to() to walk, _apply_push() once a physics frame,
 ## and _rise_and_hop() from its visual update. It may override the hooks:
@@ -76,6 +77,14 @@ func is_active() -> bool:
 ## by each hazard.
 func knock_down(_direction: Vector3, _by_throw := false) -> bool:
 	return false
+
+
+## An elf's whack or a thrown package hits it, along [param direction] (world;
+## flattened). [param by_throw] is true for a throw, and [param by] is the elf
+## that whacked it (null for a throw). True if the hit counted. Here one hit
+## knocks it over (knock_down).
+func take_hit(direction: Vector3, by_throw := false, _by: Elf = null) -> bool:
+	return knock_down(direction, by_throw)
 
 
 ## Pushes it by [param push] (world, flat, m/s) on top of its own moving, for

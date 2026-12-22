@@ -229,6 +229,8 @@ func _setup(facing: Vector3, carrying := true, gap := PEST_GAP) -> void:
 		elf._pick_up(package)
 	var at := ELF_AT + Vector3.RIGHT * gap
 	pest = (load(PEST_SCENE) as PackedScene).instantiate()
+	# One hit beats it: how many it takes is pest_health_test.gd's.
+	pest.max_health = 1
 	level.add_child(pest)
 	pest.start(PackedVector3Array([at]), PackedVector3Array())
 	pest.global_rotation = Vector3(0, atan2(-Vector3.LEFT.x, -Vector3.LEFT.z), 0)

@@ -49,7 +49,8 @@ extends RigidBody3D
 ## makes it whole again and hides the bar. Fully eaten, it emits eaten, an
 ## addressed package's customer gives up at once (as when a Thief gets
 ## away with it), and it vanishes. A thrown package hitting a Pest's BonkZone
-## knocks it over and bounces off, still loose.
+## hurts it (Pest.take_hit), knocking it over if that beats it, and bounces off
+## either way, still loose.
 
 ## Emitted once, where the package first hits something.
 signal landed(position: Vector3, collider: Object)
@@ -399,7 +400,8 @@ func is_spent() -> bool:
 
 
 ## True if the package knocked a standing character down (hitting one who
-## was already down doesn't count), or a thief or a pest over.
+## was already down doesn't count), or a thief or a pest over (one it only hurt
+## doesn't count).
 func knocked_someone_down() -> bool:
 	return _knocked_down
 
@@ -816,13 +818,14 @@ func _hazard_thrown_into(from: Vector3) -> Hazard:
 	return found
 
 
-## Hit a hazard (a Pest or the board's Thief): knock it over (a pest off any
-## box it's eating) and bounce back off, still loose. The landing is reported
+## Hit a hazard (a Pest or the board's Thief): hit it (Hazard.take_hit: a thief
+## goes over, a pest loses health) and bounce back off, still loose, whether that
+## beat it, only hurt it or was shrugged off. The landing is reported
 ## on its BonkZone (see Hazard.from_collider()).
 func _bonk_hazard(point: Vector3, collider: Object) -> void:
 	var hazard := Hazard.from_collider(collider)
 	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
-	_knocked_down = hazard.knock_down(hit_velocity, true)
+	_knocked_down = hazard.take_hit(hit_velocity, true) and not hazard.is_active()
 	_bounce_off(point, collider, hit_velocity)
 
 

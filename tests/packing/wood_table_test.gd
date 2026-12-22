@@ -322,6 +322,7 @@ func _starts_over() -> void:
 func _whack_first() -> void:
 	await _reset(0)
 	var pest := add_scene(PEST_SCENE, FRONT + Vector3(0.6, 0, -0.5), world) as Pest
+	pest.max_health = 1
 	pest.start(PackedVector3Array([pest.position]), PackedVector3Array())
 	pest.set_physics_process(false)
 	await wait_frames(2)

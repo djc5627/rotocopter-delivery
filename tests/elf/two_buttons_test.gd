@@ -50,6 +50,8 @@ func run() -> void:
 func _beetle() -> void:
 	await _reset()
 	var pest := add_scene(PEST_SCENE, SPOT + Vector3.FORWARD * 1.2, world) as Pest
+	# One hit beats it: how many it takes is pest_health_test.gd's.
+	pest.max_health = 1
 	pest.start(PackedVector3Array([pest.position]), PackedVector3Array())
 	pest.set_physics_process(false)
 	await wait_frames(2)

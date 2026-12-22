@@ -134,6 +134,8 @@ func _build_world() -> void:
 ## A beetle at [param at] on a route of just that point, with [param edges].
 func _add_pest(at: Vector3, edges: Array) -> Pest:
 	var pest: Pest = (load(PEST_SCENE) as PackedScene).instantiate()
+	# One hit beats it: how many it takes is pest_health_test.gd's.
+	pest.max_health = 1
 	world.add_child(pest)
 	pest.knocked_down.connect(func(_at: Vector3, by_throw: bool) -> void: knocks.append(by_throw))
 	pest.start(PackedVector3Array([at]), PackedVector3Array(edges))

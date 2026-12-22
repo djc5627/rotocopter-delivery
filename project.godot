@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 BuildStamp="*res://ui/build_stamp/build_stamp.tscn"
+GraphicsMenu="*res://ui/quality/quality_menu.tscn"
 
 [debug]
 

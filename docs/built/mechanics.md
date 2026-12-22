@@ -178,7 +178,8 @@ A day is one round on the board, and nothing is in play until its countdown ends
 - **Customers left:** centred right under the clock bar, "4 customers left" counts the day's customers who aren't served yet, and reads "All served!" at 0. There are no strikes and no Missed count on the board.
 - **The sun:** the board's sun follows the day's progress (the clock bar's share of the 5 minutes), not a clock, and swings steadily across the sky over the day. Sunrise and sunset are short: only the first 16% and the last 16% of the day are warm and low. During the countdown it's 25 degrees up and warm. When the countdown ends, the sun goes straight to where 16% of the day would put it (60 degrees, plain daylight), easing there over a few seconds, and stays there until the day's progress passes 16%; so the sunrise is over as the day starts rather than lasting through the first deliveries. From 84% it sinks back to 25 degrees, warm, at the bell. Between those, most of the day is plain daylight with the sun high (60 degrees). The sun is at full brightness all day, so it never dims, and its colour warms only at the ends. The sky's horizon warms with it at the ends. The sun eases toward the day's progress with a 3 s time constant, so it never snaps across the sky. It never goes dark: there's no night.
 - **The day's colour:** the whole picture also takes a warm colour, so the time of day shows even without strong shadows (the web build). It's a light overlay blended over the picture, not a multiply, so the ends of the day are lit a little rather than darkened. In the countdown and at the end it's sunrise (1.0, 0.62, 0.42) in the morning half or sunset (1.0, 0.5, 0.3) in the afternoon half, at 22% opacity. It fades to nothing in the first few seconds after the countdown and comes back from 84% of the day, so midday is untinted. The overlay sits under the HUD, so the text and popups stay their own colours.
-- **Shadows on the web:** the web build (Compatibility) casts sun shadows too. A shadowed sun is drawn far too bright there, so while it casts shadows the sun's energy is multiplied by `compatibility_energy`, 0.04 (`Sun`, `world/environment/sun.gd`). 0.15 looked right at the start of the day but washed out at midday. The day's sun (`DaySky`) multiplies by the same scale every frame, so the dimming holds all day. The desktop is unchanged.
+- **Shadows on the web:** the web build (Compatibility) casts sun shadows too. A shadowed sun is drawn far too bright there, so while it casts shadows the sun's energy is multiplied by `compatibility_energy`, 0.04 (`Sun`, `world/environment/sun.gd`). 0.15 looked right at the start of the day but washed out at midday. The day's sun (`DaySky`) multiplies by the same scale every frame, so the dimming holds all day. The desktop is unchanged. When the graphics preset turns the shadows off, the scale is `flat_energy`, 0.3, which keeps the board about as bright (see [Graphics presets](#graphics-presets-web-build)).
+- **One shadow pass:** on every platform the sun draws its shadows once, over the nearest 60 m, instead of in four distance bands. The board looks the same with about 30% fewer draw calls.
 - **Phone controls on the board:** on a phone the board has on-screen controls for player 1's elf (see [Phone controls](#phone-controls-on-the-board)).
 - **When the day ends:** no new customers come out, no new thieves come, and the pests walk off the board (see [Pests](#pests)). A thief already out carries on, but nothing it does counts any more. Customers still waiting when the clock runs out stay on their doorsteps until the board reloads. Elves can still walk and deliver.
 - **Results:** 2 s after the day ends, a results screen appears over the board. Its title is "Monday done!" (the day's name, at the bell), "Week done!" (the bell on Friday) or "Out of time!" (red). The rows are Money today (for example "$70"), Served (for example "9 / 10"), Thieves stopped and Run money. At the end of the run, Days and Best are added, and "New best!" shows if the run beat the best (see [The run on the board](#the-run-on-the-board)). The button reads "Start Tuesday" between days and "Play again" when the run is over. The panel is centred on the screen and scales down (never up) to fit within 92% of the screen's width and height, so it isn't cut off in a short window (a phone in landscape included).
@@ -558,6 +559,21 @@ A safety net for boxes and items no one can reach, so a bad throw costs only tim
 - **What counts:** a box or item lying loose (not flying, not in an elf's hands or a thief's, and not claimed or delivered), whose centre is more than 1.0 m above the ground (on a roof), or outside the board (x from -12 to 12 and z from -9 to 6.2, the board's floor, from `board_area` in `systems/delivery/lost_packages.gd`), for 3 s.
 - **What happens:** a sealed package goes back on the package counter: into a free slot, or loose in front of the counter if all three are full. An open box lands on the ground in front of the counter, with what's in it. An item just vanishes. So a gathered item that's lost on the ground is gone for good.
 - **The timer:** it starts over if the box comes back within reach, or an elf picks it up.
+
+## Graphics presets (web build)
+
+The web build has a small "Graphics" button in the bottom-left corner (`QualityMenu`, `ui/quality/`, autoloaded as `GraphicsMenu`). It opens a panel with the FPS and three presets. The game carries on while it's open, so it can be left open to watch the FPS. A choice applies straight away and is remembered in that browser. Until one is made it's Medium.
+
+| Preset | Edge smoothing (MSAA) | 3D picture drawn at | Sun shadows |
+|---|---|---|---|
+| High | 4x | full size | 4096 px map |
+| Medium | 2x | 85% | 2048 px map |
+| Low | off | 70% | none |
+
+- **Tuning:** the presets are one table, `PRESETS` in `ui/quality/graphics_quality.gd`. None goes above the project settings.
+- **Unchanged by all three:** text and menus are always full size, and the soft dark patches under homes and trees stay.
+- **Colours:** Medium and Low are very slightly duller than High, because the web renderer mixes colours differently whenever the 3D picture isn't full size.
+- **Off the web** there's no button and nothing changes: the desktop always looks like High.
 
 ## Phone controls on the board
 

@@ -272,6 +272,8 @@
 | Smaller mushroom caps that lean back, so the front of the houses shows | User's call, 2026-12-22 |
 | A wall corner may stick out from under a house's cap by up to 0.1 m, since a package would have to land exactly there | Made while building, 2026-12-22 (toy board spec, step 13), to go with the smaller caps. Not the user's call |
 | A thrown box mostly comes to rest on another side, so its sticker moves to whichever side is up. Looks only: boxes tumble as before | Made while building, 2026-12-22. Not the user's call |
+| The web build gets High, Medium and Low graphics presets behind a corner button, with an FPS counter, remembered per browser. It starts on Medium | User's call, 2026-12-22: the web build was a little laggy |
+| The sun draws its shadows in one pass everywhere, not four | User's call, 2026-12-22: about 30% fewer draw calls, no visible change |
 
 ## Open questions
 

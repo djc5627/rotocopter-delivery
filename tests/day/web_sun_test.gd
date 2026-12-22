@@ -1,6 +1,6 @@
 extends GameTest
-## The web's sun: Sun.scale_for() dims it to compatibility_energy only on
-## Compatibility with shadows on, and DaySky multiplies its own energy by the
+## The web's sun: Sun.scale_for() dims it to compatibility_energy on
+## Compatibility with shadows on and to flat_energy with them off, and DaySky multiplies its own energy by the
 ## Sun's scale every frame, at midday and at sunset. A headless run isn't on
 ## Compatibility, so the scale DaySky sees is forced. How it looks can only be
 ## judged in a rendered frame.
@@ -28,15 +28,18 @@ func run() -> void:
 func _test_scale() -> void:
 	var sun := Sun.new()
 	var dimmed := sun.compatibility_energy
+	var flat := sun.flat_energy
 	check("shadows on Compatibility are on by default", sun.shadows_on_compatibility)
 	check("compatibility_energy dims the sun", dimmed > 0.0 and dimmed < 1.0, "%.3f" % dimmed)
+	check("with no shadows it's dimmed less", flat > dimmed and flat < 1.0, "%.3f" % flat)
 	for row: Array in [
 		["gl_compatibility", true, dimmed],
-		["gl_compatibility", false, 1.0],
+		["gl_compatibility", false, flat],
 		["forward_plus", true, 1.0],
 		["mobile", true, 1.0],
+		["forward_plus", false, 1.0],
 	]:
-		var got := Sun.scale_for(row[0], row[1], dimmed)
+		var got := Sun.scale_for(row[0], row[1], dimmed, flat)
 		check("scale on %s, shadows %s" % [row[0], row[1]], is_equal_approx(got, row[2]),
 				"%.3f, want %.3f" % [got, row[2]])
 	sun.free()

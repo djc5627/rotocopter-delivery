@@ -29,7 +29,8 @@ extends CanvasLayer
 ## Idle, a faint joystick marks the left half, and a faint ring with its
 ## name ("Use", "Grab") marks each button.
 ## The fingers are read in _input without handling the events, so buttons
-## underneath (the results screen's Play again) still take taps.
+## underneath (the results screen's Play again) still take taps. A touch on a
+## node in the group "touch_blockers" (QualityMenu) is left to it.
 ##
 ## Debug buttons: small round buttons in a row under the order tickets
 ## (OrderTickets), from the right edge leftwards, each shown only when what it drives is on the
@@ -458,6 +459,9 @@ func _button_at(at: Vector2) -> StringName:
 
 
 func _finger_down(index: int, at: Vector2) -> void:
+	for blocker in get_tree().get_nodes_in_group(&"touch_blockers"):
+		if blocker.blocks_touch(at):
+			return
 	if _button_finger == -1:
 		var id := _button_at(at)
 		if id != &"":

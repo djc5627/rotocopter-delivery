@@ -256,3 +256,4 @@ New:
 | 9. Slim trees | implementer | 91k / 13 | A stale comment. The lean and the wider foot are new `PineModel` exports; the notch only shows from low down, as in the mock |
 | 11. Elves | implementer | 135k / 26 | Joined the still parts (17 meshes to 7). The bubble over a carried box has to go higher to clear the hat: done with step 4 |
 | 12. Customers | main session | - | A hugged package sits lower and further out, so the face shows over it. All joined: 9 meshes each |
+| 8. Spore rock | implementer | 96k / 17 | Turned the cap spots from raw MultiMesh numbers into ToyParts, joined per mushroom. Cut stems are 0.12 m tall, not 0.07, or the moss hides them |

@@ -24,6 +24,8 @@ var zones: Array[Vector4] = []
 var zone_colors := PackedColorArray()
 ## The Creek pieces, in tree order.
 var creeks: Array[Vector4] = []
+## Which way each of those flows (x and z, 1 long) and its push_speed in m/s.
+var creek_flows: Array[Vector3] = []
 ## The Ponds: the middle's x and z, and the radius.
 var ponds: Array[Vector3] = []
 ## The Homes' walls and the ChoppableTrees, in tree order.
@@ -112,6 +114,8 @@ func _add(piece: Node3D) -> void:
 	elif piece is Creek:
 		var creek := piece as Creek
 		creeks.append(_rect(creek, Vector2(creek.width, creek.length)))
+		var flow := -creek.global_basis.z.normalized()
+		creek_flows.append(Vector3(flow.x, flow.z, creek.push_speed))
 
 
 ## The rectangle [param size] across (local x by z), [param forward] m along

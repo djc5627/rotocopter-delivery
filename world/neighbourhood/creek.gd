@@ -32,7 +32,7 @@ extends Area3D
 ##   bins never run out); anything else goes back on the counter
 ##   (PackageCounter.return_package on the first in group "package_counters":
 ##   a free slot, or loose in front when it's full). With no counter, it just
-##   vanishes.
+##   vanishes. A Pond shares this (is_adrift() and drain_package()).
 ## In the editor: no groups and no pushing.
 
 ## Length of the piece along the flow, in m.
@@ -162,30 +162,39 @@ static func _handle_all(tree: SceneTree) -> void:
 		if pest_push != Vector3.ZERO and not _on_bridge(bridges, pest.global_position):
 			pest.add_push(pest_push)
 
-	var counter: PackageCounter = null
-	for node in tree.get_nodes_in_group(&"package_counters"):
-		var found := node as PackageCounter
-		if found and not found.is_queued_for_deletion():
-			counter = found
-			break
 	for node in tree.get_nodes_in_group(&"packages"):
 		var package := node as Package
-		if package == null or package.is_queued_for_deletion() or package.loose_time() < 0.0 \
-				or package.freeze or in_arms.has(package):
+		if not is_adrift(package, in_arms):
 			continue
 		if _drains(creeks, package.global_position):
-			if package.item != null and not package.packed:
-				package.vanish()
-			elif is_instance_valid(counter):
-				counter.return_package(package)
-			else:
-				package.vanish()
+			drain_package(package)
 			continue
 		var package_push := _strongest(creeks, package.global_position)
 		if package_push == Vector3.ZERO:
 			continue
 		package.linear_velocity = Vector3(package_push.x, package.linear_velocity.y, package_push.z)
 		package.sleeping = false
+
+
+## True if water can move or drain [param package]: it's loose, not frozen (on
+## a counter or table) and not one of [param in_arms], the packages elves carry.
+static func is_adrift(package: Package, in_arms: Array[Package]) -> bool:
+	return package != null and not package.is_queued_for_deletion() \
+			and package.loose_time() >= 0.0 and not package.freeze and not in_arms.has(package)
+
+
+## Drains [param package]: an unpacked item vanishes; anything else goes back
+## to the first counter (group "package_counters"), or vanishes without one.
+static func drain_package(package: Package) -> void:
+	if package.item != null and not package.packed:
+		package.vanish()
+		return
+	for node in package.get_tree().get_nodes_in_group(&"package_counters"):
+		var counter := node as PackageCounter
+		if counter and not counter.is_queued_for_deletion():
+			counter.return_package(package)
+			return
+	package.vanish()
 
 
 ## The strongest push of the pieces containing [param point], or zero.

@@ -236,6 +236,8 @@ func update_target_marker() -> void:
 		height = elf.target_marker_package_height
 	elif target is PackingTable:
 		height = elf.target_marker_table_height
+	elif target is ChoppableTree:
+		height = elf.target_marker_tree_height
 	var bob := sin(Time.get_ticks_msec() * 0.006) * 0.06
 	_target_marker.global_transform = Transform3D(Basis.IDENTITY,
 			target.global_position + Vector3.UP * (height + bob))

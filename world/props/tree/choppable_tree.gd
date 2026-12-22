@@ -11,14 +11,15 @@ extends Node3D
 ## again at once.
 ##
 ## Its body (world layer) is solid as a stump too, only lower: packages fly over
-## it, but nobody can stand where the tree grows back. The model stays under 1.2 m, clear of the elf's
-## target marker (Elf.target_marker_height).
+## it, but nobody can stand where the tree grows back. The body is wider than the
+## trunk, so elves stay out of the crown. The model is 2.5 m tall, under the elf's
+## target marker (Elf.target_marker_tree_height).
 ##
 ## In group "choppable_trees", so elves can find it.
 
 ## How far out of the trunk's centre a log starts its toss, in m: just clear
 ## of the trunk's body, which it would hit otherwise.
-const LOG_START := 0.25
+const LOG_START := 0.5
 ## How high a log starts its toss, in m, and its launch angle, in degrees.
 const LOG_HEIGHT := 0.5
 const LOG_ANGLE := 50.0
@@ -38,7 +39,7 @@ const SHAKE_SWINGS := 2.0
 ## Seconds a stump takes to grow back.
 @export_range(0.1, 300.0, 0.1) var regrow_time := 20.0
 ## How far from the trunk (flat, in m) a log lands, away from the elf.
-@export_range(0.3, 5.0, 0.05) var log_toss := 0.8
+@export_range(0.3, 5.0, 0.05) var log_toss := 1.1
 ## Seconds the shake from a whack lasts.
 @export_range(0.0, 2.0, 0.01) var shake_time := 0.2
 ## How far a whack tips the tree, in degrees.

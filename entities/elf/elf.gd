@@ -156,6 +156,8 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.0, 3.0, 0.05) var target_marker_package_height := 0.6
 @export_range(0.0, 3.0, 0.05) var target_marker_height := 1.4
 @export_range(0.0, 4.0, 0.05) var target_marker_table_height := 2.1
+## The same over a tree it would chop, clear of the crown.
+@export_range(0.0, 5.0, 0.05) var target_marker_tree_height := 2.8
 ## How close (flat, in m) an empty-handed elf picks up a loose package by walking over it.
 @export_range(0.0, 3.0, 0.05) var walk_pickup_range := 0.8
 ## Seconds a package must have lain loose before walking over it picks it up.

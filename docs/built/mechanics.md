@@ -35,10 +35,10 @@ The square, the camera and the screen are the same in every layout. What changes
 
 - **Wild** (the only layout): a board in zones, in board space (x -12 to 12, z -9 at the back to 6.2 at the front). Each job has its own place:
   - **Town** (front left): four [cottages](#cottages) round a square, about (-7, 3), with the three bystanders. Every customer waits here, and no beetle comes in (see [Safe zones](#safe-zones)). The raider comes in through its left and front edges.
-  - **Woods** (back left, x -12 to -3.9, z -9 to -2.3): a darker green [ground patch](#ground-patches) with five [choppable trees](#choppable-trees-and-logs).
-  - **Danger zone** (back right, x 4 to 12, z -9 to -2.55): a dusky [ground patch](#ground-patches) with the [spore patch](#spore-patch) near its middle, at (8.5, -6), and two beetle beats round it (see [Pests](#pests)). Only beetles come here. The creek runs down its left side and along its front.
-  - **Creek:** down x 4 from the back edge to z -2.5, then along z -2.5 to x 8.5, where it runs into the pond. Two bridges (see [Layout pieces](#layout-pieces)) cross it: the side bridge at (4, -8.1), from the woods' path, and the front bridge at (5.5, -2.5), from the post office's path.
-  - **Pond** (front right): the [pond](#the-pond), centred on (8.5, 0.5), with the [fishing spot](#fishing-spot) on its left bank.
+  - **Woods** (back left, x -12 to -3.9, z -9 to -2.3): a slightly deeper green [ground patch](#ground-patches) with five [choppable trees](#choppable-trees-and-logs).
+  - **Danger zone** (back right, x 4 to 12, z -9 to -2.55): a pale mauve [ground patch](#ground-patches) with the [spore patch](#spore-patch) near its middle, at (8.5, -6), and two beetle beats round it (see [Pests](#pests)). Only beetles come here. The creek runs down its left side and along its front.
+  - **Creek:** down x 4 from the back edge to z -2.5, then along z -2.5 to x 9.2, then towards the front into the pond. Two bridges (see [Layout pieces](#layout-pieces)) cross it: the side bridge at (4, -8.1), from the woods' path, and the front bridge at (5.5, -2.5), from the post office's path.
+  - **Pond** (front right): the [pond](#the-pond), centred on (9.2, 3.4), with the [fishing spot](#fishing-spot) on its left bank.
   - **Post office** in the middle: the open [stand](#the-post-office) at (0, 0, -3), facing the front. Both elves start on it, at (-1.2, -2.4) and (1.2, -2.4).
 
   The post office's lamp, spore jar and fishbowl bins are all stored (see [The post office](#the-post-office)). The old full-width creek, its single bridge and the homes across it are gone. Its homes are cottages, open on the board: no fences, gates or mailboxes, and customers wait a step out from the door (see [Cottages](#cottages)).
@@ -59,12 +59,12 @@ Pieces are placed by hand in a layout's scene, and can be resized in the inspect
 - **Fence run:** the same wall, 0.45 m high and 0.08 m thick, in the yard fence's colour.
 - **Path strip:** a flat strip of path, 4.0 m long and 1.4 m wide (`width`), decoration only: no collision, and walkable.
 - **Gate:** a gap in a wall, 1.2 m wide, with two posts and a door. The door has no collision: it swings open 90° while an elf is within 1.2 m (`open_range`), and swings shut when no one is near, over 0.25 s (`swing_time`). Gates between two hedges make a walk-through gap.
-- **Creek:** a straight strip of water, 4.0 m long (Wild's pieces are 4.2 m, its last one 2.2 m) and 1.6 m wide, flowing along its own length. Pieces are placed end to end (a little overlap) for bends. Water is walkable, but:
+- **Creek:** a straight strip of water, 4.0 m long (Wild's pieces are 4.2 m, its last one 4.9 m) and 1.6 m wide, flowing along its own length. Pieces are placed end to end (a little overlap) for bends. Water is walkable, but:
   - **Elves** in the water are pushed along the flow at 1.5 m/s (`push_speed`), on top of their own walking: faster with the flow, slower against it, and drifting when they cross it. Carrying makes no difference.
   - **Loose packages** (on the ground or settling, not in the air, in an elf's arms or on the counter) drift along the flow at the same speed, and can be picked up anywhere along the water.
   - **The board thief and the pests** wade across, and are pushed sideways at the same speed, so a getaway over water is slower. They don't steer around the water.
   - Where pieces overlap, a body takes the push of the strongest piece it's in, never the sum of them.
-  - **Drain:** a creek piece set to drain (its last piece) takes a loose package that reaches its downstream end. A packed box goes back on the counter (see [The post office](#the-post-office)), or loose in front of it if the counter is full; an unpacked item just vanishes. Without a drain piece, a package stops against the board's edge wall. On Wild the last piece is 2.2 m long and runs into the [pond](#the-pond), which drains what comes down in it.
+  - **Drain:** a creek piece set to drain (its last piece) takes a loose package that reaches its downstream end. A packed box goes back on the counter (see [The post office](#the-post-office)), or loose in front of it if the counter is full; an unpacked item just vanishes. Without a drain piece, a package stops against the board's edge wall. On Wild the last piece is 4.9 m long and runs into the [pond](#the-pond), which drains what comes down in it.
   - An animated stripe shows the flow.
 - **Bridge:** a plank deck across a creek, flush with the ground, 2.4 m long and 1.4 m wide. Elves and the thief on a bridge aren't pushed by the water. Packages under it still drift.
 
@@ -72,7 +72,7 @@ Pieces are placed by hand in a layout's scene, and can be resized in the inspect
 
 ### The pond
 
-Wild's pond (`world/neighbourhood/pond.tscn`, class `Pond`) is a round patch of still water in the creek's colour, with no flow. On Wild it's centred on (8.5, 0.5) with `radius` 2.4 m.
+Wild's pond (`world/neighbourhood/pond.tscn`, class `Pond`) is a round patch of still water in the creek's colour, with no flow. On Wild it's centred on (9.2, 3.4) with `radius` 2.4 m.
 
 - **Bank:** a solid ring, 0.9 m high (`BANK_HEIGHT`), that elves walk round, like a hedge. Packages fly over the bank and land on the water. Beetles and the raider don't collide with it, so their routes keep clear.
 - **Draining:** a loose package that comes down in the water (touches down within 0.5 m of the ground, `TOUCH_HEIGHT`) is drained, like one at the creek's end. A packed box goes back on the counter (or loose in front of it if the counter is full). An unpacked item, such as a log, vanishes.
@@ -80,7 +80,7 @@ Wild's pond (`world/neighbourhood/pond.tscn`, class `Pond`) is a round patch of 
 
 ### Ground patches
 
-A ground patch (`world/neighbourhood/ground_patch.tscn`, class `GroundPatch`) is a flat coloured rectangle laid just over the ground to mark a zone. It has no collision, so elves walk across it at full speed. Wild has two: the woods (8.1 by 6.7 m, darker green) and the danger zone (7.95 by 6.45 m, dusky purple-grey). The path strips run over the ground between them.
+A ground patch (`world/neighbourhood/ground_patch.tscn`, class `GroundPatch`) is a flat coloured rectangle laid just over the ground to mark a zone. It has no collision, so elves walk across it at full speed. Wild has two: the woods (8.1 by 6.7 m, a slightly deeper green) and the danger zone (7.95 by 6.45 m, pale mauve). The path strips run over the ground between them.
 
 ## The run on the board
 
@@ -247,7 +247,7 @@ Each elf has a small bag for gathered items (`ElfBag`, a child of the elf, shown
 
 ## Fishing spot
 
-A jetty plank on the left bank of Wild's pond, at (5.6, 0.5) facing the water, with a red and white bobber out over it (`world/props/fishing_spot/fishing_spot.tscn`). It's where fishbowls come from on Wild: the fishbowl bin is stored, so it only gets what's caught and deposited. One elf can fish at a time. It's played with one button:
+A jetty plank on the left bank of Wild's pond, at (6.3, 3.4) facing the water, with a red and white bobber out over it (`world/props/fishing_spot/fishing_spot.tscn`). It's where fishbowls come from on Wild: the fishbowl bin is stored, so it only gets what's caught and deposited. One elf can fish at a time. It's played with one button:
 
 - **Cast:** an empty-handed elf within 1.4 m (`reach`) holds the button for 0.5 s (`cast_time`), with a ring over the spot. The bobber then lands 1.8 m out, over the water.
 - **Wait:** a random wait of 2 to 5 s (`bite_min`, `bite_max`). The bobber bobs gently while the elf waits. A press during the wait reels in empty: "Too soon!", in grey.
@@ -263,7 +263,7 @@ Each elf has one action button: A on a controller, or Space for player 1.
 
 - **Getting a package:** empty-handed within 1.4 m (flat) of a counter box, an item bin or a packing table with an item on it, a press takes the one that's in front (see **What a press picks** below). Walking past a counter box doesn't take it. The spore patch is the exception: a press doesn't take from it, and it's harvested by holding (see [Harvesting](#harvesting)). A loose item on the ground isn't taken by a press at all: walking over it picks it up (see the target marker below).
 - **What a press picks:** when more than one thing is in reach, the elf takes what's in front of it. A cone 120 degrees wide, 60 degrees either side of the way the elf faces (`facing_cone_degrees` on `Elf`), counts as the front. Anything in the cone beats anything outside it, and the nearest wins within each group. Something behind or to the side is only taken when nothing in front is in reach. Something right under the elf counts as in front. Picking covers counter boxes, bins and packing tables. A beetle or the raider in reach is whacked first (see [Whacking](#whacking)), and a choppable tree is chopped before anything is picked (see [Choppable trees and logs](#choppable-trees-and-logs)), so a press only picks when there's nothing to whack or chop.
-- **Target marker:** a small cone in the elf's colour floats over whatever a press would take now: a package, a bin, a beetle or raider it would whack, a choppable tree it would chop, or the empty table in reach when the elf carries an unpacked item it can pack (not a log). It sits 0.6 m above a package, 2.1 m above a packing table and 1.4 m above anything else, bobbing 0.06 m. It's hidden when nothing is in reach, or when the elf carries a packed box. An empty-handed elf also picks up a loose package just by walking over it, once it has lain on the ground for 0.4 s, within 0.8 m, unless another elf is carrying it or a pest is eating it. A gathered item (a beetle's drop) goes into the elf's [bag](#the-bag) instead, even while the elf is carrying. An elf carries one package at a time, and walks at 0.75 of its walk speed while carrying (2.25 m/s), or at half its walk speed with a big box (1.5 m/s).
+- **Target marker:** a small cone in the elf's colour floats over whatever a press would take now: a package, a bin, a beetle or raider it would whack, a choppable tree it would chop, or the empty table in reach when the elf carries an unpacked item it can pack (not a log). It sits 0.6 m above a package, 2.1 m above a packing table, 2.8 m above a tree and 1.4 m above anything else, bobbing 0.06 m. It's hidden when nothing is in reach, or when the elf carries a packed box. An empty-handed elf also picks up a loose package just by walking over it, once it has lain on the ground for 0.4 s, within 0.8 m, unless another elf is carrying it or a pest is eating it. A gathered item (a beetle's drop) goes into the elf's [bag](#the-bag) instead, even while the elf is carrying. An elf carries one package at a time, and walks at 0.75 of its walk speed while carrying (2.25 m/s), or at half its walk speed with a big box (1.5 m/s).
 - **Handing over:** walk within 1.3 m of a waiting customer who ordered the box's item (or any customer who wants any package) and hold the button for 2.5 s. The customer turns to face the elf and bobs to greet them while a ring fills over their head. Then the package goes straight into their arms. Letting go, or walking out of reach, cancels. A press near a customer starts this hold rather than a throw, so a quick tap there does nothing.
 - **Posting at a mailbox:** within 1.2 m of the mailbox of a waiting customer who ordered the box's item, with no customer in reach, hold the button for 1 s. A big box doesn't fit a mailbox, so there's no mailbox hold for it. The package shrinks into the box and is gone, and the ring fills over the mailbox. A home with no mailbox (the Wild cottages) has no mailbox hold at all, and a box thrown at its customer or at the ground in front of it scores as a lawn delivery. Thrown packages and lobs pass through mailboxes, so the mailbox is only ever a hold. A throw into another home's mailbox passes through it and lies loose.
 - **Throwing:** a tap throws the package 3.5 m straight ahead (`free_throw_distance`) on a 50 degree arc (`throw_angle`), and it's graded where it lands. There's no aim help: a throw goes where the elf faces. A package that hits a waiting customer drops at their feet, unbonked, and counts as lawn. A big box (the fishbowl) lobs only 1.0 m ahead (see [Big boxes](#big-boxes)).
@@ -283,12 +283,12 @@ Beetles and the raider are knocked over by a deliberate press, not by walking in
 
 ### Choppable trees and logs
 
-Wild's woods have five choppable trees (`world/props/tree/choppable_tree.tscn`): a brown trunk with a cone crown, 1.15 m tall, solid for elves to walk round.
+Wild's woods have five choppable trees (`world/props/tree/choppable_tree.tscn`): a brown trunk with a cone crown, 2.5 m tall, solid for elves to walk round.
 
 - **Chopping:** an empty-handed press chops the nearest tree within the same reach and cone as a beetle's whack (1.5 m, 140 degrees), and it uses the whack's swing, hop and cooldown. A beetle or the raider in reach still comes first. A carrier never chops.
-- **Logs:** every third whack (`hits_per_log` 3) drops a log, tossed 0.8 m from the trunk (`log_toss`) on the far side from the elf. Each whack shakes the tree for 0.2 s (`shake_time`), tipping it up to 6 degrees (`shake_degrees`).
+- **Logs:** every third whack (`hits_per_log` 3) drops a log, tossed 1.1 m from the trunk (`log_toss`) on the far side from the elf. Each whack shakes the tree for 0.2 s (`shake_time`), tipping it up to 6 degrees (`shake_degrees`).
 - **Stump:** after two logs (`logs_per_tree` 2) it's a stump: short, still solid, not a target and not shown by the target marker. It grows back to a full tree 20 s later (`regrow_time`). Every tree is full again at the start of each day.
-- **Target marker:** shows over a tree a press would chop, at the usual 1.4 m height.
+- **Target marker:** shows over a tree a press would chop, 2.8 m up, clear of the crown (`target_marker_tree_height`).
 
 ### Logs
 

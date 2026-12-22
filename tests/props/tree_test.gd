@@ -46,6 +46,11 @@ func _first_log() -> void:
 	check("the marker shows over a tree in reach", elf.target_marker_target() == tree,
 			"over %s" % elf.target_marker_target())
 	var full := tree.get_node("Full") as Node3D
+	var crown := tree.get_node("Full/Crown") as MeshInstance3D
+	var top := crown.global_position.y + (crown.mesh as CylinderMesh).height * 0.5
+	var marker := elf.get_node("Reach/TargetMarker") as Node3D
+	check("the marker floats clear of the crown", marker.global_position.y > top + 0.1,
+			"marker %.2f m, crown's top %.2f m" % [marker.global_position.y, top])
 	for i in tree.hits_per_log - 1:
 		_stand()
 		await _press()

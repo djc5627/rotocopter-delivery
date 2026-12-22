@@ -250,3 +250,6 @@ New:
 | 1. Merge crates | main session | - | None; 114 passed |
 | 13. House caps | implementer | 68k / 10 | None. Corners stick out 0.08 m at the front on Wild's homes. A mushroom on a home's default 3 × 2.5 m footprint would stick out 0.13 m; no board has one |
 | 2. ToyPart | implementer | 101k / 11 | None. Added `tube()`, `tint_shift` and `tube_radius`. No glow export: the mock's spore caps are only a bright colour |
+| 2b. ToyJoin and ToyModel | main session | - | Not in the plan as a step: draws a model's parts as one mesh. Pixel for pixel the same on both renderers; the four items went from 16 draws to 6 |
+| 3. Items | implementer | 95k / 15 | ToyModel on each root |
+| 10. Water | implementer | 151k / 30 | None. The surface is at the creek's own height (0.02 m), so an elf's ring shows in it |

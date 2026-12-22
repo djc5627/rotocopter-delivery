@@ -276,6 +276,11 @@
 | The sun draws its shadows in one pass everywhere, not four | User's call, 2026-12-22: about 30% fewer draw calls, no visible change |
 | On a phone the joystick, Use and Grab rest close to the screen's sides, the Graphics button is top-left, and there's a pause button beside skip | User's call, 2026-12-22 (played on a phone): Use was too far in to reach |
 | New things follow a written visual style guide, with pictures to match; placeholders are allowed while testing an idea, if they're labelled and listed | User's call, 2026-12-22 |
+| Beetles are stag beetles with big pale jaws and a toothy grin | User's call, 2026-12-22 (picked from mocks) |
+| The raider is a twisted customer: a beak, a big evil grin, a floppy hood and a swag bag, goofy rather than serious | User's call, 2026-12-22 (picked from mocks) |
+| The bridges and the jetty are rough planks, and the fishing spot has a rod on a forked stick and a bobber | User's call, 2026-12-22 (picked from mocks) |
+| Beetle eyes flash red as the wind-up warning, since a brighter yellow didn't show | Made while building, 2026-12-22. Not the user's call |
+| A knocked-over beetle or raider is lifted to lie on the ground, not half in it | Made while building, 2026-12-22. Not the user's call |
 
 ## Open questions
 

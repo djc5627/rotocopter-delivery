@@ -263,3 +263,4 @@ New:
 | 5. Packages | implementer | 165k / 34 | Two in three thrown boxes come to rest on another side, which hid the sticker: it now moves to the side that's up (looks only, boxes tumble as before) |
 | 14. On the board | main session | - | Slim trees shade less ground. Wide stickers and two-digit numbers moved apart on the signs |
 | 15. Docs | docs-keeper | 208k / 61 | One sentence on box colours. `cast.md` was edited by the main session |
+| Follow-up: beetle, raider, bridges, jetty and fishing spot | main session | - | Beetle eyes flash red, not brighter, as the wind-up: a brighter yellow didn't show. Knocked-over beetles and raiders are lifted to lie on the ground |

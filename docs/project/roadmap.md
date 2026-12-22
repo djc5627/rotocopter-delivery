@@ -15,9 +15,9 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 - [x] Slow, deliberate movement: carrying slows you (to 0.75 of walk speed, half with a big box)
 - [x] A day: a 3-2-1 countdown as the morning prep (an untimed prep waits for a reason to prep, see [ideas](ideas.md)), customers in four waves at set times on a 5-minute clock, a bell (early once everyone is served), and a results screen with "play again"
 - [x] Time: a day is a 5-minute clock with customers in waves, and the day ends early when all are served (strikes went with the patience, see Day flow and money)
-- [ ] Simple art only: the toy look on the ground, trees and homes (done, see the [look test](specs/look_test.md)), the post office, items, boxes, spore rocks, water, elves and customers (done, see the [toy board spec](specs/toy_board.md)), and placeholder or existing art for the rest: bridges, the jetty, the fishing spot, beetles and the raider
+- [x] Simple art only: the toy look on the ground, trees and homes (done, see the [look test](specs/look_test.md)), and the post office, items, boxes, spore rocks, water, elves, customers, beetles, the raider, bridges, the jetty and the fishing spot (done, see the [toy board spec](specs/toy_board.md))
 
-Already built for the solo cart game and reused: the characters, ragdolls and balloons, packages and their arcs, the delivery popups, the homes, and the thief's look.
+Already built for the solo cart game and reused: the characters, ragdolls and balloons, packages and their arcs, the delivery popups, and the homes.
 
 Playtest notes to act on are in [playtests.md](playtests.md); ideas for later are in [ideas.md](ideas.md).
 
@@ -145,7 +145,6 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 ### Still planned, not yet placed
 
 - Up to 4 players, with fewer customers for fewer players
-- **The toy look on the rest of the board:** done for the post office and its bins, items and boxes, the spore rocks, trees, water, elves and customers (see the [toy board spec](specs/toy_board.md)). Still to do: bridges, the jetty and the fishing spot, beetles and the raider. Models are ToyParts scenes made in the editor (see [mechanics](../built/mechanics.md#making-a-model)), with Blender for one-off props
 - Faces that read from the high camera (test a few head and hat shapes on the TV)
 - Basic newspaper: headline, forecast, one notice
 - The Sunday finale and the Postmaster

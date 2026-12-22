@@ -16,7 +16,7 @@ How everything players see should look, and how much detail it needs. The idea b
 - **Colour means something.** Roof colours are addresses, hat colours are players, an item's colour is on its box, bin, bubble and ticket. Don't use those colours for decoration beside them.
 - **Drawn 2D faces on 3D bodies.** Big, tilted up toward the camera, and readable from it.
 - **Bright on the surface, eerie underneath.** The world is cheerful; the unease comes from the characters: staring eyes, too many teeth, arms a bit too long. Odd, never gory or frightening.
-- **Crude rather than pretty** for things the elves built: rough planks, nails, stumps.
+- **Crude rather than pretty** for things the elves built: rough planks, nails, stumps. Build rough wood with `RoughWood` (`common/utils/rough_wood.gd`), as the bridges and the jetty do, so it looks the same everywhere.
 
 ## How much detail
 
@@ -41,6 +41,4 @@ How everything players see should look, and how much detail it needs. The idea b
 
 ## Placeholders
 
-A rough stand-in is fine while testing whether an idea is fun. Say it's a placeholder when reporting the work, and list it under the toy look in the [roadmap](../project/roadmap.md), so it gets replaced once the idea stays.
-
-**Not in this style yet, so don't copy them:** the beetles, the raider, the bridges, the jetty and the fishing spot.
+A rough stand-in is fine while testing whether an idea is fun. Say it's a placeholder when reporting the work, and list it under "Still planned" in the [roadmap](../project/roadmap.md), so it gets replaced once the idea stays.

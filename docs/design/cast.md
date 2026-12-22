@@ -41,7 +41,7 @@ What troublemakers cost:
 
 ## The raider (built)
 
-A hooded thief pops out of the trees at the edge of the town with a "Hehe!", walks to the post office counter, takes a packed box and runs back the way it came with it held over its head.
+A twisted customer, with a floppy hood, a stubby beak, a big evil grin and a swag bag, pops out of the trees at the edge of the town with a "Hehe!". It's goofy rather than serious. It walks to the post office counter, takes a packed box and runs back the way it came with it held over its head.
 
 - **Stopping it:** an empty-handed elf whacks it, or anyone hits it with a thrown package. It drops what it stole and runs off empty-handed. "Gotcha!"
 - **If it gets away:** the box is gone and has to be made again. Its customer keeps waiting.
@@ -52,7 +52,7 @@ Numbers and details are in [mechanics.md](../built/mechanics.md#board-thief).
 
 ## Beetles (built)
 
-Dark beetles patrol the danger zone round the spores. They only see what's in front of them, so you can sneak round behind one.
+Dark stag beetles, with big pale jaws and a toothy grin, patrol the danger zone round the spores. They only see what's in front of them, so you can sneak round behind one.
 
 - **What they do:** knock what an elf carries out of its arms. They leave everything on the ground alone. They never leave the danger zone.
 - **Fighting one:** a whack or a thrown box knocks it over. It drops something useful (a lamp, for now) and flees, and another comes later.

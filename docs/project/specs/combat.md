@@ -226,3 +226,4 @@ Then the docs-keeper: mechanics, roadmap, decisions, `cast.md` and `gameplay.md`
 | 2 | implementer | 145k / 16 | two stale comments in `elf.gd` |
 | 3 | implementer | 141k / 19 | `max_health = 1` in two more tests that aren't about health: `wood_table_test` (failed) and `fishing_test` (couldn't fail any more) |
 | 4 | implementer, main session (board node) | 116k / 19 | none |
+| 5 | implementer | 157k / 34 | none; added `pause_facing` to `Pest`, since a beetle at the end of its beat only faces the way it walked in |

@@ -9,8 +9,8 @@ extends Hazard
 ## patrol_speed, point to point in order and round again (two points: back and
 ## forth). start() with on_route skips the entrance: it's already standing on
 ## a point of its route, patrolling (the pests out when the day starts). At
-## each point it stands still for patrol_pause, facing the way it walked in,
-## then walks on to the next.
+## each point it stands still for patrol_pause, facing the way it walked in (or
+## pause_facing), then walks on to the next.
 ##
 ## It only sees in front: within spot_range (flat) and inside sight_cone_degrees
 ## (full width) round the way it faces (a target right under it counts). There
@@ -23,10 +23,12 @@ extends Hazard
 ## frame (a better one takes over without a new alert). It loses track when the
 ## target goes beyond lose_range, into a safe zone, or stops being a target (the
 ## elf knocked out, the box picked up), alerted, chasing or winding up; the cone
-## doesn't matter for that. Then it walks back to the nearest point of its
-## route, pauses there, and patrols on from there. Whenever it "picks a target
-## again" below, it goes back to looking as it patrols, so a new target is
-## alerted on too.
+## doesn't matter for that. With a leash_range, an elf further than that from its
+## post (the middle of its route, or where it started without one) is never a
+## target either, so one that crosses it is let go in the same way. Then it walks
+## back to the nearest point of its route, pauses there, and patrols on from
+## there. Whenever it "picks a target again" below, it goes back to looking as it
+## patrols, so a new target is alerted on too.
 ##
 ## Its cues: a "!" (Alert) shows over its head only while ALERTED, and a faint
 ## flat wedge (SightWedge, built in code from spot_range and sight_cone_degrees,
@@ -111,8 +113,11 @@ signal shrugged_off
 ## end), in m/s.
 @export_range(0.0, 20.0, 0.1) var patrol_speed := 1.8
 ## Seconds it stands still at each point of its route, facing the way it
-## walked in, before it walks on to the next.
+## walked in (or pause_facing), before it walks on to the next.
 @export_range(0.0, 30.0, 0.1) var patrol_pause := 2.5
+## The way (world, flat) it turns to face while it stands at a point of its
+## route. Zero: it keeps facing the way it walked in.
+@export var pause_facing := Vector3.ZERO
 ## Speed it chases a target at, in m/s.
 @export_range(0.0, 20.0, 0.1) var chase_speed := 2.4
 ## What it drops when knocked over (and then it flees the board). Null: it
@@ -157,6 +162,9 @@ signal shrugged_off
 @export_range(0.0, 5.0, 0.05) var alert_time := 0.5
 ## How far (flat, in m) a target may get before it loses track.
 @export_range(0.0, 30.0, 0.1) var lose_range := 8.0
+## How far (flat, in m) from its post, the middle of its route, an elf may be and
+## still be a target. 0: any distance.
+@export_range(0.0, 30.0, 0.1) var leash_range := 0.0
 ## How much closer (in m) a loose package scores than it really is, so bait
 ## wins over an elf at about the same range.
 @export_range(0.0, 10.0, 0.1) var bait_bonus := 2.0
@@ -279,6 +287,9 @@ var _started := false
 ## Its patrol loop (world), and the index of the point it's walking to.
 var _route := PackedVector3Array()
 var _route_index := 0
+## The middle of its route (world), or where it started without one: what
+## leash_range is measured from.
+var _post := Vector3.ZERO
 ## Seconds left standing at the route point it last reached (0 when walking).
 var _pause_left := 0.0
 ## The board's pest edges (world): where it came from and may leave by.
@@ -308,8 +319,9 @@ var _immune_left := 0.0
 ## The elf whose whack it's reacting to (may have been freed: check with
 ## _is_target), or null for a throw.
 var _hit_by: Elf
-## The way (flat, unit) back along the throw that hit it, to face while dazed and
-## then while standing; zero for none.
+## The way (flat, unit) to face while dazed and then while standing, back along
+## the throw that hit it; or while standing at a route point, pause_facing. Zero
+## for none.
 var _look_way := Vector3.ZERO
 ## Seconds left of springing back from a hit's squash.
 var _squash_left := 0.0
@@ -411,6 +423,7 @@ func start(route: PackedVector3Array, edges: PackedVector3Array, on_route := fal
 	_target = null
 	_pause_left = 0.0
 	visible = true
+	_post = _middle(route)
 	if on_route and not route.is_empty():
 		_start_on_route(posmod(point, route.size()))
 		return
@@ -418,6 +431,8 @@ func start(route: PackedVector3Array, edges: PackedVector3Array, on_route := fal
 	if not edges.is_empty():
 		from = _nearest(edges, from)
 	global_position = from
+	if route.is_empty():
+		_post = from
 	_route_index = _nearest_index(route, from)
 	if not route.is_empty():
 		var inward := _flat(route[_route_index] - from)
@@ -618,8 +633,9 @@ func _physics_process(delta: float) -> void:
 
 
 ## Walks its route (or to it, entering or after losing track), standing
-## patrol_pause at each point it reaches (without turning, unless a throw has just
-## hit it: _look_way), looking out for a target all the while.
+## patrol_pause at each point it reaches (without turning, unless it has a
+## pause_facing or a throw has just hit it: _look_way), looking out for a target
+## all the while.
 func _update_patrolling(delta: float) -> void:
 	if _spot():
 		return
@@ -634,6 +650,7 @@ func _update_patrolling(delta: float) -> void:
 		_state = State.PATROLLING
 		_route_index = (_route_index + 1) % _route.size()
 		_pause_left = patrol_pause
+		_look_way = _flat(pause_facing).normalized()
 
 
 ## Picks the best target in its cone and spot_range and is alerted to it
@@ -907,8 +924,9 @@ func _score(node: Node3D) -> float:
 
 
 ## True while [param node] (untyped: it may have been freed) is a target
-## within [param reach] (flat, m): an elf that isn't knocked out or, with
-## eats_boxes, a loose package (loose_packages()), and not in a safe zone.
+## within [param reach] (flat, m): an elf that isn't knocked out or past its
+## leash (leash_range) or, with eats_boxes, a loose package (loose_packages()),
+## and not in a safe zone.
 func _is_target(node: Variant, reach: float) -> bool:
 	if not is_instance_valid(node):
 		return false
@@ -917,6 +935,8 @@ func _is_target(node: Variant, reach: float) -> bool:
 		return false
 	if spot is Elf:
 		if (spot as Elf).hearts().is_knocked_out():
+			return false
+		if leash_range > 0.0 and _flat(spot.global_position - _post).length() > leash_range:
 			return false
 	elif spot is Package:
 		if not eats_boxes or not loose_packages(get_tree()).has(spot):
@@ -1052,6 +1072,14 @@ func _build_wedge() -> void:
 		arrays[Mesh.ARRAY_VERTEX] = vertices
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_wedge.mesh = mesh
+
+
+## The average of [param points] (zero when empty).
+static func _middle(points: PackedVector3Array) -> Vector3:
+	var sum := Vector3.ZERO
+	for point in points:
+		sum += point
+	return sum / maxi(points.size(), 1)
 
 
 ## The point in [param points] nearest [param to], flat.

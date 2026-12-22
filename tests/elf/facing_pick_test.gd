@@ -32,14 +32,14 @@ func run() -> void:
 	await wait_frames(2)
 
 	check("the marker shows over the bin in front, not the nearer one behind",
-			elf.target_marker_target() == ahead,
-			"marker over %s" % elf.target_marker_target())
+			elf.shown_grab_target() == ahead,
+			"marker over %s" % elf.shown_grab_target())
 	await _press()
 	var carried := elf.carried_package()
 	check("a press takes from the bin in front", carried != null and carried.item == jar,
 			"carrying %s" % (carried.item.resource_path if carried and carried.item else "nothing"))
 	check("the marker shows nothing to pick while carrying an item, with no table",
-			elf.target_marker_target() == null, "marker over %s" % elf.target_marker_target())
+			elf.shown_grab_target() == null, "marker over %s" % elf.shown_grab_target())
 
 	# Set it down to the side (facing +X), clear it away, and take the front
 	# bin away: only the one behind is in reach.
@@ -56,7 +56,7 @@ func run() -> void:
 	elf.rotation.y = 0.0
 	await wait_frames(2)
 	check("with only the bin behind in reach, the marker falls back to it",
-			elf.target_marker_target() == behind, "marker over %s" % elf.target_marker_target())
+			elf.shown_grab_target() == behind, "marker over %s" % elf.shown_grab_target())
 	if elf.is_carrying():
 		check("setup: the elf let go of the first item", false)
 		world.queue_free()

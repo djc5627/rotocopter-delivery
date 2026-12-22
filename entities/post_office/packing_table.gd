@@ -6,7 +6,7 @@ extends Node3D
 ## Holds one thing at a time: a log (an item that isn't
 ## DeliveryItem.packable), or an open box with at most one item in it. What it
 ## makes of what an elf holds is offer(): ElfReach and ElfGrab both go by it,
-## so the marker always matches the press. What's on it is frozen, touching
+## so the outline always matches the press. What's on it is frozen, touching
 ## nothing and out of group "packages", like a counter box, so nothing but an
 ## elf at the table goes for it.
 ##

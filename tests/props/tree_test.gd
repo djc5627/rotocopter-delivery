@@ -44,14 +44,9 @@ func run() -> void:
 ## it does nothing and Grab carries it.
 func _first_log() -> void:
 	await _reset()
-	check("the marker shows over a tree in reach", elf.use_marker_target() == tree,
-			"over %s" % elf.use_marker_target())
+	check("the marker shows over a tree in reach", elf.shown_use_target() == tree,
+			"over %s" % elf.shown_use_target())
 	var full := tree.get_node("Full") as Node3D
-	var crown := tree.get_node("Full/Crown") as MeshInstance3D
-	var top := crown.global_position.y + (crown.mesh as CylinderMesh).height * 0.5
-	var marker := elf.get_node("Reach/UseMarker") as Node3D
-	check("the marker floats clear of the crown", marker.global_position.y > top + 0.1,
-			"marker %.2f m, crown's top %.2f m" % [marker.global_position.y, top])
 	for i in tree.hits_per_log - 1:
 		_stand()
 		await _press()
@@ -119,7 +114,7 @@ func _stump_and_regrow() -> void:
 			and not (tree.get_node("Full") as Node3D).visible)
 	_stand()
 	await wait_frames(2)
-	check("no target or marker over a stump", elf.use_target() == null and elf.use_marker_target() == null,
+	check("no target or marker over a stump", elf.use_target() == null and elf.shown_use_target() == null,
 			"target %s" % elf.use_target())
 	await _press()
 	check("a press at a stump doesn't count", tree.hits() == 0 and _logs().size() == tree.logs_per_tree
@@ -184,7 +179,7 @@ func _carrier() -> void:
 	check("setup: empty-handed, the tree is the target", elf.use_target() == tree)
 	_give(LAMP)
 	await wait_frames(2)
-	check("no target for a carrier", elf.use_marker_target() == null, "target %s" % elf.use_marker_target())
+	check("no target for a carrier", elf.shown_use_target() == null, "target %s" % elf.shown_use_target())
 	await _press()
 	check("a carrier's Use throws the item, with no chop", tree.hits() == 0 and not elf.is_carrying(),
 			"%d hits, carrying %s" % [tree.hits(), elf.is_carrying()])
@@ -236,7 +231,7 @@ func _table() -> void:
 	var log_package := _give(LOG)
 	await wait_frames(2)
 	check("the marker shows over the table with a log", elf.put_target() == table
-			and elf.target_marker_target() == table, "target %s" % elf.target_marker_target())
+			and elf.shown_grab_target() == table, "target %s" % elf.shown_grab_target())
 	await _grab()
 	check("a press with a log puts it on the table", table.current() == log_package and not elf.is_carrying(),
 			"on table %s, carrying %s" % [table.current(), elf.is_carrying()])
@@ -244,8 +239,8 @@ func _table() -> void:
 	elf.global_position = side
 	var lamp := _give(LAMP)
 	await wait_frames(2)
-	check("no marker over the table with a lamp", elf.target_marker_target() == null,
-			"target %s" % elf.target_marker_target())
+	check("no marker over the table with a lamp", elf.shown_grab_target() == null,
+			"target %s" % elf.shown_grab_target())
 	await _grab()
 	check("a press with a lamp keeps it in the hands", table.is_empty() and elf.carried_package() == lamp,
 			"on table %s, carrying %s" % [table.current(), elf.carried_package()])

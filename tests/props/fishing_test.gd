@@ -74,8 +74,8 @@ func run() -> void:
 ## bobber shows while waiting, and the "!" during the bite.
 func _catch() -> void:
 	await _reset()
-	check("the marker is on the spot", elf.use_marker_target() == spot,
-			"marker over %s" % elf.use_marker_target())
+	check("the marker is on the spot", elf.shown_use_target() == spot,
+			"marker over %s" % elf.shown_use_target())
 	Input.action_press("p1_use")
 	await wait_seconds(spot.cast_time * 0.5)
 	check("the cast ring fills while held", spot.cast_ring().visible and spot.phase() == FishingSpot.Phase.CASTING,

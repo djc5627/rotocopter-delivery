@@ -52,8 +52,8 @@ func run() -> void:
 ## The marker is on the patch while the elf can harvest it.
 func _marker() -> void:
 	await _reset()
-	check("Use's marker is on the patch", elf.use_marker_target() == patch,
-			"marker over %s" % elf.use_marker_target())
+	check("Use's marker is on the patch", elf.shown_use_target() == patch,
+			"marker over %s" % elf.shown_use_target())
 
 
 ## A tap (press and release) at the patch puts nothing in the hands or on the ground.
@@ -113,7 +113,7 @@ func _until_empty() -> void:
 	await wait_seconds(patch.harvest_time * (patch.max_stock + 0.5))
 	check("the harvest goes on until the patch is empty", patch.stock() == 0 and _jars() == patch.max_stock,
 			"%d jars, stock %d" % [_jars(), patch.stock()])
-	check("and stops there", elf.gather().harvest_bin() == null and elf.use_marker_target() != patch)
+	check("and stops there", elf.gather().harvest_bin() == null and elf.shown_use_target() != patch)
 	Input.action_release("p1_use")
 	await wait_frames(2)
 

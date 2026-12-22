@@ -56,8 +56,8 @@ extends CharacterBody3D
 ## holding on does nothing: a new press is needed for the next one. With
 ## nothing to work on, Use swings at nothing.
 ##
-## A small cone in the elf's colour floats over what Grab would take or put its
-## load in or on, and a small diamond over what Use would act on.
+## A thick outline in the elf's colour goes round what Grab would take, or put
+## its load in or on, and what Use would act on (ElfOutline).
 ##
 ## Carrying a package and facing a waiting customer within hand_over_range,
 ## Grab only starts a hold: held for hand_over_time it hands the package over
@@ -94,7 +94,7 @@ extends CharacterBody3D
 ## "pests") or Thief (group "thieves") within whack_range (flat) and inside
 ## whack_cone_degrees around the way the elf faces (ElfReach.whack_target),
 ## knocking it over away from the elf and leaning into it (knock()). A target
-## to whack beats anything to gather or pack, and the diamond shows over it.
+## to whack beats anything to gather or pack, and is outlined.
 ## Walking into one does nothing. With no hazard to whack, Use
 ## chops the nearest ChoppableTree in the same reach and cone
 ## (ElfReach.chop_target) the same way: one whack on it (ChoppableTree.chop),
@@ -161,16 +161,6 @@ signal package_mailed(package: Package, customer: Character)
 ## Seconds Grab must be held at a box with items in it to lift the whole box:
 ## letting go sooner takes one item out.
 @export_range(0.05, 3.0, 0.05) var lift_hold_time := 0.4
-## Height of the target markers over a package, box or item, and over anything else
-## (bins), in m above its origin; over a packing table it floats
-## target_marker_table_height up, clear of the packing ring.
-@export_range(0.0, 3.0, 0.05) var target_marker_package_height := 0.6
-@export_range(0.0, 3.0, 0.05) var target_marker_height := 1.4
-@export_range(0.0, 4.0, 0.05) var target_marker_table_height := 2.1
-## The same over a tree it would chop, clear of the crown.
-@export_range(0.0, 5.0, 0.05) var target_marker_tree_height := 2.8
-## How far apart (m) the two markers stand when they're over one thing.
-@export_range(0.0, 2.0, 0.05) var marker_side_gap := 0.4
 ## How close (flat, in m) an open box on the ground must be to the elf for what
 ## it gathers to hop in (Gathered).
 @export_range(0.0, 5.0, 0.05) var box_catch_range := 1.8
@@ -252,6 +242,8 @@ var _carried: Package
 ## The carried package's own collision layers, put back when it's let go.
 var _carried_layer := 0
 var _carried_mask := 0
+## Behind carries_from_stock(): ElfGrab sets it after picking up.
+var _from_stock := false
 var _lean_tween: Tween
 ## Seconds left before a press can whack or swing again (whack_cooldown).
 var _whack_cooldown_left := 0.0
@@ -274,6 +266,7 @@ var _packing_item: Package
 @onready var _ring: MeshInstance3D = $Visual/Ring
 @onready var _carry_point: Marker3D = $CarryPoint
 @onready var _reach: ElfReach = $Reach
+@onready var _outline: ElfOutline = $Outline
 @onready var _grab: ElfGrab = $Grab
 @onready var _hand_over: ElfHandOver = $HandOver
 @onready var _throw: ElfThrow = $Throw
@@ -300,7 +293,7 @@ func _physics_process(delta: float) -> void:
 	_hand_over.update(delta)
 	_update_packing(delta)
 	_gather.update(delta)
-	_reach.update_markers()
+	_reach.update_outline()
 	var dir := move_direction()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	flat = flat.move_toward(dir * top_speed(), acceleration * delta)
@@ -334,6 +327,11 @@ func gather() -> ElfGather:
 ## What the elf can reach.
 func reach() -> ElfReach:
 	return _reach
+
+
+## The outline round what the elf's buttons are for.
+func outline() -> ElfOutline:
+	return _outline
 
 
 ## The elf's Grab button.
@@ -375,6 +373,12 @@ func is_carrying() -> bool:
 ## The package in the elf's arms, or null.
 func carried_package() -> Package:
 	return _carried if is_instance_valid(_carried) else null
+
+
+## True while the elf holds something it took from an ItemBin or a PackingTable
+## and hasn't let go of since: a DepositZone leaves such an item in its arms.
+func carries_from_stock() -> bool:
+	return is_carrying() and _from_stock
 
 
 ## The move input: the keyboard vector plus the controller's stick (if it has
@@ -640,16 +644,14 @@ func use_target() -> Node3D:
 	return _reach.use_target()
 
 
-## The node the cone is over now: what Grab is for, or null if hidden
-## (ElfReach.target_marker_target).
-func target_marker_target() -> Node3D:
-	return _reach.target_marker_target()
+## What Grab was for on the last frame (ElfReach.shown_grab_target), or null.
+func shown_grab_target() -> Node3D:
+	return _reach.shown_grab_target()
 
 
-## The node the diamond is over now: what Use would act on, or null if hidden
-## (ElfReach.use_marker_target).
-func use_marker_target() -> Node3D:
-	return _reach.use_marker_target()
+## What Use was for on the last frame (ElfReach.shown_use_target), or null.
+func shown_use_target() -> Node3D:
+	return _reach.shown_use_target()
 
 
 ## The counter box Grab would take, or null (ElfReach; tests call it).
@@ -692,6 +694,7 @@ func _pick_up(package: Package) -> void:
 	if package == null:
 		return
 	_carried = package
+	_from_stock = false
 	if package.is_item():
 		# A beetle's drop only ages until someone picks it up.
 		package.lifetime = 0.0
@@ -720,6 +723,7 @@ func _pick_up(package: Package) -> void:
 func _let_go() -> Package:
 	var package := _carried
 	_carried = null
+	_from_stock = false
 	package.reparent(get_parent())
 	package.collision_layer = _carried_layer
 	package.collision_mask = _carried_mask

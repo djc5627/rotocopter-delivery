@@ -161,16 +161,16 @@ func _elf_skips_empty() -> void:
 				flat(patch.global_position - elf.global_position).length(),
 				flat(bin.global_position - elf.global_position).length(), reach])
 	check("setup: the elf faces the patch", elf.faces(patch.global_position))
-	check("full, Use's marker shows over the patch in front", elf.use_marker_target() == patch,
-			"marker over %s" % elf.use_marker_target())
+	check("full, Use's marker shows over the patch in front", elf.shown_use_target() == patch,
+			"marker over %s" % elf.shown_use_target())
 	for i in patch.max_stock:
 		var package := patch.take()
 		if package:
 			package.free()
 	await wait_frames(2)
 	check("empty, only Grab's marker shows, over the bin behind",
-			elf.use_marker_target() == null and elf.target_marker_target() == bin,
-			"markers over %s and %s" % [elf.use_marker_target(), elf.target_marker_target()])
+			elf.shown_use_target() == null and elf.shown_grab_target() == bin,
+			"markers over %s and %s" % [elf.shown_use_target(), elf.shown_grab_target()])
 	await _press()
 	var carried := elf.carried_package()
 	check("a press takes from the bin, not the empty patch", carried != null and carried.item == lamp,

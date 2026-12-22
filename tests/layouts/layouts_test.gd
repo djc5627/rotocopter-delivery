@@ -143,7 +143,8 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 	var bin_ids: Array[String] = []
 	for node in layout.find_children("*", "ItemBin", true, false):
 		var bin := node as ItemBin
-		if bin.active:
+		# A stored one (the post office's) only holds what was gathered elsewhere.
+		if bin.active and not bin.stored:
 			bin_ids.append(str(bin.item.id) if bin.item else "")
 	# An item its pests drop or its fishing spots give needs no bin.
 	for node in layout.find_children("*", "FishingSpot", true, false):

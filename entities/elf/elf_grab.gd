@@ -2,7 +2,7 @@ class_name ElfGrab
 extends Node
 ## What the elf's Grab button does: taking, putting in, putting down and
 ## starting hand-overs. ElfReach decides what it's for (grab_target,
-## put_target), so the cone marker always shows what a press will do; this
+## put_target), so the outline always shows what a press will do; this
 ## carries it out.
 ##
 ## A child of the Elf (node "Grab"). The tuning (lift_hold_time,
@@ -120,7 +120,9 @@ func update(delta: float) -> void:
 		return
 	if not elf.grab_held():
 		_drop_press()
+		var on_table := elf.reach().table_of(box) != null
 		elf._pick_up(box.take_out())
+		elf._from_stock = on_table
 		return
 	_held += delta
 	if _held >= elf.lift_hold_time:
@@ -145,6 +147,7 @@ func _take(target: Node3D) -> void:
 	var elf := _elf()
 	if target is ItemBin:
 		elf._pick_up((target as ItemBin).take())
+		elf._from_stock = elf.is_carrying()
 	elif target is Package:
 		var package := target as Package
 		var counter := elf.reach().counter_of(package)
@@ -154,6 +157,7 @@ func _take(target: Node3D) -> void:
 		elif table:
 			package = table.take(package)
 		elf._pick_up(package)
+		elf._from_stock = table != null
 
 
 ## Carrying a package: starts the hold if its customer (or their mailbox) is in

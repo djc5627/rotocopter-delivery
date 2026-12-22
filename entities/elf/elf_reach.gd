@@ -7,13 +7,10 @@ extends Node
 ## an ItemBin (grab_target), and what it would put its load in or on
 ## (put_target). ElfGrab acts on exactly these.
 ##
-## Draws two markers in the elf's colour: a cone over what Grab is for
-## (target_marker_target) and a small diamond over what Use would act on
-## (use_marker_target), side by side when both are over one thing.
+## Every frame it has ElfOutline outline exactly those (update_outline).
 ##
 ## A child of the Elf (node "Reach"). The tuning (pickup_range,
-## facing_cone_degrees, the target_marker_* heights, marker_side_gap,
-## whack_range, whack_cone_degrees) stays on the Elf and is read from it.
+## facing_cone_degrees, whack_range, whack_cone_degrees) stays on the Elf and is read from it.
 ##
 ## Picking is facing first: anything inside facing_cone_degrees ahead beats
 ## anything outside it, and the nearest wins within each (_reach_score). While
@@ -28,27 +25,9 @@ const BEHIND_PENALTY := 100.0
 ## How far above or below the elf (m) something on the ground still counts.
 const MAX_HEIGHT_APART := 1.5
 
-var _target_marker: MeshInstance3D
-var _use_marker: MeshInstance3D
-## What each marker was last put over (it may have been freed since).
-var _target_marked: Node3D
-var _use_marked: Node3D
-
-
-func _ready() -> void:
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.14
-	cone.bottom_radius = 0.0
-	cone.height = 0.28
-	cone.radial_segments = 12
-	_target_marker = _make_marker(&"TargetMarker", cone)
-	# A sphere this coarse is an octahedron.
-	var diamond := SphereMesh.new()
-	diamond.radius = 0.11
-	diamond.height = 0.3
-	diamond.radial_segments = 4
-	diamond.rings = 1
-	_use_marker = _make_marker(&"UseMarker", diamond)
+## What each button was for on the last frame (it may have been freed since).
+var _grab_shown: Node3D
+var _use_shown: Node3D
 
 
 ## The box on a PackageCounter within pickup_range (flat) that the elf would
@@ -64,14 +43,15 @@ func counter_package_in_reach() -> Package:
 
 ## The ItemBin within pickup_range (flat) that the elf would pick, or null.
 ## Only bins that can_take() count, so an empty or switched-off one never
-## wins the pick or shows the marker. Harvest bins (ItemBin.harvest) never
+## wins the pick or is outlined. Harvest bins (ItemBin.harvest) never
 ## count: they're gathered by holding Use (gather_target), not taken by Grab.
+## Nor do bins with hand_out off (the wood bin).
 func bin_in_reach() -> ItemBin:
 	var elf := _elf()
 	var found: Array = []
 	for node in get_tree().get_nodes_in_group(&"item_bins"):
 		var bin := node as ItemBin
-		if bin and not bin.harvest and bin.can_take():
+		if bin and bin.hand_out and not bin.harvest and bin.can_take():
 			found.append(bin)
 	return _best_in_reach(found, elf.pickup_range) as ItemBin
 
@@ -344,69 +324,30 @@ func _nearest_to_whack(nodes: Array[Node3D]) -> Node3D:
 	return best
 
 
-## Puts both markers over this frame's targets, or hides them.
-func update_markers() -> void:
+## Outlines what each button is for this frame (ElfOutline): Grab's target, or
+## the customer or mailbox it would hand the package to, and Use's.
+func update_outline() -> void:
+	var elf := _elf()
 	# A press waiting at a box is for that box, whatever is nearer now.
-	var grab: Node3D = _elf().grab().pressed_box()
+	var grab: Node3D = elf.grab().pressed_box()
 	if grab == null:
 		grab = grab_target()
 	if grab == null:
 		grab = put_target()
-	_place_markers(grab, use_target())
+	_grab_shown = grab
+	_use_shown = use_target()
+	elf.outline().show_on([grab, _use_shown, elf.hand_over().holds_at()])
 
 
-## Puts the cone over [param grab] and the diamond over [param use], bobbing,
-## and hides one with no target. Over the same thing, or a table and what's on
-## it, they stand side by side, as the camera sees it.
-func _place_markers(grab: Node3D, use: Node3D) -> void:
-	_target_marked = grab
-	_use_marked = use
-	_target_marker.visible = grab != null
-	_use_marker.visible = use != null
-	var aside := Vector3.ZERO
-	if grab and (grab == use or (use is PackingTable and table_of(grab as Package) == use)):
-		var camera := get_viewport().get_camera_3d()
-		var right := _flat(camera.global_basis.x).normalized() if camera else Vector3.RIGHT
-		aside = right * _elf().marker_side_gap * 0.5
-	var bob := Vector3.UP * sin(Time.get_ticks_msec() * 0.006) * 0.06
-	if grab:
-		_target_marker.global_position = _marker_point(grab) - aside + bob
-	if use:
-		_use_marker.global_position = _marker_point(use) + aside + bob
+## What Grab was for on the last frame: what it would take, or put its load in
+## or on. Null with nothing in reach.
+func shown_grab_target() -> Node3D:
+	return _grab_shown if is_instance_valid(_grab_shown) else null
 
 
-## Where a marker over [param target] floats. Over a counter it's over the slot
-## the carried box would go on, and over what's on a table it's as high as over
-## the table.
-func _marker_point(target: Node3D) -> Vector3:
-	var elf := _elf()
-	var height := elf.target_marker_height
-	if target is Package:
-		var table := table_of(target as Package)
-		if table:
-			return table.global_position + Vector3.UP * elf.target_marker_table_height
-		height = elf.target_marker_package_height
-	elif target is PackingTable:
-		height = elf.target_marker_table_height
-	elif target is ChoppableTree:
-		height = elf.target_marker_tree_height
-	elif target is PackageCounter:
-		var slot := counter_slot_in_reach()
-		if not slot.is_empty():
-			return (target as PackageCounter).slot_position(slot.slot) \
-					+ Vector3.UP * elf.target_marker_package_height
-	return target.global_position + Vector3.UP * height
-
-
-## The node the cone is over now (what Grab would take, or put its load in or
-## on), or null if hidden.
-func target_marker_target() -> Node3D:
-	return _target_marked if is_instance_valid(_target_marked) else null
-
-
-## The node the diamond is over now (what Use would act on), or null if hidden.
-func use_marker_target() -> Node3D:
-	return _use_marked if is_instance_valid(_use_marked) else null
+## What Use would have acted on on the last frame, or null.
+func shown_use_target() -> Node3D:
+	return _use_shown if is_instance_valid(_use_shown) else null
 
 
 ## The best of [param nodes] (nulls skipped) in pickup_range and in front
@@ -454,23 +395,6 @@ func _reach_score(node: Node3D) -> float:
 	if angle > deg_to_rad(elf.facing_cone_degrees) * 0.5:
 		return distance + BEHIND_PENALTY
 	return distance
-
-
-## A marker of [param mesh] in the elf's colour, top_level, hidden until it has
-## a target.
-func _make_marker(marker_name: StringName, mesh: Mesh) -> MeshInstance3D:
-	var marker := MeshInstance3D.new()
-	marker.name = marker_name
-	marker.mesh = mesh
-	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	marker.top_level = true
-	marker.visible = false
-	var material := StandardMaterial3D.new()
-	material.albedo_color = _elf().color
-	material.roughness = 0.8
-	marker.material_override = material
-	add_child(marker)
-	return marker
 
 
 ## Flat distance from the elf to [param node].

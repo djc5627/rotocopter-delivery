@@ -5,8 +5,9 @@ extends GameTest
 ## rect): the spore patch between two beetle beats, behind a creek with two
 ## bridges, and the only part no safe zone covers, so beetles stay in it. The
 ## pond: one FishingSpot of fishbowls on its bank, the bobber over the water,
-## and the creek drains into it. The post office stand holds both elf spawns; and has no
-## bins. Beetles drop lamps. Its week is wild_week.tres: five
+## and the creek drains into it. The post office stand holds both elf spawns; its
+## bins (lamp, spore jar, fishbowl, wood) are stored, empty but for the wood
+## bin's start_stock of 3. Beetles drop lamps. Its week is wild_week.tres: five
 ## days, waves at WAVE_TIMES, sizes as in WEEK_SIZES.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
@@ -80,7 +81,13 @@ func _check_spores() -> void:
 	check("the patch is in the danger zone", patch != null and _in_danger(patch.global_position),
 			"at %s" % (patch.global_position if patch else Vector3.ZERO))
 	check("the patch holds 3 and regrows", patch != null and patch.max_stock == 3 and patch.stock() == 3)
-	check("the spore patch is the only bin", layout.find_children("*", "ItemBin", true, false) == [patch])
+	var others: Array[Node] = layout.find_children("*", "ItemBin", true, false).filter(
+			func(bin: Node) -> bool: return bin != patch)
+	check("the only other bins are the post office's four", others.size() == 4 and others.all(
+			func(bin: Node) -> bool: return bin.get_parent() == layout.get_node(^"PostOffice")), "%s" % [others])
+	for bin_name: String in ["LampBin", "SporeJarBin", "FishbowlBin"]:
+		_check_stored(bin_name, 0, true)
+	_check_stored("WoodBin", 3, false)
 	_check_fishing()
 
 
@@ -100,6 +107,16 @@ func _check_fishing() -> void:
 			and not pond.contains(spot.global_position), "at %s" % spot.global_position)
 	var bobber := (spot.get_node(^"Bobber") as Node3D).global_position
 	check("its bobber is over the pond", pond.contains(bobber), "bobber at %s" % bobber)
+
+
+## The post office's [param bin_name] is an active, stored bin that starts the day
+## with [param start], and Grab takes from it or not ([param hand_out]).
+func _check_stored(bin_name: String, start: int, hand_out: bool) -> void:
+	var bin := layout.get_node_or_null("PostOffice/" + bin_name) as ItemBin
+	check("%s is active and stored, at %d" % [bin_name, start], bin != null and bin.active and bin.stored
+			and not bin.harvest and bin.hand_out == hand_out and bin.start_stock == start and bin.stock() == start
+			and bin.is_in_group(&"item_bins"),
+			"stored %s, hand_out %s, stock %d" % [bin.stored, bin.hand_out, bin.stock()] if bin else "missing")
 
 
 ## The danger zone is outside every safe zone, the rest of the board inside

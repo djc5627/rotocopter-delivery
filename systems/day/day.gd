@@ -12,7 +12,7 @@ extends Node
 ## countdown_time it starts the spawner, turns the thief spawner on, puts the
 ## day's pests out (PestSpawner.start_day()) and the day runs (RUNNING,
 ## day_started). At day_started every bin in group
-## "item_bins" goes back to its start stock (ItemBin.reset_stock()), and every
+## "item_bins" that regrows is full again (ItemBin.reset_stock()), and every
 ## tree in group "choppable_trees" is full again (ChoppableTree.reset()).
 ##
 ## While RUNNING the clock counts down from day_length (read live, so Run
@@ -188,8 +188,8 @@ func _start_day() -> void:
 	day_started.emit()
 
 
-## Every day starts fresh: each bin in group "item_bins" back to its start
-## stock (ItemBin.reset_stock()), and each tree in group "choppable_trees" full
+## Every day starts fresh: each bin in group "item_bins" that regrows full
+## again (ItemBin.reset_stock()), and each tree in group "choppable_trees" full
 ## again (ChoppableTree.reset()).
 func _on_day_started() -> void:
 	get_tree().call_group(&"item_bins", &"reset_stock")

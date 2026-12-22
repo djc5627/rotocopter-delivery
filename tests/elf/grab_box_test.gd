@@ -177,7 +177,7 @@ func _press_keeps_its_box() -> void:
 		var nearer := _box(JAR, 2, AHEAD * 0.6)
 		await wait_frames(4)
 		check("setup: the new box is Grab's target now", elf.grab_target() == nearer)
-		check("the cone stays over the pressed box", elf.target_marker_target() == box)
+		check("the cone stays over the pressed box", elf.shown_grab_target() == box)
 		if not tap:
 			await wait_seconds(elf.lift_hold_time)
 		elf.touch_grab = false
@@ -274,7 +274,7 @@ func _put_in() -> void:
 	var item := _thing(LAMP, false, PARKED)
 	elf._pick_up(item)
 	await wait_frames(2)
-	check("the cone is over the box it fits", elf.target_marker_target() == box)
+	check("the cone is over the box it fits", elf.shown_grab_target() == box)
 	await _press()
 	check("a lamp goes in a box of lamps", box.count == 2 and not elf.is_carrying(), "%d in it" % box.count)
 	check("and its package is gone", not is_instance_valid(item))
@@ -318,7 +318,7 @@ func _scoop() -> void:
 	elf._pick_up(box)
 	var item := _thing(LAMP, false, AHEAD)
 	await wait_frames(2)
-	check("the cone is over the lamp it would scoop", elf.target_marker_target() == item)
+	check("the cone is over the lamp it would scoop", elf.shown_grab_target() == item)
 	await _press()
 	check("a box of 2 lamps scoops up a third", elf.carried_package() == box and box.count == 3
 			and not is_instance_valid(item), "%d in it" % box.count)
@@ -353,7 +353,7 @@ func _counter() -> void:
 		elf.rotation.y = 0.0
 		elf._pick_up(thing)
 		await wait_frames(2)
-		check("%s: the cone is over the counter" % each, elf.target_marker_target() == counter)
+		check("%s: the cone is over the counter" % each, elf.shown_grab_target() == counter)
 		await _press()
 		check("%s goes on the slot in front" % each, counter.packages()[2] == thing and not elf.is_carrying(),
 				"slots %s" % [counter.packages()])
@@ -500,29 +500,20 @@ func _customer() -> void:
 	other_home.free()
 
 
-## The diamond is over the tree Use would chop while the cone is over the lamp
-## Grab would take. Over one thing they're marker_side_gap apart.
+## Grab's and Use's targets are both outlined, and neither with nothing in reach.
 func _markers() -> void:
 	await _reset()
 	var tree := add_scene(TREE_SCENE, AHEAD * 1.2, world) as ChoppableTree
 	var item := _thing(LAMP, false, Vector3(0.7, 0, -0.3))
 	await wait_frames(2)
-	var cone := elf.get_node("Reach/TargetMarker") as Node3D
-	var diamond := elf.get_node("Reach/UseMarker") as Node3D
-	check("the cone is over Grab's target, the diamond over Use's", elf.target_marker_target() == item
-			and elf.use_marker_target() == tree and cone.visible and diamond.visible
-			and flat(cone.global_position - item.global_position).length() < 0.05
-			and flat(diamond.global_position - tree.global_position).length() < 0.05,
-			"cone %s, diamond %s" % [elf.target_marker_target(), elf.use_marker_target()])
-	elf.reach()._place_markers(tree, tree)
-	var apart := flat(diamond.global_position - cone.global_position).length()
-	check("over one thing they stand side by side", absf(apart - elf.marker_side_gap) < 0.01 and apart > 0.2,
-			"%.2f m apart" % apart)
+	check("Grab's target and Use's are both outlined", elf.shown_grab_target() == item
+			and elf.shown_use_target() == tree and elf.outline().targets() == ([item, tree] as Array[Node3D]),
+			str(elf.outline().targets()))
 	tree.free()
 	item.free()
 	await wait_frames(2)
-	check("with nothing in reach both hide", not cone.visible and not diamond.visible
-			and elf.target_marker_target() == null and elf.use_marker_target() == null)
+	check("with nothing in reach nothing is", elf.outline().targets().is_empty()
+			and elf.shown_grab_target() == null and elf.shown_use_target() == null)
 
 
 ## Both elves empty-handed, elf 1 at the origin facing -Z, nothing lying about.

@@ -1,5 +1,5 @@
 extends GameTest
-## The whole loop on the board with no bins, by button presses only: from one
+## The whole loop on the board without its bins (the deposit zone is off), by button presses only: from one
 ## log and one spore jar on the ground at the stand, player 1 puts the log on
 ## the table and makes it into a box, player 2 puts the jar in and seals it,
 ## and player 1 takes the package off the counter and hands it to a customer
@@ -31,6 +31,9 @@ func run() -> void:
 		else:
 			p2 = node
 	var jar := load(SPORE_JAR) as DeliveryItem
+	# The table still works on logs and boxes brought to it, which the deposit
+	# zone would put in the bins: off until the table uses the wood bin.
+	table.get_parent().get_node(^"DepositZone").process_mode = Node.PROCESS_MODE_DISABLED
 
 	# One customer, now, who wants a jar.
 	spawner.wave_times = PackedFloat32Array([0.0])

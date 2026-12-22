@@ -105,8 +105,8 @@ func _whack_pest() -> void:
 	var pest := _add_pest(SPOT + Vector3.FORWARD * 1.3)
 	await wait_frames(1)
 	check("setup: 1.3 m is inside whack_range", 1.3 <= elf.whack_range, "whack_range %.2f" % elf.whack_range)
-	check("the marker shows over the beetle", elf.use_marker_target() == pest,
-			"marker over %s" % elf.use_marker_target())
+	check("the marker shows over the beetle", elf.shown_use_target() == pest,
+			"marker over %s" % elf.shown_use_target())
 	var visual := elf.get_node("Visual") as Node3D
 	var leaned := 0.0
 	await _key(KEY_F, true)

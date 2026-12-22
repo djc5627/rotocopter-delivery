@@ -1,10 +1,38 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://entities/post_office/item_bin.tscn" id="2_bin"]
 [ext_resource type="PackedScene" path="res://entities/post_office/packing_table.tscn" id="3_table"]
 [ext_resource type="PackedScene" path="res://entities/post_office/package_counter.tscn" id="4_counter"]
+[ext_resource type="Resource" path="res://data/items/lamp.tres" id="6_lamp"]
+[ext_resource type="Resource" path="res://data/items/spore_jar.tres" id="7_jar"]
+[ext_resource type="Resource" path="res://data/items/fishbowl.tres" id="8_bowl"]
 [ext_resource type="Script" path="res://common/components/safe_zone.gd" id="9_safe"]
+[ext_resource type="Resource" path="res://data/items/log.tres" id="10_log"]
+[ext_resource type="Script" path="res://common/components/deposit_zone.gd" id="11_deposit"]
 
 [node name="PostOffice" type="Node3D" groups=["post_office"]]
+
+[node name="LampBin" parent="." instance=ExtResource("2_bin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 0, -1.35)
+item = ExtResource("6_lamp")
+stored = true
+
+[node name="SporeJarBin" parent="." instance=ExtResource("2_bin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0, -1.35)
+item = ExtResource("7_jar")
+stored = true
+
+[node name="FishbowlBin" parent="." instance=ExtResource("2_bin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0, -1.35)
+item = ExtResource("8_bowl")
+stored = true
+
+[node name="WoodBin" parent="." instance=ExtResource("2_bin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 0, -1.35)
+item = ExtResource("10_log")
+stored = true
+start_stock = 3
+hand_out = false
 
 [node name="PackingTable" parent="." instance=ExtResource("3_table")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.1)
@@ -17,3 +45,7 @@ slot_count = 3
 script = ExtResource("9_safe")
 size = Vector2(7, 4)
 center = Vector2(0, 0)
+
+[node name="DepositZone" type="Node" parent="." node_paths=PackedStringArray("zone")]
+script = ExtResource("11_deposit")
+zone = NodePath("../SafeZone")

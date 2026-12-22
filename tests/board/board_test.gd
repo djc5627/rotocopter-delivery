@@ -258,6 +258,9 @@ func run() -> void:
 func _pack_order(level: Node, p1: Elf, item: DeliveryItem, table: PackingTable,
 		counter: PackageCounter) -> Package:
 	# Gathering is covered by box_loop_test: start from a box with the item in it.
+	# The table still needs that box, which the deposit zone would empty: off
+	# until the table uses the wood bin.
+	table.get_parent().get_node(^"DepositZone").process_mode = Node.PROCESS_MODE_DISABLED
 	var held := make_open_box(item, 1, OPEN_GROUND, level)
 	p1._pick_up(held)
 

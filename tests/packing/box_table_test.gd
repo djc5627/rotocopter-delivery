@@ -92,7 +92,7 @@ func _put_on() -> void:
 		await _reset()
 		var logs := _hand_box(LOG, count)
 		await wait_frames(2)
-		check("with a box of %d logs the cone is over the table" % count, elf.target_marker_target() == table)
+		check("with a box of %d logs the cone is over the table" % count, elf.shown_grab_target() == table)
 		await _tap()
 		check("a box of %d logs puts one on and keeps the rest" % count, table.current() != null
 				and table.current().is_item() and table.current().item == LOG
@@ -119,7 +119,7 @@ func _needs_a_box() -> void:
 		var loose := _item(JAR)
 		loose.global_position = FRONT + Vector3(0.3, 0.23, -0.25)
 		await wait_frames(2)
-		check("%s: no cone" % each, elf.target_marker_target() == null)
+		check("%s: no cone" % each, elf.shown_grab_target() == null)
 		check("%s: setup: a loose jar is in front, no popup yet" % each, elf.faces(loose.global_position)
 				and elf.reach().can_grab(loose) and _popups() == 0)
 		await _tap()
@@ -150,7 +150,7 @@ func _put_in() -> void:
 	var on_table := _table_box(null, 0)
 	var jars := _hand_box(JAR, 3)
 	await wait_frames(2)
-	check("the cone is over the table", elf.target_marker_target() == table)
+	check("the cone is over the table", elf.shown_grab_target() == table)
 	await _tap()
 	check("a carried box of 3 jars puts in one and keeps 2", on_table.count == 1 and on_table.item == JAR
 			and elf.carried_package() == jars and jars.count == 2, "%d in, %d kept" % [on_table.count, jars.count])
@@ -186,7 +186,7 @@ func _keeps_logs() -> void:
 		var held := _item(LOG) if each == "a log" else _hand_box(LOG, 2)
 		elf._pick_up(held)
 		await wait_frames(2)
-		check("%s: no cone over the box on the table" % each, elf.target_marker_target() == null)
+		check("%s: no cone over the box on the table" % each, elf.shown_grab_target() == null)
 		await _tap()
 		check("%s doesn't go in, and stays in hand" % each, on_table.count == 0 and table.current() == on_table
 				and elf.carried_package() == held and held.count == (0 if each == "a log" else 2) and _popups() == 0)
@@ -227,7 +227,7 @@ func _empty_box_no_work() -> void:
 	await _reset()
 	var box := _table_box(null, 0)
 	await wait_frames(2)
-	check("no diamond over an empty box", elf.use_marker_target() == null and elf.target_marker_target() == box)
+	check("no diamond over an empty box", elf.shown_use_target() == null and elf.shown_grab_target() == box)
 	await _work(maxf(table.pack_time, table.craft_time) + 0.2)
 	check("an empty box can't be sealed", table.current() == box and box.is_open_box() and sealed.is_empty()
 			and is_zero_approx(table.progress()))
@@ -354,18 +354,8 @@ func _markers() -> void:
 		var thing := _item(LOG) if item == LOG else make_open_box(item, 1, PARKED, world)
 		table.place(thing)
 		await wait_frames(2)
-		check("%s: Grab is for it, Use for the table" % item.id, elf.target_marker_target() == thing
-				and elf.use_marker_target() == table)
-		var cone := elf.get_node("Reach/TargetMarker") as Node3D
-		var diamond := elf.get_node("Reach/UseMarker") as Node3D
-		check("%s: the markers stand side by side" % item.id, cone.visible and diamond.visible
-				and absf(flat(cone.global_position - diamond.global_position).length() - elf.marker_side_gap) < 0.01
-				and absf(cone.global_position.y - diamond.global_position.y) < 0.01,
-				"cone %s, diamond %s" % [cone.global_position, diamond.global_position])
-		var top := _top_of(thing)
-		check("%s: they and the ring clear what's on the table" % item.id, top < _ring().height
-				and _ring().height + 0.3 < minf(cone.global_position.y, diamond.global_position.y),
-				"top %.2f, ring %.2f, cone %.2f" % [top, _ring().height, cone.global_position.y])
+		check("%s: Grab is for it, Use for the table" % item.id, elf.shown_grab_target() == thing
+				and elf.shown_use_target() == table)
 
 
 ## An empty table, nothing lying about, both elves empty-handed at it, facing it.

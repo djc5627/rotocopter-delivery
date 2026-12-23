@@ -34,6 +34,7 @@ func run() -> void:
 	await _recipe()
 	await _useless()
 	await _what_use_is_for()
+	await _lasts()
 
 
 ## The ground, the shelf and the table: how long each takes, and what comes of it.
@@ -187,6 +188,42 @@ func _what_use_is_for() -> void:
 		await wait_frames(3)
 		check("%s is nearer: Use is for it" % nearer, elf.use_target() == (tree if nearer == "the tree" else box),
 				str(elf.use_target()))
+
+
+## A box made at a table and sealed out on the ground, after lying there longer than
+## a package's lifetime, stays there for good.
+func _lasts() -> void:
+	await _build()
+	var table := add_scene(TABLE_SCENE, Vector3(6, 0, 0), world) as PackingTable
+	var bin := (load("res://entities/post_office/item_bin.tscn") as PackedScene).instantiate() as ItemBin
+	bin.item = load("res://data/items/log.tres")
+	bin.stored = true
+	bin.start_stock = 1
+	bin.position = Vector3(8, 0, 0)
+	world.add_child(bin)
+	await wait_frames(1)
+	table.work(table.craft_time)
+	var box := table.current()
+	check("setup: the table made a box", box != null and box.is_open_box())
+	elf._pick_up(table.take(box))
+	await _grab()
+	var fresh := (load("res://entities/package/package.tscn") as PackedScene).instantiate() as Package
+	var wait := fresh.lifetime + 1.0
+	fresh.free()
+	await wait_seconds(wait)
+	box.take_in(LAMP)
+	await _use(box.field_seal_time + 0.1)
+	check("setup: it's sealed on the ground", box.is_sealed() and box.loose_time() > 1.0)
+	await wait_seconds(wait + 1.0)
+	check("sealed out there, it doesn't age away", is_instance_valid(box) and box.is_sealed()
+			and box.is_in_group(&"packages") and box.scale.is_equal_approx(Vector3.ONE))
+
+
+func _grab() -> void:
+	elf.touch_grab = true
+	await wait_frames(2)
+	elf.touch_grab = false
+	await wait_frames(2)
 
 
 ## Every name popped up over a box.

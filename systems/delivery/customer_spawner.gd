@@ -366,6 +366,8 @@ func _spawn() -> Character:
 	_waiting[home] = customer
 	spawned_count += 1
 	customer_spawned.emit(customer, home)
+	# Its gap makes it one for a whole wave.
+	Sfx.play(&"new_customers")
 	return customer
 
 

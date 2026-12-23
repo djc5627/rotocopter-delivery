@@ -878,6 +878,7 @@ func tip_out_from(from: Vector3) -> void:
 ## Shows a copy of [param new_item] arcing from [param from] (world) into the
 ## open box, wherever that is by then. Only for show: take_in() counts it.
 func hop_in_from(new_item: DeliveryItem, from: Vector3) -> void:
+	Sfx.play(&"item_moved")
 	if hop_time <= 0.0 or new_item == null or new_item.model == null:
 		return
 	var copy := new_item.model.instantiate() as Node3D

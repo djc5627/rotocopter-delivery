@@ -71,6 +71,8 @@ var thieves_stopped := 0
 var out_of_time := false
 
 var _countdown := 0.0
+## The number the countdown last showed (0 before the first).
+var _count_shown := 0
 ## Seconds since "Go!" (stops when the day ends).
 var _elapsed := 0.0
 ## Seconds left before results_due (negative: not counting).
@@ -96,6 +98,9 @@ func _physics_process(delta: float) -> void:
 			_countdown = maxf(_countdown - delta, 0.0)
 			if _countdown <= 0.0:
 				_start_day()
+			elif ceili(_countdown) != _count_shown:
+				_count_shown = ceili(_countdown)
+				Sfx.play(&"count_tick")
 		State.RUNNING:
 			_elapsed += delta
 			if _elapsed >= day_length:
@@ -138,6 +143,7 @@ func end_day(out_of_time_now: bool) -> void:
 	state = State.OVER
 	_countdown = 0.0
 	out_of_time = out_of_time_now
+	Sfx.play(&"day_lost" if out_of_time_now else &"day_won")
 	if spawner:
 		spawner.stop()
 	if thief_spawner:
@@ -178,6 +184,7 @@ func _start_day() -> void:
 	_countdown = 0.0
 	_elapsed = 0.0
 	state = State.RUNNING
+	Sfx.play(&"go")
 	if spawner:
 		spawner.start()
 	if thief_spawner:

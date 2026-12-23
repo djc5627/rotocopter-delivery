@@ -325,6 +325,8 @@ func _serve(home: Home) -> void:
 
 func _result(result: String, home: Home, position: Vector3) -> void:
 	_add_points(int(points.get(result, 0)))
+	if int(points.get(result, 0)) > 0:
+		Sfx.play(&"delivery_paid")
 	delivered.emit(result, home, position)
 	_popup(result, position)
 

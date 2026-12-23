@@ -82,6 +82,7 @@ func _physics_process(delta: float) -> void:
 			_time_left -= delta
 			if _time_left <= 0.0:
 				_phase = Phase.BITE
+				Sfx.play(&"fish_bite")
 				_time_left = bite_window
 		Phase.BITE:
 			_time_left -= delta
@@ -160,6 +161,7 @@ func cast_tick(delta: float) -> void:
 	_time_left = _rng.randf_range(bite_min, maxf(bite_min, bite_max))
 	_bob_time = 0.0
 	_show_bobber()
+	Sfx.play(&"fish_cast")
 
 
 ## The fisher's press after the cast: in the bite window it catches one item

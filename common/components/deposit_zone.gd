@@ -91,6 +91,8 @@ func _deposit(package: Package, elf: Elf = null) -> void:
 ## Shows a copy of [param item], [param size] times its model's own size, arcing
 ## from [param from] (world) to [param bin] after [param delay] s.
 func _hop(item: DeliveryItem, from: Vector3, bin: ItemBin, delay: float, size: float) -> void:
+	# As it lands, even with no arc to see.
+	bin.create_tween().tween_callback(Sfx.play.bind(&"item_moved")).set_delay(delay + hop_time)
 	if hop_time <= 0.0 or item.model == null:
 		return
 	var copy := item.model.instantiate() as Node3D

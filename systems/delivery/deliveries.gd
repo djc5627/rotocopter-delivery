@@ -36,7 +36,7 @@ extends Node
 ## - "stolen": a board thief got away with a package (its escaped signal). $0,
 ##   in red: the price is the customer it loses.
 ## - "pest": a pest (group "pests", watched like the thieves) was knocked over
-##   by an elf's whack (its knocked_down signal). Popup "Shoo!".
+##   by an elf's whack (its knocked_down signal). Popup "Splat!".
 ## - "pest_bonk": a pest was knocked over by a thrown package (knocked_down,
 ##   by_throw true): popup "Bonk!". A package bouncing off one is never graded
 ##   as a landing.
@@ -48,7 +48,7 @@ extends Node
 ## A served customer's home gets its windows repaired.
 ## Each result adds its money (the points table, in dollars) to the team's
 ## money (score, never below 0), and the popup shows it in gold under the word
-## ("Handed over! +$12"). A result worth $0 pops only its word ("Shoo!").
+## ("Handed over! +$12"). A result worth $0 pops only its word ("Splat!").
 
 ## A package was delivered (or bonked someone): [param result] is one of the
 ## names above, [param home] the Home (null for a bonk), [param position]
@@ -88,7 +88,7 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"thief": "Gotcha!",
 	"thief_bonk": "Nice shot!",
 	"stolen": "Stolen!",
-	"pest": "Shoo!",
+	"pest": "Splat!",
 	"pest_bonk": "Bonk!",
 	"eaten": "Eaten!",
 }

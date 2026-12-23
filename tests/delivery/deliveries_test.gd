@@ -69,7 +69,7 @@ func _money_table() -> void:
 	check("pay: no window result", not fresh.points.has("window"), str(fresh.points.keys()))
 	check("pay: a hand-over pops \"Handed over! +$12\"", fresh.popup_text("handed_over") == "Handed over! +$12",
 			fresh.popup_text("handed_over"))
-	check("pay: a whacked beetle pops just \"Shoo!\"", fresh.popup_text("pest") == "Shoo!",
+	check("pay: a whacked beetle pops just \"Splat!\"", fresh.popup_text("pest") == "Splat!",
 			fresh.popup_text("pest"))
 	fresh.free()
 

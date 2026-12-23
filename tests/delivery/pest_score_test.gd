@@ -1,6 +1,6 @@
 extends GameTest
 ## Deliveries scores the pests (group "pests", watched like the thieves):
-## a shove (knocked_down, by_throw false) is "pest", "Shoo!" in the thief's
+## a shove (knocked_down, by_throw false) is "pest", "Splat!" in the thief's
 ## green; a throw (by_throw true) is "pest_bonk", "Bonk!", green too; a box
 ## eaten (ate) is "eaten", "Eaten!" in the stolen red. All three are worth $0,
 ## so their popups have no money line.
@@ -38,7 +38,7 @@ func _scores() -> void:
 	check("a shove scores \"pest\" once", results == ["pest"] and deliveries.score == shove,
 			"%s, score %d" % [results, deliveries.score])
 	check("shove is $0", shove == 0, "$%d" % shove)
-	check("shove pops just \"Shoo!\"", deliveries.last_popup_text == "Shoo!" and not _has_money_line(),
+	check("shove pops just \"Splat!\"", deliveries.last_popup_text == "Splat!" and not _has_money_line(),
 			deliveries.last_popup_text)
 
 	results.clear()
@@ -57,7 +57,7 @@ func _scores() -> void:
 	check("eaten pops \"Eaten!\" with no number", deliveries.last_popup_text == "Eaten!",
 			deliveries.last_popup_text)
 
-	check("Shoo! and Bonk! are the thief's green, Eaten! the stolen red",
+	check("Splat! and Bonk! are the thief's green, Eaten! the stolen red",
 			deliveries.popup_colors.pest == deliveries.popup_colors.thief
 			and deliveries.popup_colors.pest_bonk == deliveries.popup_colors.thief
 			and deliveries.popup_colors.eaten == deliveries.popup_colors.stolen,

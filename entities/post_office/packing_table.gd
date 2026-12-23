@@ -1,14 +1,13 @@
 class_name PackingTable
-extends Node3D
+extends ItemSlots
 ## The post office's packing table (a sawn stump with tools on it), where items
 ## are sealed into packages and boxes are made, both out of the wood in the
 ## post office's wood bin (wood()).
 ##
-## Holds one loose packable item at a time: an elf carrying one puts it on top
-## with its Grab button, and an empty-handed one takes it back (ElfGrab). Boxes,
-## packages and logs don't go on (can_place()). What's on it is frozen, touching
-## nothing and out of group "packages", like a counter box, so nothing but an elf
-## at the table goes for it.
+## One slot (ItemSlots). From an elf it only takes a loose packable item: one
+## carrying that puts it on top with its Grab button, and an empty-handed one takes
+## it back (ElfGrab). Boxes, packages and logs only go on when the slot is named
+## (can_place()), and there's nothing to work at while one is there (work()).
 ##
 ## Empty-handed elves in reach holding Use work at it: each one calls
 ## work(delta, its _pick_up) every physics frame it holds, so one elf fills the
@@ -43,42 +42,38 @@ signal item_packed(package: Package)
 ## The bin the wood comes from. Null uses the nearest stored one of something that
 ## isn't packable (logs) in the same post office (under this table's parent).
 @export var wood_bin: ItemBin
-## Lifetime (Package.lifetime) of a package dropped loose, or of what's
-## taken off the table: 0 keeps it lying until someone picks it up.
-@export_range(0.0, 60.0, 0.5) var package_lifetime := 0.0
-## Height of the table top (where the item rests), in m.
+## Height of the table top (where things rest), in m.
 @export_range(0.1, 3.0, 0.05) var table_height := 0.8
-## The scene of a box made here, whose collision layer and mask an item gets back
-## when it leaves the table.
-@export var package_scene: PackedScene = preload("res://entities/package/package.tscn")
 ## What pops up over the table when there's no wood to work with.
 @export var needs_wood_text := "Needs wood!"
 ## How high over the table (m) that starts.
 @export_range(0.0, 4.0, 0.05) var needs_wood_height := 1.5
 
-var _item: Package
 ## Work done so far, 0 to 1.
 var _progress := 0.0
 var _job := 0
-var _package_layer := 2
-var _package_mask := 17
 
 @onready var _ring: ProgressRing = $Ring
 
 
 func _ready() -> void:
+	super()
 	add_to_group(&"packing_tables")
-	if package_scene:
-		var sample := package_scene.instantiate() as RigidBody3D
-		if sample:
-			_package_layer = sample.collision_layer
-			_package_mask = sample.collision_mask
-			sample.free()
 
 
-## The item on the table, or null.
+## Where (global) what's on the table stands: the middle of its top.
+func slot_position(_i: int) -> Vector3:
+	return to_global(Vector3(0.0, table_height, 0.0))
+
+
+## The table itself: it's all one slot.
+func slot_node(_i: int) -> Node3D:
+	return $Table
+
+
+## What's on the table, or null.
 func current() -> Package:
-	return _item if is_instance_valid(_item) else null
+	return thing_at(0)
 
 
 ## True if nothing is on the table.
@@ -120,59 +115,30 @@ func has_wood() -> bool:
 	return bin != null and bin.can_take()
 
 
-## True if [param package] could go on the table now: the table is empty and
-## it's a loose packable item.
-func can_place(package: Package) -> bool:
-	return is_instance_valid(package) and is_empty() and package.is_item() and package.item.packable
+## True if [param thing] could go on the table now. With no slot named it's what an
+## elf may put there: only a loose packable item. On slot 0, anything.
+func can_place(thing: Package, i := -1) -> bool:
+	if i < 0:
+		return is_instance_valid(thing) and _is_packable(thing) and super(thing, 0)
+	return super(thing, i)
 
 
-## Puts [param package] on the table: frozen, touching nothing, not ageing and
-## out of group "packages". Returns false (and leaves it alone) if it can't go on
-## (can_place()).
-func place(package: Package) -> bool:
-	if not can_place(package):
-		return false
-	if package.get_parent():
-		package.get_parent().remove_child(package)
-	package.lifetime = 0.0
-	add_child(package)
-	if package.is_in_group(&"packages"):
-		package.remove_from_group(&"packages")
-	package.freeze = true
-	package.linear_velocity = Vector3.ZERO
-	package.angular_velocity = Vector3.ZERO
-	package.collision_layer = 0
-	package.collision_mask = 0
-	package.global_transform = Transform3D(global_basis,
-			to_global(Vector3(0.0, table_height, 0.0)) + global_basis.y.normalized() * _half_height(package))
-	_item = package
-	_next_job()
-	return true
-
-
-## Takes [param package] off the table, back in group "packages" with its own
-## collisions, ready for Elf._pick_up (still parented to the table). Returns
-## null if it isn't what's on the table.
-func take(package: Package) -> Package:
-	if package == null or package != current():
-		return null
-	_item = null
-	_next_job()
-	# release() zeroes the time it has lain; then it's frozen again.
-	_set_loose(package)
-	package.freeze = true
-	return package
+## Puts [param thing] on the table. Returns false (and leaves it alone) if it can't
+## go on (can_place(), with no slot named too).
+func place(thing: Package, i := -1) -> bool:
+	return can_place(thing, i) and super(thing, maxi(i, 0))
 
 
 ## One elf's work for [param delta] seconds: on the item on the table, or on a box
 ## at the empty table. Returns true on the call that finishes it. A finished box
 ## goes to [param give_box] (called with the Package), which puts it in that elf's
-## arms. With no wood nothing happens, and the progress stays.
+## arms. With no wood nothing happens, and the progress stays. Nor does anything
+## with something on the table that isn't a packable item.
 ##
 ## Not the Elf itself: Elf refers to this class, and with this one referring back
 ## Godot often crashes while quitting.
 func work(delta: float, give_box: Callable) -> bool:
-	if not has_wood():
+	if not (is_empty() or _is_packable(current())) or not has_wood():
 		return false
 	_progress += delta / (craft_time if is_empty() else pack_time)
 	if _progress < 1.0:
@@ -204,32 +170,24 @@ func _make_box(give_box: Callable) -> void:
 
 ## The item becomes a package: onto the counter, or loose in front.
 func _seal() -> void:
-	var package := _item
-	_item = null
+	var package := current()
+	_slots[0] = null
 	_next_job()
 	package.seal()
 	Sfx.play(&"box_packed")
 	var to := _counter_with_room()
-	if to and to.add_package(package):
-		item_packed.emit(package)
-		return
-	package.reparent(get_parent())
-	package.linear_velocity = Vector3.ZERO
-	package.angular_velocity = Vector3.ZERO
-	package.global_transform = Transform3D(global_basis,
-			to_global(drop_offset) + Vector3.UP * (package.box_size().y * 0.5 + 0.05))
-	_set_loose(package)
+	if to == null or not to.add_package(package):
+		_drop_loose(package, to_global(drop_offset))
 	item_packed.emit(package)
 
 
-## Loose from now, with its own collisions, lifetime and group back.
-func _set_loose(package: Package) -> void:
-	package.release()
-	package.lifetime = package_lifetime
-	package.collision_layer = _package_layer
-	package.collision_mask = _package_mask
-	if not package.is_in_group(&"packages"):
-		package.add_to_group(&"packages")
+## True for a loose item that can be sealed here.
+func _is_packable(thing: Package) -> bool:
+	return thing.is_item() and thing.item.packable
+
+
+func _slots_changed() -> void:
+	_next_job()
 
 
 ## There's something else to do now: no progress, and every hold is over.
@@ -255,12 +213,3 @@ func _counter_with_room() -> PackageCounter:
 			best = candidate
 			best_distance = distance
 	return best
-
-
-## Half the height of [param package]'s collision shape (an item has the small
-## box's, and its model stands on that shape's bottom).
-func _half_height(package: Package) -> float:
-	var shape := package.get_node_or_null("Shape") as CollisionShape3D
-	if shape and shape.shape is BoxShape3D:
-		return (shape.shape as BoxShape3D).size.y * 0.5
-	return 0.21

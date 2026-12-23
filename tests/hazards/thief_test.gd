@@ -147,7 +147,7 @@ func _what_is_stealable() -> void:
 	var unpacked := _box()
 	counter.add_package(unpacked)
 	unpacked.packed = false
-	check("an unpacked item on the counter is left alone", counter.packages().has(unpacked)
+	check("an unpacked item on the counter is left alone", counter.things().has(unpacked)
 			and not _stealable().has(unpacked))
 	var loose := _add_loose(Vector3(2, 0.3, 18))
 	loose.item = load(LAMP) as DeliveryItem

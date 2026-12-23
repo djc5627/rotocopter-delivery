@@ -30,10 +30,10 @@ extends Node3D
 enum Mode { WHOLE_BOARD, ZOOM_TO_FIT }
 
 ## The angles and lenses to compare with the scene's own (option 0). Each looks
-## at the scene's focus, moved by "shift" (x, z, in metres).
+## at the scene's focus, moved by "shift" (x, z, in metres), and may have its own
+## "zoom" (else the scene's).
 const OPTIONS := [
-	{"name": "60°, long lens", "pitch": 60.0, "fov": 12.0, "shift": Vector2.ZERO},
-	{"name": "55°, long lens", "pitch": 55.0, "fov": 12.0, "shift": Vector2.ZERO},
+	{"name": "60°, longer lens, further out", "pitch": 60.0, "fov": 8.0, "zoom": 0.8, "shift": Vector2.ZERO},
 	{"name": "50°, long lens", "pitch": 50.0, "fov": 12.0, "shift": Vector2.ZERO},
 	{"name": "65°, the old short lens", "pitch": 65.0, "fov": 40.0, "shift": Vector2(0, 0.8)},
 ]
@@ -134,7 +134,7 @@ func _ready() -> void:
 	# Run after the elves have moved this frame.
 	process_priority = 10
 	add_to_group(&"camera_rigs")
-	_own = {"name": "65°, long lens", "pitch": pitch, "fov": fov, "shift": Vector2.ZERO}
+	_own = {"name": "65°, long lens", "pitch": pitch, "fov": fov, "zoom": zoom, "shift": Vector2.ZERO}
 	_own_focus = focus
 	_add_option_name()
 	if option != 0:
@@ -181,6 +181,7 @@ func _apply_option() -> void:
 	var chosen := _option()
 	pitch = chosen["pitch"]
 	fov = chosen["fov"]
+	zoom = chosen.get("zoom", _own["zoom"])
 	focus = _own_focus + chosen["shift"]
 
 

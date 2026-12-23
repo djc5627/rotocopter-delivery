@@ -38,7 +38,8 @@ extends RigidBody3D
 ##   sides, are stamped with the item's sticker while they're all one kind. It never tumbles: it flies, lands and lies upright. No customer
 ##   catches it, and nothing counts it as a package. A gathered item
 ##   (Gathered) hops into one (hop_in_from()), or to where it lies on the ground
-##   (tip_out_from()).
+##   (tip_out_from()). seal() makes it a package of what its contents make
+##   (RecipeBook.product_of()), if they make anything.
 ## - is_sealed(): a package to deliver (a plain one too).
 ##
 ## A Pest can eat a loose package: start_eating() settles one eater on it (only
@@ -300,8 +301,17 @@ func empty_out() -> void:
 
 
 ## Boxes up a loose item: it's now a package of that item (a big box for a big
-## one). False, and nothing happens, for anything else.
+## one). An open box becomes a package of what its contents make
+## (RecipeBook.product_of()): its one item, or a recipe. False, and nothing
+## happens, for a box that makes nothing and for anything else.
 func seal() -> bool:
+	if open:
+		var product := RecipeBook.product_of(contents())
+		if product == null:
+			return false
+		# Not through packed or open: they keep the first item in the box.
+		_set_state(product, 0, false, true)
+		return true
 	if not is_item():
 		return false
 	packed = true

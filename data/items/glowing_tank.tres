@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DeliveryItem" format=3]
+
+[ext_resource type="Script" path="res://entities/items/delivery_item.gd" id="1_item"]
+[ext_resource type="PackedScene" path="res://entities/items/models/fishbowl.tscn" id="2_model"]
+[ext_resource type="Resource" path="res://data/items/fishbowl.tres" id="3_first"]
+[ext_resource type="Resource" path="res://data/items/lamp.tres" id="4_second"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"glowing_tank"
+display_name = "Glowing Tank"
+color = Color(0.2, 0.24, 0.5, 1)
+model = ExtResource("2_model")
+ingredients = Array[ExtResource("1_item")]([ExtResource("3_first"), ExtResource("4_second")])
+pay_bonus = 8

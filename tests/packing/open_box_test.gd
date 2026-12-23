@@ -4,7 +4,8 @@ extends GameTest
 ## neither an item nor a package. No customer is due one (goes_to), the counter
 ## and the table refuse it, a lost or drained one comes back to the ground in
 ## front of the counter with what's in it, no customer catches one and it's never graded, and it stays upright
-## thrown or knocked. seal() makes a package of a loose item, never of a box.
+## thrown or knocked. seal() makes a package of a loose item or of a box of one,
+## never of an empty box (recipes_test has the rest).
 ## Builds its own packages and small worlds; no level.
 
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
@@ -154,8 +155,12 @@ func _seals() -> void:
 	var small := box.box_size()
 	check("an empty box can't be sealed", not box.seal() and box.is_open_box())
 	box.take_in(bowl)
-	check("nor one of one fishbowl", not box.seal() and box.is_open_box() and box.count == 1, _says(box))
-	check("which keeps the small box's size", box.box_size().is_equal_approx(small)
+	check("one of one fishbowl keeps the small box's size", box.box_size().is_equal_approx(small)
+			and _shape_size(box).is_equal_approx(small) and not box.is_big(),
+			"%s, shape %s" % [box.box_size(), _shape_size(box)])
+	check("and seals into a package of the fishbowl", box.seal() and _kinds(box) == ["sealed"]
+			and box.item == bowl and box.count == 0, _says(box))
+	check("the size of any other", box.box_size().is_equal_approx(small)
 			and _shape_size(box).is_equal_approx(small) and not box.is_big(),
 			"%s, shape %s" % [box.box_size(), _shape_size(box)])
 	box.free()

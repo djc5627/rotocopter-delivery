@@ -16,6 +16,7 @@ const SOUNDS := {
 	&"count_tick": {"db": 0.0, "gap": 0.05, "vary": 0.0},
 	&"go": {"db": 0.0, "gap": 0.05, "vary": 0.0},
 	&"new_customers": {"db": 0.0, "gap": 0.5, "vary": 0.0},
+	&"customer_nag": {"db": -4.0, "gap": 1.0, "vary": 0.08},
 	&"item_moved": {"db": -8.0, "gap": 0.04, "vary": 0.06},
 	&"box_packed": {"db": 0.0, "gap": 0.05, "vary": 0.0},
 	&"delivery_paid": {"db": 0.0, "gap": 0.05, "vary": 0.0},

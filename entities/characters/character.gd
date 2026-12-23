@@ -28,6 +28,10 @@ extends CharacterBody3D
 ## A customer comes out of its home (come_out): its body is at its spot at once,
 ## and only its visual hops there from the door. The bubble waits until it lands.
 ##
+## While it waits it nags (CustomerNag, made in game only): it jumps with its arms
+## flung up and calls out, more often the longer it waits. Not while it's coming
+## out, greeting or knocked down, and never again once it's served.
+##
 ## While an elf holds to hand it a package, a waiting customer greets
 ## (greet, called each frame of the hold): it stops, turns to the elf and
 ## bobs happily, until stop_greeting.
@@ -306,6 +310,8 @@ var _greet_phase := 0.0
 ## started: below 0 when it isn't (see come_out).
 var _come_out_from := Vector3.ZERO
 var _come_out_elapsed := -1.0
+## Makes a waiting customer jump and call out. Null for a bystander, and in the editor.
+var nag: CustomerNag
 
 @onready var _visual: Node3D = $Visual
 @onready var _fist: Node3D = $Visual/Fist
@@ -343,6 +349,9 @@ func _ready() -> void:
 	_pause_left = randf() * pause_time
 	if is_customer and not Engine.is_editor_hint():
 		_dress_customer()
+		nag = CustomerNag.new()
+		nag.name = "CustomerNag"
+		add_child(nag)
 	else:
 		_apply_build()
 	_update_wanted()
@@ -561,6 +570,7 @@ func _physics_process(delta: float) -> void:
 
 func _set_state(new_state: State) -> void:
 	_cancel_come_out()
+	_cancel_nag()
 	state = new_state
 	_state_time = 0.0
 
@@ -698,6 +708,7 @@ func _carry(package: Package) -> void:
 		return
 	# The package goes on the visual, so that has to be on the body.
 	_cancel_come_out()
+	_cancel_nag()
 	_carried = package
 	_carried_parent = package.get_parent()
 	package.carry()
@@ -815,6 +826,7 @@ func _update_walking(delta: float) -> void:
 	if greeting:
 		_bob_greeting(delta)
 	_update_come_out(delta)
+	_update_nag(delta)
 
 
 ## Squashes and stretches the visual on top of what _animate just set.
@@ -858,6 +870,31 @@ func _cancel_come_out() -> void:
 	if _come_out_elapsed < 0.0:
 		return
 	_come_out_elapsed = -1.0
+	_visual.transform = Transform3D.IDENTITY
+
+
+## Counts down to the next nag and adds its jump to the pose _animate and _wave
+## just set. The wait stands still while it's coming out or greeting.
+func _update_nag(delta: float) -> void:
+	if nag == null:
+		return
+	if not wants_package():
+		nag.cancel()
+		return
+	nag.advance(delta, _greeting or _come_out_elapsed >= 0.0)
+	if not nag.is_jumping():
+		return
+	_offset_visual(nag.offset(), nag.size())
+	var fling := nag.arms_up()
+	_fist.position += fling
+	_fist_left.position += fling * Vector3(-1, 1, 1)
+
+
+## Puts the visual straight back on the body if it was jumping.
+func _cancel_nag() -> void:
+	if nag == null or not nag.is_jumping():
+		return
+	nag.cancel()
 	_visual.transform = Transform3D.IDENTITY
 
 
@@ -1032,11 +1069,10 @@ func shows_wanted_icon() -> bool:
 
 
 ## The top of the head, with what's on it, in world space: where the bubble
-## overhead is anchored.
+## overhead is anchored. It goes up with the visual when it jumps.
 func head_top() -> Vector3:
-	if _customer_look:
-		return to_global(Vector3.UP * _customer_look.top())
-	return to_global(Vector3.UP * (head_top_height + _head_top_shift))
+	var top := _customer_look.top() if _customer_look else head_top_height + _head_top_shift
+	return to_global(Vector3.UP * (top + _visual.position.y))
 
 
 ## Walks at [param move] (horizontal velocity), with gravity, and animates.

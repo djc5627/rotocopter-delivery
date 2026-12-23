@@ -68,8 +68,8 @@ func _ready() -> void:
 	_preload_stickers.call_deferred()
 
 
-## Has every item on this board's sticker drawn as it loads, not when a customer
-## first wants it.
+## Has every item on this board's sticker, and every recipe's, drawn as it loads,
+## not when a customer first wants it.
 func _preload_stickers() -> void:
 	if not is_inside_tree():
 		return
@@ -80,6 +80,7 @@ func _preload_stickers() -> void:
 	for node in get_tree().get_nodes_in_group(&"item_bins"):
 		if node is ItemBin:
 			items.append((node as ItemBin).item)
+	items.append_array(RecipeBook.book().recipes)
 	ItemPicture.preload_stickers(items)
 
 

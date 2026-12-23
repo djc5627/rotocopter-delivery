@@ -28,5 +28,6 @@ extends Resource
 @export var model: PackedScene
 ## What goes in a box to make it, in any order. Empty for a single item.
 @export var ingredients: Array[DeliveryItem] = []
-## Extra dollars it pays on top of a single item. Nothing reads it yet.
+## Extra dollars it pays on top of a single item, however it's delivered
+## (Deliveries).
 @export var pay_bonus := 0

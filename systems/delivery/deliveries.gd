@@ -49,7 +49,8 @@ extends Node
 ## A served customer's home gets its windows repaired.
 ## Each result adds its money (the points table, in dollars) to the team's
 ## money (score, never below 0), and the popup shows it in gold under the word
-## ("Handed over! +$12"). A result worth $0 pops only its word ("Gotcha!"),
+## ("Handed over! +$12"). A delivered recipe adds its DeliveryItem.pay_bonus to
+## both ("Handed over! +$20"). A result worth $0 pops only its word ("Gotcha!"),
 ## and nothing at all if that's empty.
 
 ## A package was delivered (or bonked someone): [param result] is one of the
@@ -223,10 +224,10 @@ func _on_package_thrown(package: Package, target: Dictionary) -> void:
 	package.landed.connect(_on_landed.bind(package, target.duplicate()), CONNECT_ONE_SHOT)
 
 
-func _on_package_handed_over(_package: Package, customer: Character) -> void:
+func _on_package_handed_over(package: Package, customer: Character) -> void:
 	var home := Home.of_customer(customer)
 	_serve(home)
-	_result("handed_over", home, customer.global_position)
+	_result("handed_over", home, customer.global_position, _bonus(package))
 
 
 func _on_package_mailed(package: Package, customer: Character) -> void:
@@ -236,7 +237,8 @@ func _on_package_mailed(package: Package, customer: Character) -> void:
 	customer.serve_by_mailbox(_fresh_package(package))
 	_serve(home)
 	var mailbox := home.get_mailbox() if home else null
-	_result("mailbox", home, mailbox.global_position if mailbox else customer.global_position)
+	_result("mailbox", home, mailbox.global_position if mailbox else customer.global_position,
+			_bonus(package))
 
 
 func _on_landed(position: Vector3, collider: Object, package: Package, _target: Dictionary) -> void:
@@ -249,7 +251,7 @@ func _on_landed(position: Vector3, collider: Object, package: Package, _target: 
 		if is_instance_valid(package) and character.carried_package() == package:
 			var home := Home.of_customer(character)
 			_serve(home)
-			_result("doorstep", home, position)
+			_result("doorstep", home, position, _bonus(package))
 		elif is_instance_valid(package) and character.wants_package() and not character.catches_throws:
 			var home := Home.of_customer(character)
 			if not DeliveryRules.goes_to(package, home, character):
@@ -257,7 +259,7 @@ func _on_landed(position: Vector3, collider: Object, package: Package, _target: 
 				return
 			character.claim(package)
 			_serve(home)
-			_result("lawn", home, position)
+			_result("lawn", home, position, _bonus(package))
 		else:
 			_result("bonk", null, position)
 		return
@@ -280,13 +282,13 @@ func _on_landed(position: Vector3, collider: Object, package: Package, _target: 
 		Delivery.Tier.PERFECT when collider is DeliveryZone:
 			customer.serve_by_mailbox(_fresh_package(package))
 			_serve(home)
-			_result("mailbox", home, position)
+			_result("mailbox", home, position, _bonus(package))
 		Delivery.Tier.PERFECT, Delivery.Tier.GOOD, Delivery.Tier.SLOPPY:
 			if not is_instance_valid(package):
 				return
 			customer.claim(package)
 			_serve(home)
-			_result("lawn", home, position)
+			_result("lawn", home, position, _bonus(package))
 
 
 ## A package not for [param customer] landed at theirs: they shout and keep
@@ -323,13 +325,23 @@ func _serve(home: Home) -> void:
 		home.repair_windows()
 
 
-func _result(result: String, home: Home, position: Vector3) -> void:
-	_add_points(int(points.get(result, 0)))
-	if int(points.get(result, 0)) > 0:
+## What delivering [param package] pays on top of points (DeliveryItem.pay_bonus).
+func _bonus(package: Package) -> int:
+	return package.item.pay_bonus if is_instance_valid(package) and package.item else 0
+
+
+## The money [param result] adds, with [param bonus] on top.
+func _pay(result: String, bonus: int) -> int:
+	return int(points.get(result, 0)) + bonus
+
+
+func _result(result: String, home: Home, position: Vector3, bonus := 0) -> void:
+	_add_points(_pay(result, bonus))
+	if _pay(result, bonus) > 0:
 		Sfx.play(&"delivery_paid")
 		Sfx.play(&"day_won")
 	delivered.emit(result, home, position)
-	_popup(result, position)
+	_popup(result, position, bonus)
 
 
 ## Adds [param amount] to the score (kept at 0 or above); signals a change.
@@ -342,16 +354,17 @@ func _add_points(amount: int) -> void:
 
 
 ## The popup's text for [param result]: its word, then its money ("+$12",
-## "−$5"), or just the word for a result worth 0.
-func popup_text(result: String) -> String:
+## "−$5"), or just the word for a result worth 0. [param bonus] is on top of its
+## points.
+func popup_text(result: String, bonus := 0) -> String:
 	var text: String = popup_texts.get(result, result)
-	var shown := points_text(result)
+	var shown := points_text(result, bonus)
 	return text + " " + shown if not shown.is_empty() else text
 
 
 ## The money part of the popup ("+$12", "−$5"), empty for a result worth 0.
-func points_text(result: String) -> String:
-	var amount := int(points.get(result, 0))
+func points_text(result: String, bonus := 0) -> String:
+	var amount := _pay(result, bonus)
 	if amount > 0:
 		return "+$%d" % amount
 	if amount < 0:
@@ -368,18 +381,18 @@ static func shown_popup_text(popup: Label3D) -> String:
 ## Pops the result's word up over [param position], with its money under it,
 ## bigger and gold (red when lost): outlined, facing the camera, rising and
 ## fading. Nothing pops for a result with no word and no money.
-func _popup(result: String, position: Vector3) -> void:
-	if popup_text(result).is_empty():
+func _popup(result: String, position: Vector3, bonus: int) -> void:
+	if popup_text(result, bonus).is_empty():
 		return
 	var label := _popup_label(popup_texts.get(result, result), popup_font_size, popup_outline,
 			popup_colors.get(result, Color.WHITE))
 	label.name = "Popup"
 	label.top_level = true
-	last_popup_text = popup_text(result)
-	var shown := points_text(result)
+	last_popup_text = popup_text(result, bonus)
+	var shown := points_text(result, bonus)
 	var points_label: Label3D = null
 	if not shown.is_empty():
-		var lost := int(points.get(result, 0)) < 0
+		var lost := _pay(result, bonus) < 0
 		points_label = _popup_label(shown, points_font_size, points_outline,
 				points_loss_color if lost else points_gain_color)
 		points_label.name = "Points"

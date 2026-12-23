@@ -32,6 +32,7 @@ func run() -> void:
 	var menu := _add_menu()
 	check("no tracks, no Music row", menu.find_child("Music", true, false) == null)
 	menu.set_paused(true)
+	check("nor a Music volume one", menu.find_child("MusicVolume", true, false) == null)
 	await _key(KEY_S)
 	await _key(KEY_A)
 	check("down then stays on Sound", menu.sound_level() == &"medium", menu.sound_level())
@@ -86,19 +87,66 @@ func run() -> void:
 	_check_track(menu, ids[2], "two more clicks")
 	check("the row blocks touches", menu.blocks_touch(row.get_global_rect().get_center()))
 
+	await _volume(menu, player)
+	_check_track(menu, ids[2], "the volume leaves the track")
+
 	var stream := player.stream
 	menu.free()
 	menu = _add_menu()
 	await wait_frames(2)
 	_check_track(menu, ids[2], "the next menu has the same track")
 	check("which carries on, not starts again", player.stream == stream and player.playing)
+	_check_volume(menu, player, &"low", "and the same volume")
+	menu.step_music(1)
+	_check_volume(menu, player, &"low", "the next track is as quiet")
+	check("saving a track keeps the volume", Music.load_level(SAVE) == &"low", Music.load_level(SAVE))
 	menu.free()
 	Music.play(Music.OFF)
 	check("Off is saved as a choice", _saved_after_off() == Music.OFF)
 	Music.save_choice(SAVE, &"gone")
 	check("a track that's gone gives the first", Music.load_choice(SAVE) == ids[1])
+	Music.save_level(SAVE, &"gone")
+	check("an unknown volume gives High", Music.load_level(SAVE) == &"high")
+	_clean_up()
+	Music.save_choice(SAVE, ids[2])
+	check("so does a file with only a track", Music.load_level(SAVE) == &"high" and Music.load_choice(SAVE) == ids[2])
+	Music.set_level(Music.DEFAULT_LEVEL)
 	Music.folder = real_folder
 	_clean_up()
+
+
+## The Music volume row, under Music: it stops at its ends by key, goes round by
+## click, and changes the music playing. Leaves it at Low.
+func _volume(menu: PauseMenu, player: AudioStreamPlayer) -> void:
+	_check_volume(menu, player, &"high", "the music starts at High")
+	menu.set_paused(false)
+	menu.set_paused(true)
+	await _key(KEY_S)
+	await _key(KEY_S)
+	await _key(KEY_D)
+	_check_volume(menu, player, &"high", "right at High stays")
+	await _key(KEY_A)
+	_check_volume(menu, player, &"medium", "left is Medium")
+	await _key(KEY_A)
+	await _key(KEY_A)
+	_check_volume(menu, player, &"low", "and stops at Low")
+	var row := menu.find_child("MusicVolume", true, false) as Button
+	await _click(row.get_global_rect().get_center())
+	_check_volume(menu, player, &"medium", "a click goes up")
+	await _click(row.get_global_rect().get_center())
+	await _click(row.get_global_rect().get_center())
+	_check_volume(menu, player, &"low", "and round")
+	var bottom := (menu.find_child("Credit", true, false) as Control).get_global_rect().end.y
+	check("the menu fits the screen", bottom <= root.get_visible_rect().end.y, "%.0f" % bottom)
+
+
+## The level, the row's text and the player all agree on [param want]. High is
+## 80% of the track's own volume.
+func _check_volume(menu: PauseMenu, player: AudioStreamPlayer, want: StringName, label: String) -> void:
+	var text := (menu.find_child("MusicVolume", true, false) as Button).text
+	var share := db_to_linear(player.volume_db - Music.DEFAULT_DB)
+	check(label, Music.level() == want and is_equal_approx(share, 0.8 * Music.LEVELS[want].share)
+			and text == "Music volume: " + Music.LEVELS[want].name, "%s, share %.2f, \"%s\"" % [Music.level(), share, text])
 
 
 func _saved_after_off() -> StringName:

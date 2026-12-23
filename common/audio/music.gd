@@ -10,6 +10,16 @@ const EXTENSIONS: Array[String] = ["ogg", "mp3", "wav"]
 ## The volume of a track that isn't in TRACKS, in dB. Right for most finished
 ## music, which is about -16 LUFS: it ends up at -30, well under the feedback sounds.
 const DEFAULT_DB := -14.0
+## The music's volume settings, quietest first. For each, share: its share of
+## BASE_SHARE. There's no off here, as OFF is a track choice.
+const LEVELS := {
+	&"low": {"name": "Low", "share": 0.3},
+	&"medium": {"name": "Medium", "share": 0.6},
+	&"high": {"name": "High", "share": 1.0},
+}
+const DEFAULT_LEVEL := &"high"
+## How loud every track plays at the top level, as a share of its own volume.
+const BASE_SHARE := 0.8
 ## What's known about each track, by its file name. For each:
 ## - db: its volume, in dB: -30 less its loudness in LUFS;
 ## - credit: who made it, shown in the pause menu while it plays. A CC BY licence
@@ -21,12 +31,14 @@ const TRACKS := {
 }
 const SECTION := "music"
 const KEY := "track"
+const LEVEL_KEY := "level"
 
 ## Where the tracks are. Tests point it at their own.
 static var folder := "res://common/audio/music/"
 
 static var _player: AudioStreamPlayer
 static var _current := OFF
+static var _level := DEFAULT_LEVEL
 
 
 ## Every choice: OFF, then the tracks' file names (without extension) in
@@ -70,10 +82,28 @@ static func play(id: StringName) -> void:
 		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_player)
 	_player.stop()
 	_player.stream = stream
-	_player.volume_db = TRACKS[id].db if TRACKS.has(id) else DEFAULT_DB
+	_player.volume_db = volume_db(id)
 	if stream:
 		# Deferred, as the player may not be in the tree yet.
 		_player.play.call_deferred()
+
+
+## The volume setting in use, one of LEVELS.
+static func level() -> StringName:
+	return _level
+
+
+## Sets the volume to level [param id], for the track playing and any after it.
+static func set_level(id: StringName) -> void:
+	_level = id
+	if is_instance_valid(_player):
+		_player.volume_db = volume_db(_current)
+
+
+## How loud track [param id] plays at the level in use, in dB.
+static func volume_db(id: StringName) -> float:
+	var db: float = TRACKS[id].db if TRACKS.has(id) else DEFAULT_DB
+	return db + linear_to_db(BASE_SHARE * LEVELS[_level].share)
 
 
 ## The choice saved at [param path], or the first track when there's none or
@@ -89,8 +119,28 @@ static func load_choice(path: String) -> StringName:
 
 
 static func save_choice(path: String, id: StringName) -> void:
+	_save(path, KEY, id)
+
+
+## The volume level saved at [param path], or DEFAULT_LEVEL when there's none or
+## it isn't one of LEVELS.
+static func load_level(path: String) -> StringName:
 	var config := ConfigFile.new()
-	config.set_value(SECTION, KEY, String(id))
+	if config.load(path) != OK:
+		return DEFAULT_LEVEL
+	var id := StringName(str(config.get_value(SECTION, LEVEL_KEY, "")))
+	return id if LEVELS.has(id) else DEFAULT_LEVEL
+
+
+static func save_level(path: String, id: StringName) -> void:
+	_save(path, LEVEL_KEY, id)
+
+
+## Saves one value at [param path] and keeps the other.
+static func _save(path: String, key: String, id: StringName) -> void:
+	var config := ConfigFile.new()
+	config.load(path)
+	config.set_value(SECTION, key, String(id))
 	var err := config.save(path)
 	if err != OK:
 		push_warning("Music: couldn't save the choice to %s (%s)" % [path, error_string(err)])

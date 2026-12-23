@@ -97,7 +97,7 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 
 ### 3. Combat
 
-Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was played by the user on 2026-12-22; round 2 was played the same day and felt good, but beetles were still a little easy: they now lunge faster, rest less and keep you in their sights. That was much better; since then the small beetle rests 0.25 s longer, and a beaten beetle bursts into smoke instead of running off (not yet played).
+Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was played by the user on 2026-12-22; round 2 was played the same day and felt good, but beetles were still a little easy: they now lunge faster, rest less and keep you in their sights. That was much better; since then the small beetle rests 0.25 s longer, and a beaten beetle bursts into smoke instead of running off. The user has played that too: the combat changes look good.
 
 - [x] **Elves have hearts.** At zero they're knocked out, drop whatever they hold, and respawn at the post office after a while
 - [x] **Enemies have health:** the beetle, plus a tougher guard at the spore rock
@@ -157,6 +157,7 @@ Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was 
 
 ### Still planned, not yet placed
 
+- **A roomier map, livelier customers and a new camera angle:** more space to fight in, homes and bins spread out, bigger bins, customers who come out of their house and remind you they're waiting, and a lower, longer-lens camera to try. From the 2026-12-22 playtest, on a branch of its own (see [playtest notes](playtests.md#to-act-on))
 - Up to 4 players, with fewer customers for fewer players
 - Faces that read from the high camera (test a few head and hat shapes on the TV)
 - Basic newspaper: headline, forecast, one notice

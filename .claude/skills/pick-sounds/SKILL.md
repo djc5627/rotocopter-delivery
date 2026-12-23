@@ -27,7 +27,7 @@ and how tiring it can be.
 - Each quoted query is separate. A file's path must match every word in it.
 - `--measure` gives the length, brightness and where each separate sound in
   the file starts and ends. Use those times for `start` and `length`.
-- Aim for 5 options per event that are clearly different ideas, not five
+- Aim for 10 options per event, kept ones included, that are clearly different ideas, not ten
   versions of one. Put your best guess first.
 
 ## 3. Write round.json and build
@@ -80,7 +80,7 @@ Save the pasted text to a file exactly as sent, then:
 
 It prints the user's own notes ("lower", "use this for the other one too")
 without acting on them: apply those to the new round.json by hand. Then fill
-the empty letters, set `intro` and `build`. Don't bring back a rejected sound.
+the empty letters and add more up to 10, set `intro` and `build`. Don't bring back a rejected sound.
 If every idea for an event was rejected, change the kind of sound, or make
 variations of one they already like. Repeat until all are locked.
 

@@ -33,16 +33,25 @@ func run() -> void:
 	await _press_key()
 	var first: Dictionary = CameraRig.OPTIONS[0]
 	check("V steps to the first option", rig.pitch == first["pitch"] and rig.fov == first["fov"]
-			and rig.focus == first["focus"], "%s° fov %s" % [rig.pitch, rig.fov])
+			and rig.focus == own[2] + first["shift"], "%s° fov %s" % [rig.pitch, rig.fov])
 	check("its name shows", name_label.visible and name_label.text.contains(first["name"]), name_label.text)
+	await wait_seconds(CameraRig.OPTION_NAME_TIME + 0.2)
+	check("the name goes again", not name_label.visible)
+
+	# The last option is the old short lens: much nearer, and what's measured
+	# from the camera comes with it.
+	while CameraRig.option != CameraRig.OPTIONS.size():
+		rig.next_option()
+	await wait_frames(2)
 	var further := rig.view_distance() - own_distance
-	check("a longer lens sits further away", further > 20.0, "%.1f m" % further)
+	check("a shorter lens sits much nearer", further < -20.0, "%.1f m" % further)
 	check("the fog moves with it", is_equal_approx(environment.environment.fog_depth_begin - own_fog, further),
 			"%.1f m" % (environment.environment.fog_depth_begin - own_fog))
 	check("and the shadows", is_equal_approx(sun.directional_shadow_max_distance - own_shadow, further),
 			"%.1f m" % (sun.directional_shadow_max_distance - own_shadow))
-	await wait_seconds(CameraRig.OPTION_NAME_TIME + 0.2)
-	check("the name goes again", not name_label.visible)
+	rig.next_option()
+	rig.next_option()
+	await wait_frames(2)
 
 	# The near plane cuts off nothing on the board, in any option.
 	for i in CameraRig.OPTIONS.size() + 1:

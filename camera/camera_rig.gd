@@ -29,12 +29,13 @@ extends Node3D
 
 enum Mode { WHOLE_BOARD, ZOOM_TO_FIT }
 
-## The angles and lenses to compare with the scene's own (option 0).
+## The angles and lenses to compare with the scene's own (option 0). Each looks
+## at the scene's focus, moved by "shift" (x, z, in metres).
 const OPTIONS := [
-	{"name": "65°, long lens (your pick)", "pitch": 65.0, "fov": 12.0, "focus": Vector2(0, -2.3)},
-	{"name": "60°, long lens", "pitch": 60.0, "fov": 12.0, "focus": Vector2(0, -2.3)},
-	{"name": "55°, long lens", "pitch": 55.0, "fov": 12.0, "focus": Vector2(0, -2.3)},
-	{"name": "50°, long lens", "pitch": 50.0, "fov": 12.0, "focus": Vector2(0, -2.3)},
+	{"name": "60°, long lens", "pitch": 60.0, "fov": 12.0, "shift": Vector2.ZERO},
+	{"name": "55°, long lens", "pitch": 55.0, "fov": 12.0, "shift": Vector2.ZERO},
+	{"name": "50°, long lens", "pitch": 50.0, "fov": 12.0, "shift": Vector2.ZERO},
+	{"name": "65°, the old short lens", "pitch": 65.0, "fov": 40.0, "shift": Vector2(0, 0.8)},
 ]
 const OPTION_KEY := KEY_V
 const OPTION_BUTTON := JOY_BUTTON_DPAD_UP
@@ -53,8 +54,9 @@ const MIN_NEAR := 0.05
 @export_range(5.0, 90.0, 0.5) var pitch := 65.0
 ## Degrees; 0 looks along -Z, from the near side.
 @export_range(-180.0, 180.0, 0.5) var yaw := 0.0
-## Vertical field of view, in degrees.
-@export_range(10.0, 120.0, 0.5) var fov := 40.0
+## Vertical field of view, in degrees. A long lens (a small angle) keeps the
+## back of the board nearly as big as the front.
+@export_range(5.0, 120.0, 0.5) var fov := 12.0
 
 @export_group("Whole board")
 ## Room left around the board rectangle, in metres.
@@ -64,13 +66,14 @@ const MIN_NEAR := 0.05
 @export_range(0.5, 3.0, 0.01) var zoom := 1.08
 ## Where on the board (x, z, in metres from its centre) the whole-board view
 ## looks; negative z moves the view up the board, towards the far side.
-@export var focus := Vector2(0, -1.5)
+@export var focus := Vector2(0, -2.3)
 
 @export_group("Zoom to fit")
 ## Room kept around each elf, in metres.
 @export_range(0.0, 20.0, 0.1) var fit_margin := 3.0
-## Closest the camera gets to its look-at point, in metres.
-@export_range(1.0, 100.0, 0.5) var min_distance := 10.0
+## Closest the camera gets to its look-at point, in metres, with the scene's own
+## lens (the options scale it to show as much ground).
+@export_range(1.0, 100.0, 0.5) var min_distance := 34.0
 ## How quickly it follows (higher is tighter).
 @export_range(0.1, 40.0, 0.1) var follow_sharpness := 4.0
 
@@ -107,6 +110,7 @@ var tilt_shift_on := false
 static var option := 0
 ## The scene's own settings, for option 0.
 var _own := {}
+var _own_focus := Vector2.ZERO
 var _option_name: Label
 var _option_name_left := 0.0
 
@@ -130,7 +134,8 @@ func _ready() -> void:
 	# Run after the elves have moved this frame.
 	process_priority = 10
 	add_to_group(&"camera_rigs")
-	_own = {"name": "today's", "pitch": pitch, "fov": fov, "focus": focus}
+	_own = {"name": "65°, long lens", "pitch": pitch, "fov": fov, "shift": Vector2.ZERO}
+	_own_focus = focus
 	_add_option_name()
 	if option != 0:
 		_apply_option()
@@ -176,7 +181,7 @@ func _apply_option() -> void:
 	var chosen := _option()
 	pitch = chosen["pitch"]
 	fov = chosen["fov"]
-	focus = chosen["focus"]
+	focus = _own_focus + chosen["shift"]
 
 
 ## The label that names an option after a change, low in the middle: phones

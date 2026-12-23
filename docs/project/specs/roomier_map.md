@@ -159,3 +159,4 @@ All numbers are starting values. Positions are board space (x, z) in metres; the
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1 Camera | main session | - | Fog, shadows and near plane came earlier, in `4fec4c7` |

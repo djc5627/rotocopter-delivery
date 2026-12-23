@@ -25,6 +25,7 @@ The game starts on the greybox board, the first test of the couch co-op game ([d
   - **Whole board** (the default): the camera works out the distance that frames a 24 m by 18 m rectangle round the board's centre with 1 m to spare, then sits 1.08 times closer than that (`zoom`, pulled back from 1.19 so there's a margin at the top of the screen for the HUD), looking at a point 1.5 m up the board (`focus`), so the board's sides are cropped a little. It reframes if the window's shape changes.
   - **Zoom to fit** (Select / Back on a controller, or C): the camera follows the middle of the elves and moves in or out to keep both on screen with 3 m around each, but never closer than 10 m. It isn't the default and may be removed later.
   - **Tilt-shift** (R3 or T): a blur that keeps a band 6 m either side of the look-at point sharp, fading over 4 m. The blur is 0.12 strength.
+  - **Camera options** (V or D-pad up, or the camera button on a phone; for playtesting): steps through today's view and four with a long lens (12 degree field of view), looking down at 65, 60, 55 and 50 degrees and aimed 2.3 m up the board. The name shows for 2 s. The choice is kept between days, until the game closes. The fog, the sun's shadows and the near plane move with the camera.
   - A small, faint label in the top-left shows the camera mode and whether tilt-shift is on, with the keys for each.
 - **One screen, always:** the board never pans, scrolls or splits the screen.
 - **Anti-aliasing:** 4x MSAA, for smoother edges (`project.godot`, `msaa_3d`).
@@ -647,6 +648,7 @@ On a phone, the board shows on-screen controls for player 1's elf only (player 2
   - **Skip (">>")**, whenever the debug skip is on (see [The day on the board](#the-day-on-the-board)). Hold a finger on it for 1 s: a gold ring fills clockwise, and at 1 s the day skips, once, as the debug skip does on a keyboard.
   - **Pause (two bars)**, left of skip, on a board with a pause screen. A tap pauses the game, and the button turns into a play sign; another tap resumes.
   - **Next map (">")** and **previous map ("<")**: these need more than one layout, so with Wild as the only one they don't show. (In code, holding them restarts the run, as N or B does.)
+  - **Camera**, left of the others: a tap steps to the next camera option (see [the camera](#the-greybox-board-main-scene)).
 
   Lifting early from a hold button cancels it, and holding on doesn't fire again. A touch where a hidden button would be acts the elf as the rest of the right half does.
 - **Both at once:** one finger on each half works, and each button can be held with its own finger, so a thumb can steer while the other holds an action.

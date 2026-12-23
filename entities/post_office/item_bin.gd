@@ -36,6 +36,10 @@ extends Node3D
 ## ProgressRing over the bin (harvest_ring(), added in code the first time
 ## it's asked for) fills over harvest_time, then one item goes into a box
 ## nearby or on the ground (Gathered).
+##
+## size_scale makes the whole bin bigger or smaller, in the running game only.
+## Its body's shape is resized (a box or a cylinder), since a physics body
+## shouldn't be scaled.
 
 ## Emitted when the stock changes (a take, a regrow, a deposit or a reset),
 ## with the new stock.
@@ -62,6 +66,14 @@ signal stock_changed(stock: int)
 		sign_crooked = value
 		if is_node_ready():
 			_show_holder()
+## How big the whole bin is, 1 being as built: its holder, sign, crate, model,
+## count and any other parts, how high its harvest ring is, and what it
+## collides with.
+@export_range(0.25, 4.0, 0.05) var size_scale := 1.0:
+	set(value):
+		size_scale = value
+		if is_node_ready():
+			_apply_size()
 ## The package scene take() makes.
 @export var package_scene: PackedScene = preload("res://entities/package/package.tscn")
 ## Lifetime (Package.lifetime) of the items it makes: 0 keeps one lying loose
@@ -108,7 +120,7 @@ signal stock_changed(stock: int)
 ## Seconds of holding for one harvested item.
 @export_range(0.05, 10.0, 0.05) var harvest_time := 0.8
 ## Height of the harvest ring over the bin's origin, in m. With a holder it's
-## higher if it has to be, to clear what's in it and the sign.
+## higher if it has to be, to clear what's in it and the sign. Times size_scale.
 @export_range(0.0, 5.0, 0.05) var harvest_ring_height := 0.9
 ## How much larger than the model itself the copy on top shows.
 @export_range(0.5, 3.0, 0.05) var model_scale := 1.5:
@@ -140,11 +152,19 @@ var _harvest_ring: ProgressRing
 ## What the holder export made: null without one.
 var _holder: ItemHolder
 var _sign: BinSign
+## The scene's own parts (not the Body) and their transforms at size_scale 1.
+var _part_places: Dictionary[Node3D, Transform3D] = {}
+## The body's shape at size_scale 1, which other bins share, and its middle.
+var _full_shape: Shape3D
+var _shape_at := Vector3.ZERO
 
 @onready var _model_holder: Node3D = $Model
+@onready var _body_shape: CollisionShape3D = $Body/Shape
 
 
 func _ready() -> void:
+	_note_size()
+	_apply_size()
 	_apply_active()
 	_show_model()
 	_show_holder()
@@ -201,7 +221,7 @@ func deposit(count := 1) -> void:
 ## the top of what's in its holder.
 func top_position() -> Vector3:
 	if _holder:
-		return to_global(Vector3.UP * _holder.top())
+		return to_global(Vector3.UP * _holder.top() * size_scale)
 	return _model_holder.global_position
 
 
@@ -264,6 +284,45 @@ func _apply_active() -> void:
 		remove_from_group(&"item_bins")
 
 
+## Remembers how the scene is laid out at size_scale 1, before anything is
+## scaled or added in code.
+func _note_size() -> void:
+	for child in get_children():
+		var part := child as Node3D
+		if part and not part is PhysicsBody3D and not part.top_level:
+			_part_places[part] = part.transform
+	_full_shape = _body_shape.shape
+	_shape_at = _body_shape.position
+
+
+## Sizes everything for size_scale, always from how it is at 1.
+func _apply_size() -> void:
+	for part in _part_places:
+		part.transform = _part_places[part].scaled(Vector3.ONE * size_scale)
+	_model_holder.scale = Vector3.ONE * model_scale * size_scale
+	for made: Node3D in [_holder, _sign]:
+		if made:
+			made.scale = Vector3.ONE * size_scale
+	_body_shape.shape = _sized_shape()
+	_body_shape.position = _shape_at * size_scale
+	_place_harvest_ring()
+
+
+## The body's shape at size_scale: its own copy, or the scene's shared one at 1.
+func _sized_shape() -> Shape3D:
+	if is_equal_approx(size_scale, 1.0):
+		return _full_shape
+	var sized := _full_shape.duplicate() as Shape3D
+	if sized is BoxShape3D:
+		(sized as BoxShape3D).size *= size_scale
+	elif sized is CylinderShape3D:
+		(sized as CylinderShape3D).radius *= size_scale
+		(sized as CylinderShape3D).height *= size_scale
+	else:
+		push_warning("%s: size_scale can't resize a %s" % [name, sized.get_class()])
+	return sized
+
+
 ## Makes the holder and its sign anew for the item, showing the stock, in place
 ## of the plain crate; or shows the crate if there's no holder.
 func _show_holder() -> void:
@@ -276,10 +335,12 @@ func _show_holder() -> void:
 	($Crate as Node3D).visible = _holder == null
 	if _holder:
 		_holder.name = "Holder"
+		_holder.scale = Vector3.ONE * size_scale
 		_holder.hold(item)
 		add_child(_holder)
 		_sign = SIGN.instantiate()
 		_sign.crooked = sign_crooked
+		_sign.scale = Vector3.ONE * size_scale
 		_sign.show_item(item)
 		add_child(_sign)
 	_place_harvest_ring()
@@ -294,6 +355,7 @@ func _place_harvest_ring() -> void:
 	if _holder:
 		_harvest_ring.height = maxf(harvest_ring_height,
 				maxf(_holder.full_top() + RING_CLEARANCE, RING_OVER_SIGN))
+	_harvest_ring.height *= size_scale
 
 
 ## Puts one copy of the item's model on top of the bin (none with no item,
@@ -303,7 +365,7 @@ func _show_model() -> void:
 		_model_holder.remove_child(child)
 		child.queue_free()
 	_model_holder.visible = show_model and holder == null
-	_model_holder.scale = Vector3.ONE * model_scale
+	_model_holder.scale = Vector3.ONE * model_scale * size_scale
 	if _model_holder.visible and item and item.model:
 		_model_holder.add_child(item.model.instantiate())
 

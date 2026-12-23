@@ -38,7 +38,7 @@ All numbers are starting values. Positions are board space (x, z) in metres; the
 
 ### Camera
 - **Changed by the user, 2026-12-23**, after trying views in play: 60 degrees, `fov` 8, `zoom` 1. Zoom to fit is on by default and no longer follows the elves: it eases out to `zoom` 0.8 while an elf is near the edge of the picture. This replaces the 65 degree, 12 degree lens view above, the mock's view, `zoom` 1.08 and `min_distance`.
-- `board_size` becomes (28, 19) with the new layout. `focus` was going to be (0, -3.1) for the 65 degree view: settle it again in step 3 from pictures at `zoom` 1, so the danger zone clears the order tickets and the front edge stays on the screen.
+- `board_size` becomes (28, 19) with the new layout. `focus` stays (0, -2.3), the user's value: on the new map the danger zone clears the order tickets and the front edge stays on the screen.
 - The camera then sits over three times as far away, so anything measured from it has to move too:
   - Fog starts at 45 m, which would now cover the whole board. The rig gets `@export var fog_start_past_look = 18.0` and `fog_end_past_look = 113.0` (m past the look-at point: today's values), and sets the environment's fog from its distance whenever that changes. The WorldEnvironment is found through an export; null means leave fog alone.
   - The sun's `directional_shadow_max_distance` (60) is set the same way: `shadow_past_look = 33.0`.
@@ -61,12 +61,12 @@ All numbers are starting values. Positions are board space (x, z) in metres; the
 | Purple home (Home4) | (-2.4, 3.6), turned 70 degrees to face left |
 | Woods ground | centre (-10.4, -7.2), 7.0 x 5.2 |
 | Trees | (-13, -8.6), (-10.6, -9.0), (-8.2, -8.4), (-11.8, -6.2), (-9.0, -5.9) |
-| Danger ground | centre (8.7, -6.0), 10.6 x 7.8 |
+| Danger ground | centre (8.6, -5.8), 10.75 x 8.3, up to the safe zones' edges |
 | Spore rocks | near (6.6, -7.6), far (11.6, -6.0) |
 | Creek | down x 3.2, along z -1.6, then down x 10.6 into the pond |
 | Bridges | side (3.2, -8.6), front (6.0, -1.6) |
 | Pond and fishing spot | (10.6, 3.6) and (7.7, 3.6) |
-| Beetle beats | (5.6, -8.9) to (11.0, -8.9); (9.8, -3.9) to (5.6, -4.6); (5.6, -6.0) to (8.6, -6.0) |
+| Beetle beats | (5.6, -8.9) to (11.0, -8.9); (9.8, -3.9) to (5.6, -4.6); (5.3, -5.6) to (9.3, -5.6) |
 | Guard's beat | (13.0, -7.7) to (13.0, -5.1), the same offsets from the far rock as today |
 
 - Red and purple are turned 70 degrees, not 90, so their doors still show.
@@ -74,7 +74,7 @@ All numbers are starting values. Positions are board space (x, z) in metres; the
 - **Safe zones:** village x -14.3 to 3.2 and the full depth; pond x 3.2 to 14.3 and z -1.6 to the front. As now, they meet the danger zone along the middle of the creek.
 - **Raider:** `steal_area` is x -6.8 to 2.2, z -6.6 to 0.4. Its edges are (-14, 1.4) and (-7, 6.6), its gates (-11, 1.4) and (-7, 5).
 - **Pest edges:** (9, -10.9) and (14.5, -6).
-- **Rules that must still hold** (`wild_test` checks them): every beat is more than whack reach from any safe place an elf can walk to; a beat passes behind and in front of the near rock; the guard's leash reaches the far rock but not the near rock's bridge side; a share of the far rock's spots go unseen by the guard for 3 s. New: from each rock, some spots are out of sight of the middle beat at each of its ends, so you can still sneak by timing. If a number above breaks one, move the beat, not the rule.
+- **Rules that must still hold** (`wild_test` checks them): every beat is more than whack reach from any safe place an elf can walk to; a beat passes behind and in front of the near rock; the guard's leash reaches the far rock but not the near rock's bridge side; a share of the far rock's spots go unseen by the guard for 3 s. New: from each rock, some spots are out of sight of the middle beat at each of its ends, so you can still sneak by timing. If a number above breaks one, move the beat, not the rule. (The middle beat moved in step 4: at z -6 both rocks were always in its sight from its near end, and 3 m is shorter than the 4 m a beat must be.)
 - **Beetles a day:** `PestSpawner.max_by_day` goes from 1, 1, 2, 2, 3 to 2, 2, 3, 3, 4, besides the guard.
 
 ### Bins
@@ -160,3 +160,6 @@ All numbers are starting values. Positions are board space (x, z) in metres; the
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1 Camera | main session | - | Fog, shadows and near plane came earlier, in `4fec4c7` |
+| 2 Bigger bins | implementer | 89k / 9 | None |
+| 3 Layout | main session | - | Also `LostPackages.board_area`, which the spec missed; `focus` unchanged |
+| 4 One more beetle | main session | - | Middle beat moved and lengthened to keep the sneaking rule |

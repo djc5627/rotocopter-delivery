@@ -2,7 +2,7 @@ extends GameTest
 ## The Wild layout, a board in zones. The town: four open cottages (no yard,
 ## fence or mailbox, customers 1 m out from the doorstep) whose lawns don't
 ## overlap. The woods: five choppable trees. The danger zone (DangerGround's
-## rect): two spore patches between two beetle beats, behind a creek with two
+## rect): two spore patches between two beetle beats, a third between them, behind a creek with two
 ## bridges, and the only part no safe zone covers, so beetles stay in it. The
 ## guard walks past the far patch, its leash covering that one and leaving the
 ## near one's bridge side free; its walk leaves some of the spots to harvest the far
@@ -34,7 +34,7 @@ const SPOT_STEP := 0.2
 ## Room a beetle needs between its beat and a spore patch's collision (m).
 const BEETLE_ROOM := 0.35
 ## Beetles out each day, Monday to Friday, besides the guard.
-const BEETLES := [1, 1, 2, 2, 3]
+const BEETLES := [2, 2, 3, 3, 4]
 ## The share of the spots to harvest the far patch from that must go unseen by
 ## the guard for UNSEEN_TIME (s) or more at a time.
 const UNSEEN_SHARE := 0.25
@@ -65,6 +65,7 @@ func run() -> void:
 	_check_zones(loader)
 	_check_guard(loader)
 	_check_guard_walk()
+	_check_sneaking()
 	_check_beats_out_of_safe_reach()
 	_check_homes()
 	_check_customer_spots()
@@ -166,11 +167,11 @@ func _check_zones(loader: LayoutLoader) -> void:
 	check("every beat point and pest edge keeps to the danger zone's side", outside.is_empty()
 			and layout.pest_edges.size() > 0, "%s" % [outside])
 	var routes := layout.pest_routes()
-	check("two beats", routes.size() == 2, "%d" % routes.size())
+	check("three beats", routes.size() == 3, "%d" % routes.size())
 	for patch in _patches():
 		var cylinder := (patch.get_node(^"Body/Shape") as CollisionShape3D).shape as CylinderShape3D
 		var room := cylinder.radius + BEETLE_ROOM
-		check("one beat passes behind %s, one in front, clear of it" % patch.name, routes.size() == 2
+		check("one beat passes behind %s, one in front, clear of it" % patch.name, routes.size() == 3
 				and Array(routes[0]).all(func(point: Vector3) -> bool: return point.z < patch.global_position.z - room)
 				and Array(routes[1]).all(func(point: Vector3) -> bool: return point.z > patch.global_position.z + room),
 				"at %s, %.2f m needed" % [patch.global_position, room])
@@ -315,6 +316,26 @@ func _check_guard_walk() -> void:
 	check("enough of them go unseen by the guard for %.0f s or more" % UNSEEN_TIME, share >= UNSEEN_SHARE,
 			"%.0f%% of %d, %.2f s at best" % [share * 100.0, spots.size(), best])
 	check("none is always unseen", always.is_empty(), "%d, such as %s" % [always.size(), always.slice(0, 3)])
+
+
+## With the middle beat's beetle at either end, some spots to harvest each patch
+## from are out of its sight, so an elf can sneak by timing it.
+func _check_sneaking() -> void:
+	var elf := get_first_node_in_group(&"players") as Elf
+	var home := elf.global_position
+	var routes := layout.pest_routes()
+	if routes.size() < 3:
+		return
+	var pest := (load(PEST_SCENE) as PackedScene).instantiate() as Pest
+	var sight := pest.spot_range
+	pest.free()
+	for patch in _patches():
+		var spots := _harvest_spots(elf, patch)
+		for end in routes[2]:
+			var hidden := spots.filter(func(spot: Vector3) -> bool: return flat(spot).distance_to(flat(end)) > sight).size()
+			check("%s has spots out of sight of the middle beat's end at %s" % [patch.name, end], hidden > 0,
+					"%d of %d" % [hidden, spots.size()])
+	elf.global_position = home
 
 
 ## Where [param guard] is every WALK_STEP s of once round [param beat], from

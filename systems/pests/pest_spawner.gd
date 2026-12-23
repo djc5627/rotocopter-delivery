@@ -47,7 +47,7 @@ signal pest_came(pest: Pest)
 @export var guard_scene: PackedScene = preload("res://entities/hazards/pest/guard.tscn")
 ## Most pests out at once, one per day (Monday first); past the end, the last.
 ## The guard isn't counted.
-@export var max_by_day := PackedInt32Array([1, 1, 2, 2, 3])
+@export var max_by_day := PackedInt32Array([2, 2, 3, 3, 4])
 ## Seconds after the day's first customer before the first pest comes, when
 ## start_day() wasn't called (it puts the day's pests out at once).
 @export_range(0.0, 600.0, 0.1) var first_delay := 5.0

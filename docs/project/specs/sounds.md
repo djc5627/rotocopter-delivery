@@ -122,7 +122,7 @@ Steps 2, 3 and 4 share no files, but they're done one at a time so each can be r
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
-| 1 | main session | | |
+| 1 | main session | - | - |
 | 2 | | | |
 | 3 | | | |
 | 4 | | | |

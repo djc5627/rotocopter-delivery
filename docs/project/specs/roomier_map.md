@@ -1,5 +1,5 @@
 # Spec: a roomier map, livelier customers and a flatter camera
-Status: approved (2026-12-22). Branch: `feature/roomier-map`.
+Status: built, except step 7 (the sound pick). Branch: `feature/roomier-map`.
 
 ## Goal
 
@@ -92,7 +92,7 @@ All numbers are starting values. Positions are board space (x, z) in metres; the
 ### Nagging
 - A new child of `Character`, `CustomerNag` (`entities/characters/customer_nag.gd`), only on customers. While the customer waits, it makes them jump, squash and land, with the arms flung up. Like the hop out, it goes on after `_animate()` and `_wave()`, and a knock-down cancels it.
 - The speech bubble rises with the jump: `head_top()` is measured from the body today, so it has to add the visual's height, or the head jumps into its own bubble.
-- `interval = 8.0` and `interval_min = 3.0` (s); `jump = 0.35` and `jump_max = 0.65` (m). Both run from the first to the second by urgency, 0 to 1.
+- `interval = 8.0` and `interval_min = 3.0` (s); `jump = 0.6` and `jump_max = 1.0` (m; 0.35 and 0.65 at first, which barely showed from the 60 degree camera). Both run from the first to the second by urgency, 0 to 1.
 - Urgency is how long this customer has waited over `full_after = 90.0` (s), capped at 1. In the day's last `frantic_time = 60.0` (s, on `Day`) it's 1 for everyone.
 - First nag 4 s after coming out, plus 0.7 s for each customer already waiting, so neighbours don't jump together. No random numbers: they'd shift the level's fixed-seed rolls.
 - It pauses while the customer is being handed a package, is knocked down, or the day has ended, and stops for good once they're served.
@@ -164,4 +164,4 @@ All numbers are starting values. Positions are board space (x, z) in metres; the
 | 3 Layout | main session | - | Also `LostPackages.board_area`, which the spec missed; `focus` unchanged |
 | 4 One more beetle | main session | - | Middle beat moved and lengthened to keep the sneaking rule |
 | 5 Coming out | implementer | 169k / 31 | Two older tests now wait for the landing before looking for the bubble. The door is a 7 cm panel so it can swing |
-| 6 Nagging | implementer | 134k / 15 | None. The sound is a stand-in (option A of round 1) until step 7 |
+| 6 Nagging | implementer | 134k / 15 | Jump raised from 0.35 and 0.65 m after looking at pictures. The sound is a stand-in (option A of round 1) until step 7 |

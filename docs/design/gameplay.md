@@ -181,7 +181,7 @@ Vehicles are **shared objects in the world**, like *PlateUp!*'s appliances, not 
 
 ## Camera
 
-A **fixed high three-quarter view that shows the whole board**, like *PlateUp!*. Always readable, and no one loses a teammate. A zoom-to-fit camera was tried on the TV and felt odd, so the whole-board view won. It stays as long as the board fits; past that, see [the neighbourhood](#the-neighbourhood).
+A **fixed high three-quarter view that shows the whole board**, like *PlateUp!*. Always readable, and no one loses a teammate. A zoom-to-fit camera that followed the elves was tried on the TV and felt odd, so the whole-board view won. It only eases out a little when an elf nears the edge of the picture. It stays as long as the board fits; past that, see [the neighbourhood](#the-neighbourhood).
 
 ## Readability and intimacy
 

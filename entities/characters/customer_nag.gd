@@ -20,8 +20,8 @@ signal nagged
 @export_range(0.1, 60.0, 0.1) var interval := 8.0
 @export_range(0.1, 60.0, 0.1) var interval_min := 3.0
 ## Height of the jump in metres, at urgency 0 and at 1.
-@export_range(0.0, 3.0, 0.05) var jump := 0.35
-@export_range(0.0, 3.0, 0.05) var jump_max := 0.65
+@export_range(0.0, 3.0, 0.05) var jump := 0.6
+@export_range(0.0, 3.0, 0.05) var jump_max := 1.0
 ## Seconds of waiting until urgency is 1.
 @export_range(1.0, 600.0, 1.0) var full_after := 90.0
 ## Seconds before the first nag, and how much later it is for each customer

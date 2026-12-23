@@ -402,6 +402,7 @@ func bonk(package: Package, point: Vector3, hit_velocity: Vector3, collider: Obj
 	_hit_direction = flat.normalized() if flat.length_squared() > 0.0001 else -global_basis.z
 	var velocity_change := _hit_direction * knock_speed + Vector3.UP * knock_lift
 	var knocked_down := state != State.DOWN
+	Sfx.play(&"whack")
 	if knocked_down:
 		_knock_down(velocity_change)
 	else:

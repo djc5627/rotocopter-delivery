@@ -655,7 +655,7 @@ On a phone, the board shows on-screen controls for player 1's elf only (player 2
 
 ## Sound
 
-The game's feedback sounds: 19 short clips, one for each key event, so someone across the room can tell what happened. Nothing plays for atmosphere, and the sounds aren't positional: everyone shares one TV, so each is as loud wherever it happens. A wrong item is silent on purpose, and so are putting things down, chopping, swinging at nothing, footsteps and menus.
+The game's feedback sounds: 19 short clips, one for each key event, so someone across the room can tell what happened. Nothing plays for atmosphere, and the sounds aren't positional: everyone shares one TV, so each is as loud wherever it happens. A wrong item is silent on purpose, and so are putting things down, swinging at nothing, footsteps and menus.
 
 | Event | Sound (`common/audio/sounds/`) |
 |---|---|
@@ -667,7 +667,7 @@ The game's feedback sounds: 19 short clips, one for each key event, so someone a
 | The bobber lands, or a fish bites | `fish_cast` (splash), `fish_bite` (droplet) |
 | The raider's "!", or it grabs a box | `thief_warning` (cheeky creature), `thief_grab` (whir and grab) |
 | A beetle or the guard spots an elf, rears up, or is beaten | `beetle_alert` (screech), `beetle_windup` (building screech), `beetle_dies` (lower, slower screech) |
-| A hit on a beetle, the guard or the raider counts (a whack or a thrown package) | `whack` (body punch) |
+| A hit connects: a whack or a throw that counts on a beetle, the guard or the raider, a whack on a tree, or a thrown box or item knocking into someone | `whack` (body punch) |
 | Use is pressed with an enemy in reach before the recharge ring is full | `whack_early` (blocked punch) |
 | An elf loses a heart, or its last one | `elf_hurt` (fighter bump), or `knocked_out` (fighter falls, dizzy wobble) |
 | The day ends with everyone served, or out of time | `day_won` (woohoo), or `day_lost` (horn running out of air) |
@@ -676,8 +676,8 @@ The pop and the two fishing sounds play quieter than the rest (8 dB down, the bi
 
 Sounds pause with the game. One that's playing carries on across a board reload, such as between days.
 
-**Music:** one track loops quietly under the whole game, through pauses and between days. The pause menu's Music row goes round Off and every track in `common/audio/music/` (Forest, Forest Whisper and Woods), which can be added to by dropping in a file: see the README there. It starts on the first one. The choice is saved (`user://music.cfg`, or the browser's storage on the web), and the menu shows who made the track, as its licence asks. The Sound row's volume covers the music too. Code: `common/audio/music.gd`.
+**Music:** one track loops quietly under the whole game, through pauses and between days. The pause menu's Music row goes round Off and every track in `common/audio/music/` (Forest, Forest Whisper and Woods), which can be added to by dropping in a file: see the README there. It starts on the first one. The choice is saved (`user://music.cfg`, or the browser's storage on the web), and the menu shows who made the track, as its licence asks. Every track plays at 80% of its own set volume (`BASE_SHARE`), and the Music volume row turns that down: High (the default), Medium or Low, saved with the track. The Sound row's volume covers the music too. Code: `common/audio/music.gd`.
 
-**Choosing a row:** up and down pick Sound or Music, and left and right change it. A tap or click works on either.
+**Choosing a row:** up and down pick Sound, Music or Music volume, and left and right change it. A tap or click works on any of them.
 
 **Volume:** the pause menu's Sound row steps through Off, Low, Medium and High, at 0, 0.3, 0.6 and 1.0 of full volume (`LEVELS` in `common/audio/sound_volume.gd`). It starts at High. Left and right step through the levels, stopping at the ends; a tap or click goes to the next level, and from High back to Off. Tapping its left arrow turns it down one. Each change plays the pop at the new level, so you hear what you chose, and the choice is saved (`user://sound.cfg`, or the browser's storage on the web).

@@ -78,13 +78,14 @@ func hits() -> int:
 	return _hits
 
 
-## One whack from [param from] (world): shakes the tree away from there and
+## One whack from [param from] (world): sounds, shakes the tree away from there and
 ## counts. The log goes to [param elf] (Gathered.give), or on the ground with
 ## none. Returns the log it dropped or the box that went into, or null (every
 ## other whack, and any on a stump, which does nothing).
 func chop(from: Vector3, elf: Elf = null) -> Package:
 	if not is_choppable():
 		return null
+	Sfx.play(&"whack")
 	var away := global_position - from
 	away.y = 0.0
 	away = away.normalized() if away.length_squared() > 0.0001 else Vector3.BACK

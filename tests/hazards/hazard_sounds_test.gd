@@ -10,6 +10,8 @@ const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
 const GUARD_SCENE := "res://entities/hazards/pest/guard.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
+const TREE_SCENE := "res://world/props/tree/choppable_tree.tscn"
+const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
 ## Where the beetle to whack stands from the elf: inside whack_range.
 const AHEAD := Vector3(0, 0, -1.2)
@@ -26,6 +28,7 @@ func run() -> void:
 	await _spots_and_lunges(GUARD_SCENE)
 	await _whacks()
 	await _throws()
+	await _other_hits()
 	await _hearts()
 	await _raider()
 
@@ -93,6 +96,32 @@ func _throws() -> void:
 	await _throw_at(pest)
 	check("a throw that counts is one whack", pest.health() == pest.max_health - 1 and _heard() == {&"whack": 1},
 			"health %d, %s" % [pest.health(), _heard()])
+
+
+## The same sound for anything else hit: a tree, but not its stump, and someone a
+## box knocks over.
+func _other_hits() -> void:
+	await _setup(PEST_SCENE, Vector3(30, 0, 0))
+	var tree := add_scene(TREE_SCENE, Vector3(0, 0, -1.1), world) as ChoppableTree
+	tree.logs_per_tree = 1
+	tree.hits_per_log = 1
+	await wait_frames(2)
+	_stand()
+	Sfx.reset()
+	await _press()
+	check("chopping a tree is a whack", not tree.is_choppable() and Sfx.play_count(&"whack") == 1, "%s" % _heard())
+	Sfx.reset()
+	tree.chop(Vector3.ZERO)
+	check("a stump is silent", _heard().is_empty(), "%s" % _heard())
+	tree.free()
+	var someone := add_scene(CHARACTER_SCENE, Vector3(10, 0, 0), world) as Character
+	await wait_frames(2)
+	Sfx.reset()
+	var box := add_scene(PACKAGE_SCENE, Vector3.ZERO, world) as Package
+	box.launch(someone.global_position + Vector3(0, 0.8, 1.0), Vector3(0, 0.5, -10.0))
+	var hit := await until(func() -> bool: return someone.state == Character.State.DOWN, 0.5)
+	check("a box knocking someone over is a whack", hit and _heard() == {&"whack": 1}, "hit %s, %s" % [hit, _heard()])
+	someone.free()
 
 
 ## Hearts lost one at a time, down to none.

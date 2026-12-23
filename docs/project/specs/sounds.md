@@ -18,10 +18,10 @@ Design refs: [mechanics](../../built/mechanics.md), [roadmap](../roadmap.md) ("J
 | `count_tick` | the countdown shows 3, 2 and 1 (once each) | Wooden stick block |
 | `go` | the day starts ("Go!") | Hand bell |
 | `new_customers` | customers come out; once for a whole wave | Counter bell |
-| `item_moved` | an elf takes anything into its arms with Grab; an item goes into an open box, by any way; an item lands in a bin (one per item) | Mouth plop |
+| `item_moved` | an elf takes anything into its arms with Grab; an item goes into an open box, by any way; an item lands in a bin (one per item) | Soft, low mouth pop |
 | `box_packed` | a package is finished at the packing table | Tape tear and box drop |
 | `delivery_paid` | a delivery result is worth more than $0 | Gold coins drop |
-| `fish_cast` | the bobber lands on the water | Small splash |
+| `fish_cast` | the bobber lands on the water | Single drop splash |
 | `fish_bite` | a fish bites | Water droplet |
 | `thief_warning` | the "!" appears at a gate | Cheeky creature |
 | `thief_grab` | the raider picks up a box ("Mine!") | Whir and grab with the cute voice |
@@ -42,7 +42,7 @@ Silent on purpose: a wrong item, putting things down, chopping, swinging at noth
 ### How they play
 
 - Not positional: everyone shares one TV, so a sound is as loud wherever it happens.
-- Each sound has a volume (`db`, starting at 0), a `gap` (the shortest time in s between two plays; a play inside it is skipped) and a `vary` (how far each play's pitch is randomly shifted, as a share). They're one table in `Sfx`, like `GraphicsQuality.PRESETS`, so they can be tuned in one place.
+- Each sound has a volume (`db`, starting at 0; after the first playtest `item_moved` and `fish_cast` are -8 and `fish_bite` -6), a `gap` (the shortest time in s between two plays; a play inside it is skipped) and a `vary` (how far each play's pitch is randomly shifted, as a share). They're one table in `Sfx`, like `GraphicsQuality.PRESETS`, so they can be tuned in one place.
 - Starting values: `gap` 0.05 s, except `new_customers` 0.5 s, `beetle_alert` 0.3 s, `beetle_windup` 0.15 s and `item_moved` 0.04 s. `vary` 0, except `item_moved`, `whack`, `whack_early`, `elf_hurt` and the three beetle sounds, 0.06.
 - `vary` uses its own `RandomNumberGenerator`, so it never shifts the level's random rolls.
 - Paused game: sounds pause and carry on when it resumes.

@@ -661,7 +661,7 @@ The game's feedback sounds: 19 short clips, one for each key event, so someone a
 |---|---|
 | The countdown's 3, 2 and 1, then "Go!" | `count_tick` (wooden stick), then `go` (hand bell) |
 | Customers come out, once per wave | `new_customers` (counter bell) |
-| An elf picks anything up with Grab, an item goes into a box, or an item lands in a bin (one per item) | `item_moved` (mouth plop) |
+| An elf picks anything up with Grab, an item goes into a box, or an item lands in a bin (one per item) | `item_moved` (soft, low mouth pop) |
 | A package is sealed at the packing table | `box_packed` (tape and box drop) |
 | A delivery is worth more than $0 | `delivery_paid` (gold coins) |
 | The bobber lands, or a fish bites | `fish_cast` (splash), `fish_bite` (droplet) |
@@ -672,8 +672,8 @@ The game's feedback sounds: 19 short clips, one for each key event, so someone a
 | An elf loses a heart, or its last one | `elf_hurt` (fighter bump), or `knocked_out` (fighter falls, dizzy wobble) |
 | The day ends with everyone served, or out of time | `day_won` (woohoo), or `day_lost` (horn running out of air) |
 
-Each sound has its own shortest gap between plays (from 0.04 s to 0.5 s, so a crowd of plays doesn't pile up), and some have a small random pitch shift (up to 6%). The table is `SOUNDS` in `common/audio/sfx.gd`, and game code only calls `Sfx.play(id)`. Where each recording comes from, and its licence, is in `common/audio/SOURCES.md`.
+The pop and the two fishing sounds play quieter than the rest (8 dB down, the bite 6), so they don't cut through. Each sound has its own shortest gap between plays (from 0.04 s to 0.5 s, so a crowd of plays doesn't pile up), and some have a small random pitch shift (up to 6%). The table is `SOUNDS` in `common/audio/sfx.gd`, and game code only calls `Sfx.play(id)`. Where each recording comes from, and its licence, is in `common/audio/SOURCES.md`.
 
 Sounds pause with the game. One that's playing carries on across a board reload, such as between days.
 
-**Volume:** the pause menu's Sound row steps through Off, Low, Medium and High, at 0, 0.3, 0.6 and 1.0 of full volume (`LEVELS` in `common/audio/sound_volume.gd`). It starts at High. Left and right step through the levels, stopping at the ends; a tap or click goes to the next level, and from High back to Off. Tapping its left arrow turns it down one. Each change plays a plop at the new level, so you hear what you chose, and the choice is saved (`user://sound.cfg`, or the browser's storage on the web).
+**Volume:** the pause menu's Sound row steps through Off, Low, Medium and High, at 0, 0.3, 0.6 and 1.0 of full volume (`LEVELS` in `common/audio/sound_volume.gd`). It starts at High. Left and right step through the levels, stopping at the ends; a tap or click goes to the next level, and from High back to Off. Tapping its left arrow turns it down one. Each change plays the pop at the new level, so you hear what you chose, and the choice is saved (`user://sound.cfg`, or the browser's storage on the web).

@@ -328,6 +328,7 @@
 | "Blocked punch" plays when Use is pressed too early for a whack, reusing the sound of the guard's removed "Clunk!" | User's call, 2026-12-22 (sounds spec) |
 | Volume in the pause menu: Off, Low, Medium or High, starting at High | User's call, 2026-12-22 (sounds spec) |
 | No music yet, and tapping the volume row's left arrow turns it down | Suggested while planning and building, 2026-12-22 (sounds spec). Not the user's call |
+| The pick-up pop is lower and softer, with a new splash for casting, and the pop and fishing sounds are quieter: they cut through everything else | User's call, 2026-12-22 (playtest, picked by ear) |
 
 ## Open questions
 

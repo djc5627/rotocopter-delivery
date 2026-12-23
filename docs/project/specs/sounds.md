@@ -1,5 +1,5 @@
 # Spec: feedback sounds
-Status: approved. Branch: `feature/combat` (the user's choice: the sounds are playtested together with combat).
+Status: built. Branch: `feature/combat` (the user's choice: the sounds are playtested together with combat).
 
 ## Goal
 

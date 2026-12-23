@@ -11,7 +11,7 @@ The game starts on the greybox board, the first test of the couch co-op game ([d
 - **Two elves:** a big bearded head with a bushy moustache, long ears and wary eyes, under a pointy hat that leans back so the face shows from above, with a flat ring under them. The hat and the ring are the player's colour: player 1 is orange, player 2 blue.
 - **Keyboard:** player 1 uses W, A, S and D to walk; player 2 uses the arrow keys. Two people can share one keyboard. Each elf has two buttons (see [Hands: Grab and Use](#hands-grab-and-use)): player 1 has **Space** (Grab) and **F** (Use); player 2 has **Enter** or numpad Enter (Grab) and **/** or numpad 0 (Use).
 - **Controller:** the left stick walks. **A** is Grab and **X** is Use. Any face button joins (see below).
-- **Pause:** Start on any controller, or Escape on the keyboard, pauses the whole game and shows "Paused" over a dimmed screen, with "Start / Esc to resume" under it. Press it again to carry on. Big text, so it reads from the couch. On a phone, the pause button (see [Phone controls](#phone-controls-on-the-board)) does the same, and the screen says "Tap the play button to resume". Only the board has it (`PauseMenu` in `levels/greybox_board/greybox_board.tscn`).
+- **Pause:** Start on any controller, or Escape on the keyboard, pauses the whole game and shows "Paused" over a dimmed screen, with "Start / Esc to resume" under it. Press it again to carry on. Big text, so it reads from the couch. On a phone, the pause button (see [Phone controls](#phone-controls-on-the-board)) does the same, and the screen says "Tap the play button to resume". Only the board has it (`PauseMenu` in `levels/greybox_board/greybox_board.tscn`). Its Sound row sets the volume (see [Sound](#sound)).
 - **Controllers join by pressing a face button** (A, B, X or Y). A controller no elf has gives it to the lowest-numbered elf without one, and its left stick drives that elf (stick deadzone 0.2). Pressing a button on a free controller after one disconnects claims the freed elf again. The press that joins counts as neither Grab nor Use: each button is ignored until it's been let go once, so joining with X or A doesn't act.
 - **Walking is relative to the screen:** up is away from the camera. An elf walks at up to 3 m/s, speeding up and slowing down at 30 m/s², and turns to face its way at 12 rad/s. It keeps facing the way it last walked when it stops. A half-tilted stick walks at half speed.
 - **Bumping:** elves are blocked by homes, the post office's bins, packing table and counter, the board's edge, the walls of the layout (hedges, fence runs and gate posts, the pond's bank, and the trunks of choppable trees and stumps; see [Layouts](#layouts)) and each other, and slide along walls. They don't push characters, and characters block them. Loose boxes and items on the ground don't block elves: they walk through them.
@@ -442,7 +442,7 @@ Beetles and the raider are hit by a deliberate **Use** press, not by walking int
 - **Knock:** the target takes the hit away from the elf, and the elf leans into it for a quarter of a second (`knock_lean_time`). A thief is knocked over. A beetle takes a hit and is knocked over only by the hit that beats it (see [Combat](#combat)). The money is the same as for a knock-over: none (see [Money](#money)).
 - **Swing:** every whack, and every empty-handed Use press with nothing to whack, chop or gather, is a swing, over 0.1 s. A whack leans the elf into its target and hops it up to 0.7 m (`whack_step`) towards it, stopping 1 m short. A swing at nothing or at a tree leans and hops 0.3 m (`whack_hop`) the way the elf faces. A hop stops at walls. A press in reach of a spore patch or fishing spot isn't a swing: it starts harvesting or fishing (see [Harvesting](#harvesting) and [Fishing spot](#fishing-spot)). A press in reach of the packing table isn't a swing either: it works at the table, or pops "Needs wood!" with none.
 - **Cooldown:** for 0.4 s after a swing (`whack_cooldown`), a Use press can't whack, chop or swing. Grab still works. With a beetle or the raider in reach, a Use press during the cooldown does nothing at all: it doesn't fall through to a tree, a harvest or the table.
-- **Recharge:** a whack that hurts a beetle or stops the raider starts that elf's recharge (see [Recharge](#recharge)). Until it's full, a press with a beetle or the raider in reach is only a swing, and the ring at the elf's feet pulses to show why: the enemy takes nothing. Misses, trees, gathering and throws neither start the recharge nor wait for it.
+- **Recharge:** a whack that hurts a beetle or stops the raider starts that elf's recharge (see [Recharge](#recharge)). Until it's full, a press with a beetle or the raider in reach is only a swing, and the ring at the elf's feet pulses to show why: the enemy takes nothing, and a blocked-punch sound plays (see [Sound](#sound)). Misses, trees, gathering and throws neither start the recharge nor wait for it.
 - **Carrying:** an elf holding anything never whacks or chops. Use throws what it holds, a box with its items and all, and Grab sets it down or puts it away. A beetle's lunge takes a heart and leaves the load in the elf's arms, unless the elf is knocked out (see [Combat](#combat)).
 
 ## Choppable trees and logs
@@ -652,3 +652,28 @@ On a phone, the board shows on-screen controls for player 1's elf only (player 2
 - **Both at once:** one finger on each half works, and each button can be held with its own finger, so a thumb can steer while the other holds an action.
 - **At rest:** a faint joystick shows 24 px from the left edge and the two action rings the same from the right (`side_margin`), so it's clear where to touch. A phone doesn't show the camera's key hints in the top-left corner.
 - **Play again:** the results screen's Play again button still takes taps, and either Grab or Use presses it too.
+
+## Sound
+
+The game's feedback sounds: 19 short clips, one for each key event, so someone across the room can tell what happened. There's no music yet. Nothing plays for atmosphere, and the sounds aren't positional: everyone shares one TV, so each is as loud wherever it happens. A wrong item is silent on purpose, and so are putting things down, chopping, swinging at nothing, footsteps and menus.
+
+| Event | Sound (`common/audio/sounds/`) |
+|---|---|
+| The countdown's 3, 2 and 1, then "Go!" | `count_tick` (wooden stick), then `go` (hand bell) |
+| Customers come out, once per wave | `new_customers` (counter bell) |
+| An elf picks anything up with Grab, an item goes into a box, or an item lands in a bin (one per item) | `item_moved` (mouth plop) |
+| A package is sealed at the packing table | `box_packed` (tape and box drop) |
+| A delivery is worth more than $0 | `delivery_paid` (gold coins) |
+| The bobber lands, or a fish bites | `fish_cast` (splash), `fish_bite` (droplet) |
+| The raider's "!", or it grabs a box | `thief_warning` (cheeky creature), `thief_grab` (whir and grab) |
+| A beetle or the guard spots an elf, rears up, or is beaten | `beetle_alert` (screech), `beetle_windup` (building screech), `beetle_dies` (lower, slower screech) |
+| A hit on a beetle, the guard or the raider counts (a whack or a thrown package) | `whack` (body punch) |
+| Use is pressed with an enemy in reach before the recharge ring is full | `whack_early` (blocked punch) |
+| An elf loses a heart, or its last one | `elf_hurt` (fighter bump), or `knocked_out` (fighter falls, dizzy wobble) |
+| The day ends with everyone served, or out of time | `day_won` (woohoo), or `day_lost` (horn running out of air) |
+
+Each sound has its own shortest gap between plays (from 0.04 s to 0.5 s, so a crowd of plays doesn't pile up), and some have a small random pitch shift (up to 6%). The table is `SOUNDS` in `common/audio/sfx.gd`, and game code only calls `Sfx.play(id)`. Where each recording comes from, and its licence, is in `common/audio/SOURCES.md`.
+
+Sounds pause with the game. One that's playing carries on across a board reload, such as between days.
+
+**Volume:** the pause menu's Sound row steps through Off, Low, Medium and High, at 0, 0.3, 0.6 and 1.0 of full volume (`LEVELS` in `common/audio/sound_volume.gd`). It starts at High. Left and right step through the levels, stopping at the ends; a tap or click goes to the next level, and from High back to Off. Tapping its left arrow turns it down one. Each change plays a plop at the new level, so you hear what you chose, and the choice is saved (`user://sound.cfg`, or the browser's storage on the web).

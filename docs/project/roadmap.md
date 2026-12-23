@@ -44,7 +44,7 @@ Playtest notes to act on are in [playtests.md](playtests.md); ideas for later ar
 | Too easy, nothing to do | More customers, waves closer together, thieves more often |
 | Frustrating | More warning on threats, gentler costs |
 
-**Juice to add:** a bonk thunk with a little freeze and a camera nudge, flying hats, happy hops and angry stomps, a cheerful bell, sounds for everything.
+**Juice to add:** a bonk thunk with a little freeze and a camera nudge, flying hats, happy hops and angry stomps, sounds for the key events (the 19 feedback sounds are built, see [mechanics](../built/mechanics.md#sound), but not yet playtested; music is later).
 
 **Questions version 1 should answer**
 - Does the work divide between players, or does everyone do the same thing?

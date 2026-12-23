@@ -322,6 +322,12 @@
 | Red on a beetle always means "about to attack", white means "you hurt it" | Made while planning, 2026-12-22 (combat round 2 spec). Not the user's call |
 | Beetles take 3 hits, not 2, and the guard 6, not 4. The guard loses its shell and its "Clunk!" | User's call, 2026-12-22 (combat round 2 spec, approved) |
 | The guard no longer looks away from its rock at the ends of its beat. It faces the way it walked in, so it's sneaked up on by timing its walk | User's call, 2026-12-22 (combat round 2 spec, approved) |
+| Sounds only for key events: nothing for atmosphere or fluff, picked by ear from the Sonniss GDC library | User's call, 2026-12-22 (sounds spec) |
+| Sounds aren't positional: everyone shares one TV, so each is as loud wherever it happens | Made while planning, 2026-12-22 (sounds spec, approved) |
+| A wrong item is silent, on purpose | User's call, 2026-12-22 (sounds spec) |
+| "Blocked punch" plays when Use is pressed too early for a whack, reusing the sound of the guard's removed "Clunk!" | User's call, 2026-12-22 (sounds spec) |
+| Volume in the pause menu: Off, Low, Medium or High, starting at High | User's call, 2026-12-22 (sounds spec) |
+| No music yet, and tapping the volume row's left arrow turns it down | Suggested while planning and building, 2026-12-22 (sounds spec). Not the user's call |
 
 ## Open questions
 

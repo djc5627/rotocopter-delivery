@@ -15,13 +15,8 @@ extends Node3D
 ## CameraAttributesPractical on the Camera3D) that keeps a band either side of
 ## the look-at point sharp. A label in the top-left shows the settings.
 ##
-## For playtests, V (or D-pad up) steps through camera options to compare: the
-## scene's own angle and lens first, then OPTIONS. next_option() does the same
-## for the phone's button. The choice is kept from day to day until the game
-## closes, and its name shows for a moment. Group "camera_rigs".
-##
 ## A long lens sits far away, so whatever is measured from the camera moves with
-## it: the world's fog, the suns' shadow distance and the near plane.
+## it: the world's fog, the suns' shadow distance and the near plane. Group "camera_rigs".
 ##
 ## Both sticks pressed in together (L3 + R3) is RunDebugSkip's chord, so it
 ## mustn't change either setting: a stick press (L3 or R3) while the other
@@ -30,19 +25,6 @@ extends Node3D
 
 enum Mode { WHOLE_BOARD, ZOOM_TO_FIT }
 
-## The angles and lenses to compare with the scene's own (option 0). Each looks
-## at the scene's focus, moved by "shift" (x, z, in metres), and may have its own
-## "zoom" (else the scene's).
-const OPTIONS := [
-	{"name": "60°, always zoomed out", "pitch": 60.0, "fov": 8.0, "zoom": 0.8, "shift": Vector2.ZERO},
-	{"name": "65°, long lens", "pitch": 65.0, "fov": 12.0, "zoom": 1.08, "shift": Vector2.ZERO},
-	{"name": "50°, long lens", "pitch": 50.0, "fov": 12.0, "zoom": 1.08, "shift": Vector2.ZERO},
-	{"name": "65°, the old short lens", "pitch": 65.0, "fov": 40.0, "zoom": 1.08, "shift": Vector2(0, 0.8)},
-]
-const OPTION_KEY := KEY_V
-const OPTION_BUTTON := JOY_BUTTON_DPAD_UP
-## Seconds the option's name shows after a change.
-const OPTION_NAME_TIME := 2.0
 ## Nothing on the board comes nearer the camera than this far in front of the
 ## look-at point (m): the near plane stays beyond it.
 const NEAR_ROOM := 30.0
@@ -113,15 +95,6 @@ var mode := Mode.ZOOM_TO_FIT
 ## Whether the tilt-shift blur is on.
 var tilt_shift_on := false
 
-## The camera option in use: 0 is the scene's own, then OPTIONS. Static, so it
-## outlives the board's reload between days.
-static var option := 0
-## The scene's own settings, for option 0.
-var _own := {}
-var _own_focus := Vector2.ZERO
-var _option_name: Label
-var _option_name_left := 0.0
-
 ## Where the camera looks, in this node's local space.
 var _look := Vector3.ZERO
 ## Camera's distance from _look.
@@ -144,11 +117,6 @@ func _ready() -> void:
 	# Run after the elves have moved this frame.
 	process_priority = 10
 	add_to_group(&"camera_rigs")
-	_own = {"name": "60°, longer lens", "pitch": pitch, "fov": fov, "zoom": zoom, "shift": Vector2.ZERO}
-	_own_focus = focus
-	_add_option_name()
-	if option != 0:
-		_apply_option()
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	if camera.attributes is CameraAttributesPractical:
 		attributes = camera.attributes.duplicate()
@@ -162,62 +130,6 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_update(delta)
-	if _option_name_left > 0.0:
-		_option_name_left -= delta
-		_option_name.visible = _option_name_left > 0.0
-
-
-## Switches to the next camera option (wrapping round) and shows its name.
-func next_option() -> void:
-	option = (option + 1) % (OPTIONS.size() + 1)
-	_apply_option()
-	_has_snapped = false
-	_refresh_label()
-	_option_name.text = "Camera %d/%d: %s" % [option + 1, OPTIONS.size() + 1, option_name()]
-	_option_name.visible = true
-	_option_name_left = OPTION_NAME_TIME
-
-
-## The name of the camera option in use.
-func option_name() -> String:
-	return _option()["name"]
-
-
-func _option() -> Dictionary:
-	return _own if option == 0 else OPTIONS[option - 1]
-
-
-func _apply_option() -> void:
-	var chosen := _option()
-	pitch = chosen["pitch"]
-	fov = chosen["fov"]
-	zoom = chosen.get("zoom", _own["zoom"])
-	focus = _own_focus + chosen["shift"]
-
-
-## The label that names an option after a change, low in the middle: phones
-## don't show the settings label.
-func _add_option_name() -> void:
-	_option_name = Label.new()
-	_option_name.name = "OptionName"
-	_option_name.visible = false
-	_option_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_option_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_option_name.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_option_name.offset_top = -64.0
-	_option_name.offset_bottom = -24.0
-	_option_name.add_theme_font_size_override(&"font_size", 24)
-	_option_name.add_theme_constant_override(&"outline_size", 8)
-	_option_name.add_theme_color_override(&"font_outline_color", Color(0.15, 0.12, 0.18))
-	$Overlay.add_child(_option_name)
-
-
-func _is_option_press(event: InputEvent) -> bool:
-	var key := event as InputEventKey
-	if key:
-		return key.pressed and not key.echo and key.physical_keycode == OPTION_KEY
-	var joy := event as InputEventJoypadButton
-	return joy != null and joy.pressed and joy.button_index == OPTION_BUTTON
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -239,10 +151,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			held[stick] = &""
 			if event.is_action_pressed("tilt_shift"):
 				held[stick] = &"tilt_shift"
-	if _is_option_press(event):
-		next_option()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("camera_mode"):
+	if event.is_action_pressed("camera_mode"):
 		mode = Mode.ZOOM_TO_FIT if mode == Mode.WHOLE_BOARD else Mode.WHOLE_BOARD
 		_refresh_label()
 		get_viewport().set_input_as_handled()
@@ -368,8 +277,8 @@ func _update_blur() -> void:
 
 func _refresh_label() -> void:
 	var mode_name := "whole board" if mode == Mode.WHOLE_BOARD else "zoom to fit"
-	label.text = "Camera: %s, %s · Tilt-shift: %s\n(V / D-pad up: angle, Select / C: zoom, R3 / T: tilt-shift)" % [
-			option_name(), mode_name, "on" if tilt_shift_on else "off"]
+	label.text = "Camera: %s · Tilt-shift: %s\n(Select / C: zoom, R3 / T: tilt-shift)" % [
+			mode_name, "on" if tilt_shift_on else "off"]
 
 
 ## Rotation looking down at pitch, turned by yaw (its -Z is the view line).

@@ -17,8 +17,8 @@ extends Node
 signal nagged
 
 ## Seconds from one nag to the next, at urgency 0 and at 1.
-@export_range(0.1, 60.0, 0.1) var interval := 8.0
-@export_range(0.1, 60.0, 0.1) var interval_min := 3.0
+@export_range(0.1, 60.0, 0.1) var interval := 20.0
+@export_range(0.1, 60.0, 0.1) var interval_min := 8.0
 ## Height of the jump in metres, at urgency 0 and at 1.
 @export_range(0.0, 3.0, 0.05) var jump := 0.6
 @export_range(0.0, 3.0, 0.05) var jump_max := 1.0
@@ -26,7 +26,7 @@ signal nagged
 @export_range(1.0, 600.0, 1.0) var full_after := 90.0
 ## Seconds before the first nag, and how much later it is for each customer
 ## already waiting.
-@export_range(0.0, 60.0, 0.1) var first_wait := 4.0
+@export_range(0.0, 60.0, 0.1) var first_wait := 8.0
 @export_range(0.0, 10.0, 0.1) var stagger := 0.7
 
 @export_group("Jump")

@@ -210,7 +210,7 @@ func _test_last_minute() -> void:
 	var late := customers[1].nag
 	check("one who comes out now is too", late.urgency() == 1.0 and late.waited < 0.1, "waited %.2f s" % late.waited)
 	late._left = 0.0
-	await until(func() -> bool: return nags[1].size() == 2, 6.0)
+	await until(func() -> bool: return nags[1].size() == 2, late.interval_min + 1.0)
 	check("and nags every interval_min", nags[1].size() == 2 and absf(_gap(1) - late.interval_min) < SLACK,
 			"%.2f s of %.1f" % [_gap(1), late.interval_min])
 	await _end()

@@ -8,7 +8,7 @@ extends CanvasLayer
 ## small tail pointing down at the customer, and the item's sticker inside
 ## (ItemPicture). A customer who takes any package has a plain one in fill_color
 ## with a package's sticker. The tail's
-## tip stands head_gap pixels straight up on screen from the top of the
+## tip stands head_gap straight up on screen from the top of the
 ## customer's head (Character.head_top() through the current Camera3D), and
 ## the bubble pulses gently about that tip (pulse_amount, pulse_period, each
 ## customer in its own phase), so the tip never leaves the head. It hides
@@ -20,10 +20,15 @@ extends CanvasLayer
 ## snapped to whole pixels (gui/common/snap_controls_to_pixels), which made
 ## the pulse and the bubble's place step a pixel at a time. It runs after the
 ## CameraRig (process_priority), so bubbles use this frame's camera.
-## Sizes are in the base window's pixels (the canvas_items stretch scales
-## them). The bubbles never catch mouse or touch input.
+## Each is as big as if it stood in the world at the customer's head: its round
+## part is world_size metres wide, so it shrinks as the camera zooms out. The
+## other sizes are in pixels for a round part bubble_size wide, and scale with
+## it. The bubbles never catch mouse or touch input.
 
-## Diameter of the bubble's round part, in pixels.
+## Diameter of the bubble's round part in the world, in metres.
+@export_range(0.1, 5.0, 0.01) var world_size := 1.3
+## The diameter the sizes below are drawn for, in pixels: it sets their
+## proportions, not how big the bubble is.
 @export_range(8.0, 256.0, 1.0) var bubble_size := 46.0
 ## Gap between the tail's tip and the top of the head, in pixels.
 @export_range(0.0, 100.0, 0.5) var head_gap := 3.0
@@ -118,9 +123,18 @@ func bubbles() -> Array[Bubble]:
 	return found
 
 
-## Where the tail's tip goes for a head at [param head] on screen.
-func tip_for(head: Vector2) -> Vector2:
-	return head + Vector2.UP * head_gap
+## Where the tail's tip goes for a head at [param head] on screen, for a bubble
+## at [param size] (size_at()).
+func tip_for(head: Vector2, size: float) -> Vector2:
+	return head + Vector2.UP * head_gap * size
+
+
+## How many times its pixel sizes a bubble at [param point] in the world is drawn,
+## to be world_size across as [param camera] sees it.
+func size_at(point: Vector3, camera: Camera3D) -> float:
+	var metre := camera.unproject_position(point + camera.global_basis.x.normalized()) \
+			- camera.unproject_position(point)
+	return metre.length() * world_size / bubble_size
 
 
 ## The bubble's scale at [param time] seconds for a pulse phase [param phase]
@@ -148,7 +162,9 @@ func _place(bubble: Bubble, customer: Character, camera: Camera3D) -> void:
 	var item := customer.wanted_item
 	bubble.texture = ItemPicture.sticker_for(item.model if item else null)
 	bubble.fill = item.color if item else fill_color
-	bubble.position = tip_for(camera.unproject_position(head))
+	var size := size_at(head, camera)
+	bubble.scale = Vector2.ONE * size
+	bubble.position = tip_for(camera.unproject_position(head), size)
 	bubble.pulse = pulse_scale(_time, bubble.phase)
 	# Picks up the pulse, and colours and sizes tuned in the inspector.
 	bubble.queue_redraw()
@@ -156,7 +172,7 @@ func _place(bubble: Bubble, customer: Character, camera: Camera3D) -> void:
 
 ## One speech bubble, drawn from its overlay's colours and sizes. Its origin
 ## (position) is the tail's tip; the round part sits above it, and the whole
-## bubble is drawn scaled by pulse about the tip.
+## bubble is drawn scaled by pulse about the tip, on top of its scale (size_at()).
 class Bubble:
 	extends Node2D
 
@@ -197,11 +213,11 @@ class Bubble:
 	## Where the tip of the drawn tail is, in the overlay's (screen) space.
 	func tail_tip() -> Vector2:
 		var tail := _outer_tail()
-		return position + tail[2] * drawn_scale
+		return position + tail[2] * drawn_scale * scale
 
 	## Where the drawn round part's centre is, in the overlay's space.
 	func centre() -> Vector2:
-		return position + _centre() * drawn_scale
+		return position + _centre() * drawn_scale * scale
 
 	## The round part's centre, unscaled, from the tip.
 	func _centre() -> Vector2:

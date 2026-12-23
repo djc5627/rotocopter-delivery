@@ -75,11 +75,12 @@ func _deliveries() -> void:
 		await until(func() -> bool: return not results.is_empty(), 2.0)
 		await wait_seconds(0.2)
 		if item == JAR:
-			check("a wrong item is silent", results == ["wrong_item"] and _plays(&"delivery_paid") == 0,
+			check("a wrong item is silent", results == ["wrong_item"] and _plays(&"delivery_paid") == 0 and _plays(&"day_won") == 0,
 					"%s, %d plays" % [results, _plays(&"delivery_paid")])
 		else:
 			check("a paid delivery is one delivery_paid", results == ["lawn"] and _plays(&"delivery_paid") == 1,
 					"%s, %d plays" % [results, _plays(&"delivery_paid")])
+			check("and one woohoo with it", _plays(&"day_won") == 1, "%d plays" % _plays(&"day_won"))
 
 
 ## Grabbing at nothing, taking an item, setting it down.

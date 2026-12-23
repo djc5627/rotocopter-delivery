@@ -44,7 +44,6 @@ func run() -> void:
 	while CameraRig.option != CameraRig.OPTIONS.size():
 		rig.next_option()
 	await wait_frames(2)
-	check("an option without a zoom uses the scene's", rig.zoom == own[3], "zoom %.2f" % rig.zoom)
 	var further := rig.view_distance() - own_distance
 	check("a shorter lens sits much nearer", further < -20.0, "%.1f m" % further)
 	check("the fog moves with it", is_equal_approx(environment.environment.fog_depth_begin - own_fog, further),

@@ -37,11 +37,11 @@ Design refs: [visual style](../../design/visual-style.md), [mechanics](../../bui
 All numbers are starting values. Positions are board space (x, z) in metres; the back is negative z.
 
 ### Camera
-- `CameraRig`: `pitch` stays 65, `fov` 40 becomes 12, `board_size` becomes (28, 19), `focus` becomes (0, -3.1). `zoom` stays 1.08.
+- **Changed by the user, 2026-12-23**, after trying views in play: 60 degrees, `fov` 8, `zoom` 1. Zoom to fit is on by default and no longer follows the elves: it eases out to `zoom` 0.8 while an elf is near the edge of the picture. This replaces the 65 degree, 12 degree lens view above, the mock's view, `zoom` 1.08 and `min_distance`.
+- `board_size` becomes (28, 19) with the new layout. `focus` was going to be (0, -3.1) for the 65 degree view: settle it again in step 3 from pictures at `zoom` 1, so the danger zone clears the order tickets and the front edge stays on the screen.
 - The camera then sits over three times as far away, so anything measured from it has to move too:
   - Fog starts at 45 m, which would now cover the whole board. The rig gets `@export var fog_start_past_look = 18.0` and `fog_end_past_look = 113.0` (m past the look-at point: today's values), and sets the environment's fog from its distance whenever that changes. The WorldEnvironment is found through an export; null means leave fog alone.
   - The sun's `directional_shadow_max_distance` (60) is set the same way: `shadow_past_look = 33.0`.
-  - `min_distance` (zoom to fit) goes from 10 to 34, which shows as much ground as today.
 - The rig moves `camera.near` out with its distance, keeping it safely in front of the nearest trees. At the default near plane, flat things on the ground could flicker from this far away, most likely on the web build.
 - Tilt-shift is already measured from the look-at point, so it doesn't change.
 

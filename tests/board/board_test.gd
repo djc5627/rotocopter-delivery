@@ -213,10 +213,10 @@ func run() -> void:
 		p1.rotation = Vector3.ZERO
 		await wait_frames(2)
 
-	# Whole board: both elves, the post office and every home are in view,
+	# Zoomed in: both elves, the post office and every home are in view,
 	# including the post office's back corners and its order board.
 	var rig := level.get_node("CameraRig") as CameraRig
-	check("camera starts on the whole board", rig.mode == CameraRig.Mode.WHOLE_BOARD)
+	check("camera starts in zoom to fit", rig.mode == CameraRig.Mode.ZOOM_TO_FIT)
 	var camera := rig.camera
 	for elf in elves:
 		check("%s in view" % elf.name, camera.is_position_in_frustum(elf.global_position))

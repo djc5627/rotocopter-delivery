@@ -2,7 +2,7 @@ extends GameTest
 ## The board camera's tilt-shift and label: tilt_shift (key T) toggles a
 ## near and far depth-of-field blur on the camera's attributes, placed
 ## tilt_shift_band either side of the look-at point and following it as
-## zoom-to-fit moves the camera; the label names the mode and tilt-shift
+## zoom to fit moves the camera; the label names the mode and tilt-shift
 ## state and hides with show_label = false. Builds its own scene with two
 ## stand-in Node3Ds in group "players".
 
@@ -30,14 +30,14 @@ func run() -> void:
 	check("blur off at the start", not attributes.dof_blur_far_enabled and not attributes.dof_blur_near_enabled,
 			"far %s, near %s" % [attributes.dof_blur_far_enabled, attributes.dof_blur_near_enabled])
 	var text_before := rig.label.text
-	check("label names whole board and tilt-shift off",
-			text_before.contains("whole board") and text_before.contains("Tilt-shift: off"), text_before)
+	check("label names zoom to fit and tilt-shift off",
+			text_before.contains("zoom to fit") and text_before.contains("Tilt-shift: off"), text_before)
 
 	# T turns both blurs on, around the look-at point.
 	await _press(KEY_T)
 	check("tilt_shift turns blur on", attributes.dof_blur_far_enabled and attributes.dof_blur_near_enabled,
 			"far %s, near %s" % [attributes.dof_blur_far_enabled, attributes.dof_blur_near_enabled])
-	_check_distances("whole board")
+	_check_distances("zoomed in")
 	check("blur amount is tilt_shift_amount", is_equal_approx(attributes.dof_blur_amount, rig.tilt_shift_amount),
 			"%.3f" % attributes.dof_blur_amount)
 	var text_on := rig.label.text
@@ -49,17 +49,19 @@ func run() -> void:
 			"far %s, near %s" % [attributes.dof_blur_far_enabled, attributes.dof_blur_near_enabled])
 	check("label changes back to tilt-shift off", rig.label.text.contains("Tilt-shift: off"), rig.label.text)
 
-	# Zoom to fit: the blur follows the camera as it moves.
+	# C names the whole board, and back.
 	await _press(KEY_T)
-	var text_whole := rig.label.text
 	await _press(KEY_C)
-	check("label changes to zoom to fit", rig.label.text != text_whole and rig.label.text.contains("zoom to fit")
+	check("label changes to whole board", rig.label.text.contains("whole board")
 			and rig.label.text.contains("Tilt-shift: on"), rig.label.text)
+	await _press(KEY_C)
+
+	# Zoom to fit: the blur follows the camera as it moves.
 	p1.global_position = Vector3(-1, 0, 1)
 	p2.global_position = Vector3(1, 0, 1)
 	await wait_seconds(3.0)
 	var near_distance := _camera_distance()
-	_check_distances("zoomed in")
+	_check_distances("zoomed back in")
 	var half := rig.board_size * 0.5
 	p1.global_position = Vector3(-half.x, 0, -half.y)
 	p2.global_position = Vector3(half.x, 0, half.y)

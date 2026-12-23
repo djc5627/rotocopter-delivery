@@ -51,7 +51,11 @@ const EVENTS = DATA.events, OPEN = EVENTS.filter(e => !e.locked), KEY = DATA.key
 let picks = {};
 for (const e of OPEN) if (e.preset) picks[e.id] = e.preset;
 try { picks = JSON.parse(localStorage.getItem(KEY)) || picks; } catch (e) {}
-const player = new Audio();
+// Web Audio, not an <audio> element: previews in phone apps can block those from playing
+// the sounds inside this page. "playback" is heard with an iPhone on silent.
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+const audio = new (window.AudioContext || window.webkitAudioContext)();
+let source = null;
 const $ = id => document.getElementById(id);
 let timers = [], run = 0;
 document.title = $("title").textContent = DATA.title;
@@ -59,16 +63,31 @@ $("intro").textContent = DATA.intro;
 
 function make(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
 function stop() {
-  run++; timers.forEach(clearTimeout); timers = []; player.pause(); player.onended = null;
+  run++; timers.forEach(clearTimeout); timers = []; hush();
   document.querySelectorAll(".on, .now").forEach(n => n.classList.remove("on", "now"));
   $("all").textContent = "Play my picks";
 }
-function sound(o) { player.src = "data:audio/mpeg;base64," + o.mp3; player.play().catch(() => {}); }
+function hush() { if (source) source.stop(); source = null; }
+function decoded(o) {
+  return o.buffer ||= audio.decodeAudioData(Uint8Array.from(atob(o.mp3), c => c.charCodeAt(0)).buffer);
+}
+async function sound(o) {
+  const mine = run;
+  try {
+    // Asked for first, as iOS only allows it straight from a tap.
+    const awake = audio.state === "running" ? null : audio.resume();
+    const buffer = await decoded(o); await awake;
+    if (mine !== run) return;
+    hush(); source = audio.createBufferSource();
+    source.buffer = buffer; source.connect(audio.destination); source.start();
+  } catch (e) { $("count").textContent = "Couldn't play that sound: " + e.message; }
+}
 // A sound that repeats in the game, like a countdown tick, repeats here too.
 function play(e, o, done) {
   const mine = run, b = $(e.id + "_" + o.letter), times = e.repeat;
   b.classList.add("on");
-  for (let i = 0; i < times; i++) timers.push(setTimeout(() => sound(o), i * e.every * 1000));
+  sound(o);
+  for (let i = 1; i < times; i++) timers.push(setTimeout(() => sound(o), i * e.every * 1000));
   timers.push(setTimeout(() => { if (mine === run) { b.classList.remove("on"); if (done) done(); } }, (times - 1) * e.every * 1000 + o.secs * 1000 + 150));
 }
 function draw() {
@@ -144,6 +163,7 @@ $("copy").onclick = async () => {
   catch (e) { $("out").focus(); $("out").select(); document.execCommand("copy"); }
   $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy picks", 1500);
 };
+for (const e of EVENTS) for (const o of e.options) decoded(o).catch(() => {});
 draw();
 </script>
 </body>

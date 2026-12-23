@@ -16,8 +16,10 @@ const ROUTES := [
 	[Vector3(6, 0, 2), Vector3(2, 0, 2)],
 ]
 const EDGES := [Vector3(-12, 0, -2), Vector3(12, 0, -2), Vector3(-12, 0, 8), Vector3(12, 0, 8)]
-## The day picked: its max_for_day() must be 2 or more per route.
+## The day picked, and the test's own max_by_day, which needs 2 or more per route
+## on that day.
 const DAY := 4
+const MAX_BY_DAY := [1, 1, 1, 1, 4]
 
 var world: Node3D
 var spawner: PestSpawner
@@ -158,6 +160,7 @@ func _build_world() -> void:
 	spawner.spawn_seed = 4321
 	spawner.first_delay = 0.5
 	spawner.spawn_interval = 1.0
+	spawner.max_by_day = PackedInt32Array(MAX_BY_DAY)
 	spawner.customer_spawner = customers
 	spawner.position = SPAWNER_AT
 	for route: Array in ROUTES:

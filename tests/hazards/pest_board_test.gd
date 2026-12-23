@@ -3,7 +3,7 @@ extends GameTest
 ## two-point beat 4 to 7 m long, every
 ## point on the board and every stretch of every loop (and the walk in from
 ## each edge to each route's first point) clear of the safe zones. As the
-## day starts the day's pests (max_for_day()) are already out, patrolling
+## day starts the day's pests (max_for_day(), and a guard) are already out, patrolling
 ## their routes; the bell sends every pest off, and switching layouts clears
 ## them too.
 
@@ -115,7 +115,8 @@ func _comes_and_goes() -> void:
 	day.start_now()
 	check("the day's start switches the spawner on", spawner.enabled)
 	var pests := spawner.pests()
-	check("the day's pests are out as it starts, patrolling", pests.size() == spawner.max_for_day()
+	check("the day's pests and one guard are out as it starts, patrolling", spawner.guard() != null
+			and pests.size() == spawner.max_for_day() + 1
 			and pests.size() > 0 and pests.all(func(p: Pest) -> bool: return p.state() == Pest.State.PATROLLING),
 			"%d pests (max %d), states %s" % [pests.size(), spawner.max_for_day(),
 			pests.map(func(p: Pest) -> int: return p.state())])

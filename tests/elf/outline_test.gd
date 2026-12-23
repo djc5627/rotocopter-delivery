@@ -1,11 +1,14 @@
 extends GameTest
 ## The outline round what an elf's buttons are for: it's on what Grab and Use
 ## are for and nothing else, goes when they do, survives its target being freed,
-## and two elves at one thing show at two widths.
+## and two elves at one thing show at two widths. A beetle or the raider Use
+## would whack is never outlined, nor is what's behind it for Use.
 
 const ELF := "res://entities/elf/elf.tscn"
 const TABLE := "res://entities/post_office/packing_table.tscn"
 const TREE := "res://world/props/tree/choppable_tree.tscn"
+const PEST := "res://entities/hazards/pest/pest.tscn"
+const THIEF := "res://entities/hazards/thief/thief.tscn"
 const LOG := "res://data/items/log.tres"
 
 
@@ -34,6 +37,8 @@ func run() -> void:
 	await wait_frames(3)
 	check("what Use is for is outlined too",
 			elf.use_target() == tree and outline.targets().has(tree) and outline.targets().has(box))
+	await _enemy(PEST, elf, tree, box, world)
+	await _enemy(THIEF, elf, tree, box, world)
 	tree.free()
 
 	box.free()
@@ -67,6 +72,26 @@ func run() -> void:
 	check("a cube's outline mesh has 8 corners pointing outwards", corners.size() == 8 and outward,
 			"%d" % corners.size())
 	check("it's made once", OutlineMesh.of(cube) == welded)
+
+
+## With an enemy in reach beside [param tree] and [param box], Use is for the
+## enemy and only the box, Grab's, is outlined. Once it's gone the tree is again.
+func _enemy(scene: String, elf: Elf, tree: Node3D, box: Node3D, world: Node3D) -> void:
+	var hazard := add_scene(scene, Vector3(0.6, 0, -1.2), world) as Hazard
+	if hazard is Pest:
+		(hazard as Pest).start(PackedVector3Array([hazard.position]), PackedVector3Array())
+	else:
+		(hazard as Thief).start(hazard.position, hazard.position + Vector3.FORWARD, Rect2(-1, -4, 2, 2))
+	hazard.set_physics_process(false)
+	await wait_frames(3)
+	var label := "a beetle" if hazard is Pest else "the raider"
+	check("Use is for %s in reach" % label, hazard.is_active() and elf.use_target() == hazard
+			and elf.shown_use_target() == hazard, "for %s" % elf.use_target())
+	check("%s isn't outlined, nor the tree beside it, but Grab's box is" % label,
+			elf.outline().targets() == ([box] as Array[Node3D]), "%s" % [elf.outline().targets()])
+	hazard.free()
+	await wait_frames(3)
+	check("with %s gone the tree is outlined again" % label, elf.outline().targets().has(tree))
 
 
 func _elf(index: int, at: Vector3, world: Node3D) -> Elf:

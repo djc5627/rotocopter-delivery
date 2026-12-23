@@ -6,7 +6,7 @@ extends GameTest
 ## beetle's drop going into a box: tests/elf/gather_box_test.gd.)
 ##
 ## A bare world (a floor, no safe zones), beetles on one-point routes with an
-## edge, so they flee off after dropping.
+## edge. They burst into smoke after dropping.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
@@ -112,6 +112,8 @@ func _unpacked_lamps() -> Array[Package]:
 ## point, with one edge.
 func _add_pest(at: Vector3, edge: Vector3) -> Pest:
 	var pest: Pest = (load(PEST_SCENE) as PackedScene).instantiate()
+	# One hit beats it: how many it takes is pest_health_test.gd's.
+	pest.max_health = 1
 	pest.drop_item = lamp
 	world.add_child(pest)
 	pest.knocked_down.connect(func(_at: Vector3, by_throw: bool) -> void: knocks.append(by_throw))

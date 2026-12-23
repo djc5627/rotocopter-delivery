@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick sounds</title>
+<style>
+:root { --bg:#eef1ea; --card:#fbfcf8; --ink:#23302a; --soft:#5c6a62; --line:#cfd7cc; --pick:#d9601a; --on:#fff; --play:#2f6f9f; }
+@media (prefers-color-scheme: dark) { :root { --bg:#1a211d; --card:#242d28; --ink:#e9efe8; --soft:#a3b0a7; --line:#3b4740; --pick:#f08a4b; --on:#1a211d; --play:#7db8e0; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 "Segoe UI", system-ui, sans-serif; }
+main { max-width:760px; margin:0 auto; padding:24px 16px 120px; }
+h1 { font-size:1.6rem; margin:0 0 4px; }
+p { margin:0; color:var(--soft); }
+section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-top:16px; scroll-margin-top:16px; }
+section.now { border-color:var(--play); }
+h2 { font-size:1.1rem; margin:0; }
+.row { display:grid; grid-template-columns:1fr auto auto; gap:8px; margin-top:8px; }
+button { font:inherit; color:inherit; background:transparent; border:1px solid var(--line); border-radius:8px; padding:10px 12px; min-height:44px; cursor:pointer; }
+button:focus-visible { outline:3px solid var(--play); outline-offset:2px; }
+.play { text-align:left; display:flex; gap:10px; align-items:center; min-width:0; }
+.play span:nth-child(2) { flex:1; min-width:0; }
+.play small { color:var(--soft); font-variant-numeric:tabular-nums; }
+.play.on { border-color:var(--play); box-shadow:inset 4px 0 0 var(--play); }
+.pick, .keep { min-width:58px; padding-inline:8px; }
+.keep[aria-pressed=true] { background:var(--play); border-color:var(--play); color:var(--on); font-weight:600; }
+.pick[aria-pressed=true] { background:var(--pick); border-color:var(--pick); color:var(--on); font-weight:600; }
+.note { font:inherit; height:4.5em; }
+.note::placeholder { color:var(--soft); opacity:1; }
+.note:focus-visible { outline:3px solid var(--play); outline-offset:2px; }
+.none { margin-top:8px; width:100%; }
+footer { position:fixed; inset:auto 0 0; background:var(--card); border-top:1px solid var(--line); }
+footer div { max-width:760px; margin:0 auto; padding:10px 16px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+footer strong { flex:1; font-variant-numeric:tabular-nums; }
+textarea { width:100%; height:15em; margin-top:8px; font:14px/1.5 Consolas, monospace; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:10px; }
+</style>
+</head>
+<body>
+<main>
+<h1 id="title"></h1>
+<p>Tap a sound to hear it, then pick one for each event. Still deciding? Mark the ones you like with Keep, as many as you want, and I'll replace the rest. Write what you're after in an event's notes, and I'll use it for the next round. They're all at the same volume, unless it says otherwise. <span id="intro"></span></p>
+<section id="done"><h2>Locked in</h2><p>Decided already. They're here so you can hear the whole set together.</p><div id="locked"></div></section>
+<div id="list"></div>
+<section>
+<h2>Your picks</h2>
+<p>Paste this back to me. Your notes are included.</p>
+<textarea id="out" readonly aria-label="Your picks as text"></textarea>
+</section>
+</main>
+<footer><div><strong id="count"></strong><button id="all">Play my picks</button><button id="copy">Copy picks</button></div></footer>
+<script>
+const DATA = /*DATA*/null;
+const EVENTS = DATA.events, OPEN = EVENTS.filter(e => !e.locked), KEY = DATA.key;
+let picks = {}, notes = {};
+for (const e of OPEN) if (e.preset) picks[e.id] = e.preset;
+try { picks = JSON.parse(localStorage.getItem(KEY)) || picks; } catch (e) {}
+try { notes = JSON.parse(localStorage.getItem(KEY + "/notes")) || notes; } catch (e) {}
+// Web Audio, not an <audio> element: previews in phone apps can block those from playing
+// the sounds inside this page. "playback" is heard with an iPhone on silent.
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+const audio = new (window.AudioContext || window.webkitAudioContext)();
+let source = null;
+const $ = id => document.getElementById(id);
+let timers = [], run = 0;
+document.title = $("title").textContent = DATA.title;
+$("intro").textContent = DATA.intro;
+
+function make(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
+function stop() {
+  run++; timers.forEach(clearTimeout); timers = []; hush();
+  document.querySelectorAll(".on, .now").forEach(n => n.classList.remove("on", "now"));
+  $("all").textContent = "Play my picks";
+}
+function hush() { if (source) source.stop(); source = null; }
+function decoded(o) {
+  return o.buffer ||= audio.decodeAudioData(Uint8Array.from(atob(o.mp3), c => c.charCodeAt(0)).buffer);
+}
+async function sound(o) {
+  const mine = run;
+  try {
+    // Asked for first, as iOS only allows it straight from a tap.
+    const awake = audio.state === "running" ? null : audio.resume();
+    const buffer = await decoded(o); await awake;
+    if (mine !== run) return;
+    hush(); source = audio.createBufferSource();
+    source.buffer = buffer; source.connect(audio.destination); source.start();
+  } catch (e) { $("count").textContent = "Couldn't play that sound: " + e.message; }
+}
+// A sound that repeats in the game, like a countdown tick, repeats here too.
+function play(e, o, done) {
+  const mine = run, b = $(e.id + "_" + o.letter), times = e.repeat;
+  b.classList.add("on");
+  sound(o);
+  for (let i = 1; i < times; i++) timers.push(setTimeout(() => sound(o), i * e.every * 1000));
+  timers.push(setTimeout(() => { if (mine === run) { b.classList.remove("on"); if (done) done(); } }, (times - 1) * e.every * 1000 + o.secs * 1000 + 150));
+}
+function draw() {
+  let n = 0, shuffle = 0;
+  const lines = OPEN.flatMap(e => notes[e.id] ? [choice(e), `${e.id} NOTE: ${notes[e.id]}`] : [choice(e)]);
+  function choice(e) {
+    const p = picks[e.id]; if (p) n++;
+    const kept = Array.isArray(p) ? p : [], names = l => l.map(o => `${o.letter} (${o.label})`).join(", ");
+    if (kept.length) { n--; shuffle++; }
+    document.querySelectorAll(`.pick[data-event="${e.id}"]`).forEach(b => b.setAttribute("aria-pressed", b.dataset.letter === p));
+    document.querySelectorAll(`.keep[data-event="${e.id}"]`).forEach(b => b.setAttribute("aria-pressed", kept.includes(b.dataset.letter)));
+    if (kept.length) {
+      const rest = e.options.filter(o => !kept.includes(o.letter));
+      return `${e.id}: KEEP ${names(e.options.filter(o => kept.includes(o.letter)))}; REPLACE ${rest.map(o => o.letter).join(", ") || "nothing"}`;
+    }
+    const o = e.options.find(x => x.letter === p);
+    return `${e.id}: ${o ? "PICK " + names([o]) : p === "none" ? "REPLACE ALL" : "-"}`;
+  }
+  $("count").textContent = `${n} of ${OPEN.length} decided` + (shuffle ? `, ${shuffle} undecided with keeps` : "");
+  $("out").value = lines.join("\n");
+}
+function choose(e, letter) {
+  if (picks[e.id] === letter) delete picks[e.id]; else picks[e.id] = letter;
+  save();
+}
+// Keeping is for an event you haven't decided, so it clears a pick, and a pick clears the keeps.
+function keep(e, letter) {
+  const kept = Array.isArray(picks[e.id]) ? picks[e.id] : [];
+  const next = kept.includes(letter) ? kept.filter(l => l !== letter) : [...kept, letter].sort();
+  if (next.length) picks[e.id] = next; else delete picks[e.id];
+  save();
+}
+function write(e, text) {
+  text = text.replace(/\s+/g, " ").trim();
+  if (text) notes[e.id] = text; else delete notes[e.id];
+  save();
+}
+function save() {
+  try { localStorage.setItem(KEY + "/notes", JSON.stringify(notes)); } catch (err) {}
+  try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch (err) {}
+  draw();
+}
+for (const e of EVENTS.filter(e => e.locked)) {
+  const o = e.options[0], b = make("button", "play"), row = make("div", "row");
+  row.id = e.id; b.id = e.id + "_" + o.letter; b.style.gridColumn = "1 / -1";
+  b.append(make("span", "", "▶"), make("span", "", `${e.name}: ${o.label}`), make("small", "", o.secs.toFixed(1) + " s"));
+  b.onclick = () => { stop(); play(e, o); }; row.append(b); $("locked").append(row);
+}
+$("done").hidden = OPEN.length === EVENTS.length;
+for (const e of OPEN) {
+  const s = make("section"); s.id = e.id; s.append(make("h2", "", e.name), make("p", "", e.note));
+  for (const o of e.options) {
+    const row = make("div", "row"), b = make("button", "play"), k = make("button", "pick", "Pick");
+    b.id = e.id + "_" + o.letter; b.append(make("span", "", "▶"), make("span", "", `${o.letter}. ${o.label}` + (o.kept ? " · kept" : "")), make("small", "", o.secs.toFixed(1) + " s"));
+    b.onclick = () => { stop(); play(e, o); };
+    k.dataset.event = e.id; k.dataset.letter = o.letter; k.setAttribute("aria-label", `Pick ${o.letter}, ${o.label}`); k.onclick = () => choose(e, o.letter);
+    const h = make("button", "keep", "Keep");
+    h.dataset.event = e.id; h.dataset.letter = o.letter; h.setAttribute("aria-label", `Keep ${o.letter}, ${o.label}`); h.onclick = () => keep(e, o.letter);
+    row.append(b, h, k); s.append(row);
+  }
+  const none = make("button", "pick none", "None of these, replace all");
+  none.dataset.event = e.id; none.dataset.letter = "none"; none.onclick = () => choose(e, "none");
+  const w = make("textarea", "note"); w.placeholder = "Notes for the next round, such as softer, shorter or more like A";
+  w.value = notes[e.id] || ""; w.setAttribute("aria-label", `Notes on ${e.name}`); w.oninput = () => write(e, w.value);
+  s.append(none, w); $("list").append(s);
+}
+$("all").onclick = () => {
+  const playing = $("all").textContent === "Stop"; stop(); if (playing) return;
+  const queue = EVENTS.map(e => [e, e.locked ? e.options[0] : e.options.find(o => o.letter === picks[e.id])]).filter(q => q[1]);
+  if (!queue.length) return;
+  $("all").textContent = "Stop";
+  const next = () => {
+    document.querySelectorAll(".now").forEach(n => n.classList.remove("now"));
+    const q = queue.shift(); if (!q) return stop();
+    $(q[0].id).classList.add("now"); $(q[0].id).scrollIntoView({ block: "center" });
+    play(q[0], q[1], () => timers.push(setTimeout(next, 450)));
+  };
+  next();
+};
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("out").value); }
+  catch (e) { $("out").focus(); $("out").select(); document.execCommand("copy"); }
+  $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy picks", 1500);
+};
+for (const e of EVENTS) for (const o of e.options) decoded(o).catch(() => {});
+draw();
+</script>
+</body>
+</html>

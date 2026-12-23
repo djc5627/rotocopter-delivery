@@ -163,6 +163,8 @@ func _knocks_the_nearest() -> void:
 	# Rotation 0 faces -Z: both in front.
 	far.global_position = Vector3(0.2, 0, 18.0 - elf.whack_range * 0.8)
 	near.global_position = Vector3(-0.2, 0, 18.0 - elf.whack_range * 0.4)
+	# This is about which one is hit, not the recharge.
+	elf.whack().recharge_time = 0.0
 	elf.set_physics_process(true)
 	await wait_frames(1)
 	await _press()

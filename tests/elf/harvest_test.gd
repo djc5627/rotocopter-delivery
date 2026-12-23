@@ -140,6 +140,8 @@ func _beetle_first() -> void:
 	await _reset()
 	var at := spot + Vector3(0.4, 0, -elf.whack_range * 0.5)
 	var pest: Pest = (load(PEST_SCENE) as PackedScene).instantiate()
+	# One hit beats it: how many it takes is pest_health_test.gd's.
+	pest.max_health = 1
 	pest.drop_item = null
 	world.add_child(pest)
 	pest.start(PackedVector3Array([at]), PackedVector3Array())

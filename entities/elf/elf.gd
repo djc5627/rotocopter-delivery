@@ -58,7 +58,7 @@ extends CharacterBody3D
 ## table either, Use swings at nothing.
 ##
 ## A thick outline in the elf's colour goes round what Grab would take, or put
-## its load in or on, and what Use would act on (ElfOutline).
+## its load in or on, and what Use would act on, except enemies (ElfOutline).
 ##
 ## Carrying a package and facing a waiting customer within hand_over_range,
 ## Grab only starts a hold: held for hand_over_time it hands the package over
@@ -93,22 +93,34 @@ extends CharacterBody3D
 ## Whacking: an empty-handed Use whacks the nearest active Pest (group
 ## "pests") or Thief (group "thieves") within whack_range (flat) and inside
 ## whack_cone_degrees around the way the elf faces (ElfReach.whack_target),
-## knocking it over away from the elf and leaning into it (knock()). A target
-## to whack beats anything to gather or pack, and is outlined.
+## hitting it away from the elf and leaning into it (knock()). A hit knocks a
+## thief over; a pest it hurts, and the last of its health knocks it over
+## (Pest.take_hit). A target
+## to whack beats anything to gather or pack, and is never outlined.
+## A whack that counts starts the elf's recharge (ElfWhack, the "Whack" child):
+## until it's full, a press with a pest or thief in reach only swings at it and
+## pulses the ring round the elf's feet.
 ## Walking into one does nothing. With no hazard to whack, Use
-## chops the nearest ChoppableTree in the same reach and cone
+## chops the nearest ChoppableTree within chop_range and the same cone
 ## (ElfReach.chop_target) the same way: one whack on it (ChoppableTree.chop),
 ## leaning into it. Every whack, and an empty-handed
-## Use with nothing to work on, is a swing: the elf leans forward
-## and hops whack_hop ahead over WHACK_HOP_TIME, through its normal movement
-## (so walls stop it). For whack_cooldown after a swing a press that would
-## whack or swing does nothing (one that gathers or packs still works). A
-## carrier never whacks: Use throws its load (which bonks what it hits). A pest
-## that touches a carrier (its lunge, or just being within its hit_range) knocks
-## the load loose (knock_carried_loose), whichever way the elf faces.
+## Use with nothing to work on, is a swing: the elf leans
+## and hops over WHACK_HOP_TIME, through its normal movement (so walls stop
+## it): towards a hazard by whack_step at most, stopping WHACK_STOP_SHORT from
+## it, or else whack_hop ahead. For whack_cooldown after a swing a press that would
+## whack or swing does nothing (one that gathers or packs still works, but not
+## with a pest or thief in reach: the press is always for that). A
+## carrier never whacks: Use throws its load (which bonks what it hits). A pest's
+## lunge takes hearts, carrying or not (see Hearts below).
 ##
 ## In a Creek, the water pushes it along (add_push) on top of its own walking,
 ## for that frame's move only, so the push never builds up in its velocity.
+##
+## Hearts (ElfHearts, the "Hearts" child): a hit takes some, pushes the elf back
+## (push_back) and stops its gathering and table work (stop_work). With none left
+## it's knocked out: it drops its load and lies there touching nothing
+## (go_down), then comes back at its spawn (stand_up). Until then only its
+## buttons and its hearts update.
 ##
 ## Sits on the "players" physics layer (7) and collides with the world,
 ## fences (layer 8), characters and other elves. Characters don't collide with it, so they block
@@ -120,8 +132,10 @@ const PLAYERS_LAYER := 1 << 6
 const WORLD_LAYER := 1
 ## Physics layer 8, named "fences": yard fences block walkers, not packages.
 const FENCES_LAYER := 1 << 7
-## Seconds a swing's hop (whack_hop) takes.
+## Seconds a swing's hop (whack_hop or whack_step) takes.
 const WHACK_HOP_TIME := 0.1
+## How far (flat, in m) from the pest or thief it whacks a hop stops.
+const WHACK_STOP_SHORT := 1.0
 
 ## Something (a package, an item or an open box) was thrown straight ahead.
 ## [param target] is {aim}: where it should land on
@@ -189,12 +203,18 @@ signal package_mailed(package: Package, customer: Character)
 @export_group("Whacking")
 ## How close (flat, in m) a pest or thief must be for an empty-handed press to
 ## whack it.
-@export_range(0.0, 5.0, 0.05) var whack_range := 1.5
-## Full width of the cone in front of the elf, in degrees, a pest or thief
+@export_range(0.0, 5.0, 0.05) var whack_range := 2.0
+## How close (flat, in m) a tree must be for an empty-handed press to chop it.
+@export_range(0.0, 5.0, 0.05) var chop_range := 1.5
+## Full width of the cone in front of the elf, in degrees, a pest, thief or tree
 ## must be inside to be whacked.
 @export_range(0.0, 360.0, 1.0) var whack_cone_degrees := 140.0
-## How far (in m) a swing hops the elf forward, over WHACK_HOP_TIME.
+## How far (in m) a swing at nothing or at a tree hops the elf forward, over
+## WHACK_HOP_TIME.
 @export_range(0.0, 2.0, 0.05) var whack_hop := 0.3
+## The most (in m) a whack hops the elf towards the pest or thief it's for, over
+## WHACK_HOP_TIME.
+@export_range(0.0, 2.0, 0.05) var whack_step := 0.7
 ## Seconds after a swing during which a press can't whack or swing again.
 @export_range(0.0, 3.0, 0.05) var whack_cooldown := 0.4
 ## How far the elf leans into a whack (or a swing at nothing), in degrees.
@@ -255,6 +275,12 @@ var _whack_cooldown_left := 0.0
 ## Seconds left of the current swing's hop, and its velocity (flat, m/s).
 var _hop_left := 0.0
 var _hop_velocity := Vector3.ZERO
+## Seconds left of a hit's push (push_back), and its velocity (flat, m/s).
+var _knockback_left := 0.0
+var _knockback_velocity := Vector3.ZERO
+## Its own collision layers, put back when it stands up after being knocked out.
+var _standing_layer := 0
+var _standing_mask := 0
 ## The strongest push (add_push) for this physics frame, cleared once used.
 var _push := Vector3.ZERO
 ## The table this elf is working at (while the button stays held), or null, and
@@ -267,6 +293,7 @@ var _load_reach := 0.0
 @onready var _visual: Node3D = $Visual
 ## The Visual's upright pose, which a lean starts from and goes back to.
 @onready var _visual_rest := _visual.quaternion
+@onready var _visual_rest_at := _visual.position
 @onready var _hands: Array[Node3D] = [$Visual/HandL, $Visual/HandR]
 ## Where the hands are with nothing in them.
 @onready var _hands_rest: Array[Vector3] = [_hands[0].position, _hands[1].position]
@@ -277,6 +304,9 @@ var _load_reach := 0.0
 @onready var _hand_over: ElfHandOver = $HandOver
 @onready var _throw: ElfThrow = $Throw
 @onready var _gather: ElfGather = $Gather
+@onready var _hearts: ElfHearts = $Hearts
+@onready var _whack: ElfWhack = $Whack
+@onready var _stars: Node3D = $Stars
 
 
 func _ready() -> void:
@@ -288,6 +318,10 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_buttons()
+	if _hearts.is_knocked_out():
+		_hearts.update(delta)
+		return
+	_hearts.update(delta)
 	_whack_cooldown_left = maxf(_whack_cooldown_left - delta, 0.0)
 	_hand_over.find_target()
 	if _grab_pressed:
@@ -311,12 +345,12 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= get_gravity().length() * delta
 	if dir.length_squared() > 0.0001:
 		rotation.y = rotate_toward(rotation.y, atan2(-dir.x, -dir.z), turn_speed * delta)
-	var extra := _push + _hop_step(delta)
+	var extra := _push + _hop_step(delta) + _knockback_step(delta)
 	_push = Vector3.ZERO
 	if extra == Vector3.ZERO:
 		move_and_slide()
 		return
-	# The push and the hop move it this frame only: the walking velocity is
+	# The pushes and the hop move it this frame only: the walking velocity is
 	# put back after the slide, so they never build up.
 	var walk := Vector2(velocity.x, velocity.z)
 	velocity += extra
@@ -328,6 +362,26 @@ func _physics_process(delta: float) -> void:
 ## The elf's gathering by holding (harvesting).
 func gather() -> ElfGather:
 	return _gather
+
+
+## The elf's hearts, and whether it's knocked out.
+func hearts() -> ElfHearts:
+	return _hearts
+
+
+## The elf's recharge after a whack that hurt an enemy, and its ring.
+func whack() -> ElfWhack:
+	return _whack
+
+
+## Its body, which a lean and a fall tip over and a hit makes blink.
+func visual() -> Node3D:
+	return _visual
+
+
+## The stars that circle its head while it lies knocked out.
+func stars() -> Node3D:
+	return _stars
 
 
 ## What the elf can reach.
@@ -459,35 +513,45 @@ func _update_buttons() -> void:
 
 
 ## What a Use press does. Empty-handed, checked in order: whack a pest or
-## thief in reach (ElfReach.whack_target); chop a tree (ElfReach.chop_target);
+## thief in reach (ElfReach.whack_target), or only swing at it and pulse the ring
+## while the recharge isn't full (ElfWhack); chop a tree (ElfReach.chop_target);
 ## start a harvest hold, cast or reel in (ElfReach.gather_target, ElfGather);
 ## start work at a table (ElfReach.use_target; with no wood there it says so);
 ## or swing at nothing. During whack_cooldown the whack, the chop and the swing do
-## nothing (gathering and packing still work). Carrying anything: throw it
-## straight ahead.
+## nothing (gathering and packing still work, unless there's a pest or thief in
+## reach). Carrying anything: throw it straight ahead.
 func _handle_use() -> void:
 	if is_carrying():
 		_throw.lob()
 		return
 	var hazard := _reach.whack_target()
-	if hazard and _whack_cooldown_left <= 0.0:
-		if not knock(hazard):
+	if hazard:
+		# Never on to a tree, a bin or a table with an enemy in reach.
+		if _whack_cooldown_left > 0.0:
+			return
+		# Worked out before the hit, which may move it.
+		var hop := _hop_towards(hazard.global_position)
+		if not _whack.is_ready():
+			_lean(_way_to(hazard))
+			_whack.pulse()
+			Sfx.play(&"whack_early")
+		elif not knock(hazard):
 			_lean(_flat(-global_basis.z))
-		_swing()
+		_swing(hop)
 		return
 	var tree := _reach.chop_target()
 	if tree and _whack_cooldown_left <= 0.0:
 		tree.chop(global_position, self)
 		var towards := _flat(tree.global_position - global_position)
 		_lean(towards if towards.length_squared() > 0.0001 else _flat(-global_basis.z))
-		_swing()
+		_swing(_hop_ahead())
 		return
 	var gather_target := _reach.gather_target()
 	if gather_target:
 		# Starts a harvest hold: timed by ElfGather.update.
 		_gather.start(gather_target)
 		return
-	# Not one behind a pest or tree the cooldown is still on for.
+	# Not one behind a tree the cooldown is still on for.
 	var table := _reach.use_target() as PackingTable
 	if table:
 		if not table.has_wood():
@@ -498,8 +562,9 @@ func _handle_use() -> void:
 		return
 	if _whack_cooldown_left > 0.0:
 		return
+	Sfx.play(&"whack_miss")
 	_lean(_flat(-global_basis.z))
-	_swing()
+	_swing(_hop_ahead())
 
 
 ## How far through the current hand-over or mailbox hold (0 to 1), 0 when
@@ -535,23 +600,30 @@ func _wrong_customer_in_reach() -> Character:
 	return _hand_over.wrong_customer_in_reach()
 
 
-## Knocks [param target] (a Hazard: a Pest or a Thief) over, away from the
-## elf (the way the elf faces if they're on the same spot), by_throw false,
-## and leans into it. A pest's drop goes to this elf (Pest.knock_down). True if
-## it went over; false, and nothing happens, if
-## it's gone or isn't active. Used by a whack (_handle_use).
+## Hits [param target] (a Hazard: a Pest or a Thief) away from the elf (the way
+## the elf faces if they're on the same spot), by_throw false, and leans into it
+## (Hazard.take_hit). A thief goes over; a pest loses health, and when it's beaten
+## its drop goes to this elf. True if the hit counted, which starts the recharge
+## (ElfWhack.start); false, and the elf doesn't lean, if it's gone or isn't
+## active. Used by a whack (_handle_use), which checks the recharge first.
 func knock(target: Hazard) -> bool:
 	if not is_instance_valid(target):
 		return false
-	var direction := _flat(target.global_position - global_position)
+	var direction := _way_to(target)
+	var counted := target.take_hit(direction, false, self)
+	if counted:
+		_whack.start()
+		_lean(direction)
+	return counted
+
+
+## The way (flat, unit) from the elf to [param node], or the way it faces if
+## they're on the same spot.
+func _way_to(node: Node3D) -> Vector3:
+	var direction := _flat(node.global_position - global_position)
 	if direction.length_squared() < 0.0001:
 		direction = _flat(-global_basis.z)
-	direction = direction.normalized()
-	var pest := target as Pest
-	var knocked := pest.knock_down(direction, false, self) if pest else target.knock_down(direction, false)
-	if knocked:
-		_lean(direction)
-	return knocked
+	return direction.normalized()
 
 
 ## True if [param point] (world) is inside facing_cone_degrees around the way
@@ -570,19 +642,31 @@ func whack_target() -> Hazard:
 	return _reach.whack_target()
 
 
-## Starts a swing: whack_cooldown, and a hop of whack_hop the way the elf
-## faces over WHACK_HOP_TIME (_hop_step). The caller leans.
-func _swing() -> void:
+## Starts a swing: whack_cooldown, and a hop of [param hop] (world, flat, m)
+## over WHACK_HOP_TIME (_hop_step). The caller leans.
+func _swing(hop: Vector3) -> void:
 	_whack_cooldown_left = whack_cooldown
-	var forward := _flat(-global_basis.z).normalized()
-	if forward == Vector3.ZERO:
-		forward = Vector3.FORWARD
-	_hop_velocity = forward * (whack_hop / WHACK_HOP_TIME)
+	_hop_velocity = hop / WHACK_HOP_TIME
 	_hop_left = WHACK_HOP_TIME
 
 
+## The hop of a swing at nothing or at a tree: whack_hop the way the elf faces.
+func _hop_ahead() -> Vector3:
+	var forward := _flat(-global_basis.z).normalized()
+	if forward == Vector3.ZERO:
+		forward = Vector3.FORWARD
+	return forward * whack_hop
+
+
+## The hop of a whack on a hazard at [param point] (world): towards it, whack_step
+## at most, stopping WHACK_STOP_SHORT from it. Zero if it's nearer than that.
+func _hop_towards(point: Vector3) -> Vector3:
+	var offset := _flat(point - global_position)
+	return offset.normalized() * clampf(offset.length() - WHACK_STOP_SHORT, 0.0, whack_step)
+
+
 ## The hop's velocity for this frame (scaled down on its last, partial
-## frame so it covers whack_hop exactly), counting it down; zero when not
+## frame so it covers the whole hop exactly), counting it down; zero when not
 ## hopping.
 func _hop_step(delta: float) -> Vector3:
 	if _hop_left <= 0.0 or delta <= 0.0:
@@ -592,7 +676,76 @@ func _hop_step(delta: float) -> Vector3:
 	return _hop_velocity * share
 
 
-## Knocks the carried package out of the elf's arms (a pest's lunge): any hold
+## Pushes the elf by [param offset] (world, flat, m) over [param time] seconds,
+## through its normal movement (so walls stop it) and on top of its walking.
+func push_back(offset: Vector3, time: float) -> void:
+	_knockback_left = maxf(time, 0.001)
+	_knockback_velocity = _flat(offset) / _knockback_left
+
+
+## The push_back velocity for this frame, counting it down, as _hop_step does.
+func _knockback_step(delta: float) -> Vector3:
+	if _knockback_left <= 0.0 or delta <= 0.0:
+		return Vector3.ZERO
+	var share := minf(_knockback_left, delta) / delta
+	_knockback_left = maxf(_knockback_left - delta, 0.0)
+	return _knockback_velocity * share
+
+
+## Stops gathering and table work: each needs a new press to go on.
+func stop_work() -> void:
+	_gather.stop()
+	_packing_table = null
+
+
+## Knocked out: drops its load [param drop_distance] (m) along
+## [param direction], stops everything it was doing and touches nothing until
+## stand_up(). ElfHearts shows the fall.
+func go_down(direction: Vector3, drop_distance: float) -> void:
+	knock_carried_loose(direction, drop_distance)
+	_hand_over.cancel()
+	# Empty-handed now, so this forgets the customer it was at.
+	_hand_over.find_target()
+	stop_work()
+	_reach.clear_shown()
+	_stop_moving()
+	_whack_cooldown_left = 0.0
+	_whack.clear()
+	if _lean_tween:
+		_lean_tween.kill()
+	pose_visual(Quaternion.IDENTITY, 0.0)
+	for i in _hands.size():
+		_hands[i].position = _hands_rest[i]
+	_standing_layer = collision_layer
+	_standing_mask = collision_mask
+	collision_layer = 0
+	collision_mask = 0
+
+
+## Back on its feet, wherever it is, after go_down(). If it's just been moved, give
+## the physics a frame first: until then it would bump things at the old place.
+func stand_up() -> void:
+	# A Creek went on pushing it where it lay.
+	_stop_moving()
+	collision_layer = _standing_layer
+	collision_mask = _standing_mask
+
+
+## Turns the Visual by [param tip] (in the elf's space) from upright, and
+## raises it by [param lift] (m).
+func pose_visual(tip: Quaternion, lift: float) -> void:
+	_visual.quaternion = tip * _visual_rest
+	_visual.position = _visual_rest_at + Vector3.UP * lift
+
+
+func _stop_moving() -> void:
+	velocity = Vector3.ZERO
+	_push = Vector3.ZERO
+	_hop_left = 0.0
+	_knockback_left = 0.0
+
+
+## Knocks the carried package out of the elf's arms (it's knocked out): any hold
 ## is cancelled and it's tossed along [param direction] (flat) so it lands
 ## loose about [param distance] (flat, in m) from the elf on flat ground. It
 ## isn't a throw: package_thrown isn't emitted. Returns it, or null when

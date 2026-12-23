@@ -58,6 +58,8 @@ func _hit(load_of: int, scene: String) -> void:
 	await _reset()
 	var hazard := add_scene(scene, Vector3(0, 0, -2.5), world) as Hazard
 	if hazard is Pest:
+		# One hit beats it: how many it takes is pest_health_test.gd's.
+		(hazard as Pest).max_health = 1
 		(hazard as Pest).start(PackedVector3Array([hazard.position]), PackedVector3Array())
 	else:
 		(hazard as Thief).start(hazard.position, hazard.position + Vector3.FORWARD, Rect2(-1, -4, 2, 2))

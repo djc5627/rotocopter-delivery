@@ -52,6 +52,7 @@ func press() -> void:
 		_set_down()
 	elif onto is Package:
 		if (onto as Package).take_in(carried.item):
+			Sfx.play(&"item_moved")
 			_remove(elf._let_go())
 	elif onto is PackageCounter:
 		var slot: int = elf.reach().counter_slot_in_reach().slot
@@ -104,6 +105,8 @@ func _take(target: Node3D) -> void:
 			package = table.take(package)
 		elf._pick_up(package)
 		elf._from_stock = table != null
+	if elf.is_carrying():
+		Sfx.play(&"item_moved")
 
 
 ## Carrying a package: starts the hold if its customer (or their mailbox) is in

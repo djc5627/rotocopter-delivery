@@ -4,6 +4,7 @@ extends GameTest
 ## walking over it, puts it in the hands. All a tree's logs, chopped from one
 ## place, lie clear of each other. (Into a box: tests/elf/gather_box_test.gd.) After logs_per_tree logs the tree is a
 ## stump, which a press and Use's marker ignore, until regrow_time later.
+## One past chop_range, though within whack_range, is neither outlined nor chopped.
 ## A press within whack_cooldown, or a carrier's, leaves the tree alone, and a
 ## beetle in reach is whacked first. The day's start makes every tree full. The
 ## pine it shows (PineModel) can be outlined and shares its meshes. Builds its own world: a floor
@@ -34,6 +35,7 @@ func run() -> void:
 	_default_pine()
 	_slim_crown()
 	await _every_side()
+	await _reach_edge()
 	await _first_log()
 	await _stump_and_regrow()
 	await _cooldown()
@@ -166,6 +168,26 @@ func _every_side() -> void:
 				"%d outlined, %d hits, from %.2f m" % [outlined, tree.hits(), gap])
 
 
+## A tree just inside chop_range is outlined and chopped; one past it isn't,
+## even where a beetle would be whacked.
+func _reach_edge() -> void:
+	await _reset()
+	elf.global_position = Vector3(0, 0, elf.chop_range - 0.1)
+	await wait_frames(2)
+	check("a tree inside chop_range is outlined", elf.outline().targets().has(tree), "%s" % [elf.outline().targets()])
+	await _press()
+	check("and a press chops it", tree.hits() == 1, "%d hits" % tree.hits())
+	await _reset()
+	var far := elf.chop_range + 0.3
+	elf.global_position = Vector3(0, 0, far)
+	await wait_frames(2)
+	check("setup: %.1f m is past chop_range but in whack_range" % far, far < elf.whack_range,
+			"whack_range %.2f" % elf.whack_range)
+	check("a tree there isn't outlined", elf.outline().targets().is_empty(), "%s" % [elf.outline().targets()])
+	await _press()
+	check("and a press doesn't chop it", tree.hits() == 0, "%d hits" % tree.hits())
+
+
 ## The meshes among [param pine]'s ordinary (not internal) children.
 func _pine_parts(pine: PineModel) -> Array[MeshInstance3D]:
 	var parts: Array[MeshInstance3D] = []
@@ -294,6 +316,8 @@ func _cooldown() -> void:
 func _beetle_first() -> void:
 	await _reset()
 	var pest := add_scene(PEST_SCENE, STAND + Vector3(-0.6, 0, -1.2), world) as Pest
+	# One hit beats it: how many it takes is pest_health_test.gd's.
+	pest.max_health = 1
 	pest.start(PackedVector3Array([pest.position]), PackedVector3Array())
 	pest.set_physics_process(false)
 	await wait_frames(2)

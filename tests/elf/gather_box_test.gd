@@ -290,6 +290,8 @@ func _tap() -> void:
 ## the elf, its drop_lifetime shortened.
 func _add_pest(at: Vector3) -> Pest:
 	var pest := (load(PEST_SCENE) as PackedScene).instantiate() as Pest
+	# One hit beats it: how many it takes is pest_health_test.gd's.
+	pest.max_health = 1
 	pest.drop_item = LAMP
 	pest.drop_lifetime = 1.0
 	# It stays down, so where it is can be read.

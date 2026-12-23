@@ -36,7 +36,8 @@ extends Node
 ## - "stolen": a board thief got away with a package (its escaped signal). $0,
 ##   in red: the price is the customer it loses.
 ## - "pest": a pest (group "pests", watched like the thieves) was knocked over
-##   by an elf's whack (its knocked_down signal). Popup "Shoo!".
+##   by an elf's whack (its knocked_down signal). No popup: the pest's
+##   burst of smoke says it.
 ## - "pest_bonk": a pest was knocked over by a thrown package (knocked_down,
 ##   by_throw true): popup "Bonk!". A package bouncing off one is never graded
 ##   as a landing.
@@ -48,7 +49,8 @@ extends Node
 ## A served customer's home gets its windows repaired.
 ## Each result adds its money (the points table, in dollars) to the team's
 ## money (score, never below 0), and the popup shows it in gold under the word
-## ("Handed over! +$12"). A result worth $0 pops only its word ("Shoo!").
+## ("Handed over! +$12"). A result worth $0 pops only its word ("Gotcha!"),
+## and nothing at all if that's empty.
 
 ## A package was delivered (or bonked someone): [param result] is one of the
 ## names above, [param home] the Home (null for a bonk), [param position]
@@ -88,7 +90,7 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"thief": "Gotcha!",
 	"thief_bonk": "Nice shot!",
 	"stolen": "Stolen!",
-	"pest": "Shoo!",
+	"pest": "",
 	"pest_bonk": "Bonk!",
 	"eaten": "Eaten!",
 }
@@ -104,7 +106,6 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 	"thief": Color(0.55, 1.0, 0.5),
 	"thief_bonk": Color(0.55, 1.0, 0.5),
 	"stolen": Color(1.0, 0.3, 0.25),
-	"pest": Color(0.55, 1.0, 0.5),
 	"pest_bonk": Color(0.55, 1.0, 0.5),
 	"eaten": Color(1.0, 0.3, 0.25),
 }
@@ -324,6 +325,8 @@ func _serve(home: Home) -> void:
 
 func _result(result: String, home: Home, position: Vector3) -> void:
 	_add_points(int(points.get(result, 0)))
+	if int(points.get(result, 0)) > 0:
+		Sfx.play(&"delivery_paid")
 	delivered.emit(result, home, position)
 	_popup(result, position)
 
@@ -363,8 +366,10 @@ static func shown_popup_text(popup: Label3D) -> String:
 
 ## Pops the result's word up over [param position], with its money under it,
 ## bigger and gold (red when lost): outlined, facing the camera, rising and
-## fading.
+## fading. Nothing pops for a result with no word and no money.
 func _popup(result: String, position: Vector3) -> void:
+	if popup_text(result).is_empty():
+		return
 	var label := _popup_label(popup_texts.get(result, result), popup_font_size, popup_outline,
 			popup_colors.get(result, Color.WHITE))
 	label.name = "Popup"

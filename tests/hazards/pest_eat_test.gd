@@ -6,12 +6,13 @@ extends GameTest
 ## nor does just facing it up close, but a press facing it (a whack) or a
 ## thrown package (from afar, lobbed high over its head, or point blank) does,
 ## and the box is whole again and can be picked up; with a pest behind it, a
-## press takes a counter box and knocks nothing over; a
+## press takes a counter box and knocks nothing over, and the pest's touch
+## leaves the box in its arms; a
 ## knocked-over pest lies down for down_time, then comes back for the box.
 ##
 ## Each part builds its own bare world (a floor, no safe zones, no customers or
 ## thieves), as in board_thief_stop_test.gd, with pests on one-point routes,
-## each set facing its box so the box is in its cone of sight. It's ALERTED for
+## each set facing its box. It's ALERTED for
 ## alert_time before it goes for the box, so the waits for it to start eating
 ## allow for that.
 
@@ -238,7 +239,7 @@ func _thrown_off_point_blank() -> void:
 
 ## A pest within whack_range behind the elf and a counter box in reach: the
 ## press takes the box and knocks nothing over, and the pest, touching the
-## elf, knocks the box straight out of its arms.
+## elf, leaves the box in its arms.
 func _counter_with_a_pest_behind() -> void:
 	await _build_world(true)
 	var slot := counter.packages().filter(func(p: Variant) -> bool: return p != null)[0] as Package
@@ -257,9 +258,11 @@ func _counter_with_a_pest_behind() -> void:
 	check("the press takes a box and knocks nothing over", knocks.is_empty() and pest.is_active()
 			and counter.packages().count(null) == empty + 1,
 			"knocks %s, %d empty slots (was %d)" % [knocks, counter.packages().count(null), empty])
-	check("and the pest's touch knocks the box out of its arms", not elf.is_carrying()
+	await wait_seconds(0.5)
+	check("and the pest's touch leaves the box in its arms", elf.is_carrying() and pest.is_active()
+			and elf.hearts().count() == elf.hearts().max_hearts
 			and _flat(pest.global_position - elf.global_position).length() <= pest.hit_range,
-			"carrying %s" % elf.is_carrying())
+			"carrying %s, %d hearts" % [elf.is_carrying(), elf.hearts().count()])
 
 
 func _bar_shown(box: Package) -> bool:
@@ -319,6 +322,8 @@ func _build_world(with_counter := false) -> void:
 ## facing [param look_at] (world, flat).
 func _add_pest(at: Vector3, look_at := BOX_AT) -> Pest:
 	var pest: Pest = (load(PEST_SCENE) as PackedScene).instantiate()
+	# One hit beats it: how many it takes is pest_health_test.gd's.
+	pest.max_health = 1
 	pest.eats_boxes = true
 	world.add_child(pest)
 	pest.knocked_down.connect(func(_at: Vector3, by_throw: bool) -> void: knocks.append(by_throw))

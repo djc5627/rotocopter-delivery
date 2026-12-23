@@ -7,7 +7,7 @@ The neighbourhood is full of characters, and bonking them with packages is the h
 - **The reaction is the reward.** Every hit gets a funny ragdoll tumble: a yelp, a spin, a hat flying off. It pays nothing: only deliveries earn money.
 - **Characters do something.** Watering a lawn, walking a dog, sneaking towards the counter. A target with a routine is funnier to interrupt than a box.
 - **Cheeky, not cruel.** Everyone gets up, shakes a fist and carries on. It's Paperboy mischief, not violence.
-- **Danger is somewhere you choose to go.** Enemies live in the danger zone, guarding a good resource, and stay off the delivery routes. The raider is the one threat that comes to the post office. For now both only go after packages; planned: enemies in the danger zone fight the elves, who have hearts (see [the roadmap](../project/roadmap.md#3-combat)).
+- **Danger is somewhere you choose to go.** Enemies live in the danger zone, guarding a good resource, and stay off the delivery routes. The raider is the one threat that comes to the post office. Enemies in the danger zone fight the elves, who have hearts; the raider only wants packages and hurts nobody.
 - **Easy to hit.** Characters are big targets and the Use button works up close, so dealing with a troublemaker never needs fine aim.
 - **Always telegraph.** Every threat is visible and announced early enough to react: a "!" shows where the raider will come in, and it shouts as it comes out of the trees. If something feels unfair, it needs more warning, not the players more skill.
 - **One new threat at a time.** Each new troublemaker arrives on its own, announced in the newspaper.
@@ -29,14 +29,15 @@ See [World and Story](world-and-story.md#delivery-balloons) for what it means.
 |---|---|---|
 | **Customers** | Come out at their homes and wait until they're served, with what they ordered in a speech bubble | They don't catch throws for now: a package that hits them drops at their feet. Served by hand-over or a throw (see [gameplay.md](gameplay.md#delivery-tiers)), then away on a balloon |
 | **Bystanders** (not on the map, removed 2026-12-22) | Go about their routine around the square | **Mischief:** a funny reaction, nothing else |
-| **Troublemakers** | Go after the packages, or guard something worth having | **Stops them.** A whack up close or a thrown package |
+| **Troublemakers** | Go after the packages or the elves, or guard something worth having | **Stops them.** A whack up close or a thrown package; enemies in the danger zone take more than one |
 | **Obstacles** | Logs, mud, things in the way | Slow you down or block a path; some can be cleared |
 
 What troublemakers cost:
 
 | Troublemakers that cost... | Examples |
 |---|---|
-| Packages | The raider taking boxes from the counter, a beetle eating a loose box or knocking one out of your arms |
+| Packages | The raider taking boxes from the counter |
+| Hearts | A beetle lunging at an elf, which only gets them back the next day |
 | Time | The lumberjack's logs blocking a path, a gnome slowing you with a ticket |
 
 ## The raider (built)
@@ -52,11 +53,11 @@ Numbers and details are in [mechanics.md](../built/mechanics.md#board-thief).
 
 ## Beetles (built)
 
-Dark stag beetles, with big pale jaws and a toothy grin, patrol the danger zone round the spores. They only see what's in front of them, so you can sneak round behind one.
+Dark stag beetles, with big pale jaws and a toothy grin, patrol the danger zone round the spores. They see all round them, in a circle you can see on the ground, so you keep your distance or fight.
 
-- **What they do:** knock what an elf carries out of its arms. They leave everything on the ground alone. They never leave the danger zone.
-- **Fighting one:** a whack or a thrown box knocks it over. It drops something useful (a lamp, for now) and flees, and another comes later.
-- **Planned:** hearts for elves, health for enemies, and a tougher guard at the spores.
+- **What they do:** go for any elf they see, carrying or not. One rears up glowing red, with a red strip on the ground where it's going, then it lunges, and a hit costs a heart. Only the lunge hurts, so stepping out of the strip works. They leave everything on the ground alone and never leave the danger zone.
+- **Fighting one:** it takes three hits, whacks or throws. Each turns it white and knocks it back, but once it has reared up its attack comes anyway. After a whack lands, a ring at your feet has to fill before you can hurt anything again: hit, step aside, hit. Beaten, it drops something useful (a lamp, for now) and bursts into a puff of smoke, and another comes later.
+- **The guard:** a big, slow beetle with a spiked shell and a thick horn, one a day, watching the far spore rock. It takes six hits, hits twice as hard and is never knocked back. It won't chase far from its post, so you can sneak in while it's at the other end of its beat. Once beaten it's gone until the next day.
 
 Dark colours are kept for enemies, so a threat reads at a glance. Details are in [mechanics.md](../built/mechanics.md#pests).
 
@@ -73,7 +74,7 @@ The best moments come from one hit causing another:
 
 - **Mushroom folk:** the everyday customers and bystanders. Slow and wobbly; fall over like bowling pins. Customers look cheerful at first and eerie underneath: pale blue, with staring eyes, too many teeth, long arms and bird feet. Each has one of three looks: sprouting mushrooms, lank hair, or a bowler that's too small.
 - **The raider:** sneaks in through the town for the boxes on the counter (built). Later: a magpie, or a squirrel gang that scatters when one is hit.
-- **Beetles:** patrol the danger zone (built). Later: a tougher guard at the spores.
+- **Beetles:** patrol the danger zone, with a tougher guard at the far spores (built).
 - **Mushroom birds:** harassing carriers on the delivery routes is dropped, but one could come back as a danger-zone enemy. They stare.
 - **Lumberjack:** drops logs that block a path until someone clears them.
 - **Gnome postal inspector:** marches towards an elf writing tickets (costs time). Bonk him first.
@@ -95,7 +96,7 @@ The best moments come from one hit causing another:
 1. **Customers** (mushroom folk) at their homes (built)
 2. **Bystanders** for mischief (built, then taken off the map 2026-12-22)
 3. **The raider** (built)
-4. **Beetles** in the danger zone (built)
+4. **Beetles** and their guard in the danger zone (built)
 5. **Lumberjack with logs** (the first chain reaction)
 
 ## Related perks

@@ -208,6 +208,7 @@ func _seal() -> void:
 	_item = null
 	_next_job()
 	package.seal()
+	Sfx.play(&"box_packed")
 	var to := _counter_with_room()
 	if to and to.add_package(package):
 		item_packed.emit(package)

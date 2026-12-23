@@ -51,7 +51,7 @@ Several jobs run at once, spread around the board and linked to each other, so s
 | **Packing** | Pack the ordered item into a box at the table. A calm, low-skill home-base job. |
 | **Delivering** | Get a packed box to a customer who ordered what's in it. The core fun. |
 | **Passing** | Throw a package to a teammate, so someone at the post office can feed someone out on the street. The most co-op verb. Not built yet. |
-| **Fighting** | Whack beetles in the danger zone to get at the spores and what they drop. A risk you choose, not one that follows you home. |
+| **Fighting** | Whack beetles in the danger zone to get at the spores and what they drop. They fight back, and elves have three hearts for the whole day. A risk you choose, not one that follows you home. |
 | **Defending** | Stop the raider (the thief) stealing boxes from the post office counter. |
 | **Tidying** | Pick up dropped or stolen packages, clear a blocked path. |
 | **Mischief** | Bonk bystanders for laughs. Off for now: there are none on the map. |
@@ -103,7 +103,7 @@ Aiming is about **who and where**, not whether you can hit them.
 
 - **A throw goes straight ahead**, a short way, and is graded where it lands. You aim by facing.
 - **No aim help.** An aim assist was tried and removed: it took away control, and throwing straight felt better.
-- **Bonking:** a throw that hits anyone else bonks them, with a funny ragdoll reaction. Bystanders are for mischief (none on the map for now); troublemakers get knocked over. A thrown box is always a way to hit an enemy.
+- **Bonking:** a throw that hits anyone else bonks them, with a funny ragdoll reaction. Bystanders are for mischief (none on the map for now); troublemakers get hurt or knocked over. A thrown box is always a way to hit an enemy.
 - **Passing** to a teammate (they catch it) is planned, not built.
 
 ## A day
@@ -135,7 +135,8 @@ An idea to try later is in [ideas.md](../project/ideas.md): customers waiting in
 |---|---|
 | **Time** | The day's clock: everyone has to be served before it runs out |
 | **Stock** | Only what the team has gathered can be packed, and it starts fresh each day |
-| **Packages** | Slow to carry, and troublemakers are after them |
+| **Packages** | Slow to carry, and the raider is after them |
+| **Hearts** | Beetles take them, and they only come back the next day. At none, an elf drops its load and is out for a few seconds, then comes back at the post office with one |
 
 **Losing is gentle: the clock is the only way to lose.** There are no strikes, and no single mistake ends a run. A stolen or eaten box costs the work of making it again, and its customer keeps waiting. If anyone is still unserved when the clock runs out, the run ends and the next one starts on Monday.
 

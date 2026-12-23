@@ -44,7 +44,7 @@ Playtest notes to act on are in [playtests.md](playtests.md); ideas for later ar
 | Too easy, nothing to do | More customers, waves closer together, thieves more often |
 | Frustrating | More warning on threats, gentler costs |
 
-**Juice to add:** a bonk thunk with a little freeze and a camera nudge, flying hats, happy hops and angry stomps, a cheerful bell, sounds for everything.
+**Juice to add:** a bonk thunk with a little freeze and a camera nudge, flying hats, happy hops and angry stomps, sounds for the key events (the 20 feedback sounds are built, see [mechanics](../built/mechanics.md#sound), and three tracks of background music are being tried out from the pause menu).
 
 **Questions version 1 should answer**
 - Does the work divide between players, or does everyone do the same thing?
@@ -56,7 +56,7 @@ Playtest notes to act on are in [playtests.md](playtests.md); ideas for later ar
 The direction agreed on 2026-12-19, built and playtested before the plan ahead below: elves go out and gather, fighting the beetles is a choice that drops something useful, and the post office is a place to pack and deliver. The first test is the [gather prototype spec](specs/gather_prototype.md). Its steps come in order, with a playtest after each part. Both parts are built and were playtested on 2026-12-19 (see [playtests](playtests.md)).
 
 - [x] Gather part 1, the Wild layout: spores come from a spore patch across the creek (three at a time, one back every 10 s).
-- [x] Gather part 2, the whack: an empty-handed press whacks a beetle or the raider in front, and a beetle knocked over drops a lamp and flees the board.
+- [x] Gather part 2, the whack: an empty-handed press whacks a beetle or the raider in front, and a beetle knocked over drops a lamp and, since 2026-12-22, bursts into smoke rather than fleeing.
 - [x] Bag and stored bins (the bag went in step 2 of the plan ahead, and the stored bins came back in its round 2): elves gather into a 3-slot bag of their own, not their hands, and walking into the post office empties it into the bins. The post office's bins are stored on Wild: they hold only what was deposited, and start each day at 0, so packing uses stock that was gathered. Spores come from holding at the spore patch, and fishbowls from a fishing spot on the creek bank (on the new map, the pond's bank). Split and Open are deleted.
 - [x] Open cottages (replaces "roaming customers", which was dropped on 2026-12-19): Wild's four cottages lose their fences, gates and mailboxes and stand open. Customers wait a step (1 m) out from the door, and a throw that hits them or lands on the open ground in front of the cottage pays $10 (a hand-over $12). Beetles could reach the two cottages across the creek (on the new map the town is a safe zone, so they can't). Liked in play (see [spec](specs/open_cottages.md)).
 - [x] Day flow and money: patience, strikes and the aim assist are gone. A day is 5 minutes with customers in four waves, and every customer must be served before the clock runs out (or the run is lost). Money ($12 a hand-over, $10 a doorstep, mailbox or lawn delivery) replaces the score, carries within a run, and the best is the furthest day. There's no money target per day, and no spending yet (see [spec](specs/day_flow_and_money.md)).
@@ -97,15 +97,27 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 
 ### 3. Combat
 
-- [ ] **Elves have hearts.** At zero they're knocked out, drop whatever they hold, and respawn at the post office after a while
-- [ ] **Enemies have health:** the beetle, plus a tougher guard at the spore rock
-- [ ] Enemies only hurt with attacks you can see coming, and guard their territory
-- [ ] A hit interrupts harvesting, so you fight, sneak round their sight cones, or bring a teammate
-- [ ] The danger ramps up over the week
+Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was played by the user on 2026-12-22; round 2 was played the same day and felt good, but beetles were still a little easy: they now lunge faster, rest less and keep you in their sights. That was much better; since then the small beetle rests 0.25 s longer, and a beaten beetle bursts into smoke instead of running off. The user has played that too: the combat changes look good.
+
+- [x] **Elves have hearts.** At zero they're knocked out, drop whatever they hold, and respawn at the post office after a while
+- [x] **Enemies have health:** the beetle, plus a tougher guard at the spore rock
+- [x] Enemies only hurt with attacks you can see coming, and guard their territory
+- [x] A hit interrupts harvesting, so you fight, keep out of their sight, or bring a teammate
+- [x] The danger ramps up over the week (by the beetles' numbers, 1, 1, 2, 2 and 3 from Monday to Friday, and the guard from Monday)
+- [x] Round 2, after the first playtest (see the [round 2 spec](specs/combat_round_2.md)): beetles see all round, in a circle; whacks reach 2 m with no highlight, and enemies aren't outlined; a recharge ring stops mashing; beetles rear up red and a red strip shows where they'll lunge; hits flash white and puff dust
+
+**Placeholder:** the elf's fall is a plain tip-over, not a ragdoll.
 
 **Why here:** spores are already ordered, so fighting has a reason from the first day.
 **The playtest asks:** is fighting fun and fair? Does a casual player avoid it or enjoy it, and is either fine?
-**Leanings to confirm in its spec:** 3 hearts refilled at the post office; knockback, a flash and a moment of invulnerability per hit; about 5 s before respawning; a whack and a throw each do 1 damage; no friendly fire; beetles come back during the day; drops are materials for later steps. Least sure: healing at the post office, and what enemies drop (whether lamps stay a beetle drop).
+**To check in the playtest** (questions and things to look for, not findings):
+- the combat spec's "For the playtest": is one heart for the rest of the day too harsh, above all for a solo player who still needs lamps? Is 8 s out too long to sit and watch?
+- the round 2 spec's "For the playtest": do lamps run short now that beetles take three hits? Is 1.2 s a rhythm or a wait? Can someone with a big box still dodge a lunge? Is the near rock worth going to alone late in the week, and is fighting alone then too hard (a scripted solo player that never backs off was knocked out 26 times on day 5 with the faster lunges, up from 5 in round 1, mostly with several beetles on it or stuck against a rock)? Can the guard still be hit for free with throws from outside its leash?
+- an elf's heart row and box bubble can cover the face of a beetle just above it on screen, hiding the red-eye warning
+- the guard's heart row floats high above it
+- a carrier with a big box may be too slow to sidestep a lunge
+
+**Built as:** 3 hearts, refilled only at the start of the next day (not at the post office); a lunge takes 1 heart (the guard's takes 2); a hit pushes the elf 1.2 m and blocks further hits for 1 s; knocked out, it's back at the post office with 1 heart after 8 s; a beetle takes 3 hits (a whack or a throw each), and the guard 6; a whack that counts starts that elf's 1.2 s recharge (round 2); no friendly fire; a beaten beetle drops a lamp, bursts into smoke and is replaced 15 s later, while the guard isn't back until the next day. Least sure: the 1 s, 8 s and 1.2 s, and the guard's numbers. Drops stay lamps.
 
 ### 4. Recipes and box types
 
@@ -145,6 +157,7 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 
 ### Still planned, not yet placed
 
+- **A roomier map, livelier customers and a new camera angle:** more space to fight in, homes and bins spread out, bigger bins, customers who come out of their house and remind you they're waiting, and a lower, longer-lens camera to try. From the 2026-12-22 playtest, on a branch of its own (see [playtest notes](playtests.md#to-act-on))
 - Up to 4 players, with fewer customers for fewer players
 - Faces that read from the high camera (test a few head and hat shapes on the TV)
 - Basic newspaper: headline, forecast, one notice

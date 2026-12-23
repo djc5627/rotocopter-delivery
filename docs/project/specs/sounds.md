@@ -50,14 +50,14 @@ Silent on purpose: a wrong item, putting things down, chopping, swinging at noth
 
 ### Volume
 
-- The pause menu gets a row, "Sound: High". Left and right (keyboard, stick or d-pad, any controller) step through Off, Low, Medium and High, stopping at the ends. A tap or click on the row goes to the next one, and from High back to Off.
+- The pause menu gets a row, "Sound: High". Left and right (keyboard, stick or d-pad, any controller) step through Off, Low, Medium and High, stopping at the ends. A tap or click on the row goes to the next one, and from High back to Off; on the left arrow it goes down one.
 - Each change plays `item_moved` at the new volume, even though the game is paused, so players hear what they chose.
 - It starts at High. Shares of full volume (starting values): 0, 0.3, 0.6, 1.0. Off mutes the Master bus.
 - The choice is remembered in `user://sound.cfg` (in the browser on the web).
 
 ## Look
 
-Only the pause menu's new row: the same font, colours and outline as its "Start / Esc to resume" hint, at the hint's size, with "◀ ▶" either side.
+Only the pause menu's new row: the same font, colours and outline as its "Start / Esc to resume" hint, at the hint's size, with an arrow either side (drawn, since the game's font has none).
 
 ## Where it fits
 
@@ -125,4 +125,4 @@ Steps 2, 3 and 4 share no files, but they're done one at a time so each can be r
 | 1 | main session | - | - |
 | 2 | implementer | 87k / 13 | none |
 | 3 | implementer | 116k / 20 | none |
-| 4 | | | |
+| 4 | implementer | 86k / 9 | tapping the left arrow turns it down |

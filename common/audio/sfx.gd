@@ -35,6 +35,8 @@ const SOUNDS := {
 }
 
 static var _pool: Pool
+## Plays preview()s: outside the pool, as it keeps going while the game is paused.
+static var _preview: AudioStreamPlayer
 ## The physics frame each sound last played on, by id.
 static var _last := {}
 static var _counts := {}
@@ -55,6 +57,22 @@ static func play(id: StringName) -> void:
 	_counts[id] = play_count(id) + 1
 	# Deferred, as the caller may be inside _ready, when the root can't take children.
 	_players().start.call_deferred(id, sound.db, 1.0 + _rng.randf_range(-sound.vary, sound.vary))
+
+
+## Plays sound [param id] even while the game is paused, for the volume setting.
+## It has no gap (a new preview cuts off the last) and isn't in play_count().
+static func preview(id: StringName) -> void:
+	if not SOUNDS.has(id):
+		push_error("Sfx: no sound called \"%s\"" % id)
+		return
+	if not is_instance_valid(_preview):
+		_preview = AudioStreamPlayer.new()
+		_preview.name = "SfxPreview"
+		_preview.process_mode = Node.PROCESS_MODE_ALWAYS
+		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_preview)
+	_preview.stream = load(FOLDER + id + ".wav")
+	_preview.volume_db = SOUNDS[id].db
+	_preview.play.call_deferred()
 
 
 ## How many times [param id] has played since reset(), without skipped plays.

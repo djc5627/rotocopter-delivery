@@ -13,7 +13,7 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 const LAMP := preload("res://data/items/lamp.tres")
 const JAR := preload("res://data/items/spore_jar.tres")
 ## In the post office's zone, clear of its bins, table and counter.
-const INSIDE := Vector3(-2.8, 0, 0.5)
+const INSIDE := Vector3(-2.4, 0, 1.5)
 ## Longer than an item's arc into a box.
 const A_WHILE := 0.5
 
@@ -102,7 +102,8 @@ func _in_the_arms() -> void:
 			and _plays(&"item_moved") == 1, "%d plays" % _plays(&"item_moved"))
 
 
-## Every way into an open box: put in, thrown in, gathered into and swept up.
+## Both ways into an open box, put in and thrown in, one gathered beside it, and
+## tipping it out.
 func _into_a_box() -> void:
 	_build()
 	var box := make_open_box(null, 0, Vector3(0, 0, -0.9), world)
@@ -125,15 +126,14 @@ func _into_a_box() -> void:
 	box.global_position = Vector3(0, 0.23, -0.9)
 	Gathered.give(elf, LAMP, Vector3(0, 0.5, -1.5))
 	await wait_seconds(A_WHILE)
-	_check_in_box("gathering one into it", box, 3)
+	check("gathering one beside it adds none", box.count == 2 and _plays(&"item_moved") == 0,
+			"%d in it, %d plays" % [box.count, _plays(&"item_moved")])
 
-	box.count = 0
 	elf._pick_up(box)
 	await wait_frames(3)
-	Sfx.reset()
-	_item(LAMP, Vector3(0, 0, -1.0))
+	await _tap(&"touch_use")
 	await wait_seconds(A_WHILE)
-	_check_in_box("a carried box taking one in", box, 1)
+	_check_in_box("tipping out 2", box, 0)
 
 
 func _check_in_box(what: String, box: Package, count: int) -> void:
@@ -141,22 +141,22 @@ func _check_in_box(what: String, box: Package, count: int) -> void:
 			"%d in it, %d plays" % [box.count, _plays(&"item_moved")])
 
 
-## A box of 3 emptied into the bins: one sound as each lands.
+## 3 items going to a bin at once: one sound as each lands.
 func _into_the_bins() -> void:
 	_build(Vector3(-9, 0, 0.5))
 	var office := add_scene(POST_OFFICE_SCENE, Vector3.ZERO, world)
 	var deposit := office.get_node(^"DepositZone") as DepositZone
 	var bin := office.get_node(^"LampBin") as ItemBin
 	await wait_frames(3)
-	var box := make_open_box(LAMP, 3, INSIDE, world)
-	await until(func() -> bool: return box.count == 0, 1.0)
+	for i in 3:
+		_item(LAMP, INSIDE + Vector3.RIGHT * (i - 1) * 0.7)
+	await until(func() -> bool: return bin.stock() == 3, 1.0)
 	await wait_seconds(deposit.hop_time * 0.5)
 	check("silent until they land", bin.stock() == 3 and _plays(&"item_moved") == 0,
 			"%d in the bin, %d plays" % [bin.stock(), _plays(&"item_moved")])
 	await wait_seconds(deposit.hop_time * 0.5 + deposit.hop_stagger * 3 + 0.2)
 	check("3 items landing in a bin are 3 item_moved", _plays(&"item_moved") == 3,
 			"%d plays" % _plays(&"item_moved"))
-	box.free()
 	Sfx.reset()
 	deposit.hop_time = 0.0
 	_item(LAMP, INSIDE)

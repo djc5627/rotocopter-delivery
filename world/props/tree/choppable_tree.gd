@@ -79,8 +79,8 @@ func hits() -> int:
 
 
 ## One whack from [param from] (world): sounds, shakes the tree away from there and
-## counts. The log goes to [param elf] (Gathered.give), or on the ground with
-## none. Returns the log it dropped or the box that went into, or null (every
+## counts. The log lands on the ground ([param elf], if given, chopped it:
+## Gathered.give). Returns the log it dropped, or null (every
 ## other whack, and any on a stump, which does nothing).
 func chop(from: Vector3, elf: Elf = null) -> Package:
 	if not is_choppable():

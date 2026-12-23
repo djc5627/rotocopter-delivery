@@ -209,8 +209,6 @@ func _beside_an_item() -> void:
 	await _reset()
 	var item := _thing("an item", AHEAD)
 	var box := make_open_box(null, 0, PARKED, world)
-	# Carried, it would pull the item in before it's set down.
-	box.box_pull_range = 0.0
 	elf._pick_up(box)
 	await wait_frames(2)
 	check("setup: the item is in front, in reach", elf.faces(item.global_position)

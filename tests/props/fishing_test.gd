@@ -1,8 +1,7 @@
 extends GameTest
 ## Fishing (FishingSpot, ElfGather): holding the button for cast_time at a
 ## free spot lands the bobber; after the wait it dips with a "!", and a press
-## inside bite_window catches the spot's item (onto the ground here, with no box
-## about). A press before the bite reels in
+## inside bite_window catches the spot's item (onto the ground). A press before the bite reels in
 ## empty, no press lets it get away, and walking out of reach (or picking
 ## something up) cancels it; each time the spot is free again. One elf at a
 ## time: a second can't cast while the first fishes. Carrying a box,

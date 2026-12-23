@@ -22,9 +22,6 @@ extends Node
 ## - a free slot: anything is stood there.
 ## With none of those it's set down (_set_down). Nothing on the ground goes in a
 ## box that's set down beside it.
-##
-## A carried open box needs no press to fill: sweep(), every frame, takes in what
-## lies near it.
 
 ## What a set-down thing can't be put inside or behind: the world and fences.
 const SOLID_LAYERS := Elf.WORLD_LAYER | Elf.FENCES_LAYER
@@ -68,29 +65,6 @@ func press() -> void:
 	elif slots.place(carried, spot.slot):
 		return
 	elf._pick_up(carried)
-
-
-## Pulls loose items near a carried open box into it, nearest first, while it has
-## room: everything within Package.box_pull_range (flat) of the box that lies on
-## the ground and isn't being eaten.
-func sweep() -> void:
-	var elf := _elf()
-	var box := elf.carried_package()
-	if box == null or not box.is_open_box() or box.count >= box.box_capacity:
-		return
-	var distances := {}
-	for thing in elf.reach().loose_packages():
-		var offset := thing.global_position - box.global_position
-		var distance := Vector2(offset.x, offset.z).length()
-		if thing.is_item() and not thing.is_being_eaten() and distance <= box.box_pull_range:
-			distances[thing] = distance
-	var near := distances.keys()
-	near.sort_custom(func(a: Package, b: Package) -> bool: return distances[a] < distances[b])
-	for thing: Package in near:
-		if not box.take_in(thing.item):
-			return
-		box.hop_in_from(thing.item, thing.global_position)
-		_remove(thing)
 
 
 ## Takes [param target] (from ElfReach.grab_target) into the elf's arms.

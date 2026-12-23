@@ -49,7 +49,7 @@ func counter_package_in_reach() -> Package:
 ## Only bins that can_take() count, so an empty or switched-off one never
 ## wins the pick or is outlined. Harvest bins (ItemBin.harvest) never
 ## count: they're gathered by holding Use (gather_target), not taken by Grab.
-## Nor do bins with hand_out off (the wood bin).
+## Nor do bins with hand_out off.
 func bin_in_reach() -> ItemBin:
 	var elf := _elf()
 	var found: Array = []
@@ -151,8 +151,7 @@ func slots_of(thing: Package) -> ItemSlots:
 
 ## What Grab would take, or null. Empty-handed: the best (in front first, then
 ## nearest) thing on the ground or on a slot, or item bin, in
-## pickup_range. Holding anything: nothing (a carried open box fills by itself,
-## ElfGrab.sweep).
+## pickup_range. Holding anything: nothing.
 func grab_target() -> Node3D:
 	var elf := _elf()
 	if elf.is_carrying():

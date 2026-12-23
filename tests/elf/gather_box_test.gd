@@ -1,10 +1,8 @@
 extends GameTest
-## Where gathered things go (Gathered): into the nearest open box with room on the
-## ground within box_catch_range of the elf, of what it came from or of where it
-## would land, whatever is in the box, whether they're harvested, fished, chopped
-## or whacked out of a beetle; else loose on the ground, clear of each other.
-## Never a full box. One in someone's arms takes it once it has landed close by. What's
-## thrown out of a beetle lands on the ground.
+## Where gathered things go (Gathered): loose on the ground, clear of each other,
+## and never into an open box, however near it is to the elf, to what it came from
+## or to where it lands, nor one in someone's arms. That's so whether they're
+## harvested, fished, chopped or whacked out of a beetle.
 ##
 ## A bare world: the elf at the origin facing -Z, with what it gathers from in
 ## front (the spore patch, its regrow out of the way and harvest_time
@@ -21,63 +19,40 @@ const JAR := preload("res://data/items/spore_jar.tres")
 const LAMP := preload("res://data/items/lamp.tres")
 const LOG := preload("res://data/items/log.tres")
 
+## Where the open boxes stand: by the elf, and by what it gathers from.
+const BOXES: Array[Vector3] = [Vector3(0.9, 0, 0), Vector3(-1.2, 0, -1.4)]
+
 var world: Node3D
 var elf: Elf
 var patch: ItemBin
 
 
 func run() -> void:
-	await _fills_a_box()
-	await _no_box()
-	await _best_box()
-	await _refused()
-	await _in_arms()
+	await _harvested(true)
+	await _harvested(false)
+	await _harvested_by_a_carrier()
 	await _whacked()
 	await _whacked_no_box()
 	await _thrown_at()
 	await _caught()
 	await _chopped()
-	await _chopped_far_side()
 	await _by_a_creek()
 
 
-## Three harvests with an empty box beside the elf. Each jar is counted at once
-## while a copy arcs into the box.
-func _fills_a_box() -> void:
+## Three harvests, with open boxes about or none: the jars land on the ground, clear
+## of each other and of the mound, and stay there. With room, not under the elf.
+func _harvested(with_boxes: bool) -> void:
 	await _build()
-	var box := make_open_box(null, 0, Vector3(0.9, 0, 0), world)
-	await wait_frames(2)
-	elf.touch_use = true
-	await until(func() -> bool: return box.count > 0, 1.0)
-	var copy := box.get_node_or_null("HoppingIn") as Node3D
-	check("a harvested jar is counted at once, still in the air", box.count == 1 and copy != null
-			and flat(copy.global_position - box.global_position).length() > 0.3, "%d in it" % box.count)
-	var lifted := 0.0
-	for i in ceili(box.hop_time * FPS):
-		if is_instance_valid(copy):
-			lifted = maxf(lifted, copy.global_position.y)
-		await wait_frames(1)
-	await wait_frames(3)
-	check("it arcs in and is gone after hop_time", lifted > box.hop_height * 0.8 and not is_instance_valid(copy),
-			"%.2f m high" % lifted)
-	await wait_seconds(patch.harvest_time * 3.0)
-	elf.touch_use = false
-	check("three harvests fill the box", box.count == 3 and box.item == JAR and patch.stock() == 0,
-			"%d in it, stock %d" % [box.count, patch.stock()])
-	check("and none lie on the ground", _loose(JAR).is_empty(), "%d loose" % _loose(JAR).size())
-
-
-## With only a box just out of range the jars land on the ground, clear of each
-## other and of the mound, and the harvest goes on.
-func _no_box() -> void:
-	await _build()
-	var far := make_open_box(null, 0, Vector3(elf.box_catch_range + 1.2, 0, 0), world)
+	var boxes: Array[Package] = []
+	if with_boxes:
+		boxes = _boxes()
 	await _harvest(3)
 	var jars := _loose(JAR)
-	check("with no box in range each harvest leaves a loose jar", jars.size() == 3 and patch.stock() == 0,
+	check("each harvest leaves a loose jar", jars.size() == 3 and patch.stock() == 0,
 			"%d loose, stock %d" % [jars.size(), patch.stock()])
-	check("not in the box out of range", far.count == 0, "%d in it" % far.count)
 	await wait_seconds(0.5)
+	if with_boxes:
+		_check_empty("harvested", boxes)
 	var closest := INF
 	var to_mound := INF
 	var to_elf := INF
@@ -88,44 +63,13 @@ func _no_box() -> void:
 			closest = minf(closest, flat(jars[i].global_position - jars[k].global_position).length())
 	check("they lie clear of each other and the mound", closest >= elf.set_down_spacing - 0.05 and to_mound > 0.6,
 			"%.2f m apart, %.2f m from the patch" % [closest, to_mound])
-	check("and not under the elf", to_elf > 0.5, "%.2f m from it" % to_elf)
+	if not with_boxes:
+		check("and not under the elf", to_elf > 0.5, "%.2f m from it" % to_elf)
 	check("and never age away", jars.all(func(jar: Package) -> bool: return jar.lifetime == 0.0))
-	far.global_position.x = elf.box_catch_range - 0.1
-	patch.reset_stock()
-	await _harvest(1)
-	check("moved into range, that box gets the next", far.count == 1, "%d in it" % far.count)
 
 
-## The nearer box wins, whatever is in it.
-func _best_box() -> void:
-	await _build()
-	var same := make_open_box(JAR, 1, Vector3(1.7, 0, 0.5), world)
-	var lamps := make_open_box(LAMP, 1, Vector3(-0.6, 0, 0), world)
-	await _harvest(1)
-	check("a nearer box of lamps beats a box of jars", same.count == 1
-			and lamps.contents() == ([LAMP, JAR] as Array[DeliveryItem]), "%d, %s" % [same.count, lamps.contents()])
-	await _build()
-	var far := make_open_box(null, 0, Vector3(1.7, 0, 0.5), world)
-	var near := make_open_box(null, 0, Vector3(-0.6, 0, 0), world)
-	await _harvest(1)
-	check("of two empty boxes the nearer wins", near.count == 1 and far.count == 0,
-			"%d and %d" % [near.count, far.count])
-
-
-## A full box refuses a jar, whatever is in it.
-func _refused() -> void:
-	await _build()
-	var full := make_open_box(JAR, 3, Vector3(0.9, 0, 0), world)
-	var lamps := make_open_box(LAMP, 3, Vector3(-0.9, 0, 0), world)
-	await _harvest(1)
-	check("full boxes refuse a jar, which lands on the ground", full.count == full.box_capacity
-			and lamps.count == 3 and _loose(JAR).size() == 1,
-			"%d, %d, %d loose" % [full.count, lamps.count, _loose(JAR).size()])
-
-
-## A box in another elf's arms gets the jar once it has landed (ElfGrab.sweep), and
-## set down in the same place it gets the next one.
-func _in_arms() -> void:
+## Nor does one go in the box in another elf's arms.
+func _harvested_by_a_carrier() -> void:
 	await _build()
 	var other := (load(ELF_SCENE) as PackedScene).instantiate() as Elf
 	other.player_index = 2
@@ -135,30 +79,23 @@ func _in_arms() -> void:
 	await wait_frames(2)
 	other._pick_up(box)
 	await _harvest(1)
-	await wait_frames(2)
-	check("a box in another elf's arms takes in the jar that lands by it", box.count == 1 and _loose(JAR).is_empty(),
-			"%d in it, %d loose" % [box.count, _loose(JAR).size()])
-	other.touch_grab = true
-	await wait_frames(2)
-	other.touch_grab = false
-	await _harvest(1)
-	check("set down, it gets the next", not other.is_carrying() and box.count == 2, "%d in it" % box.count)
+	await wait_seconds(0.5)
+	var jars := _loose(JAR)
+	check("a box in another elf's arms stays empty by a jar", box.count == 0 and jars.size() == 1
+			and flat(jars[0].global_position - box.global_position).length() < 1.5, "%d in it" % box.count)
 
 
-## A whacked beetle's lamp goes into the box near the elf, and lasts there. The
-## box is behind the elf, out of range of the beetle.
+## A whacked beetle's lamp.
 func _whacked() -> void:
 	await _build(false)
 	var pest := _add_pest(Vector3(0, 0, -1.2))
-	var box := make_open_box(null, 0, Vector3(0, 0, elf.box_catch_range - 0.3), world)
+	var boxes := _boxes()
 	await wait_frames(2)
 	await _tap()
-	check("a whacked beetle's lamp goes in the box", pest.state() == Pest.State.DOWN and box.count == 1
-			and box.item == LAMP and _loose(LAMP).is_empty()
-			and flat(box.global_position - pest.global_position).length() > elf.box_catch_range,
-			"%d in it, %d loose" % [box.count, _loose(LAMP).size()])
-	await wait_seconds(pest.drop_lifetime + 0.5)
-	check("and is still there after drop_lifetime", is_instance_valid(box) and box.count == 1)
+	check("a whacked beetle's lamp lands on the ground", pest.state() == Pest.State.DOWN and _loose(LAMP).size() == 1,
+			"%d loose" % _loose(LAMP).size())
+	await wait_seconds(0.5)
+	_check_empty("whacked out of a beetle", boxes)
 
 
 ## With no box it lies past the beetle, and goes after drop_lifetime.
@@ -176,20 +113,19 @@ func _whacked_no_box() -> void:
 	check("and is gone after drop_lifetime", _loose(LAMP).is_empty(), "%d loose" % _loose(LAMP).size())
 
 
-## A package thrown at a beetle, with an empty box near the elf and the beetle.
+## A package thrown at a beetle, with open boxes about.
 func _thrown_at() -> void:
 	await _build(false)
 	var pest := _add_pest(Vector3(0, 0, -1.6))
-	var box := make_open_box(null, 0, Vector3(1.0, 0, -1.0), world)
+	var boxes := _boxes()
 	elf._pick_up(add_scene(PACKAGE_SCENE, Vector3.ZERO, world) as Package)
 	await wait_frames(2)
 	await _tap()
 	await until(func() -> bool: return pest.state() == Pest.State.DOWN, 1.0)
 	await wait_frames(2)
 	check("a beetle knocked over by a throw drops its lamp on the ground", pest.state() == Pest.State.DOWN
-			and _loose(LAMP).size() == 1 and box.count == 0
-			and flat(box.global_position - elf.global_position).length() <= elf.box_catch_range,
-			"state %d, %d loose, %d in the box" % [pest.state(), _loose(LAMP).size(), box.count])
+			and _loose(LAMP).size() == 1, "state %d, %d loose" % [pest.state(), _loose(LAMP).size()])
+	_check_empty("thrown out of a beetle", boxes)
 
 
 func _caught() -> void:
@@ -197,49 +133,36 @@ func _caught() -> void:
 	var spot := add_scene(SPOT_SCENE, Vector3(0, 0, -1.0), world) as FishingSpot
 	spot.bite_min = 0.2
 	spot.bite_max = 0.2
-	var box := make_open_box(null, 0, Vector3(1.0, 0, 0), world)
+	var boxes := _boxes()
 	await wait_frames(2)
 	elf.touch_use = true
 	await until(func() -> bool: return spot.phase() == FishingSpot.Phase.WAITING, spot.cast_time + 0.5)
 	elf.touch_use = false
 	await until(func() -> bool: return spot.phase() == FishingSpot.Phase.BITE, 1.0)
 	await _tap()
-	check("a catch goes in the box", box.count == 1 and box.item == spot.item and _loose(spot.item).is_empty(),
-			"%d in it, %d loose" % [box.count, _loose(spot.item).size()])
+	check("a catch lands on the bank", _loose(spot.item).size() == 1, "%d loose" % _loose(spot.item).size())
+	await wait_seconds(0.5)
+	_check_empty("caught", boxes)
 
 
 func _chopped() -> void:
 	await _build(false)
 	var tree := add_scene(TREE_SCENE, Vector3(0, 0, -1.1), world) as ChoppableTree
-	var box := make_open_box(null, 0, Vector3(1.0, 0, 0), world)
+	var boxes := _boxes()
+	# And one where the log would land.
+	boxes.append(make_open_box(null, 0, tree.position + Vector3.FORWARD * tree.log_toss, world))
 	await wait_frames(2)
 	for i in tree.hits_per_log:
-		check("no log before whack %d" % (i + 1), box.count == 0)
+		check("no log before whack %d" % (i + 1), _loose(LOG).is_empty())
 		await _tap()
 		await wait_seconds(elf.whack_cooldown)
 		elf.global_position = Vector3.ZERO
-	check("a chopped log goes in the box", box.count == 1 and box.item == LOG and _loose(LOG).is_empty(),
-			"%d in it, %d loose" % [box.count, _loose(LOG).size()])
-
-
-## A box past the tree, out of the elf's own range, by where the log lands; and
-## one of spores beside the tree.
-func _chopped_far_side() -> void:
-	for label: String in ["past the tree", "of jars beside the tree"]:
-		await _build(false)
-		var tree := add_scene(TREE_SCENE, Vector3(0, 0, -1.1), world) as ChoppableTree
-		var box := make_open_box(null, 0, Vector3(0, 0, -2.9), world) if label == "past the tree" \
-				else make_open_box(JAR, 1, Vector3(1.7, 0, -1.1), world)
-		var had := box.count
-		await wait_frames(2)
-		for i in tree.hits_per_log:
-			await _tap()
-			await wait_seconds(elf.whack_cooldown)
-			elf.global_position = Vector3.ZERO
-		check("a chopped log goes in a box %s" % label, box.count == had + 1 and box.contents().back() == LOG
-				and _loose(LOG).is_empty()
-				and flat(box.global_position - elf.global_position).length() > elf.box_catch_range,
-				"%d in it, %d loose" % [box.count, _loose(LOG).size()])
+	var logs := _loose(LOG)
+	check("a chopped log lands on the ground, clear of the box there", logs.size() == 1
+			and flat(logs[0].global_position - boxes.back().global_position).length() > Gathered.SPACING - 0.05,
+			"%d loose" % logs.size())
+	await wait_seconds(0.5)
+	_check_empty("chopped", boxes)
 
 
 ## Something that would land in a creek lands beside it.
@@ -300,6 +223,20 @@ func _add_pest(at: Vector3) -> Pest:
 	pest.start(PackedVector3Array([at, at + Vector3(0, 0, -20)]), PackedVector3Array([at]), true)
 	pest.patrol_speed = 0.0
 	return pest
+
+
+## An empty open box at each of BOXES.
+func _boxes() -> Array[Package]:
+	var made: Array[Package] = []
+	for at in BOXES:
+		made.append(make_open_box(null, 0, at, world))
+	return made
+
+
+func _check_empty(what: String, boxes: Array[Package]) -> void:
+	var counts := boxes.map(func(box: Package) -> int: return box.count)
+	check("%s, nothing goes in a box nearby" % what, counts.all(func(count: int) -> bool: return count == 0)
+			and boxes.all(func(box: Package) -> bool: return box.can_take_in(LAMP)), str(counts))
 
 
 ## The loose [param item]s on the ground.

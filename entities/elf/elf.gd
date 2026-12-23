@@ -40,11 +40,9 @@ extends CharacterBody3D
 ## stand on a free slot. With none of those it's set down, loose and upright, set_down_distance ahead,
 ## at least set_down_spacing from anything else lying there.
 ##
-## Nothing goes into empty hands by walking over it, but a carried open box takes
-## in loose items lying near it by itself (ElfGrab.sweep). What the elf gathers (a harvested
-## spore, a caught fish, a chopped log, a whacked beetle's lamp) hops into the
-## best open box on the ground within box_catch_range, or lands on the ground
-## (Gathered).
+## Nothing goes into the hands or a box by walking over it: a box only holds what a
+## player put or threw in. What the elf gathers (a harvested spore, a caught fish, a
+## chopped log, a whacked beetle's lamp) always lands on the ground (Gathered).
 ##
 ## Empty-handed, Use (_handle_use) first whacks a hazard (see Whacking below). Else
 ## it goes for the best thing in reach, in front first, then nearest
@@ -81,9 +79,11 @@ extends CharacterBody3D
 ## wrong_shouts (at most once per wrong_shout_cooldown). An item or an open box
 ## is never handed over or posted.
 ##
-## Carrying anything, Use throws it straight ahead, wherever the elf stands,
-## free_throw_distance, where it lands loose (ElfThrow, the "Throw" child); an
-## open box keeps what's in it, and only a package is graded where it lands. No
+## Carrying an open box with something in it, Use tips everything out on the ground
+## tip_out_distance ahead, and the empty box stays in its arms. Carrying anything
+## else, Use throws it straight ahead, wherever the elf stands,
+## free_throw_distance, where it lands loose (both ElfThrow, the "Throw" child).
+## Only a package is graded where it lands. No
 ## carried velocity is added. While carrying, the package sits frozen in its arms
 ## (CarryPoint), touching nothing, and the elf walks at carry_speed_scale of
 ## walk_speed. Its hands move forward to the sides of what it carries, and back
@@ -113,7 +113,8 @@ extends CharacterBody3D
 ## it, or else whack_hop ahead. For whack_cooldown after a swing a press that would
 ## whack or swing does nothing (one that gathers or packs still works, but not
 ## with a pest or thief in reach: the press is always for that). A
-## carrier never whacks: Use throws its load (which bonks what it hits). A pest's
+## carrier never whacks: Use throws its load (which bonks what it hits) or tips out
+## its box. A pest's
 ## lunge takes hearts, carrying or not (see Hearts below).
 ##
 ## In a Creek, the water pushes it along (add_push) on top of its own walking,
@@ -140,7 +141,7 @@ const WHACK_HOP_TIME := 0.1
 ## How far (flat, in m) from the pest or thief it whacks a hop stops.
 const WHACK_STOP_SHORT := 1.0
 
-## Something (a package, an item or an open box) was thrown straight ahead.
+## Something (a package, an item or an empty box) was thrown straight ahead.
 ## [param target] is {aim}: where it should land on
 ## flat ground. Emitted right after launch, so the package's landed signal
 ## can still be connected.
@@ -178,9 +179,6 @@ signal package_mailed(package: Package, customer: Character)
 ## to the side), and the nearest wins among each. Outside it only counts when
 ## nothing in it is in reach, and never for Grab while holding something.
 @export_range(0.0, 360.0, 1.0) var facing_cone_degrees := 120.0
-## How close (flat, in m) an open box on the ground must be to the elf for what
-## it gathers to hop in (Gathered).
-@export_range(0.0, 5.0, 0.05) var box_catch_range := 1.8
 ## Share of walk_speed it walks at while carrying a package.
 @export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.75
 ## Share of walk_speed it walks at while carrying a big box (Package.is_big).
@@ -193,6 +191,9 @@ signal package_mailed(package: Package, customer: Character)
 ## How far (flat, in m) something is set down from anything else lying there:
 ## it goes to the nearest spot that's free.
 @export_range(0.0, 3.0, 0.05) var set_down_spacing := 0.7
+## How far ahead (flat, in m, from the elf) what's tipped out of a box lands, in a
+## row across.
+@export_range(0.0, 3.0, 0.05) var tip_out_distance := 1.0
 ## How far ahead (flat, in m, from the elf) a throw lands on flat ground.
 @export_range(0.1, 15.0, 0.1) var free_throw_distance := 3.5
 ## Launch angle above horizontal for throws, in degrees.
@@ -326,7 +327,6 @@ func _physics_process(delta: float) -> void:
 		_grab.press()
 	elif _use_pressed:
 		_handle_use()
-	_grab.sweep()
 	_hand_over.update(delta)
 	_pack.update(delta)
 	_gather.update(delta)
@@ -516,10 +516,11 @@ func _update_buttons() -> void:
 ## making one (ElfPack); else shake an open box that makes nothing; else swing at
 ## nothing. During whack_cooldown the whack, the chop and the swing do nothing
 ## (gathering and packing still work, unless there's a pest or thief in reach).
-## Carrying anything: throw it straight ahead.
+## Carrying anything: tip out an open box with something in it, or throw the load
+## straight ahead (ElfThrow.press).
 func _handle_use() -> void:
 	if is_carrying():
-		_throw.lob()
+		_throw.press()
 		return
 	var hazard := _reach.whack_target()
 	if hazard:

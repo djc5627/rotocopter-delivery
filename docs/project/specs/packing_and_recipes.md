@@ -247,3 +247,5 @@ Every step leaves the whole suite passing, so each one rewrites the old tests na
 | 4 | main session | - | `packable` no longer matters at the table: a box can be made round a log too |
 | 9 | implementer | 104k / 11 | The phone controls' debug buttons moved down (`buttons_top` 126): a recipe's NEXT ticket reached them |
 | 11 | main session | - | Built before 5 and 6, which do not touch the shelf. Board at (-5.15, 0.55), 0.8 m left of the table |
+| 5 | implementer | 213k / 31 (with 6) | What is tipped out in the post office stays inside its zone, so nothing lands out of the bins' reach |
+| 6 | implementer | with 5 | None. The zone is in group `deposit_zones`, which is how a thrown item knows it is in the post office |

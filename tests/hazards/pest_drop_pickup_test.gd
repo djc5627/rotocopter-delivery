@@ -3,7 +3,7 @@ extends GameTest
 ## drop_item knocks it over and it drops one loose unpacked item (as a whack
 ## does, see pest_drop_test.gd). An elf walking over the drop doesn't take it,
 ## and its Grab does, after which it lasts. One nobody touches is gone after drop_lifetime. (A whacked
-## beetle's drop going into a box: tests/elf/gather_box_test.gd.)
+## beetle's drop landing by a box: tests/elf/gather_box_test.gd.)
 ##
 ## A bare world (a floor, no safe zones), beetles on one-point routes with an
 ## edge. They burst into smoke after dropping.

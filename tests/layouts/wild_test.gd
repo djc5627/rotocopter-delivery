@@ -108,8 +108,8 @@ func _check_spores() -> void:
 	check("the only other bins are the post office's four", others.size() == 4 and others.all(
 			func(bin: Node) -> bool: return bin.get_parent() == layout.get_node(^"PostOffice")), "%s" % [others])
 	for bin_name: String in ["LampBin", "SporeJarBin", "FishbowlBin"]:
-		_check_stored(bin_name, 0, true)
-	_check_stored("WoodBin", 3, false)
+		_check_stored(bin_name, 0)
+	_check_stored("WoodBin", 3)
 	_check_fishing()
 
 
@@ -132,11 +132,11 @@ func _check_fishing() -> void:
 
 
 ## The post office's [param bin_name] is an active, stored bin that starts the day
-## with [param start], and Grab takes from it or not ([param hand_out]).
-func _check_stored(bin_name: String, start: int, hand_out: bool) -> void:
+## with [param start], and Grab takes from it.
+func _check_stored(bin_name: String, start: int) -> void:
 	var bin := layout.get_node_or_null("PostOffice/" + bin_name) as ItemBin
 	check("%s is active and stored, at %d" % [bin_name, start], bin != null and bin.active and bin.stored
-			and not bin.harvest and bin.hand_out == hand_out and bin.start_stock == start and bin.stock() == start
+			and not bin.harvest and bin.hand_out and bin.start_stock == start and bin.stock() == start
 			and bin.is_in_group(&"item_bins"),
 			"stored %s, hand_out %s, stock %d" % [bin.stored, bin.hand_out, bin.stock()] if bin else "missing")
 

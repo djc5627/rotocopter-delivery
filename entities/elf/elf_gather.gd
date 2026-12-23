@@ -2,7 +2,7 @@ class_name ElfGather
 extends Node
 ## Gathering by holding Use: harvesting a harvest bin
 ## (ItemBin.harvest, the spore patch) and fishing at a FishingSpot. What it
-## gathers goes into a box nearby or on the ground (Gathered.give).
+## gathers lands on the ground (Gathered.give).
 ##
 ## A child of the Elf (node "Gather"). Elf._handle_use calls start() with
 ## ElfReach.gather_target() when a press has nothing to whack (it then

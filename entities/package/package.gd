@@ -29,16 +29,18 @@ extends RigidBody3D
 ## scale). With no item it's a plain package: a paper box tied with string.
 ##
 ## Exactly one of these is true at any time:
-## - is_item(): one loose thing with no box. seal() makes it a package.
+## - is_item(): one loose thing with no box. seal() makes it a package. A gathered
+##   or tipped-out one hops to where it lies on the ground (Gathered,
+##   tip_out_from()).
 ## - is_open_box(): a box with no lid (open), holding count items of any
 ##   mix of kinds, up to box_capacity. contents() lists them; item is the first
 ##   (null while empty). take_in() and empty_out() change what's in it. The
 ##   contents are only a list, never child packages. Its items stand in a row
 ##   sticking out of the top, and its two long flaps, folded down over the
 ##   sides, are stamped with the item's sticker while they're all one kind. It never tumbles: it flies, lands and lies upright. No customer
-##   catches it, and nothing counts it as a package. A gathered item
-##   (Gathered) hops into one (hop_in_from()), or to where it lies on the ground
-##   (tip_out_from()). seal() makes it a package of what its contents make
+##   catches it, and nothing counts it as a package. Only what a player puts in
+##   (ElfGrab) or throws at it (box_pull_range, hop_in_from()) goes in: nothing
+##   lying near it does. seal() makes it a package of what its contents make
 ##   (RecipeBook.product_of()), if they make anything.
 ## - is_sealed(): a package to deliver (a plain one too).
 ##
@@ -92,19 +94,19 @@ signal eaten
 ## The widest an item standing in an open box shows, in m: a wider model is
 ## shrunk to this.
 @export_range(0.05, 0.6, 0.01) var open_item_width := 0.24
-## Seconds an item takes to hop onto the ground from what it was gathered from,
-## for show.
+## Seconds an item takes to hop onto the ground from what it was gathered from or
+## the box it was tipped out of, for show.
 @export_range(0.0, 1.0, 0.01) var tip_out_time := 0.2
 ## How high that hop goes, in m.
 @export_range(0.0, 2.0, 0.05) var tip_out_height := 0.3
-## Seconds a gathered item takes to arc into an open box, for show, and how high
+## Seconds a thrown item takes to arc into an open box, for show, and how high
 ## the arc goes, in m.
 @export_range(0.0, 2.0, 0.01) var hop_time := 0.25
 @export_range(0.0, 2.0, 0.05) var hop_height := 0.6
 ## How close (flat, in m) a thrown item (seeks_box) must pass or land for an open
-## box to pull it in, and a loose one must lie to a box an elf carries
-## (ElfGrab.sweep).
-@export_range(0.0, 5.0, 0.05) var box_pull_range := 1.5
+## box to pull it in. Never while the item is in the post office's zone (group
+## "deposit_zones"): there it goes to its bin (DepositZone).
+@export_range(0.0, 5.0, 0.05) var box_pull_range := 0.8
 
 @export_group("Sealing")
 ## Seconds one elf takes to seal a box on the ground (on a slot it's
@@ -463,8 +465,12 @@ func launch(origin: Vector3, velocity: Vector3) -> void:
 
 ## Pulls a thrown item into the nearest open box it fits, on the ground
 ## or in a teammate's arms, within box_pull_range (flat): one ahead of where it was thrown from that it's
-## just passing, or with [param at_rest] any. Freed if it goes in.
+## just passing, or with [param at_rest] any. Freed if it goes in. Nothing happens
+## while it's in the post office's zone: it's for its bin there.
 func _seek_box(at_rest: bool) -> void:
+	for node in get_tree().get_nodes_in_group(&"deposit_zones"):
+		if (node as SafeZone).contains(global_position):
+			return
 	var way := Vector2(_velocity.x, _velocity.z)
 	var here := Vector2(global_position.x, global_position.z)
 	var best: Package = null
@@ -970,7 +976,7 @@ func _get_caught(point: Vector3, collider: Object, character: Character) -> void
 
 
 ## Shows it hopping from [param from] (world: what it was
-## gathered from) to where it is. Only the mesh hops: the body already lies there, loose.
+## gathered from or tipped out of) to where it is. Only the mesh hops: the body already lies there, loose.
 func tip_out_from(from: Vector3) -> void:
 	if tip_out_time <= 0.0:
 		return

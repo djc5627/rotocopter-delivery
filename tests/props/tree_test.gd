@@ -2,7 +2,7 @@ extends GameTest
 ## The choppable tree and its logs. Three presses (hits_per_log) drop one log,
 ## log_toss beyond the trunk; it's loose and unpacked, and Grab beside it, not
 ## walking over it, puts it in the hands. All a tree's logs, chopped from one
-## place, lie clear of each other. (Into a box: tests/elf/gather_box_test.gd.) After logs_per_tree logs the tree is a
+## place, lie clear of each other. (By a box: tests/elf/gather_box_test.gd.) After logs_per_tree logs the tree is a
 ## stump, which a press and Use's marker ignore, until regrow_time later.
 ## One past chop_range, though within whack_range, is neither outlined nor chopped.
 ## A press within whack_cooldown, or a carrier's, leaves the tree alone, and a

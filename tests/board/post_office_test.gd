@@ -4,7 +4,7 @@ extends GameTest
 ## jar, fishbowl, wood) against the forest, with a table and a 5-slot counter side by
 ## side in front of them, and the recipe board left of the table, with a row per
 ## recipe. The whole counter is in the safe zone and where thieves may steal. A walk leads from the counter out
-## to every home's gate and from inside the stand out past the counter. Each bin Grab takes from, the packing table and every counter slot can be reached
+## to every home's gate and from inside the stand out past the counter. Each bin, the packing table and every counter slot can be reached
 ## from a clear spot at the stand where it's the nearest thing the elf's
 ## action button would pick. LostPackages sends boxes back to its counter.
 ##
@@ -140,11 +140,11 @@ func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 	check("%s: clear spots at the stand can be walked to" % tag, standable.size() > 10,
 			"%d of %d" % [standable.size(), spots.size()])
 
-	# Every bin Grab takes from, nearest of them and of the table.
+	# Every bin, nearest of them and of the table.
 	var bin_points: Array[Vector3] = []
 	for bin in bins:
-		if bin.hand_out:
-			bin_points.append(bin.global_position)
+		check("%s: Grab takes from %s" % [tag, bin.name], bin.hand_out)
+		bin_points.append(bin.global_position)
 	for point in bin_points:
 		var rivals := bin_points.filter(func(p: Vector3) -> bool: return p != point)
 		rivals.append(table.global_position)

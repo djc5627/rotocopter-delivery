@@ -93,9 +93,7 @@ extends Hazard
 ## down_time, then gets up with full health and picks a target again, or goes
 ## back to its route.
 ##
-## With a drop_item, a knock-over instead drops one unpacked item of it. From an
-## elf's whack it hops into a box near that elf, if there is one (Gathered), and
-## there it lasts. Otherwise, and always from a throw, it lands loose about
+## With a drop_item, a knock-over instead drops one unpacked item of it. It lands loose about
 ## DROP_DISTANCE away (along the knock, so away from the elf) and lies there for
 ## drop_lifetime.
 ## It doesn't get up: BURST_DELAY after fall_time it goes up in a burst of smoke
@@ -619,8 +617,8 @@ func knock_down(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
 	return true
 
 
-## Drops its drop_item: to [param by], the elf that whacked it (Gathered.give:
-## a box nearby, else the ground), or on the ground with none. On the ground it
+## Drops its drop_item on the ground ([param by] is the elf that whacked it, if one
+## did: Gathered.give). It
 ## lies loose for drop_lifetime, DROP_DISTANCE from it along [param away]
 ## (flat, unit) or at the nearest free spot. Beside the pest, not under it, so
 ## it stays when the pest is freed.

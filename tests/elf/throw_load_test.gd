@@ -1,8 +1,9 @@
 extends GameTest
-## Use with an item or an open box in the arms (ElfThrow). A log, an empty box
-## and a box of 3 are each thrown whole, free_throw_distance, and land loose past
-## their lifetime, a box upright with what's in it. Each knocks over a beetle or
-## the raider in the way. Holding the button after a throw does nothing more.
+## Use with an item or an empty box in the arms (ElfThrow). A log and an empty box
+## are each thrown, free_throw_distance, and land loose past their lifetime, a box
+## upright. Each knocks over a beetle or the raider in the way. Holding the button
+## after a throw does nothing more. (A box with something in it is tipped out:
+## tip_out_test.gd.)
 ##
 ## A bare world: the elf stands at the origin facing -Z, driven by touch_use.
 
@@ -11,10 +12,9 @@ const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
 const THIEF_SCENE := "res://entities/hazards/thief/thief.tscn"
 const TREE_SCENE := "res://world/props/tree/choppable_tree.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-const LAMP := preload("res://data/items/lamp.tres")
 const LOG := preload("res://data/items/log.tres")
 ## What's thrown: how many are in the box, or -1 for a log with no box.
-const LOADS: Array[int] = [-1, 0, 3]
+const LOADS: Array[int] = [-1, 0]
 
 var world: Node3D
 var elf: Elf
@@ -97,13 +97,13 @@ func _held(load_of: int) -> void:
 func _label(load_of: int) -> String:
 	if load_of < 0:
 		return "a log"
-	return "a box of %d" % load_of if load_of else "an empty box"
+	return "an empty box"
 
 
 ## Puts the load in the elf's arms, with a short lifetime that a
 ## throw has to clear.
 func _carry(load_of: int) -> Package:
-	var package := make_open_box(LAMP if load_of else null, load_of, Vector3.ZERO, world) if load_of >= 0 \
+	var package := make_open_box(null, load_of, Vector3.ZERO, world) if load_of >= 0 \
 			else ItemBin.make_item(LOG, load(PACKAGE_SCENE) as PackedScene, 0.0)
 	package.lifetime = 0.5
 	elf._pick_up(package)

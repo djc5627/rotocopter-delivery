@@ -53,8 +53,10 @@ extends Hazard
 ## first elf it comes within hit_range (flat) of, its target or not, for
 ## lunge_damage hearts along the lunge (ElfHearts.hit), and ends there. It
 ## passes an elf that can't be hurt right now, and never hits one inside a safe
-## zone. Hit or miss, it rests for lunge_recover_time (RECOVERING), then picks a
-## target again.
+## zone. Hit or miss, it rests for lunge_recover_time (RECOVERING), turning to keep
+## facing its elf while that's a target within spot_range. If it still is at the end,
+## it goes straight back to chasing it (and rears up at once within lunge_range), with
+## no alert. Otherwise it has lost it, and picks a target again.
 ##
 ## With eats_boxes, within eat_range of a loose box it's chasing, it stops on
 ## the spot and eats it (EATING): it faces the box and bobs its head at chew_rate while the box
@@ -199,13 +201,14 @@ signal hurt(left: int)
 ## How far it lunges, in m.
 @export_range(0.0, 10.0, 0.05) var lunge_distance := 2.53
 ## How fast it lunges, in m/s.
-@export_range(0.1, 30.0, 0.1) var lunge_speed := 5.95
+@export_range(0.1, 30.0, 0.1) var lunge_speed := 9.0
 ## How close (flat, in m) a lunge must come to an elf to hit it.
 @export_range(0.0, 5.0, 0.05) var hit_range := 0.8
 ## Hearts a lunge takes from the elf it hits.
 @export_range(0, 10) var lunge_damage := 1
-## Seconds it rests after a lunge, hit or miss.
-@export_range(0.0, 5.0, 0.05) var lunge_recover_time := 0.8
+## Seconds it rests after a lunge, hit or miss. With windup_time it has to stay over
+## ElfHearts.invulnerable_time, or its next lunge passes through the elf it just hit.
+@export_range(0.0, 5.0, 0.05) var lunge_recover_time := 0.4
 
 @export_group("Getting round things")
 ## Height of the hop over a fence, in m.
@@ -668,9 +671,7 @@ func _physics_process(delta: float) -> void:
 		State.LUNGING:
 			_update_lunging(delta)
 		State.RECOVERING:
-			_state_time += delta
-			if _state_time >= lunge_recover_time:
-				_lose_track()
+			_update_recovering(delta)
 		State.DOWN:
 			_update_down(delta)
 		State.EATING:
@@ -792,6 +793,23 @@ func _update_lunging(delta: float) -> void:
 		_recover()
 
 
+## Rests for lunge_recover_time, turning to face its elf while it sees it (within
+## spot_range), then goes after it again with no alert. It loses track of one it
+## doesn't see by then.
+func _update_recovering(delta: float) -> void:
+	var sees := _is_target(_target, spot_range)
+	if sees:
+		_face(_flat(_target.global_position - global_position), delta)
+	_state_time += delta
+	if _state_time < lunge_recover_time:
+		return
+	if not sees:
+		_lose_track()
+		return
+	_state = State.CHASING
+	_state_time = 0.0
+
+
 ## Hits the nearest elf within hit_range (flat) and outside safe zones, its
 ## target or not, for lunge_damage along the lunge. One that can't be hurt now
 ## is passed over for the next nearest. True if one was hurt.
@@ -896,7 +914,7 @@ func _flee() -> void:
 	_rising = fall_time if was_down else 0.0
 
 
-## Rests after a lunge, then picks a target again.
+## Starts its rest after a lunge (_update_recovering).
 func _recover() -> void:
 	_state = State.RECOVERING
 	_state_time = 0.0

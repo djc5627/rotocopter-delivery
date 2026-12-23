@@ -34,10 +34,10 @@ leash_range = 3.6
 windup_time = 1.0
 aim_lock_time = 0.35
 lunge_distance = 2.6
-lunge_speed = 5.5
+lunge_speed = 8.0
 hit_range = 0.9
 lunge_damage = 2
-lunge_recover_time = 1.5
+lunge_recover_time = 1.0
 hide_depth = 1.4
 down_lift = 0.5
 

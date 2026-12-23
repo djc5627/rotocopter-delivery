@@ -97,7 +97,7 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 
 ### 3. Combat
 
-Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was played by the user on 2026-12-22; round 2 is built but not yet played.
+Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was played by the user on 2026-12-22; round 2 was played the same day and felt good, but beetles were still a little easy: they now lunge faster, rest less and keep you in their sights (not yet played).
 
 - [x] **Elves have hearts.** At zero they're knocked out, drop whatever they hold, and respawn at the post office after a while
 - [x] **Enemies have health:** the beetle, plus a tougher guard at the spore rock
@@ -110,9 +110,9 @@ Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was 
 
 **Why here:** spores are already ordered, so fighting has a reason from the first day.
 **The playtest asks:** is fighting fun and fair? Does a casual player avoid it or enjoy it, and is either fine?
-**To check in the playtest** (questions and things to look for, not findings: round 2 hasn't been played yet):
+**To check in the playtest** (questions and things to look for, not findings):
 - the combat spec's "For the playtest": is one heart for the rest of the day too harsh, above all for a solo player who still needs lamps? Is 8 s out too long to sit and watch?
-- the round 2 spec's "For the playtest": do lamps run short now that beetles take three hits? Is 1.2 s a rhythm or a wait? Can someone with a big box still dodge a lunge? Is the near rock worth going to alone late in the week, and is fighting alone then too hard (a scripted solo player that never backs off was knocked out 7 to 21 times on day 5, up from 5 in round 1, mostly with several beetles on it or stuck against a rock)? Can the guard still be hit for free with throws from outside its leash?
+- the round 2 spec's "For the playtest": do lamps run short now that beetles take three hits? Is 1.2 s a rhythm or a wait? Can someone with a big box still dodge a lunge? Is the near rock worth going to alone late in the week, and is fighting alone then too hard (a scripted solo player that never backs off was knocked out 26 times on day 5 with the faster lunges, up from 5 in round 1, mostly with several beetles on it or stuck against a rock)? Can the guard still be hit for free with throws from outside its leash?
 - an elf's heart row and box bubble can cover the face of a beetle just above it on screen, hiding the red-eye warning
 - the guard's heart row floats high above it
 - a carrier with a big box may be too slow to sidestep a lunge

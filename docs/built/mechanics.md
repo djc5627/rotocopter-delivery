@@ -655,7 +655,7 @@ On a phone, the board shows on-screen controls for player 1's elf only (player 2
 
 ## Sound
 
-The game's feedback sounds: 19 short clips, one for each key event, so someone across the room can tell what happened. Nothing plays for atmosphere, and the sounds aren't positional: everyone shares one TV, so each is as loud wherever it happens. A wrong item is silent on purpose, and so are putting things down, swinging at nothing, footsteps and menus.
+The game's feedback sounds: 20 short clips, one for each key event, so someone across the room can tell what happened. Nothing plays for atmosphere, and the sounds aren't positional: everyone shares one TV, so each is as loud wherever it happens. A wrong item is silent on purpose, and so are putting things down, footsteps and menus.
 
 | Event | Sound (`common/audio/sounds/`) |
 |---|---|
@@ -669,10 +669,11 @@ The game's feedback sounds: 19 short clips, one for each key event, so someone a
 | A beetle or the guard spots an elf, rears up, or is beaten | `beetle_alert` (screech), `beetle_windup` (building screech), `beetle_dies` (lower, slower screech) |
 | A hit connects: a whack or a throw that counts on a beetle, the guard or the raider, a whack on a tree, or a thrown box or item knocking into someone | `whack` (body punch) |
 | Use is pressed with an enemy in reach before the recharge ring is full | `whack_early` (blocked punch) |
+| A swing hits nothing: Use with nothing to hit, gather, work on or throw | `whack_miss` (tiny, soft stick swish) |
 | An elf loses a heart, or its last one | `elf_hurt` (fighter bump), or `knocked_out` (fighter falls, dizzy wobble) |
 | The day ends with everyone served, or out of time | `day_won` (woohoo), or `day_lost` (horn running out of air) |
 
-The pop and the two fishing sounds play quieter than the rest (8 dB down, the bite 6), so they don't cut through. Each sound has its own shortest gap between plays (from 0.04 s to 0.5 s, so a crowd of plays doesn't pile up), and some have a small random pitch shift (up to 6%). The table is `SOUNDS` in `common/audio/sfx.gd`, and game code only calls `Sfx.play(id)`. Where each recording comes from, and its licence, is in `common/audio/SOURCES.md`.
+The pop, the missed swing and the two fishing sounds play quieter than the rest (8 dB down, the bite 6), so they don't cut through. Each sound has its own shortest gap between plays (from 0.04 s to 0.5 s, so a crowd of plays doesn't pile up), and some have a small random pitch shift (up to 6%). The table is `SOUNDS` in `common/audio/sfx.gd`, and game code only calls `Sfx.play(id)`. Where each recording comes from, and its licence, is in `common/audio/SOURCES.md`.
 
 Sounds pause with the game. One that's playing carries on across a board reload, such as between days.
 

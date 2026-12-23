@@ -28,6 +28,7 @@ const SOUNDS := {
 	&"beetle_dies": {"db": 0.0, "gap": 0.05, "vary": 0.06},
 	&"whack": {"db": 0.0, "gap": 0.05, "vary": 0.06},
 	&"whack_early": {"db": 0.0, "gap": 0.05, "vary": 0.06},
+	&"whack_miss": {"db": -8.0, "gap": 0.05, "vary": 0.06},
 	&"elf_hurt": {"db": 0.0, "gap": 0.05, "vary": 0.06},
 	&"knocked_out": {"db": 0.0, "gap": 0.05, "vary": 0.0},
 	&"day_won": {"db": 0.0, "gap": 0.05, "vary": 0.0},

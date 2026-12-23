@@ -562,6 +562,7 @@ func _handle_use() -> void:
 		return
 	if _whack_cooldown_left > 0.0:
 		return
+	Sfx.play(&"whack_miss")
 	_lean(_flat(-global_basis.z))
 	_swing(_hop_ahead())
 

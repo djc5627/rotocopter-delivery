@@ -85,7 +85,7 @@ func _whacks() -> void:
 	_stand()
 	Sfx.reset()
 	await _press()
-	check("so is swinging at nothing", elf.use_presses == 5 and _heard().is_empty(), "%s" % _heard())
+	check("swinging at nothing is only a miss", elf.use_presses == 5 and _heard() == {&"whack_miss": 1}, "%s" % _heard())
 
 
 ## A thrown package that hurts a beetle.
@@ -109,7 +109,8 @@ func _other_hits() -> void:
 	_stand()
 	Sfx.reset()
 	await _press()
-	check("chopping a tree is a whack", not tree.is_choppable() and Sfx.play_count(&"whack") == 1, "%s" % _heard())
+	check("chopping a tree is a whack, not a miss", not tree.is_choppable() and Sfx.play_count(&"whack") == 1
+			and Sfx.play_count(&"whack_miss") == 0, "%s" % _heard())
 	Sfx.reset()
 	tree.chop(Vector3.ZERO)
 	check("a stump is silent", _heard().is_empty(), "%s" % _heard())

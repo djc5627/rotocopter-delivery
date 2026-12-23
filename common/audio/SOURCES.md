@@ -27,3 +27,4 @@ Every sound is cut, layered, faded and levelled from recordings in the [Sonniss 
 | `thief_warning.wav` | GDC 2018 - Game Audio Bundle | Articulated Sounds - Fun Monsters/FUN MONSTER Cheeky sneaky find object 04.wav |
 | `whack.wav` | GDC 2017 - Game Audio Bundle | Gamemaster Audio -  Punch Sound Pack/punch_general_body_impact_03.wav |
 | `whack_early.wav` | GDC 2017 - Game Audio Bundle | Gamemaster Audio -  Punch Sound Pack/punch_blocked_02.wav |
+| `whack_miss.wav` | GDC 2023 - Game Audio Bundle | Justsoundeffects - Transition Whooshes Vol. 1/SWSH_Woodstick Swish 03_JSE_TW1.wav |

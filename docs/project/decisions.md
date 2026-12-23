@@ -331,6 +331,7 @@
 | Background music is chosen in the pause menu, from several tracks to try out, and remembered on the device | User's call, 2026-12-22 |
 | The music plays at 80% of its first volume, and has its own volume setting in the pause menu | User's call, 2026-12-22, after hearing it in play |
 | The beetle's hit sound is the default for every hit that connects, such as chopping a tree | User's call, 2026-12-22. That it also plays when a throw knocks into someone was decided while building |
+| A swing that hits nothing has its own quiet swish. *Before, it was silent on purpose* | User's call and pick, 2026-12-22 |
 | The pick-up pop is lower and softer, with a new splash for casting, and the pop and fishing sounds are quieter: they cut through everything else | User's call, 2026-12-22 (playtest, picked by ear) |
 
 ## Open questions

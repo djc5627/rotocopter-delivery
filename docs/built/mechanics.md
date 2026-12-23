@@ -14,12 +14,13 @@ The game starts on the greybox board, the first test of the couch co-op game ([d
 - **Pause:** Start on any controller, or Escape on the keyboard, pauses the whole game and shows "Paused" over a dimmed screen, with "Start / Esc to resume" under it. Press it again to carry on. Big text, so it reads from the couch. On a phone, the pause button (see [Phone controls](#phone-controls-on-the-board)) does the same, and the screen says "Tap the play button to resume". Only the board has it (`PauseMenu` in `levels/greybox_board/greybox_board.tscn`). Its Sound and Music rows set the volume and the background music (see [Sound](#sound)).
 - **Controllers join by pressing a face button** (A, B, X or Y). A controller no elf has gives it to the lowest-numbered elf without one, and its left stick drives that elf (stick deadzone 0.2). Pressing a button on a free controller after one disconnects claims the freed elf again. The press that joins counts as neither Grab nor Use: each button is ignored until it's been let go once, so joining with X or A doesn't act.
 - **Walking is relative to the screen:** up is away from the camera. An elf walks at up to 3 m/s, speeding up and slowing down at 30 m/s², and turns to face its way at 12 rad/s. It keeps facing the way it last walked when it stops. A half-tilted stick walks at half speed.
-- **Bumping:** elves are blocked by homes, the post office's bins, packing table and counter, the board's edge, the walls of the layout (hedges, fence runs and gate posts, the pond's bank, and the trunks of choppable trees and stumps; see [Layouts](#layouts)) and each other, and slide along walls. They don't push characters, and characters block them. Loose boxes and items on the ground don't block elves: they walk through them.
+- **Bumping:** elves are blocked by homes, the post office's bins, packing table and shelf, the board's edge, the walls of the layout (hedges, fence runs and gate posts, the pond's bank, and the trunks of choppable trees and stumps; see [Layouts](#layouts)) and each other, and slide along walls. They don't push characters, and characters block them. Loose boxes and items on the ground don't block elves: they walk through them.
 - **The board:** a 28 m by 16.5 m rectangle of ground, from x -14 to 14 and z -9.9 at the back to z 6.6 at the front. Around its edge are three loose rows of pine trees, 2.2 m apart, placed by a fixed seed so they look the same every time. The front row starts 2 m further out (`front_gap` on `BoardEdge`), so the trees don't hide the front edge from the camera. Invisible walls 3 m high on the edge keep the elves on the board. The border pines have no collision of their own; the choppable trees in the woods do (see [Choppable trees and logs](#choppable-trees-and-logs)).
 - **Homes:** four greybox homes on Wild, built from simple shapes (where they stand depends on the [layout](#layouts)): walls, a prism roof, a door with a window either side, a doorstep and a mailbox post (`has_mailbox`, on by default; with it off, no post is built and nothing can be posted there). Its waiting customer stands on the doorstep, or `customer_distance` metres out in front of it. A home defaults to 3 m wide, 2.5 m deep, 1.9 m walls and a 1.1 m roof, with a 1.4 m door. On Wild they're [cottages](#cottages) instead. A home with a yard has a fenced front yard: the fence is 0.45 m high with a 1 m gate in the middle, and the mailbox stands on the fence line beside the gate. Without a yard, the mailbox post stands out in front of the wall, at (-1.6, 0, 1.8) from the home's origin (the middle of the front wall). Each home has its own bold roof colour (red, yellow, green, purple and teal); Wild's four are red, yellow, green and purple (`roof_color` in `levels/greybox_board/layouts/wild.tscn`). A home's `style` is BLOCK (the boxes above, the default) or MUSHROOM, a round toy house with a spotted cap (see [Cottages](#cottages)). Wild's four are MUSHROOM.
-- **Post office:** an open stand at the back of the board, its bins against the forest, with no walls and no roof. Its packing table and package counter are described in [The post office](#the-post-office). It isn't a home, and it has no mailbox.
+- **Post office:** an open stand at the back of the board, its bins against the forest, with no walls and no roof. Its packing table and shelf are described in [The post office](#the-post-office). It isn't a home, and it has no mailbox.
 - **Characters:** the only mushroom folk on the map are customers. They aren't placed by hand; they come from the homes (see below).
-- **Package counter:** a brown counter at the front of the post office, beside the packing table, with three slots 1.05 m apart for packages, so 3.15 m long (see [Package counter](#package-counter)). Packages wait there; open boxes never go on it. There's no package shelf or pile on the board.
+- **Shelf:** a brown plank shelf at the front of the post office, to the right of the packing table, with five slots 0.9 m apart, so 4.5 m long (see [The shelf](#the-shelf)). Any item, open box or package can stand on a slot. There's no package pile on the board.
+- **Recipe board:** a crooked plank board on two posts, on the left of the packing table, showing the recipes (see [Recipes](#recipes)).
 - **No corner blocks:** every spot on the ground is reachable, except the pond's water inside its bank, where a box or item that lands drains (see [The pond](#the-pond)). A box or item that still ends up out of reach is returned by the safety net (see [Lost packages](#lost-packages)).
 - **Camera:** a fixed three-quarter view looking down at 60 degrees through a very long lens (8 degree field of view, perspective), so the back of the board looks nearly as big as the front. It always looks at a point 2.3 m up the board (`focus`), from the distance that frames a 28 m by 19 m rectangle round the board's centre with 1 m to spare. It reframes if the window's shape changes. The fog, the sun's shadows and the near plane move with the camera.
   - **Zoom to fit** (the default): it sits at that distance (`zoom` 1) while the elves are well inside the picture. When an elf's feet or head come within 15% of the screen's height of any edge (`edge_out`), it eases out to `zoom` 0.8 (`zoom_out`), over most of a second (`zoom_sharpness` 4). It eases back in once every elf is 20% in from the edges (`edge_in`). Both are measured on the zoomed-in picture, so it doesn't go in and out by itself. It never follows the elves.
@@ -40,9 +41,9 @@ The square, the camera and the screen are the same in every layout. What changes
   - **Danger zone** (back right, centre (8.6, -5.8), 10.75 by 8.3 m): a pale mauve [ground patch](#ground-patches) with the [spore patch](#spore-patch) (two spore rocks) at (6.6, -7.6) and (11.6, -6), with three beetle beats round them and the guard's beat down the far rock's right side (see [Pests](#pests) and [The guard](#the-guard)). Only beetles come here. The creek runs down its left side and along its front.
   - **Creek:** down x 3.2 from the back edge to z -1.6, then along z -1.6 to x 11.1, then down x 10.6 into the pond. Two bridges (see [Layout pieces](#layout-pieces)) cross it: the side bridge at (3.2, -4.9), from the path that runs from the woods past the front of the post office, and the front bridge at (6, -1.6), from the post office's path.
   - **Pond** (front right): the [pond](#the-pond), centred on (10.6, 3.6), with the [fishing spot](#fishing-spot) on its left bank at (7.7, 3.6).
-  - **Post office** at the back, against the forest: the open [stand](#the-post-office) at (-2.3, -6.65), facing the front. Both elves start just in front of its table and counter, at (-4.1, -5.2) and (-0.5, -5.2).
+  - **Post office** at the back, against the forest: the open [stand](#the-post-office) at (-2.3, -6.65), facing the front. Both elves start just in front of its table and shelf, at (-4.1, -5.2) and (-0.5, -5.2).
 
-  The post office has four bins along the forest's edge, with the table and the counter side by side in front of them (see [The post office](#the-post-office)). The old full-width creek, its single bridge and the homes across it are gone. Its homes are cottages, open on the board: no fences, gates or mailboxes, and customers wait a step out from the door (see [Cottages](#cottages)).
+  The post office has four bins along the forest's edge, with the table and the shelf side by side in front of them (see [The post office](#the-post-office)). The old full-width creek, its single bridge and the homes across it are gone. Its homes are cottages, open on the board: no fences, gates or mailboxes, and customers wait a step out from the door (see [Cottages](#cottages)).
 
 Far side, Winding, Split and Open have been retired (see [decisions](../project/decisions.md)).
 
@@ -62,10 +63,10 @@ Pieces are placed by hand in a layout's scene, and can be resized in the inspect
 - **Gate:** a gap in a wall, 1.2 m wide, with two posts and a door. The door has no collision: it swings open 90° while an elf is within 1.2 m (`open_range`), and swings shut when no one is near, over 0.25 s (`swing_time`). Gates between two hedges make a walk-through gap.
 - **Creek:** a straight strip of water, 4.0 m long (Wild's five pieces are 4.2 to 5 m long, and its last, the drain, is 4.6 m) and 1.6 m wide, flowing along its own length. Pieces are placed end to end (a little overlap) for bends. Water is walkable, but:
   - **Elves** in the water are pushed along the flow at 1.5 m/s (`push_speed`), on top of their own walking: faster with the flow, slower against it, and drifting when they cross it. Carrying makes no difference.
-  - **Loose boxes and items** (on the ground or settling, not in the air, in an elf's arms or on the counter) drift along the flow at the same speed, and can be picked up anywhere along the water.
+  - **Loose boxes and items** (on the ground or settling, not in the air, in an elf's arms or on the shelf) drift along the flow at the same speed, and can be picked up anywhere along the water.
   - **The board thief and the pests** wade across, and are pushed sideways at the same speed, so a getaway over water is slower. They don't steer around the water.
   - Where pieces overlap, a body takes the push of the strongest piece it's in, never the sum of them.
-  - **Drain:** a creek piece set to drain (its last piece) takes a loose box or item that reaches its downstream end. A sealed package goes back on the counter (see [Lost packages](#lost-packages)), or loose in front of it if the counter is full; an open box lands on the ground in front of the counter, with what's in it; an item just vanishes. Without a drain piece, a package stops against the board's edge wall. On Wild the last piece is 4.6 m long and runs into the [pond](#the-pond), which drains what comes down in it.
+  - **Drain:** a creek piece set to drain (its last piece) takes a loose box or item that reaches its downstream end. A sealed package goes back on the shelf (see [Lost packages](#lost-packages)), or loose in front of it if the shelf is full; an open box lands on the ground in front of the counter, with what's in it; an item just vanishes. Without a drain piece, a package stops against the board's edge wall. On Wild the last piece is 4.6 m long and runs into the [pond](#the-pond), which drains what comes down in it.
   - The flow is drawn by [BoardWater](#the-water) instead of a stripe.
 - **Bridge:** a rough plank deck across a creek, flush with the ground, 2.4 m long and 1.4 m wide: crooked planks with nails, a log along each side, one newer, paler board, and a stumpy post at each corner, set out past the deck so nothing stands where elves walk. Elves and the thief on a bridge aren't pushed by the water. Packages under it still drift.
 
@@ -76,7 +77,7 @@ Pieces are placed by hand in a layout's scene, and can be resized in the inspect
 Wild's pond (`world/neighbourhood/pond.tscn`, class `Pond`) is a round patch of still water in the creek's colour, with no flow. On Wild it's centred on (10.6, 3.6) with `radius` 2.4 m.
 
 - **Bank:** a solid ring, 0.9 m high (`BANK_HEIGHT`), that elves walk round, like a hedge. Packages fly over the bank and land on the water. Beetles and the raider don't collide with it, so their routes keep clear.
-- **Draining:** a loose box or item that comes down in the water (touches down within 0.5 m of the ground, `TOUCH_HEIGHT`) is drained, like one at the creek's end. A sealed package goes back on the counter (or loose in front of it if the counter is full); an open box lands on the ground in front of the counter, with what's in it. An item, such as a log, vanishes.
+- **Draining:** a loose box or item that comes down in the water (touches down within 0.5 m of the ground, `TOUCH_HEIGHT`) is drained, like one at the creek's end. A sealed package goes back on the shelf (or loose in front of it if the shelf is full); an open box lands on the ground in front of the shelf, with what's in it. An item, such as a log, vanishes.
 - **Fishing:** the fishing spot stands on its bank with its bobber out over the water (see [Fishing spot](#fishing-spot)).
 
 ### Ground patches
@@ -148,7 +149,7 @@ The board's ground is drawn as one surface (`BoardGround`, `world/neighbourhood/
 A run is the week the board plays, one day after another. A new run starts on Monday when the board loads with no run going.
 
 - **Five days:** Monday, Tuesday, Wednesday, Thursday and Friday, each a little busier than the one before. There's no Sunday finale or boss yet.
-- **Each day's numbers:** each day plays as described under [The day on the board](#the-day-on-the-board), with its own waves from the table below. They're starting values in each layout's week (`data/run/layouts/<layout>_week.tres`), to tune in play. Every day is 5 minutes long (`day_length`, 300 s). The thief's delays are the first thief's delay after "Go!", then the gap after each thief is gone.
+- **Each day's numbers:** each day plays as described under [The day on the board](#the-day-on-the-board), with its own waves from the table below. They're starting values in each layout's week (`data/run/layouts/<layout>_week.tres`), to tune in play. The recipe orders in each wave are set in the same week (see [Recipes](#recipes)). Every day is 5 minutes long (`day_length`, 300 s). The thief's delays are the first thief's delay after "Go!", then the gap after each thief is gone.
 
 | Day | Customers | Waves: customers out at 5, 90, 150 and 210 s | Thief: first, then every |
 |---|---|---|---|
@@ -193,8 +194,8 @@ A day is one round on the board, and nothing is in play until its countdown ends
 Only the open boxes on the board are kept for the next morning (`BoxKeeper` on the board, and `RunState.boxes`, which lives in memory like the rest of the run).
 
 - **Saved when the day is left:** the open boxes are recorded when the results screen's button is pressed, or the debug skip is used, not at the bell. Elves can still move things behind the results screen.
-- **Morning:** every open box comes back **empty**, where it was left: on the ground, or set down where an elf was holding it, at the same spot and turn.
-- **Gone:** loose items (on the ground, in an elf's arms or on the packing table), what was in any box, and every package: an unsold one on the counter, and one the raider was still running off with.
+- **Morning:** every open box comes back **empty**, where it was left: on the ground, or set down where an elf was holding it, at the same spot and turn. One left on a shelf or table slot comes back on that slot, or, if the slot is gone or taken, on the ground in front of it.
+- **Gone:** loose items (on the ground or in an elf's arms), anything else standing on a slot that isn't a box, what was in any box, and every package: an unsold one on the shelf, one on the table, and one the raider was still running off with.
 - **No starting boxes:** a new run, or a map switch, clears the saved boxes, so Monday starts with none, and none are added on later days. Elves make their first ones at the packing table: the wood bin starts each day with 3 wood (see [Bins](#bins)).
 
 ## Cottages
@@ -209,15 +210,15 @@ The board's homes are cottages, not the homes' default size (see [Homes](#the-gr
 
 ## The post office
 
-The post office is one stand (`entities/post_office/post_office.tscn`). It's the place the packing loop happens: customers order an item, elves put the item on the packing table, seal it for one wood, and the package goes onto the counter, ready to deliver. It has four bins along the back (lamp, spore jar, fishbowl and wood), and the counter. Items come from the [spore patch](#spore-patch), the [fishing spot](#fishing-spot), the [choppable trees](#choppable-trees-and-logs) and beetles, and elves carry them in (see [Gathering](#gathering)).
+The post office is one stand (`entities/post_office/post_office.tscn`). It's where orders are built: an elf makes a box at the packing table, puts what an order needs into it, and seals it into a package, ready to deliver. The package stays where it was sealed. Packing can happen anywhere, not only at the table (see [Packing table](#packing-table) and [Sealing](#sealing)). It has four bins along the back (lamp, spore jar, fishbowl and wood), the packing table, the shelf and the recipe board. Items come from the [spore patch](#spore-patch), the [fishing spot](#fishing-spot), the [choppable trees](#choppable-trees-and-logs) and beetles, and elves gather them onto the ground (see [Gathering](#gathering)).
 
 - **Stand:** an open stand at the back of the board, facing the front, with no walls and no roof, so elves can walk in from the front and both sides. Its safe zone is 9.6 by 5.5 m, from the forest behind the bins to just past the counter, so beetles stay out of it (see [Safe zones](#safe-zones)).
-- **Inside:** the four bins stand in a row against the forest, 2.5 m apart (see [Bins](#bins)), too close to the edge for an elf to get behind. The packing table and the package counter, with its three slots, stand side by side 2.4 m in front of them, the table on the left. An elf (0.64 m wide) can walk between the bins and the two of them, and between the table and the counter.
+- **Inside:** the four bins stand in a row against the forest, 2.5 m apart (see [Bins](#bins)), too close to the edge for an elf to get behind. The packing table and the shelf, with its five slots, stand side by side 2.4 m in front of the bins, the table on the left, its middle 4.2 m from the shelf's. The recipe board stands left of the table. An elf (0.64 m wide) can walk between the bins and the table and shelf, and between the table and the shelf.
 - **Group:** `post_office`. It's not a home.
 
 ### Items and orders
 
-There are three items to order, each a small toy model in its own colour (the wood, a log, is never ordered):
+There are three items to order, each a small toy model in its own colour (the wood, a log, is never ordered on its own). Two recipes are made from them (see [Recipes](#recipes)):
 
 | Item | Colour |
 |---|---|
@@ -226,56 +227,94 @@ There are three items to order, each a small toy model in its own colour (the wo
 | Fishbowl | teal |
 
 - **Orders:** each customer who comes out wants one item, picked at random, each equally likely. While they wait, a flat 2D speech bubble floats over their head (`CustomerIcons`, a screen overlay on the board, so it casts no shadow): a round bubble in the item's colour, 1.3 m across in the world at the customer's head (`world_size`; about 46 px at the 1152x648 base size, and 37 when the camera is zoomed out), with a thin dark edge, a small tail pointing down at the head and the item's sticker inside (see [Stickers](#stickers)). A customer who takes any package has a white bubble with a package's sticker. The sticker fills 0.86 of the bubble's inside (`picture_share`). The tail's tip sits just over the head, straight up the screen from the top of the head (`head_gap`; `Character.head_top()`, which for a customer is the top of its headgear: 1.95 m above its feet for the sprouts and the hair, 1.75 m for the bowler, from `CustomerLook`; a bystander's is 1.45 m, `head_top_height`), so the bubble is centred over the head in the camera's view. It pulses smoothly about the tail's tip, 5% bigger and smaller once every 1.4 s (`pulse_amount`, `pulse_period`), each customer out of step with the others. Each bubble draws itself (a Node2D, not a Control, so it isn't snapped to whole pixels). It hides while the head is behind the camera. While a customer jumps to nag, the bubble rises with it (see [Nagging](#nagging)). The order tickets list it too (see below).
-- **Order tickets:** a row in the top-right corner of the screen, beside the clock bar (`OrderTickets`, `ui/order_tickets/`), so nothing of it stands on the map. One ticket per waiting customer, oldest on the left, up to five in all (`max_tickets`). A ticket is a 54 by 66 px card at the 1152x648 base size, 4 px from the next, in that customer's roof colour, with the item's sticker on a paper square in the item's colour (the same sticker as the speech bubbles; a customer who wants any package gets cream paper). Five just fit between the clock bar and the screen's edge on a 16:9 screen, so bigger tickets would need a narrower bar, fewer tickets or a second row. The row keeps clear of a phone's notch. A ticket goes when its customer is served, and the row closes up. After the waiting customers' tickets come the next orders (see below).
+- **Order tickets:** a row in the top-right corner of the screen, beside the clock bar (`OrderTickets`, `ui/order_tickets/`), so nothing of it stands on the map. One ticket per waiting customer, oldest on the left, up to five in all (`max_tickets`). A ticket is a 54 by 66 px card at the 1152x648 base size, 4 px from the next, in that customer's roof colour, with the item's sticker on a paper square in the item's colour (the same sticker as the speech bubbles; a customer who wants any package gets cream paper). Five just fit between the clock bar and the screen's edge on a 16:9 screen, so bigger tickets would need a narrower bar, fewer tickets or a second row. The row keeps clear of a phone's notch. A ticket goes when its customer is served, and the row closes up. A recipe's ticket has a paper tab hanging under the card, with its two ingredients' stickers side by side. After the waiting customers' tickets come the next orders (see below).
 - **Next orders:** the spawner picks orders ahead of the customers coming out. In a day of waves the row shows the whole next wave's orders (plus any customers held over), so before each wave every one of its orders is up; with no waves it's `order_preview` on `CustomerSpawner` (1 by default). The row shows them after the waiting tickets, in the slots left over (5 tickets in all), each a grey ticket marked NEXT underneath, its paper the item's colour mixed 60% towards grey, so an elf can start packing that item before its customer comes out. When the customer comes out, the ticket turns into a normal one in their roof colour. There are no NEXT tickets once the day's last customer has come out.
-- **Who takes what:** a customer takes only a sealed package of the item they ordered. A package of any other item is refused (see [Wrong item](#wrong-item)). An open box is never taken: it has to be sealed first. A customer who wants any package (for example, on a spawner with no items) takes any sealed package.
+- **Who takes what:** a customer takes only a sealed package of the item (or recipe) they ordered. A package of any other item is refused (see [Wrong item](#wrong-item)). An open box is never taken: it has to be sealed first. A customer who wants any package (for example, on a spawner with no items) takes any sealed package.
+
+### Recipes
+
+A recipe is two items in one box. Each is a `DeliveryItem` with its ingredients (`data/items/glowing_tank.tres` and `mushroom_log.tres`), listed in `data/items/recipe_book.tres`. A box holding exactly a recipe's ingredients, in either order, seals into that recipe's package. Nothing else makes one: a lone log, a fishbowl with two logs, two fishbowls or an empty box make nothing, so they don't seal.
+
+| Recipe | Made of | Colour | Pays handed over | Pays thrown or posted |
+|---|---|---|---|---|
+| Glowing Tank | fishbowl + lamp | navy | $20 | $18 |
+| Mushroom Log | spore jar + log | pink | $20 | $18 |
+
+- **Look:** the Glowing Tank is a chunky rectangular tank with a rough wooden rim, an orange fish inside and a lit lamp in the middle, so it's never taken for the round fishbowl. The Mushroom Log is a short fat log lying down with three spotted mushrooms of different sizes on top. Each has its own model as its sticker.
+- **Pay:** a recipe pays `DeliveryItem.pay_bonus` ($8) more than a single item, on each delivery that pays (see [Money](#money)).
+- **Sealing:** a recipe's name pops over its package when it's sealed, in its colour ("Glowing Tank!"). A single item pops nothing.
+- **Orders:** each day has some recipe orders in every wave, picked at random from the day's seed (`DayPlan.recipe_counts`, and `CustomerSpawner.recipe_counts`). A customer who ordered a recipe has the recipe's picture alone in their speech bubble, and its ticket has the tab (see [Items and orders](#items-and-orders)). Which recipe is picked is random too.
+- **Recipe counts:** the number of recipe orders per wave, out of the day's customers, is set in each week (`data/run/layouts/wild_week.tres`, the week Wild plays, and `data/run/greybox_week.tres`, with the same numbers):
+
+| Day | Customers per wave | Recipes per wave | Recipes that day |
+|---|---|---|---|
+| Monday | 2, 3, 3, 2 | 0, 0, 1, 1 | 2 of 10 |
+| Tuesday | 2, 3, 3, 3 | 0, 1, 1, 1 | 3 of 11 |
+| Wednesday | 3, 3, 3, 3 | 0, 1, 2, 1 | 4 of 12 |
+| Thursday | 3, 4, 3, 3 | 1, 1, 2, 1 | 5 of 13 |
+| Friday | 3, 4, 4, 3 | 1, 2, 2, 2 | 7 of 14 |
+
+- **Recipe board:** a crooked plank board on two posts, at the post office to the left of the packing table (`entities/post_office/recipe_board.tscn`), with a row per recipe in the book: its sticker, then "=", then its two ingredients' stickers, each 0.68 m across (`sticker_size`), so they read from the couch. A new recipe in the book adds a row, and the board grows to fit.
 
 ### Bins
 
-Four stored bins stand in a row against the forest, behind the packing table and the counter, in this order: lamp, spore jar, fishbowl and wood (`ItemBin`, `stored`, on the post office's scene). Each stands in a holder (`ItemBin.holder`): a crate for the lamp, a basket for the spore jar, a barrel for the fishbowl and a rack for the wood. Its rim is the item's colour, and it fills with copies of its item's model as the stock grows, one per place (8 in the crate, basket and barrel, 6 in the rack), then stays full. Any holder can hold any item. A wooden sign on a post behind it shows the item's sticker and the count (see [Stickers](#stickers)).
+Four stored bins stand in a row against the forest, behind the packing table and the shelf, in this order: lamp, spore jar, fishbowl and wood (`ItemBin`, `stored`, on the post office's scene). Each stands in a holder (`ItemBin.holder`): a crate for the lamp, a basket for the spore jar, a barrel for the fishbowl and a rack for the wood. Its rim is the item's colour, and it fills with copies of its item's model as the stock grows, one per place (8 in the crate, basket and barrel, 6 in the rack), then stays full. Any holder can hold any item. A wooden sign on a post behind it shows the item's sticker and the count (see [Stickers](#stickers)).
 
 - **Size:** the four post office bins are 1.5 times their old size (`size_scale` 1.5 on each in `post_office.tscn`; the default is 1). Their holder, sign, picture, count and collision box all scale together, so the sticker on the sign is 1.05 m across (0.7 m at 1), and an elf can walk between two bins about 1.15 m apart. The spore rocks stay at 1.
 - **Only what's put in:** a bin holds any number of its item, with no cap and no regrowing. On the sign the count is white, faded at 0, and hidden on a bottomless bin.
 - **Start of each day:** the wood bin starts at 3 (`start_stock`), the others at 0. What's put in before "Go!" stays, so the countdown doesn't wipe it.
-- **Taking:** an empty-handed Grab at a bin takes one item, on the press. The wood bin can't be taken from (`hand_out` is off): the packing table uses its wood.
+- **Taking:** an empty-handed Grab at a bin takes one item, on the press, the wood bin too: Grab takes a log out of it, one at a time. Making a box takes one wood from it (see [Packing table](#packing-table)).
 
 ### Auto-deposit
 
-Inside the post office's own rectangle (its safe zone, 9.6 by 5.5 m, `DepositZone`), what elves bring in goes into the bin of its kind by itself. Each thing in a mixed box goes to its own bin. Anything with no bin of its kind stays as it is.
+Inside the post office's own rectangle (its safe zone, 9.6 by 5.5 m, `DepositZone`), a loose item lying on the ground goes into the bin of its kind by itself, so setting one down, throwing it or tipping it out puts it back. Anything with no bin of its kind stays as it is.
 
-- **A box with items in it,** carried in or lying there, is emptied into the bins, and the box stays where it is, now empty. A carried box stays in the elf's arms.
-- **A loose item carried in** goes into its bin, unless the elf took it from a bin or the packing table and hasn't let go of it since. Then it stays in the hands.
-- **A loose item lying there** goes into its bin, so setting one down puts it back.
+- **Only loose items.** What an elf carries in stays in the arms, so walking in with a log doesn't bank it: set it down first. A box stays as it is, with what's in it, whether it's carried or lying there. A thing standing on a slot of the shelf or the table is left alone, and so are packages, anything flying and anything being eaten.
+- **Tipped out in the post office:** what an elf empties from a box there lands inside the zone, so all of it reaches the bins (see [Tipping out](#hands-grab-and-use)).
 - **The bin counts it at once.** A copy of each item arcs over to the bin for show: 0.3 s each (`hop_time`), 0.06 s apart (`hop_stagger`).
-- **Packages, anything flying and anything being eaten** are left alone, and so is whatever stands on the counter or the table.
 
 ### Packing table
 
-The table holds one packable item at a time: a lamp, a spore jar or a fishbowl. What's on it is frozen and touches nothing, so only an elf at the table works on it (`PackingTable`, `entities/post_office/packing_table.tscn`). Boxes, logs and packages don't go on it.
+The packing table is one slot, like a shelf slot (`PackingTable`, `entities/post_office/packing_table.tscn`): any item, open box or package can stand on it, and only one thing at a time. What's on it is frozen and touches nothing, so only an elf works on it.
 
-- **Look:** a wide sawn stump with rings, with a hammer and a saw beside the item.
-- **Grab at the empty table** puts a loose packable item on it. **Grab at a table with an item on it** takes the item back, into the hands.
-- **Making a box:** hold **Use** at the empty table for `craft_time` (1.5 s). One wood comes out of the wood bin when it finishes, and an empty box goes into the arms of the elf who finished it.
-- **Sealing:** hold **Use** at the table with an item on it for `pack_time` (1.5 s). One wood comes out of the wood bin when it finishes, and the item becomes a package on the counter's first free slot. If the counter is full, it's dropped loose 0.9 m in front of the table (`drop_offset`).
+- **Look:** a wide sawn stump with rings, with a hammer and a saw beside what's on it.
+- **Making a box:** hold **Use** at the table with nothing on it, or with a loose item, for `craft_time` (1.0 s). One wood comes out of the wood bin when it finishes. The new open box stands on the table, and an item that was there is inside it, so a box can be made round a log too.
 - **No wood:** a Use press at the table with none pops "Needs wood!" over it (`needs_wood_text`), and nothing fills. If the wood runs out mid-hold, the progress stays, and more wood carries it on.
-- **Letting go** pauses the ring and keeps its progress; pressing again carries on. Taking the item off, or putting one on, loses the progress.
-- **Two elves:** each extra elf holding Use adds the same rate again, so two elves take 0.75 s.
-- **A new press for each job:** a finished box or package ends the hold for every elf holding, so holding on does nothing more. Use has to be let go and pressed again for the next one.
+- **Nothing else to do:** a package, or an empty box, on the table gives Use nothing to do, so Use swings. An open box on the table that makes a product is sealed (see [Sealing](#sealing)).
+- **Letting go** pauses the ring and keeps its progress; pressing again carries on. Putting something on the table or taking it off loses the progress.
+- **Two elves:** each extra elf holding Use adds the same rate again, so two elves take 0.5 s.
+- **A new press for each job:** a finished box ends the hold for every elf holding, so holding on does nothing more. Use has to be let go and pressed again for the next one.
 
-### Package counter
+### Sealing
 
-- **Slots:** three (`slot_count` on the post office's counter), 1.05 m apart, for packages only. Open boxes and items never go on the counter.
-- **Look:** a crude dark plank shelf: three uneven planks on stumps, with nail heads and a worn patch under each slot, so packages stand out on it. It's built from the counter's slots, so it grows with `slot_count`.
-- **What goes on:** a sealed package from the packing table, a sealed package an elf sets on a free slot with Grab, and a package returned by the safety net or a drain.
-- **Taking:** a tap of Grab at a package takes it on the press.
-- **Returning:** a sealed package that's lost or drained goes back into a free slot. With none free, it's dropped loose in front of the counter. An open box is never put on the counter: it's dropped on the ground in front of it, with what's in it.
-- **Full counter:** with all three slots taken, a package sealed at the table is dropped loose in front of the table.
-- **Thieves:** the raider steals sealed packages from the counter (see [Board thief](#board-thief)).
+Hold **Use** at an open box that makes a product, and it becomes a package of that product where it stands, whether it's on the ground, on a shelf slot or on the table. Sealing is free: the wood goes on making the box.
+
+- **Times:** `Package.field_seal_time` (2.5 s) on the ground, in the post office too. `ItemSlots.seal_time` (1.0 s) on a shelf slot or the table.
+- **Several elves:** each extra elf holding Use adds the same rate again, so two elves take half as long.
+- **Letting go** pauses the ring and keeps its progress. Picking the box up, or changing what's in it, loses the progress.
+- **A finished job needs a new press** from every elf, as with the table. Being hit stops the hold.
+- **Pond:** beside the fishing spot, facing the box seals it and facing the water casts (see [Fishing spot](#fishing-spot)).
+- **A box that makes nothing** doesn't seal. Use shakes it instead (see [Hands: Grab and Use](#hands-grab-and-use)).
+- A package a box is sealed into stays where it was sealed, so a box sealed on the ground stays on the ground.
+
+### The shelf
+
+The shelf is the package counter in the code (`PackageCounter`, a kind of `ItemSlots`).
+
+- **Slots:** five (`slot_count` 5 on the post office's counter), 0.9 m apart (`slot_spacing`, was 1.05 m with three), centred on the counter, so 4.5 m long. Any item, open box or package can stand on a free slot, one thing to a slot.
+- **Look:** a crude dark plank shelf: five uneven planks on stumps, with nail heads and a worn patch under each slot, so things stand out on it. Only the free slot is outlined, not the whole shelf.
+- **What goes on:** anything an elf stands on a free slot with Grab, a box an elf plates an item into on a slot (the item goes in, and the box stands there), a package sealed on a slot, and a package returned by the safety net or a drain.
+- **Taking:** a tap of Grab takes whatever is on a slot, whole, on the press.
+- **Returning:** a sealed package that's lost or drained goes back into a free slot. With none free, it's dropped loose in front of the shelf. An open box is never put back on the shelf: it's dropped on the ground in front of it, with what's in it.
+- **Full shelf:** a package or box an elf wants to put on it, with every slot taken, is set down on the ground instead.
+- **Nothing moves there by itself:** a sealed package stays on the shelf until someone takes it, and nothing is pulled onto it.
+- **Thieves:** the raider steals sealed packages from the shelf (see [Board thief](#board-thief)).
 
 ### Packed boxes
 
 - **Look:** a cardboard box, 0.6 m wide, 0.42 m tall and 0.48 m deep (its size and collision are unchanged), with two closed flaps and two low front corners in the item's colour, and the item's sticker (0.5 m) flat on top, so it reads at a glance. The sticker stays the right way up while the box is upright, and turns with the box in flight and while it tumbles. A box that lands on another side shows the sticker on the side that's up. A plain package (no item) keeps its strings and paper colour.
 - **Address:** none. A packed box goes to any customer who ordered its item.
+- **Recipes:** a recipe's package is drawn as the recipe: its colour, and its model as the sticker (see [Recipes](#recipes)).
 - **Mailbox:** a mailbox post hands the customer a fresh box of the same item.
 
 ### Big boxes
@@ -298,8 +337,8 @@ No item uses a big box now: the fishbowl had one until 2026-12-22, and packs int
 Everything an elf carries or leaves lying is one of three things, and the game tells them apart by what they hold.
 
 - **Item:** one loose thing with no box: a log, a spore jar, a lamp or a fishbowl. It's the item's model at 1.5 times its size (`unpacked_scale` on `Package`). No customer takes one, it's never handed over or posted, and it's never graded as a delivery when thrown.
-- **Open box:** a box with no lid, holding 0 to 3 items (`box_capacity`, 3), in any mix.
-- **Package:** a sealed box with one item in it, ready to deliver. A plain package with no item is sealed too.
+- **Open box:** a box with no lid, holding 0 to 3 items (`box_capacity`, 3), in any mix. What's in it decides what it makes: one packable item makes itself, and exactly a recipe's ingredients make the recipe (see [Recipes](#recipes)). Anything else makes nothing, and won't seal.
+- **Package:** a sealed box holding what its open box made (one item, or a recipe), ready to deliver. A plain package with no item is sealed too.
 
 ### Loose items
 
@@ -310,7 +349,7 @@ Everything an elf carries or leaves lying is one of three things, and the game t
 ### Open boxes
 
 - **Look:** an open box is the cardboard box with no lid and its two long flaps folded out. Its items stand in it in a row, sticking well out of the top, one model per item (a model wider than 0.24 m, `open_item_width`, is shrunk to fit; a long one, such as a log, is stood on end). The item's sticker is stamped big on both long sides while everything in it is one kind. A mixed or empty box has no stamp.
-- **Filling:** an open box takes any item while it has room, whatever is in it. A carried one takes in loose items near it by itself (see [Holding something](#holding-something)).
+- **Filling:** an open box takes an item while it has room, whatever is in it, only when a player puts it in with Grab, or throws it so it passes close (see [Holding something](#holding-something)). Nothing goes in by itself: not a box carried past loose items, and not one lying on the ground.
 - **Carrying:** an elf carrying an open box walks at 0.75 of its walk speed (2.25 m/s), whatever is in it.
 - **Upright:** an open box stays upright. It doesn't tumble when it's knocked loose or thrown; it lands and lies flat.
 - **Knocked out of the arms:** it keeps what's in it, and lands loose.
@@ -318,13 +357,15 @@ Everything an elf carries or leaves lying is one of three things, and the game t
 
 ### Contents bubbles
 
-- **What:** a white speech bubble, like the customers' but without the pulse, shows what's in a box: one sticker per item, up to 3 (`max_pictures`). An empty box has none, and a loose item or a plain package has none.
+- **What:** a white speech bubble, like the customers' but without the pulse, shows what's in a box: one sticker per item, up to 3 (`max_pictures`). Once what's in it makes a recipe, it shows the recipe's picture instead. An empty box has none, and a loose item or a plain package has none.
+- **While it's being sealed** the bubble sits higher (`sealing_box_height` 1.4 m), clear of the ring round the box.
+- **Tick:** if a waiting customer, or a NEXT order, wants what's in the box (or what a package holds), the bubble turns green with a white tick in a badge at its top right. Packages get the tick too. It goes once that customer is served.
 - **When:** over the box or package an elf is holding, and over the box its Grab is for (a box it's about to pick up or put an item into). Walking up to a box shows what's in it, and walking away hides it. One bubble per box, even with two elves at it.
 - **Look:** the tail points at the box (`BoxBubbles`, `ui/box_bubbles/`). Over a carried box it sits above that box, or level with the elf's hat if that's higher on screen.
 
 ## Hands: Grab and Use
 
-Each elf has two buttons. **Grab** is for hands: taking, putting down, putting in and giving. **Use** is for work and for throwing: whacking, chopping, harvesting, fishing, making and sealing boxes at the table, and throwing what it holds. An elf holds one thing at a time, and each press does one whole thing: Grab moves a whole item, box or package, and Use works or throws.
+Each elf has two buttons. **Grab** is for hands: taking, putting down, putting in, standing on a slot and giving. **Use** is for work and for what the elf holds: whacking, chopping, harvesting, fishing, making and sealing boxes, and tipping out or throwing what it holds. An elf holds one thing at a time, and each press does one whole thing: Grab moves a whole item, box or package, and Use works, tips out or throws.
 
 | | Grab | Use |
 |---|---|---|
@@ -340,16 +381,18 @@ Each elf has two buttons. **Grab** is for hands: taking, putting down, putting i
 | Beetle or raider in whack reach | - | Whack (see [Whacking](#whacking)) |
 | Choppable tree in chop reach (1.5 m) | - | Chop (the same swing) |
 | Spore patch, fishing spot | - | Hold to harvest; cast and reel in (see [Gathering](#gathering)) |
-| Item on the ground | Pick it up | - |
-| Box on the ground, full or empty | Pick it up, whole, on the press | - |
-| Package on the ground or on the counter | Pick it up, on the press | - |
-| Lamp, spore jar or fishbowl bin | Take one item out, on the press | - |
-| Packable item on the packing table | Take it back | Hold 1.5 s: seal it, for one wood |
-| Empty packing table | - | Hold 1.5 s: make a box, for one wood |
+| Item on the ground or on a slot | Pick it up, on the press | - |
+| Box on the ground or on a slot, full or empty | Pick it up, whole, on the press | - |
+| Package on the ground or on a slot | Pick it up, on the press | - |
+| Any bin, the wood bin too | Take one item out, on the press | - |
+| Open box that makes something, on the ground or a slot | - | Hold: seal it (2.5 s on the ground, 1.0 s on a slot) |
+| Open box that makes nothing, on the ground or a slot | - | Shakes (0.3 s) |
+| Packing table, with nothing on it or a loose item | - | Hold 1.0 s: make a box, for one wood |
 | Nothing | - | Swing (see [Whacking](#whacking)) |
 
-- **Use checks in this order:** whack, chop, harvest or fish, table work, swing. Grab picks the best of everything it could take: in front first, then nearest.
-- **Empty hands pick nothing up by walking over it.** That takes a Grab. Only a carried open box takes things in by itself (see below).
+- **Use, empty-handed,** in this order: a whack on a beetle or the raider in reach (see [Whacking](#whacking)). Then the best of what's in reach, in front first, then nearest: a tree to chop, something to harvest or fish at, a box that makes something to seal, or a table where a box can be made. If none of those is in reach, an open box in reach that makes nothing shakes (an empty box doesn't count). Otherwise it swings.
+- **Grab** takes the best (in front first, then nearest) of what it could take, in reach.
+- **Empty hands pick nothing up by walking over it.** That takes a Grab.
 - **A box is always lifted whole.** A tap of Grab takes the whole box, full or empty, on the press. Nothing is taken out of a box one item at a time, and there's no hold to lift.
 - **Outlines:** what each button is for is outlined (see [Outlines](#outlines)).
 
@@ -359,39 +402,38 @@ Only things in the elf's facing cone count here (`facing_cone_degrees`, 120 degr
 
 | Holding | Grab (first that applies) | Use |
 |---|---|---|
-| Item | 1. Into the best open box on the ground in front that it fits, or onto the empty packing table in front if it's packable, whichever is nearer. 2. Set it down | Throw it |
-| Open box, full or empty | Set it down | Throw it, whole, with what's in it |
-| Package | 1. Customer who ordered it in reach, in front: hold to hand over. 2. Another waiting customer in front: "Not mine!". 3. A free counter slot. 4. Set it down | Throw it |
+| Item | 1. Into the nearest open box in front that has room, on the ground or a slot. 2. Onto a free slot in front. 3. Set it down | Throw it |
+| Open box, with room or not | 1. Onto an item on a slot in front, if the box has room: the item goes into the box and the box stands on the slot ("plating"). 2. Onto a free slot in front. 3. Set it down | Tip it out, if it has something in it. An empty one is thrown |
+| Package | 1. Customer who ordered it in reach, in front: hold to hand over. 2. Another waiting customer in front: "Not mine!". 3. A free slot in front. 4. Set it down | Throw it |
 
-- **Only packages go on the counter.** Items and boxes never do, and boxes never go on the packing table either.
-- **Items from a bin or the table** ignore boxes: they can go back on the empty packing table or be set down, but not put in a box.
-- **Fits:** an open box takes any item while it has room (up to 3), whatever is in it. That goes for boxes on the ground, but not one in another elf's arms.
+- **Slots take anything.** Any item, box or package can stand on a free slot, on the shelf or the table. Only one thing to a slot, and a slot that's taken is no use to Grab.
+- **Plating is for slots only.** A box set down on the ground beside an item doesn't take it in.
+- **Items from a bin** follow the same rules as any other item.
+- **Fits:** an open box takes an item while it has room (up to 3), whatever is in it. That goes for boxes on the ground or on a slot, but not one in another elf's arms.
 - **Setting down** puts it `set_down_distance` (0.6 m) ahead, upright, on the ground. If another box or item already lies there, it goes to the nearest free spot at least `set_down_spacing` (0.7 m) from any other, so boxes never overlap. The search reaches 2.5 m. Elves walk through set-down boxes and items.
 - **Setting a package down** on a customer's lawn isn't a delivery. Only a throw or a hand-over is, as today.
-- **Throwing** (Use with anything in hand) sends it `free_throw_distance` (3.5 m) ahead on a 50 degree arc (`throw_angle`). An item goes into an open box near its path (see below), or lands loose; it never ages, and neither does an empty box. An open box lands upright with what's in it, and lies there until someone picks it up. Only a sealed package is graded where it lands. A big box lobs only 1.0 m (see [Big boxes](#big-boxes)). A throw hits a beetle in the way the same way a whack does, so it takes a hit, and the raider in the way is knocked over (see [Combat](#combat), [Pests](#pests) and [Board thief](#board-thief)).
-- **A carried box fills by itself:** while an elf carries an open box with room, every loose item on the ground within 1.5 m of the box (`box_pull_range`, flat, all round) hops in with no press, nearest first, until it holds 3 (`ElfGrab.sweep`). It leaves packages, other boxes, and an item a beetle is eating. A box on the ground only catches what's gathered or thrown near it, not what already lies there.
-- **Throwing into a box:** a thrown item is pulled into the nearest open box it fits, on the ground or in a teammate's arms, if it lands within 1.5 m of it (`box_pull_range` on the package, flat) or flies past it that close. It hops in as a gathered item does. A box behind the thrower doesn't catch what flies away from it. A teammate keeps hold of the box that catches. Boxes and packages are never pulled in, and nor is anything knocked out of an elf's arms.
-- **No dumping:** a box is always whole. Use throws it with its contents, and Grab lifts it with them.
+- **Throwing** (Use with an item, an empty box or a package in hand) sends it `free_throw_distance` (3.5 m) ahead on a 50 degree arc (`throw_angle`). An item goes into an open box near its path (see below), or lands loose; it never ages, and neither does an empty box. A box with something in it isn't thrown: Use tips it out instead. Only a sealed package is graded where it lands. A big box lobs only 1.0 m (see [Big boxes](#big-boxes)). A throw hits a beetle in the way the same way a whack does, so it takes a hit, and the raider in the way is knocked over (see [Combat](#combat), [Pests](#pests) and [Board thief](#board-thief)).
+- **Tipping out:** Use on an open box with something in it empties it onto the ground ahead. Each item lands loose in a row 1.0 m ahead (`tip_out_distance`), 0.7 m apart from the next, each on the nearest free spot (the same rule as gathered things). The empty box stays in the arms. In the post office they land inside its zone, so they go to their bins (see [Auto-deposit](#auto-deposit)).
+- **Throwing into a box:** a thrown item is pulled into the nearest open box it fits, on the ground or in a teammate's arms, if it lands within 0.8 m of it (`box_pull_range` on the package, flat) or flies past it that close. It hops in. A box behind the thrower doesn't catch what flies away from it. A teammate keeps hold of the box that catches. Boxes and packages are never pulled in, and nor is anything knocked out of an elf's arms. Inside the post office's zone a thrown item never goes into a box: it goes to its bin.
+- **A box is always whole:** Grab lifts it with its contents, and Use tips them out rather than throwing it.
 
 ### Outlines
 
 What Grab is for and what Use is for each get the same outline in the elf's colour, with a dark edge (`ElfOutline`, drawn round the thing's own shape). The band is 3 px thick and the edge 1 px, at a 1080-high screen (`width` and `edge_width`). It shows through anything standing in front of it. The outline is what a press would act on:
 
-- **Grab:** what it would take, or the box or packing table it would put its load in or on. A package held in front of its customer also outlines that customer, the one it would be handed to.
-- **Use:** what it would chop, harvest, fish at or work at (the packing table, with or without an item on it). A beetle or the raider is never outlined, even when a whack would hit it. While one is in whack reach, nothing else is outlined for Use, since the whack is what Use would do (see [Whacking](#whacking)).
-- **Both on one thing:** one outline, since each thing is drawn once. In practice Grab and Use usually have different targets: at the packing table, Grab outlines the item on it and Use outlines the table. Nothing is outlined with no target.
+- **Grab:** what it would take, or the box, item or free slot it would put its load in or on. A package held in front of its customer also outlines that customer, the one it would be handed to.
+- **Use:** what it would chop, harvest, fish at, seal or work at (the packing table, with a loose item or nothing on it). A beetle or the raider is never outlined, even when a whack would hit it. While one is in whack reach, nothing else is outlined for Use, since the whack is what Use would do (see [Whacking](#whacking)).
+- **Both on one thing:** one outline, since each thing is drawn once. In practice Grab and Use usually have different targets: at the packing table with a loose item on it, Grab outlines the item and Use outlines the table. Nothing is outlined with no target.
 - **Two elves at one thing:** both colours show, one round the other (the higher player number's goes round the other's).
 
 There are no labels, and no cones or diamonds: the outline alone says what a press will do.
 
 ## Gathering
 
-Everything gathered goes through one rule (`Gathered`). It hops into the nearest open box with room **standing on the ground**, whatever is in it. The box counts if it's within `box_catch_range` (1.8 m, flat) of the elf that gathered it, of what it came from (the tree, say), or of where it would land. So a log goes in a box on the far side of its tree. A box in another elf's arms gets nothing. With no box in range, the item lands loose on the ground, beside what it came from (1 m out, on the elf's side), at least 0.7 m from anything else lying there, and never inside something solid.
+Everything gathered goes through one rule (`Gathered`): it lands loose on the ground, beside what it came from (1 m out, on the elf's side), at least 0.7 m from anything else lying there, and never inside something solid. It's never put in a box, however near one is. It stays there until someone picks it up or its lifetime is over. Boxes are filled by hand: a player puts an item in with Grab, or throws it so it passes close to a box (see [Holding something](#holding-something)).
 
-- **Into a box:** a copy of the item arcs into the box over 0.25 s for show. The box counts it at once.
 - **Harvesting and fishing** need empty hands only, not bag space: there's no bag.
 - **Sources:** a harvested spore jar, a caught fish, a chopped log, and a beetle's lamp when an elf whacks it (see [Drops](#drops)).
-- **Full box:** a full box refuses the item. With no other box in range, it lands on the ground.
 
 ### Spore patch
 
@@ -406,7 +448,7 @@ Wild's spore patch is two spore rocks in the danger zone, past the creek (`world
 
 Holding Use at the spore patch harvests it (`harvest` on `ItemBin`, set on the patch):
 
-- **Hold:** an empty-handed elf within 1.4 m (its pickup range) holds Use. A ring over the patch fills over 0.8 s (`harvest_time`), and each full ring gathers one spore jar, into a box in range or onto the ground (see [Gathering](#gathering)). Then it starts again while Use stays held.
+- **Hold:** an empty-handed elf within 1.4 m (its pickup range) holds Use. A ring over the patch fills over 0.8 s (`harvest_time`), and each full ring gathers one spore jar onto the ground (see [Gathering](#gathering)). Then it starts again while Use stays held.
 - **Stops:** when Use is let go, the patch is empty, or the elf walks out of reach. Letting go resets the ring: unlike packing, the progress isn't kept.
 - **Two elves:** two elves at one patch share one ring.
 - **Presses:** a press at the patch doesn't pick it or swing, and a beetle in whack reach is still whacked first. The patch is outlined when the elf can harvest it.
@@ -419,7 +461,7 @@ A rough jetty on the left bank of Wild's pond, at (7.7, 3.6) facing the water (`
 - **Cast:** an empty-handed elf within 1.4 m (`reach`) holds Use for 0.5 s (`cast_time`), with a ring over the spot. The bobber then lands 1.8 m out, over the water.
 - **Wait:** a random wait of 2 to 5 s (`bite_min`, `bite_max`). The bobber bobs gently while the elf waits. A press during the wait reels in empty: "Too soon!", in grey.
 - **Bite:** the bobber dips and a "!" pops over it. The elf has 0.6 s (`bite_window`) to press.
-- **Caught:** a press in that window gathers one fishbowl, into a box in range or onto the bank (see [Gathering](#gathering)), with "Caught!" in the fishbowl's colour.
+- **Caught:** a press in that window gathers one fishbowl onto the bank (see [Gathering](#gathering)), with "Caught!" in the fishbowl's colour.
 - **Got away:** no press in the window gives "Got away!", in grey.
 - **Cancel:** letting go mid-cast, walking out of reach, or picking something up ends the round with no popup.
 - **Hands:** while an elf is fishing, every Use press goes to the fishing: it doesn't whack a beetle in reach, chop or swing.
@@ -430,8 +472,8 @@ Handing over, posting and throwing are how a package reaches its customer. Only 
 
 - **Handing over:** walk within 1.3 m of a waiting customer who ordered the package's item (or any customer who wants any package) and face them, then hold **Grab** for 2.5 s. The customer turns to face the elf and bobs to greet them while a ring fills over their head. Then the package goes straight into their arms. Letting go, walking out of reach, or turning away cancels. Grab starts this hold; Use throws, so a quick tap of Grab there does nothing.
 - **Posting at a mailbox:** within 1.2 m of the mailbox of a waiting customer who ordered the package's item, with no customer in reach, hold **Grab** for 1 s. A big box doesn't fit a mailbox, so there's no mailbox hold for it. The package shrinks into the box and is gone, and the ring fills over the mailbox. A home with no mailbox (the Wild cottages) has no mailbox hold at all, and a box thrown at its customer or at the ground in front of it scores as a lawn delivery. Thrown packages and lobs pass through mailboxes, so the mailbox is only ever a hold. A throw into another home's mailbox passes through it and lies loose.
-- **Throwing:** **Use** throws the package 3.5 m straight ahead (`free_throw_distance`) on a 50 degree arc (`throw_angle`), and it's graded where it lands. There's no aim help: a throw goes where the elf faces. A package that hits a waiting customer drops at their feet, unbonked, and counts as lawn. A big box (the fishbowl) lobs only 1.0 m ahead (see [Big boxes](#big-boxes)).
-- **Landing:** a thrown package that lands loose lies for 4 s, then shrinks away. Boxes from the post office (the counter, the packing table, and any box dropped in front of them) never age on the board: one that lands loose stays until someone picks it up.
+- **Throwing:** **Use** throws the package 3.5 m straight ahead (`free_throw_distance`) on a 50 degree arc (`throw_angle`), and it's graded where it lands. There's no aim help: a throw goes where the elf faces. A package that hits a waiting customer drops at their feet, unbonked, and counts as lawn. A big box lobs only 1.0 m ahead (no item is big now, see [Big boxes](#big-boxes)).
+- **Landing:** a thrown package that lands loose lies for 4 s, then shrinks away. Boxes from the post office (the shelf, the packing table, and any box dropped in front of them) never age on the board: one that lands loose stays until someone picks it up.
 - **Thieves:** a thrown item or box that hits a board thief knocks it over and bounces off, still loose. It never counts as a lawn or wrong-house landing (see [Board thief](#board-thief)). A thrown item or box that hits a pest is a hit on it, as a whack is (see [Combat](#combat)).
 
 ## Whacking
@@ -439,47 +481,48 @@ Handing over, posting and throwing are how a package reaches its customer. Only 
 Beetles and the raider are hit by a deliberate **Use** press, not by walking into them. A beetle takes three hits to beat (see [Combat](#combat)); the raider goes over in one.
 
 - **Target:** an empty-handed Use press whacks the nearest active beetle or raider within 2 m (`whack_range`, flat) and inside a 140 degree cone (`whack_cone_degrees`) round the way the elf faces. Walking into one does nothing. A beetle that's down or leaving isn't active, so it can't be whacked. Grab's reach is 1.4 m (`pickup_range`), so the whack reaches further.
-- **Priority:** a whack target beats anything Grab or table work would take, so a beetle in front wins over a box in reach. It isn't outlined (see [Outlines](#outlines)). A tree in reach comes after a whack target and before harvesting, fishing and table work.
+- **Priority:** a whack target beats anything Grab or table work would take, so a beetle in front wins over a box in reach. It isn't outlined (see [Outlines](#outlines)). A tree in reach comes after a whack target and before harvesting, fishing, sealing and table work.
 - **Knock:** the target takes the hit away from the elf, and the elf leans into it for a quarter of a second (`knock_lean_time`). A thief is knocked over. A beetle takes a hit and is knocked over only by the hit that beats it (see [Combat](#combat)). The money is the same as for a knock-over: none (see [Money](#money)).
-- **Swing:** every whack, and every empty-handed Use press with nothing to whack, chop or gather, is a swing, over 0.1 s. A whack leans the elf into its target and hops it up to 0.7 m (`whack_step`) towards it, stopping 1 m short. A swing at nothing or at a tree leans and hops 0.3 m (`whack_hop`) the way the elf faces. A hop stops at walls. A press in reach of a spore patch or fishing spot isn't a swing: it starts harvesting or fishing (see [Harvesting](#harvesting) and [Fishing spot](#fishing-spot)). A press in reach of the packing table isn't a swing either: it works at the table, or pops "Needs wood!" with none.
+- **Swing:** every whack, and every empty-handed Use press with nothing to whack, chop, gather, seal or work at, and no box to shake, is a swing, over 0.1 s. A whack leans the elf into its target and hops it up to 0.7 m (`whack_step`) towards it, stopping 1 m short. A swing at nothing or at a tree leans and hops 0.3 m (`whack_hop`) the way the elf faces. A hop stops at walls. A press in reach of a spore patch or fishing spot isn't a swing: it starts harvesting or fishing (see [Harvesting](#harvesting) and [Fishing spot](#fishing-spot)). A press in reach of a box that makes something, or of the packing table, isn't a swing either: it seals the box or works at the table, or pops "Needs wood!" with none.
 - **Cooldown:** for 0.4 s after a swing (`whack_cooldown`), a Use press can't whack, chop or swing. Grab still works. With a beetle or the raider in reach, a Use press during the cooldown does nothing at all: it doesn't fall through to a tree, a harvest or the table.
 - **Recharge:** a whack that hurts a beetle or stops the raider starts that elf's recharge (see [Recharge](#recharge)). Until it's full, a press with a beetle or the raider in reach is only a swing, and the ring at the elf's feet pulses to show why: the enemy takes nothing, and a blocked-punch sound plays (see [Sound](#sound)). Misses, trees, gathering and throws neither start the recharge nor wait for it.
-- **Carrying:** an elf holding anything never whacks or chops. Use throws what it holds, a box with its items and all, and Grab sets it down or puts it away. A beetle's lunge takes a heart and leaves the load in the elf's arms, unless the elf is knocked out (see [Combat](#combat)).
+- **Carrying:** an elf holding anything never whacks or chops. Use tips out a box with something in it, and throws anything else it holds, and Grab sets it down or stands it on a slot. A beetle's lunge takes a heart and leaves the load in the elf's arms, unless the elf is knocked out (see [Combat](#combat)).
 
 ## Choppable trees and logs
 
 Wild's woods have five choppable trees (`world/props/tree/choppable_tree.tscn`): slim, yellow-green pines (see [The toy look](#the-toy-look)), moved to the left of their patch. Each has a flared brown trunk, leaning 3°, and a rounded, lumpy crown of four tiers starting 0.82 m up, with a pale axe cut low on the trunk. It's 2.57 m tall and 1.12 m across at its widest (the crown's radius is 0.56 m), and solid for elves to walk round; the trunk's collision is 0.35 m in radius.
 
 - **Chopping:** an empty-handed Use press chops the nearest tree within 1.5 m (`chop_range`) and the same 140 degree cone as a whack, and it uses the whack's swing, hop and cooldown. A tree can be chopped while a recharge is filling. A beetle or the raider in reach still comes first. A carrier never chops.
-- **Logs:** every third whack (`hits_per_log` 3) gives a log. It goes into a box in range (see [Gathering](#gathering)), or lands on the ground 1.1 m from the trunk (`log_toss`) on the far side from the elf. Each whack shakes the tree for 0.2 s (`shake_time`), tipping it up to 6 degrees (`shake_degrees`).
+- **Logs:** every third whack (`hits_per_log` 3) gives a log. It lands on the ground 1.1 m from the trunk (`log_toss`) on the far side from the elf (see [Gathering](#gathering)). Each whack shakes the tree for 0.2 s (`shake_time`), tipping it up to 6 degrees (`shake_degrees`).
 - **Stump:** after two logs (`logs_per_tree` 2) it's a stump: short, still solid, not a target and not outlined. It grows back to a full tree 20 s later (`regrow_time`). Every tree is full again at the start of each day.
 - **Outline:** a tree a press would chop is outlined (see [Outlines](#outlines)).
 
 ### Logs
 
-A log is an item (`data/items/log.tres`, a short brown cylinder lying on its side), and it's the post office's wood, the stock for making and sealing boxes. Logs are used for nothing else: customers never order them, and a log isn't packable, so it never goes on the packing table.
+A log is an item (`data/items/log.tres`, a short brown cylinder lying on its side), and it's the post office's wood, the stock for making boxes. Logs are used for nothing else: customers never order them on their own. A lone log makes nothing, so it won't seal, but it's one of a Mushroom Log's two ingredients.
 
 - **Carrying:** Grab picks up a loose log like any other item. It's carried at 0.75 of walk speed, in the arms.
-- **Setting down:** Grab puts it into an open box in front that takes logs, or sets it down 0.6 m ahead (see [Holding something](#holding-something)).
+- **Setting down:** Grab puts it into an open box in front that has room, stands it on a free slot in front, or sets it down 0.6 m ahead (see [Holding something](#holding-something)).
 - **Throwing:** Use throws it 3.5 m, where it lands loose and never ages.
-- **Wood bin:** a log carried into the post office goes into the wood bin like any item (see [Auto-deposit](#auto-deposit)). The bin starts each day with 3. The packing table takes one wood per box made and per item sealed (see [Packing table](#packing-table)).
-- **Gathering:** a chopped log goes into an open box in range, or lands on the ground (see [Gathering](#gathering)).
+- **Wood bin:** a log lying loose in the post office goes into the wood bin (see [Auto-deposit](#auto-deposit)), and Grab takes one back out. The bin starts each day with 3. Making a box takes one wood (see [Packing table](#packing-table)); sealing is free, and a Mushroom Log's log goes into its box.
+- **Gathering:** a chopped log lands on the ground (see [Gathering](#gathering)).
 - **Never ages:** a log stays where it lands until someone picks it up. If it's lost or lands in the pond, it vanishes (see [Lost packages](#lost-packages) and [The pond](#the-pond)).
 
 ## Money
 
 The team shares one purse, shown at the top of the screen as "$120". It starts at $0 on Monday and carries from day to day within a run, so on the board it's the run money (see [The run on the board](#the-run-on-the-board)). It never goes below $0. Only deliveries earn money. Each result adds its money:
 
-- Hand-over: +$12.
-- Doorstep (a thrown package caught by a customer): +$10. Board customers don't catch throws, so this can't happen on the board yet.
-- Mailbox (posted): +$10.
-- Lawn (a package landing on the customer's lawn or porch, or a throw that hits them and drops at their feet): +$10.
+- Hand-over: +$12, or +$20 for a recipe.
+- Doorstep (a thrown package caught by a customer): +$10, or +$18 for a recipe. Board customers don't catch throws, so this can't happen on the board yet.
+- Mailbox (posted): +$10, or +$18 for a recipe.
+- Lawn (a package landing on the customer's lawn or porch, or a throw that hits them and drops at their feet): +$10, or +$18 for a recipe.
+- A recipe's extra $8 is `DeliveryItem.pay_bonus`, on top of the points in `systems/delivery/deliveries.gd`.
 - Wrong house (a package addressed to another home landing on a waiting customer's lawn or porch, or dropped at their feet): $0. Popup "Not mine!" in grey. No board package is addressed, so this doesn't happen on the board yet.
 - Wrong item (a sealed package for an item the customer didn't order, landing on their lawn or porch or dropped at their feet): $0. Popup "Wrong item!" in red, and the customer shouts "Not mine!". The package stays where it fell.
 - Bonk (any other hit): $0.
 - Thieves and pests are $0 each: Gotcha!, Nice shot!, Stolen!, Bonk! and Eaten! still pop their words, but add no money. Whacking a beetle to death pops nothing. Gotcha! and Nice shot! still count as a thief stopped on the results screen (see [Board thief](#board-thief) and [Pests](#pests)). A stolen box costs only the work of packing it again. "Eaten!" only comes up if beetles eat boxes, which they don't now (see [Pests](#pests)).
 
-Each delivery pops up its word, with its money under it in bigger gold text ("+$12"; red when lost). A result worth $0 pops its word alone. On the board, the money sits under the day, on the left, so the middle of the screen (the post office counter) stays clear. The clock bar, customers left and day are described under [The day on the board](#the-day-on-the-board).
+Each delivery pops up its word, with its money under it in bigger gold text ("+$12"; red when lost). A result worth $0 pops its word alone. On the board, the money sits under the day, on the left, so the middle of the screen (the post office shelf) stays clear. The clock bar, customers left and day are described under [The day on the board](#the-day-on-the-board).
 
 ### Addressed packages
 
@@ -491,7 +534,7 @@ On the board, no package is addressed to a home. A packed box goes to any custom
 
 ### Customers and waves
 
-- Customers wait each at their own home, where `customer_spot()` puts them: on the doorstep, or 1 m out in front of it on Wild's cottages. On the board the day's waves bring them out at random free homes (see [The day on the board](#the-day-on-the-board)). Customers wear no cap (`customer_wears_cap` is off on `Character`), but each wears headgear from its look (see [The toy look](#the-toy-look)): little mushrooms growing out of its head, lank hair, or a bowler too small for it. The spawner gives the three looks out in turn, so neighbours differ. The headgear is in muted colours, and the bubble still stands out: it's in the item's colour, bigger than the box bubbles, and sits over the head. Their cap colour is still set to their home's roof colour, for if caps come back. The item they ordered shows in a speech bubble over their head, and the order tickets list it too (see [The post office](#the-post-office)).
+- Customers wait each at their own home, where `customer_spot()` puts them: on the doorstep, or 1 m out in front of it on Wild's cottages. On the board the day's waves bring them out at random free homes (see [The day on the board](#the-day-on-the-board)). Customers wear no cap (`customer_wears_cap` is off on `Character`), but each wears headgear from its look (see [The toy look](#the-toy-look)): little mushrooms growing out of its head, lank hair, or a bowler too small for it. The spawner gives the three looks out in turn, so neighbours differ. The headgear is in muted colours, and the bubble still stands out: it's in the item's colour, bigger than the box bubbles, and sits over the head. Their cap colour is still set to their home's roof colour, for if caps come back. The item or recipe they ordered shows in a speech bubble over their head, and the order tickets list it too (see [The post office](#the-post-office)).
 - Customers have no patience: a customer waits until they're served, with no timer and no ring, and nobody gives up. The day's clock is the only clock.
 - **Served customers leave on a balloon.** After a hand-over, a mailbox post or a lawn pick-up (where they grumble first), the customer shouts about their new job ("Promoted!", "A new job!", and so on). A Hollow Post balloon pops out of the package, and the customer strains on tiptoe before it lifts them off, drifting towards the Old Clock. Their ragdoll is removed once they're high up.
 
@@ -510,13 +553,13 @@ On the board, no package is addressed to a home. A packed box goes to any custom
 
 ## Board thief
 
-A hooded thief, the raider, sneaks in at the board's edge, steals a sealed package from the post office counter and runs off with it. It comes in through the town, and it only ever takes from the counter.
+A hooded thief, the raider, sneaks in at the board's edge, steals a sealed package from the post office's shelf and runs off with it. It comes in through the town, and it only ever takes from the shelf.
 
 - **Look:** a twisted customer in a dark cloak with a floppy hood, a stubby ochre beak, a big evil grin and big claws on its feet. Its arms reach ahead when empty and hold a stolen package up over its head, and a sack of loot sits on its back.
 - **Coming in:** one thief at a time, from one of two points at the board's edge: on the left at (-14, 1.4), and at the front at (-7, 6.6). Each has a gate into the open board: (-8, 1.4) and (-7, 5), both in the town (see [Layouts](#layouts)). When one is due, it takes the gate farthest from its nearest elf (flat); a tie is broken at random. A big orange-red "!" bobs over that gate for 1.2 s as a warning, then the thief pops out of the trees, shouts "Hehe!" and walks in at 2.2 m/s (an elf walks at 3 m/s). It can be stopped from the moment it appears.
 - **How often:** the first is due the day's first delay after "Go!", and the next is due the day's interval after the last one is gone (both per day, in the [run table](#the-run-on-the-board); on Tuesday, 25 s and 25 s). The warning shows when a thief is due, so it comes in 1.2 s after that. If there's nothing to steal when its turn comes, it waits until there is, and no warning shows until then.
-- **What it's after:** the sealed package nearest to it (flat) on the post office counter. Only packages inside its steal area count. On Wild that's the post office stand and its approaches: x -7.5 to 2.1 and z -9.6 to -2.6 (board space). Its gates are outside that, so it can only reach the counter. **Open boxes are safe**, and so is anything on the ground, on the packing table or in an elf's arms. A package in the air, or one a customer has claimed, is safe too. If its target is taken or vanishes, it picks another at once. With nothing left, it lurks (see below).
-- **Lurking:** with nothing to steal, it walks at 2.2 m/s to a spot by the counter: just past the end of its slots, on the end nearer it (0.8 m past the last slot), and 0.7 m out in front, so never in front of a slot. It shouts "Hmm…" on arrival and waits there, facing the counter. The moment a package is stealable it goes for it. It waits up to 15 s, counted from arriving; then it shouts "Drat!" and leaves empty-handed. With no counter on the board, it leaves at once with "Drat!". A thief that's knocked over while lurking runs off as usual.
+- **What it's after:** the sealed package nearest to it (flat) on the post office's shelf. Only packages inside its steal area count. A sealed package on the packing table is safe, since the raider only takes from the shelf. On Wild that's the post office stand and its approaches: x -7.5 to 2.1 and z -9.6 to -2.6 (board space). Its gates are outside that, so it can only reach the counter. **Open boxes are safe**, and so is anything on the ground, on the packing table or in an elf's arms. A package in the air, or one a customer has claimed, is safe too. If its target is taken or vanishes, it picks another at once. With nothing left, it lurks (see below).
+- **Lurking:** with nothing to steal, it walks at 2.2 m/s to a spot by the shelf: just past the end of its slots, on the end nearer it (0.8 m past the last slot), and 0.7 m out in front, so never in front of a slot. It shouts "Hmm…" on arrival and waits there, facing the counter. The moment a package is stealable it goes for it. It waits up to 15 s, counted from arriving; then it shouts "Drat!" and leaves empty-handed. With no counter on the board, it leaves at once with "Drat!". A thief that's knocked over while lurking runs off as usual.
 - **Taking it:** it walks to within 0.5 m of the package (in front of the counter slot) and rummages for 1 s, rocking from side to side. Then the real package goes over its head, in its house colour, and it shouts "Mine!". If that package goes while it's rummaging, it picks another.
 - **Getting away:** it runs back the way it came, at 2.8 m/s, so players can see where it's headed. At the edge it's gone with the package. The box just disappears, and the customer it was for is still waiting: its cost is the work of packing it again. Once the day has ended, a thief getting away changes nothing. If the day is left while it's still running off with one, that package is gone too (see [Boxes overnight](#boxes-overnight)).
 - **Guarding doesn't scare it:** it comes whether or not an elf is near the post office. Elves walk through it; it steers round characters within 1 m, hops over yard fences, and hops over hedges and fence runs too (see [Layout pieces](#layout-pieces)). It wades across creeks, which push it (see [Layout pieces](#layout-pieces)).
@@ -605,7 +648,7 @@ Pests are dark beetles that patrol the danger zone and go after any elf they see
 
 On Wild, the layout sets a `pest_drop` (a lamp). A beetle knocked over, by the hit that beats it, drops one lamp (the guard too), which depends on how it went down:
 
-- **Whacked by an elf:** the lamp goes into an open box standing on the ground within `box_catch_range` (1.8 m) of that elf, the beetle or where the lamp would land, as [Gathering](#gathering) says. With no box in range it lands on the ground about 1 m from the beetle, out along the knock (away from the elf), and lies there for 20 s (`drop_lifetime`) until someone picks it up.
+- **Whacked by an elf:** the lamp lands on the ground about 1 m from the beetle, out along the knock (away from the elf), and lies there for 20 s (`drop_lifetime`) until someone picks it up (see [Gathering](#gathering)).
 - **Knocked over by a thrown item or box:** it always lands on the ground about 1 m from the beetle, for 20 s, as above.
 - **Picking it up:** Grab, like any loose item. A lamp in a box lasts; one on the ground fades after its 20 s if nobody has picked it up.
 - **The burst:** the beetle tips over in 0.2 s, lies there for another 0.15 s, then bursts into a pile of round pale smoke puffs (`SmokeBurst`) and is gone. The puffs swell, spread and shrink away in 0.65 s (`smoke_time`). It's bigger and taller than the dust of a hit. If the day ends just as it's beaten, it still bursts.
@@ -633,7 +676,7 @@ Pests never step into a safe zone. Elves and the raider go in as before.
 A safety net for boxes and items no one can reach, so a bad throw costs only time.
 
 - **What counts:** a box or item lying loose (not flying, not in an elf's hands or a thief's, and not claimed or delivered), whose centre is more than 1.0 m above the ground (on a roof), or outside the board (x from -14 to 14 and z from -9.9 to 6.6, the board's floor, from `board_area` in `systems/delivery/lost_packages.gd`), for 3 s.
-- **What happens:** a sealed package goes back on the package counter: into a free slot, or loose in front of the counter if all three are full. An open box lands on the ground in front of the counter, with what's in it. An item just vanishes. So a gathered item that's lost on the ground is gone for good.
+- **What happens:** a sealed package goes back on the shelf: into a free slot, or loose in front of the shelf if all five slots are full. An open box lands on the ground in front of the shelf, with what's in it. An item just vanishes. So a gathered item that's lost on the ground is gone for good.
 - **The timer:** it starts over if the box comes back within reach, or an elf picks it up.
 
 ## Graphics presets (web build)
@@ -656,8 +699,8 @@ The web build has a small "Graphics" button in the bottom-left corner, or the to
 On a phone, the board shows on-screen controls for player 1's elf only (player 2 has no touch controls yet). They're shown in the web build on iOS or Android, once the screen has been touched, or with `?touch` in the page address (a mouse acts as a finger). They hide while a controller is in use and come back on touch. Held upright, the "turn your phone sideways" prompt shows and pauses the game.
 
 - **Left half: a joystick.** Touch anywhere on the left half and a ring appears under the thumb, with a knob that follows the finger and stops at the ring's edge (110 px radius). Tilting it walks the elf that way. A small tilt (under 15% of the ring) doesn't move it. Lifting the finger stops the elf.
-- **Right half: two buttons, side by side.** The outer part, the 174 px by the screen's edge, is **Grab**; the rest, up to the middle, is **Use**. Each holds its button for as long as its finger stays down, so a quick tap is a press, and a hold covers hand-overs, mailbox posts, harvesting and sealing at the table. A finger that lands in a part stays on that button even if it slides out. Each button has its own ring (70 px radius) under the finger, gold while held, and a faint ring marked "Grab" or "Use" when idle, side by side near the right edge, within a thumb's reach. The debug buttons along the top right (below) take touches on them, so a touch there doesn't act the elf.
-- **Debug buttons (for playtesting):** small round buttons (30 px radius) in a row under the order tickets, starting 104 px from the top (`buttons_top`) and 20 px from the right edge and running leftwards 24 px apart. Each shows with the other phone controls only when what it drives is on the board, and the row closes up around a missing one:
+- **Right half: two buttons, side by side.** The outer part, the 174 px by the screen's edge, is **Grab**; the rest, up to the middle, is **Use**. Each holds its button for as long as its finger stays down, so a quick tap is a press, and a hold covers hand-overs, mailbox posts, harvesting and sealing a box. A finger that lands in a part stays on that button even if it slides out. Each button has its own ring (70 px radius) under the finger, gold while held, and a faint ring marked "Grab" or "Use" when idle, side by side near the right edge, within a thumb's reach. The debug buttons along the top right (below) take touches on them, so a touch there doesn't act the elf.
+- **Debug buttons (for playtesting):** small round buttons (30 px radius) in a row under the order tickets, starting 126 px from the top (`buttons_top`, moved down from 104 for the recipe tickets' tabs) and 20 px from the right edge and running leftwards 24 px apart. Each shows with the other phone controls only when what it drives is on the board, and the row closes up around a missing one:
   - **Skip (">>")**, whenever the debug skip is on (see [The day on the board](#the-day-on-the-board)). Hold a finger on it for 1 s: a gold ring fills clockwise, and at 1 s the day skips, once, as the debug skip does on a keyboard.
   - **Pause (two bars)**, left of skip, on a board with a pause screen. A tap pauses the game, and the button turns into a play sign; another tap resumes.
   - **Next map (">")** and **previous map ("<")**: these need more than one layout, so with Wild as the only one they don't show. (In code, holding them restarts the run, as N or B does.)
@@ -677,7 +720,7 @@ The game's feedback sounds: 21 short sounds, one for each key event (the nag pic
 | Customers come out, once per wave | `new_customers` (counter bell) |
 | A waiting customer nags: it jumps and calls out | `customer_nag`: a surprised cartoon voice or a finger whistle, at random |
 | An elf picks anything up with Grab, an item goes into a box, or an item lands in a bin (one per item) | `item_moved` (soft, low mouth pop) |
-| A package is sealed at the packing table | `box_packed` (tape and box drop) |
+| A box is sealed into a package, on the ground, a slot or the table | `box_packed` (tape and box drop) |
 | A delivery is worth more than $0 | `delivery_paid` (gold coins) and `day_won` (woohoo) together |
 | The bobber lands, or a fish bites | `fish_cast` (splash), `fish_bite` (droplet) |
 | The raider's "!", or it grabs a box | `thief_warning` (cheeky creature), `thief_grab` (whir and grab) |

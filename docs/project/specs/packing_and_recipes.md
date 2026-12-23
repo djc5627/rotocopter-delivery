@@ -1,5 +1,5 @@
 # Spec: packing by hand and recipes
-Status: approved, being built. Branch: `feature/packing-recipes`, cut from `main`.
+Status: built, waiting for the user's playtest. Branch: `feature/packing-recipes`, cut from `main`.
 
 ## Goal
 

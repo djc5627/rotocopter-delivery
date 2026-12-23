@@ -47,8 +47,8 @@ Several jobs run at once, spread around the board and linked to each other, so s
 
 | Job | What it is |
 |---|---|
-| **Gathering** | Bring back what orders need: fish at the pond, harvest spores in the danger zone, and chop trees in the woods for wood (to seal packages and make boxes with). |
-| **Packing** | Pack the ordered item into a box at the table. A calm, low-skill home-base job. |
+| **Gathering** | Bring back what orders need: fish at the pond, harvest spores in the danger zone, and chop trees in the woods for wood (to make boxes with). |
+| **Packing** | Make a box at the table, put what the order needs in it and seal it, at the table or out where the items are. A calm, low-skill home-base job. |
 | **Delivering** | Get a packed box to a customer who ordered what's in it. The core fun. |
 | **Passing** | Throw a package to a teammate, so someone at the post office can feed someone out on the street. The most co-op verb. Not built yet. |
 | **Fighting** | Whack beetles in the danger zone to get at the spores and what they drop. They fight back, and elves have three hearts for the whole day. A risk you choose, not one that follows you home. |
@@ -95,7 +95,7 @@ Each home asks "how much time can I spend here, and how much risk will I take?" 
 
 Customers order an **item**, not a particular package: a box of the right item goes to anyone who ordered it. What each customer wants shows in a speech bubble over their head and on a ticket in the corner of the screen, in their roof colour. Grey NEXT tickets show the coming orders, so players can gather and pack ahead.
 
-Planned: orders with two or three ingredients packed into one box, and a fancy box that pays more but breaks if it's dropped (see [the roadmap](../project/roadmap.md#4-recipes-and-box-types)).
+Some orders are recipes: two ingredients packed into one box, for more pay. Planned: recipes with three, and a fancy box that pays more but breaks if it's dropped (see [the roadmap](../project/roadmap.md#4-recipes-and-box-types)).
 
 ### Throwing
 
@@ -103,7 +103,7 @@ Aiming is about **who and where**, not whether you can hit them.
 
 - **A throw goes straight ahead**, a short way, and is graded where it lands. You aim by facing.
 - **No aim help.** An aim assist was tried and removed: it took away control, and throwing straight felt better.
-- **Bonking:** a throw that hits anyone else bonks them, with a funny ragdoll reaction. Bystanders are for mischief (none on the map for now); troublemakers get hurt or knocked over. A thrown box is always a way to hit an enemy.
+- **Bonking:** a throw that hits anyone else bonks them, with a funny ragdoll reaction. Bystanders are for mischief (none on the map for now); troublemakers get hurt or knocked over. A thrown item, package or empty box is always a way to hit an enemy; a box with something in it is tipped out instead.
 - **Passing** to a teammate (they catch it) is planned, not built.
 
 ## A day
@@ -155,7 +155,7 @@ It's split into **zones, each with its own job**, so players spread out and ever
 | **Post office** | Packing, at the back against the forest between the woods and the danger zone, so every trip is short and everything passes through it |
 
 - **A diorama, not to scale**, like *Animal Crossing*, *Untitled Goose Game* or *Overcooked*'s outdoor levels. Shrink buildings and distances, not characters: homes are one to two times a character's height. The forest helps: mushroom houses, hollow stumps, burrows under roots, a teapot cottage.
-- **The post office** is an open stand with no walls, the landmark everyone orbits: bins that fill from what you carry in, a packing table and a counter where packed boxes wait. It stays small.
+- **The post office** is an open stand with no walls, the landmark everyone orbits: bins that fill from what you set down, throw or tip out there, a packing table and a counter where packed boxes wait. It stays small.
 - **Homes are open cottages** round a square: no fences, gates or mailboxes. Only the fronts matter. Backs and roofs can be squat.
 - **Trees around the edge** frame the board and hide where the world stops. The raider and new beetles come out of them.
 - **No empty space:** every bit of ground is a path, a place to stand or decoration at the edge.

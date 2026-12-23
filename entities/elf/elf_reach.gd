@@ -2,7 +2,8 @@ class_name ElfReach
 extends Node
 ## What the elf can reach. For Use: the pest or thief it would whack, the tree
 ## it would chop, what it would gather by holding (a harvest bin or a fishing
-## spot) and the PackingTable it would work at (use_target). For
+## spot), the box it would seal and the PackingTable it would make a box at
+## (use_target). For
 ## Grab: what it would take, off the ground, a slot (ItemSlots: the shelf's and
 ## the table's) or an ItemBin (grab_target), and what it would put its load in or
 ## on (put_spot): an open box, an item on a slot or a free slot. ElfGrab acts on
@@ -86,19 +87,38 @@ func gather_target() -> Node3D:
 	return _best_in_reach(found, INF)
 
 
-## The PackingTable within pickup_range (flat) that the elf would work at, or
-## null. Only one that's empty or has a loose packable item on it counts, wood or
-## not: there's nothing to do at one with anything else on it (PackingTable.work).
+## The PackingTable within pickup_range (flat) that the elf would make a box at, or
+## null. Only one where a box can be made counts (PackingTable.can_make), wood or
+## not.
 func work_table_in_reach() -> PackingTable:
 	var found: Array = []
 	for node in get_tree().get_nodes_in_group(&"packing_tables"):
 		var table := node as PackingTable
-		if table == null:
-			continue
-		var on_it := table.current()
-		if on_it == null or (on_it.is_item() and on_it.item.packable):
+		if table and table.can_make():
 			found.append(table)
 	return _best_in_reach(found, _elf().pickup_range) as PackingTable
+
+
+## The open box within pickup_range (flat), on the ground or a slot, that the elf
+## would seal, or null: only one that makes something (Package.can_seal).
+func seal_target() -> Package:
+	return _best_in_reach(_open_boxes().filter(func(box: Package) -> bool: return box.can_seal()),
+			_elf().pickup_range) as Package
+
+
+## The open box within pickup_range (flat) whose contents make nothing, or null. An
+## empty one isn't counted. Use shakes it when there's nothing else to do.
+func unsealable_box_in_reach() -> Package:
+	return _best_in_reach(_open_boxes().filter(func(box: Package) -> bool:
+			return box.count > 0 and not box.can_seal()), _elf().pickup_range) as Package
+
+
+## Every open box on the ground or on a slot, near or far.
+func _open_boxes() -> Array[Package]:
+	var found := loose_packages()
+	for slots in _all_slots():
+		found.append_array(slots.things())
+	return found.filter(func(thing: Package) -> bool: return thing != null and thing.is_open_box())
 
 
 ## Everything lying loose on the ground about level with the elf: in group
@@ -199,22 +219,23 @@ func _all_slots() -> Array[ItemSlots]:
 	return found
 
 
-## What an empty-handed Use would whack, chop, gather from or work at (see
-## whack_target, chop_target, gather_target and work_table_in_reach, in that
-## order). Null while carrying, or with nothing in reach.
+## What an empty-handed Use would act on, or null: a pest or thief to whack
+## (whack_target) before anything else, and while fishing the elf's own spot. Else
+## the best (in front first, then nearest) of a tree to chop (chop_target),
+## something to gather from (gather_target), a box to seal (seal_target) and a
+## table to make a box at (work_table_in_reach). Null while carrying.
 func use_target() -> Node3D:
-	if _elf().is_carrying():
+	var elf := _elf()
+	if elf.is_carrying():
 		return null
 	var hazard := whack_target()
 	if hazard:
 		return hazard
-	var tree := chop_target()
-	if tree:
-		return tree
 	var gather := gather_target()
-	if gather:
+	if elf.gather() and elf.gather().fishing_spot():
 		return gather
-	return work_table_in_reach()
+	# Each was filtered by its own reach already.
+	return _best_in_reach([chop_target(), gather, seal_target(), work_table_in_reach()], INF)
 
 
 ## The pest or thief an empty-handed Use would whack: the nearest active

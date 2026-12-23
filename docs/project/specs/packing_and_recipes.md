@@ -244,3 +244,5 @@ Every step leaves the whole suite passing, so each one rewrites the old tests na
 | 3 | implementer | 210k / 30 | None. `item_slots_test` and `open_box_test` also rewritten: anything stands on any slot now |
 | 7 | implementer | with 8 | None. A box whose slot is gone or taken lands on the ground in front |
 | 8 | implementer | 173k / 26 (with 7) | The counts also went into `data/run/layouts/wild_week.tres`, the week the Wild map really plays |
+| 4 | main session | - | `packable` no longer matters at the table: a box can be made round a log too |
+| 9 | implementer | 104k / 11 | The phone controls' debug buttons moved down (`buttons_top` 126): a recipe's NEXT ticket reached them |

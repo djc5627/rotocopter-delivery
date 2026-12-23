@@ -42,6 +42,13 @@ extends RigidBody3D
 ##   (RecipeBook.product_of()), if they make anything.
 ## - is_sealed(): a package to deliver (a plain one too).
 ##
+## Elves seal an open box by hand (ElfPack), wherever it stands: each calls
+## work_seal() every frame it works, and the ProgressRing over the box fills. The
+## box keeps its own progress until what's in it changes or it's picked up
+## (lose_sealing()), and seal_job() then changes, so a hold only counts for what it
+## was started on. The sealed package stays where the box was. shake() is for a box
+## that makes nothing.
+##
 ## A Pest can eat a loose package: start_eating() settles one eater on it (only
 ## one at a time), eat() drains it over the eater's eat_time, and a health bar
 ## (HealthBar, two billboarded quads built in code: green above half, yellow
@@ -98,6 +105,21 @@ signal eaten
 ## box to pull it in, and a loose one must lie to a box an elf carries
 ## (ElfGrab.sweep).
 @export_range(0.0, 5.0, 0.05) var box_pull_range := 1.5
+
+@export_group("Sealing")
+## Seconds one elf takes to seal a box on the ground (on a slot it's
+## ItemSlots.seal_time). Each extra elf holding adds the same rate again.
+@export_range(0.1, 10.0, 0.05) var field_seal_time := 2.5
+## How high over the box's middle the ring floats, in m.
+@export_range(0.0, 3.0, 0.05) var seal_ring_rise := 0.9
+## How high over it a sealed recipe's name pops up, in m, how big, and the colour of
+## its edge (the name is in the recipe's own colour).
+@export_range(0.0, 4.0, 0.05) var recipe_name_rise := 0.8
+@export_range(8, 256) var recipe_name_size := 64
+@export var recipe_name_outline := Color(0.99, 0.96, 0.88)
+## How long a box that can't be sealed shakes, in s, and how far, in degrees.
+@export_range(0.05, 2.0, 0.05) var shake_time := 0.3
+@export_range(0.0, 45.0, 1.0) var shake_degrees := 12.0
 
 @export_group("Health bar")
 ## Width of the health bar shown while a pest eats it, in m.
@@ -226,6 +248,12 @@ var _health_bar: Node3D
 var _health_fill: MeshInstance3D
 var _health_fill_mesh: QuadMesh
 var _health_fill_material: StandardMaterial3D
+## How far its sealing has got, 0 to 1, a number for the current go at it, and the
+## ring that shows it (built the first time).
+var _seal_progress := 0.0
+var _seal_job := 0
+var _seal_ring: ProgressRing
+var _shake_tween: Tween
 
 @onready var _mesh: Node3D = $Mesh
 @onready var _shape: CollisionShape3D = $Shape
@@ -318,6 +346,72 @@ func seal() -> bool:
 	return true
 
 
+## True for an open box whose contents make something (RecipeBook.product_of()).
+func can_seal() -> bool:
+	return open and RecipeBook.product_of(contents()) != null
+
+
+## One elf's work for [param delta] seconds at sealing the box, which takes
+## [param seconds] in all. True on the call that finishes it: it's then a package,
+## where it stands. Nothing happens to one that can't be sealed.
+func work_seal(delta: float, seconds: float) -> bool:
+	if not can_seal():
+		return false
+	_seal_progress += delta / maxf(seconds, 0.001)
+	if _seal_progress < 1.0:
+		_show_sealing()
+		return false
+	seal()
+	Sfx.play(&"box_packed")
+	if not item.ingredients.is_empty():
+		FloatingText.spawn(get_parent(), item.display_name + "!", global_position + Vector3.UP * recipe_name_rise,
+				item.color, recipe_name_size, recipe_name_outline)
+	return true
+
+
+## How far its sealing has got, 0 to 1.
+func seal_progress() -> float:
+	return _seal_progress
+
+
+## A number for the current go at sealing it: it changes when what's in it does,
+## when it's picked up and when it's sealed.
+func seal_job() -> int:
+	return _seal_job
+
+
+## Any sealing done so far is lost.
+func lose_sealing() -> void:
+	_seal_job += 1
+	_seal_progress = 0.0
+	if _seal_ring:
+		_seal_ring.set_progress(0.0)
+
+
+## The open box rocks from side to side: it can't be sealed as it is.
+func shake() -> void:
+	if _shake_tween:
+		_shake_tween.kill()
+	var rock := func(share: float) -> void:
+		_open_box.rotation.z = deg_to_rad(shake_degrees) * sin(share * TAU * 2.0) * (1.0 - share)
+	_shake_tween = create_tween()
+	_shake_tween.tween_method(rock, 0.0, 1.0, shake_time)
+
+
+## True while it's shaking.
+func is_shaking() -> bool:
+	return _shake_tween != null and _shake_tween.is_running()
+
+
+func _show_sealing() -> void:
+	if _seal_ring == null:
+		_seal_ring = ProgressRing.new()
+		_seal_ring.name = "SealRing"
+		_seal_ring.height = seal_ring_rise
+		add_child(_seal_ring)
+	_seal_ring.set_progress(_seal_progress, self)
+
+
 ## Changes what it is and holds in one go, then the look. [param mix] is what's
 ## in an open box, or empty for new_count of new_item.
 func _set_state(new_item: DeliveryItem, new_count: int, new_open: bool, new_packed: bool,
@@ -328,6 +422,7 @@ func _set_state(new_item: DeliveryItem, new_count: int, new_open: bool, new_pack
 	_mix = mix
 	_open = new_open
 	_packed = new_packed
+	lose_sealing()
 	if is_node_ready():
 		if _open and not was_open:
 			_stand_upright()
@@ -706,6 +801,9 @@ func release() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _seal_progress > 0.0:
+		# It may have been pushed along.
+		_show_sealing()
 	if _eater != null and not is_being_eaten():
 		# Its eater was freed or left the tree without letting go.
 		stop_eating()

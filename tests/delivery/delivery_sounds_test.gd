@@ -6,6 +6,7 @@ extends GameTest
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
+const TABLE_SCENE := "res://entities/post_office/packing_table.tscn"
 const POST_OFFICE_SCENE := "res://entities/post_office/post_office.tscn"
 const SPOT_SCENE := "res://world/props/fishing_spot/fishing_spot.tscn"
 const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
@@ -164,29 +165,23 @@ func _into_the_bins() -> void:
 			"%d in the bin, %d plays" % [bin.stock(), _plays(&"item_moved")])
 
 
-## A package going to the counter, and one dropped in front with the counter full.
+## A box sealed on the table and one on the ground.
 func _packing() -> void:
 	_build(Vector3(-9, 0, 0.5))
-	var office := add_scene(POST_OFFICE_SCENE, Vector3.ZERO, world)
-	await wait_frames(3)
-	var table := office.find_children("*", "PackingTable", true, false)[0] as PackingTable
-	var counter := table._counter_with_room()
-	for full: bool in [false, true]:
-		while full and counter.has_room():
-			var filler := ItemBin.make_item(LAMP, PACKAGE_SCENE, 0.0)
-			filler.packed = true
-			counter.add_package(filler)
+	for on_table: bool in [true, false]:
+		var box := make_open_box(LAMP, 1, Vector3(20, 0, 20), world)
+		if on_table:
+			var table := add_scene(TABLE_SCENE, Vector3.ZERO, world) as PackingTable
+			await wait_frames(1)
+			table.place(box)
 		Sfx.reset()
-		var lamp := _item(LAMP, Vector3(20, 0, 20))
-		table.place(lamp)
-		table.work(table.pack_time * 0.5, Callable())
+		box.work_seal(0.5, 1.0)
 		await wait_seconds(0.2)
-		check("half packed is silent", table.current() == lamp and _plays(&"box_packed") == 0)
-		table.work(table.pack_time, Callable())
+		check("half sealed is silent, on the table: %s" % on_table, box.is_open_box() and _plays(&"box_packed") == 0)
+		box.work_seal(0.6, 1.0)
 		await wait_seconds(0.2)
-		check("packing is one box_packed, counter full: %s" % full, lamp.is_sealed()
-				and counter.packages().has(lamp) != full and _plays(&"box_packed") == 1,
-				"on the counter %s, %d plays" % [counter.packages().has(lamp), _plays(&"box_packed")])
+		check("sealing is one box_packed, on the table: %s" % on_table, box.is_sealed()
+				and _plays(&"box_packed") == 1, "%d plays" % _plays(&"box_packed"))
 
 
 func _fishing() -> void:

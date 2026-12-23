@@ -308,11 +308,12 @@ func _customer_first() -> void:
 	other_home.free()
 
 
-## With a log, a box or a package on the table Use isn't for it: nothing is
-## outlined, no wood is asked for or spent, and nothing fills. With an item it is.
+## With an empty box or a package on the table Use isn't for it: nothing is
+## outlined, no wood is asked for or spent, and nothing fills. With an item, a log
+## too, it is.
 func _nothing_to_do_at_the_table() -> void:
 	for wood: int in [0, 3]:
-		for kind: String in ["an item", "a log", "an empty box", "a box of 2", "a package"]:
+		for kind: String in ["an item", "a log", "an empty box", "a package"]:
 			await _reset("the table")
 			var table := slots as PackingTable
 			var bin := (load(BIN_SCENE) as PackedScene).instantiate() as ItemBin
@@ -324,7 +325,7 @@ func _nothing_to_do_at_the_table() -> void:
 			var thing := _thing(kind)
 			table.place(thing, 0)
 			await wait_seconds(elf.whack_cooldown)
-			var works := kind == "an item"
+			var works := thing.is_item()
 			var label := "%s on the table, %d wood" % [kind, wood]
 			check("%s: Use is %s" % [label, "for it" if works else "not for it"],
 					elf.use_target() == (table if works else null) and elf.shown_use_target() == elf.use_target(),
@@ -334,9 +335,9 @@ func _nothing_to_do_at_the_table() -> void:
 			var popups := table.get_children().filter(func(node: Node) -> bool: return node is Label3D).size()
 			check("%s: %s" % [label, "it works, or asks for wood" if works else "nothing happens there"],
 					popups == int(works and wood == 0) and (table.progress() > 0.0) == (works and wood > 0)
-					and table.current() == thing and (elf.packing_table() == table) == works,
+					and table.current() == thing and (elf.pack().target() == table) == works,
 					"%d popups, progress %.2f" % [popups, table.progress()])
-			await wait_seconds(table.pack_time)
+			await wait_seconds(table.craft_time)
 			if not works:
 				check("%s: nor after a long hold" % label, table.current() == thing and bin.stock() == wood
 						and table.progress() == 0.0)

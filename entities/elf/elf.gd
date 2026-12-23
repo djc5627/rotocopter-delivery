@@ -46,19 +46,19 @@ extends CharacterBody3D
 ## best open box on the ground within box_catch_range, or lands on the ground
 ## (Gathered).
 ##
-## Empty-handed, Use (_handle_use) first whacks a hazard, then a tree (see
-## Whacking below). With neither, a harvest bin (ItemBin.harvest, the spore
-## patch) in pickup_range starts a harvest hold: held,
-## it gathers one item per harvest_time, and letting go loses the progress
-## (ElfGather, the "Gather" child). Otherwise a PackingTable within
-## pickup_range starts work there: the packable item on it is sealed, or at an
-## empty table a box is made, which ends up in the arms (with anything else on it
-## a table doesn't count). While Use stays held, the elf stays
-## empty-handed and in reach, and there's the same thing to do
-## (PackingTable.job), it adds its share each frame (PackingTable.work). Once
-## it's done, whoever finished it, holding on does nothing: a new press is needed
-## for the next one. A press with no wood there pops up "Needs wood!". With no
-## table either, Use swings at nothing.
+## Empty-handed, Use (_handle_use) first whacks a hazard (see Whacking below). Else
+## it goes for the best thing in reach, in front first, then nearest
+## (ElfReach.use_target):
+## - a tree is chopped, one whack on it;
+## - a harvest bin (ItemBin.harvest, the spore patch) or a fishing spot starts
+##   gathering (ElfGather, the "Gather" child): held, a harvest gives one item per
+##   harvest_time, and letting go loses the progress;
+## - an open box that makes something, on the ground or a slot, is sealed, and a
+##   PackingTable with nothing or a loose item on it makes a box, which stands on
+##   it (ElfPack, the "Pack" child). Both take a hold, and letting go keeps the
+##   progress. A press at a table with no wood pops up "Needs wood!".
+## With none of those, an open box in reach whose contents make nothing shakes,
+## and with none of those either Use swings at nothing.
 ##
 ## A thick outline in the elf's colour goes round what Grab would take, or put
 ## its load in or on, and what Use would act on, except enemies (ElfOutline).
@@ -103,8 +103,8 @@ extends CharacterBody3D
 ## A whack that counts starts the elf's recharge (ElfWhack, the "Whack" child):
 ## until it's full, a press with a pest or thief in reach only swings at it and
 ## pulses the ring round the elf's feet.
-## Walking into one does nothing. With no hazard to whack, Use
-## chops the nearest ChoppableTree within chop_range and the same cone
+## Walking into one does nothing. With no hazard to whack, Use can
+## chop the nearest ChoppableTree within chop_range and the same cone
 ## (ElfReach.chop_target) the same way: one whack on it (ChoppableTree.chop),
 ## leaning into it. Every whack, and an empty-handed
 ## Use with nothing to work on, is a swing: the elf leans
@@ -284,10 +284,6 @@ var _standing_layer := 0
 var _standing_mask := 0
 ## The strongest push (add_push) for this physics frame, cleared once used.
 var _push := Vector3.ZERO
-## The table this elf is working at (while the button stays held), or null, and
-## the PackingTable.job it started: the hold only counts for that one.
-var _packing_table: PackingTable
-var _packing_job := 0
 ## Half the width of what it carries, for its hands (m).
 var _load_reach := 0.0
 
@@ -305,6 +301,7 @@ var _load_reach := 0.0
 @onready var _hand_over: ElfHandOver = $HandOver
 @onready var _throw: ElfThrow = $Throw
 @onready var _gather: ElfGather = $Gather
+@onready var _pack: ElfPack = $Pack
 @onready var _hearts: ElfHearts = $Hearts
 @onready var _whack: ElfWhack = $Whack
 @onready var _stars: Node3D = $Stars
@@ -331,7 +328,7 @@ func _physics_process(delta: float) -> void:
 		_handle_use()
 	_grab.sweep()
 	_hand_over.update(delta)
-	_update_packing(delta)
+	_pack.update(delta)
 	_gather.update(delta)
 	_reach.update_outline()
 	_move_hands(delta)
@@ -363,6 +360,11 @@ func _physics_process(delta: float) -> void:
 ## The elf's gathering by holding (harvesting).
 func gather() -> ElfGather:
 	return _gather
+
+
+## The elf's work at boxes and tables by holding.
+func pack() -> ElfPack:
+	return _pack
 
 
 ## The elf's hearts, and whether it's knocked out.
@@ -507,14 +509,14 @@ func _update_buttons() -> void:
 		use_presses += 1
 
 
-## What a Use press does. Empty-handed, checked in order: whack a pest or
-## thief in reach (ElfReach.whack_target), or only swing at it and pulse the ring
-## while the recharge isn't full (ElfWhack); chop a tree (ElfReach.chop_target);
-## start a harvest hold, cast or reel in (ElfReach.gather_target, ElfGather);
-## start work at a table (ElfReach.use_target; with no wood there it says so);
-## or swing at nothing. During whack_cooldown the whack, the chop and the swing do
-## nothing (gathering and packing still work, unless there's a pest or thief in
-## reach). Carrying anything: throw it straight ahead.
+## What a Use press does. Empty-handed: whack a pest or thief in reach
+## (ElfReach.whack_target), or only swing at it and pulse the ring while the
+## recharge isn't full (ElfWhack); else what ElfReach.use_target picks: chop a tree,
+## start a harvest hold, cast or reel in (ElfGather), or start sealing a box or
+## making one (ElfPack); else shake an open box that makes nothing; else swing at
+## nothing. During whack_cooldown the whack, the chop and the swing do nothing
+## (gathering and packing still work, unless there's a pest or thief in reach).
+## Carrying anything: throw it straight ahead.
 func _handle_use() -> void:
 	if is_carrying():
 		_throw.lob()
@@ -534,26 +536,26 @@ func _handle_use() -> void:
 			_lean(_flat(-global_basis.z))
 		_swing(hop)
 		return
-	var tree := _reach.chop_target()
-	if tree and _whack_cooldown_left <= 0.0:
-		tree.chop(global_position, self)
-		var towards := _flat(tree.global_position - global_position)
+	var target := _reach.use_target()
+	if target is ChoppableTree:
+		if _whack_cooldown_left > 0.0:
+			return
+		(target as ChoppableTree).chop(global_position, self)
+		var towards := _flat(target.global_position - global_position)
 		_lean(towards if towards.length_squared() > 0.0001 else _flat(-global_basis.z))
 		_swing(_hop_ahead())
 		return
-	var gather_target := _reach.gather_target()
-	if gather_target:
-		# Starts a harvest hold: timed by ElfGather.update.
-		_gather.start(gather_target)
+	if target is Package or target is PackingTable:
+		# Starts the work: the hold is counted in ElfPack.update.
+		_pack.start(target)
 		return
-	# Not one behind a tree the cooldown is still on for.
-	var table := _reach.use_target() as PackingTable
-	if table:
-		if not table.has_wood():
-			table.ask_for_wood()
-		# Starts the work: the hold is counted in _update_packing.
-		_packing_table = table
-		_packing_job = table.job()
+	if target:
+		# Starts a harvest hold: timed by ElfGather.update.
+		_gather.start(target)
+		return
+	var useless := _reach.unsealable_box_in_reach()
+	if useless:
+		useless.shake()
 		return
 	if _whack_cooldown_left > 0.0:
 		return
@@ -690,7 +692,7 @@ func _knockback_step(delta: float) -> Vector3:
 ## Stops gathering and table work: each needs a new press to go on.
 func stop_work() -> void:
 	_gather.stop()
-	_packing_table = null
+	_pack.stop()
 
 
 ## Knocked out: drops its load [param drop_distance] (m) along
@@ -808,27 +810,6 @@ func _counter_package_in_reach() -> Package:
 	return _reach.counter_package_in_reach()
 
 
-## The table this elf is working at this frame, or null.
-func packing_table() -> PackingTable:
-	return _packing_table if is_instance_valid(_packing_table) else null
-
-
-## Adds this elf's share to the table work it started, while Use stays held, it's
-## empty-handed and in reach, and there's still the same thing to do there (not
-## what someone else has just finished, put on or taken off). Otherwise (or once
-## it's done) it stops until a new press.
-func _update_packing(delta: float) -> void:
-	if _packing_table == null:
-		return
-	if not (is_instance_valid(_packing_table) and use_held() and not is_carrying()
-			and _packing_table.job() == _packing_job
-			and _flat_distance(_packing_table) <= pickup_range):
-		_packing_table = null
-		return
-	if _packing_table.work(delta, _pick_up):
-		_packing_table = null
-
-
 ## Flat distance from the elf to [param node].
 func _flat_distance(node: Node3D) -> float:
 	return _flat(node.global_position - global_position).length()
@@ -841,6 +822,7 @@ func _pick_up(package: Package) -> void:
 		return
 	_carried = package
 	package.in_arms = true
+	package.lose_sealing()
 	if package.is_item():
 		# A beetle's drop only ages until someone picks it up.
 		package.lifetime = 0.0

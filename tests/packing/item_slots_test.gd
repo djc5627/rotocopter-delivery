@@ -3,8 +3,8 @@ extends GameTest
 ## table: from code an item, a log, an open box and a package can each stand on any
 ## slot and come off it again, plating puts the item on a slot in the box that
 ## takes its place, and something freed leaves its slot free. The shelf's
-## packages() only lists sealed ones, and the table can't be worked at with
-## anything but a packable item on it. Builds its own world.
+## packages() only lists sealed ones, and a box can't be made at the table with a
+## box or a package on it. Builds its own world.
 
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
 const TABLE_SCENE := "res://entities/post_office/packing_table.tscn"
@@ -184,21 +184,21 @@ func _table_rules() -> void:
 	var stock := bin.stock()
 	for kind in KINDS:
 		var thing := _thing(kind)
-		var packable := kind == "an item"
 		check("with no slot named the table takes %s" % kind, table.can_place(thing) and table.place(thing)
 				and table.current() == thing)
-		if packable:
+		check("a box can be made there: %s" % thing.is_item(), table.can_make() == thing.is_item())
+		if thing.is_item():
 			thing.free()
 			continue
-		var done := table.work(table.pack_time * 2.0 + table.craft_time * 2.0, func(made: Package) -> void: made.free())
+		var done := table.work(table.craft_time * 4.0)
 		check("working at %s does nothing" % kind, not done and table.progress() == 0.0
 				and table.current() == thing and bin.stock() == stock, "progress %.2f, %d wood" % [table.progress(), bin.stock()])
 		thing.free()
 	var item := _thing("an item")
 	table.place(item, 0)
-	table.work(table.pack_time * 0.5, Callable())
+	table.work(table.craft_time * 0.5)
 	var job := table.job()
-	check("setup: half sealed", table.progress() > 0.4)
+	check("setup: half made", table.progress() > 0.4)
 	var box := _thing("an empty box")
 	check("plating at the table is a new job", table.plate(box, 0) and table.progress() == 0.0 and table.job() != job)
 	box.free()

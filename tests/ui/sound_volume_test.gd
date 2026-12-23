@@ -6,6 +6,7 @@ extends GameTest
 
 const CONTROLS_SCENE := "res://ui/touch_controls/touch_controls.tscn"
 const SAVE := "user://sound_volume_test.cfg"
+const MUSIC_SAVE := "user://sound_volume_test_music.cfg"
 ## Any controller works, so not the first one's.
 const PAD := 3
 
@@ -123,7 +124,7 @@ func _test_taps(menu: PauseMenu) -> void:
 		_check_level(menu, want, "a tap on the left arrow goes down to %s" % want)
 	menu.step_sound(3)
 	check("still paused", paused and menu.is_paused())
-	var beside := Vector2(at.x, row.get_global_rect().end.y + 20.0)
+	var beside := Vector2(row.get_global_rect().position.x - 60.0, at.y)
 	await _touch(beside, true)
 	check("a touch beside the row is the touch controls'", touch._move_finger != -1)
 	await _touch(beside, false)
@@ -136,6 +137,7 @@ func _test_taps(menu: PauseMenu) -> void:
 func _add_menu() -> PauseMenu:
 	var menu := PauseMenu.new()
 	menu.sound_path = SAVE
+	menu.music_path = MUSIC_SAVE
 	root.add_child(menu)
 	return menu
 

@@ -6,13 +6,16 @@ extends GameTest
 
 func run() -> void:
 	var missing: Array[String] = []
+	var files: Array[StringName] = []
 	for id: StringName in Sfx.SOUNDS:
-		if not load(Sfx.FOLDER + id + ".wav") is AudioStreamWAV:
-			missing.append(id)
+		for name: StringName in Sfx.files_of(id):
+			files.append(name)
+			if not load(Sfx.FOLDER + name + ".wav") is AudioStreamWAV:
+				missing.append(name)
 	check("every sound has a file", missing.is_empty(), str(missing))
 	var spare: Array[String] = []
 	for file in ResourceLoader.list_directory(Sfx.FOLDER):
-		if not Sfx.SOUNDS.has(StringName(file.get_basename())):
+		if not files.has(StringName(file.get_basename())):
 			spare.append(file)
 	check("every file is a sound", spare.is_empty(), str(spare))
 
@@ -44,12 +47,20 @@ func run() -> void:
 	check("the newest sound is one of them",
 			playing.any(func(p: AudioStreamPlayer) -> bool: return p.stream == newest))
 
+	var picked := {}
+	for i in 60:
+		var file := Sfx.pick_file(&"customer_nag")
+		picked[file] = picked.get(file, 0) + 1
+	check("a nag is the voice or the whistle, both often", picked.size() == 2
+			and picked.get(&"customer_nag", 0) > 10 and picked.get(&"customer_nag_whistle", 0) > 10, str(picked))
+
 	seed(7)
 	var quiet := [randf(), randf()]
 	seed(7)
 	var first := randf()
 	Sfx.reset()
 	Sfx.play(&"whack")
+	Sfx.play(&"customer_nag")
 	await wait_frames(2)
 	check("sounds don't shift the random rolls", quiet == [first, randf()])
 

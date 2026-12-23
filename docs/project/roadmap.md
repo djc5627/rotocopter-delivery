@@ -63,10 +63,10 @@ The direction agreed on 2026-12-19, built and playtested before the plan ahead b
 
 ## Roomier map (built, sound still to pick)
 
-Built on `feature/roomier-map` from the 2026-12-22 playtest (see [playtests](playtests.md#acted-on)). Steps 1 to 6 of its [spec](specs/roomier_map.md) are built.
+Built on `feature/roomier-map` from the 2026-12-22 playtest (see [playtests](playtests.md#acted-on)). Its [spec](specs/roomier_map.md) is built.
 
 - [ ] **A roomier map, livelier customers and a new camera angle:** a 28 x 16.5 m board with the homes spread out and the bins bigger and further apart, a longer-lens camera that eases out at the edges, and customers who hop out of their own door and nag until they're served.
-  **Placeholder:** the nag sound is a stand-in (`customer_nag.wav`) until the user picks one (step 7 of the spec). Not ticked until then, and not yet checked in play.
+  Not ticked until the last round of changes has been checked in play.
 
 ## The plan ahead
 

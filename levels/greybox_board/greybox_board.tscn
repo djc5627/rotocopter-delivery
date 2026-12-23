@@ -103,7 +103,7 @@ size = Vector2(28, 16.5)
 [node name="GroundScatter" type="Node3D" parent="." unique_id=928185129 node_paths=PackedStringArray("ground")]
 script = ExtResource("36_scatter")
 ground = NodePath("../Ground/BoardGround")
-keep_clear = Array[Rect2]([Rect2(-6.8, -7, 9, 6.5)])
+keep_clear = Array[Rect2]([Rect2(-7.5, -10, 9.8, 6.5)])
 
 [node name="Characters" type="Node3D" parent="." unique_id=1045667231]
 

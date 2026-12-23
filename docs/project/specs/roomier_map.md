@@ -1,5 +1,5 @@
 # Spec: a roomier map, livelier customers and a flatter camera
-Status: built, except step 7 (the sound pick). Branch: `feature/roomier-map`.
+Status: built. Branch: `feature/roomier-map`.
 
 ## Goal
 
@@ -165,3 +165,5 @@ All numbers are starting values. Positions are board space (x, z) in metres; the
 | 4 One more beetle | main session | - | Middle beat moved and lengthened to keep the sneaking rule |
 | 5 Coming out | implementer | 169k / 31 | Two older tests now wait for the landing before looking for the bubble. The door is a 7 cm panel so it can swing |
 | 6 Nagging | implementer | 134k / 15 | Jump raised from 0.35 and 0.65 m after looking at pictures. The sound is a stand-in (option A of round 1) until step 7 |
+| 7 Nag sound | main session | - | User's pick, 2026-12-23: the cartoon voice or the finger whistle, at random |
+| Playtest changes, 2026-12-23 | main session | - | These replace the numbers above. Nagging every 20 s down to 8, first after 8 s; bubbles sized in the world; the woohoo on a delivery. The post office moved back against the forest (bins 2.5 m apart, table and counter side by side), the side bridge to z -4.9, and the left thief's gate to (-8, 1.4), clear of the green house |

@@ -8,15 +8,17 @@ const FOLDER := "res://common/audio/sounds/"
 ## The most sounds playing at once. One more cuts off the oldest.
 const POOL_SIZE := 12
 
-## Every sound, by its file name in FOLDER. For each:
+## Every sound, by its file name in FOLDER (unless it lists its files). For each:
 ## - db: its volume, in dB (the files are all equally loud);
 ## - gap: the shortest time between two plays, in s. A play inside it is skipped;
-## - vary: how far each play's pitch is shifted at random, as a share.
+## - vary: how far each play's pitch is shifted at random, as a share;
+## - files (optional): its files, if it has several. Each play picks one at random.
 const SOUNDS := {
 	&"count_tick": {"db": 0.0, "gap": 0.05, "vary": 0.0},
 	&"go": {"db": 0.0, "gap": 0.05, "vary": 0.0},
 	&"new_customers": {"db": 0.0, "gap": 0.5, "vary": 0.0},
-	&"customer_nag": {"db": -4.0, "gap": 1.0, "vary": 0.08},
+	&"customer_nag": {"db": -4.0, "gap": 1.0, "vary": 0.08,
+			"files": [&"customer_nag", &"customer_nag_whistle"]},
 	&"item_moved": {"db": -8.0, "gap": 0.04, "vary": 0.06},
 	&"box_packed": {"db": 0.0, "gap": 0.05, "vary": 0.0},
 	&"delivery_paid": {"db": 0.0, "gap": 0.05, "vary": 0.0},
@@ -58,7 +60,18 @@ static func play(id: StringName) -> void:
 	_last[id] = now
 	_counts[id] = play_count(id) + 1
 	# Deferred, as the caller may be inside _ready, when the root can't take children.
-	_players().start.call_deferred(id, sound.db, 1.0 + _rng.randf_range(-sound.vary, sound.vary))
+	_players().start.call_deferred(pick_file(id), sound.db, 1.0 + _rng.randf_range(-sound.vary, sound.vary))
+
+
+## A file of sound [param id], at random if it has several.
+static func pick_file(id: StringName) -> StringName:
+	var files := files_of(id)
+	return files[_rng.randi() % files.size()]
+
+
+## Every file of sound [param id], by name.
+static func files_of(id: StringName) -> Array:
+	return SOUNDS[id].get("files", [id])
 
 
 ## Plays sound [param id] even while the game is paused, for the volume setting.
@@ -72,7 +85,7 @@ static func preview(id: StringName) -> void:
 		_preview.name = "SfxPreview"
 		_preview.process_mode = Node.PROCESS_MODE_ALWAYS
 		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_preview)
-	_preview.stream = load(FOLDER + id + ".wav")
+	_preview.stream = load(FOLDER + pick_file(id) + ".wav")
 	_preview.volume_db = SOUNDS[id].db
 	_preview.play.call_deferred()
 
@@ -99,19 +112,21 @@ static func _players() -> Pool:
 
 ## The players, and the loaded sounds.
 class Pool extends Node:
+	## By file.
 	var _streams := {}
 	## Oldest play first.
 	var _order: Array[AudioStreamPlayer] = []
 
 	func _init() -> void:
 		for id: StringName in SOUNDS:
-			_streams[id] = load(FOLDER + id + ".wav")
+			for file: StringName in Sfx.files_of(id):
+				_streams[file] = load(FOLDER + file + ".wav")
 		for i in POOL_SIZE:
 			var player := AudioStreamPlayer.new()
 			add_child(player)
 			_order.append(player)
 
-	func start(id: StringName, db: float, pitch: float) -> void:
+	func start(file: StringName, db: float, pitch: float) -> void:
 		var player := _order[0]
 		for candidate in _order:
 			if not candidate.playing:
@@ -119,7 +134,7 @@ class Pool extends Node:
 				break
 		_order.erase(player)
 		_order.append(player)
-		player.stream = _streams[id]
+		player.stream = _streams[file]
 		player.volume_db = db
 		player.pitch_scale = pitch
 		player.play()

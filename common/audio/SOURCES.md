@@ -14,6 +14,7 @@ Every sound is cut, layered, faded and levelled from recordings in the [Sonniss 
 | `box_packed.wav` | GDC 2016- Game Audio Bundle<br>GDC 2018 - Game Audio Bundle | Soundreorganized - Everyday Actions 1/Tearing,GafferTape,BigPiece,Close.wav<br>The Sound Pack Tree - Dropping Things/5970 - Drop Cardboard Box On Thick Carpet 01.wav |
 | `count_tick.wav` | GDC 2016- Game Audio Bundle | The AudioVille - Wooden Staffs and Sword Fight/STICK HIT-07 - DEFEND.M.wav |
 | `customer_nag.wav` | GDC 2020 - Game Audio Bundle | Soundholder - Cartoon Voices/cartoon voices male amused surprised 24.wav |
+| `customer_nag_whistle.wav` | GDC 2019 - Game Audio Bundle | InspectorJ - 44.1 General Library/Whistle_Finger_Moderate_02.wav |
 | `day_lost.wav` | GDC 2020 - Game Audio Bundle | InspectorJ - Party Pack/Party-Pack_Horn-Coil-01_Short_13.wav |
 | `day_won.wav` | GDC 2018 - Game Audio Bundle<br>GDC 2018 - Game Audio Bundle | G4F SFX - SFX05 - Casual Games/G4F SFX05 - Casual - CONS sfx_combo_succeed_03.wav<br>G4F SFX - SFX05 - Casual Games/G4F SFX05 - Casual - MA3 sfx_voice_woohoo_02.wav |
 | `delivery_paid.wav` | GDC 2020 - Game Audio Bundle | The Sound Pack Tree - Money/262703 - Drop Couple of Gold Coins on Coins 03.wav |

@@ -339,6 +339,8 @@
 | Customers nag less: every 20 s, down to every 8 s (they were 8 s and 3 s), with the first after 8 s | User's call, 2026-12-23 (playtest: too often). The numbers are Claude's, to check in play |
 | A paid delivery plays the day-won woohoo along with the coins | User's call, 2026-12-23 |
 | Customers' bubbles are sized in the world, not on the screen, so they shrink when the camera zooms out | User's call, 2026-12-23 |
+| The post office stands against the forest, its table and counter side by side in front of the bins | User's call from mocks, 2026-12-23 (design C): the space behind the bins was wasted. It frees the middle of the town. The side bridge came down with it, as the bins stand on its old path |
+| A nagging customer calls with a cartoon voice or a finger whistle, at random | User's call, 2026-12-23, from two rounds of options |
 | One more beetle a day: 2, 2, 3, 3 and 4 on Monday to Friday, besides the guard (from 1, 1, 2, 2 and 3), with a third beat in the danger zone | One more beetle was the user's choice in the roomier map spec, 2026-12-22. One more every day, so Monday gets harder too, was set by Claude and approved with the spec |
 
 ## Open questions

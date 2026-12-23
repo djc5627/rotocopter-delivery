@@ -52,7 +52,7 @@ const MIN_NEAR := 0.05
 const ELF_HEIGHT := 1.2
 
 ## Size of the board's ground rectangle (x by z), centred on this node.
-@export var board_size := Vector2(24, 18)
+@export var board_size := Vector2(28, 19)
 
 @export_group("Angle")
 ## Degrees down from horizontal.

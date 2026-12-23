@@ -44,12 +44,12 @@ const EDGE_ROOM := 0.5
 
 @export_group("Size")
 ## The grass (x by z), in m.
-@export var board_size := Vector2(24, 15.2):
+@export var board_size := Vector2(28, 16.5):
 	set(value):
 		board_size = value
 		_apply_look()
 ## The middle of the grass (x and z).
-@export var board_center := Vector2(0, -1.4):
+@export var board_center := Vector2(0, -1.65):
 	set(value):
 		board_center = value
 		_apply_look()

@@ -175,7 +175,7 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 	for home in homes:
 		gates.append(WalkDistances.gate_point(home))
 	var distances := WalkDistances.measure(space, WalkDistances.counter_point(counter), gates,
-			Rect2(-12, -9, 24, 15.2), radius)
+			Rect2(-14, -9.9, 28, 16.5), radius)
 	var unreachable: Array[String] = []
 	var report: Array[String] = []
 	for i in homes.size():

@@ -26,7 +26,7 @@ const WEEK_SIZES := [[2, 3, 3, 2], [2, 3, 3, 3], [3, 3, 3, 3], [3, 4, 3, 3], [3,
 ## How far beat points and edges keep from the safe zones (m).
 const MARGIN := 0.5
 ## The board's ground (x by z).
-const BOARD := Rect2(-12, -9, 24, 15.2)
+const BOARD := Rect2(-14, -9.9, 28, 16.5)
 ## Step of the grids sampled over zones and lawns (m).
 const STEP := 0.25
 ## Step of the grid of spots to harvest from (m).
@@ -67,6 +67,8 @@ func run() -> void:
 	_check_guard_walk()
 	_check_beats_out_of_safe_reach()
 	_check_homes()
+	_check_customer_spots()
+	_check_between_bins()
 	_check_woods()
 	_check_creek()
 	_check_spawns()
@@ -375,6 +377,54 @@ func _check_homes() -> void:
 						shared.append(str(other.name))
 		check("%s's lawn overlaps no other" % home.name, _on_lawn(home, home.to_global(Vector3.BACK))
 				and shared.is_empty(), "overlaps %s" % [shared])
+
+
+## Every home's customers stand on the board, where an elf can walk to them, and
+## in the camera's sight: no home between it and their chest.
+func _check_customer_spots() -> void:
+	var elf := get_first_node_in_group(&"players") as Elf
+	var walkable := _walkable(elf)
+	var rig := get_first_node_in_group(&"camera_rigs") as CameraRig
+	var eye := rig.camera.global_position
+	var homes := layout.find_children("*", "Home", true, false)
+	for home: Home in homes:
+		var spot := home.customer_spot().origin
+		check("%s's customers stand on the board" % home.name,
+				BOARD.grow(-0.5).has_point(Vector2(spot.x, spot.z)), "at %s" % spot)
+		var nearest := INF
+		for at in walkable:
+			nearest = minf(nearest, flat(at).distance_to(flat(spot)))
+		check("an elf can walk up to them", nearest <= SPOT_STEP, "%.2f m at the nearest" % nearest)
+		var hidden_by: Array[String] = []
+		for other: Home in homes:
+			var into := other.global_transform.affine_inverse()
+			for mesh: MeshInstance3D in other.find_children("*", "MeshInstance3D", true, false):
+				var box := mesh.global_transform.affine_inverse()
+				if mesh.is_visible_in_tree() and mesh.get_aabb().intersects_segment(box * (spot + Vector3.UP * 0.7), box * eye):
+					hidden_by.append("%s/%s %s" % [other.name, mesh.name, into * spot])
+		check("and the camera sees them", hidden_by.is_empty(), "behind %s" % [hidden_by])
+
+
+## An elf fits between each two of the post office's bins.
+func _check_between_bins() -> void:
+	var elf := get_first_node_in_group(&"players") as Elf
+	var bins: Array[Node] = layout.get_node(^"PostOffice").find_children("*", "ItemBin", false, false)
+	bins.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.position.x < b.position.x)
+	var query := PhysicsShapeQueryParameters3D.new()
+	var body := elf.get_node(^"Shape") as CollisionShape3D
+	query.shape = body.shape
+	# Just clear of the ground.
+	var up := Vector3.UP * (body.position.y + 0.05)
+	query.collision_mask = elf.collision_mask
+	query.exclude = [elf.get_rid()]
+	var space := elf.get_world_3d().direct_space_state
+	query.transform.origin = (bins[0] as Node3D).global_position + up
+	check("setup: a bin is in an elf's way", not space.intersect_shape(query, 1).is_empty())
+	for i in bins.size() - 1:
+		var middle := ((bins[i] as Node3D).global_position + (bins[i + 1] as Node3D).global_position) * 0.5
+		query.transform.origin = middle + up
+		check("an elf fits between %s and %s" % [bins[i].name, bins[i + 1].name],
+				space.intersect_shape(query, 1).is_empty(), "at %s" % middle)
 
 
 ## True if [param point] is on [param home]'s lawn: the house's width, out to

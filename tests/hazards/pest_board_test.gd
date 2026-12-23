@@ -10,6 +10,8 @@ extends GameTest
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 ## How far from a safe zone route points must stay (m).
 const POINT_MARGIN := 0.5
+## The board's ground (x by z).
+const BOARD := Rect2(-14, -9.9, 28, 16.5)
 ## How long a beat (a two-point route) may be (m).
 const BEAT_MIN := 4.0
 const BEAT_MAX := 7.0
@@ -78,7 +80,7 @@ func _check_routes(layout: BoardLayout) -> void:
 		var route := routes[r]
 		for k in route.size():
 			var point := route[k]
-			if SafeZones.contains(self, point, POINT_MARGIN) or absf(point.x) >= 11.5 or point.z <= -8.5 or point.z >= 5.7:
+			if SafeZones.contains(self, point, POINT_MARGIN) or not BOARD.grow(-POINT_MARGIN).has_point(Vector2(point.x, point.z)):
 				bad_points.append("route %d point %d %s" % [r + 1, k + 1, point])
 			var next := route[(k + 1) % route.size()]
 			if _leg_crosses(point, next, step_margin):

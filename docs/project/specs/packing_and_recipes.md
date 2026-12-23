@@ -240,3 +240,4 @@ Every step leaves the whole suite passing, so each one rewrites the old tests na
 |---|---|---|---|
 | 1 | implementer | 72k / 10 | None. `open_box_test` also rewritten (a box of one fishbowl now seals). Godot warns at exit that `delivery_item.gd` is still in use, from its array of its own class; no crash in 18 runs |
 | 2 | implementer | 152k / 20 | `thief_test`: looks in `things()`, since `packages()` now lists sealed packages only |
+| 10 | main session | - | Built early, while step 2 ran. The user asked for every step before testing, so no mock was shown first |

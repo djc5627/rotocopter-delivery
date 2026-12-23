@@ -1,0 +1,212 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="1_part"]
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="2_model"]
+
+[node name="MushroomLog" type="Node3D"]
+script = ExtResource("2_model")
+
+[node name="Bark" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.15, 0)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.13, -0.25, 0.15, -0.23, 0.15, 0.23, 0.13, 0.25)
+segments = 18
+lump = 0.05
+color = Color(0.5, 0.33, 0.18, 1)
+shade = 0.0
+
+[node name="CutEnds" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.15, 0)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.122, -0.256, 0.122, 0.256)
+segments = 18
+color = Color(0.86, 0.68, 0.46, 1)
+shade = 0.0
+
+[node name="Heartwood" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.15, 0)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.07, -0.261, 0.07, 0.261)
+segments = 16
+color = Color(0.72, 0.52, 0.34, 1)
+shade = 0.0
+
+[node name="Stem1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9986, -0.0523, 0, 0.0523, 0.9986, 0, 0, 0, 1, -0.02, 0.26, -0.01)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.0693, -0.05, 0.0545, 0.13)
+segments = 14
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.2
+
+[node name="Cap1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9986, -0.0523, 0, 0.0523, 0.9986, 0, 0, 0, 1, -0.02, 0.26, -0.01)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.0495, 0.11, 0.1568, 0.11, 0.165, 0.1597, 0.132, 0.229, 0.066, 0.2702, 0, 0.2818)
+color = Color(0.95, 0.5, 0.66, 1)
+shade = 0.18
+
+[node name="Spot1A" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 1, -0.0213, 0.5241, 0.0609)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0429
+segments = 10
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.0
+
+[node name="Spot1B" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 1, 0.0708, 0.5021, -0.0582)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0396
+segments = 10
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.0
+
+[node name="Spot1C" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 1, -0.1356, 0.4913, -0.0582)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0396
+segments = 10
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.0
+
+[node name="Spot1D" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 1, -0.0976, 0.472, 0.1051)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.028050000000000002
+segments = 10
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.0
+
+[node name="Spot1E" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 1, 0.0646, 0.4767, 0.0858)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.028050000000000002
+segments = 10
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.0
+
+[node name="Stem2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9781, -0.2079, 0, 0.2079, 0.9781, 0, 0, 0, 1, -0.155, 0.26, 0.05)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.042, -0.05, 0.033, 0.05)
+segments = 14
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.2
+
+[node name="Cap2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9781, -0.2079, 0, 0.2079, 0.9781, 0, 0, 0, 1, -0.155, 0.26, 0.05)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.03, 0.03, 0.095, 0.03, 0.1, 0.068, 0.08, 0.11, 0.04, 0.135, 0, 0.142)
+color = Color(0.95, 0.5, 0.66, 1)
+shade = 0.18
+
+[node name="Spot2A" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 1, -0.1748, 0.3898, 0.093)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.026000000000000002
+segments = 10
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.0
+
+[node name="Spot2B" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 1, -0.1176, 0.3854, 0.0208)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.024
+segments = 10
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.0
+
+[node name="Spot2C" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 1, -0.2401, 0.3593, 0.0208)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.024
+segments = 10
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.0
+
+[node name="Spot2D" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 1, -0.2156, 0.3514, 0.1198)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.017
+segments = 10
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.0
+
+[node name="Spot2E" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 1, -0.1189, 0.3696, 0.1081)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.017
+segments = 10
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.0
+
+[node name="Stem3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9848, 0.1736, 0, -0.1736, 0.9848, 0, 0, 0, 1, 0.145, 0.26, 0.05)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.0483, -0.05, 0.038, 0.06)
+segments = 14
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.2
+
+[node name="Cap3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9848, 0.1736, 0, -0.1736, 0.9848, 0, 0, 0, 1, 0.145, 0.26, 0.05)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.0345, 0.04, 0.1092, 0.04, 0.115, 0.0807, 0.092, 0.129, 0.046, 0.1578, 0, 0.1658)
+color = Color(0.95, 0.5, 0.66, 1)
+shade = 0.18
+
+[node name="Spot3A" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 1, 0.1802, 0.4094, 0.0994)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.029900000000000003
+segments = 10
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.0
+
+[node name="Spot3B" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 1, 0.2393, 0.38, 0.0164)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0276
+segments = 10
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.0
+
+[node name="Spot3C" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 1, 0.0974, 0.405, 0.0164)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0276
+segments = 10
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.0
+
+[node name="Spot3D" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 1, 0.1202, 0.386, 0.1302)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.01955
+segments = 10
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.0
+
+[node name="Spot3E" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 1, 0.2311, 0.3638, 0.1168)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.01955
+segments = 10
+color = Color(0.98, 0.94, 0.85, 1)
+shade = 0.0

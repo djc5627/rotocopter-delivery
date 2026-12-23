@@ -48,6 +48,7 @@ func run() -> void:
 	world.add_child(overlay)
 	await wait_frames(3)
 	await _in_reach()
+	await _sealing()
 	await _nothing_to_show()
 	await _put_into()
 	await _carried()
@@ -91,6 +92,28 @@ func _in_reach() -> void:
 	await wait_frames(3)
 	check("walking away hides it", overlay.bubbles().is_empty())
 	box.free()
+
+
+## While a box is part sealed its bubble is higher, clear of the ring round it.
+func _sealing() -> void:
+	var box := make_open_box(LAMP, 1, AHEAD, world)
+	elf.global_position = Vector3.ZERO
+	# It settles on the ground first.
+	await wait_seconds(0.5)
+	var before := overlay.bubble_for(box).position.y
+	box.work_seal(0.5, 1.0)
+	await wait_frames(2)
+	var ring := box.get_node(^"SealRing") as ProgressRing
+	var top := camera.unproject_position(ring.global_position + Vector3.FORWARD * ring.radius * 1.1).y
+	check("part sealed, its bubble is clear of the ring", ring.visible and overlay.bubble_for(box).position.y < top
+			and overlay.bubble_for(box).position.y < before, "tip at %.0f, ring from %.0f" % [overlay.bubble_for(box).position.y, top])
+	box.lose_sealing()
+	await wait_frames(2)
+	check("with that lost it's back down", absf(overlay.bubble_for(box).position.y - before) < 1.0,
+			"%.1f, was %.1f" % [overlay.bubble_for(box).position.y, before])
+	box.free()
+	elf.global_position = PARKED
+	await wait_frames(3)
 
 
 func _nothing_to_show() -> void:

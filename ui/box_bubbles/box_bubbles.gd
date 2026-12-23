@@ -17,7 +17,7 @@ extends CanvasLayer
 ## bubble turns wanted_color, with a white tick in a badge at its top right corner.
 ##
 ## The tail's tip floats over the box: box_height above it on the ground or a
-## counter. Over one in an elf's arms it's held_box_height above the box, or
+## counter, higher (sealing_box_height) while the ring of its sealing shows. Over one in an elf's arms it's held_box_height above the box, or
 ## level with hat_height over the elf or its hat_tip if that's higher on screen,
 ## so it covers neither the box nor the hat whichever way the elf faces. Drawn like
 ## CustomerIcons' bubbles (flat, Node2Ds, under the HUD, after the camera has
@@ -58,6 +58,9 @@ extends CanvasLayer
 ## How far the tail's tip is above the middle of a box that isn't carried, in m:
 ## clear of it, what stands in it and its outline.
 @export_range(0.0, 3.0, 0.05) var box_height := 0.7
+## The same for a box that's partly sealed: clear of the ring over it
+## (Package.seal_ring_rise).
+@export_range(0.0, 3.0, 0.05) var sealing_box_height := 1.4
 ## The least the tail's tip is above the middle of a carried box, in m.
 @export_range(0.0, 3.0, 0.05) var held_box_height := 0.45
 ## The least it's above the feet of the elf carrying it, in m.
@@ -99,7 +102,8 @@ func _process(_delta: float) -> void:
 	for elf in elves:
 		var box := elf.shown_grab_target() as Package
 		if box:
-			_show(box, [box.global_position + Vector3.UP * box_height], camera, shown)
+			var height := sealing_box_height if box.seal_progress() > 0.0 else box_height
+			_show(box, [box.global_position + Vector3.UP * height], camera, shown)
 	for id: int in _bubbles.keys():
 		if not shown.has(id):
 			var old := _bubbles[id] as Bubble

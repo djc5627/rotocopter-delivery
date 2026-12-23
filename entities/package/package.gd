@@ -113,7 +113,7 @@ signal eaten
 ## ItemSlots.seal_time). Each extra elf holding adds the same rate again.
 @export_range(0.1, 10.0, 0.05) var field_seal_time := 2.5
 ## How high over the box's middle the ring floats, in m.
-@export_range(0.0, 3.0, 0.05) var seal_ring_rise := 0.9
+@export_range(0.0, 3.0, 0.05) var seal_ring_rise := 0.5
 ## How high over it a sealed recipe's name pops up, in m, how big, and the colour of
 ## its edge (the name is in the recipe's own colour).
 @export_range(0.0, 4.0, 0.05) var recipe_name_rise := 0.8

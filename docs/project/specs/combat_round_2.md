@@ -1,5 +1,5 @@
 # Spec: combat, round 2
-Status: built 2026-12-22, not played yet. Branch: `feature/combat` (not merged yet, so this goes on top of it).
+Status: built and played 2026-12-22 (three playtests, see [playtests](../playtests.md)); the numbers were tuned after the first two, so the current ones are in [mechanics](../../built/mechanics.md#combat). Branch: `feature/combat`.
 
 ## Goal
 

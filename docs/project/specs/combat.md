@@ -1,7 +1,7 @@
 # Spec: combat
 Status: built. Branch: `feature/combat`, cut from `main`.
 
-> **Round 2 supersedes parts of this spec.** [Combat round 2](combat_round_2.md) (built on the same branch, 2026-12-22, after the first playtest) changes the sight (a circle, not a cone), the whack's reach and outlines, the guard's shell and "Clunk!", the beetle and guard health, what a hit does during a wind-up, and the guard's facing. Where they differ, round 2 wins. The sections below are kept as first written; the current numbers are in [mechanics](../../built/mechanics.md#combat).
+> **Round 2 supersedes parts of this spec.** [Combat round 2](combat_round_2.md) (built on the same branch, 2026-12-22, after the first playtest) changes the sight (a circle, not a cone), the whack's reach and outlines, the guard's shell and "Clunk!", the beetle and guard health, what a hit does during a wind-up, and the guard's facing. A beaten beetle no longer flees: since the third playtest it bursts into smoke and leaves its lamp. Where they differ, round 2 wins, and later changes win over both. The sections below are kept as first written; the current numbers are in [mechanics](../../built/mechanics.md#combat).
 
 ## Goal
 

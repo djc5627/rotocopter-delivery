@@ -82,7 +82,8 @@ func _rolls() -> void:
 	roll_spawner.waiting_count = 30
 	roll_spawner.items = items
 	w.add_child(roll_spawner)
-	await wait_frames(3)
+	# Until they have hopped out of the door, when their bubbles show.
+	await wait_seconds(0.8)
 	var customers := roll_spawner.waiting_customers()
 	check("rolls: 30 customers came out", customers.size() == 30, "%d" % customers.size())
 	var counts := {}
@@ -311,6 +312,8 @@ func _customer(home: Home, item: DeliveryItem) -> Character:
 	check("a customer waits at %s" % home.name, is_instance_valid(customer) and customer.wants_package())
 	if not is_instance_valid(customer):
 		return null
+	# Straight to its spot, so its bubble shows.
+	customer.come_out_time = 0.0
 	customer.wanted_item = item
 	return customer
 

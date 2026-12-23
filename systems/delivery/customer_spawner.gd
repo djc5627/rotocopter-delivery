@@ -9,7 +9,9 @@ extends Node
 ## is called) customers come out (character_scene, a customer standing still)
 ## at the customer spot (Home.customer_spot: the doorstep, or a step out in
 ## front of it) of random free homes, facing out, filling each home's
-## customer slot. Each wears its home's roof colour on its cap
+## customer slot. They're there at once, but look like they hop out of the door
+## as it opens (Character.come_out(), Home.open_door()). Each wears its home's
+## roof colour on its cap
 ## (Home.address_color(), the colour of its ticket on the OrderTickets). A free
 ## home has no customer waiting, and no earlier customer still floating off
 ## from it. Homes are picked with the spawner's
@@ -362,6 +364,8 @@ func _spawn() -> Character:
 	var parent := get_parent()
 	parent.add_child(customer)
 	customer.set_beat(home.customer_spot(), Vector3.ZERO)
+	customer.come_out(home.door_position())
+	home.open_door()
 	home.customer = customer
 	_waiting[home] = customer
 	spawned_count += 1

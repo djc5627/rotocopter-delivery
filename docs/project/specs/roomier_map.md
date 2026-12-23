@@ -163,3 +163,4 @@ All numbers are starting values. Positions are board space (x, z) in metres; the
 | 2 Bigger bins | implementer | 89k / 9 | None |
 | 3 Layout | main session | - | Also `LostPackages.board_area`, which the spec missed; `focus` unchanged |
 | 4 One more beetle | main session | - | Middle beat moved and lengthened to keep the sneaking rule |
+| 5 Coming out | implementer | 169k / 31 | Two older tests now wait for the landing before looking for the bubble. The door is a 7 cm panel so it can swing |

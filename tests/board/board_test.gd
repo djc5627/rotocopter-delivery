@@ -93,6 +93,8 @@ func run() -> void:
 	check("the spawner brings out %d customers" % waiting, customers.size() == waiting,
 			"found %d" % customers.size())
 	check("no bystanders", bystanders == 0, "found %d" % bystanders)
+	# Their bubbles show once they have hopped out of the door.
+	await until(func() -> bool: return customers.all(func(c: Character) -> bool: return not c.is_coming_out()), 3.0)
 	var used_doorsteps := {}
 	for customer in customers:
 		var nearest: Home = null

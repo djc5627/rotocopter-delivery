@@ -41,7 +41,9 @@ extends CanvasLayer
 ##   mark is then a play sign) resumes;
 ## - next map (">") and previous map ("<"): a LayoutLoader (group
 ##   "layout_loaders") with more than one layout; holding for
-##   layout_hold_time calls next_layout() or previous_layout() once.
+##   layout_hold_time calls next_layout() or previous_layout() once;
+## - camera: a CameraRig (group "camera_rigs"); a tap switches to its next
+##   camera option.
 ## While a hold button is held a gold ring fills clockwise; lifting early
 ## cancels. A finger on a button never moves or acts the elf.
 
@@ -93,6 +95,7 @@ const SKIP := &"skip"
 const PAUSE := &"pause"
 const NEXT_MAP := &"next_map"
 const PREVIOUS_MAP := &"previous_map"
+const CAMERA := &"camera"
 
 ## True on a touch device we're playing on: the controls and prompt apply.
 var _phone := false
@@ -327,6 +330,10 @@ func _fire(id: StringName) -> void:
 			var loader := layout_loader()
 			if loader:
 				loader.previous_layout()
+		CAMERA:
+			var rig := camera_rig()
+			if rig:
+				rig.next_option()
 	_overlay.queue_redraw()
 
 
@@ -411,6 +418,11 @@ func pause_menu() -> PauseMenu:
 	return get_tree().get_first_node_in_group(&"pause_menus") as PauseMenu
 
 
+## The board's CameraRig, or null.
+func camera_rig() -> CameraRig:
+	return get_tree().get_first_node_in_group(&"camera_rigs") as CameraRig
+
+
 ## The board's LayoutLoader when it has more than one layout, or null.
 func layout_loader() -> LayoutLoader:
 	for node in get_tree().get_nodes_in_group(&"layout_loaders"):
@@ -433,6 +445,8 @@ func debug_buttons() -> Array[StringName]:
 	if layout_loader():
 		ids.append(NEXT_MAP)
 		ids.append(PREVIOUS_MAP)
+	if camera_rig():
+		ids.append(CAMERA)
 	return ids
 
 
@@ -565,7 +579,7 @@ func _draw_action(label: String, held: bool, at: Vector2) -> void:
 			HORIZONTAL_ALIGNMENT_CENTER, action_ring_radius * 2.0, label_font_size, knob_color)
 
 
-## A debug button: a faint ring with its mark (">>", two bars, ">" or "<"); while
+## A debug button: a faint ring with its mark (">>", two bars, ">", "<" or a camera); while
 ## a hold button is held, a gold ring fills clockwise from the top.
 func _draw_button(id: StringName) -> void:
 	var c := button_center(id)
@@ -589,6 +603,12 @@ func _draw_button(id: StringName) -> void:
 			_draw_triangle(c + Vector2(h * 0.7, 0.0), h, 1.0)
 		PREVIOUS_MAP:
 			_draw_triangle(c - Vector2(h * 0.7, 0.0), h, -1.0)
+		CAMERA:
+			# A film camera: its body, and its lens as a triangle pointing in.
+			var body := Vector2(h * 2.2, h * 1.8)
+			_overlay.draw_rect(Rect2(c - Vector2(body.x * 0.5 + h * 0.5, body.y * 0.5), body), knob_color)
+			_overlay.draw_colored_polygon(PackedVector2Array([c + Vector2(h * 0.7, 0.0),
+				c + Vector2(h * 1.8, -h * 0.9), c + Vector2(h * 1.8, h * 0.9)]), knob_color)
 	if held and _hold_time(id) > 0.0:
 		var end := -PI * 0.5 + TAU * button_progress(id)
 		_overlay.draw_arc(c, r + 4.0, -PI * 0.5, end, 40, held_color, 6.0, true)

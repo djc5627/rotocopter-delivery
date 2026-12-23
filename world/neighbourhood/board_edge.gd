@@ -25,6 +25,12 @@ extends Node3D
 	set(value):
 		tree_spacing = value
 		_queue_rebuild()
+## How much further out the front (+Z) trees start, in metres, so they don't
+## hide the board's front edge from the camera. The walls stay on the edge.
+@export_range(0.0, 10.0, 0.1) var front_gap := 2.0:
+	set(value):
+		front_gap = value
+		_queue_rebuild()
 ## Fixed seed so the trees look the same every time.
 @export var tree_seed := 7:
 	set(value):
@@ -142,7 +148,8 @@ func _add_walls() -> void:
 		walls.append(body)
 
 
-## Rows of trees on rounded rectangles around the board: row r runs
+## Rows of trees on rounded rectangles around the board, grown by front_gap at
+## the front: row r runs
 ## (FIRST_ROW + r) * tree_spacing out from the edge, every point on it that
 ## far from the rectangle, so jitter keeps each tree within its row's band.
 func _add_trees() -> void:
@@ -153,7 +160,7 @@ func _add_trees() -> void:
 	var transforms: Array[Transform3D] = []
 	for row: int in tree_rows:
 		var out := (FIRST_ROW + row) * tree_spacing
-		var length := 2.0 * (size.x + size.y) + TAU * out
+		var length := 2.0 * (size.x + size.y + front_gap) + TAU * out
 		var count := maxi(1, floori(length / tree_spacing))
 		var step := length / count
 		# Stagger the rows so trees don't line up radially.
@@ -185,8 +192,8 @@ func _ring_point(s: float, out: float, offset: float) -> Vector3:
 	# Each side runs from its corner along along_dirs, facing out along
 	# out_dirs (Vector2.UP is (0, -1): -Z, the back side), then a quarter
 	# circle turns round the next corner to the next side's outward direction.
-	var corners := [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2(-half.x, half.y)]
-	var sides := [size.x, size.y, size.x, size.y]
+	var corners := [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y + front_gap), Vector2(-half.x, half.y + front_gap)]
+	var sides := [size.x, size.y + front_gap, size.x, size.y + front_gap]
 	var along_dirs := [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]
 	var out_dirs := [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]
 	for i: int in 4:

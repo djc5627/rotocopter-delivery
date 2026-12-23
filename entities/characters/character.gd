@@ -25,6 +25,13 @@ extends CharacterBody3D
 ## dangling (as a ragdoll), towards the Old Clock. Their cap falls off and
 ## stays behind; the rest is removed once they're high up.
 ##
+## A customer comes out of its home (come_out): its body is at its spot at once,
+## and only its visual hops there from the door. The bubble waits until it lands.
+##
+## While it waits it nags (CustomerNag, made in game only): it jumps with its arms
+## flung up and calls out, more often the longer it waits. Not while it's coming
+## out, greeting or knocked down, and never again once it's served.
+##
 ## While an elf holds to hand it a package, a waiting customer greets
 ## (greet, called each frame of the hold): it stops, turns to the elf and
 ## bobs happily, until stop_greeting.
@@ -154,6 +161,19 @@ var wanted_item: DeliveryItem
 @export_range(0.0, 0.5, 0.01) var greet_bob := 0.08
 ## Greeting bobs per second.
 @export_range(0.0, 10.0, 0.1) var greet_rate := 3.0
+
+@export_group("Coming out")
+## Seconds the visual takes to hop from the door to the body's spot (come_out).
+@export_range(0.05, 5.0, 0.05) var come_out_time := 0.7
+## Height of each of the two hops, in metres.
+@export_range(0.0, 3.0, 0.05) var come_out_hop := 0.5
+## Its size at the door, as a share of full size.
+@export_range(0.05, 1.0, 0.05) var come_out_scale := 0.3
+## Seconds it takes to grow to full size.
+@export_range(0.0, 5.0, 0.05) var come_out_grow_time := 0.2
+## How much the landing squashes it (share of its height), and for how long (s).
+@export_range(0.0, 0.6, 0.01) var come_out_squash := 0.2
+@export_range(0.0, 2.0, 0.01) var come_out_squash_time := 0.18
 
 @export_group("Look")
 ## A customer's looks. The CustomerSpawner hands them out in turn. Shown in game
@@ -286,6 +306,12 @@ var _bonk_zone: Area3D
 var _greeting := false
 var _greet_toward := Vector3.ZERO
 var _greet_phase := 0.0
+## Where the visual is coming out from (world space), and the seconds since it
+## started: below 0 when it isn't (see come_out).
+var _come_out_from := Vector3.ZERO
+var _come_out_elapsed := -1.0
+## Makes a waiting customer jump and call out. Null for a bystander, and in the editor.
+var nag: CustomerNag
 
 @onready var _visual: Node3D = $Visual
 @onready var _fist: Node3D = $Visual/Fist
@@ -323,6 +349,9 @@ func _ready() -> void:
 	_pause_left = randf() * pause_time
 	if is_customer and not Engine.is_editor_hint():
 		_dress_customer()
+		nag = CustomerNag.new()
+		nag.name = "CustomerNag"
+		add_child(nag)
 	else:
 		_apply_build()
 	_update_wanted()
@@ -383,6 +412,25 @@ func stop_greeting() -> void:
 ## True while greeting an elf (see greet).
 func is_greeting() -> bool:
 	return _greeting
+
+
+## Comes out of a door at [param from] (world position): the visual starts there,
+## small, and hops to the body over come_out_time. The body doesn't move, so
+## packages can be handed over or thrown to it meanwhile. Being knocked down or
+## served cuts it short. Only from standing or walking, and not in the editor.
+func come_out(from: Vector3) -> void:
+	if Engine.is_editor_hint() or not is_node_ready() or state != State.WALKING:
+		return
+	_come_out_from = from
+	_come_out_elapsed = 0.0
+	# At the door from the first picture, not only from the next physics frame.
+	_visual.transform = Transform3D.IDENTITY
+	_pose_come_out()
+
+
+## True while the visual is on its way from the door (see come_out).
+func is_coming_out() -> bool:
+	return _come_out_elapsed >= 0.0 and _come_out_elapsed < come_out_time
 
 
 ## Sets the beat from a starting transform and the direction it walks (world
@@ -521,6 +569,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _set_state(new_state: State) -> void:
+	_cancel_come_out()
+	_cancel_nag()
 	state = new_state
 	_state_time = 0.0
 
@@ -656,6 +706,9 @@ func _update_lifting() -> void:
 func _carry(package: Package) -> void:
 	if not is_instance_valid(package):
 		return
+	# The package goes on the visual, so that has to be on the body.
+	_cancel_come_out()
+	_cancel_nag()
 	_carried = package
 	_carried_parent = package.get_parent()
 	package.carry()
@@ -772,6 +825,8 @@ func _update_walking(delta: float) -> void:
 		_wave(delta)
 	if greeting:
 		_bob_greeting(delta)
+	_update_come_out(delta)
+	_update_nag(delta)
 
 
 ## Squashes and stretches the visual on top of what _animate just set.
@@ -780,6 +835,75 @@ func _bob_greeting(delta: float) -> void:
 	var stretch := 1.0 + greet_bob * sin(_greet_phase)
 	var squash := 1.0 / sqrt(stretch)
 	_visual.basis = _visual.basis * Basis.from_scale(Vector3(squash, stretch, squash))
+
+
+## Moves the visual on along its way out of the door, on top of what _animate
+## just set.
+func _update_come_out(delta: float) -> void:
+	if _come_out_elapsed < 0.0:
+		return
+	_come_out_elapsed += delta
+	if _come_out_elapsed >= come_out_time + come_out_squash_time:
+		_come_out_elapsed = -1.0
+		return
+	_pose_come_out()
+
+
+## Two hops from the door to the body, growing, then a squash where it lands.
+func _pose_come_out() -> void:
+	if is_coming_out():
+		var share := _come_out_elapsed / come_out_time
+		# Worked out every time: the body can turn on the way, to greet an elf.
+		var offset := to_local(_come_out_from) * (1.0 - share)
+		offset.y += absf(sin(share * TAU)) * come_out_hop
+		var grown := clampf(_come_out_elapsed / maxf(come_out_grow_time, 0.001), 0.0, 1.0)
+		_offset_visual(offset, Vector3.ONE * lerpf(come_out_scale, 1.0, grown))
+		return
+	var landed := (_come_out_elapsed - come_out_time) / maxf(come_out_squash_time, 0.001)
+	var stretch := 1.0 - come_out_squash * sin(clampf(landed, 0.0, 1.0) * PI)
+	var widen := 1.0 / sqrt(stretch)
+	_offset_visual(Vector3.ZERO, Vector3(widen, stretch, widen))
+
+
+## Puts the visual straight back on the body if it was coming out.
+func _cancel_come_out() -> void:
+	if _come_out_elapsed < 0.0:
+		return
+	_come_out_elapsed = -1.0
+	_visual.transform = Transform3D.IDENTITY
+
+
+## Counts down to the next nag and adds its jump to the pose _animate and _wave
+## just set. The wait stands still while it's coming out or greeting.
+func _update_nag(delta: float) -> void:
+	if nag == null:
+		return
+	if not wants_package():
+		nag.cancel()
+		return
+	nag.advance(delta, _greeting or _come_out_elapsed >= 0.0)
+	if not nag.is_jumping():
+		return
+	_offset_visual(nag.offset(), nag.size())
+	var fling := nag.arms_up()
+	_fist.position += fling
+	_fist_left.position += fling * Vector3(-1, 1, 1)
+
+
+## Puts the visual straight back on the body if it was jumping.
+func _cancel_nag() -> void:
+	if nag == null or not nag.is_jumping():
+		return
+	nag.cancel()
+	_visual.transform = Transform3D.IDENTITY
+
+
+## Moves the visual by [param offset] (the body's space) and scales it by
+## [param size], on top of the pose it has. _animate clears it every physics
+## frame, so several can add up.
+func _offset_visual(offset: Vector3, size: Vector3) -> void:
+	_visual.position += offset
+	_visual.basis = _visual.basis * Basis.from_scale(size)
 
 
 ## Both hands up beside the head, swinging side to side.
@@ -938,17 +1062,17 @@ func _update_wanted() -> void:
 
 ## True while this customer waits and shows a bubble overhead saying what it
 ## wants (the CustomerIcons overlay): its wanted_item's picture, or a
-## package's when it has none and show_wanted_icon is on.
+## package's when it has none and show_wanted_icon is on. Not until it has landed
+## when it's coming out (come_out).
 func shows_wanted_icon() -> bool:
-	return wants_package() and (show_wanted_icon or wanted_item != null)
+	return wants_package() and not is_coming_out() and (show_wanted_icon or wanted_item != null)
 
 
 ## The top of the head, with what's on it, in world space: where the bubble
-## overhead is anchored.
+## overhead is anchored. It goes up with the visual when it jumps.
 func head_top() -> Vector3:
-	if _customer_look:
-		return to_global(Vector3.UP * _customer_look.top())
-	return to_global(Vector3.UP * (head_top_height + _head_top_shift))
+	var top := _customer_look.top() if _customer_look else head_top_height + _head_top_shift
+	return to_global(Vector3.UP * (top + _visual.position.y))
 
 
 ## Walks at [param move] (horizontal velocity), with gravity, and animates.

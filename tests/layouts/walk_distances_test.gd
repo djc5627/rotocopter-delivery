@@ -14,7 +14,7 @@ const HEDGE_SCENE := "res://world/neighbourhood/hedge.tscn"
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const BOUNDS := Rect2(-8, -8, 16, 16)
 ## The board's ground (x by z), for the walk grid.
-const BOARD_BOUNDS := Rect2(-12, -9, 24, 15.2)
+const BOARD_BOUNDS := Rect2(-14, -9.9, 28, 16.5)
 const ELF_RADIUS := 0.32  # the elf's capsule (elf.tscn)
 ## A carrying scale that isn't the elf's default, so a hard-coded speed fails.
 const TEST_CARRY_SCALE := 0.4

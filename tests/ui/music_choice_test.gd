@@ -40,7 +40,11 @@ func run() -> void:
 
 	Music.folder = Sfx.FOLDER
 	var ids := Music.choices()
-	check("Off comes first, then the tracks by name", ids[0] == Music.OFF and ids.size() == Sfx.SOUNDS.size() + 1
+	var sounds := {}
+	for id: StringName in Sfx.SOUNDS:
+		for file: StringName in Sfx.files_of(id):
+			sounds[file] = true
+	check("Off comes first, then the tracks by name", ids[0] == Music.OFF and ids.size() == sounds.size() + 1
 			and ids[1] == &"beetle_alert", str(ids.slice(0, 3)))
 	menu = _add_menu()
 	await wait_frames(2)

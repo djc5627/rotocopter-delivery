@@ -1,9 +1,9 @@
 extends GameTest
 ## The board's post office on every layout: an open stand with no walls (a Node3D
 ## in group "post_office"): four stored bins in a row along the back (lamp, spore
-## jar, fishbowl, wood), a table in front of them and a 3-slot counter in front
-## of that. A walk leads from the counter out
-## to every home's gate and from inside the stand out past the counter, and round behind the bins. Each bin Grab takes from, the packing table and every counter slot can be reached
+## jar, fishbowl, wood) against the forest, with a table and a 3-slot counter side by
+## side in front of them. A walk leads from the counter out
+## to every home's gate and from inside the stand out past the counter. Each bin Grab takes from, the packing table and every counter slot can be reached
 ## from a clear spot at the stand where it's the nearest thing the elf's
 ## action button would pick. LostPackages sends boxes back to its counter.
 ##
@@ -14,7 +14,7 @@ const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const SAVE_PATH := "user://post_office_test_choice.cfg"
 const BLOCKING_MASK := 1 | (1 << 7)  # world and fences
 ## The board's ground (x by z), for the walk grid.
-const BOUNDS := Rect2(-12, -9, 24, 15.2)
+const BOUNDS := Rect2(-14, -9.9, 28, 16.5)
 ## The walk grid's cell, as WalkDistances' default.
 const CELL := 0.25
 ## Height of the walker's probe sphere, as WalkDistances' default.
@@ -102,17 +102,22 @@ func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 	check("%s: a walk leads from at the stand out past the counter" % tag, out[0] >= 0.0,
 			"%.2f m" % out[0])
 
-	# An elf fits between the bins and the table, and the table and the counter
+	# An elf fits between the bins and the table and counter, and between those two
 	# (too narrow for the walk grid's cells).
 	var bin_half := ((bins[0].get_node(^"Body/Shape") as CollisionShape3D).shape as BoxShape3D).size.z * 0.5
 	var bins_front := bins[0].position.z + bin_half
 	var table_z := table.position.z
 	var table_half := (table_shape.shape as BoxShape3D).size.z * 0.5
 	var counter_back := counter.position.z - counter.counter_depth * 0.5
+	var beside := counter.position.x - counter.slot_count * counter.slot_spacing * 0.5 - table.position.x - half_width
 	check("%s: an elf fits between the bins and the table" % tag,
 			table_z - table_half - bins_front > radius * 2.0, "%.2f m" % (table_z - table_half - bins_front))
-	check("%s: an elf fits between the table and the counter" % tag,
-			counter_back - table_z - table_half > radius * 2.0, "%.2f m" % (counter_back - table_z - table_half))
+	check("%s: an elf fits between the bins and the counter" % tag,
+			counter_back - bins_front > radius * 2.0, "%.2f m" % (counter_back - bins_front))
+	check("%s: an elf fits between the table and the counter" % tag, beside > radius * 2.0, "%.2f m" % beside)
+	# Nothing gets lost behind them, and no elf squeezes in.
+	var behind := bins[0].global_position.z - bin_half - BOUNDS.position.y
+	check("%s: the bins stand against the forest" % tag, behind > 0.0 and behind < radius * 2.0, "%.2f m behind" % behind)
 
 	# Clear, reachable spots at the stand.
 	var spots := _room_spots(space, post_office, radius)
@@ -123,12 +128,6 @@ func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 			standable.append(spots[i])
 	check("%s: clear spots at the stand can be walked to" % tag, standable.size() > 10,
 			"%d of %d" % [standable.size(), spots.size()])
-
-	for bin in bins:
-		var behind := bin.global_position + Vector3(0, 0, -bin_half - radius)
-		check("%s: an elf can walk round behind %s" % [tag, bin.name], standable.any(
-				func(spot: Vector3) -> bool: return spot.z <= behind.z and _flat_distance(spot, behind) < CELL * 2.0),
-				"no clear spot at %s" % behind)
 
 	# Every bin Grab takes from, nearest of them and of the table.
 	var bin_points: Array[Vector3] = []
@@ -171,14 +170,15 @@ func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 			"found %d" % lost.size())
 
 
-## No walls, 3 slots on the counter, and from back to front the row of bins (lamp,
-## spore jar, fishbowl, wood), the table and the counter.
+## No walls, 3 slots on the counter, a row of bins (lamp, spore jar, fishbowl,
+## wood) at the back, and in front of them the table with the counter on its right.
 func _check_stand(post_office: Node3D, counter: PackageCounter, tag: String) -> void:
 	var walls := post_office.find_children("*Wall*", "", true, false)
 	check("%s: the stand has no walls" % tag, walls.is_empty(), "%s" % [walls])
 	check("%s: the counter has 3 slots" % tag, counter.slot_count == 3, "%d" % counter.slot_count)
 	var table := post_office.get_node(^"PackingTable") as Node3D
-	check("%s: the counter stands in front of the table" % tag, table.position.z < counter.position.z)
+	check("%s: the counter stands beside the table" % tag, table.position.z == counter.position.z
+			and table.position.x < counter.position.x)
 	var row: Array[Vector3] = []
 	for bin_name: String in ["LampBin", "SporeJarBin", "FishbowlBin", "WoodBin"]:
 		var bin := post_office.get_node_or_null(bin_name) as Node3D

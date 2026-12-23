@@ -71,6 +71,14 @@ enum Style { BLOCK, MUSHROOM }
 ## (m). At 0 they stand on the doorstep's middle. See customer_spot().
 @export_range(0.0, 5.0, 0.05) var customer_distance := 0.0
 
+@export_group("Door")
+## How far the front door swings out (degrees), and the seconds it takes to
+## open, stays open and takes to shut (open_door()). Mushroom homes only.
+@export_range(0.0, 170.0, 1.0) var door_swing := 100.0
+@export_range(0.01, 5.0, 0.01) var door_open_time := 0.15
+@export_range(0.0, 10.0, 0.05) var door_hold_time := 0.8
+@export_range(0.01, 5.0, 0.01) var door_shut_time := 0.25
+
 @export_group("Yard")
 ## A low fence round the front of the lot, with a gate in front of the door.
 ## It blocks elves and characters (layer 8, "fences") but not packages.
@@ -147,6 +155,12 @@ var _windows: Array[MeshInstance3D] = []
 var _window_spots: Array[Vector3] = []
 var _broken: Array[bool] = [false, false]
 var _rebuild_queued := false
+## The front door, if it can open (a mushroom home's), else null.
+var _door: MeshInstance3D
+## How far open the door is: 0 shut to 1 fully open.
+var _door_open := 0.0
+var _door_opening := false
+var _door_hold_left := 0.0
 
 
 ## The Home [param character] waits at: the one whose customer slot holds
@@ -175,8 +189,49 @@ static func of_customer(character: Character) -> Home:
 
 
 func _ready() -> void:
+	# Only while the door is moving or open (open_door()).
+	set_physics_process(false)
 	_update_yard_group()
 	_rebuild()
+
+
+func _physics_process(delta: float) -> void:
+	if _door_opening:
+		_door_open = move_toward(_door_open, 1.0, delta / door_open_time)
+		_door_opening = _door_open < 1.0
+	elif _door_hold_left > 0.0:
+		_door_hold_left -= delta
+	else:
+		_door_open = move_toward(_door_open, 0.0, delta / door_shut_time)
+		if _door_open <= 0.0:
+			set_physics_process(false)
+	_apply_door()
+
+
+## Swings the front door out, holds it open and shuts it again. While it's
+## still open it starts over from where it is. Nothing on a block home, or in
+## the editor.
+func open_door() -> void:
+	if _door == null or Engine.is_editor_hint():
+		return
+	_door_opening = true
+	_door_hold_left = door_hold_time
+	set_physics_process(true)
+
+
+## How far open the front door is: 0 shut to 1 fully open.
+func door_open_amount() -> float:
+	return _door_open
+
+
+## The foot of the front door, in world space: where someone coming out starts.
+func door_position() -> Vector3:
+	return to_global(Vector3(0, 0, MushroomHouse.door_front(self) if style == Style.MUSHROOM else 0.0))
+
+
+func _apply_door() -> void:
+	if _door:
+		_door.transform = MushroomHouse.door_transform(self, _door_open * door_swing)
 
 
 ## True when [param point] (world space) is over this home's yard: local x
@@ -299,6 +354,7 @@ func _rebuild() -> void:
 		remove_child(_generated)
 		_generated.queue_free()
 		_generated = null
+	_door = null
 	_fence = null
 	_mailbox = null
 	_mailbox_zone = null
@@ -321,7 +377,8 @@ func _rebuild() -> void:
 	_add_front()
 	_add_doorstep()
 	if style == Style.MUSHROOM:
-		MushroomHouse.build(self, _generated)
+		_door = MushroomHouse.build(self, _generated)
+	_apply_door()
 	if has_mailbox:
 		_add_mailbox()
 	if has_yard:

@@ -1,6 +1,6 @@
 extends GameTest
 ## The board edge (BoardEdge) rings its rectangle with pine trees in rows
-## just outside it, the same each time for the same seed, and four invisible
+## just outside it (the front ones front_gap further out), the same each time for the same seed, and four invisible
 ## walls along the rectangle's edge stop things leaving.
 
 const EDGE_SCENE := "res://world/neighbourhood/board_edge.tscn"
@@ -19,7 +19,7 @@ func run() -> void:
 	var closest := INF
 	var furthest := 0.0
 	for p: Vector3 in trees:
-		var d := _distance_outside(p, edge.size)
+		var d := _distance_outside(p, edge.size, edge.front_gap)
 		closest = minf(closest, d)
 		furthest = maxf(furthest, d)
 	check("has trees", trees.size() > 20, "%d trees" % trees.size())
@@ -33,6 +33,12 @@ func run() -> void:
 			"closest %.2f m out (needs %.2f)" % [closest, min_out])
 	check("every tree is within the rows' reach", furthest <= max_out,
 			"furthest %.2f m out (limit %.2f)" % [furthest, max_out])
+	var front := INF
+	for p: Vector3 in trees:
+		if p.z > edge.size.y * 0.5 and absf(p.x) <= edge.size.x * 0.5:
+			front = minf(front, p.z - edge.size.y * 0.5)
+	check("the front trees start front_gap further out", edge.front_gap > 0.0 and front >= edge.front_gap + min_out,
+			"%.2f m out, gap %.2f" % [front, edge.front_gap])
 	check("trees on all four sides", _sides_with_trees(trees, edge.size) == 4,
 			"%d sides" % _sides_with_trees(trees, edge.size))
 
@@ -99,10 +105,11 @@ func _inner_face(wall: StaticBody3D, inward: Vector3) -> float:
 	return face.dot(inward.abs())
 
 
-## How far [param p] (local, flat) lies outside the size rectangle.
-func _distance_outside(p: Vector3, size: Vector2) -> float:
+## How far [param p] (local, flat) lies outside the size rectangle, grown
+## by [param front_gap] at the front.
+func _distance_outside(p: Vector3, size: Vector2, front_gap: float) -> float:
 	var dx := maxf(absf(p.x) - size.x * 0.5, 0.0)
-	var dz := maxf(absf(p.z) - size.y * 0.5, 0.0)
+	var dz := maxf(maxf(-p.z - size.y * 0.5, p.z - size.y * 0.5 - front_gap), 0.0)
 	return Vector2(dx, dz).length()
 
 

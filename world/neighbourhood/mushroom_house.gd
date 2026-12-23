@@ -2,9 +2,9 @@
 class_name MushroomHouse
 extends RefCounted
 ## Builds the visible parts of a Home whose style is MUSHROOM: a fat stem for
-## walls, a round spotted cap for a roof, a chimney, a framed door, window
-## frames and a round stone doorstep. Looks only: Home makes the collision,
-## zones and window panes itself, the same for every style.
+## walls, a round spotted cap for a roof, a chimney, a framed door that can
+## swing open on a dark doorway, window frames and a round
+## stone doorstep. Looks only: Home makes the collision, zones and window panes itself, the same for every style.
 ##
 ## Everything is sized from the home's exports. The stem and cap are round,
 ## measured from the middle of the footprint to its corners. The cap is small and
@@ -15,6 +15,7 @@ const TRIM_COLOR := Color(1.0, 0.97, 0.9)
 const SPOT_COLOR := Color(1.0, 0.97, 0.88)
 const CHIMNEY_COLOR := Color(0.6, 0.52, 0.48)
 const STONE_COLOR := Color(0.7, 0.67, 0.62)
+const DOORWAY_COLOR := Color(0.2, 0.11, 0.07)
 
 ## The stem's widest radius and the cap's rim, as shares of the distance from
 ## the footprint's middle to its corners.
@@ -64,6 +65,13 @@ const FRAME_HEIGHT := 0.83
 const FRAME_BORDER := 0.08
 ## How far the door stands out of the stem's widest point (m).
 const DOOR_OUT := 0.03
+## How thick the door is (m). Its back is sunk into the frame while it's shut.
+const DOOR_THICKNESS := 0.07
+## The dark doorway behind the door: how far it stands out of the frame, and how
+## much smaller than the door it is on each side, so it's hidden until the door
+## opens (m).
+const DOORWAY_OUT := 0.012
+const DOORWAY_INSET := 0.015
 ## A window's middle, as a share of the flat wall's window height.
 const WINDOW_DROP := 0.86
 ## How far to the side of the door a window is, as a share of the flat wall's.
@@ -77,8 +85,9 @@ const PANE_PROUD := 0.012
 
 
 ## Adds the house's parts to [param parent], in [param home]'s space. Its
-## window panes must already be there: each gets a frame.
-static func build(home: Home, parent: Node3D) -> void:
+## window panes must already be there: each gets a frame. Returns the door, for
+## door_transform() to swing.
+static func build(home: Home, parent: Node3D) -> MeshInstance3D:
 	var middle := Vector3(0, 0, -home.depth * 0.5)
 	var cap_height := home.roof_height * CAP_HEIGHT
 	var stem := _scaled(STEM_PROFILE, _stem_radius(home), home.wall_height)
@@ -101,7 +110,7 @@ static func build(home: Home, parent: Node3D) -> void:
 	spots.transform = cap_place
 
 	_add_chimney(home, parent, cap_place, cap_height)
-	_add_door(home, parent)
+	var door := _add_door(home, parent)
 	for pane in home.get_windows():
 		var pane_size := (pane.mesh as BoxMesh).size
 		var size := pane_size + Vector3(WINDOW_BORDER * 2.0, WINDOW_BORDER * 2.0, 0.0)
@@ -109,6 +118,22 @@ static func build(home: Home, parent: Node3D) -> void:
 				ToyMaterial.make(TRIM_COLOR, -size.y * 0.5, size.y * 0.5, 0.15), Vector3.ZERO)
 		frame.transform = pane.transform.translated_local(Vector3(0, 0, -PANE_PROUD))
 	_add_step(home, parent)
+	return door
+
+
+## Where the door goes, in the home's space, swung out by [param degrees] on the
+## edge to the home's -X.
+static func door_transform(home: Home, degrees: float) -> Transform3D:
+	var size := _door_size(home)
+	var hinge := Vector3(-size.x * 0.5, 0, _stem_front(home))
+	var shut := Vector3(0, size.y * 0.5, door_front(home) - size.z * 0.5)
+	var swing := Basis(Vector3.UP, deg_to_rad(-degrees))
+	return Transform3D(swing, hinge + swing * (shut - hinge))
+
+
+## How far in front of the home's origin the shut door's front is.
+static func door_front(home: Home) -> float:
+	return _stem_front(home) + DOOR_OUT
 
 
 ## Where a window pane goes on the stem, in the home's space, for the one a flat
@@ -150,23 +175,44 @@ static func _add_chimney(home: Home, parent: Node3D, cap_place: Transform3D, cap
 	chimney.transform = cap_place.translated_local(CHIMNEY_SPOT * Vector3(home.width, cap_height, home.depth))
 
 
-## The door and its frame: boxes standing just out of the stem, reaching back
-## into it all the way up, though it narrows.
-static func _add_door(home: Home, parent: Node3D) -> void:
-	var height := minf(home.door_height, home.wall_height) * FRAME_HEIGHT
-	var width := home.door_width * FRAME_WIDTH
-	var bulge := _stem_radius(home) - home.depth * 0.5
+## The door, its frame and the doorway behind it. The frame is a box reaching
+## back into the stem all the way up, though it narrows; the doorway is a flat
+## dark panel on it.
+static func _add_door(home: Home, parent: Node3D) -> MeshInstance3D:
+	var height := _frame_size(home).y
+	var width := _frame_size(home).x
+	var bulge := _stem_front(home)
 	var top_radius := stem_radius_at(home, height)
 	var back := sqrt(maxf(top_radius * top_radius - width * width * 0.25, 0.0)) - home.depth * 0.5 - 0.05
 	var frame := Vector3(width, height, bulge - back)
 	_add(parent, "DoorFrame", ToyMesh.rounded_box(frame, 0.06, 6),
 			ToyMaterial.make(home.door_color.lightened(0.18), -height * 0.5, height * 0.5),
 			Vector3(0, height * 0.5, (bulge + back) * 0.5))
-	var door := Vector3(maxf(width - FRAME_BORDER * 2.0, width * 0.5), maxf(height - FRAME_BORDER, height * 0.5),
-			frame.z + DOOR_OUT)
-	_add(parent, "Door", ToyMesh.rounded_box(door, 0.05, 6),
-			ToyMaterial.make(home.door_color, -door.y * 0.5, door.y * 0.5),
-			Vector3(0, door.y * 0.5, back + door.z * 0.5))
+	var size := _door_size(home)
+	var doorway := Vector3(size.x - DOORWAY_INSET * 2.0, size.y - DOORWAY_INSET, DOOR_THICKNESS * 0.5)
+	_add(parent, "Doorway", ToyMesh.rounded_box(doorway, 0.01, 2),
+			ToyMaterial.make(DOORWAY_COLOR, -doorway.y * 0.5, doorway.y * 0.5, 0.15, false),
+			Vector3(0, doorway.y * 0.5, bulge + DOORWAY_OUT - doorway.z * 0.5))
+	var door := _add(parent, "Door", ToyMesh.rounded_box(size, DOOR_THICKNESS * 0.45, 6),
+			ToyMaterial.make(home.door_color, -size.y * 0.5, size.y * 0.5), Vector3.ZERO)
+	door.transform = door_transform(home, 0.0)
+	return door
+
+
+## The door frame's width and height.
+static func _frame_size(home: Home) -> Vector2:
+	return Vector2(home.door_width * FRAME_WIDTH, minf(home.door_height, home.wall_height) * FRAME_HEIGHT)
+
+
+static func _door_size(home: Home) -> Vector3:
+	var frame := _frame_size(home)
+	return Vector3(maxf(frame.x - FRAME_BORDER * 2.0, frame.x * 0.5),
+			maxf(frame.y - FRAME_BORDER, frame.y * 0.5), DOOR_THICKNESS)
+
+
+## How far in front of the home's origin the stem bulges, and the frame with it.
+static func _stem_front(home: Home) -> float:
+	return _stem_radius(home) - home.depth * 0.5
 
 
 ## A round, slightly lumpy stone reaching from under the door to past the

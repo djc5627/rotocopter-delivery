@@ -6,7 +6,7 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 
 **Only goal:** find out whether delivering together on one screen is fun, played on the TV with a casual player.
 
-- [x] The greybox board: one screen, a fixed, close three-quarter camera (its edges are cropped a little), homes and a post office, trees around the edge (the fenced yards are gone on Wild, where the cottages stand open)
+- [x] The greybox board: one screen, a fixed three-quarter camera with a long lens (its edges are cropped a little, and it eases out when an elf nears the edge), homes and a post office, trees around the edge (the fenced yards are gone on Wild, where the cottages stand open)
 - [x] Two elves on one keyboard or controllers (press a button to join), a stick and one action button
 - [x] A post office packing loop: customers order a lamp, a spore jar or a fishbowl; elves fetch the item from its bin (the bins came back in step 2 of the plan ahead), pack it at a table, and the box waits at the counter for any customer who ordered that item
 - [x] Delivery tiers: hand it over (a hold with a greeting), the mailbox (a walk-up hold), the lawn (a throw); "Not mine!" for the wrong item; one shared team money ($12 a hand-over, $10 for the doorstep, mailbox or lawn)
@@ -44,7 +44,7 @@ Playtest notes to act on are in [playtests.md](playtests.md); ideas for later ar
 | Too easy, nothing to do | More customers, waves closer together, thieves more often |
 | Frustrating | More warning on threats, gentler costs |
 
-**Juice to add:** a bonk thunk with a little freeze and a camera nudge, flying hats, happy hops and angry stomps, sounds for the key events (the 20 feedback sounds are built, see [mechanics](../built/mechanics.md#sound), and three tracks of background music are being tried out from the pause menu).
+**Juice to add:** a bonk thunk with a little freeze and a camera nudge, flying hats, happy hops and angry stomps, sounds for the key events (the 21 feedback sounds are built, see [mechanics](../built/mechanics.md#sound), and three tracks of background music are being tried out from the pause menu).
 
 **Questions version 1 should answer**
 - Does the work divide between players, or does everyone do the same thing?
@@ -61,6 +61,12 @@ The direction agreed on 2026-12-19, built and playtested before the plan ahead b
 - [x] Open cottages (replaces "roaming customers", which was dropped on 2026-12-19): Wild's four cottages lose their fences, gates and mailboxes and stand open. Customers wait a step (1 m) out from the door, and a throw that hits them or lands on the open ground in front of the cottage pays $10 (a hand-over $12). Beetles could reach the two cottages across the creek (on the new map the town is a safe zone, so they can't). Liked in play (see [spec](specs/open_cottages.md)).
 - [x] Day flow and money: patience, strikes and the aim assist are gone. A day is 5 minutes with customers in four waves, and every customer must be served before the clock runs out (or the run is lost). Money ($12 a hand-over, $10 a doorstep, mailbox or lawn delivery) replaces the score, carries within a run, and the best is the furthest day. There's no money target per day, and no spending yet (see [spec](specs/day_flow_and_money.md)).
 
+## Roomier map (built and played)
+
+Built on `feature/roomier-map` from the 2026-12-22 playtest (see [playtests](playtests.md#acted-on)). Its [spec](specs/roomier_map.md) is built. The user played it on 2026-12-23 and said "looks good".
+
+- [x] **A roomier map, livelier customers and a new camera angle:** a 28 x 16.5 m board with the homes spread out and the bins bigger and further apart, a longer-lens camera that eases out at the edges, and customers who hop out of their own door and nag until they're served.
+
 ## The plan ahead
 
 Agreed on 2026-12-21 (see [decisions](decisions.md)). It replaces the old Version 2 and 3 sketches, whose items are folded in below or listed at the end.
@@ -72,7 +78,7 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 ### 1. The new map
 
 - [x] A board in zones: the **town** (the cottages and their customers) in one corner, the **woods** (a safe resource: trees to chop for logs) in another, the **danger zone** (the spore rock, guarded by beetles, behind the creek with two bridges) in another, and the pond (fishing) or a space kept for later in the fourth
-- [x] The post office as compact as it can be, in the middle, so every trip is short and everything passes through it
+- [x] The post office as compact as it can be, against the forest at the back (moved from the middle on `feature/roomier-map`), so every trip is short and everything passes through it
 - [x] Beetles stay in the danger zone, so the delivery routes are calm. The raider stays as the post office's only threat
 - [x] The whack chops trees
 
@@ -103,7 +109,7 @@ Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was 
 - [x] **Enemies have health:** the beetle, plus a tougher guard at the spore rock
 - [x] Enemies only hurt with attacks you can see coming, and guard their territory
 - [x] A hit interrupts harvesting, so you fight, keep out of their sight, or bring a teammate
-- [x] The danger ramps up over the week (by the beetles' numbers, 1, 1, 2, 2 and 3 from Monday to Friday, and the guard from Monday)
+- [x] The danger ramps up over the week (by the beetles' numbers, 2, 2, 3, 3 and 4 from Monday to Friday, besides the guard from Monday)
 - [x] Round 2, after the first playtest (see the [round 2 spec](specs/combat_round_2.md)): beetles see all round, in a circle; whacks reach 2 m with no highlight, and enemies aren't outlined; a recharge ring stops mashing; beetles rear up red and a red strip shows where they'll lunge; hits flash white and puff dust
 
 **Placeholder:** the elf's fall is a plain tip-over, not a ragdoll.
@@ -157,13 +163,12 @@ Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was 
 
 ### Still planned, not yet placed
 
-- **A roomier map, livelier customers and a new camera angle:** more space to fight in, homes and bins spread out, bigger bins, customers who come out of their house and remind you they're waiting, and a lower, longer-lens camera to try. From the 2026-12-22 playtest, on a branch of its own (see [playtest notes](playtests.md#to-act-on))
 - Up to 4 players, with fewer customers for fewer players
 - Faces that read from the high camera (test a few head and hat shapes on the TV)
 - Basic newspaper: headline, forecast, one notice
 - The Sunday finale and the Postmaster
 - A second neighbourhood, and 1–2 Drifters to test rescues
-- **Camera:** stay on the fixed whole-board view as long as the board fits. If it outgrows one view, try a shared camera that frames every elf (zooming out to a limit, never splitting the screen); the zoom-to-fit mode is a rough version already. The goal is that 2–4 players can follow it on a TV
+- **Camera:** the board still fits one fixed view, which eases out a little when an elf nears the edge (built on `feature/roomier-map`; see [mechanics](../built/mechanics.md#the-greybox-board-main-scene)). If it outgrows one view, try a shared camera that frames every elf (zooming out to a limit, never splitting the screen). The goal is that 2–4 players can follow it on a TV
 
 ### Dropped from the old sketches
 

@@ -9,7 +9,9 @@ extends Node
 ## is called) customers come out (character_scene, a customer standing still)
 ## at the customer spot (Home.customer_spot: the doorstep, or a step out in
 ## front of it) of random free homes, facing out, filling each home's
-## customer slot. Each wears its home's roof colour on its cap
+## customer slot. They're there at once, but look like they hop out of the door
+## as it opens (Character.come_out(), Home.open_door()). Each wears its home's
+## roof colour on its cap
 ## (Home.address_color(), the colour of its ticket on the OrderTickets). A free
 ## home has no customer waiting, and no earlier customer still floating off
 ## from it. Homes are picked with the spawner's
@@ -28,6 +30,10 @@ extends Node
 ## Customers held over from the last wave come out as homes free, with no
 ## delay. respawn_delay isn't used. Customers wait until served: they never
 ## give up on their own.
+##
+## Customers nag while they wait (CustomerNag), each starting a little after those
+## already waiting. The Day sets frantic for its last minute, so they all nag as
+## often as they can; stop() ends the nagging.
 ##
 ## When a customer is served (has_package) or gone (freed, or gave up), its
 ## home's slot is cleared and the home's windows are repaired.
@@ -91,6 +97,14 @@ signal all_done
 @export_range(0.05, 5.0, 0.05) var give_up_shrink_time := 0.4
 @export_group("")
 
+## Everyone waiting nags as if they had waited the longest, and so does anyone who
+## comes out from now on.
+var frantic := false:
+	set(value):
+		if value == frantic:
+			return
+		frantic = value
+		_update_frantic()
 ## How many customers gave up waiting.
 var missed := 0
 ## How many customers have come out.
@@ -212,10 +226,12 @@ func start() -> void:
 
 ## Stops the day: no more customers come out and pending respawns are
 ## dropped. The waiting customers stay on their doorsteps and can still be
-## served. all_done never fires after.
+## served, but nag no more. all_done never fires after.
 func stop() -> void:
 	_stopped = true
 	_pending.clear()
+	for nag in _nags():
+		nag.stop()
 
 
 ## Whether stop() has been called.
@@ -359,9 +375,15 @@ func _spawn() -> Character:
 		_fill_upcoming()
 		customer.wanted_item = _upcoming.pop_front()
 		_fill_upcoming()
+	var already_waiting := _nags().size()
 	var parent := get_parent()
 	parent.add_child(customer)
+	if customer.nag:
+		customer.nag.start(already_waiting)
+		customer.nag.frantic = frantic
 	customer.set_beat(home.customer_spot(), Vector3.ZERO)
+	customer.come_out(home.door_position())
+	home.open_door()
 	home.customer = customer
 	_waiting[home] = customer
 	spawned_count += 1
@@ -369,6 +391,29 @@ func _spawn() -> Character:
 	# Its gap makes it one for a whole wave.
 	Sfx.play(&"new_customers")
 	return customer
+
+
+## The nags of the customers still waiting for a package.
+func _nags() -> Array[CustomerNag]:
+	var nags: Array[CustomerNag] = []
+	for customer in waiting_customers():
+		if customer.wants_package() and customer.nag:
+			nags.append(customer.nag)
+	return nags
+
+
+## Passes frantic on to everyone waiting. Their next nags are spread out again, in
+## the order they were due: from here on they all have the same interval, so any two
+## that jumped together would go on doing it.
+func _update_frantic() -> void:
+	var nags := _nags()
+	if not frantic:
+		for nag in nags:
+			nag.frantic = false
+		return
+	nags.sort_custom(func(a: CustomerNag, b: CustomerNag) -> bool: return a.time_left() < b.time_left())
+	for i in nags.size():
+		nags[i].go_frantic(minf(nags[i].stagger, nags[i].interval_min / nags.size()) * (i + 1))
 
 
 ## Picks orders (with the spawner's RNG) until order_preview are queued, and

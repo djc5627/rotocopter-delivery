@@ -2,7 +2,7 @@ extends GameTest
 ## The Wild layout, a board in zones. The town: four open cottages (no yard,
 ## fence or mailbox, customers 1 m out from the doorstep) whose lawns don't
 ## overlap. The woods: five choppable trees. The danger zone (DangerGround's
-## rect): two spore patches between two beetle beats, behind a creek with two
+## rect): two spore patches between two beetle beats, a third between them, behind a creek with two
 ## bridges, and the only part no safe zone covers, so beetles stay in it. The
 ## guard walks past the far patch, its leash covering that one and leaving the
 ## near one's bridge side free; its walk leaves some of the spots to harvest the far
@@ -26,7 +26,7 @@ const WEEK_SIZES := [[2, 3, 3, 2], [2, 3, 3, 3], [3, 3, 3, 3], [3, 4, 3, 3], [3,
 ## How far beat points and edges keep from the safe zones (m).
 const MARGIN := 0.5
 ## The board's ground (x by z).
-const BOARD := Rect2(-12, -9, 24, 15.2)
+const BOARD := Rect2(-14, -9.9, 28, 16.5)
 ## Step of the grids sampled over zones and lawns (m).
 const STEP := 0.25
 ## Step of the grid of spots to harvest from (m).
@@ -34,7 +34,7 @@ const SPOT_STEP := 0.2
 ## Room a beetle needs between its beat and a spore patch's collision (m).
 const BEETLE_ROOM := 0.35
 ## Beetles out each day, Monday to Friday, besides the guard.
-const BEETLES := [1, 1, 2, 2, 3]
+const BEETLES := [2, 2, 3, 3, 4]
 ## The share of the spots to harvest the far patch from that must go unseen by
 ## the guard for UNSEEN_TIME (s) or more at a time.
 const UNSEEN_SHARE := 0.25
@@ -65,8 +65,11 @@ func run() -> void:
 	_check_zones(loader)
 	_check_guard(loader)
 	_check_guard_walk()
+	_check_sneaking()
 	_check_beats_out_of_safe_reach()
 	_check_homes()
+	_check_customer_spots()
+	_check_between_bins()
 	_check_woods()
 	_check_creek()
 	_check_spawns()
@@ -164,11 +167,11 @@ func _check_zones(loader: LayoutLoader) -> void:
 	check("every beat point and pest edge keeps to the danger zone's side", outside.is_empty()
 			and layout.pest_edges.size() > 0, "%s" % [outside])
 	var routes := layout.pest_routes()
-	check("two beats", routes.size() == 2, "%d" % routes.size())
+	check("three beats", routes.size() == 3, "%d" % routes.size())
 	for patch in _patches():
 		var cylinder := (patch.get_node(^"Body/Shape") as CollisionShape3D).shape as CylinderShape3D
 		var room := cylinder.radius + BEETLE_ROOM
-		check("one beat passes behind %s, one in front, clear of it" % patch.name, routes.size() == 2
+		check("one beat passes behind %s, one in front, clear of it" % patch.name, routes.size() == 3
 				and Array(routes[0]).all(func(point: Vector3) -> bool: return point.z < patch.global_position.z - room)
 				and Array(routes[1]).all(func(point: Vector3) -> bool: return point.z > patch.global_position.z + room),
 				"at %s, %.2f m needed" % [patch.global_position, room])
@@ -315,6 +318,26 @@ func _check_guard_walk() -> void:
 	check("none is always unseen", always.is_empty(), "%d, such as %s" % [always.size(), always.slice(0, 3)])
 
 
+## With the middle beat's beetle at either end, some spots to harvest each patch
+## from are out of its sight, so an elf can sneak by timing it.
+func _check_sneaking() -> void:
+	var elf := get_first_node_in_group(&"players") as Elf
+	var home := elf.global_position
+	var routes := layout.pest_routes()
+	if routes.size() < 3:
+		return
+	var pest := (load(PEST_SCENE) as PackedScene).instantiate() as Pest
+	var sight := pest.spot_range
+	pest.free()
+	for patch in _patches():
+		var spots := _harvest_spots(elf, patch)
+		for end in routes[2]:
+			var hidden := spots.filter(func(spot: Vector3) -> bool: return flat(spot).distance_to(flat(end)) > sight).size()
+			check("%s has spots out of sight of the middle beat's end at %s" % [patch.name, end], hidden > 0,
+					"%d of %d" % [hidden, spots.size()])
+	elf.global_position = home
+
+
 ## Where [param guard] is every WALK_STEP s of once round [param beat], from
 ## arriving at its first point.
 func _walk_of(guard: Pest, beat: PackedVector3Array) -> PackedVector3Array:
@@ -375,6 +398,75 @@ func _check_homes() -> void:
 						shared.append(str(other.name))
 		check("%s's lawn overlaps no other" % home.name, _on_lawn(home, home.to_global(Vector3.BACK))
 				and shared.is_empty(), "overlaps %s" % [shared])
+
+
+## Every home's customers stand on the board, where an elf can walk to them, and
+## in the camera's sight: no home between it and their chest.
+func _check_customer_spots() -> void:
+	var elf := get_first_node_in_group(&"players") as Elf
+	var walkable := _walkable(elf)
+	var rig := get_first_node_in_group(&"camera_rigs") as CameraRig
+	var eye := rig.camera.global_position
+	var homes := layout.find_children("*", "Home", true, false)
+	for home: Home in homes:
+		var spot := home.customer_spot().origin
+		check("%s's customers stand on the board" % home.name,
+				BOARD.grow(-0.5).has_point(Vector2(spot.x, spot.z)), "at %s" % spot)
+		var nearest := INF
+		for at in walkable:
+			nearest = minf(nearest, flat(at).distance_to(flat(spot)))
+		check("an elf can walk up to them", nearest <= SPOT_STEP, "%.2f m at the nearest" % nearest)
+		var hidden_by := _homes_between(spot + Vector3.UP * 0.7, eye, homes)
+		check("and the camera sees them", hidden_by.is_empty(), "behind %s" % [hidden_by])
+		var behind := home.to_global(Vector3(0, 0.3, -home.depth - 0.3))
+		if absf(home.global_rotation_degrees.y) < 1.0:
+			check("setup: it wouldn't see someone behind %s" % home.name,
+					_homes_between(behind, eye, homes).has(str(home.name)))
+
+
+## The homes with a part (its box) between [param from] and [param to].
+func _homes_between(from: Vector3, to: Vector3, homes: Array[Node]) -> Array[String]:
+	var found: Array[String] = []
+	for home in homes:
+		for mesh in _meshes(home):
+			var into := mesh.global_transform.affine_inverse()
+			if mesh.is_visible_in_tree() and mesh.get_aabb().intersects_segment(into * from, into * to):
+				found.append(str(home.name))
+				break
+	return found
+
+
+## Every mesh under [param node]. A home's parts are internal children, which
+## find_children() skips.
+func _meshes(node: Node) -> Array[MeshInstance3D]:
+	var found: Array[MeshInstance3D] = []
+	for child in node.get_children(true):
+		if child is MeshInstance3D:
+			found.append(child)
+		found.append_array(_meshes(child))
+	return found
+
+
+## An elf fits between each two of the post office's bins.
+func _check_between_bins() -> void:
+	var elf := get_first_node_in_group(&"players") as Elf
+	var bins: Array[Node] = layout.get_node(^"PostOffice").find_children("*", "ItemBin", false, false)
+	bins.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.position.x < b.position.x)
+	var query := PhysicsShapeQueryParameters3D.new()
+	var body := elf.get_node(^"Shape") as CollisionShape3D
+	query.shape = body.shape
+	# Just clear of the ground.
+	var up := Vector3.UP * (body.position.y + 0.05)
+	query.collision_mask = elf.collision_mask
+	query.exclude = [elf.get_rid()]
+	var space := elf.get_world_3d().direct_space_state
+	query.transform.origin = (bins[0] as Node3D).global_position + up
+	check("setup: a bin is in an elf's way", not space.intersect_shape(query, 1).is_empty())
+	for i in bins.size() - 1:
+		var middle := ((bins[i] as Node3D).global_position + (bins[i + 1] as Node3D).global_position) * 0.5
+		query.transform.origin = middle + up
+		check("an elf fits between %s and %s" % [bins[i].name, bins[i + 1].name],
+				space.intersect_shape(query, 1).is_empty(), "at %s" % middle)
 
 
 ## True if [param point] is on [param home]'s lawn: the house's width, out to

@@ -24,6 +24,9 @@ extends Node
 ## served ("handed_over", "doorstep", "mailbox", "lawn") or thieves stopped
 ## ("thief", walked into, or "thief_bonk", a throw).
 ##
+## For the clock's last frantic_time seconds the waiting customers are frantic
+## (CustomerSpawner.frantic).
+##
 ## end_day() (once): OVER, the spawner stops (no more customers; those
 ## waiting stay where they are), the thief spawner turns off, the pests walk
 ## off, day_ended is emitted, and results_delay later results_due. Nothing
@@ -58,6 +61,9 @@ const SERVED_RESULTS: Array[String] = ["handed_over", "doorstep", "mailbox", "la
 ## Seconds the day lasts, from "Go!" to the clock running out (Run copies
 ## DayPlan.day_length here).
 @export_range(1.0, 1800.0, 1.0) var day_length := 300.0
+## How many of the day's last seconds the waiting customers nag as often as they
+## can (CustomerSpawner.frantic).
+@export_range(0.0, 600.0, 1.0) var frantic_time := 60.0
 ## Seconds after the day ends before the results screen is due.
 @export_range(0.0, 30.0, 0.1) var results_delay := 2.0
 
@@ -106,6 +112,8 @@ func _physics_process(delta: float) -> void:
 			if _elapsed >= day_length:
 				_elapsed = day_length
 				end_day(spawner != null and spawner.customers_left() > 0)
+			else:
+				_update_frantic()
 		State.OVER:
 			if _results_wait >= 0.0:
 				_results_wait -= delta
@@ -185,6 +193,7 @@ func _start_day() -> void:
 	_elapsed = 0.0
 	state = State.RUNNING
 	Sfx.play(&"go")
+	_update_frantic()
 	if spawner:
 		spawner.start()
 	if thief_spawner:
@@ -193,6 +202,11 @@ func _start_day() -> void:
 		pest_spawner.enabled = true
 		pest_spawner.start_day()
 	day_started.emit()
+
+
+func _update_frantic() -> void:
+	if spawner:
+		spawner.frantic = time_left() <= frantic_time
 
 
 ## Every day starts fresh: each bin in group "item_bins" that regrows full

@@ -24,7 +24,7 @@ const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 ## safe zones are cleared).
 const BEAT: Array[Vector3] = [Vector3(-2.5, 0, 0.7), Vector3(1.5, 0, 0.7)]
 ## Inside the post office room.
-const INSIDE := Vector3(0, 0, -3)
+const INSIDE := Vector3(-1, 0, -5.2)
 ## Where a fenced home goes, facing the front, with room either side.
 const YARD_HOME_AT := Vector3(3, 0, 1.2)
 ## The distance, in m, the parts that aren't about spot_range put targets at,

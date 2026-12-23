@@ -19,9 +19,9 @@ const LAMP := preload("res://data/items/lamp.tres")
 const JAR := preload("res://data/items/spore_jar.tres")
 const LOG := preload("res://data/items/log.tres")
 ## In the zone, clear of the bins, the table and the counter, out of their reach.
-const INSIDE := Vector3(-2.8, 0, 0.5)
+const INSIDE := Vector3(-4.4, 0, 1.2)
 ## Outside the zone, straight to the left of INSIDE.
-const OUTSIDE := Vector3(-5.5, 0, 0.5)
+const OUTSIDE := Vector3(-6.5, 0, 1.2)
 ## On the board: open street in front of the post office, in the village's zone.
 const VILLAGE := Vector3(-1.0, 0, 1.5)
 ## Long enough for anything that would be deposited to be.

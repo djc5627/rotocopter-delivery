@@ -152,7 +152,7 @@ It's split into **zones, each with its own job**, so players spread out and ever
 | **Woods** | Chopping trees for logs. Safe |
 | **Danger zone** | Spores, guarded by beetles, behind a creek with two bridges |
 | **Pond** | Fishing. Safe |
-| **Post office** | Packing, in the middle, so every trip is short and everything passes through it |
+| **Post office** | Packing, at the back against the forest between the woods and the danger zone, so every trip is short and everything passes through it |
 
 - **A diorama, not to scale**, like *Animal Crossing*, *Untitled Goose Game* or *Overcooked*'s outdoor levels. Shrink buildings and distances, not characters: homes are one to two times a character's height. The forest helps: mushroom houses, hollow stumps, burrows under roots, a teapot cottage.
 - **The post office** is an open stand with no walls, the landmark everyone orbits: bins that fill from what you carry in, a packing table and a counter where packed boxes wait. It stays small.
@@ -181,7 +181,7 @@ Vehicles are **shared objects in the world**, like *PlateUp!*'s appliances, not 
 
 ## Camera
 
-A **fixed high three-quarter view that shows the whole board**, like *PlateUp!*. Always readable, and no one loses a teammate. A zoom-to-fit camera was tried on the TV and felt odd, so the whole-board view won. It stays as long as the board fits; past that, see [the neighbourhood](#the-neighbourhood).
+A **fixed high three-quarter view that shows the whole board**, like *PlateUp!*. Always readable, and no one loses a teammate. A zoom-to-fit camera that followed the elves was tried on the TV and felt odd, so the whole-board view won. It only eases out a little when an elf nears the edge of the picture. It stays as long as the board fits; past that, see [the neighbourhood](#the-neighbourhood).
 
 ## Readability and intimacy
 

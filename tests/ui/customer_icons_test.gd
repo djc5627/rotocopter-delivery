@@ -2,13 +2,14 @@ extends GameTest
 ## The CustomerIcons overlay: one bubble per customer that shows what it
 ## wants (Character.shows_wanted_icon()), none for a bystander or a customer
 ## with show_wanted_icon off and no item. A bubble's drawn tail tip stands
-## head_gap pixels straight
+## head_gap (at the bubble's scale) straight
 ## above it on screen, its round part straight above that. It holds
 ## ItemPicture's sticker of the wanted item (the same texture for two
 ## customers wanting the same item, the package's for one who takes anything)
 ## on a fill in the item's colour (white for anything), pulses smoothly within 1 +- pulse_amount and draws at the scale
 ## it reports, can't catch the mouse (a Node2D, not a Control), and goes once
-## its customer is served or freed.
+## its customer is served or freed. It's world_size metres wide as the camera
+## sees it, so it shrinks when the camera moves away.
 
 const CHARACTER := "res://entities/characters/character.tscn"
 const LAMP := "res://data/items/lamp.tres"
@@ -52,10 +53,10 @@ func run() -> void:
 		check("%s: tail tip straight above the head" % c.name, absf(tip.x - head.x) < 2.0,
 				"tip x %.1f, head x %.1f" % [tip.x, head.x])
 		check("%s: tail tip just above the head" % c.name, head.y - tip.y > 0.0
-				and head.y - tip.y <= icons.head_gap + 1.0,
-				"%.1f px above, head_gap %.1f" % [head.y - tip.y, icons.head_gap])
+				and head.y - tip.y <= icons.head_gap * bubble.scale.y + 1.0,
+				"%.1f px above, head_gap %.1f" % [head.y - tip.y, icons.head_gap * bubble.scale.y])
 		check("%s: round part straight above the tip" % c.name, absf(centre.x - tip.x) < 0.5
-				and centre.y < tip.y - icons.bubble_size * 0.5,
+				and centre.y < tip.y - icons.bubble_size * bubble.scale.y * 0.5,
 				"centre %s, tip %s" % [centre, tip])
 
 	var bubble_a := icons.bubble_for(lamp_a)
@@ -107,6 +108,16 @@ func run() -> void:
 		check("the bubble is drawn at the scale it reports", draw_mismatch < 0.0001,
 				"off by up to %.4f" % draw_mismatch)
 
+	var near := _metres_wide(icons, camera, anything)
+	var near_px := icons.bubble_for(anything).scale.x
+	camera.global_position += camera.global_basis.z * 15.0
+	await wait_frames(2)
+	var far := _metres_wide(icons, camera, anything)
+	var far_px := icons.bubble_for(anything).scale.x
+	check("a bubble is world_size wide, near and far", absf(near - icons.world_size) < 0.02
+			and absf(far - icons.world_size) < 0.02, "%.2f and %.2f m of %.2f" % [near, far, icons.world_size])
+	check("so it's smaller on screen from further away", far_px < near_px * 0.7, "%.2f, then %.2f" % [near_px, far_px])
+
 	lamp_a.has_package = true
 	lamp_b.queue_free()
 	await wait_frames(3)
@@ -116,6 +127,15 @@ func run() -> void:
 			or bubble_b.is_queued_for_deletion())
 	check("the others keep theirs", icons.bubbles().size() == 1 and icons.bubble_for(anything) != null,
 			"%d bubbles" % icons.bubbles().size())
+
+
+## How wide [param customer]'s bubble looks in the world, in metres, unpulsed: its
+## width in pixels against two points a metre apart at the head.
+func _metres_wide(icons: CustomerIcons, camera: Camera3D, customer: Character) -> float:
+	var side := camera.global_basis.x * 0.5
+	var head := customer.head_top()
+	var metre := camera.unproject_position(head + side).distance_to(camera.unproject_position(head - side))
+	return icons.bubble_size * icons.bubble_for(customer).scale.x / metre
 
 
 func _add(world: Node3D, folk_name: String, at: Vector3, customer: bool, item: DeliveryItem) -> Character:

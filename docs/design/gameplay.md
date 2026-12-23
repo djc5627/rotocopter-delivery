@@ -152,7 +152,7 @@ It's split into **zones, each with its own job**, so players spread out and ever
 | **Woods** | Chopping trees for logs. Safe |
 | **Danger zone** | Spores, guarded by beetles, behind a creek with two bridges |
 | **Pond** | Fishing. Safe |
-| **Post office** | Packing, in the middle, so every trip is short and everything passes through it |
+| **Post office** | Packing, at the back against the forest between the woods and the danger zone, so every trip is short and everything passes through it |
 
 - **A diorama, not to scale**, like *Animal Crossing*, *Untitled Goose Game* or *Overcooked*'s outdoor levels. Shrink buildings and distances, not characters: homes are one to two times a character's height. The forest helps: mushroom houses, hollow stumps, burrows under roots, a teapot cottage.
 - **The post office** is an open stand with no walls, the landmark everyone orbits: bins that fill from what you carry in, a packing table and a counter where packed boxes wait. It stays small.

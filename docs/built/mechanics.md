@@ -671,7 +671,7 @@ On a phone, the board shows on-screen controls for player 1's elf only (player 2
 
 ## Sound
 
-The game's feedback sounds: 21 short clips, one for each key event, so someone across the room can tell what happened. Nothing plays for atmosphere, and the sounds aren't positional: everyone shares one TV, so each is as loud wherever it happens. A wrong item is silent on purpose, and so are putting things down, footsteps and menus.
+The game's feedback sounds: 21 short sounds, one for each key event (the nag picks one of two clips, see the table), so someone across the room can tell what happened. Nothing plays for atmosphere, and the sounds aren't positional: everyone shares one TV, so each is as loud wherever it happens. A wrong item is silent on purpose, and so are putting things down, footsteps and menus.
 
 | Event | Sound (`common/audio/sounds/`) |
 |---|---|

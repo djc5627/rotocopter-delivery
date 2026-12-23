@@ -61,12 +61,11 @@ The direction agreed on 2026-12-19, built and playtested before the plan ahead b
 - [x] Open cottages (replaces "roaming customers", which was dropped on 2026-12-19): Wild's four cottages lose their fences, gates and mailboxes and stand open. Customers wait a step (1 m) out from the door, and a throw that hits them or lands on the open ground in front of the cottage pays $10 (a hand-over $12). Beetles could reach the two cottages across the creek (on the new map the town is a safe zone, so they can't). Liked in play (see [spec](specs/open_cottages.md)).
 - [x] Day flow and money: patience, strikes and the aim assist are gone. A day is 5 minutes with customers in four waves, and every customer must be served before the clock runs out (or the run is lost). Money ($12 a hand-over, $10 a doorstep, mailbox or lawn delivery) replaces the score, carries within a run, and the best is the furthest day. There's no money target per day, and no spending yet (see [spec](specs/day_flow_and_money.md)).
 
-## Roomier map (built, sound still to pick)
+## Roomier map (built and played)
 
-Built on `feature/roomier-map` from the 2026-12-22 playtest (see [playtests](playtests.md#acted-on)). Its [spec](specs/roomier_map.md) is built.
+Built on `feature/roomier-map` from the 2026-12-22 playtest (see [playtests](playtests.md#acted-on)). Its [spec](specs/roomier_map.md) is built. The user played it on 2026-12-23 and said "looks good".
 
-- [ ] **A roomier map, livelier customers and a new camera angle:** a 28 x 16.5 m board with the homes spread out and the bins bigger and further apart, a longer-lens camera that eases out at the edges, and customers who hop out of their own door and nag until they're served.
-  Not ticked until the last round of changes has been checked in play.
+- [x] **A roomier map, livelier customers and a new camera angle:** a 28 x 16.5 m board with the homes spread out and the bins bigger and further apart, a longer-lens camera that eases out at the edges, and customers who hop out of their own door and nag until they're served.
 
 ## The plan ahead
 
@@ -79,7 +78,7 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 ### 1. The new map
 
 - [x] A board in zones: the **town** (the cottages and their customers) in one corner, the **woods** (a safe resource: trees to chop for logs) in another, the **danger zone** (the spore rock, guarded by beetles, behind the creek with two bridges) in another, and the pond (fishing) or a space kept for later in the fourth
-- [x] The post office as compact as it can be, in the middle, so every trip is short and everything passes through it
+- [x] The post office as compact as it can be, against the forest at the back (moved from the middle on `feature/roomier-map`), so every trip is short and everything passes through it
 - [x] Beetles stay in the danger zone, so the delivery routes are calm. The raider stays as the post office's only threat
 - [x] The whack chops trees
 

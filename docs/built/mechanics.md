@@ -476,7 +476,7 @@ The team shares one purse, shown at the top of the screen as "$120". It starts a
 - Wrong house (a package addressed to another home landing on a waiting customer's lawn or porch, or dropped at their feet): $0. Popup "Not mine!" in grey. No board package is addressed, so this doesn't happen on the board yet.
 - Wrong item (a sealed package for an item the customer didn't order, landing on their lawn or porch or dropped at their feet): $0. Popup "Wrong item!" in red, and the customer shouts "Not mine!". The package stays where it fell.
 - Bonk (any other hit): $0.
-- Thieves and pests are $0 each: Gotcha!, Nice shot!, Stolen!, Splat!, Bonk! and Eaten! still pop their words, but add no money. Gotcha! and Nice shot! still count as a thief stopped on the results screen (see [Board thief](#board-thief) and [Pests](#pests)). A stolen box costs only the work of packing it again. "Eaten!" only comes up if beetles eat boxes, which they don't now (see [Pests](#pests)).
+- Thieves and pests are $0 each: Gotcha!, Nice shot!, Stolen!, Bonk! and Eaten! still pop their words, but add no money. Whacking a beetle to death pops nothing. Gotcha! and Nice shot! still count as a thief stopped on the results screen (see [Board thief](#board-thief) and [Pests](#pests)). A stolen box costs only the work of packing it again. "Eaten!" only comes up if beetles eat boxes, which they don't now (see [Pests](#pests)).
 
 Each delivery pops up its word, with its money under it in bigger gold text ("+$12"; red when lost). A result worth $0 pops its word alone. On the board, the money sits under the day, on the left, so the middle of the screen (the post office counter) stays clear. The clock bar, customers left and day are described under [The day on the board](#the-day-on-the-board).
 
@@ -546,7 +546,7 @@ A whack on an enemy has to wait for the elf's recharge, so mashing Use doesn't b
 - **A hit that doesn't beat it** (`staggers` on, the default for a beetle) stops whatever it was doing, except a wind-up or a lunge: a hit then takes its health and the lunge still comes. Otherwise it holds still for 0.07 s, is shoved 2.0 m (`stagger_distance`) along the hit in about 0.15 s, never into a safe zone, and stands dazed for 0.6 s (`stagger_time`) in all. It can be hit again meanwhile.
 - **Then it reacts:** it chases at once, with no alert, the elf that whacked it if that elf is still a target within 8 m. After a throw it chases the nearest elf that is. Otherwise it goes back to its route.
 - **The hit that beats it** is the knock-over in [Pests](#pests): it drops its lamp and goes up in smoke.
-- **Feedback:** every hit turns its whole body white for 0.12 s, holds it squashed for a moment, and knocks up a few round puffs of pale dust where it stood. A hit that doesn't beat it pops no word. "Splat!" (or "Bonk!" for a throw) pops when it's beaten.
+- **Feedback:** every hit turns its whole body white for 0.12 s, holds it squashed for a moment, and knocks up a few round puffs of pale dust where it stood. A hit that doesn't beat it pops no word. Nor does a whack that beats it: its burst of smoke says it. A throw that beats it pops "Bonk!".
 - **Its health doesn't come back** when it loses track of an elf.
 - **Showing:** small violet hearts, 14 px across, sit over a beetle that's been hurt, and none show once it's beaten.
 
@@ -603,7 +603,7 @@ On Wild, the layout sets a `pest_drop` (a lamp). A beetle knocked over, by the h
 - **When:** none during the countdown. At "Go!" the day's number of beetles are already out, each standing on a point of its route and patrolling (two on one route start at opposite ends), and the guard on its beat. After that, one that leaves is replaced every 15 s (`spawn_interval`). They're sent off when the day ends. On a board with no day, the first comes 5 s after the first customer instead.
 - **Where:** each new pest takes the route with the fewest pests on it (ties are random), and (except those already out at "Go!") comes out of the trees at the edge nearest that route's first point. On Wild the edges are the danger zone's back edge at (8, -10) and its right edge at (12.5, -6). It pops out of the trees the way the thief does, but with no "!" warning first.
 - **Layouts:** switching layouts clears every pest.
-- **Money:** beating a pest is "Splat!" in green when a whack does it, and "Bonk!" in green when a thrown package does. A hit that doesn't beat it pops nothing. All are $0 (see [Money](#money)). Pests knocked over don't count as thieves stopped on the results screen.
+- **Money:** beating a pest pops nothing when a whack does it, and "Bonk!" in green when a thrown package does. A hit that doesn't beat it pops nothing. All are $0 (see [Money](#money)). Pests knocked over don't count as thieves stopped on the results screen.
 
 ## Safe zones
 

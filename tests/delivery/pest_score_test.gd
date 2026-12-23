@@ -1,9 +1,9 @@
 extends GameTest
 ## Deliveries scores the pests (group "pests", watched like the thieves):
-## a shove (knocked_down, by_throw false) is "pest", "Splat!" in the thief's
-## green; a throw (by_throw true) is "pest_bonk", "Bonk!", green too; a box
+## a shove (knocked_down, by_throw false) is "pest", with no popup;
+## a throw (by_throw true) is "pest_bonk", "Bonk!" in the thief's green; a box
 ## eaten (ate) is "eaten", "Eaten!" in the stolen red. All three are worth $0,
-## so their popups have no money line.
+## so the popups have no money line.
 ## A package bouncing off a pest's BonkZone on a waiting customer's lawn is
 ## never graded as a landing (Deliveries._on_landed), while the same
 ## landing with no pest in the way is "lawn". Builds a small world: a floor,
@@ -38,8 +38,8 @@ func _scores() -> void:
 	check("a shove scores \"pest\" once", results == ["pest"] and deliveries.score == shove,
 			"%s, score %d" % [results, deliveries.score])
 	check("shove is $0", shove == 0, "$%d" % shove)
-	check("shove pops just \"Splat!\"", deliveries.last_popup_text == "Splat!" and not _has_money_line(),
-			deliveries.last_popup_text)
+	check("shove pops nothing", _popups() == 0 and deliveries.last_popup_text.is_empty(),
+			"%d popups, \"%s\"" % [_popups(), deliveries.last_popup_text])
 
 	results.clear()
 	var bonk: int = deliveries.points.pest_bonk
@@ -47,6 +47,7 @@ func _scores() -> void:
 	check("a throw scores \"pest_bonk\" once", results == ["pest_bonk"] and deliveries.score == shove + bonk,
 			"%s, score %d" % [results, deliveries.score])
 	check("throw is $0", bonk == 0, "$%d" % bonk)
+	check("setup: a throw does pop one", _popups() == 1, "%d popups" % _popups())
 	check("throw pops just \"Bonk!\"", deliveries.last_popup_text == "Bonk!" and not _has_money_line(),
 			deliveries.last_popup_text)
 
@@ -57,12 +58,10 @@ func _scores() -> void:
 	check("eaten pops \"Eaten!\" with no number", deliveries.last_popup_text == "Eaten!",
 			deliveries.last_popup_text)
 
-	check("Splat! and Bonk! are the thief's green, Eaten! the stolen red",
-			deliveries.popup_colors.pest == deliveries.popup_colors.thief
-			and deliveries.popup_colors.pest_bonk == deliveries.popup_colors.thief
+	check("Bonk! is the thief's green, Eaten! the stolen red",
+			deliveries.popup_colors.pest_bonk == deliveries.popup_colors.thief
 			and deliveries.popup_colors.eaten == deliveries.popup_colors.stolen,
-			"%s, %s, %s" % [deliveries.popup_colors.pest, deliveries.popup_colors.pest_bonk,
-			deliveries.popup_colors.eaten])
+			"%s, %s" % [deliveries.popup_colors.pest_bonk, deliveries.popup_colors.eaten])
 	pest.queue_free()
 	await wait_frames(2)
 
@@ -100,6 +99,10 @@ func _bounce_off() -> void:
 	deliveries._on_landed(lawn, null, package, {})
 	await wait_frames(2)
 	check("the same landing with no pest is \"lawn\"", results == ["lawn"], "%s" % [results])
+
+
+func _popups() -> int:
+	return deliveries.get_children().filter(func(node: Node) -> bool: return node is Label3D).size()
 
 
 ## Whether the newest popup has a money line under its word.

@@ -1,8 +1,8 @@
 extends GameTest
 ## The open box (Package.open): it fills to box_capacity with any
 ## mix and shows one model per item, its stamps only while they're all one kind, and is
-## neither an item nor a package. No customer is due one (goes_to), the counter
-## and the table refuse it, a lost or drained one comes back to the ground in
+## neither an item nor a package. No customer is due one (goes_to), the counter's
+## add_package refuses it, a lost or drained one comes back to the ground in
 ## front of the counter with what's in it, no customer catches one and it's never graded, and it stays upright
 ## thrown or knocked. seal() makes a package of a loose item or of a box of one,
 ## never of an empty box (recipes_test has the rest).
@@ -28,7 +28,7 @@ func run() -> void:
 	await _set_in_any_order()
 	await _one_kind_at_a_time()
 	await _seals()
-	await _off_the_furniture()
+	await _on_the_furniture()
 	await _lost_and_drained()
 	await _not_caught()
 	await _stays_upright()
@@ -179,17 +179,21 @@ func _seals() -> void:
 	await wait_frames(1)
 
 
-## The counter and the table take no open box, whatever is in it.
-func _off_the_furniture() -> void:
+## The counter takes no open box as a package, whatever is in it. The table takes
+## one as it is.
+func _on_the_furniture() -> void:
 	var world := make_world()
 	var counter := add_scene(COUNTER_SCENE, Vector3.ZERO, world) as PackageCounter
 	var table := add_scene(TABLE_SCENE, Vector3(6, 0, 0), world) as PackingTable
 	for count: int in [0, 1, 2]:
 		var box := _box(lamp if count else null, count)
 		world.add_child(box)
-		check("the counter and the table refuse a box of %d" % count, not counter.add_package(box)
-				and not table.place(box) and box.get_parent() == world and box.count == count
-				and counter.free_slots().size() == counter.slot_count and table.is_empty())
+		check("the counter's add_package refuses a box of %d" % count, not counter.add_package(box)
+				and box.get_parent() == world and box.count == count
+				and counter.free_slots().size() == counter.slot_count)
+		check("the table takes a box of %d" % count, table.place(box) and table.current() == box
+				and box.is_open_box() and box.count == count)
+		box.free()
 	world.free()
 	await wait_frames(1)
 

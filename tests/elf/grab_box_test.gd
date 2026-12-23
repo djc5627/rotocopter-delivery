@@ -2,8 +2,8 @@ extends GameTest
 ## Grab and boxes (ElfGrab). A press picks up a box whole, full or empty, a
 ## package or an item, and holding on or letting go changes nothing after.
 ## Walking over things picks nothing up. An item goes in a box in front that it
-## fits, a carried open box takes in loose items near it with no press, and a package goes on a
-## free counter slot in front; an open box never goes on a counter or a table.
+## fits, a carried open box takes in loose items near it with no press, and anything goes on a
+## free slot in front, on the counter or a table (grab_slots_test has the rest).
 ## Otherwise the load is set down, clear of other things and of anything solid,
 ## also when the elf turns away from a customer. What Grab is for and what Use is
 ## for are both outlined.
@@ -131,8 +131,8 @@ func _walking_over() -> void:
 
 
 ## A lamp goes in a box of lamps in front, and its
-## package is gone. A box of jars takes it too. At a full one, or one behind, it's set down,
-## and so it is at a counter.
+## package is gone. A box of jars takes it too. At a full one, or one behind, it's set down.
+## At a counter it goes on the slot in front.
 func _put_in() -> void:
 	await _reset()
 	var box := _box(LAMP, 1, AHEAD)
@@ -171,32 +171,27 @@ func _put_in() -> void:
 	elf._pick_up(item)
 	await wait_frames(2)
 	await _press()
-	check("an item never goes on the counter itself", counter.packages().count(null) == counter.slot_count
-			and not elf.is_carrying() and is_instance_valid(item))
+	check("an item goes on the counter's slot in front", counter.thing_at(1) == item and not elf.is_carrying(),
+			str(counter.things()))
 	counter.free()
 
 
-## A lamp taken off the table goes back on it, past a nearer box it would fit;
-## one picked up off the ground goes in that box.
+## A lamp taken off the table is like any other: it goes in a box it fits that's
+## nearer than the table.
 func _from_the_table() -> void:
 	await _reset()
 	var table := add_scene(TABLE_SCENE, AHEAD * 1.3, world) as PackingTable
-	table.place(_thing(LAMP, false, PARKED))
+	var lamp := _thing(LAMP, false, PARKED)
+	table.place(lamp)
 	await wait_frames(2)
 	await _press()
-	check("setup: the lamp is off the table", elf.carries_from_stock() and table.is_empty())
+	check("setup: the lamp is off the table", elf.carried_package() == lamp and table.is_empty())
 	var box := _box(null, 0, Vector3(0.5, 0, -0.5))
 	await wait_frames(2)
-	check("a lamp from the table skips a nearer box", elf.put_target() == table, str(elf.put_target()))
+	check("a lamp from the table is for a nearer box", elf.put_target() == box, str(elf.put_target()))
 	await _press()
-	check("and goes back on the table", not table.is_empty() and box.count == 0)
-	await _press()
+	check("and goes in it", table.is_empty() and box.count == 1 and not elf.is_carrying())
 	table.free()
-	await _reset()
-	box = _box(null, 0, AHEAD)
-	elf._pick_up(_thing(LAMP, false, PARKED))
-	await wait_frames(2)
-	check("one from anywhere else goes in the box", elf.put_target() == box)
 
 
 ## A carried open box takes in loose items within box_pull_range of it, with no
@@ -272,9 +267,9 @@ func _sweep() -> void:
 	check("nor does a carried package", is_instance_valid(beside) and elf.carried_package() == package)
 
 
-## A package goes on the free slot nearest in front, and on the ground facing
-## away or with the counter full. An open box, filled or empty, is set down on the
-## ground either way, clear of the counter.
+## A package or an open box, filled or empty, goes on the free slot nearest in
+## front, and on the ground facing away or with the counter full. The counter's own
+## add_package still refuses all but packages.
 func _counter() -> void:
 	await _reset()
 	var counter := add_scene(COUNTER_SCENE, AHEAD, world) as PackageCounter
@@ -283,31 +278,25 @@ func _counter() -> void:
 		var thing: Package = _box(LAMP if each == "a filled box" else null, 2 if each == "a filled box" else 0, PARKED) \
 				if boxed else _thing(LAMP, true, PARKED)
 		var count := thing.count
+		if boxed:
+			check("add_package refuses %s" % each, not counter.add_package_at(thing, 2)
+					and not counter.add_package(thing) and thing.get_parent() == world)
 		elf.global_position = flat(counter.slot_position(2)) - AHEAD
 		elf.rotation.y = 0.0
 		elf._pick_up(thing)
 		await wait_frames(2)
-		check("setup: %s: a free slot is in front" % each, not elf.reach().counter_slot_in_reach().is_empty())
-		check("%s: the outline is round %s" % [each, "nothing" if boxed else "the counter"],
-				elf.shown_grab_target() == (null if boxed else counter))
+		check("%s: the outline is round the slot in front" % each, elf.shown_grab_target() == counter.slot_node(2),
+				str(elf.shown_grab_target()))
 		await _press()
-		if boxed:
-			check("%s is set down, not put on the counter" % each, counter.free_slots().size() == counter.slot_count
-					and not elf.is_carrying() and thing.loose_time() >= 0.0 and thing.count == count
-					and thing.global_position.y < 0.5, "slots %s" % [counter.packages()])
-			check("the counter itself refuses %s" % each, not counter.add_package_at(thing, 2)
-					and not counter.add_package(thing) and thing.get_parent() == world)
-			thing.free()
-			continue
-		check("%s goes on the slot in front" % each, counter.packages()[2] == thing and not elf.is_carrying(),
-				"slots %s" % [counter.packages()])
+		check("%s goes on the slot in front" % each, counter.thing_at(2) == thing and not elf.is_carrying()
+				and thing.count == count, "slots %s" % [counter.things()])
 		counter.take(thing)
 		elf._pick_up(thing)
 		elf.rotation.y = PI
 		await wait_frames(2)
 		await _press()
 		check("%s goes on the ground when the elf faces away" % each, not elf.is_carrying()
-				and not counter.packages().has(thing) and thing.loose_time() >= 0.0
+				and not counter.things().has(thing) and thing.loose_time() >= 0.0
 				and thing.global_position.z > elf.global_position.z)
 		thing.free()
 	var item := _thing(LAMP, false, PARKED)
@@ -382,8 +371,8 @@ func _solid() -> void:
 	wall.free()
 
 
-## An open box, empty or with one lamp, is set down at an empty table in front,
-## where a loose lamp goes on it (wood_table_test covers the rest).
+## An open box, empty or with one lamp, goes on an empty table in front, and so does
+## a loose lamp (wood_table_test covers the rest).
 func _table() -> void:
 	await _reset()
 	var table := add_scene(TABLE_SCENE, AHEAD * 1.1, world) as PackingTable
@@ -391,10 +380,10 @@ func _table() -> void:
 		var box := _box(LAMP if count else null, count, PARKED)
 		elf._pick_up(box)
 		await wait_frames(2)
-		check("a box with %d in it: nothing is outlined" % count, elf.shown_grab_target() == null)
+		check("a box with %d in it: the table is outlined" % count, elf.shown_grab_target() == table.slot_node(0))
 		await _press()
-		check("facing the table, a box with %d in it is set down" % count, not elf.is_carrying()
-				and table.is_empty() and box.loose_time() >= 0.0 and box.count == count)
+		check("facing the table, a box with %d in it goes on it" % count, not elf.is_carrying()
+				and table.current() == box and box.count == count)
 		box.free()
 	var lamp := _thing(LAMP, false, PARKED)
 	elf._pick_up(lamp)

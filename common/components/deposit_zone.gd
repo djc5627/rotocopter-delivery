@@ -1,18 +1,17 @@
 class_name DepositZone
 extends Node
-## Puts what elves bring into the post office in its bins by itself.
+## Puts what lies loose in the post office in its bins by itself.
 ##
 ## Every physics frame, inside its own zone (never another SafeZone, so not the
 ## village's or the pond's):
-## - an open box with items in it, in an elf's arms or lying loose, is emptied
-##   into the bin of its kind, and stays where it is;
-## - a loose item in an elf's arms goes in its bin, unless the elf took it from
-##   a bin or the packing table (Elf.carries_from_stock());
+## - an open box lying there with items in it is emptied into their bins, and
+##   stays where it is;
 ## - a loose item lying there goes in its bin, so setting one down puts it back.
 ##
 ## The bins are the active, stored ItemBins under this node's parent. Anything
-## none of them is for stays as it is, and so do packages, whatever stands on a
-## counter or table, and whatever is flying, spent or being eaten.
+## none of them is for stays as it is, and so do packages, whatever is in an elf's
+## arms or stands on a slot (ItemSlots), and whatever is flying, spent or being
+## eaten.
 ##
 ## The bin counts it at once. A copy of each item then arcs over to the bin, only
 ## for show: it belongs to the bin, so it goes when the bin does.
@@ -30,18 +29,10 @@ extends Node
 func _physics_process(_delta: float) -> void:
 	if not is_instance_valid(zone):
 		return
-	var in_arms: Array[Package] = []
-	for node in get_tree().get_nodes_in_group(&"players"):
-		var elf := node as Elf
-		if elf == null or not elf.is_carrying():
-			continue
-		# It stays in group "packages", with the loose_time it was picked up at.
-		in_arms.append(elf.carried_package())
-		if zone.contains(elf.global_position):
-			_deposit(elf.carried_package(), elf)
 	for node in get_tree().get_nodes_in_group(&"packages"):
 		var package := node as Package
-		if package and package.loose_time() >= 0.0 and not in_arms.has(package) \
+		# A carried one stays in the group, with the loose_time it was picked up at.
+		if package and package.loose_time() >= 0.0 and not package.in_arms \
 				and zone.contains(package.global_position):
 			_deposit(package)
 
@@ -56,13 +47,12 @@ func bin_for(item: DeliveryItem) -> ItemBin:
 
 
 ## Puts each thing in an open box, or a loose item, in its own bin. What has no
-## bin stays where it is. [param elf] is who
-## holds it, or null when it's lying on the ground.
-func _deposit(package: Package, elf: Elf = null) -> void:
+## bin stays where it is.
+func _deposit(package: Package) -> void:
 	if package.is_queued_for_deletion() or package.is_being_eaten():
 		return
 	var box := package.is_open_box() and package.count > 0
-	if not box and not (package.is_item() and (elf == null or not elf.carries_from_stock())):
+	if not box and not package.is_item():
 		return
 	var items := package.contents()
 	if not box:
@@ -77,8 +67,6 @@ func _deposit(package: Package, elf: Elf = null) -> void:
 			if not going.has(item):
 				package.take_in(item)
 	else:
-		if elf:
-			elf._let_go()
 		# Out of its group at once, so nothing else goes for it this frame.
 		package.remove_from_group(&"packages")
 		package.queue_free()

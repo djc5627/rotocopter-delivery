@@ -185,12 +185,11 @@ func _table_rules() -> void:
 	for kind in KINDS:
 		var thing := _thing(kind)
 		var packable := kind == "an item"
-		check("with no slot named the table %s %s" % ["takes" if packable else "refuses", kind],
-				table.can_place(thing) == packable and table.place(thing) == packable)
+		check("with no slot named the table takes %s" % kind, table.can_place(thing) and table.place(thing)
+				and table.current() == thing)
 		if packable:
 			thing.free()
 			continue
-		table.place(thing, 0)
 		var done := table.work(table.pack_time * 2.0 + table.craft_time * 2.0, func(made: Package) -> void: made.free())
 		check("working at %s does nothing" % kind, not done and table.progress() == 0.0
 				and table.current() == thing and bin.stock() == stock, "progress %.2f, %d wood" % [table.progress(), bin.stock()])

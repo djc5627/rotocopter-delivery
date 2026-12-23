@@ -8,7 +8,7 @@ extends ItemSlots
 ## shelf and its body (a StaticBody3D on the world layer) are sized from the slots
 ## in _ready.
 ## It makes no orders of its own: packages come from the packing table
-## (add_package), from an elf putting one on a slot with Grab (add_package_at)
+## (add_package), from an elf putting one on a slot with Grab (place)
 ## and from lost or drained ones coming back (return_package; open boxes come
 ## back to the ground in front of it). Those three, and packages(), are only about
 ## sealed packages. Items and open boxes stand here through place() and are in

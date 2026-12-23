@@ -4,10 +4,9 @@ extends ItemSlots
 ## are sealed into packages and boxes are made, both out of the wood in the
 ## post office's wood bin (wood()).
 ##
-## One slot (ItemSlots). From an elf it only takes a loose packable item: one
-## carrying that puts it on top with its Grab button, and an empty-handed one takes
-## it back (ElfGrab). Boxes, packages and logs only go on when the slot is named
-## (can_place()), and there's nothing to work at while one is there (work()).
+## One slot (ItemSlots), where any item, open box or package can stand, put there
+## and taken off with Grab (ElfGrab). There's nothing to work at while a box, a
+## package or a log is there (work()).
 ##
 ## Empty-handed elves in reach holding Use work at it: each one calls
 ## work(delta, its _pick_up) every physics frame it holds, so one elf fills the
@@ -115,18 +114,15 @@ func has_wood() -> bool:
 	return bin != null and bin.can_take()
 
 
-## True if [param thing] could go on the table now. With no slot named it's what an
-## elf may put there: only a loose packable item. On slot 0, anything.
-func can_place(thing: Package, i := -1) -> bool:
-	if i < 0:
-		return is_instance_valid(thing) and _is_packable(thing) and super(thing, 0)
+## True if [param thing] could go on the table now. It has only slot 0.
+func can_place(thing: Package, i := 0) -> bool:
 	return super(thing, i)
 
 
 ## Puts [param thing] on the table. Returns false (and leaves it alone) if it can't
-## go on (can_place(), with no slot named too).
-func place(thing: Package, i := -1) -> bool:
-	return can_place(thing, i) and super(thing, maxi(i, 0))
+## go on (can_place()).
+func place(thing: Package, i := 0) -> bool:
+	return super(thing, i)
 
 
 ## One elf's work for [param delta] seconds: on the item on the table, or on a box

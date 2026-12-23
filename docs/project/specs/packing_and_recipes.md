@@ -241,3 +241,6 @@ Every step leaves the whole suite passing, so each one rewrites the old tests na
 | 1 | implementer | 72k / 10 | None. `open_box_test` also rewritten (a box of one fishbowl now seals). Godot warns at exit that `delivery_item.gd` is still in use, from its array of its own class; no crash in 18 runs |
 | 2 | implementer | 152k / 20 | `thief_test`: looks in `things()`, since `packages()` now lists sealed packages only |
 | 10 | main session | - | Built early, while step 2 ran. The user asked for every step before testing, so no mock was shown first |
+| 3 | implementer | 210k / 30 | None. `item_slots_test` and `open_box_test` also rewritten: anything stands on any slot now |
+| 7 | implementer | with 8 | None. A box whose slot is gone or taken lands on the ground in front |
+| 8 | implementer | 173k / 26 (with 7) | The counts also went into `data/run/layouts/wild_week.tres`, the week the Wild map really plays |

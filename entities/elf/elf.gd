@@ -29,13 +29,15 @@ extends CharacterBody3D
 ## Grab is ElfGrab (the "Grab" child), acting on what ElfReach (the "Reach"
 ## child) picks, and always moves a whole thing. Empty-handed it takes the best
 ## thing within pickup_range (flat): a loose item, a box (with what's in it) or a
-## package on the ground, a package on a PackageCounter, the item on a
-## PackingTable, or a new item from an ItemBin. Anything inside
+## package, on the ground or on a slot (ItemSlots: the shelf's and the table's),
+## or a new item from an ItemBin. Anything inside
 ## facing_cone_degrees ahead beats anything outside it, and the nearest wins
 ## within each.
-## Holding something, only what's inside that cone counts: an item goes in an
-## open box it fits or on an empty PackingTable, and a package is handed over (below) or goes on a free counter slot.
-## With none of those it's set down, loose and upright, set_down_distance ahead,
+## Holding something, only what's inside that cone counts. A package is handed
+## over (below) if its customer is there. Otherwise the nearest counts: an item
+## goes in an open box with room, on the ground or a slot; an open box with room
+## takes in the item on a slot and stands there in its place; and anything can
+## stand on a free slot. With none of those it's set down, loose and upright, set_down_distance ahead,
 ## at least set_down_spacing from anything else lying there.
 ##
 ## Nothing goes into empty hands by walking over it, but a carried open box takes
@@ -49,8 +51,9 @@ extends CharacterBody3D
 ## patch) in pickup_range starts a harvest hold: held,
 ## it gathers one item per harvest_time, and letting go loses the progress
 ## (ElfGather, the "Gather" child). Otherwise a PackingTable within
-## pickup_range starts work there: the item on it is sealed, or at an empty table
-## a box is made, which ends up in the arms. While Use stays held, the elf stays
+## pickup_range starts work there: the packable item on it is sealed, or at an
+## empty table a box is made, which ends up in the arms (with anything else on it
+## a table doesn't count). While Use stays held, the elf stays
 ## empty-handed and in reach, and there's the same thing to do
 ## (PackingTable.job), it adds its share each frame (PackingTable.work). Once
 ## it's done, whoever finished it, holding on does nothing: a new press is needed
@@ -166,9 +169,9 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.0, 0.9, 0.01) var stick_deadzone := 0.2
 
 @export_group("Carrying")
-## How close (flat, in m) the elf must be to something on the ground or a
-## counter, an item bin or a packing table to take it, put its load there or
-## work at it.
+## How close (flat, in m) the elf must be to something on the ground, a slot of
+## the shelf or the table, or an item bin to take it, put its load there or work
+## at it.
 @export_range(0.0, 5.0, 0.05) var pickup_range := 1.4
 ## Width of the cone in front of the elf, in degrees, inside which the action
 ## picks things: in reach, anything in it beats anything outside it (behind or
@@ -267,8 +270,6 @@ var _carried: Package
 ## The carried package's own collision layers, put back when it's let go.
 var _carried_layer := 0
 var _carried_mask := 0
-## Behind carries_from_stock(): ElfGrab sets it after picking up.
-var _from_stock := false
 var _lean_tween: Tween
 ## Seconds left before a press can whack or swing again (whack_cooldown).
 var _whack_cooldown_left := 0.0
@@ -433,12 +434,6 @@ func is_carrying() -> bool:
 ## The package in the elf's arms, or null.
 func carried_package() -> Package:
 	return _carried if is_instance_valid(_carried) else null
-
-
-## True while the elf holds something it took from an ItemBin or a PackingTable
-## and hasn't let go of since: a DepositZone leaves such an item in its arms.
-func carries_from_stock() -> bool:
-	return is_carrying() and _from_stock
 
 
 ## The move input: the keyboard vector plus the controller's stick (if it has
@@ -846,7 +841,6 @@ func _pick_up(package: Package) -> void:
 		return
 	_carried = package
 	package.in_arms = true
-	_from_stock = false
 	if package.is_item():
 		# A beetle's drop only ages until someone picks it up.
 		package.lifetime = 0.0
@@ -877,7 +871,6 @@ func _let_go() -> Package:
 	var package := _carried
 	_carried = null
 	package.in_arms = false
-	_from_stock = false
 	package.reparent(get_parent())
 	package.collision_layer = _carried_layer
 	package.collision_mask = _carried_mask

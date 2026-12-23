@@ -1,8 +1,8 @@
 extends GameTest
-## The post office's DepositZone: what's brought in goes in the stored bin of its
-## kind. An open box, carried in, already in the arms inside or landing there,
-## empties and stays where it is; so do loose items, carried in or lying there,
-## but one taken from a bin or the table stays in the hands until it's set down.
+## The post office's DepositZone: what lies loose there goes in the stored bin of
+## its kind. An open box set down or landing there empties and stays where it is,
+## and loose items lying there go in. Nothing is taken out of an elf's arms,
+## wherever it came from, until it's set down.
 ## Outside, in flight, being eaten, in a package or with no stored bin of its
 ## kind nothing goes in, and a bin that isn't stored (the spore patch) never
 ## gets anything.
@@ -47,7 +47,7 @@ func run() -> void:
 			and not deposit.zone.contains(OUTSIDE))
 	await _carried_in()
 	await _mixed_box()
-	await _in_arms_inside()
+	await _picked_up_inside()
 	await _lands_there()
 	await _item_carried_in()
 	await _item_lying_there()
@@ -61,27 +61,28 @@ func run() -> void:
 	await _board()
 
 
-## Walking in with a box of 3 lamps: nothing outside, then all 3 are in the lamp
-## bin, and the empty box is still in the arms. Three copies arc over and go.
+## Walking in with a box of 3 lamps, it keeps them for as long as it's in the arms.
+## Set down there they're all in the lamp bin and the empty box stays lying there.
+## Three copies arc over and go.
 func _carried_in() -> void:
 	await _reset()
 	var bin := _bin("LampBin")
 	var box := make_open_box(LAMP, 3, OUTSIDE, world)
 	elf._pick_up(box)
-	await wait_seconds(A_WHILE)
-	check("outside, a carried box keeps its 3", box.count == 3 and bin.stock() == 0,
-			"%d in it, %d in the bin" % [box.count, bin.stock()])
 	elf.touch_move = Vector2.RIGHT
-	var emptied := await until(func() -> bool: return box.count == 0, 3.0)
+	var inside := await until(func() -> bool: return elf.global_position.x > INSIDE.x, 3.0)
 	elf.touch_move = Vector2.ZERO
-	check("carried in, it empties", emptied, "%d in it, elf at %s" % [box.count, elf.global_position])
-	check("as the elf steps into the zone", deposit.zone.contains(elf.global_position)
-			and not deposit.zone.contains(elf.global_position + Vector3.LEFT * 0.5), "at %s" % elf.global_position)
+	await wait_seconds(A_WHILE)
+	check("carried in, a box keeps its 3", inside and deposit.zone.contains(elf.global_position)
+			and elf.carried_package() == box and box.count == 3 and bin.stock() == 0,
+			"%d in it, %d in the bin, elf at %s" % [box.count, bin.stock(), elf.global_position])
+	elf.rotation.y = 0.0
+	await _tap()
+	check("set down there, it empties and stays", not elf.is_carrying() and box.is_open_box() and box.count == 0
+			and box.is_inside_tree() and deposit.zone.contains(box.global_position), "%d in it" % box.count)
 	check("all 3 are in the lamp bin at once", bin.stock() == 3, "%d" % bin.stock())
 	check("and none in the others", _bin("SporeJarBin").stock() == 0 and _bin("FishbowlBin").stock() == 0
 			and _bin("WoodBin").stock() == _bin("WoodBin").start_stock)
-	check("the empty box stays in the arms", elf.carried_package() == box and box.is_open_box(),
-			"carrying %s" % elf.carried_package())
 	check("3 copies arc over", _copies() == 3, "%d" % _copies())
 	await wait_seconds(deposit.hop_time + 3 * deposit.hop_stagger + 0.1)
 	check("and are gone after", _copies() == 0, "%d" % _copies())
@@ -94,30 +95,27 @@ func _mixed_box() -> void:
 	var odd := LAMP.duplicate() as DeliveryItem
 	odd.id = &"odd"
 	var wood := _bin("WoodBin").stock()
-	var box := make_open_box(LAMP, 1, OUTSIDE, world)
+	var box := make_open_box(LAMP, 1, INSIDE, world)
 	box.take_in(odd)
 	box.take_in(load("res://data/items/log.tres") as DeliveryItem)
-	elf._pick_up(box)
-	elf.global_position = INSIDE
 	await wait_frames(3)
 	check("a mixed box goes in each thing's own bin", _bin("LampBin").stock() == 1
 			and _bin("WoodBin").stock() == wood + 1 and _bin("SporeJarBin").stock() == 0,
 			"%d lamps, %d wood" % [_bin("LampBin").stock(), _bin("WoodBin").stock()])
-	check("and keeps what has no bin", elf.carried_package() == box
-			and box.contents() == ([odd] as Array[DeliveryItem]), str(box.contents()))
+	check("and keeps what has no bin", box.contents() == ([odd] as Array[DeliveryItem]), str(box.contents()))
 
 
-## A full box picked up inside the zone empties too.
-func _in_arms_inside() -> void:
+## A full box picked up inside the zone keeps what's in it.
+func _picked_up_inside() -> void:
 	await _reset()
 	elf.global_position = INSIDE
 	await wait_frames(2)
 	# In the arms before the zone gets a frame to see it lying there.
 	var box := make_open_box(JAR, 2, INSIDE, world)
 	elf._pick_up(box)
-	await wait_frames(3)
-	check("picked up inside, a box empties and stays in the arms", box.count == 0
-			and elf.carried_package() == box and _bin("SporeJarBin").stock() == 2,
+	await wait_seconds(A_WHILE)
+	check("picked up inside, a box keeps its 2", box.count == 2
+			and elf.carried_package() == box and _bin("SporeJarBin").stock() == 0,
 			"%d in it, %d in the bin" % [box.count, _bin("SporeJarBin").stock()])
 
 
@@ -147,19 +145,19 @@ func _lands_there() -> void:
 			and deposit.zone.contains(box.global_position), "at %s" % box.global_position)
 
 
-## An item from outside goes in its bin, out of the elf's hands.
+## An item from outside stays in the hands, and goes in its bin once it's set down.
 func _item_carried_in() -> void:
 	await _reset()
 	var item := _item(JAR, OUTSIDE)
 	elf._pick_up(item)
-	await wait_seconds(A_WHILE)
-	check("outside, a carried item stays in the hands", elf.carried_package() == item)
 	elf.global_position = INSIDE
-	await wait_frames(3)
-	check("carried in, it goes in its bin", not elf.is_carrying() and not is_instance_valid(item)
+	await wait_seconds(A_WHILE)
+	check("carried in, an item stays in the hands", elf.carried_package() == item
+			and _bin("SporeJarBin").stock() == 0, "%d in the bin" % _bin("SporeJarBin").stock())
+	await _tap()
+	check("set down there, it goes in its bin", not elf.is_carrying() and not is_instance_valid(item)
 			and _bin("SporeJarBin").stock() == 1, "carrying %s, %d in the bin" % [elf.carried_package(),
 			_bin("SporeJarBin").stock()])
-	check("the elf walks at full speed again", is_equal_approx(elf.top_speed(), elf.walk_speed))
 
 
 ## A loose item in the zone goes in; one outside lies where it is.
@@ -200,11 +198,6 @@ func _item_from_a_bin() -> void:
 	await wait_frames(2)
 	check("set down there, it goes back", not elf.is_carrying() and not is_instance_valid(item)
 			and bin.stock() == 2, "carrying %s, %d in the bin" % [elf.carried_package(), bin.stock()])
-	# What it carries next isn't from the bin.
-	elf._pick_up(_item(LAMP, INSIDE))
-	await wait_frames(3)
-	check("the next one from outside goes in", not elf.is_carrying() and bin.stock() == 3,
-			"carrying %s, %d in the bin" % [elf.carried_package(), bin.stock()])
 
 
 ## So does what was on the packing table.
@@ -327,9 +320,16 @@ func _board() -> void:
 	await wait_seconds(A_WHILE)
 	check("a box in the village's safe zone keeps its 3", box.count == 3, "%d" % box.count)
 	elf.global_position = office.to_global(INSIDE)
-	await wait_frames(3)
+	await wait_seconds(A_WHILE)
 	var bin := _bin("SporeJarBin")
-	check("carried on into the post office, it empties", box.count == 0 and bin.stock() == 3,
+	check("nor does it empty in the arms in the post office", box.count == 3 and bin.stock() == 0
+			and deposit.zone.contains(elf.global_position), "%d in it, %d in the bin" % [box.count, bin.stock()])
+	# Not touch_grab: the board's TouchControls sets that.
+	Input.action_press(&"p1_grab")
+	await wait_frames(2)
+	Input.action_release(&"p1_grab")
+	await wait_frames(2)
+	check("set down there, it does", box.count == 0 and bin.stock() == 3,
 			"%d in it, %d in the bin" % [box.count, bin.stock()])
 	check("the spore patch has no more than before", patch.stock() == patch_stock and patch_stock < patch.max_stock,
 			"%d, %d before" % [patch.stock(), patch_stock])

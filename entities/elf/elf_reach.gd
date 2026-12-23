@@ -3,9 +3,10 @@ extends Node
 ## What the elf can reach. For Use: the pest or thief it would whack, the tree
 ## it would chop, what it would gather by holding (a harvest bin or a fishing
 ## spot) and the PackingTable it would work at (use_target). For
-## Grab: what it would take, off the ground, a PackageCounter, a PackingTable or
-## an ItemBin (grab_target), and what it would put its load in or on
-## (put_target). ElfGrab acts on exactly these.
+## Grab: what it would take, off the ground, a slot (ItemSlots: the shelf's and
+## the table's) or an ItemBin (grab_target), and what it would put its load in or
+## on (put_spot): an open box, an item on a slot or a free slot. ElfGrab acts on
+## exactly these.
 ##
 ## Every frame it has ElfOutline outline exactly those, except a pest or thief
 ## (update_outline).
@@ -86,19 +87,18 @@ func gather_target() -> Node3D:
 
 
 ## The PackingTable within pickup_range (flat) that the elf would work at, or
-## null. There's always something to do at one, wood or not (PackingTable.work).
+## null. Only one that's empty or has a loose packable item on it counts, wood or
+## not: there's nothing to do at one with anything else on it (PackingTable.work).
 func work_table_in_reach() -> PackingTable:
-	return _best_in_reach(get_tree().get_nodes_in_group(&"packing_tables"),
-			_elf().pickup_range) as PackingTable
-
-
-## The PackingTable [param package] stands on, or null.
-func table_of(package: Package) -> PackingTable:
+	var found: Array = []
 	for node in get_tree().get_nodes_in_group(&"packing_tables"):
 		var table := node as PackingTable
-		if table and package and table.current() == package:
-			return table
-	return null
+		if table == null:
+			continue
+		var on_it := table.current()
+		if on_it == null or (on_it.is_item() and on_it.item.packable):
+			found.append(table)
+	return _best_in_reach(found, _elf().pickup_range) as PackingTable
 
 
 ## Everything lying loose on the ground about level with the elf: in group
@@ -121,17 +121,16 @@ func loose_packages() -> Array[Package]:
 	return loose
 
 
-## The PackageCounter [param package] stands on, or null.
-func counter_of(package: Package) -> PackageCounter:
-	for node in get_tree().get_nodes_in_group(&"package_counters"):
-		var counter := node as PackageCounter
-		if counter and package and counter.packages().has(package):
-			return counter
+## The shelf or table [param thing] stands on, or null.
+func slots_of(thing: Package) -> ItemSlots:
+	for slots in _all_slots():
+		if slots.slot_of(thing) >= 0:
+			return slots
 	return null
 
 
 ## What Grab would take, or null. Empty-handed: the best (in front first, then
-## nearest) thing on the ground, a counter or a table, or item bin, in
+## nearest) thing on the ground or on a slot, or item bin, in
 ## pickup_range. Holding anything: nothing (a carried open box fills by itself,
 ## ElfGrab.sweep).
 func grab_target() -> Node3D:
@@ -139,72 +138,64 @@ func grab_target() -> Node3D:
 	if elf.is_carrying():
 		return null
 	var found: Array = []
-	found.append_array(_grabbable())
-	for node in get_tree().get_nodes_in_group(&"packing_tables"):
-		if node is PackingTable:
-			found.append((node as PackingTable).current())
+	found.append_array(loose_packages())
+	for slots in _all_slots():
+		found.append_array(slots.things())
 	found.append(bin_in_reach())
 	return _best_in_reach(found, elf.pickup_range)
 
 
-## What Grab would put the carried thing in or on, only counting what's in
-## front, or null (it would be set down). An item: a PackingTable it can go on, or
-## an open box on the ground it fits, unless it came from a bin or a table
-## (Elf.carries_from_stock). A package: the PackageCounter with the
-## slot from counter_slot_in_reach, but not while there's a customer to hand it to
-## (or a wrong one to complain) in front. An open box: nothing.
+## What Grab would put the carried thing in or on, to outline, or null (it would
+## be set down): put_spot()'s target.
 func put_target() -> Node3D:
+	return put_spot().get("target")
+
+
+## Where Grab would put the carried thing: {target: Node3D, slots: ItemSlots,
+## slot: int}, or empty (it would be set down). The nearest in front (Elf.faces)
+## within pickup_range (flat) of all these together:
+## - for an item, an open box with room, on the ground or a slot. target is the
+##   box, and slots is null for one on the ground;
+## - for an open box with room, a loose item on a slot, which goes in the box
+##   (ItemSlots.plate). target is the item;
+## - for anything, a free slot. target is only what marks that one
+##   (ItemSlots.slot_node), never the whole shelf.
+## For a package it's empty while there's a customer to hand it to (or a wrong
+## one to complain) in front.
+func put_spot() -> Dictionary:
 	var elf := _elf()
 	var carried := elf.carried_package()
 	if carried == null:
-		return null
+		return {}
+	if carried.is_sealed() and (elf.hand_over().has_target() or elf.hand_over().wrong_customer_in_reach()):
+		return {}
+	var spots := {}
 	if carried.is_item():
-		var found: Array = []
-		for node in get_tree().get_nodes_in_group(&"packing_tables"):
-			if node is PackingTable and (node as PackingTable).can_place(carried):
-				found.append(node)
-		# In a box at the post office it would only go back to its bin.
-		if not elf.carries_from_stock():
-			for each in loose_packages():
-				if each.can_take_in(carried.item):
-					found.append(each)
-		return _best_in_front(found)
-	if not carried.is_sealed():
-		return null
-	var slot := counter_slot_in_reach()
-	if slot.is_empty() or elf.hand_over().has_target() or elf.hand_over().wrong_customer_in_reach():
-		return null
-	return slot.counter
+		for box in loose_packages():
+			if box.can_take_in(carried.item):
+				spots[box] = {target = box, slots = null, slot = -1}
+	for slots in _all_slots():
+		var things := slots.things()
+		for i in things.size():
+			var target: Node3D = null
+			var thing := things[i]
+			if thing == null:
+				if slots.can_place(carried, i):
+					target = slots.slot_node(i)
+			elif (carried.is_item() and thing.can_take_in(carried.item)) \
+					or (thing.is_item() and carried.can_take_in(thing.item)):
+				target = thing
+			if target:
+				spots[target] = {target = target, slots = slots, slot = i}
+	return spots.get(_best_in_front(spots.keys()), {})
 
 
-## The free counter slot in front nearest the elf, within pickup_range (flat):
-## {counter: PackageCounter, slot: int}, or empty.
-func counter_slot_in_reach() -> Dictionary:
-	var elf := _elf()
-	var best := {}
-	var best_distance := elf.pickup_range
-	for node in get_tree().get_nodes_in_group(&"package_counters"):
-		var counter := node as PackageCounter
-		if counter == null:
-			continue
-		for i in counter.free_slots():
-			var at := counter.slot_position(i)
-			var distance := _flat(at - elf.global_position).length()
-			if distance <= best_distance and elf.faces(at):
-				best = {counter = counter, slot = i}
-				best_distance = distance
-	return best
-
-
-## Everything on the ground and the counters a Grab could go for, near or far.
-func _grabbable() -> Array[Package]:
-	var found: Array[Package] = []
-	found.append_array(loose_packages())
-	for node in get_tree().get_nodes_in_group(&"package_counters"):
-		if node is PackageCounter:
-			for package in (node as PackageCounter).packages():
-				if package:
-					found.append(package)
+## Every shelf and table.
+func _all_slots() -> Array[ItemSlots]:
+	var found: Array[ItemSlots] = []
+	for node in get_tree().get_nodes_in_group(&"item_slots"):
+		if node is ItemSlots:
+			found.append(node)
 	return found
 
 

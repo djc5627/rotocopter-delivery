@@ -1,6 +1,6 @@
 extends GameTest
-## The packing table and its wood. Only a loose packable item goes on it, and
-## comes off again with a press. Holding Use seals the item, or at an empty table
+## The packing table and its wood. Anything goes on it when it's empty, and
+## comes off again with a press, but only a packable item is worked on. Holding Use seals the item, or at an empty table
 ## makes a box into the arms of whoever finishes it; either takes one wood from
 ## the wood bin on finishing, not before. With no wood a press pops up "Needs
 ## wood!" once and nothing fills, and when it runs out midway the ring waits.
@@ -52,7 +52,7 @@ func run() -> void:
 	world.add_child(elf2)
 	await wait_frames(2)
 	await _put_on()
-	await _not_on()
+	await _anything_on()
 	await _seal()
 	await _make_a_box()
 	await _no_wood()
@@ -65,19 +65,19 @@ func run() -> void:
 	await _which_bin()
 
 
-## A lamp goes on whole and comes off on the press, still the table's (stock).
+## A lamp goes on whole and comes off on the press.
 func _put_on() -> void:
 	await _reset()
 	var lamp := _item(LAMP)
 	elf._pick_up(lamp)
 	await wait_frames(2)
-	check("with a lamp the table is outlined for Grab", elf.shown_grab_target() == table)
+	check("with a lamp the table is outlined for Grab", elf.shown_grab_target() == table.slot_node(0))
 	await _tap()
 	check("a lamp goes on the empty table", table.current() == lamp and not elf.is_carrying())
 	check("Grab is for the lamp, Use for the table, both outlined", elf.shown_grab_target() == lamp
 			and elf.shown_use_target() == table and elf.outline().targets() == ([lamp, table] as Array[Node3D]))
 	await _tap()
-	check("a tap takes it back", elf.carried_package() == lamp and table.is_empty() and elf.carries_from_stock())
+	check("a tap takes it back", elf.carried_package() == lamp and table.is_empty())
 	elf.global_position = Vector3(5, 0, 5)
 	await wait_frames(2)
 	await _tap()
@@ -86,9 +86,9 @@ func _put_on() -> void:
 			and lamp.global_position.y < 0.4, "at %s" % lamp.global_position)
 
 
-## A log, a box, full or empty, and a package aren't for the table: they're set
-## down, with no popup. So is a lamp while there's one on it.
-func _not_on() -> void:
+## A log, a box, full or empty, and a package go on the table too, with no popup,
+## and then Use isn't for it. While there's a lamp on it a second one is set down.
+func _anything_on() -> void:
 	for each: String in ["a log", "an empty box", "a box of 1 lamp", "a package", "a second lamp"]:
 		await _reset()
 		var on_it: Package = null
@@ -104,10 +104,18 @@ func _not_on() -> void:
 		var count := thing.count
 		elf._pick_up(thing)
 		await wait_frames(2)
+		if on_it == null:
+			check("%s: the table is outlined for Grab only" % each, elf.shown_grab_target() == table.slot_node(0)
+					and elf.shown_use_target() == null)
+			await _tap()
+			check("%s goes on the table" % each, table.current() == thing and not elf.is_carrying()
+					and thing.count == count and _popups() == 0)
+			check("%s there: Use isn't for the table" % each, elf.use_target() == null and elf.shown_use_target() == null)
+			continue
 		check("%s: nothing is outlined" % each, elf.shown_grab_target() == null and elf.shown_use_target() == null)
 		await _tap()
 		check("%s is set down at the table" % each, table.current() == on_it and not elf.is_carrying()
-				and thing.loose_time() >= 0.0 and thing.count == count and _popups() == 0)
+				and thing.loose_time() >= 0.0 and _popups() == 0)
 		check("the table itself refuses %s" % each, not table.place(thing) and thing.get_parent() == world)
 	# A box in front that it fits takes a jar the table can't.
 	await _reset()

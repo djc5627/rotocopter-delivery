@@ -1,8 +1,8 @@
 extends GameTest
 ## The whole loop on the board, by player 1's button presses only. It makes a
 ## box at the table, sets it down by the spore patch and harvests 3 jars into it,
-## picks it up with one tap and walks into the post office, where the jars go in
-## their bin by themselves. It sets the box down, takes a jar from the bin, puts it
+## picks it up with one tap, walks into the post office and sets it down there, and
+## the jars go in their bin by themselves. It takes a jar from the bin, puts it
 ## on the table and seals it with one more wood, takes the package off the counter and
 ## hands it to a customer who wants a spore jar, for $12.
 ##
@@ -80,14 +80,17 @@ func run() -> void:
 	check("setup: outside the post office it's still full", box.count == 3 and jars.stock() == 0
 			and not zone.contains(p1.global_position), "%d in it, %d in the bin" % [box.count, jars.stock()])
 	_key(KEY_W, true)
-	await until(func() -> bool: return box.count == 0, 3.0)
+	await until(func() -> bool: return zone.contains(p1.global_position), 3.0)
 	_key(KEY_W, false)
-	check("walking in puts the jars in their bin", jars.stock() == 3 and zone.contains(p1.global_position),
-			"%d in the bin, elf at %s" % [jars.stock(), p1.global_position])
-	check("the empty box stays in the arms", p1.carried_package() == box and box.count == 0)
 	await wait_frames(20)
+	check("walking in, the box in the arms keeps its 3", zone.contains(p1.global_position)
+			and p1.carried_package() == box and box.count == 3 and jars.stock() == 0,
+			"%d in it, elf at %s" % [box.count, p1.global_position])
+	check("setup: no slot is in reach in front", p1.put_target() == null, str(p1.put_target()))
 	await _tap(KEY_SPACE)
-	check("and is set down", not p1.is_carrying() and box.loose_time() >= 0.0)
+	await wait_frames(3)
+	check("set down there, its jars go in their bin", not p1.is_carrying() and box.loose_time() >= 0.0
+			and box.count == 0 and jars.stock() == 3, "%d in it, %d in the bin" % [box.count, jars.stock()])
 
 	await _stand(p1, jars.global_position + Vector3(0, 0, 0.75), jars.global_position)
 	await _tap(KEY_SPACE)

@@ -19,6 +19,10 @@ extends CanvasLayer
 ## so an elf can pack ahead. When that customer comes out, theirs becomes a
 ## normal ticket in their roof colour.
 ##
+## A ticket for a recipe (an item with ingredients) has a paper tab hanging from
+## under its card, with its two ingredients' stickers side by side. On a "next"
+## ticket the tab is grey too, and NEXT goes under it.
+##
 ## It finds its customers itself: the spawner export if set, else every
 ## CustomerSpawner in group "customer_spawners". Built in code. Sizes are in
 ## pixels at the 1152x648 base size, where five tickets just fit beside the
@@ -49,6 +53,16 @@ extends CanvasLayer
 ## colour.
 @export var paper_color := Color(1.0, 0.97, 0.9)
 
+@export_group("Recipe tab")
+## Width and height of each ingredient's sticker, in pixels.
+@export_range(4.0, 64.0, 1.0) var ingredient_size := 22.0
+## Space between the two stickers, in pixels.
+@export_range(0.0, 20.0, 0.5) var ingredient_gap := 1.0
+## Space above and below the stickers, in pixels.
+@export_range(0.0, 20.0, 0.5) var tab_padding := 1.0
+## How much narrower than the card the tab is on each side, in pixels.
+@export_range(0.0, 20.0, 0.5) var tab_inset := 2.0
+@export_range(0, 16, 1) var tab_outline_width := 2
 @export_group("Next tickets")
 ## Card colour of a "next" ticket (an order whose customer hasn't come out).
 @export var next_color := Color(0.62, 0.62, 0.66)
@@ -118,9 +132,31 @@ func ticket_picture(ticket: Control) -> Texture2D:
 	return (ticket.get_node(^"Picture") as TextureRect).texture
 
 
-## [param ticket]'s screen rect, with its NEXT label if it has one.
+## The ingredients' stickers on [param ticket]'s tab, left to right; none if it has
+## no tab (it isn't for a recipe).
+func ticket_ingredients(ticket: Control) -> Array[Texture2D]:
+	var shown: Array[Texture2D] = []
+	if _tab(ticket).visible:
+		for sticker: TextureRect in _tab(ticket).get_children():
+			shown.append(sticker.texture)
+	return shown
+
+
+## The part of [param ticket]'s tab that shows under its card, on screen; empty
+## if it has no tab.
+func ticket_tab_rect(ticket: Control) -> Rect2:
+	if not _tab(ticket).visible:
+		return Rect2()
+	var rect := _tab(ticket).get_global_rect()
+	var card_bottom := ticket.get_global_rect().end.y
+	return Rect2(rect.position.x, card_bottom, rect.size.x, rect.end.y - card_bottom)
+
+
+## [param ticket]'s screen rect, with its tab and its NEXT label if it has them.
 func ticket_rect(ticket: Control) -> Rect2:
 	var rect := ticket.get_global_rect()
+	if _tab(ticket).visible:
+		rect = rect.merge(_tab(ticket).get_global_rect())
 	var label := ticket.get_node_or_null(^"Next") as Label
 	return rect.merge(label.get_global_rect()) if label else rect
 
@@ -258,21 +294,57 @@ func _make_ticket(color: Color) -> Panel:
 	ticket.add_child(sheet)
 	var picture := TextureRect.new()
 	picture.name = "Picture"
+	_set_up_picture(picture, area)
+	ticket.add_child(picture)
+	ticket.add_child(_make_tab())
+	return ticket
+
+
+## A recipe's tab, hidden until _show_item has ingredients for it. It's drawn
+## behind the card, with its top tucked under the card's round corners.
+func _make_tab() -> Panel:
+	var tuck := float(corner_radius + outline_width)
+	var tab := Panel.new()
+	tab.name = "Tab"
+	tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tab.show_behind_parent = true
+	tab.visible = false
+	tab.position = Vector2(tab_inset, ticket_size.y - tuck)
+	tab.size = Vector2(ticket_size.x - tab_inset * 2.0,
+			tuck + ingredient_size + tab_padding * 2.0 + tab_outline_width)
+	var style := StyleBoxFlat.new()
+	style.bg_color = paper_color
+	style.border_color = outline_color
+	style.set_border_width_all(tab_outline_width)
+	style.set_corner_radius_all(corner_radius)
+	tab.add_theme_stylebox_override(&"panel", style)
+	var left := (tab.size.x - ingredient_size * 2.0 - ingredient_gap) * 0.5
+	for i in 2:
+		var sticker := TextureRect.new()
+		sticker.name = "Ingredient%d" % (i + 1)
+		_set_up_picture(sticker, Rect2(left + i * (ingredient_size + ingredient_gap), tuck + tab_padding,
+				ingredient_size, ingredient_size))
+		tab.add_child(sticker)
+	return tab
+
+
+func _set_up_picture(picture: TextureRect, area: Rect2) -> void:
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	picture.position = area.position
 	picture.size = area.size
-	ticket.add_child(picture)
-	return ticket
 
 
-## A grey ticket marked NEXT just under it.
+## A grey ticket marked NEXT just under it (_show_item moves that under a tab).
 func _make_next_ticket() -> Panel:
 	var ticket := _make_ticket(next_color)
 	ticket.name = "NextTicket"
 	(ticket.get_node(^"Picture") as TextureRect).modulate.a = next_picture_alpha
+	(_tab(ticket).get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color = next_paper_color
+	for sticker: TextureRect in _tab(ticket).get_children():
+		sticker.modulate.a = next_picture_alpha
 	var label := Label.new()
 	label.name = "Next"
 	label.text = "NEXT"
@@ -281,14 +353,14 @@ func _make_next_ticket() -> Panel:
 	label.add_theme_color_override(&"font_color", next_text_color)
 	label.add_theme_color_override(&"font_outline_color", outline_color)
 	label.add_theme_constant_override(&"outline_size", next_outline_size)
-	label.position = Vector2(0.0, ticket_size.y - 2.0)
 	label.size = Vector2(ticket_size.x, 0.0)
 	ticket.add_child(label)
 	return ticket
 
 
 ## Shows [param item]'s sticker on [param ticket] (a package's for no item), on
-## [param paper].
+## [param paper], and its ingredients on the tab if it's a recipe. The NEXT label, if
+## it has one, goes under what's there.
 func _show_item(ticket: Control, item: DeliveryItem, paper: Color) -> void:
 	var picture := ticket.get_node(^"Picture") as TextureRect
 	var texture := ItemPicture.sticker_for(item.model if item else null)
@@ -297,6 +369,20 @@ func _show_item(ticket: Control, item: DeliveryItem, paper: Color) -> void:
 	var sheet := _paper_style(ticket)
 	if sheet.bg_color != paper:
 		sheet.bg_color = paper
+	var tab := _tab(ticket)
+	tab.visible = item != null and not item.ingredients.is_empty()
+	if tab.visible:
+		for i in tab.get_child_count():
+			var ingredient := item.ingredients[i] if i < item.ingredients.size() else null
+			(tab.get_child(i) as TextureRect).texture = \
+					ItemPicture.sticker_for(ingredient.model) if ingredient else null
+	var label := ticket.get_node_or_null(^"Next") as Label
+	if label:
+		label.position.y = tab.position.y + tab.size.y if tab.visible else ticket_size.y - 2.0
+
+
+func _tab(ticket: Control) -> Panel:
+	return ticket.get_node(^"Tab") as Panel
 
 
 func _paper_style(ticket: Control) -> StyleBoxFlat:

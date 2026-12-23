@@ -7,7 +7,9 @@ extends GameTest
 ## Serving the middle customer removes their ticket
 ## and the row closes up; a customer giving up removes theirs. With more than
 ## max_tickets waiting, only the oldest max_tickets show, and the next one
-## comes on when one goes. Builds its own worlds: homes with distinct roof
+## comes on when one goes. A recipe's ticket has a tab under its card with its
+## ingredients' stickers, above NEXT if it has that; a ticket gains and loses it
+## as its order changes. Builds its own worlds: homes with distinct roof
 ## colours, a spawner with the three items and a long respawn
 ## delay so no new customer comes out mid-check.
 
@@ -15,6 +17,7 @@ const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const ITEMS := ["res://data/items/lamp.tres", "res://data/items/spore_jar.tres",
 		"res://data/items/fishbowl.tres"]
+const TANK := "res://data/items/glowing_tank.tres"
 const SPAWN_SEED := 2468
 const ROOFS := [Color(0.9, 0.2, 0.2), Color(0.2, 0.7, 0.3), Color(0.25, 0.4, 0.95),
 		Color(0.95, 0.8, 0.2), Color(0.7, 0.3, 0.8), Color(0.2, 0.8, 0.85),
@@ -28,6 +31,7 @@ func run() -> void:
 		items.append(load(path) as DeliveryItem)
 	await _three()
 	await _too_many()
+	await _recipe_tabs()
 
 
 ## Three waiting customers: three tickets in spawn order, with roof colours
@@ -149,6 +153,75 @@ func _too_many() -> void:
 	check("too many: the next one comes on when one goes",
 			board.ticket_customers() == order.slice(1, board.max_tickets + 1),
 			"%s" % [board.ticket_customers()])
+	w.world.queue_free()
+	await wait_frames(3)
+
+
+## A waiting ticket and two NEXT ones, their orders changed to a recipe and back.
+func _recipe_tabs() -> void:
+	var tank := load(TANK) as DeliveryItem
+	var w := _world(3, 1)
+	var board: OrderTickets = w.board
+	var spawner: CustomerSpawner = w.spawner
+	spawner.order_preview = 2
+	await wait_frames(3)
+	check("tab: setup: one ticket and two next", board.tickets().size() == 1
+			and board.next_tickets().size() == 2, "%d, %d next" % [board.tickets().size(), board.next_tickets().size()])
+	if board.tickets().size() != 1 or board.next_tickets().size() != 2:
+		w.world.queue_free()
+		return
+	var ticket := board.tickets()[0]
+	var nexts := board.next_tickets()
+	var customer := board.ticket_customers()[0]
+	var single := customer.wanted_item
+	var single_next := spawner._upcoming[0]
+	var plain := board.ticket_rect(ticket)
+	var plain_next := board.ticket_rect(nexts[0])
+	var stickers := tank.ingredients.map(
+			func(item: DeliveryItem) -> Texture2D: return ItemPicture.sticker_for(item.model))
+	for each: Control in [ticket, nexts[0], nexts[1]]:
+		check("tab: none on a single item's ticket", board.ticket_ingredients(each).is_empty()
+				and not board.ticket_tab_rect(each).has_area())
+	check("tab: a single item's ticket is just its card", plain == ticket.get_global_rect(), str(plain))
+
+	customer.wanted_item = tank
+	spawner._upcoming[0] = tank
+	await wait_frames(2)
+	check("tab: the same tickets are used", board.tickets()[0] == ticket and board.next_tickets() == nexts)
+	for each: Control in [ticket, nexts[0]]:
+		var label := "next" if each == nexts[0] else "waiting"
+		var tab := board.ticket_tab_rect(each)
+		var card := each.get_global_rect()
+		check("tab: a %s recipe shows its two ingredients" % label, stickers.size() == 2
+				and board.ticket_ingredients(each) == stickers, str(board.ticket_ingredients(each)))
+		check("tab: with the recipe's own picture on the card: %s" % label,
+				board.ticket_picture(each) == ItemPicture.sticker_for(tank.model))
+		check("tab: it hangs under the card, no wider: %s" % label, tab.has_area()
+				and is_equal_approx(tab.position.y, card.end.y)
+				and tab.position.x >= card.position.x and tab.end.x <= card.end.x, "%s, card %s" % [tab, card])
+		check("tab: it's in the ticket's rect: %s" % label, board.ticket_rect(each).encloses(tab),
+				"%s, tab %s" % [board.ticket_rect(each), tab])
+		var last_end := tab.position.x
+		for sticker: Control in each.get_node(^"Tab").get_children():
+			var rect := sticker.get_global_rect()
+			check("tab: %s in the tab, side by side: %s" % [sticker.name, label], tab.encloses(rect)
+					and rect.position.x >= last_end, "%s in %s" % [rect, tab])
+			last_end = rect.end.x
+	var word := (nexts[0].get_node(^"Next") as Label).get_global_rect()
+	check("tab: NEXT is under it", word.position.y >= board.ticket_tab_rect(nexts[0]).end.y,
+			"%s, tab %s" % [word, board.ticket_tab_rect(nexts[0])])
+	check("tab: NEXT is in the ticket's rect", board.ticket_rect(nexts[0]).encloses(word))
+	check("tab: the single one beside it has none", board.ticket_ingredients(nexts[1]).is_empty()
+			and board.ticket_rect(nexts[1]).size == plain_next.size, str(board.ticket_rect(nexts[1])))
+
+	customer.wanted_item = single
+	spawner._upcoming[0] = single_next
+	await wait_frames(2)
+	check("tab: gone when the orders are single items again", board.ticket_ingredients(ticket).is_empty()
+			and board.ticket_ingredients(nexts[0]).is_empty())
+	check("tab: and NEXT is back under the card", board.ticket_rect(ticket) == plain
+			and board.ticket_rect(nexts[0]) == plain_next,
+			"%s, was %s" % [board.ticket_rect(nexts[0]), plain_next])
 	w.world.queue_free()
 	await wait_frames(3)
 

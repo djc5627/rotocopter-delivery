@@ -9,8 +9,12 @@ extends CanvasLayer
 ## away hides it. Two elves at one box share its bubble.
 ##
 ## A bubble holds one sticker per item (ItemPicture) side by side, at most
-## max_pictures: an open box's items, or a sealed package's one. A loose item,
-## an empty box and a plain package have no bubble.
+## max_pictures: an open box's items, or a sealed package's one. Once an open box's
+## items make a recipe (RecipeBook.product_of()), it shows the recipe's sticker
+## instead. A loose item, an empty box and a plain package have no bubble.
+##
+## When somebody wants what the box makes or the package holds (is_wanted()), its
+## bubble turns wanted_color, with a white tick in a badge at its top right corner.
 ##
 ## The tail's tip floats over the box: box_height above it on the ground or a
 ## counter. Over one in an elf's arms it's held_box_height above the box, or
@@ -36,6 +40,21 @@ extends CanvasLayer
 @export_range(0.0, 20.0, 0.5) var border_width := 2.0
 @export var fill_color := Color(1.0, 1.0, 1.0)
 @export var border_color := Color(0.12, 0.1, 0.14, 0.75)
+
+@export_group("Tick")
+## The bubble's fill when somebody wants what's in it.
+@export var wanted_color := Color(0.45, 0.8, 0.42)
+## Width of the round badge the tick is in, without its border, in pixels.
+@export_range(4.0, 64.0, 0.5) var badge_size := 14.0
+## How far the badge's middle is in from the corner of the round part, both ways,
+## in pixels. Less covers less of the picture.
+@export_range(0.0, 64.0, 0.5) var badge_inset := 2.0
+@export var badge_color := Color(0.1, 0.45, 0.18)
+@export var tick_color := Color(1.0, 1.0, 1.0)
+## How thick the tick's line is, in pixels.
+@export_range(0.5, 16.0, 0.25) var tick_width := 2.5
+@export_group("")
+
 ## How far the tail's tip is above the middle of a box that isn't carried, in m:
 ## clear of it, what stands in it and its outline.
 @export_range(0.0, 3.0, 0.05) var box_height := 0.7
@@ -49,6 +68,8 @@ extends CanvasLayer
 
 ## Bubbles by their box's instance id.
 var _bubbles := {}
+## What waiting customers and the next orders want this frame (null: anything).
+var _wanted: Array[DeliveryItem] = []
 
 
 func _init() -> void:
@@ -63,6 +84,7 @@ func _init() -> void:
 func _process(_delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	var shown := {}
+	_wanted = _find_wanted()
 	var elves: Array[Elf] = []
 	for node in get_tree().get_nodes_in_group(&"players"):
 		var elf := node as Elf
@@ -102,9 +124,50 @@ func bubbles() -> Array[Bubble]:
 	return found
 
 
-## The pictures for what's in [param box], one per item, at most max_pictures.
+## What [param box] is or would seal into: a package's item, or what an open box's
+## contents make. Null for a box that makes nothing, a plain package or a loose item.
+static func product_in(box: Package) -> DeliveryItem:
+	if box.is_open_box():
+		return RecipeBook.product_of(box.contents())
+	return box.item if box.is_sealed() else null
+
+
+## Whether a waiting customer or one of the next orders wants what's in
+## [param box] (product_in()). An addressed one only counts for the customer
+## waiting at its own home.
+func is_wanted(box: Package) -> bool:
+	var product := product_in(box)
+	if product == null:
+		return false
+	if box.address != null:
+		return is_instance_valid(box.address.customer) and box.address.customer.wants_package()
+	return _wanted.any(func(wanted: DeliveryItem) -> bool:
+		return wanted == null or DeliveryRules.same_item(product, wanted))
+
+
+## The orders of every spawner's waiting customers and of the next ones to come.
+func _find_wanted() -> Array[DeliveryItem]:
+	var found: Array[DeliveryItem] = []
+	for node in get_tree().get_nodes_in_group(&"customer_spawners"):
+		var spawner := node as CustomerSpawner
+		if spawner == null:
+			continue
+		for customer in spawner.waiting_customers():
+			# One just served is still in the list until the next physics frame.
+			if customer.wants_package():
+				found.append(customer.wanted_item)
+		found.append_array(spawner.upcoming_orders())
+	return found
+
+
+## The pictures for what's in [param box]: its recipe's if it makes one, else one
+## per item, at most max_pictures.
 func pictures_for(box: Package) -> Array[Texture2D]:
 	var pictures: Array[Texture2D] = []
+	var product := product_in(box)
+	if product and not product.ingredients.is_empty():
+		pictures.append(ItemPicture.sticker_for(product.model))
+		return pictures
 	var inside := box.contents()
 	if box.is_sealed() and box.item != null:
 		inside.append(box.item)
@@ -135,6 +198,7 @@ func _show(box: Package, points: Array[Vector3], camera: Camera3D, shown: Dictio
 	if not bubble.visible:
 		return
 	bubble.pictures = pictures
+	bubble.wanted = is_wanted(box)
 	var tip := camera.unproject_position(points[0])
 	for point in points:
 		tip.y = minf(tip.y, camera.unproject_position(point).y)
@@ -148,17 +212,32 @@ func _show(box: Package, points: Array[Vector3], camera: Camera3D, shown: Dictio
 class Bubble:
 	extends Node2D
 
+	## The tick's corners, as shares of the badge's radius from its middle.
+	const TICK: Array[Vector2] = [Vector2(-0.52, 0.04), Vector2(-0.14, 0.42), Vector2(0.54, -0.38)]
+
 	var overlay: BoxBubbles
 	## The pictures drawn, left to right.
 	var pictures: Array[Texture2D] = []
+	## Somebody wants what's in the box: green, with a tick.
+	var wanted := false
 
 	func _init() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
-	## The round part with its border, in the overlay's (screen) space.
+	func has_tick() -> bool:
+		return wanted
+
+	## The colour it's filled with.
+	func fill() -> Color:
+		return overlay.wanted_color if wanted else overlay.fill_color
+
+	## The round part and the tick's badge with their borders, in the overlay's
+	## (screen) space.
 	func rect() -> Rect2:
-		var body := _body().grow(overlay.border_width)
-		return Rect2(position + body.position, body.size)
+		var all := _body().grow(overlay.border_width)
+		if wanted:
+			all = all.merge(Rect2(_badge_middle(), Vector2.ZERO).grow(_badge_radius() + overlay.border_width))
+		return Rect2(position + all.position, all.size)
 
 	func _draw() -> void:
 		var body := _body()
@@ -166,12 +245,33 @@ class Bubble:
 		if border > 0.0:
 			_draw_part(body.grow(border), overlay.tail_length + border * 0.5,
 					overlay.tail_width * 0.5 + border, overlay.border_color)
-		_draw_part(body, overlay.tail_length, overlay.tail_width * 0.5, overlay.fill_color)
+		_draw_part(body, overlay.tail_length, overlay.tail_width * 0.5, fill())
 		var middle := body.get_center()
 		var side := overlay.picture_size
 		for i in pictures.size():
 			var at := middle + Vector2.RIGHT * (i - (pictures.size() - 1) * 0.5) * overlay.picture_spacing
 			draw_texture_rect(pictures[i], Rect2(at - Vector2.ONE * side * 0.5, Vector2.ONE * side), false)
+		if wanted:
+			_draw_badge()
+
+	func _draw_badge() -> void:
+		var middle := _badge_middle()
+		var radius := _badge_radius()
+		if overlay.border_width > 0.0:
+			draw_circle(middle, radius + overlay.border_width, overlay.border_color, true, -1.0, true)
+		draw_circle(middle, radius, overlay.badge_color, true, -1.0, true)
+		var tick := PackedVector2Array()
+		for point: Vector2 in TICK:
+			tick.append(middle + point * radius)
+		draw_polyline(tick, overlay.tick_color, overlay.tick_width, true)
+
+	func _badge_radius() -> float:
+		return overlay.badge_size * 0.5
+
+	## The middle of the badge, from the tip.
+	func _badge_middle() -> Vector2:
+		var body := _body()
+		return Vector2(body.end.x - overlay.badge_inset, body.position.y + overlay.badge_inset)
 
 	## The round part without its border, from the tip.
 	func _body() -> Rect2:

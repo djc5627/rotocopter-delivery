@@ -416,14 +416,35 @@ func _check_customer_spots() -> void:
 		for at in walkable:
 			nearest = minf(nearest, flat(at).distance_to(flat(spot)))
 		check("an elf can walk up to them", nearest <= SPOT_STEP, "%.2f m at the nearest" % nearest)
-		var hidden_by: Array[String] = []
-		for other: Home in homes:
-			var into := other.global_transform.affine_inverse()
-			for mesh: MeshInstance3D in other.find_children("*", "MeshInstance3D", true, false):
-				var box := mesh.global_transform.affine_inverse()
-				if mesh.is_visible_in_tree() and mesh.get_aabb().intersects_segment(box * (spot + Vector3.UP * 0.7), box * eye):
-					hidden_by.append("%s/%s %s" % [other.name, mesh.name, into * spot])
+		var hidden_by := _homes_between(spot + Vector3.UP * 0.7, eye, homes)
 		check("and the camera sees them", hidden_by.is_empty(), "behind %s" % [hidden_by])
+		var behind := home.to_global(Vector3(0, 0.3, -home.depth - 0.3))
+		if absf(home.global_rotation_degrees.y) < 1.0:
+			check("setup: it wouldn't see someone behind %s" % home.name,
+					_homes_between(behind, eye, homes).has(str(home.name)))
+
+
+## The homes with a part (its box) between [param from] and [param to].
+func _homes_between(from: Vector3, to: Vector3, homes: Array[Node]) -> Array[String]:
+	var found: Array[String] = []
+	for home in homes:
+		for mesh in _meshes(home):
+			var into := mesh.global_transform.affine_inverse()
+			if mesh.is_visible_in_tree() and mesh.get_aabb().intersects_segment(into * from, into * to):
+				found.append(str(home.name))
+				break
+	return found
+
+
+## Every mesh under [param node]. A home's parts are internal children, which
+## find_children() skips.
+func _meshes(node: Node) -> Array[MeshInstance3D]:
+	var found: Array[MeshInstance3D] = []
+	for child in node.get_children(true):
+		if child is MeshInstance3D:
+			found.append(child)
+		found.append_array(_meshes(child))
+	return found
 
 
 ## An elf fits between each two of the post office's bins.

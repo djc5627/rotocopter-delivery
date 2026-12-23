@@ -81,9 +81,9 @@ func _beaten(throws: Array[bool]) -> void:
 			"state %d, hurts %s, knocks %s" % [pest.state(), hurts, knocks])
 	if last:
 		check("%s: that throw knocked it down" % what, last.knocked_someone_down())
-	await wait_seconds(pest.fall_time + Pest.FLEE_DELAY + 0.1)
-	check("%s: it drops one lamp and flees" % what, _lamps() == 1 and pest.state() == Pest.State.LEAVING,
-			"%d lamps, state %d" % [_lamps(), pest.state()])
+	await wait_seconds(pest.fall_time + Pest.BURST_DELAY + 0.1)
+	check("%s: it drops one lamp and is gone" % what, _lamps() == 1 and not is_instance_valid(pest),
+			"%d lamps" % _lamps())
 
 
 ## A pest whacked halfway through its wind-up, watched for longer than the rest of
@@ -293,7 +293,6 @@ func _setup(facing := Vector3.BACK, route := PackedVector3Array(), blind := fals
 		pest.spot_range = 0.0
 	pest.hurt.connect(func(left: int) -> void: hurts.append(left))
 	pest.knocked_down.connect(func(_at: Vector3, by_throw: bool) -> void: knocks.append(by_throw))
-	# Far off, so fleeing takes a while.
 	pest.start(route, PackedVector3Array([Vector3.FORWARD * 25.0]), true)
 	pest.global_position = Vector3.ZERO
 	pest.global_rotation.y = atan2(-facing.x, -facing.z)

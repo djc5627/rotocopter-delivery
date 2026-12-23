@@ -6,7 +6,7 @@ extends GameTest
 ## beetle's drop going into a box: tests/elf/gather_box_test.gd.)
 ##
 ## A bare world (a floor, no safe zones), beetles on one-point routes with an
-## edge, so they flee off after dropping.
+## edge. They burst into smoke after dropping.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"

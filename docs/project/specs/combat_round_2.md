@@ -188,3 +188,4 @@ Then the main session plays whole days with the scripted elf, and the docs-keepe
 | 7 | implementer | 145k / 27 | Smaller dust puffs: they looked like marbles |
 | After | main session | - | Whole days by script. Beats moved in, see Sight |
 | After the playtest | main session | - | Lunge 9 m/s (guard 8), rest 0.4 s (guard 1 s), and no new alert on an elf still in sight. `mechanics.md` has the current numbers |
+| After the third playtest | main session | - | The beetle's rest 0.65 s. A beaten beetle or guard bursts into smoke (`smoke_burst.gd`) and no longer flees |

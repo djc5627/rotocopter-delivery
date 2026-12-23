@@ -21,7 +21,7 @@ const MORE: Array[StringName] = [&"max_health", &"lunge_damage", &"leash_range",
 		&"windup_time", &"aim_lock_time", &"lunge_distance", &"hit_range",
 		&"lunge_recover_time", &"down_lift", &"hide_depth"]
 const LESS: Array[StringName] = [&"patrol_speed", &"chase_speed", &"spot_range", &"lose_range",
-		&"lunge_speed", &"flee_speed"]
+		&"lunge_speed"]
 
 var world: Node3D
 var elf: Elf

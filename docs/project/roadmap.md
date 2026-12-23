@@ -97,7 +97,7 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 
 ### 3. Combat
 
-Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was played by the user on 2026-12-22; round 2 was played the same day and felt good, but beetles were still a little easy: they now lunge faster, rest less and keep you in their sights (not yet played).
+Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was played by the user on 2026-12-22; round 2 was played the same day and felt good, but beetles were still a little easy: they now lunge faster, rest less and keep you in their sights. That was much better; since then the small beetle rests 0.25 s longer, and a beaten beetle bursts into smoke instead of running off (not yet played).
 
 - [x] **Elves have hearts.** At zero they're knocked out, drop whatever they hold, and respawn at the post office after a while
 - [x] **Enemies have health:** the beetle, plus a tougher guard at the spore rock

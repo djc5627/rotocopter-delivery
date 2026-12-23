@@ -43,7 +43,7 @@ extends Node3D
 ## Where pests come out of the trees and go back to, as PestSpawner.edges: at
 ## the sides and front, away from the post office.
 @export var pest_edges := PackedVector3Array()
-## What its pests drop when an elf knocks one over (then it flees), as
+## What its pests drop when an elf knocks one over (then it bursts into smoke), as
 ## PestSpawner.drop_item. Null: they drop nothing.
 @export var pest_drop: DeliveryItem
 

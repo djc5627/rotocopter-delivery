@@ -92,7 +92,7 @@ func clear_village_safe_zone() -> void:
 
 
 ## Clears the drop_item of every PestSpawner and every pest out, so a
-## knocked-over beetle gets up again instead of dropping an item and fleeing
+## knocked-over beetle gets up again instead of dropping an item and bursting
 ## (for tests of getting up, down_time and going back to the route). Pests a
 ## test instances itself have none unless it sets one. Call once the level
 ## is in the tree.

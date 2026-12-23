@@ -95,11 +95,11 @@ func _careful() -> void:
 			"%d lunges, hit in %s" % [lunges, hurt_in])
 	var countdown := range(guard.max_health - 1, -1, -1)
 	check("it falls after max_health hits that count", hurts == Array(countdown, TYPE_INT, &"", null), "%s" % [hurts])
-	await wait_seconds(guard.fall_time + Pest.FLEE_DELAY + 0.1)
+	await wait_seconds(guard.fall_time + Pest.BURST_DELAY + 0.1)
 	var lamps := get_nodes_in_group(&"packages").filter(
 			func(node: Node) -> bool: return (node as Package).is_item() and (node as Package).item == LAMP)
-	check("and drops one lamp and flees", lamps.size() == 1 and guard.state() == Pest.State.LEAVING,
-			"%d lamps, state %d" % [lamps.size(), guard.state()])
+	check("and drops one lamp and is gone", lamps.size() == 1 and not is_instance_valid(guard),
+			"%d lamps" % lamps.size())
 
 
 ## A new guard at the west end of its beat, and a new elf [param gap] m in front of

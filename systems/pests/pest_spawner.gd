@@ -8,9 +8,9 @@ extends Node3D
 ## nth pest on a route stands on its point n (wrapped), so two on one beat
 ## start at opposite ends. After that, one more comes every spawn_interval
 ## seconds while fewer than max_for_day() are out, popping out at an edge.
-## Pests leaving (Pest.State.LEAVING) don't count, so one that flees after
-## dropping its item (Pest.drop_item) is replaced spawn_interval after it
-## starts to flee.
+## Pests leaving (Pest.State.LEAVING) don't count. One that's beaten bursts into
+## smoke after dropping its item (Pest.drop_item), and is replaced spawn_interval
+## after that.
 ##
 ## Without start_day() (a setup with no Day) it waits for the day's first
 ## customer (customer_spawner's customer_spawned) instead: the first pest
@@ -127,7 +127,7 @@ func pests() -> Array[Pest]:
 	return result
 
 
-## The last guard sent, for as long as it's about: knocked over and leaving too
+## The last guard sent, for as long as it's about: knocked over or leaving too
 ## (see Pest.state()). Null once it's freed, or if none has come.
 func guard() -> Pest:
 	if not is_instance_valid(_guard) or _guard.is_queued_for_deletion():

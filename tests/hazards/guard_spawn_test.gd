@@ -83,15 +83,14 @@ func _beaten() -> void:
 		return
 	check("setup: the guard is beaten", guard.knock_down(Vector3.FORWARD))
 	check("guard() still has it while it's down", spawner.guard() == guard)
-	var left := await until(func() -> bool: return guard.state() == Pest.State.LEAVING, 3.0)
+	var left := await until(func() -> bool: return spawner.guard() == null, 3.0)
+	check("guard() is null once it's gone", left)
 	# From here a beetle would be due in one spawn_interval.
 	await wait_seconds(2.0 * spawner.spawn_interval)
 	check("a beaten guard isn't replaced within 2 spawn_intervals", left and guards_came == 1,
 			"%d came" % guards_came)
 	spawner.start_day()
 	check("nor by start_day() again the same day", guards_came == 1, "%d came" % guards_came)
-	await until(func() -> bool: return spawner.guard() == null, 3.0)
-	check("guard() is null once it's gone", spawner.guard() == null)
 
 
 ## clear() sends the guard off, and it doesn't hold up the next day's.

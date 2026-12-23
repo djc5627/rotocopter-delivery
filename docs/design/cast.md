@@ -56,7 +56,7 @@ Numbers and details are in [mechanics.md](../built/mechanics.md#board-thief).
 Dark stag beetles, with big pale jaws and a toothy grin, patrol the danger zone round the spores. They see all round them, in a circle you can see on the ground, so you keep your distance or fight.
 
 - **What they do:** go for any elf they see, carrying or not. One rears up glowing red, with a red strip on the ground where it's going, then it lunges, and a hit costs a heart. Only the lunge hurts, so stepping out of the strip works. They leave everything on the ground alone and never leave the danger zone.
-- **Fighting one:** it takes three hits, whacks or throws. Each turns it white and knocks it back, but once it has reared up its attack comes anyway. After a whack lands, a ring at your feet has to fill before you can hurt anything again: hit, step aside, hit. Beaten, it drops something useful (a lamp, for now) and flees, and another comes later.
+- **Fighting one:** it takes three hits, whacks or throws. Each turns it white and knocks it back, but once it has reared up its attack comes anyway. After a whack lands, a ring at your feet has to fill before you can hurt anything again: hit, step aside, hit. Beaten, it drops something useful (a lamp, for now) and bursts into a puff of smoke, and another comes later.
 - **The guard:** a big, slow beetle with a spiked shell and a thick horn, one a day, watching the far spore rock. It takes six hits, hits twice as hard and is never knocked back. It won't chase far from its post, so you can sneak in while it's at the other end of its beat. Once beaten it's gone until the next day.
 
 Dark colours are kept for enemies, so a threat reads at a glance. Details are in [mechanics.md](../built/mechanics.md#pests).

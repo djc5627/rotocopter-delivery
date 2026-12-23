@@ -1,6 +1,6 @@
 extends GameTest
 ## The drop passed on: a PestSpawner with a drop_item gives it to each beetle
-## it sends, and after one is knocked over, flees and is freed, a new one comes
+## it sends, and after one is knocked over, bursts and is freed, a new one comes
 ## within spawn_interval + 1 s. A LayoutLoader puts a layout's pest_drop on its
 ## PestSpawner, and a layout without one clears it.
 ##
@@ -27,7 +27,7 @@ func run() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 
 
-## Two beetles out, both with the spawner's drop_item; one knocked over flees
+## Two beetles out, both with the spawner's drop_item; one knocked over bursts
 ## and is freed, and a new one (with it too) comes within spawn_interval + 1 s.
 func _spawner() -> void:
 	var customers := CustomerSpawner.new()
@@ -60,7 +60,7 @@ func _spawner() -> void:
 	pest.gone.connect(func() -> void: freed[0] = true)
 	check("setup: it can be knocked over", pest.knock_down(Vector3.RIGHT), "state %d" % pest.state())
 	await until(func() -> bool: return freed[0], pest.fall_time + 2.0)
-	check("it flees and is freed", freed[0], "state %d" % (pest.state() if is_instance_valid(pest) else -1))
+	check("it bursts and is freed", freed[0], "state %d" % (pest.state() if is_instance_valid(pest) else -1))
 	await until(func() -> bool: return came.size() >= 3, spawner.spawn_interval + 1.0)
 	check("a new one comes within spawn_interval + 1 s of it being freed", came.size() == 3,
 			"%d came" % came.size())

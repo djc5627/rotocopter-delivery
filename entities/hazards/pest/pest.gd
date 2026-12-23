@@ -98,11 +98,11 @@ extends Hazard
 ## there it lasts. Otherwise, and always from a throw, it lands loose about
 ## DROP_DISTANCE away (along the knock, so away from the elf) and lies there for
 ## drop_lifetime.
-## After fall_time plus FLEE_DELAY on its back it gets up and flees: leave()
-## at flee_speed. Leaving, it can't be knocked over, bonked or lunge.
+## It doesn't get up: BURST_DELAY after fall_time it goes up in a burst of smoke
+## (SmokeBurst) and is freed there (gone).
 ##
-## leave() sends it to its nearest edge at patrol_speed (flee_speed when
-## fleeing), where it's freed (gone).
+## leave() sends it to its nearest edge at patrol_speed, where it's freed (gone).
+## Leaving, it can't be knocked over, bonked or lunge. One about to burst just does.
 ##
 ## It moves like Thief, through what they share in Hazard: by setting
 ## global_position, flat, with no physics body, steering sideways round
@@ -127,14 +127,12 @@ signal hurt(left: int)
 @export_range(0.0, 30.0, 0.1) var patrol_pause := 2.5
 ## Speed it chases a target at, in m/s.
 @export_range(0.0, 20.0, 0.1) var chase_speed := 2.4
-## What it drops when knocked over (and then it flees the board). Null: it
+## What it drops when knocked over (and then it bursts into smoke). Null: it
 ## drops nothing and gets up again after down_time.
 @export var drop_item: DeliveryItem
 ## Lifetime (Package.lifetime) of the item it drops: seconds it lies loose
 ## before it shrinks away, unless someone picks it up.
 @export_range(0.0, 120.0, 0.5) var drop_lifetime := 20.0
-## Speed it flees to its nearest edge at after dropping its item, in m/s.
-@export_range(0.0, 20.0, 0.1) var flee_speed := 3.5
 
 @export_group("Health")
 ## Hits it takes to beat it. Setting it refills its health.
@@ -208,7 +206,7 @@ signal hurt(left: int)
 @export_range(0, 10) var lunge_damage := 1
 ## Seconds it rests after a lunge, hit or miss. With windup_time it has to stay over
 ## ElfHearts.invulnerable_time, or its next lunge passes through the elf it just hit.
-@export_range(0.0, 5.0, 0.05) var lunge_recover_time := 0.4
+@export_range(0.0, 5.0, 0.05) var lunge_recover_time := 0.65
 
 @export_group("Getting round things")
 ## Height of the hop over a fence, in m.
@@ -288,6 +286,11 @@ signal hurt(left: int)
 @export var puff_color := Color(0.93, 0.87, 0.75)
 @export_range(0.0, 2.0, 0.01) var puff_size := 0.36
 @export_range(0.05, 2.0, 0.01) var puff_time := 0.5
+## The colour of the smoke it goes up in when it's beaten, its size (as a share of its
+## BonkZone's), and the seconds until it's gone.
+@export var smoke_color := Color(0.95, 0.92, 0.97)
+@export_range(0.1, 3.0, 0.05) var smoke_size := 1.2
+@export_range(0.05, 3.0, 0.01) var smoke_time := 0.65
 @export_group("")
 
 ## The sight circle's colour (its alphas are sight_circle_alpha and
@@ -299,8 +302,8 @@ const SIGHT_SEGMENTS := 64
 const DROP_DISTANCE := 1.0
 ## Height (m) its dropped item comes out at.
 const DROP_HEIGHT := 0.4
-## Seconds it lies on its back after fall_time before it flees.
-const FLEE_DELAY := 0.5
+## Seconds it lies on its back after fall_time before it bursts into smoke.
+const BURST_DELAY := 0.15
 ## Share of stagger_time the shove (stagger_distance) takes, after hit_hold_time.
 const SHOVE_SHARE := 0.25
 
@@ -365,18 +368,13 @@ var _dash_dir := Vector3.ZERO
 var _dash_left := 0.0
 ## The axis (in its own frame) it tips over about while down.
 var _fall_axis := Vector3.RIGHT
-## True from a knock-over that dropped its item until it flees: it won't get
-## up again, it flees.
-var _flees := false
-## Speed it walks off at while LEAVING (patrol_speed, or flee_speed).
-var _leave_speed := 0.0
+## True from a knock-over that dropped its item: it won't get up again, it bursts.
+var _bursts := false
 ## How far it's reared up to lunge, from 0 (flat) to 1.
 var _reared := 0.0
 ## Its own see-through colour, laid over its body (_tint_body), and the meshes it goes on.
 var _tint := StandardMaterial3D.new()
 var _body_meshes: Array[MeshInstance3D] = []
-## Seconds left of getting up off its back as it starts to flee.
-var _rising := 0.0
 ## Where its lunge will hit, shown on the ground (_lay_strip).
 var _strip: LungeStrip
 
@@ -588,8 +586,8 @@ func _stagger(direction: Vector3) -> void:
 ## Knocks it over, whatever its health, tipping towards [param direction]
 ## (world; flattened): it stops whatever it was doing (a box it was eating is whole again), lies there
 ## for down_time with its BonkZone off, then gets up and picks a target again.
-## With a drop_item it drops one along [param direction] instead, and flees
-## after fall_time + FLEE_DELAY. [param by_throw] is true when a thrown
+## With a drop_item it drops one along [param direction] instead, and bursts into
+## smoke after fall_time + BURST_DELAY. [param by_throw] is true when a thrown
 ## package hit it (passed on by knocked_down), and [param by] is the elf that
 ## whacked it, whose drop it is. False, and nothing happens, if
 ## it isn't active.
@@ -609,8 +607,8 @@ func knock_down(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
 	away = away.normalized() if away.length_squared() > 0.0001 else Vector3.BACK
 	_fall_axis = Vector3.UP.cross(away).normalized()
 	_update_cues()
-	_flees = drop_item != null
-	if _flees:
+	_bursts = drop_item != null
+	if _bursts:
 		var toss := _flat(direction)
 		if toss.length_squared() < 0.0001:
 			toss = _flat(-global_basis.z)
@@ -635,14 +633,12 @@ func _drop(away: Vector3, by: Elf) -> void:
 
 ## The day's over: it drops what it's doing and walks off at patrol_speed to
 ## its nearest edge, where it's freed (gone). With no edges it's freed at once.
-## (A pest that dropped its item calls it too, then walks at flee_speed.)
+## One that's beaten and about to burst into smoke does that instead.
 func leave() -> void:
-	if not _started or _state == State.LEAVING:
+	if not _started or _state == State.LEAVING or _bursts:
 		return
 	_stop_eating()
 	_target = null
-	_flees = false
-	_leave_speed = patrol_speed
 	_state = State.LEAVING
 	_state_time = 0.0
 	_calm()
@@ -674,12 +670,14 @@ func _physics_process(delta: float) -> void:
 			_update_recovering(delta)
 		State.DOWN:
 			_update_down(delta)
+			if is_queued_for_deletion():
+				return
 		State.EATING:
 			_update_eating(delta)
 		State.STAGGERED:
 			_update_staggered(delta)
 		State.LEAVING:
-			if _move_to(_exit, _leave_speed, delta):
+			if _move_to(_exit, patrol_speed, delta):
 				_go()
 				return
 	# Never pushed into a safe zone (_is_blocked), except while leaving.
@@ -892,12 +890,12 @@ func _stop_eating() -> void:
 
 ## Lies knocked over for down_time, then gets up (its BonkZone back on, its
 ## health full) and picks a target again, or goes back to its route. Having dropped its item,
-## it flees instead after fall_time + FLEE_DELAY.
+## it bursts into smoke instead after fall_time + BURST_DELAY.
 func _update_down(delta: float) -> void:
 	_state_time += delta
-	if _flees:
-		if _state_time >= fall_time + FLEE_DELAY:
-			_flee()
+	if _bursts:
+		if _state_time >= fall_time + BURST_DELAY:
+			_burst()
 		return
 	if _state_time < down_time:
 		return
@@ -906,12 +904,12 @@ func _update_down(delta: float) -> void:
 	_lose_track()
 
 
-## Gets up off its back and leaves at flee_speed.
-func _flee() -> void:
-	var was_down := _state == State.DOWN
-	leave()
-	_leave_speed = flee_speed
-	_rising = fall_time if was_down else 0.0
+## Goes up in smoke, for good. The smoke is beside it in the tree, so it stays when
+## the pest is freed.
+func _burst() -> void:
+	var body := ($BonkZone/Shape as CollisionShape3D).shape as CylinderShape3D
+	SmokeBurst.spawn(get_parent(), global_position, body.radius * smoke_size, smoke_time, smoke_color)
+	_go()
 
 
 ## Starts its rest after a lunge (_update_recovering).
@@ -1060,7 +1058,7 @@ func _is_target(node: Variant, reach: float, leashed := true) -> bool:
 	return not SafeZones.contains(get_tree(), spot.global_position)
 
 
-## At its edge: gone for good.
+## Gone for good: at its edge, or burst into smoke.
 func _go() -> void:
 	visible = false
 	gone.emit()
@@ -1121,12 +1119,6 @@ func _update_visual(delta: float) -> void:
 	var tilt := Basis.IDENTITY
 	if _state == State.DOWN:
 		tipped = _tipped(_fall_elapsed())
-		tilt = Basis(_fall_axis, PI * 0.5 * tipped)
-	elif _rising > 0.0:
-		# Getting up off its back as it starts to flee, over fall_time.
-		_rising = maxf(_rising - delta, 0.0)
-		var t := _rising / maxf(fall_time, 0.001)
-		tipped = 1.0 - (1.0 - t) * (1.0 - t)
 		tilt = Basis(_fall_axis, PI * 0.5 * tipped)
 	elif _state == State.EATING:
 		var dip := 0.5 - 0.5 * cos(TAU * chew_rate * _state_time)

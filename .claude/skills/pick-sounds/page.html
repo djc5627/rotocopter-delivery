@@ -25,6 +25,9 @@ button:focus-visible { outline:3px solid var(--play); outline-offset:2px; }
 .pick, .keep { min-width:58px; padding-inline:8px; }
 .keep[aria-pressed=true] { background:var(--play); border-color:var(--play); color:var(--on); font-weight:600; }
 .pick[aria-pressed=true] { background:var(--pick); border-color:var(--pick); color:var(--on); font-weight:600; }
+.note { font:inherit; height:4.5em; }
+.note::placeholder { color:var(--soft); opacity:1; }
+.note:focus-visible { outline:3px solid var(--play); outline-offset:2px; }
 .none { margin-top:8px; width:100%; }
 footer { position:fixed; inset:auto 0 0; background:var(--card); border-top:1px solid var(--line); }
 footer div { max-width:760px; margin:0 auto; padding:10px 16px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
@@ -35,12 +38,12 @@ textarea { width:100%; height:15em; margin-top:8px; font:14px/1.5 Consolas, mono
 <body>
 <main>
 <h1 id="title"></h1>
-<p>Tap a sound to hear it, then pick one for each event. Still deciding? Mark the ones you like with Keep, as many as you want, and I'll replace the rest. They're all at the same volume, unless it says otherwise. <span id="intro"></span></p>
+<p>Tap a sound to hear it, then pick one for each event. Still deciding? Mark the ones you like with Keep, as many as you want, and I'll replace the rest. Write what you're after in an event's notes, and I'll use it for the next round. They're all at the same volume, unless it says otherwise. <span id="intro"></span></p>
 <section id="done"><h2>Locked in</h2><p>Decided already. They're here so you can hear the whole set together.</p><div id="locked"></div></section>
 <div id="list"></div>
 <section>
 <h2>Your picks</h2>
-<p>Paste this back to me. Add a note after any line if you like, such as "shorter" or "lower".</p>
+<p>Paste this back to me. Your notes are included.</p>
 <textarea id="out" readonly aria-label="Your picks as text"></textarea>
 </section>
 </main>
@@ -48,9 +51,10 @@ textarea { width:100%; height:15em; margin-top:8px; font:14px/1.5 Consolas, mono
 <script>
 const DATA = /*DATA*/null;
 const EVENTS = DATA.events, OPEN = EVENTS.filter(e => !e.locked), KEY = DATA.key;
-let picks = {};
+let picks = {}, notes = {};
 for (const e of OPEN) if (e.preset) picks[e.id] = e.preset;
 try { picks = JSON.parse(localStorage.getItem(KEY)) || picks; } catch (e) {}
+try { notes = JSON.parse(localStorage.getItem(KEY + "/notes")) || notes; } catch (e) {}
 // Web Audio, not an <audio> element: previews in phone apps can block those from playing
 // the sounds inside this page. "playback" is heard with an iPhone on silent.
 if (navigator.audioSession) navigator.audioSession.type = "playback";
@@ -92,7 +96,8 @@ function play(e, o, done) {
 }
 function draw() {
   let n = 0, shuffle = 0;
-  const lines = OPEN.map(e => {
+  const lines = OPEN.flatMap(e => notes[e.id] ? [choice(e), `${e.id} NOTE: ${notes[e.id]}`] : [choice(e)]);
+  function choice(e) {
     const p = picks[e.id]; if (p) n++;
     const kept = Array.isArray(p) ? p : [], names = l => l.map(o => `${o.letter} (${o.label})`).join(", ");
     if (kept.length) { n--; shuffle++; }
@@ -104,7 +109,7 @@ function draw() {
     }
     const o = e.options.find(x => x.letter === p);
     return `${e.id}: ${o ? "PICK " + names([o]) : p === "none" ? "REPLACE ALL" : "-"}`;
-  });
+  }
   $("count").textContent = `${n} of ${OPEN.length} decided` + (shuffle ? `, ${shuffle} undecided with keeps` : "");
   $("out").value = lines.join("\n");
 }
@@ -119,7 +124,13 @@ function keep(e, letter) {
   if (next.length) picks[e.id] = next; else delete picks[e.id];
   save();
 }
+function write(e, text) {
+  text = text.replace(/\s+/g, " ").trim();
+  if (text) notes[e.id] = text; else delete notes[e.id];
+  save();
+}
 function save() {
+  try { localStorage.setItem(KEY + "/notes", JSON.stringify(notes)); } catch (err) {}
   try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch (err) {}
   draw();
 }
@@ -143,7 +154,9 @@ for (const e of OPEN) {
   }
   const none = make("button", "pick none", "None of these, replace all");
   none.dataset.event = e.id; none.dataset.letter = "none"; none.onclick = () => choose(e, "none");
-  s.append(none); $("list").append(s);
+  const w = make("textarea", "note"); w.placeholder = "Notes for the next round, such as softer, shorter or more like A";
+  w.value = notes[e.id] || ""; w.setAttribute("aria-label", `Notes on ${e.name}`); w.oninput = () => write(e, w.value);
+  s.append(none, w); $("list").append(s);
 }
 $("all").onclick = () => {
   const playing = $("all").textContent === "Stop"; stop(); if (playing) return;

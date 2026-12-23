@@ -178,7 +178,14 @@ def next_round(a):
     if os.path.exists(out): raise SystemExit(f"{out} is already there")
     events = {e["id"]: e for e in r["events"]}
     seen, todo = set(), []
+    for e in r["events"]: e.pop("notes", None)  # the last round's
     for line in open(a.picks, encoding="utf-8-sig").read().splitlines():
+        m = re.match(r"\s*([a-z0-9_]+) NOTE:\s*(.*)", line)
+        if m:
+            if m[1] not in events: raise SystemExit(f"{m[1]} isn't an event in this round")
+            events[m[1]]["notes"] = m[2]
+            print(f"{m[1]}: USER'S NOTE: {m[2]}")
+            continue
         m = re.match(r"\s*([a-z0-9_]+):\s*(PICK|KEEP|REPLACE ALL|-)(.*)", line)
         if not m:
             if line.strip(): print("NOTE, read this yourself:", line.strip())

@@ -142,9 +142,11 @@ func hit(damage: int, direction: Vector3) -> bool:
 		_invulnerable_left = invulnerable_time
 		elf.stop_work()
 		elf.push_back(along * knockback_distance, knockback_time)
+		Sfx.play(&"elf_hurt")
 		hurt.emit(_count)
 		return true
 	_go_down(along)
+	Sfx.play(&"knocked_out")
 	hurt.emit(0)
 	knocked_out.emit()
 	return true

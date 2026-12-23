@@ -211,6 +211,7 @@ func _start_warning(way: int) -> void:
 	add_child(label)
 	_warning = label
 	_bob_warning()
+	Sfx.play(&"thief_warning")
 
 
 func _bob_warning() -> void:

@@ -534,6 +534,7 @@ func _handle_use() -> void:
 		if not _whack.is_ready():
 			_lean(_way_to(hazard))
 			_whack.pulse()
+			Sfx.play(&"whack_early")
 		elif not knock(hazard):
 			_lean(_flat(-global_basis.z))
 		_swing(hop)

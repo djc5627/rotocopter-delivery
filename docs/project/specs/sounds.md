@@ -123,6 +123,6 @@ Steps 2, 3 and 4 share no files, but they're done one at a time so each can be r
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1 | main session | - | - |
-| 2 | | | |
+| 2 | implementer | 87k / 13 | none |
 | 3 | | | |
 | 4 | | | |

@@ -541,6 +541,7 @@ func eating() -> Package:
 func take_hit(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
 	if not is_active():
 		return false
+	Sfx.play(&"whack")
 	_squash_left = hit_hold_time + hit_squash_time
 	_flash_left = hit_flash_time
 	_puff(direction)
@@ -594,6 +595,7 @@ func _stagger(direction: Vector3) -> void:
 func knock_down(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
 	if not is_active():
 		return false
+	Sfx.play(&"beetle_dies")
 	_stop_eating()
 	_calm()
 	_target = null
@@ -718,6 +720,7 @@ func _alert_to(node: Node3D) -> void:
 	_pause_left = 0.0
 	_state = State.ALERTED
 	_state_time = 0.0
+	Sfx.play(&"beetle_alert")
 
 
 ## Stands still, turning to face the target it has just spotted, for
@@ -750,6 +753,7 @@ func _update_chasing(delta: float) -> void:
 		if _target is Elf:
 			_state = State.WINDING_UP
 			_state_time = 0.0
+			Sfx.play(&"beetle_windup")
 		elif (_target as Package).start_eating(self):
 			_state = State.EATING
 			_state_time = 0.0

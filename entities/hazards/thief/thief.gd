@@ -212,6 +212,7 @@ func carried_package() -> Package:
 func knock_down(direction: Vector3, by_throw := false) -> bool:
 	if not is_active():
 		return false
+	Sfx.play(&"whack")
 	_knocked = true
 	# Deferred: this may be called while the physics server is busy.
 	_bonk_zone.set_deferred(&"collision_layer", 0)
@@ -425,6 +426,7 @@ func _take(package: Package) -> void:
 	if mesh:
 		mesh.scale = Vector3.ONE
 	_shout("Mine!")
+	Sfx.play(&"thief_grab")
 	_flee()
 
 

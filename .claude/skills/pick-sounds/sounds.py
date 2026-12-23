@@ -18,7 +18,7 @@ SR = 44100
 LEVEL = -20    # every clip's loudest 100 ms, in A-weighted dBFS
 CEILING = .89  # highest peak, as a fraction of full scale
 AUDIO = (".wav", ".aif", ".aiff", ".flac", ".ogg", ".mp3")
-LAYER_KEYS = {"path", "start", "length", "at", "db", "tempo", "pitch", "swell"}
+LAYER_KEYS = {"path", "start", "length", "at", "db", "tempo", "pitch", "lowpass", "swell"}
 
 
 def decode(path, start=0, length=None, filters=""):
@@ -97,6 +97,7 @@ def loudness(x):
 def cut_layer(library, l):
     filters = f",atempo={l['tempo']}" if "tempo" in l else ""
     if "pitch" in l: filters += f",aresample=48000,asetrate={int(48000 * l['pitch'])}"
+    if "lowpass" in l: filters += f",lowpass=f={l['lowpass']}"
     x = to_mono(decode(os.path.join(library, l["path"]), l.get("start", 0), l["length"], filters))
     x -= x.mean()
     if l.get("swell"): x *= np.linspace(.25, 1, len(x)) ** 1.5
@@ -107,6 +108,7 @@ def cut_layer(library, l):
 
 
 def make_clip(library, wav, option):
+    """The wav is always at LEVEL. The option's own db is only heard on the page: the game sets it when it plays the wav."""
     layers = [cut_layer(library, l) for l in option["layers"]]
     x = np.zeros(max(map(len, layers)))
     for l in layers: x[:len(l)] += l
@@ -117,7 +119,7 @@ def make_clip(library, wav, option):
         x[over] = np.sign(x[over]) * (t + (CEILING - t) * np.tanh((a[over] - t) / (CEILING - t)))
     with wave.open(wav, "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype("<i2").tobytes())
-    mp3 = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", wav, "-b:a", "128k", "-f", "mp3", "-"], capture_output=True).stdout
+    mp3 = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", wav, "-af", f"volume={option.get('db', 0)}dB", "-b:a", "128k", "-f", "mp3", "-"], capture_output=True).stdout
     if not mp3: raise SystemExit(f"ffmpeg made no mp3 for {wav}")
     return dict(letter=option.get("letter", ""), label=option["label"], kept=bool(option.get("kept")), secs=round(len(x) / SR, 2),
         mp3=base64.b64encode(mp3).decode()), limited, loudness(x)
@@ -158,6 +160,7 @@ def build(a):
         events[e["id"]]["options"].append(clip)
         warn = " (peaks squashed)" if limited else ""
         if abs(loud - LEVEL) > 1: warn += f"  <-- QUIETER OR LOUDER THAN THE REST: {loud:.1f} dB"
+        if o.get("db"): warn += f"  {o['db']:+} dB on the page"
         if "max" in e and clip["secs"] > e["max"]: warn += f"  <-- LONGER THAN {e['max']} s"
         print(f"{name:28} {clip['secs']:5.2f}s  {clip['label']}{warn}")
     data = dict(title=r["title"], intro=r.get("intro", ""), key=f"pick-sounds/{r['title']}", events=list(events.values()))

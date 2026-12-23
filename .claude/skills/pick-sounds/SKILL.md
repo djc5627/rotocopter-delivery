@@ -48,7 +48,11 @@ an earlier round's folder.
 ```
 
 - Layer: `at` delays it (s), `db` changes its level, `pitch` 0.7 is lower and
-  slower, `tempo` 2 is faster at the same pitch, `swell` builds up.
+  slower, `tempo` 2 is faster at the same pitch, `lowpass`
+  1500 (Hz) takes the brightness off, `swell` builds up.
+- Option, optional: `db` -8 plays it quieter on the page, for sounds that should
+  sit under the others. The wav stays at the common level, so set the same
+  volume where the game plays it. Add locked sounds to compare it with.
 - Event, optional: `max` warns about longer clips; `repeat` and `every` play
   it several times, like a countdown; `preset` starts with a letter picked;
   `locked` (one option, no letter) is decided and only there to hear the set.

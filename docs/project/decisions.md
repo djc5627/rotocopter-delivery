@@ -395,7 +395,7 @@
 | Serving more than the minimum earns stars (up to 3 a day), and each past the first pays a bonus | User's call, 2026-12-24 |
 | Passing Friday wins the week. The copter is the grade, and a missed part never loses it | User's call, 2026-12-24 |
 | The horn makes days longer, not customers more patient | User's call, 2026-12-24: customers no longer leave |
-| The bell only rings once the day's minimum is met | Approved with race round 2, 2026-12-24, so nobody loses a run by accident |
+| The bell only rings once the day's minimum is met. *Superseded 2026-12-24: only once everyone's been served (see below).* | Approved with race round 2, 2026-12-24, so nobody loses a run by accident |
 | The day ticks after everything else in a frame, so a package handed over in the clock's last frame still counts | Made while building, 2026-12-24 (race round 2, step 3) |
 | A horn won in a day's last frame counts from the next day | Made while building, 2026-12-24 (race round 2, step 1) |
 | The copter strip sits on the left, above the gold ticket, not top right: a phone's buttons are under the order tickets | Made while building, 2026-12-24 (race round 2, step 5) |
@@ -403,7 +403,10 @@
 | "Thieves stopped" is gone from a run's results. A lost day shows only Served and the copter's parts | Made while building, 2026-12-24 (race round 2, step 4) |
 | Monday's countdown is 6 s and opens with "Build the copter by Friday!". Only its last 3 s tick | Made while building, 2026-12-24 (race round 2, step 5) |
 | Start over is the pause menu's last row and needs two presses (left, right, a tap, Enter, Space or A) | Made while building, 2026-12-24 (race round 2, step 6) |
-| Steps 7 to 12 of race round 2 (the bell, overnight stock, upgrades and scrap parts, the shop, pictures) are on hold until steps 1 to 6 have been playtested. Not cancelled | Decided with race round 2, 2026-12-24, after step 6 |
+| Steps 7 to 12 of race round 2 (the bell, overnight stock, upgrades and scrap parts, the shop, pictures) are on hold until steps 1 to 6 have been playtested. Not cancelled. *Superseded 2026-12-24: round 3 takes them over (see below).* | Decided with race round 2, 2026-12-24, after step 6 |
+| Race round 2 closes at step 6. What's still wanted from steps 7 to 12 moves into round 3, one spec built in one go and then playtested | User's call, 2026-12-24, after playing steps 1 to 6 |
+| The day ends at the bell or when the clock runs out, never by itself. The bell only works once everyone's been served | User's call, 2026-12-24: ending by itself could cut off a side job, such as a fight with the guard |
+| Stock still resets every night, so round 2's overnight stock is dropped | User's call, 2026-12-24: piling up resources for tomorrow is boring filler. Replaces the 2026-12-23 plan to keep it |
 
 ## Open questions
 

@@ -140,7 +140,7 @@ Built on `feature/packing-recipes` (spec: [packing and recipes](specs/packing_an
 
 Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes before steps 5 to 8, since its playtest decides what they should be. It uses the five days there are now. Planned in [the race spec](specs/race.md), in two halves with a playtest after each.
 
-**Built: the first half (steps 1 to 10), played on 2026-12-24.** The copter doesn't fly yet. **Round 2, part one (steps 1 to 6), is built and not yet played** (the list below). **Next:** the playtest, then the evenings of [round 2](specs/race_round_2.md): the bell, overnight stock, upgrades and the shop.
+**Built: the first half (steps 1 to 10), played on 2026-12-24.** The copter doesn't fly yet. **[Round 2](specs/race_round_2.md) is built up to step 6 and played the same day** (the list below): the user likes it so far. **Next:** round 3, which replaces the rest of round 2 with [a growing map and bonus stars](ideas.md#a-growing-map-and-bonus-stars-brainstorm).
 
 **First half, the chase**
 - [x] A customer left unserved no longer ends the run on its own (round 2: a day short of its minimum does)
@@ -149,7 +149,7 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 - [x] Each part helps the whole team as soon as it's won, and fits onto a half-built copter on the map
 - [x] Friday shows the copter you built. The flight comes later
 
-**Round 2, part one: the day** (built on `feature/race`, 2026-12-24, not yet played)
+**Round 2: the day** (built on `feature/race` and played, 2026-12-24)
 - [x] A daily minimum: a day short of it loses the run, and a new one starts from Monday
 - [x] Stars for serving more (up to three a day), and each star past the first pays $20
 - [x] Customers, the part customer too, wait until they're served; the horn makes the day longer instead
@@ -158,9 +158,12 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 - [x] Monday's countdown opens with the goal, and the copter strip shows the four parts all day
 - [x] Start over, from the pause menu
 
-**Second half, the evenings**
-- [ ] A shop between days: scrap versions of parts you missed, and upgrades
-- [ ] A bell at the post office ends the day, and stock is kept overnight
+**Round 3: the growing week** (being planned)
+- [ ] The map opens up over the week, with a pick between two cards in the evening
+- [ ] Stars for side jobs, such as beating the guard, instead of for serving more
+- [ ] Meeting the minimum earns the day's part as scrap, and the gold customer makes it the fine one
+- [ ] A shop between days that sells upgrades
+- [ ] A bell at the post office ends the day once everyone's been served
 
 **The playtest asks:** do you still hurry when nothing forces you to? Do you think "that one has the part, get them first"? After missing a part, do you want to carry on or start again?
 

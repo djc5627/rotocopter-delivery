@@ -192,3 +192,4 @@ Every step leaves the whole suite passing and updates tests that expected the ol
 |---|---|---|---|
 | 1 | implementer | 278k / 36 | none |
 | 2 | implementer | 142k / 21 | none |
+| 3 | implementer | 209k / 30 | none; the Day now ticks last, so a hand-over in the last frame counts |

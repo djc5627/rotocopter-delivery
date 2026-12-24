@@ -1,7 +1,8 @@
 extends GameTest
 ## The day's words and marks on screen. DayBanner shows the countdown ("3",
-## "2", ...), "Go!" for the day's go_time, then nothing; "Day done!" when the
-## day ends, customers unserved or not, until results_due. Hud with a day
+## "2", ...), "Go!" for the day's go_time, then nothing; when the day ends, until
+## results_due, "Day done!", customers unserved or not, or "Not enough!" in another
+## colour if it's lost. Hud with a day
 ## wired shows a clock bar whose fill is day_progress(), the time left on it
 ## ("m:ss", rounded up: "5:00" in the countdown), and the customers left
 ## centred under it ("6 customers left", "All done!" at 0), with no strike
@@ -43,6 +44,7 @@ func run() -> void:
 	await _test_customers_left()
 	await _test_given_up()
 	await _test_day_done()
+	await _test_day_lost()
 	await _test_run_day_name()
 	await _test_run_second_day()
 	if is_instance_valid(world):
@@ -147,6 +149,21 @@ func _test_day_done() -> void:
 	await wait_seconds(day.go_time + 0.1)
 	check("Day done! stays up until results_due", day.results_delay <= day.go_time + 0.1
 			or banner.banner_text() == "Day done!", "\"%s\"" % banner.banner_text())
+
+
+func _test_day_lost() -> void:
+	await _build_world()
+	day.min_served = 2
+	day.start_now()
+	await wait_frames(2)
+	day.served = 1
+	day.end_day()
+	await wait_frames(2)
+	check("a lost day: Not enough!", banner.banner_text() == "Not enough!", "\"%s\"" % banner.banner_text())
+	var color := (banner.get_node("Banner") as Label).get_theme_color("font_color")
+	check("a lost day: in its own colour", color == banner.lost_color and color != banner.done_color, str(color))
+	await wait_seconds(day.results_delay + 0.2)
+	check("a lost day: it hides at results_due", banner.banner_text() == "", "\"%s\"" % banner.banner_text())
 
 
 ## With a Run on day 0: the name shows above the count and "Go!", hides

@@ -5,7 +5,7 @@ extends GameTest
 ## the rows Money today ("$120"), Served ("served / total"), Thieves stopped
 ## and Best ("$120"), with no Strikes row. The best day's money is kept in a
 ## ConfigFile (a test-only file here, deleted at the start and end): money
-## that beats it shows "New best!" and is saved; less, or $0, isn't. Play again (an elf's action
+## that beats it shows "New best!" and is saved; less, $0, or a lost day's isn't. Play again (an elf's action
 ## button) does nothing before arm_delay, then emits play_again once.
 ## The panel is scaled down to fit fit_margin of the visible rect after the
 ## pop-in and after a viewport resize, but never scaled up (a tiny panel, or
@@ -38,6 +38,7 @@ func run() -> void:
 	await _test_unserved_and_new_best()
 	await _test_old_best()
 	await _test_zero_score()
+	await _test_lost()
 	await _test_play_again()
 	await _test_fit()
 	await _test_resize()
@@ -104,6 +105,22 @@ func _test_zero_score() -> void:
 	check("a score of 0 is never a new best", not results.is_new_best())
 	check("Best shows $0", results.stat_text("Best") == "$0", "\"%s\"" % results.stat_text("Best"))
 	check("no file saved for 0", not FileAccess.file_exists(BEST_PATH))
+
+
+func _test_lost() -> void:
+	_delete_best()
+	await _build_world()
+	await wait_frames(3)
+	day.min_served = 5
+	day.served = 4
+	deliveries.score = 80
+	day.end_day()
+	await wait_seconds(day.results_delay + 0.1)
+	check("lost by one with no run: So close!, 4 / 5", results.title_text() == "So close!"
+			and results.stat_text("Served") == "4 / 5",
+			"\"%s\", \"%s\"" % [results.title_text(), results.stat_text("Served")])
+	check("lost with no run: $80 is no best", not results.is_new_best() and results.stat_text("Best") == "$0"
+			and not FileAccess.file_exists(BEST_PATH), results.stat_text("Best"))
 
 
 func _test_play_again() -> void:

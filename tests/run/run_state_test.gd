@@ -56,12 +56,14 @@ func _test_run() -> void:
 	# Dirty the state first so start_new_run has something to clear.
 	RunState.day_index = 3
 	RunState.run_total = 999
+	RunState.stars.append(2)
 	RunState.finish_day(RunState.make_record("Old", 5, 1, 1, 0))
 	RunState.start_new_run()
 	check("new run is going", RunState.running)
 	check("new run starts on day 0", RunState.day_index == 0, "%d" % RunState.day_index)
 	check("new run total is 0", RunState.run_total == 0, "%d" % RunState.run_total)
 	check("new run has no records", RunState.records.is_empty(), "%d" % RunState.records.size())
+	check("new run has no stars", RunState.stars.is_empty(), str(RunState.stars))
 	check("new run seed is not 0", RunState.run_seed != 0, "%d" % RunState.run_seed)
 	check("day 0 is Monday", RunState.day_name(week) == "Monday", RunState.day_name(week))
 	check("day 0 is not the last day", not RunState.is_last_day(week))
@@ -73,6 +75,8 @@ func _test_run() -> void:
 			and RunState.records[0] == monday, str(RunState.records))
 	RunState.finish_day(RunState.make_record("Tuesday", 80, 7, 14, 0))
 	check("totals add up over days", RunState.run_total == 200, "%d" % RunState.run_total)
+	RunState.finish_day(RunState.make_record("Wednesday", 50, 11, 12, 0, 3, 40))
+	check("a day's star bonus is money too", RunState.run_total == 290, "%d" % RunState.run_total)
 
 	RunState.advance()
 	check("advance moves to day 1", RunState.day_index == 1, "%d" % RunState.day_index)
@@ -118,8 +122,10 @@ func _day_seeds(count: int) -> Array[int]:
 func _test_reset() -> void:
 	RunState.start_new_run(77)
 	RunState.finish_day(RunState.make_record("Monday", 50, 3, 11, 0))
+	RunState.stars.append(1)
 	RunState.advance()
 	RunState.reset()
+	check("reset: no stars", RunState.stars.is_empty(), str(RunState.stars))
 	check("reset: no run going", not RunState.running)
 	check("reset: day 0", RunState.day_index == 0, "%d" % RunState.day_index)
 	check("reset: total 0", RunState.run_total == 0, "%d" % RunState.run_total)

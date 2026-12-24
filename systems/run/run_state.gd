@@ -6,14 +6,16 @@ extends RefCounted
 ##
 ## A run is the days of a RunPlan in order. Each finished day adds a record
 ## (see make_record()) and its money to run_total, so run_total is the run's
-## money before today while a day is being played.
+## money before today while a day is being played. A lost day ends the run (Run sets
+## running to false), so the next board starts a new one.
 
 ## How good a copter part is (see parts). Each is also the points it's worth.
 const PART_NONE := 0
 const PART_SCRAP := 1
 const PART_FINE := 2
 
-## Whether a run is going (false before the first start and after reset()).
+## Whether a run is going (false before the first start, after a lost day and after
+## reset()).
 static var running := false
 ## Today's index in the RunPlan's days (0-based).
 static var day_index := 0
@@ -24,6 +26,8 @@ static var run_total := 0
 static var run_seed := 0
 ## One record per finished day, in order (Dictionaries from make_record()).
 static var records: Array[Dictionary] = []
+## The stars each passed day earned, in order (Day.star_count()).
+static var stars: Array[int] = []
 ## The open boxes on the board when the last day was left, for the next one to put
 ## back empty, on the same slot if it stood on one (BoxKeeper, which says what an
 ## entry holds).
@@ -35,7 +39,7 @@ static var parts: Dictionary[StringName, int] = {}
 static var part_order: Array[StringName] = []
 
 
-## Starts a new run on day 0 with $0, no records, no boxes and no copter parts, and
+## Starts a new run on day 0 with $0, no records, stars, boxes or copter parts, and
 ## shuffles the order the parts are offered in. [param new_seed] 0 picks a random
 ## seed (never 0).
 static func start_new_run(new_seed := 0) -> void:
@@ -43,6 +47,7 @@ static func start_new_run(new_seed := 0) -> void:
 	day_index = 0
 	run_total = 0
 	records.clear()
+	stars.clear()
 	boxes.clear()
 	parts.clear()
 	run_seed = new_seed
@@ -52,22 +57,25 @@ static func start_new_run(new_seed := 0) -> void:
 
 
 ## A finished day's record, as finish_day() takes it ([param score]: the
-## day's money).
+## day's delivery money; [param star_bonus]: the money its [param day_stars] paid on top).
 static func make_record(day_name: String, score: int, served: int, customers: int,
-		thieves_stopped: int) -> Dictionary:
+		thieves_stopped: int, day_stars := 0, star_bonus := 0) -> Dictionary:
 	return {
 		"name": day_name,
 		"score": score,
 		"served": served,
 		"customers": customers,
 		"thieves_stopped": thieves_stopped,
+		"stars": day_stars,
+		"star_bonus": star_bonus,
 	}
 
 
-## Adds today's [param record] (from make_record()) and its money to the run.
+## Adds today's [param record] (from make_record()) and its money, star bonus included,
+## to the run.
 static func finish_day(record: Dictionary) -> void:
 	records.append(record)
-	run_total += int(record.get("score", 0))
+	run_total += int(record.get("score", 0)) + int(record.get("star_bonus", 0))
 
 
 ## Moves on to the next day.
@@ -184,6 +192,7 @@ static func reset() -> void:
 	run_total = 0
 	run_seed = 0
 	records.clear()
+	stars.clear()
 	boxes.clear()
 	parts.clear()
 	part_order.clear()

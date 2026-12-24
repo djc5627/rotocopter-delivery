@@ -4,7 +4,7 @@ extends Node
 ##
 ## In _ready it starts a new run if none is going (or today is past the
 ## plan's end), then applies today's DayPlan before Day starts the day:
-## the Day's day_length, the CustomerSpawner's wave_times, wave_sizes,
+## the Day's day_length and min_served, the CustomerSpawner's wave_times, wave_sizes,
 ## recipe_counts and seed (RunState.day_seed()), what they order (set_orders(), from
 ## the day's favourite: RunState.favourite(), DayDemand), the customer who offers
 ## today's copter part (RunState.todays_offer(), roll_part()), the ThiefSpawner's
@@ -13,13 +13,19 @@ extends Node
 ## deliveries.score shows the run total. The spawners may already be ready,
 ## so their RNGs are re-seeded too.
 ##
-## When Day ends, the day is recorded in RunState (finish_day), whoever was
-## left unserved: a run can't be lost. The end of the plan's last day ends the
-## run (is_week_done(), run_ended); after any other day it goes on (the results
-## screen advances RunState).
+## When Day ends, the day is recorded in RunState (finish_day). A passed day's stars are
+## kept there too, and each past the first adds star_bonus to the run's money (not to
+## deliveries.score, which is what the deliveries made). Passing the plan's last day ends
+## the run (is_week_done(), run_ended); after any other it goes on (the results screen
+## advances RunState).
+##
+## A lost day, whichever it is, ends the run (is_lost(), run_lost): no stars, no
+## bonus, and RunState.running is off, so the next board starts a new run.
 
-## The run is over: its last day has ended.
+## The week is won: its last day was passed.
 signal run_ended
+## The run is over: too few customers were served today (Day.passed()).
+signal run_lost
 
 ## The run's days, in order.
 @export var plan: RunPlan
@@ -33,12 +39,15 @@ signal run_ended
 @export var pest_spawner: PestSpawner
 ## The board's score: starts at the run total before today.
 @export var deliveries: Deliveries
+## Money ($) each of a day's stars past the first pays as the day ends.
+@export_range(0, 200) var star_bonus := 20
 ## Seed for a run this node starts (0 = random). For tests.
 @export var new_run_seed := 0
 
 ## The run total before today (deliveries.score when the day started).
 var _start_score := 0
 var _week_done := false
+var _lost := false
 var _recorded := false
 
 
@@ -80,9 +89,14 @@ func day_score() -> int:
 	return (deliveries.score if deliveries else 0) - _start_score
 
 
-## Whether the run is over: its last day has ended.
+## Whether the week is won: its last day has been passed.
 func is_week_done() -> bool:
 	return _week_done
+
+
+## Whether today was lost, and the run with it.
+func is_lost() -> bool:
+	return _lost
 
 
 ## Tomorrow's name ("" on the last day).
@@ -99,6 +113,7 @@ func _apply_day() -> void:
 	var today_seed := RunState.day_seed()
 	if day and today:
 		day.day_length = today.day_length
+		day.min_served = today.min_served
 	if spawner and today:
 		spawner.wave_times = today.wave_times.duplicate()
 		spawner.wave_sizes = today.wave_sizes.duplicate()
@@ -139,13 +154,19 @@ func _set_orders(today: DayPlan) -> void:
 			DayDemand.recipe(favourite))
 
 
-func _on_day_ended() -> void:
+func _on_day_ended(passed: bool) -> void:
 	if _recorded:
 		return
 	_recorded = true
-	var customers := day.day_customers() if day else 0
+	var stars := day.star_count() if passed else 0
 	RunState.finish_day(RunState.make_record(day_name(), day_score(), day.served,
-			customers, day.thieves_stopped))
+			day.day_customers(), day.thieves_stopped, stars, maxi(stars - 1, 0) * star_bonus))
+	if not passed:
+		_lost = true
+		RunState.running = false
+		run_lost.emit()
+		return
+	RunState.stars.append(stars)
 	if is_last_day():
 		_week_done = true
 		run_ended.emit()

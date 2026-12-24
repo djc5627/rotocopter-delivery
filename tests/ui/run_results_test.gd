@@ -3,8 +3,13 @@ extends GameTest
 ## that isn't the last reads "<day> done!" with Money today and Run money rows,
 ## no Strikes, Days or Best row, saves no best, and its "Start <next day>"
 ## button advances RunState without starting a new run. The end of the
-## last day reads "Week done!", and "Play again" starts a new run. A clock that
-## runs out with customers unserved changes none of that.
+## last day reads "Week won!", and "Play again" starts a new run. A clock that
+## runs out with customers unserved changes none of that when the day has no minimum.
+##
+## A lost day reads "So close!" (one short) or "Day lost", Served is against the minimum,
+## and "New run" starts a fresh first day, keeping nothing, boxes included. On the last
+## day too: a copter that would be the best isn't saved. With the stars' bonus, Run money
+## and the best's money have it and Money today doesn't.
 ##
 ## Between days the copter's parts show in a row. At the end of the week the copter
 ## is there with its verdict, and Best is the best copter: by points, then money. An
@@ -42,6 +47,10 @@ func run() -> void:
 	await _test_unserved_last_day()
 	_test_verdicts()
 	await _test_best_copter()
+	await _test_bonus()
+	await _test_lost(1, 2, "So close!")
+	await _test_lost(1, 1, "Day lost")
+	await _test_lost(2, 2, "So close!")
 	Input.action_release("p1_grab")
 	if is_instance_valid(world):
 		world.queue_free()
@@ -106,7 +115,7 @@ func _test_week_done() -> void:
 	deliveries.score = 350
 	day.end_day()
 	await wait_seconds(day.results_delay + 0.1)
-	check("the last day: Week done!", results.title_text() == "Week done!",
+	check("the last day: Week won!", results.title_text() == "Week won!",
 			"\"%s\"" % results.title_text())
 	check("week done: Money today row", results.stat_text("Money today") == "$50",
 			"\"%s\"" % results.stat_text("Money today"))
@@ -158,7 +167,7 @@ func _test_unserved_last_day() -> void:
 	_delete_best()
 	_save_file_best({"best_days": 5, "best_money": 9999})
 	await _run_clock_out(2, 400)
-	check("last day unserved: Week done!", results.title_text() == "Week done!",
+	check("last day unserved: Week won!", results.title_text() == "Week won!",
 			"\"%s\"" % results.title_text())
 	check("last day unserved: the button reads Play again", results.button_text() == "Play again",
 			"\"%s\"" % results.button_text())
@@ -208,6 +217,74 @@ func _test_best_copter() -> void:
 				"%d points, $%d" % [_file_best("best_copter"), _file_best("best_copter_money")])
 		check("%s: the Best row" % case[0], results.stat_text("Best") == "%d / 8" % maxi(case[1], 4),
 				"\"%s\"" % results.stat_text("Best"))
+
+
+## A last day with three stars.
+func _test_bonus() -> void:
+	_delete_best()
+	RunState.reset()
+	RunState.start_new_run(SEED)
+	RunState.run_total = 100
+	RunState.advance()
+	RunState.advance()
+	await _build_world()
+	await wait_frames(3)
+	day.min_served = 3
+	day.served = day.day_customers()
+	deliveries.score = 150
+	day.end_day()
+	await until(results.is_showing, 1.0)
+	var wanted := 150 + 2 * board_run.star_bonus
+	check("three stars: Money today is the deliveries'", results.stat_text("Money today") == "$50",
+			results.stat_text("Money today"))
+	check("three stars: Run money has the bonus", board_run.star_bonus > 0
+			and results.stat_text("Run money") == "$%d" % wanted, results.stat_text("Run money"))
+	check("three stars: so has the best's money", _file_best("best_copter_money") == wanted,
+			"$%d" % _file_best("best_copter_money"))
+
+
+## Day [param index] (from 0) of 3 lost with [param served] of 3, by a run with a copter
+## better than the best.
+func _test_lost(index: int, served: int, title: String) -> void:
+	var label := "day %d lost with %d" % [index + 1, served]
+	_delete_best()
+	_save_file_best({"best_copter": 1, "best_copter_money": 10})
+	RunState.reset()
+	RunState.start_new_run(SEED)
+	RunState.run_total = 200
+	RunState.stars.assign([2])
+	RunState.win_part(&"wheels")
+	RunState.boxes.append({"position": Vector3.ZERO, "turn": 0.0})
+	RunState.day_index = index
+	await _build_world()
+	var keeper := BoxKeeper.new()
+	world.add_child(keeper)
+	await wait_frames(3)
+	check("%s: setup: there's a box to keep" % label, not get_nodes_in_group(&"packages").is_empty())
+	day.min_served = 3
+	day.served = served
+	deliveries.score = 270
+	day.end_day()
+	await until(results.is_showing, 1.0)
+	check("%s: %s" % [label, title], results.title_text() == title, "\"%s\"" % results.title_text())
+	check("%s: Served is against the minimum" % label, results.stat_text("Served") == "%d / 3" % served,
+			"\"%s\"" % results.stat_text("Served"))
+	check("%s: its money still shows" % label, results.stat_text("Money today") == "$70"
+			and results.stat_text("Run money") == "$270",
+			"%s, %s" % [results.stat_text("Money today"), results.stat_text("Run money")])
+	_check_no_best(label)
+	check("%s: the best is untouched" % label, _file_best("best_copter") == 1
+			and _file_best("best_copter_money") == 10,
+			"%d points, $%d" % [_file_best("best_copter"), _file_best("best_copter_money")])
+	check("%s: the button reads New run" % label, results.button_text() == "New run",
+			"\"%s\"" % results.button_text())
+	await _press_after_arm()
+	check("%s: the press starts a fresh first day" % label, play_again_count == 1 and RunState.running
+			and RunState.day_index == 0 and RunState.run_seed == NEW_RUN_SEED and RunState.run_total == 0
+			and RunState.records.is_empty() and RunState.stars.is_empty() and RunState.parts.is_empty(),
+			"%d presses, day index %d, seed %d, $%d, %s, %s" % [play_again_count, RunState.day_index,
+			RunState.run_seed, RunState.run_total, RunState.stars, RunState.parts])
+	check("%s: no boxes are kept" % label, RunState.boxes.is_empty(), str(RunState.boxes))
 
 
 ## The panel is scaled to fit whatever the screen; on a phone held sideways (the game's

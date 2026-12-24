@@ -1,8 +1,9 @@
 extends GameTest
 ## The day's sounds (Sfx): a tick for each number the countdown shows, the first
-## one too, then "go" once. Every day ends with day_won, once, and never
+## one too, then "go" once. A passed day ends with day_won, once, and never
 ## day_lost: one ended by hand, and one whose clock runs out with a customer
-## still to come. A Day alone, with a CustomerSpawner only for that last one.
+## still to come. A lost one is the other way round. A Day alone, with a CustomerSpawner
+## only for the ones whose clock runs out.
 
 var day: Day
 
@@ -11,7 +12,8 @@ func run() -> void:
 	await wait_frames(2)
 	await _countdown()
 	await _ends_by_hand()
-	await _ends_unserved()
+	await _ends_unserved(0)
+	await _ends_unserved(1)
 
 
 func _countdown() -> void:
@@ -41,12 +43,14 @@ func _ends_by_hand() -> void:
 	await wait_seconds(0.2)
 	day.end_day()
 	await wait_seconds(0.2)
-	_check_won("ended by hand")
+	_check_sound("ended by hand", true)
 
 
-## The clock runs out with somebody unserved: the same sound.
-func _ends_unserved() -> void:
+## The clock runs out with the only customer unserved: the same sound, unless
+## [param minimum] needs them.
+func _ends_unserved(minimum: int) -> void:
 	_new_day()
+	day.min_served = minimum
 	var spawner := CustomerSpawner.new()
 	spawner.auto_start = false
 	spawner.wave_times = PackedFloat32Array([60.0])
@@ -59,12 +63,13 @@ func _ends_unserved() -> void:
 	check("the clock ran out with one unserved", day.state == Day.State.OVER and day.time_left() == 0.0
 			and day.customers_left() == 1, "state %d, %d left" % [day.state, day.customers_left()])
 	await wait_seconds(0.2)
-	_check_won("one unserved")
+	_check_sound("one unserved, %d needed" % minimum, minimum == 0)
 
 
-func _check_won(label: String) -> void:
-	check("%s: only day_won, once" % label, Sfx.play_count(&"day_won") == 1
-			and Sfx.play_count(&"day_lost") == 0,
+func _check_sound(label: String, won: bool) -> void:
+	check("%s: only %s, once" % [label, "day_won" if won else "day_lost"],
+			Sfx.play_count(&"day_won") == (1 if won else 0)
+			and Sfx.play_count(&"day_lost") == (0 if won else 1),
 			"%d won, %d lost" % [Sfx.play_count(&"day_won"), Sfx.play_count(&"day_lost")])
 
 

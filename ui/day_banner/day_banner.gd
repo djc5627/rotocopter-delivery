@@ -1,9 +1,9 @@
 class_name DayBanner
 extends CanvasLayer
-## The big words in the middle of the screen for a Day: the countdown
-## ("3", "2", "1", one a second), "Go!" for the day's go_time as it starts,
-## then nothing until the day ends: "Day done!" (warm), however it ended, shown
-## until results_due. Built in code, big and outlined so it reads from the
+## The big words in the middle of the screen for a Day: the countdown ("3", "2", "1",
+## one a second), "Go!" for the day's go_time as it starts, then nothing until the day
+## ends: "Day done!" (warm) if it was passed or "Not enough!" (cool and dull) if it was
+## lost, shown until results_due. Built in code, big and outlined so it reads from the
 ## couch.
 ##
 ## Each new word pops in.
@@ -20,6 +20,8 @@ extends CanvasLayer
 @export var count_color := Color(1.0, 0.97, 0.9)
 @export var go_color := Color(0.55, 1.0, 0.5)
 @export var done_color := Color(1.0, 0.85, 0.3)
+## "Not enough!", on a lost day.
+@export var lost_color := Color(0.62, 0.7, 0.82)
 @export var outline_color := Color(0.15, 0.12, 0.18)
 @export_range(8, 256, 1) var font_size := 120
 ## Size of the day's name above the count.
@@ -38,6 +40,7 @@ var _tween: Tween
 var _go_left := -1.0
 ## The end words while they show ("" before the end and after results_due).
 var _end_text := ""
+var _end_color := Color.WHITE
 
 
 func _ready() -> void:
@@ -99,7 +102,7 @@ func _refresh() -> void:
 		pass
 	elif _end_text != "":
 		text = _end_text
-		color = done_color
+		color = _end_color
 	elif day.state == Day.State.COUNTDOWN:
 		show_name = true
 		var left := ceili(day.countdown_left())
@@ -141,9 +144,10 @@ func _on_day_started() -> void:
 	_go_left = day.go_time
 
 
-func _on_day_ended() -> void:
+func _on_day_ended(passed: bool) -> void:
 	_go_left = -1.0
-	_end_text = "Day done!"
+	_end_text = "Day done!" if passed else "Not enough!"
+	_end_color = done_color if passed else lost_color
 	_refresh()
 
 

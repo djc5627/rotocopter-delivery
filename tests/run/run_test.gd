@@ -6,8 +6,11 @@ extends GameTest
 ## total, so day_score() is today's money only; the money carries from one
 ## day to the next. The day's end is recorded in RunState; the end of the last
 ## day ends the run (is_week_done(), run_ended) and the end of any other
-## doesn't. A clock running out with customers unserved changes none of that:
-## the next day follows, and the last day still ends the week. Builds its own worlds like tests/day/board_day_test.gd, with a
+## doesn't. With no minimum (the plan's own days), a clock running out with customers
+## unserved changes none of that. With one: the stars past the first pay star_bonus each
+## into the run's money, once, and not into deliveries.score; a day below it, the last
+## included, ends the run (is_lost(), run_lost) with no stars or bonus, and the next board
+## starts a new one. Builds its own worlds like tests/day/board_day_test.gd, with a
 ## two-day plan made in code; the spawners are added before the Run, so
 ## their _ready has run when it applies the day.
 
@@ -27,6 +30,8 @@ var deliveries: Deliveries
 var plan: RunPlan
 ## Times run_ended fired in this world.
 var ended := 0
+## Times run_lost did.
+var lost := 0
 
 
 func run() -> void:
@@ -35,6 +40,11 @@ func run() -> void:
 	await _test_first_day()
 	await _test_second_day()
 	await _test_unserved()
+	for day_plan in plan.days:
+		day_plan.min_served = 2
+	await _test_star_bonus()
+	await _test_lost(0)
+	await _test_lost(1)
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
@@ -194,6 +204,75 @@ func _test_unserved() -> void:
 	check("last day unserved: both days are recorded", RunState.records.size() == 2, str(RunState.records))
 
 
+## One, two, then three stars on day 0 of 2: 2, 4 and 5 of the 6 customers.
+func _test_star_bonus() -> void:
+	for stars: int in [1, 2, 3]:
+		var label := "%d stars" % stars
+		RunState.reset()
+		RunState.start_new_run(SEED)
+		RunState.run_total = 100
+		await _build_world()
+		_check_applied(plan.days[0], label)
+		day.start_now()
+		deliveries.score += 30
+		day.served = [2, 4, 5][stars - 1]
+		check("%s: that many" % label, day.star_count() == stars and day.day_customers() == 6,
+				"%d stars, %d customers" % [day.star_count(), day.day_customers()])
+		await _run_clock_out(label)
+		var bonus := (stars - 1) * board_run.star_bonus
+		check("%s: the bonus is in the run's money" % label, board_run.star_bonus > 0
+				and RunState.run_total == 130 + bonus, "$%d, bonus %d" % [RunState.run_total, bonus])
+		check("%s: and not in the deliveries'" % label, deliveries.score == 130 and board_run.day_score() == 30,
+				"$%d" % deliveries.score)
+		check("%s: the run and the day's record have them" % label, RunState.stars == ([stars] as Array[int])
+				and RunState.records.size() == 1 and RunState.records[0].get("stars") == stars
+				and RunState.records[0].get("star_bonus") == bonus and RunState.records[0].get("score") == 30,
+				"%s, %s" % [RunState.stars, RunState.records])
+		check("%s: the run goes on" % label, RunState.running and not board_run.is_lost() and lost == 0)
+		day.end_day()
+		await wait_seconds(day.results_delay + 0.2)
+		check("%s: paid once" % label, RunState.run_total == 130 + bonus and RunState.stars.size() == 1,
+				"$%d" % RunState.run_total)
+		RunState.advance()
+		await _build_world()
+		check("%s: tomorrow starts with it" % label, deliveries.score == 130 + bonus
+				and board_run.day_score() == 0, "$%d" % deliveries.score)
+
+
+## One of the two served on day [param index] of 2 as the clock runs out: the run is
+## lost, and the board built again without a press starts a new one.
+func _test_lost(index: int) -> void:
+	var label := "day %d lost" % index
+	RunState.reset()
+	RunState.start_new_run(SEED + 1)
+	RunState.day_index = index
+	RunState.run_total = 100
+	RunState.stars.assign([3])
+	RunState.boxes.append({"position": Vector3.ZERO, "turn": 0.0})
+	RunState.win_part(&"horn")
+	await _build_world()
+	check("%s: still the same run before it" % label, RunState.run_seed == SEED + 1)
+	day.day_length = 1.0
+	day.start_now()
+	await wait_frames(2)
+	_serve(_wanting()[0])
+	var points := int(deliveries.points.get("mailbox", 0))
+	await _run_clock_out(label)
+	check("%s: run_lost once, and no run_ended" % label, lost == 1 and board_run.is_lost() and ended == 0
+			and not board_run.is_week_done(), "lost %d times, ended %d" % [lost, ended])
+	check("%s: no run going" % label, not RunState.running)
+	check("%s: no stars and no bonus" % label, RunState.stars == ([3] as Array[int])
+			and RunState.run_total == 100 + points and RunState.records.size() == 1
+			and RunState.records[0].get("stars") == 0 and RunState.records[0].get("star_bonus") == 0,
+			"%s, $%d, %s" % [RunState.stars, RunState.run_total, RunState.records])
+	await _build_world()
+	check("%s: the next board starts a new run" % label, RunState.running and RunState.day_index == 0
+			and RunState.run_seed == board_run.new_run_seed and RunState.run_total == 0
+			and deliveries.score == 0 and RunState.stars.is_empty() and RunState.boxes.is_empty()
+			and RunState.parts.is_empty() and RunState.records.is_empty(),
+			"day %d, $%d, %s, %s" % [RunState.day_index, RunState.run_total, RunState.stars, RunState.parts])
+
+
 ## Waits for the running day's clock to run out, with somebody still unserved.
 func _run_clock_out(label: String) -> void:
 	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length + 0.5)
@@ -206,6 +285,8 @@ func _run_clock_out(label: String) -> void:
 func _check_applied(today: DayPlan, label: String) -> void:
 	check("%s: day length" % label, day.day_length == today.day_length,
 			"%.1f, wanted %.1f" % [day.day_length, today.day_length])
+	check("%s: minimum" % label, day.min_served == today.min_served,
+			"%d, wanted %d" % [day.min_served, today.min_served])
 	check("%s: spawner waves" % label, spawner.wave_times == today.wave_times
 			and spawner.wave_sizes == today.wave_sizes,
 			"%s / %s" % [spawner.wave_times, spawner.wave_sizes])
@@ -247,6 +328,7 @@ func _build_world() -> void:
 		world.queue_free()
 		await wait_frames(2)
 	ended = 0
+	lost = 0
 	world = Node3D.new()
 	root.add_child(world)
 	var ground := StaticBody3D.new()
@@ -290,6 +372,7 @@ func _build_world() -> void:
 	board_run.deliveries = deliveries
 	board_run.new_run_seed = SEED
 	board_run.run_ended.connect(func() -> void: ended += 1)
+	board_run.run_lost.connect(func() -> void: lost += 1)
 	world.add_child(board_run)
 	await wait_frames(3)
 

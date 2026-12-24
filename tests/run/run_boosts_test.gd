@@ -251,7 +251,7 @@ func _test_horn_too_late() -> void:
 	await _build()
 	day.start_now()
 	await wait_frames(2)
-	day.day_ended.connect(func() -> void: _win(HORN))
+	day.day_ended.connect(func(_passed: bool) -> void: _win(HORN))
 	day._elapsed = day.day_length
 	await wait_frames(2)
 	check("won as the clock runs out: the day is over, with no time back", day.state == Day.State.OVER

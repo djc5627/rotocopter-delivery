@@ -3,7 +3,7 @@ extends GameTest
 ## just after it (the first wave comes wave_times[0] into the day), the day's
 ## beetles and a guard already out patrolling right after it, and the
 ## order board shows that wave's orders as NEXT tickets; then the first wave
-## (pulled forward here rather than waited for) comes out; the clock (shortened here) runs out with customers still
+## (pulled forward here rather than waited for) comes out; the clock (shortened here) runs out with the minimum served and customers still
 ## waiting and ends the day with "Day done!", then the results screen shows
 ## "Monday done!" and its button goes on to Tuesday. Points DayResults at a test
 ## file so the real best score isn't touched, and doesn't reload on Play again.
@@ -66,6 +66,8 @@ func run() -> void:
 				"%s / %s" % [spawner.wave_times, spawner.wave_sizes])
 		check("the day has Monday's length", day.day_length == monday.day_length,
 				"%.1f, wanted %.1f" % [day.day_length, monday.day_length])
+		check("the day has Monday's minimum", day.min_served == monday.min_served and day.minimum() == 5,
+				"%d, wanted %d" % [day.min_served, monday.min_served])
 		check("the thief spawner has Monday's delays",
 				is_equal_approx(thieves.first_delay, monday.thief_first_delay)
 				and is_equal_approx(thieves.interval, monday.thief_interval))
@@ -120,6 +122,7 @@ func run() -> void:
 	check("thieves may come once the day runs", thieves.enabled)
 	# No thief during the rest.
 	thieves.enabled = false
+	day.served = day.minimum()
 	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length + 0.5)
 	check("the clock runs out with customers waiting",
 			day.state == Day.State.OVER and day.time_left() == 0.0 and day.customers_left() > 0

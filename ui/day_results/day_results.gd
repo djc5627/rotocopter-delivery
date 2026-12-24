@@ -15,7 +15,7 @@ extends CanvasLayer
 ##
 ## The best is kept in a ConfigFile at best_path (section "board"). With no
 ## run: key "best", the day's money, saved when the screen shows if it beats
-## it. $0 is never a new best.
+## it. $0 is never a new best, and neither is a lost day.
 ##
 ## The panel is scaled down (never up) to fit within fit_margin of the
 ## visible width and height, after it's laid out and whenever the viewport
@@ -23,17 +23,22 @@ extends CanvasLayer
 ## rect by hand (no CenterContainer), so the whole scaled panel stays on
 ## screen at any size.
 ##
-## With a Run (run) the screen follows the run instead: the title is
-## "Monday done!", or "Week done!" on the last day, whoever was left unserved;
-## the rows are Money today ("$70"), Served, Thieves stopped and Run money
-## ("$270"). Between days the copter's four parts show small under them. On the last
-## day the copter itself stands beside them with its verdict (CopterCard), with two more
-## rows: Copter ("6 / 8" points, RunState.copter_points()) and Best, the best copter on
-## this device, with the run's money as the tiebreak. The best is kept under
-## best_copter_key() and best_copter_money_key() ("best_copter" / "best_copter_money",
-## plus "_<id>" when a LayoutLoader has a layout on). The button reads "Start Tuesday"
-## between days and "Play again" when the run is over; its press calls
-## RunState.advance() or RunState.start_new_run() before the reload.
+## With a Run (run) the screen follows the run instead: the title is "Monday done!", or
+## "Week won!" once the last day is passed; the rows are Money today ("$70", from
+## deliveries), Served, Thieves stopped and Run money ("$270", RunState.run_total, which
+## has the stars' bonus too). Between days the copter's four parts show small under
+## them. When the week is won the copter itself stands beside them with its verdict
+## (CopterCard), with two more rows: Copter ("6 / 8" points, RunState.copter_points())
+## and Best, the best copter on this device, with the run's money as the tiebreak. The
+## best is kept under best_copter_key() and best_copter_money_key() ("best_copter" /
+## "best_copter_money", plus "_<id>" when a LayoutLoader has a layout on). The button
+## reads "Start Tuesday" between days and "Play again" when the week is won; its press
+## calls RunState.advance() or RunState.start_new_run() before the reload.
+##
+## After a lost day (Day.passed() is false), any day of the week, the title is "So
+## close!" (one customer short) or "Day lost", Served is against the minimum
+## ("4 / 5"), and no best is saved. With a Run the button reads "New run" and starts
+## one on its first day; nothing is kept, boxes included.
 
 ## Play again (or Start <day>) was pressed (once), just before the reload.
 signal play_again
@@ -102,8 +107,10 @@ var _final_score := -1
 var _fit_scale := 1.0
 ## The pop-in's share of the fit scale (0.6 to 1).
 var _pop := 1.0
-## With a run: whether this day ended it (the last day).
+## With a run: whether this day won it (the last day, passed).
 var _run_ending := false
+## Whether the day was lost, and with it the run.
+var _lost := false
 
 
 func _ready() -> void:
@@ -217,7 +224,7 @@ func _saved(key: String) -> int:
 	return int(config.get_value(BEST_SECTION, key, 0))
 
 
-func _on_day_ended() -> void:
+func _on_day_ended(_passed: bool) -> void:
 	_final_score = deliveries.score if deliveries else 0
 
 
@@ -225,16 +232,20 @@ func _show() -> void:
 	var score := _final_score
 	if score < 0:
 		score = deliveries.score if deliveries else 0
-	# With a run, score is the run's money.
-	_run_ending = run != null and run.is_last_day()
+	# What the deliveries made today, without the stars' bonus.
+	var today := score - (run.day_start_score() if run else 0)
+	if run:
+		score = RunState.run_total
+	_lost = day != null and not day.passed()
+	_run_ending = run != null and run.is_last_day() and not _lost
 	var best_text := ""
 	_new_best = false
 	if run == null:
 		var old_best := saved_best()
-		_new_best = score > 0 and score > old_best
+		_new_best = not _lost and score > 0 and score > old_best
 		if _new_best:
 			_save_best({BEST_KEY: score})
-		best_text = "$%d" % maxi(old_best, score)
+		best_text = "$%d" % (score if _new_best else old_best)
 	elif _run_ending:
 		var points := RunState.copter_points()
 		var old_points := saved_best_copter()
@@ -243,8 +254,10 @@ func _show() -> void:
 			_save_best({best_copter_key(): points, best_copter_money_key(): score})
 		best_text = _points_text(maxi(old_points, points))
 	var title := "Day done!"
-	if _run_ending:
-		title = "Week done!"
+	if _lost:
+		title = "So close!" if day.served == day.minimum() - 1 else "Day lost"
+	elif _run_ending:
+		title = "Week won!"
 	elif run:
 		title = "%s done!" % run.day_name()
 	_title.text = title
@@ -252,9 +265,9 @@ func _show() -> void:
 		_stats.remove_child(child)
 		child.queue_free()
 	var rows: Array = []
-	rows.append(["Money today", "$%d" % (score - (run.day_start_score() if run else 0))])
+	rows.append(["Money today", "$%d" % today])
 	if day:
-		rows.append(["Served", "%d / %d" % [day.served, day.day_customers()]])
+		rows.append(["Served", "%d / %d" % [day.served, day.minimum() if _lost else day.day_customers()]])
 		rows.append(["Thieves stopped", str(day.thieves_stopped)])
 	if run:
 		rows.append(["Run money", "$%d" % score])
@@ -267,7 +280,9 @@ func _show() -> void:
 	_show_copter()
 	_new_best_label.visible = _new_best
 	_button.text = "Play again"
-	if run and not _run_ending:
+	if run and _lost:
+		_button.text = "New run"
+	elif run and not _run_ending:
 		_button.text = "Start %s" % run.next_day_name()
 	visible = true
 	_shown_for = 0.0
@@ -298,7 +313,7 @@ func _play_again_now() -> void:
 		return
 	_restarting = true
 	if run:
-		if _run_ending:
+		if _run_ending or _lost:
 			RunState.start_new_run(run.new_run_seed)
 		else:
 			# Now, not as the day ended: elves can still move things behind this screen.

@@ -1,13 +1,16 @@
 class_name DayPlan
 extends Resource
 ## One day of a run: its name, how long it lasts and how busy it is. Run
-## copies these onto the board's CustomerSpawner and ThiefSpawner before the
+## copies these onto the board's Day, CustomerSpawner and ThiefSpawner before the
 ## day starts.
 
 ## Shown on the countdown, the HUD and the results ("Monday").
 @export var day_name := ""
 ## Seconds the day lasts, from "Go!" to the clock running out.
 @export_range(1.0, 1800.0, 1.0) var day_length := 300.0
+## How many customers must be served to pass the day, the part customer included
+## (Day.min_served). 0: any number passes, and there are no stars.
+@export_range(0, 50) var min_served := 0
 ## When each wave of customers comes out, in seconds after "Go!", ascending
 ## (CustomerSpawner.wave_times). Paired with wave_sizes by index.
 @export var wave_times := PackedFloat32Array()

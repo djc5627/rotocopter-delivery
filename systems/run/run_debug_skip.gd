@@ -9,15 +9,16 @@ extends Node
 ## tilt-shift as it was.) Read in _input, as CameraRig marks stick presses
 ## handled.
 ##
-## What it does:
+## What it does (a skipped day is always passed, whatever was served, with at least one
+## star):
 ## - during a day (countdown or running) that isn't the last: the day ends
-##   early (Day.end_day(), so Run records it with the numbers so far), its
+##   early (Day.end_day(true), so Run records it with the numbers so far), its
 ##   results screen is dropped, RunState.advance() moves to the next day,
 ##   skipped is emitted and (with reload_on_skip) the scene reloads;
-## - during the last day: the day ends early, so "Week done!"
+## - during the last day: the day ends early, so "Week won!"
 ##   shows;
-## - on the results screen: what its button does (DayResults' own press,
-##   after its arm_delay);
+## - on the results screen, after a lost day too: what its button does (DayResults'
+##   own press, after its arm_delay);
 ## - between the day's end and the results screen: nothing.
 ##
 ## Group "run_debug_skips", so on-screen controls (TouchControls' hold
@@ -88,13 +89,13 @@ func skip() -> void:
 		return
 	_skipped = true
 	if run.is_last_day():
-		day.end_day()
+		day.end_day(true)
 		skipped.emit()
 		return
 	# No results screen: drop the day's results_due before ending it.
 	for connection in day.results_due.get_connections():
 		day.results_due.disconnect(connection["callable"])
-	day.end_day()
+	day.end_day(true)
 	get_tree().call_group(&"box_keepers", &"save_boxes")
 	RunState.advance()
 	skipped.emit()

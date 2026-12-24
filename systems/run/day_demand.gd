@@ -10,12 +10,28 @@ extends RefCounted
 ## favourite is the fishbowl, Wednesday's and Thursday's are the two that are always open,
 ## in an order picked by the run's seed, and the other days' is the place's item: so
 ## it's never the same two days running.
+##
+## The run's cards for new orders (RunState.cards) count from the morning after they're
+## picked: the three-part order takes over as the recipe on some days (recipe()), and some
+## of each day's favourites become a "Surprise me!" (bag()).
 
 const ITEM_PATH := "res://data/items/%s.tres"
 ## Open all week. The first is Monday's favourite.
 const ALWAYS_OPEN: Array[StringName] = [&"fishbowl", &"firewood"]
 ## The recipe of the days that don't want the place's.
 const USUAL_RECIPE := &"fish_stump"
+## The cards that change the orders.
+const THREE_PART_CARD := &"three_part"
+const SURPRISE_CARD := &"surprise"
+## Each place's three-part order.
+const THREE_PARTS: Dictionary[StringName, StringName] = {
+	&"beetle_rocks": &"mushroom_pond",
+	&"firefly_glade": &"moonlit_pond",
+}
+## What a "Surprise me!" customer wants.
+const SURPRISE := &"surprise"
+## How many of a day's orders for the favourite become surprises.
+const SURPRISES := 2
 
 ## The favourite's share of the single items, rounded up.
 const FAVOURITE_SHARE := 0.6
@@ -52,11 +68,28 @@ static func favourite(index: int) -> DeliveryItem:
 
 
 ## The recipe wanted on day [param index], by the gold customer too, or null before day 0.
+## In the middle of the week it's the three-part order only on the day after its card was
+## picked.
 static func recipe(index: int) -> DeliveryItem:
 	if index < 0:
 		return null
+	var three := three_part(index)
+	if three and (index == 4 or index in [2, 3] and not _has_card(THREE_PART_CARD, index - 1)):
+		return three
 	var place := _place(index)
 	return _item(USUAL_RECIPE) if place == null or index in [0, 2, 3] else place.recipe
+
+
+## The three-part order the run has on day [param index]: its place's, from the morning
+## after the card was picked. Null for none.
+static func three_part(index: int) -> DeliveryItem:
+	var place := RunState.place_on(index)
+	return _item(THREE_PARTS[place]) if place in THREE_PARTS and _has_card(THREE_PART_CARD, index) else null
+
+
+## Whether [param item] is a place's three-part order.
+static func is_three_part(item: DeliveryItem) -> bool:
+	return item != null and THREE_PARTS.values().has(item.id)
 
 
 ## [param size] single items in the order they're dealt, shuffled by [param day_seed],
@@ -64,6 +97,9 @@ static func recipe(index: int) -> DeliveryItem:
 ## share, and the rest is split evenly between [param others]: which of them has the odd
 ## one is up to the seed. Each of them has at least one, if need be out of the
 ## favourite's share, unless there are too few for that. Empty with no favourite.
+##
+## If the run has the card today, SURPRISES of the favourites are "Surprise me!" instead:
+## none in the first wave, and never the last favourite. The rest of the bag is the same.
 static func bag(favourite: DeliveryItem, others: Array[DeliveryItem], size: int, first_wave: int,
 		day_seed: int) -> Array[DeliveryItem]:
 	var dealt: Array[DeliveryItem] = []
@@ -85,11 +121,29 @@ static func bag(favourite: DeliveryItem, others: Array[DeliveryItem], size: int,
 		# Swapped in, so the shares stay as they are.
 		var places := range(first, size).filter(func(i: int) -> bool: return dealt[i] == favourite)
 		_swap(dealt, rng.randi_range(0, first - 1), places[rng.randi_range(0, places.size() - 1)])
+	if _has_card(SURPRISE_CARD, RunState.day_index):
+		_add_surprises(dealt, favourite, first, day_seed)
 	return dealt
+
+
+## Turns SURPRISES of the [param favourite]s in [param dealt] after its first
+## [param first] into surprises, picked by [param day_seed].
+static func _add_surprises(dealt: Array[DeliveryItem], favourite: DeliveryItem, first: int, day_seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([day_seed, "surprises"])
+	var places := range(first, dealt.size()).filter(func(i: int) -> bool: return dealt[i] == favourite)
+	for i in mini(SURPRISES, mini(places.size(), dealt.count(favourite) - 1)):
+		dealt[places.pop_at(rng.randi_range(0, places.size() - 1))] = _item(SURPRISE)
 
 
 static func _item(id: StringName) -> DeliveryItem:
 	return load(ITEM_PATH % id) as DeliveryItem
+
+
+## Whether the run's card [param id] counts on day [param index], as RunState.place_on()
+## has it: only from the evenings before it, and never with no run going.
+static func _has_card(id: StringName, index: int) -> bool:
+	return RunState.running and id in RunState.cards.slice(0, maxi(index, 0))
 
 
 ## The card of the run's place on day [param index], or null for none.

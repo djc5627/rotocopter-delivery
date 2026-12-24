@@ -106,6 +106,7 @@ func _preload_stickers() -> void:
 		if node is ItemBin:
 			items.append((node as ItemBin).item)
 	items.append_array(RecipeBook.book().recipes)
+	items.append(load("res://data/items/surprise.tres") as DeliveryItem)
 	ItemPicture.preload_stickers(items)
 	for part in CopterBook.book().parts:
 		ItemPicture.sticker_for(part.model)

@@ -178,12 +178,15 @@ static func place_on(index: int) -> StringName:
 
 
 ## Whether the week has [param item] (or a recipe) today: everything but what the places
-## that aren't today's bring. Always true with no run going.
+## that aren't today's bring, and the three-part orders until the run has the card. Always
+## true with no run going.
 ##
 ## [b]Ask once, at the start of the day, and keep the answer:[/b] a lost day ends the run.
 static func is_open(item: DeliveryItem) -> bool:
 	if not running:
 		return true
+	if DayDemand.is_three_part(item):
+		return DeliveryRules.same_item(item, DayDemand.three_part(day_index))
 	var today := place_on(day_index)
 	for id in CardDeck.PLACES:
 		if id == today:

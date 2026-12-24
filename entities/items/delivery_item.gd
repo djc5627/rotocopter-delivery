@@ -35,6 +35,9 @@ extends Resource
 ## Extra dollars it pays on top of a delivery's own money, however it's delivered
 ## (Deliveries).
 @export var pay_bonus := 0
+## A customer who orders it takes any sealed package ("Surprise me!") and pays for each
+## thing in it (Deliveries.surprise_bonus). It's only ever an order: nothing makes one.
+@export var takes_any := false
 
 
 ## Several of them, as in the middle of a sentence: "spore jars".

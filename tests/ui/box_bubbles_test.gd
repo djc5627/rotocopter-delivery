@@ -21,7 +21,9 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const LAMP := preload("res://data/items/lamp.tres")
 const BOWL := preload("res://data/items/fishbowl.tres")
 const LOG := preload("res://data/items/log.tres")
+const JAR := preload("res://data/items/spore_jar.tres")
 const TANK := preload("res://data/items/glowing_tank.tres")
+const POND := preload("res://data/items/moonlit_pond.tres")
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const AHEAD := Vector3(0, 0, -1.0)
 const PARKED := Vector3(8, 0, 0)
@@ -203,8 +205,8 @@ func _freed() -> void:
 	check("freeing the box takes its bubble", overlay.bubbles().is_empty())
 
 
-## A fishbowl shows as itself; with a lamp it's a Glowing Tank; a log too many and
-## it's three items again.
+## A fishbowl shows as itself; with a lamp it's a Glowing Tank; with a log too a Moonlit
+## Pond; with a spore jar instead of the log it's three items again.
 func _recipe() -> void:
 	elf.global_position = Vector3.ZERO
 	var box := make_open_box(BOWL, 1, AHEAD, world)
@@ -215,7 +217,11 @@ func _recipe() -> void:
 	check("with a lamp it shows only the Glowing Tank", _shows(box, [TANK]))
 	box.take_in(LOG)
 	await wait_frames(2)
-	check("with a log too it shows the three items", _shows(box, [BOWL, LAMP, LOG]))
+	check("with a log too it shows only the Moonlit Pond", _shows(box, [POND]))
+	box.count = 2
+	box.take_in(JAR)
+	await wait_frames(2)
+	check("with a spore jar instead it shows the three items", _shows(box, [BOWL, LAMP, JAR]))
 	box.free()
 
 
@@ -266,7 +272,7 @@ func _wanted_by_customer() -> void:
 	customer.wanted_item = null
 	await wait_frames(2)
 	check("a tick for a customer who takes anything", _ticked(box))
-	box.take_in(LOG)
+	box.take_in(JAR)
 	await wait_frames(2)
 	check("but none for a box that makes nothing", overlay.bubble_for(box) != null and not _ticked(box))
 	box.free()

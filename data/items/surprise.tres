@@ -9,3 +9,4 @@ id = &"surprise"
 display_name = "Surprise"
 color = Color(0.99, 0.9, 0.62, 1)
 model = ExtResource("2_model")
+takes_any = true

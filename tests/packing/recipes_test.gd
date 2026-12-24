@@ -14,6 +14,8 @@ var tank := load("res://data/items/glowing_tank.tres") as DeliveryItem
 var firewood := load("res://data/items/firewood.tres") as DeliveryItem
 var fish_stump := load("res://data/items/fish_stump.tres") as DeliveryItem
 var mushroom_log := load("res://data/items/mushroom_log.tres") as DeliveryItem
+var mushroom_pond := load("res://data/items/mushroom_pond.tres") as DeliveryItem
+var moonlit_pond := load("res://data/items/moonlit_pond.tres") as DeliveryItem
 
 
 func run() -> void:
@@ -41,10 +43,12 @@ func run() -> void:
 
 func _book() -> void:
 	var recipes := (load(BOOK_PATH) as RecipeBook).recipes
-	check("the book has every recipe", recipes == ([firewood, fish_stump, tank, mushroom_log] as Array[DeliveryItem]), str(recipes))
+	check("the book has every recipe", recipes == ([firewood, fish_stump, tank, mushroom_log, mushroom_pond,
+			moonlit_pond] as Array[DeliveryItem]), str(recipes))
 	for recipe in recipes:
-		check("%s has 2 ingredients, a model and a bonus" % recipe.display_name, recipe.ingredients.size() == 2
-				and recipe.model != null and recipe.pay_bonus > 0,
+		var parts := 3 if recipe in [mushroom_pond, moonlit_pond] else 2
+		check("%s has %d ingredients, a model and a bonus" % [recipe.display_name, parts],
+				recipe.ingredients.size() == parts and recipe.model != null and recipe.pay_bonus > 0,
 				"%d ingredients, bonus %d" % [recipe.ingredients.size(), recipe.pay_bonus])
 	for single: DeliveryItem in [lamp, jar, bowl, wood]:
 		check("%s is no recipe" % single.display_name, single.ingredients.is_empty(),
@@ -54,6 +58,9 @@ func _book() -> void:
 			"$%d, $%d" % [firewood.pay_bonus, lamp.pay_bonus])
 	check("a two-part recipe pays more still", [fish_stump, tank, mushroom_log].all(func(recipe: DeliveryItem) -> bool:
 			return recipe.pay_bonus > firewood.pay_bonus and recipe.pay_bonus == tank.pay_bonus))
+	check("a three-part order pays the most", mushroom_pond.pay_bonus > tank.pay_bonus
+			and moonlit_pond.pay_bonus == mushroom_pond.pay_bonus,
+			"$%d, $%d" % [mushroom_pond.pay_bonus, moonlit_pond.pay_bonus])
 
 
 ## A box of [param items] makes [param product] and seals into a package of it.

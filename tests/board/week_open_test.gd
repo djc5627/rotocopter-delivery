@@ -32,6 +32,7 @@ func run() -> void:
 	# Monday evening.
 	var today := _run().todays_favourite()
 	(level.get_node(^"Day") as Day).end_day(true)
+	CardDeck.auto_pick()
 	await wait_frames(3)
 	check("Monday evening: a place is picked", RunState.place() == &"beetle_rocks", RunState.place())
 	check("and its bin is still shut", _shut() == PLACE_BINS, str(_shut()))

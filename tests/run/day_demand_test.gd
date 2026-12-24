@@ -1,9 +1,11 @@
 extends GameTest
 ## What each day's customers want (DayDemand). Over the seeds, with either place: each
-## day's open items, favourite and recipe, no favourite two days running, and the evening
-## knows tomorrow's but doesn't change today's. The bag has exact shares, one of every
+## day's open items, favourite and recipe (the three-part order on the days its card gives
+## it), no favourite two days running, and the evening knows tomorrow's but doesn't change
+## today's. The bag has exact shares, one of every
 ## item at least, and a favourite in the first wave. Through Run, both weeks' days have
-## the spec's orders of each kind. On the spawner, a bag changes nobody's home, look or
+## the spec's orders of each kind, two of the favourites a surprise once the run has that
+## card (new_orders_test has the rest). On the spawner, a bag changes nobody's home, look or
 ## recipe place, the orders shown ahead are the ones that come out, and with every
 ## cottage full nobody wants the gold customer's recipe before they're out.
 
@@ -15,11 +17,14 @@ const FIREWOOD := preload("res://data/items/firewood.tres")
 const FISH_STUMP := preload("res://data/items/fish_stump.tres")
 const TANK := preload("res://data/items/glowing_tank.tres")
 const MUSHROOM_LOG := preload("res://data/items/mushroom_log.tres")
+const MUSHROOM_POND := preload("res://data/items/mushroom_pond.tres")
+const MOONLIT_POND := preload("res://data/items/moonlit_pond.tres")
+const SURPRISE := preload("res://data/items/surprise.tres")
 const WEEKS := ["res://data/run/greybox_week.tres", "res://data/run/layouts/wild_week.tres"]
 const SEEDS := 50
 const SEED := 4321
 ## The spec's orders each day, Monday to Friday: the favourite, the other open items, the
-## recipe, and anything else.
+## recipe, and surprises (_expected_orders() has those of a run with their card).
 const DAY_ORDERS := [[5, [3], 0, 0], [6, [1, 2], 1, 0], [6, [1, 2], 2, 0], [6, [2, 2], 2, 0], [6, [2, 2], 3, 0]]
 ## How much faster than the plan the played day goes.
 const SPEED_UP := 100.0
@@ -33,8 +38,8 @@ func run() -> void:
 	await wait_frames(1)
 	# The places the cards pick, not the tests' own.
 	RunState.forced_place = &""
-	_test_days(&"beetle_rocks", SPORE_JAR, MUSHROOM_LOG)
-	_test_days(&"firefly_glade", LAMP, TANK)
+	_test_days(&"beetle_rocks", SPORE_JAR, MUSHROOM_LOG, MUSHROOM_POND)
+	_test_days(&"firefly_glade", LAMP, TANK, MOONLIT_POND)
 	_test_odd_days()
 	_test_bag()
 	for path: String in WEEKS:
@@ -48,7 +53,7 @@ func run() -> void:
 
 
 ## Monday to Friday over the seeds, with either place picked on Monday evening.
-func _test_days(place: StringName, item: DeliveryItem, recipe: DeliveryItem) -> void:
+func _test_days(place: StringName, item: DeliveryItem, recipe: DeliveryItem, three_part: DeliveryItem) -> void:
 	CardDeck.debug_place = place
 	var wrong := []
 	var repeats := []
@@ -61,11 +66,13 @@ func _test_days(place: StringName, item: DeliveryItem, recipe: DeliveryItem) -> 
 			days.append(DayDemand.favourite(day))
 			var open := DayDemand.open_items(day)
 			if open != (([FISHBOWL, FIREWOOD] if day == 0 else [FISHBOWL, FIREWOOD, item]) as Array[DeliveryItem]) \
-					or DayDemand.recipe(day) != (recipe if day in [1, 4] else FISH_STUMP):
+					or DayDemand.recipe(day) != _expected_recipe(day, recipe, three_part):
 				wrong.append([SEED + i, day, _ids(open), DayDemand.recipe(day).id])
+			var todays := DayDemand.recipe(day)
 			# The evening's pick, as the results screen sees it.
 			CardDeck.auto_pick()
 			if DayDemand.favourite(day) != days[day] or DayDemand.open_items(day) != open \
+					or DayDemand.recipe(day) != todays \
 					or RunState.is_open(item) != (day > 0) or not RunState.is_open(FIREWOOD):
 				wrong.append([SEED + i, day, "changed by the evening's card"])
 			var tomorrow := DayDemand.favourite(day + 1)
@@ -155,7 +162,7 @@ func _test_week(path: String, place: StringName) -> void:
 			var world := _run_world(week, SEED + i, day_index, i % 2 == 0)
 			var spawner := world.get_node(^"Spawner") as CustomerSpawner
 			var orders := _day_orders(spawner)
-			if _count_kinds(orders) != DAY_ORDERS[day_index]:
+			if _count_kinds(orders) != _expected_orders(day_index):
 				wrong.append([SEED + i, _ids(orders)])
 			if not orders.slice(0, today.wave_sizes[0]).has(DayDemand.favourite(day_index)):
 				no_favourite.append(SEED + i)
@@ -188,7 +195,7 @@ func _test_played_day() -> void:
 	check("Friday: everyone came", came.orders.size() == week.days[friday].customer_count() and came.gold_at >= 0,
 			"%d, gold at %d" % [came.orders.size(), came.gold_at])
 	check("Friday: the spec's orders came out", _count_kinds(came.orders)
-			== DAY_ORDERS[friday], str(_ids(came.orders)))
+			== _expected_orders(friday), str(_ids(came.orders)))
 	check("Friday: they're the ones shown ahead", came.orders == ahead)
 	check("Friday: the gold customer came right after the first wave",
 			came.gold_at == week.days[friday].wave_sizes[0], "after %d" % came.gold_at)
@@ -339,7 +346,8 @@ func _day_orders(spawner: CustomerSpawner) -> Array[DeliveryItem]:
 
 
 ## How many of [param orders] are for today's favourite, each of the other open items
-## (fewest first) and the day's recipe, and how many for anything else.
+## (fewest first) and the day's recipe, and how many are a surprise. -1 in place of that if
+## there's anything else.
 func _count_kinds(orders: Array[DeliveryItem]) -> Array:
 	var day := RunState.day_index
 	var favourite := DayDemand.favourite(day)
@@ -349,8 +357,32 @@ func _count_kinds(orders: Array[DeliveryItem]) -> Array:
 			others.append(orders.count(item))
 	others.sort()
 	var counts := [orders.count(favourite), others, orders.count(DayDemand.recipe(day))]
-	counts.append(orders.size() - counts[0] - counts[2] - others.reduce(func(a: int, b: int) -> int: return a + b))
+	var surprises := orders.count(SURPRISE)
+	var rest: int = orders.size() - counts[0] - counts[2] - others.reduce(func(a: int, b: int) -> int: return a + b)
+	counts.append(surprises if surprises == rest else -1)
 	return counts
+
+
+## DAY_ORDERS for day [param day], as _count_kinds() has them, with the run's cards.
+func _expected_orders(day: int) -> Array:
+	var counts: Array = DAY_ORDERS[day].duplicate(true)
+	if &"surprise" in RunState.cards.slice(0, day):
+		counts[0] -= 2
+		counts[3] = 2
+	return counts
+
+
+## The spec's recipe on day [param day] with the run's cards: on Wednesday and Thursday the
+## three-part order counts if it was picked the evening before, on Friday if it ever was.
+func _expected_recipe(day: int, place_recipe: DeliveryItem, three_part: DeliveryItem) -> DeliveryItem:
+	match day:
+		1:
+			return place_recipe
+		2, 3:
+			return three_part if RunState.cards[day - 1] == &"three_part" else FISH_STUMP
+		4:
+			return three_part if &"three_part" in RunState.cards else place_recipe
+	return FISH_STUMP
 
 
 ## A new run on day [param day_index], with every evening before it picked.

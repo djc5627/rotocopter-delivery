@@ -6,7 +6,9 @@
 [ext_resource type="Resource" path="res://data/items/mushroom_log.tres" id="4_log"]
 [ext_resource type="Resource" path="res://data/items/firewood.tres" id="5_firewood"]
 [ext_resource type="Resource" path="res://data/items/fish_stump.tres" id="6_stump"]
+[ext_resource type="Resource" path="res://data/items/mushroom_pond.tres" id="7_mushroom_pond"]
+[ext_resource type="Resource" path="res://data/items/moonlit_pond.tres" id="8_moonlit_pond"]
 
 [resource]
 script = ExtResource("1_book")
-recipes = Array[ExtResource("2_item")]([ExtResource("5_firewood"), ExtResource("6_stump"), ExtResource("3_tank"), ExtResource("4_log")])
+recipes = Array[ExtResource("2_item")]([ExtResource("5_firewood"), ExtResource("6_stump"), ExtResource("3_tank"), ExtResource("4_log"), ExtResource("7_mushroom_pond"), ExtResource("8_moonlit_pond")])

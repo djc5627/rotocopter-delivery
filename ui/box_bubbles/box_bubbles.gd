@@ -15,7 +15,8 @@ extends CanvasLayer
 ##
 ## When somebody wants what the box makes or the package holds (is_wanted()), its
 ## bubble turns wanted_color, with a white tick in a badge at its top right corner.
-## The part customer's order counts from the countdown on, before they come out.
+## The part customer's order counts from the countdown on, before they come out. A
+## "Surprise me!" (DeliveryItem.takes_any) doesn't count: every box would have a tick.
 ##
 ## The tail's tip floats over the box: box_height above it on the ground or a
 ## counter, higher (sealing_box_height) while the ring of its sealing shows. Over one in an elf's arms it's held_box_height above the box, or
@@ -155,7 +156,7 @@ func is_wanted(box: Package) -> bool:
 
 
 ## The orders of every spawner's waiting customers and of the next ones to come, the
-## part customer too.
+## part customer too, but no surprise.
 func _find_wanted() -> Array[DeliveryItem]:
 	var found: Array[DeliveryItem] = []
 	for node in get_tree().get_nodes_in_group(&"customer_spawners"):
@@ -172,7 +173,7 @@ func _find_wanted() -> Array[DeliveryItem]:
 		var part_order := spawner.part_order()
 		if part_order and spawner.part_customer() == null:
 			found.append(part_order)
-	return found
+	return found.filter(func(wanted: DeliveryItem) -> bool: return wanted == null or not wanted.takes_any)
 
 
 ## The pictures for what's in [param box]: its recipe's if it makes one, else one

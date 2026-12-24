@@ -363,3 +363,4 @@ Every step leaves the whole suite passing and the game playable from Monday to F
 | 5 | implementer | 201k / 36 | the throw at the overgrown corner in `corner_test` now really throws; the firewood model stands on the ground. An elf alone catches one in 0.7 s on average, 1.4 s at most: for the playtest |
 | 6 | main session | not counted | the ground is greener than first drawn: in blue it looked like a lake |
 | 10 | main session | not counted | built before 8 and 9, which touch other code |
+| 7 | implementer | 216k / 36 | `RunState.is_open()` keeps the three-part orders shut until the card; the "?" is drawn as the board loads |

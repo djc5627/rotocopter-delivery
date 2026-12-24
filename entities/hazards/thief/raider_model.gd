@@ -29,6 +29,8 @@ const CLAW := Color(0.19, 0.18, 0.21)
 const BURLAP := Color(0.68, 0.5, 0.31)
 const PATCH := Color(0.5, 0.34, 0.24)
 const STRING := Color(0.9, 0.79, 0.55)
+const GOLD := Color(1.0, 0.76, 0.16)
+const DARK_GOLD := Color(0.86, 0.52, 0.1)
 
 const FACE := preload("res://common/shaders/toy_face.gdshader")
 const HEAD_RADIUS := 0.4
@@ -43,6 +45,18 @@ const ARM_UP: Array[Vector3] = [Vector3(0.35, 0.84, -0.05), Vector3(0.72, 1.25, 
 static var _face: ShaderMaterial
 
 @export var part := Part.BODY
+## A gold sack instead of the burlap one: knocking the raider over is one of today's side
+## jobs. Only for the BODY.
+@export var gold_sack := false:
+	set(value):
+		if value == gold_sack:
+			return
+		gold_sack = value
+		if _sack:
+			_add_sack()
+
+## The sack, which stays a node of its own as it can change.
+var _sack: Node3D
 
 
 func _ready() -> void:
@@ -61,7 +75,10 @@ func _ready() -> void:
 		Part.RIGHT_ARM_UP:
 			_add_arm(ARM_UP, Vector3(-0.25, 1, 0), Vector3(0, 0.08, 0))
 	if not Engine.is_editor_hint():
-		ToyJoin.join(self)
+		var keep: Array[Node] = []
+		if _sack:
+			keep.append(_sack)
+		ToyJoin.join(self, keep)
 
 
 func _add_body() -> void:
@@ -106,17 +123,25 @@ func _add_hood() -> void:
 	add_child(ToyPart.ball(0.1, RED, Vector3(0.45, HEAD_HEIGHT + 0.02, 0.72)))
 
 
+## Puts the sack on its back, in place of the one it had.
 func _add_sack() -> void:
-	var sack := Node3D.new()
-	sack.position = Vector3(0.12, 0.8, 0.58)
-	sack.rotation_degrees = Vector3(24, 0, 12)
-	sack.scale = Vector3.ONE * SACK_RADIUS
-	sack.add_child(ToyPart.lathe([Vector2(0, -0.95), Vector2(0.7, -0.85), Vector2(1, -0.2), Vector2(0.8, 0.5),
-			Vector2(0.28, 0.95), Vector2(0.24, 1.05), Vector2(0.5, 1.35), Vector2(0, 1.25)], BURLAP, Vector3.ZERO,
+	if _sack:
+		_sack.free()
+	var cloth := GOLD if gold_sack else BURLAP
+	_sack = Node3D.new()
+	_sack.name = "Sack"
+	_sack.position = Vector3(0.12, 0.8, 0.58)
+	_sack.rotation_degrees = Vector3(24, 0, 12)
+	_sack.scale = Vector3.ONE * SACK_RADIUS
+	_sack.add_child(ToyPart.lathe([Vector2(0, -0.95), Vector2(0.7, -0.85), Vector2(1, -0.2), Vector2(0.8, 0.5),
+			Vector2(0.28, 0.95), Vector2(0.24, 1.05), Vector2(0.5, 1.35), Vector2(0, 1.25)], cloth, Vector3.ZERO,
 			Vector3.ZERO, 0.35, 36, 0.025, 6))
-	sack.add_child(ToyPart.ring(0.28, 0.1, STRING, Vector3(0, 1, 0)))
-	sack.add_child(ToyPart.box(Vector3(0.62, 0.6, 0.125), PATCH, Vector3(0.05, 0.16, 0.9), Vector3(-22, 0, 9), 0.05, 0.0))
-	add_child(sack)
+	_sack.add_child(ToyPart.ring(0.28, 0.1, STRING, Vector3(0, 1, 0)))
+	_sack.add_child(ToyPart.box(Vector3(0.62, 0.6, 0.125), DARK_GOLD if gold_sack else PATCH,
+			Vector3(0.05, 0.16, 0.9), Vector3(-22, 0, 9), 0.05, 0.0))
+	add_child(_sack)
+	if not Engine.is_editor_hint():
+		ToyJoin.join(_sack)
 
 
 ## An arm through [param points], whose fingers point along [param reach] from

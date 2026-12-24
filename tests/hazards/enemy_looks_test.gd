@@ -72,7 +72,7 @@ func _raider() -> void:
 	var down: Array[Node3D] = [thief.get_node("Visual/HandLeft"), thief.get_node("Visual/HandRight")]
 	var held := thief.get_node("Visual/HeldPackage") as Node3D
 	check("with nothing, its arms are down", down[0].visible and down[1].visible and not held.visible)
-	check("the raider is its body, its face and two arms", _drawn(thief.get_node("Visual")).size() == 4,
+	check("the raider is its body, its face, its sack and two arms", _drawn(thief.get_node("Visual")).size() == 5,
 			"%d meshes" % _drawn(thief.get_node("Visual")).size())
 	thief._show_held(true)
 	check("holding one, only the raised arms show", not down[0].visible and not down[1].visible and held.visible)

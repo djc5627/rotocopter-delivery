@@ -1,0 +1,155 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="1_part"]
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="2_model"]
+
+[node name="BigFish" type="Node3D"]
+script = ExtResource("2_model")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.5, 0, 0, 0, 0.92, 0, 0, 0, 0.72, 0, 0.42, 0)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.42
+segments = 28
+color = Color(0.22, 0.38, 0.56, 1)
+shade = 0.25
+
+[node name="Belly" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.36, 0, 0, 0, 0.8, 0, 0, 0, 0.7, 0.04, 0.33, 0)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.4
+segments = 24
+color = Color(0.72, 0.84, 0.86, 1)
+shade = 0.1
+
+[node name="Tail1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0638, -0.3694, 0, 0.8311, 0.4728, 0, 0, 0, 0.3, 0.78, 0.59, 0)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.24
+segments = 16
+color = Color(0.16, 0.28, 0.46, 1)
+shade = 0.1
+
+[node name="Tail0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0638, 0.3694, 0, -0.8311, 0.4728, 0, 0, 0, 0.3, 0.78, 0.25, 0)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.24
+segments = 16
+color = Color(0.16, 0.28, 0.46, 1)
+shade = 0.1
+
+[node name="FinTop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.3703, 0.3051, 0, -0.6101, 0.6852, 0, 0, 0, 0.25, 0.08, 0.84, 0)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.2
+segments = 16
+color = Color(0.16, 0.28, 0.46, 1)
+shade = 0.1
+
+[node name="FinSide" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.1258, 0.3, 0, -0.5629, 0.45, -0.125, -0.325, 0.2598, 0.2165, 0.1, 0.3, 0.33)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.15
+segments = 14
+color = Color(0.16, 0.28, 0.46, 1)
+shade = 0.1
+
+[node name="Lip" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+shape = 4
+path = PackedVector3Array(-0.6, 0.36, -0.12, -0.6136, 0.3496, -0.0989, -0.6338, 0.3344, -0.0688, -0.652, 0.3195, -0.0342, -0.66, 0.31, 0, -0.6562, 0.3097, 0.0338, -0.645, 0.315, 0.0694, -0.6262, 0.3203, 0.1052, -0.6, 0.32, 0.14, -0.5592, 0.3105, 0.1763, -0.5062, 0.2956, 0.2137, -0.4552, 0.2804, 0.2469, -0.42, 0.27, 0.27)
+path_radii = PackedFloat32Array(0.05, 0.0525, 0.055, 0.0575, 0.06, 0.0587, 0.0575, 0.0563, 0.055, 0.05, 0.045, 0.04, 0.035)
+segments = 12
+color = Color(0.9, 0.55, 0.5, 1)
+shade = 0.1
+
+[node name="Eye" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.6, -0.36, 0.53, 0.235)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.105
+segments = 16
+color = Color(1, 0.98, 0.9, 1)
+shade = 0
+
+[node name="Pupil" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.5, -0.385, 0.52, 0.295)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.05
+segments = 12
+color = Color(0.12, 0.09, 0.12, 1)
+shade = 0
+
+[node name="Brow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+shape = 4
+path = PackedVector3Array(-0.5, 0.57, 0.24, -0.4746, 0.581, 0.2534, -0.4381, 0.5969, 0.2731, -0.3976, 0.6143, 0.2913, -0.36, 0.63, 0.3, -0.3237, 0.6444, 0.2941, -0.2863, 0.6588, 0.2787, -0.2531, 0.6713, 0.2616, -0.23, 0.68, 0.25)
+path_radii = PackedFloat32Array(0.03, 0.0325, 0.035, 0.0375, 0.04, 0.0375, 0.035, 0.0325, 0.03)
+segments = 12
+color = Color(0.12, 0.2, 0.34, 1)
+shade = 0.1
+
+[node name="Scale0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.5, 0.12, 0.55, 0.27)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.05
+segments = 10
+color = Color(0.34, 0.54, 0.7, 1)
+shade = 0
+
+[node name="Scale1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.5, 0.27, 0.46, 0.27)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.05
+segments = 10
+color = Color(0.34, 0.54, 0.7, 1)
+shade = 0
+
+[node name="Scale2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.5, 0.28, 0.6, 0.27)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.05
+segments = 10
+color = Color(0.34, 0.54, 0.7, 1)
+shade = 0
+
+[node name="Scale3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.5, 0.4, 0.52, 0.21)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.05
+segments = 10
+color = Color(0.34, 0.54, 0.7, 1)
+shade = 0
+
+[node name="Whisker0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+shape = 4
+path = PackedVector3Array(-0.52, 0.28, 0.17, -0.5461, 0.2755, 0.1842, -0.5838, 0.2694, 0.205, -0.6245, 0.261, 0.2258, -0.66, 0.25, 0.24, -0.6902, 0.2337, 0.2449, -0.7187, 0.2131, 0.2444, -0.743, 0.1935, 0.2416, -0.76, 0.18, 0.24)
+path_radii = PackedFloat32Array(0.018, 0.017, 0.016, 0.015, 0.014, 0.013, 0.012, 0.011, 0.01)
+segments = 8
+color = Color(0.12, 0.2, 0.34, 1)
+shade = 0
+
+[node name="Whisker1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+shape = 4
+path = PackedVector3Array(-0.52, 0.28, 0.17, -0.5461, 0.2552, 0.1842, -0.5838, 0.2194, 0.205, -0.6245, 0.1813, 0.2258, -0.66, 0.15, 0.24, -0.6902, 0.1266, 0.2449, -0.7187, 0.1069, 0.2444, -0.743, 0.0912, 0.2416, -0.76, 0.08, 0.24)
+path_radii = PackedFloat32Array(0.018, 0.017, 0.016, 0.015, 0.014, 0.013, 0.012, 0.011, 0.01)
+segments = 8
+color = Color(0.12, 0.2, 0.34, 1)
+shade = 0

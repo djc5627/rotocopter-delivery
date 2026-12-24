@@ -31,6 +31,7 @@ func run() -> void:
 	await _test_day_stopped()
 	await _test_no_part()
 	await _test_seen_late()
+	await _test_three_ingredients()
 	world.free()
 	RunState.reset()
 
@@ -178,6 +179,23 @@ func _test_seen_late() -> void:
 	world.add_child(ticket)
 	var biggest := await _biggest_pop()
 	check("first seen with them out: shown, no pop", ticket.is_shown() and biggest == 1.0, "%.2f" % biggest)
+
+
+## An order of three ingredients makes it wider, and it's narrow again for one of two.
+func _test_three_ingredients() -> void:
+	await _build(part)
+	await wait_frames(2)
+	var pond: DeliveryItem = load("res://data/items/mushroom_pond.tres")
+	var narrow := ticket.ticket_rect()
+	spawner._part_order = pond
+	await wait_frames(2)
+	check("three ingredients: all shown, in order", ticket.pictures() == _stickers(pond, part),
+			"%d" % ticket.pictures().size())
+	check("three ingredients: wider, as tall", ticket.ticket_rect().size.x > narrow.size.x
+			and is_equal_approx(ticket.ticket_rect().size.y, narrow.size.y), str(ticket.ticket_rect()))
+	spawner._part_order = tank
+	await wait_frames(2)
+	check("two again: as before", ticket.ticket_rect() == narrow and ticket.pictures() == _stickers(tank, part))
 
 
 ## The biggest the ticket gets over the next while.

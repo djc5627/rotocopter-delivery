@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="DeliveryItem" format=3]
 
 [ext_resource type="Script" path="res://entities/items/delivery_item.gd" id="1_item"]
-[ext_resource type="PackedScene" path="res://entities/items/models/log.tscn" id="2_model"]
+[ext_resource type="PackedScene" path="res://entities/items/models/firewood.tscn" id="2_model"]
 [ext_resource type="Resource" path="res://data/items/log.tres" id="3_log"]
 
 [resource]

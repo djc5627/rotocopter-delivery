@@ -3,7 +3,8 @@ extends Node3D
 ## The crooked plank board on two posts that says what goes in each of the week's
 ## recipes: a row per recipe in the RecipeBook that's open today (RunState.is_open(), so
 ## all of them with no run going), its sticker, then "=" and its ingredients' stickers.
-## Each recipe adds a row, and the board grows to fit.
+## Each recipe adds a row, and the board grows to fit up to most_rows. With more than
+## that, or one of three ingredients, everything on it is drawn smaller.
 ##
 ## It leans back to face the board's camera. The wood is ToyParts, drawn as one
 ## mesh in the game (ToyJoin). The stickers and signs are internal children of
@@ -14,6 +15,10 @@ extends Node3D
 @export_range(0.1, 2.0, 0.01) var sticker_size := 0.68
 ## Height of a recipe's row, which is one plank, in m.
 @export_range(0.1, 2.0, 0.01) var row_height := 0.68
+## The board is never taller than this many rows of row_height.
+@export_range(1.0, 10.0, 0.1) var most_rows := 2.5
+## How much a sticker may stick out of a row that's been made lower.
+@export_range(1.0, 2.0, 0.01) var sticker_overlap := 1.18
 ## Width of the planks, in m.
 @export_range(0.5, 5.0, 0.01) var board_width := 2.1
 ## Middle of the recipe's sticker and of its first ingredient's, across the board,
@@ -45,6 +50,9 @@ const POST_INSET := 0.3
 const FONT_SIZE := 128
 
 var _rows: Array[Array] = []
+## A row's height as built (m), and how big what's on it is, as a share.
+var _row_height := 0.0
+var _share := 1.0
 
 @onready var _board: Node3D = $Board
 @onready var _shape: CollisionShape3D = $Body/Shape
@@ -57,7 +65,15 @@ func _ready() -> void:
 
 func _build() -> void:
 	var recipes := RecipeBook.book().recipes.filter(RunState.is_open)
-	var tall := recipes.size() * row_height
+	_row_height = minf(row_height, row_height * most_rows / maxi(recipes.size(), 1))
+	_share = minf(_row_height * sticker_overlap / sticker_size, 1.0)
+	var most := 0
+	for recipe: DeliveryItem in recipes:
+		most = maxi(most, recipe.ingredients.size())
+	# As far past the last ingredient as the recipe's sticker is from the left.
+	var across := board_width * 0.5 + first_ingredient_at + (most - 1) * ingredient_spacing + board_width * 0.5 + recipe_at
+	_share = minf(_share, board_width / across)
+	var tall := recipes.size() * _row_height
 	var lean := deg_to_rad(lean_back)
 	_board.position = Vector3(0.0, bottom_height, 0.0)
 	_board.rotation = Vector3(-lean, 0.0, deg_to_rad(crooked))
@@ -68,7 +84,7 @@ func _build() -> void:
 	for side: int in [-1, 1]:
 		_add_post(side, tall, lean)
 	for i in recipes.size():
-		_add_row(recipes[i], i, (recipes.size() - i - 0.5) * row_height)
+		_add_row(recipes[i], i, (recipes.size() - i - 0.5) * _row_height)
 	ToyJoin.join(self)
 
 
@@ -81,26 +97,32 @@ func rows() -> Array[Array]:
 func _add_row(recipe: DeliveryItem, i: int, up: float) -> void:
 	var tilt := RoughWood.crooked(i, 1) * 1.2
 	var shift := RoughWood.crooked(i, 3) * 0.04
-	_board.add_child(ToyPart.box(Vector3(board_width + RoughWood.crooked(i, 2) * 0.06, row_height - 0.02, THICKNESS),
+	_board.add_child(ToyPart.box(Vector3(board_width + RoughWood.crooked(i, 2) * 0.06, _row_height - 0.02, THICKNESS),
 			PLANK.lightened(0.06) if i % 2 == 0 else PLANK.darkened(0.06), Vector3(shift, up, 0.0),
 			Vector3(0.0, 0.0, tilt), 0.035, 0.1))
 	for side: int in [-1, 1]:
-		var nail := ToyPart.ball(0.035, NAIL, Vector3(side * (board_width * 0.5 - 0.07), up + row_height * 0.32,
+		var nail := ToyPart.ball(0.035, NAIL, Vector3(side * (board_width * 0.5 - 0.07), up + _row_height * 0.32,
 				THICKNESS * 0.5), Vector3(1.0, 1.0, 0.5), 0.0)
 		nail.segments = 10
 		_board.add_child(nail)
-	var stickers: Array[MeshInstance3D] = [_add_sticker(recipe, Vector2(recipe_at, up))]
-	_add_equals(Vector2(equals_at, up))
+	var stickers: Array[MeshInstance3D] = [_add_sticker(recipe, Vector2(_across(recipe_at), up))]
+	_add_equals(Vector2(_across(equals_at), up))
 	for j in recipe.ingredients.size():
 		stickers.append(_add_sticker(recipe.ingredients[j],
-				Vector2(first_ingredient_at + j * ingredient_spacing, up)))
+				Vector2(_across(first_ingredient_at + j * ingredient_spacing), up)))
 	_rows.append(stickers)
+
+
+## Where [param at] across the board (m) is with everything on it drawn smaller: as much
+## nearer its left edge.
+func _across(at: float) -> float:
+	return (at + board_width * 0.5) * _share - board_width * 0.5
 
 
 func _add_sticker(item: DeliveryItem, at: Vector2) -> MeshInstance3D:
 	var sticker := MeshInstance3D.new()
 	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE * sticker_size
+	quad.size = Vector2.ONE * sticker_size * _share
 	sticker.mesh = quad
 	sticker.material_override = PackageLook.sticker_material(ItemPicture.sticker_for(item.model))
 	sticker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -114,7 +136,7 @@ func _add_equals(at: Vector2) -> void:
 	label.text = "="
 	label.font_size = FONT_SIZE
 	label.outline_size = 14
-	label.pixel_size = equals_size / FONT_SIZE
+	label.pixel_size = equals_size * _share / FONT_SIZE
 	label.modulate = equals_color
 	label.outline_modulate = equals_color
 	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

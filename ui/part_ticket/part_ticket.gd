@@ -5,7 +5,7 @@ extends CanvasLayer
 ## 16:9 screen that's over the forest round the board, clear of the wood's trees (but for
 ## a leaf or two) and the cottages.
 ##
-## One row without words: the order's two ingredients on a paper tab, its sticker on
+## One row without words: the order's ingredients on a paper tab, its sticker on
 ## paper in its colour (as on the OrderTickets), an arrow, and the part's sticker,
 ## all on dark wood with an edge in the copter's gold. It follows a
 ## CustomerSpawner's part_state(): hidden with no part customer today, given a white
@@ -31,7 +31,7 @@ extends CanvasLayer
 @export_group("Look")
 ## Width and height of the order's paper and the part, in pixels.
 @export_range(16.0, 128.0, 1.0) var picture_size := 46.0
-## Width of the ingredients' tab, in pixels.
+## Width of the ingredients' tab, in pixels. With three of them it's twice that.
 @export_range(8.0, 128.0, 1.0) var tab_width := 24.0
 ## Width of the arrow with the space round it, in pixels, and its height.
 @export_range(8.0, 128.0, 1.0) var arrow_width := 26.0
@@ -83,6 +83,8 @@ var _tween: Tween
 var _part: CopterPart
 var _order: DeliveryItem
 var _state := CustomerSpawner.PartState.NONE
+## How many ingredients the tab has room for.
+var _slots := 2
 
 
 func _ready() -> void:
@@ -128,7 +130,8 @@ func pictures() -> Array[Texture2D]:
 		return found
 	if _tab.visible:
 		for sticker: TextureRect in _tab.get_children():
-			found.append(sticker.texture)
+			if sticker.visible:
+				found.append(sticker.texture)
 	found.append(_order_picture.texture)
 	found.append(_part_picture.texture)
 	return found
@@ -179,6 +182,12 @@ func _find_spawner() -> CustomerSpawner:
 
 
 func _show_pictures() -> void:
+	var slots := clampi(_order.ingredients.size(), 2, 3) if _order else 2
+	if slots != _slots:
+		_slots = slots
+		_group.free()
+		_build()
+		_place()
 	_part_picture.texture = ItemPicture.sticker_for(_part.model)
 	_order_picture.texture = ItemPicture.sticker_for(_order.model if _order else null)
 	var paper := _order.color if _order else paper_color
@@ -188,9 +197,10 @@ func _show_pictures() -> void:
 	if not _tab.visible:
 		return
 	for i in _tab.get_child_count():
-		var ingredient := _order.ingredients[i] if i < _order.ingredients.size() else null
-		(_tab.get_child(i) as TextureRect).texture = \
-				ItemPicture.sticker_for(ingredient.model) if ingredient else null
+		var sticker := _tab.get_child(i) as TextureRect
+		sticker.visible = i < _order.ingredients.size()
+		if sticker.visible:
+			sticker.texture = ItemPicture.sticker_for(_order.ingredients[i].model)
 
 
 func _pop() -> void:
@@ -214,7 +224,8 @@ func _build() -> void:
 	_card = Control.new()
 	_card.name = "Card"
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_card.size = Vector2(tab_width + picture_size * 2.0 + arrow_width, picture_size) + Vector2.ONE * inside * 2.0
+	var tab_across := tab_width * (_slots - 1)
+	_card.size = Vector2(tab_across + picture_size * 2.0 + arrow_width, picture_size) + Vector2.ONE * inside * 2.0
 	# It pops away from the screen's edge.
 	_card.pivot_offset = Vector2.ZERO
 	_group = CanvasGroup.new()
@@ -228,12 +239,13 @@ func _build() -> void:
 
 	var round_by := maxf(corner_radius - border, 3.0)
 	var at := Vector2.ONE * inside
-	_tab = _add_panel(_card, "Tab", Rect2(at, Vector2(tab_width + round_by, picture_size)), paper_color, round_by)
+	_tab = _add_panel(_card, "Tab", Rect2(at, Vector2(tab_across + round_by, picture_size)), paper_color, round_by)
 	var side := minf(tab_width, picture_size * 0.5)
-	for i in 2:
-		_add_picture(_tab, "Ingredient%d" % (i + 1), Rect2((tab_width - side) * 0.5,
-				picture_size * (0.25 + 0.5 * i) - side * 0.5, side, side))
-	at.x += tab_width
+	for i in _slots:
+		# Two on top of each other, and a third beside them.
+		var middle := Vector2(tab_width * (0.5 + floori(i / 2.0)), picture_size * (0.25 + 0.5 * i if i < 2 else 0.5))
+		_add_picture(_tab, "Ingredient%d" % (i + 1), Rect2(middle - Vector2.ONE * side * 0.5, Vector2.ONE * side))
+	at.x += tab_across
 	var area := Rect2(at, Vector2.ONE * picture_size)
 	# Over the tab's right end.
 	_paper = _add_panel(_card, "Paper", area, paper_color, round_by).get_theme_stylebox(&"panel") as StyleBoxFlat

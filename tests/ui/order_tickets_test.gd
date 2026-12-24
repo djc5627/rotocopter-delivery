@@ -229,6 +229,8 @@ func _recipe_tabs() -> void:
 				"%s, tab %s" % [board.ticket_rect(each), tab])
 		var last_end := tab.position.x
 		for sticker: Control in each.get_node(^"Tab").get_children():
+			if not sticker.visible:
+				continue
 			var rect := sticker.get_global_rect()
 			check("tab: %s in the tab, side by side: %s" % [sticker.name, label], tab.encloses(rect)
 					and rect.position.x >= last_end, "%s in %s" % [rect, tab])
@@ -239,6 +241,24 @@ func _recipe_tabs() -> void:
 	check("tab: NEXT is in the ticket's rect", board.ticket_rect(nexts[0]).encloses(word))
 	check("tab: the single one beside it has none", board.ticket_ingredients(nexts[1]).is_empty()
 			and board.ticket_rect(nexts[1]).size == plain_next.size, str(board.ticket_rect(nexts[1])))
+
+	var pond := load("res://data/items/mushroom_pond.tres") as DeliveryItem
+	customer.wanted_item = pond
+	spawner._upcoming[0] = pond
+	await wait_frames(2)
+	for each: Control in [ticket, nexts[0]]:
+		var tab := board.ticket_tab_rect(each)
+		var rects: Array[Rect2] = []
+		for sticker: Control in each.get_node(^"Tab").get_children():
+			rects.append(sticker.get_global_rect())
+		check("tab: three ingredients, in order", board.ticket_ingredients(each) == pond.ingredients.map(
+				func(item: DeliveryItem) -> Texture2D: return ItemPicture.sticker_for(item.model)))
+		check("tab: all three in it, none over another", rects.size() == 3
+				and rects.all(func(rect: Rect2) -> bool: return tab.encloses(rect))
+				and not rects[0].intersects(rects[1]) and not rects[0].intersects(rects[2])
+				and not rects[1].intersects(rects[2]), "%s in %s" % [rects, tab])
+	check("tab: NEXT is under the taller tab", (nexts[0].get_node(^"Next") as Label).get_global_rect().position.y
+			>= board.ticket_tab_rect(nexts[0]).end.y)
 
 	customer.wanted_item = single
 	spawner._upcoming[0] = single_next

@@ -1,0 +1,121 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="1_part"]
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="2_model"]
+
+[node name="Firewood" type="Node3D"]
+script = ExtResource("2_model")
+
+[node name="Bark1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.02, 0.1, 0.115)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.092, -0.25, 0.107, -0.23, 0.107, 0.23, 0.092, 0.25)
+segments = 16
+lump = 0.04
+color = Color(0.5, 0.33, 0.18, 1)
+shade = 0
+
+[node name="CutEnds1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.02, 0.1, 0.115)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.088, -0.256, 0.088, 0.256)
+segments = 16
+color = Color(0.86, 0.68, 0.46, 1)
+shade = 0
+
+[node name="Heartwood1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.02, 0.1, 0.115)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.05, -0.26, 0.05, 0.26)
+segments = 16
+color = Color(0.72, 0.52, 0.34, 1)
+shade = 0
+
+[node name="Bark2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.02, 0.1, -0.115)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.092, -0.25, 0.107, -0.23, 0.107, 0.23, 0.092, 0.25)
+segments = 16
+lump = 0.04
+color = Color(0.5, 0.33, 0.18, 1)
+shade = 0
+
+[node name="CutEnds2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.02, 0.1, -0.115)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.088, -0.256, 0.088, 0.256)
+segments = 16
+color = Color(0.86, 0.68, 0.46, 1)
+shade = 0
+
+[node name="Heartwood2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.02, 0.1, -0.115)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.05, -0.26, 0.05, 0.26)
+segments = 16
+color = Color(0.72, 0.52, 0.34, 1)
+shade = 0
+
+[node name="Bark3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.285, 0)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.092, -0.25, 0.107, -0.23, 0.107, 0.23, 0.092, 0.25)
+segments = 16
+lump = 0.04
+color = Color(0.5, 0.33, 0.18, 1)
+shade = 0
+
+[node name="CutEnds3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.285, 0)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.088, -0.256, 0.088, 0.256)
+segments = 16
+color = Color(0.86, 0.68, 0.46, 1)
+shade = 0
+
+[node name="Heartwood3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.285, 0)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.05, -0.26, 0.05, 0.26)
+segments = 16
+color = Color(0.72, 0.52, 0.34, 1)
+shade = 0
+
+[node name="Rope1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1.02, 0, 1, 0, 0, 0, 0, 1.12, -0.11, 0.18, 0)
+script = ExtResource("1_part")
+shape = 3
+radius = 0.2
+tube_radius = 0.03
+segments = 24
+color = Color(0.93, 0.82, 0.58, 1)
+shade = 0.15
+
+[node name="Rope2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1.02, 0, 1, 0, 0, 0, 0, 1.12, 0.11, 0.18, 0)
+script = ExtResource("1_part")
+shape = 3
+radius = 0.2
+tube_radius = 0.03
+segments = 24
+color = Color(0.93, 0.82, 0.58, 1)
+shade = 0.15
+
+[node name="Knot" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.3, 0, 0, 0, 0.8, 0, 0, 0, 1, 0, 0.41, 0.03)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.052
+segments = 14
+color = Color(0.93, 0.82, 0.58, 1)
+shade = 0
+
+[node name="KnotLoop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+shape = 4
+path = PackedVector3Array(-0.11, 0.395, 0.02, 0, 0.43, 0.03, 0.11, 0.395, 0.02)
+path_radii = PackedFloat32Array(0.028, 0.03, 0.028)
+segments = 10
+color = Color(0.93, 0.82, 0.58, 1)
+shade = 0.0

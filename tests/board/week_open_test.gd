@@ -62,6 +62,33 @@ func run() -> void:
 	check("no run going: every bin is open", _shut().is_empty(), str(_shut()))
 	check("no run going: every recipe is on the board", _recipe_rows() == RecipeBook.book().recipes.size(),
 			"%d" % _recipe_rows())
+	await _test_full_recipe_board()
+
+
+## Four recipes, one of three ingredients: every sticker is on the planks, and the board
+## is no taller than most_rows.
+func _test_full_recipe_board() -> void:
+	var recipes := RecipeBook.book().recipes
+	var before := recipes.duplicate()
+	recipes.clear()
+	for id: String in ["firewood", "fish_stump", "mushroom_log", "mushroom_pond"]:
+		recipes.append(load("res://data/items/%s.tres" % id))
+	var board := add_scene("res://entities/post_office/recipe_board.tscn", Vector3(20.0, 0.0, 0.0)) as RecipeBoard
+	await wait_frames(3)
+	check("four recipes: a row each", board.rows().size() == 4, "%d" % board.rows().size())
+	check("four recipes: three ingredients in the last", board.rows()[-1].size() == 4)
+	var tall := board.row_height * board.most_rows
+	var out: Array[String] = []
+	for row in board.rows():
+		for i in row.size():
+			var sticker: MeshInstance3D = row[i]
+			var half := (sticker.mesh as QuadMesh).size.x * 0.5
+			var spill := board.row_height * 0.1
+			if absf(sticker.position.x) + half > board.board_width * 0.5 + spill \
+					or sticker.position.y - half < -spill or sticker.position.y + half > tall + spill:
+				out.append("%s (%.2f)" % [sticker.position, half])
+	check("four recipes: every sticker is on the board", out.is_empty(), str(out))
+	recipes.assign(before)
 
 
 ## A loose lamp and a loose fishbowl in the post office: only the fishbowl goes in its bin.

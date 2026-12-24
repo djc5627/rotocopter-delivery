@@ -376,3 +376,4 @@ Every step leaves the whole suite passing and the game playable from Monday to F
 | 14 | implementer | 160k / 34 | `SideJob.BUILT` and the raider standing in are gone, as all four jobs exist |
 | 16 | implementer | 209k / 46 | the umbrella's panels no longer cut into each other |
 | 20 | main session | not counted | done early, beside other steps. The bell needed nothing more |
+| 21 | main session | not counted | two whole weeks through the real screens, one place and one renderer each. The umbrella got stripes back |

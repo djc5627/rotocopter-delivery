@@ -21,11 +21,16 @@ extends Node
 ##
 ## A lost day, whichever it is, ends the run (is_lost(), run_lost): no stars, no
 ## bonus, and RunState.running is off, so the next board starts a new run.
+##
+## start_over() (the pause menu's "Start over") drops the run at any time for a new
+## one. It's in the group "runs", so the menu finds it.
 
 ## The week is won: its last day was passed.
 signal run_ended
 ## The run is over: too few customers were served today (Day.passed()).
 signal run_lost
+## start_over() dropped the run for a new one, just before the reload.
+signal started_over
 
 ## The run's days, in order.
 @export var plan: RunPlan
@@ -43,12 +48,19 @@ signal run_lost
 @export_range(0, 200) var star_bonus := 20
 ## Seed for a run this node starts (0 = random). For tests.
 @export var new_run_seed := 0
+## Off in tests: start_over() doesn't reload the board.
+@export var reload_on_start_over := true
 
 ## The run total before today (deliveries.score when the day started).
 var _start_score := 0
 var _week_done := false
 var _lost := false
 var _recorded := false
+
+
+func _enter_tree() -> void:
+	# Before any _ready, so the pause menu's sees it.
+	add_to_group(&"runs")
 
 
 func _ready() -> void:
@@ -99,6 +111,17 @@ func is_lost() -> bool:
 	return _lost
 
 
+## Drops this run, whatever its state, for a new one on its first day, and reloads the
+## board (reload_on_start_over). Nothing is kept: no boxes and no best.
+func start_over() -> void:
+	# This board's day is no part of the new run, should it still end.
+	_recorded = true
+	RunState.start_new_run(new_run_seed)
+	started_over.emit()
+	if reload_on_start_over:
+		get_tree().reload_current_scene()
+
+
 ## Tomorrow's name ("" on the last day).
 func next_day_name() -> String:
 	var next := RunState.day_index + 1
@@ -106,6 +129,18 @@ func next_day_name() -> String:
 		return ""
 	var next_plan: DayPlan = plan.days[next]
 	return next_plan.day_name if next_plan else ""
+
+
+## The item most customers want today, or null with no spawner or items.
+func todays_favourite() -> DeliveryItem:
+	return RunState.favourite(RunState.day_index, spawner.items) if spawner else null
+
+
+## The item most customers want tomorrow, or null on the last day.
+func tomorrows_favourite() -> DeliveryItem:
+	if spawner == null or is_last_day():
+		return null
+	return RunState.favourite(RunState.day_index + 1, spawner.items)
 
 
 func _apply_day() -> void:
@@ -142,7 +177,7 @@ func _apply_day() -> void:
 ## items they're left as they are.
 func _set_orders(today: DayPlan) -> void:
 	var today_seed := RunState.day_seed()
-	var favourite := RunState.favourite(RunState.day_index, spawner.items)
+	var favourite := todays_favourite()
 	var second := DayDemand.second_item(favourite, spawner.items, today_seed)
 	var quiet := DayDemand.quiet_item(favourite, second, spawner.items)
 	var singles := today.single_counts()

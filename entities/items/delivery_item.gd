@@ -31,3 +31,8 @@ extends Resource
 ## Extra dollars it pays on top of a single item, however it's delivered
 ## (Deliveries).
 @export var pay_bonus := 0
+
+
+## Several of them, as in the middle of a sentence: "spore jars".
+func plural() -> String:
+	return display_name.to_lower() + "s"

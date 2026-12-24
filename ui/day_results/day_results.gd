@@ -24,11 +24,13 @@ extends CanvasLayer
 ## screen at any size.
 ##
 ## With a Run (run) the screen follows the run instead: the title is "Monday done!", or
-## "Week won!" once the last day is passed; the rows are Money today ("$70", from
-## deliveries), Served, Thieves stopped and Run money ("$270", RunState.run_total, which
-## has the stars' bonus too). Between days the copter's four parts show small under
-## them. When the week is won the copter itself stands beside them with its verdict
-## (CopterCard), with two more rows: Copter ("6 / 8" points, RunState.copter_points())
+## "Week won!" once the last day is passed, with the day's stars under it (StarRow, if it
+## had a minimum); the rows are Served, Money today ("$70", from deliveries), Star bonus
+## ("$20") and Run money ("$290", RunState.run_total, which has the bonus too). Between
+## days the copter's four parts show small under them, and then tomorrow's favourite:
+## "Tomorrow: lots of fishbowls!" with its sticker. When the week is won the copter itself
+## stands beside them with its verdict (CopterCard), with three more rows: Stars, the
+## whole week's ("11 / 15"), Copter ("6 / 8" points, RunState.copter_points())
 ## and Best, the best copter on this device, with the run's money as the tiebreak. The
 ## best is kept under best_copter_key() and best_copter_money_key() ("best_copter" /
 ## "best_copter_money", plus "_<id>" when a LayoutLoader has a layout on). The button
@@ -37,8 +39,9 @@ extends CanvasLayer
 ##
 ## After a lost day (Day.passed() is false), any day of the week, the title is "So
 ## close!" (one customer short) or "Day lost", Served is against the minimum
-## ("4 / 5"), and no best is saved. With a Run the button reads "New run" and starts
-## one on its first day; nothing is kept, boxes included.
+## ("4 / 5"), and no best is saved. With a Run that's the only row, over the parts the
+## copter got. The button reads "New run" and starts one on its first day; nothing is
+## kept, boxes included.
 
 ## Play again (or Start <day>) was pressed (once), just before the reload.
 signal play_again
@@ -72,6 +75,8 @@ const BEST_COPTER_MONEY_KEY := "best_copter_money"
 @export var text_color := Color(1.0, 0.97, 0.9)
 @export var label_color := Color(0.85, 0.8, 0.75)
 @export var done_color := Color(1.0, 0.85, 0.3)
+## The title of a lost day.
+@export var lost_color := Color(0.62, 0.7, 0.82)
 @export var new_best_color := Color(0.55, 1.0, 0.5)
 @export var outline_color := Color(0.15, 0.12, 0.18)
 @export var button_color := Color(1.0, 0.75, 0.25)
@@ -80,6 +85,11 @@ const BEST_COPTER_MONEY_KEY := "best_copter_money"
 @export_range(8, 128, 1) var stat_font_size := 52
 @export_range(8, 128, 1) var new_best_font_size := 56
 @export_range(8, 128, 1) var button_font_size := 64
+## Width of the day's stars under the title, in pixels.
+@export_range(16.0, 256.0, 1.0) var star_size := 92.0
+## Size of "Tomorrow: lots of lamps!", and width of its sticker, in pixels.
+@export_range(8, 128, 1) var tomorrow_font_size := 48
+@export_range(16, 256, 1) var tomorrow_picture_size := 104
 @export_range(0, 64, 1) var outline_size := 16
 ## Pixels between a row's label and its value.
 @export_range(0, 400, 1) var column_gap := 80
@@ -90,11 +100,16 @@ const BEST_COPTER_MONEY_KEY := "best_copter_money"
 
 var _panel: PanelContainer
 var _title: Label
+var _stars: StarRow
 var _stats: GridContainer
 ## Holds the rows and the copter: under each other between days, side by side at the
 ## end of the week.
 var _middle: BoxContainer
 var _copter: CopterCard
+## Tomorrow's favourite: its sticker and the words.
+var _tomorrow: HBoxContainer
+var _tomorrow_picture: TextureRect
+var _tomorrow_label: Label
 var _new_best_label: Label
 var _button: Button
 ## Seconds the screen has shown (negative: hidden).
@@ -192,6 +207,16 @@ func copter_card() -> CopterCard:
 	return _copter
 
 
+## The gold stars under the title, or -1 while there are none to win (for tests).
+func stars_shown() -> int:
+	return _stars.won() if visible and _stars.visible else -1
+
+
+## "Tomorrow: lots of lamps!" while it shows, else "" (for tests).
+func tomorrow_text() -> String:
+	return _tomorrow_label.text if visible and _tomorrow.visible else ""
+
+
 ## The button's text while showing, else "" (for tests).
 func button_text() -> String:
 	return _button.text if visible else ""
@@ -261,23 +286,40 @@ func _show() -> void:
 	elif run:
 		title = "%s done!" % run.day_name()
 	_title.text = title
+	_title.add_theme_color_override("font_color", lost_color if _lost else done_color)
+	_stars.visible = day != null and day.minimum() > 0 and not _lost
+	_stars.show_stars(day.star_count() if day else 0)
 	for child in _stats.get_children():
 		_stats.remove_child(child)
 		child.queue_free()
+	var served := ["Served", "%d / %d" % [day.served, day.minimum() if _lost else day.day_customers()]] \
+			if day else []
 	var rows: Array = []
-	rows.append(["Money today", "$%d" % today])
-	if day:
-		rows.append(["Served", "%d / %d" % [day.served, day.minimum() if _lost else day.day_customers()]])
-		rows.append(["Thieves stopped", str(day.thieves_stopped)])
-	if run:
-		rows.append(["Run money", "$%d" % score])
+	if run == null:
+		rows.append(["Money today", "$%d" % today])
+		if day:
+			rows.append(served)
+			rows.append(["Thieves stopped", str(day.thieves_stopped)])
+	else:
+		if day:
+			rows.append(served)
+		if not _lost:
+			rows.append(["Money today", "$%d" % today])
+			if _stars.visible:
+				rows.append(["Star bonus", "$%d" % (score - run.day_start_score() - today)])
+			rows.append(["Run money", "$%d" % score])
 	if _run_ending:
+		var stars := 0
+		for each in RunState.stars:
+			stars += each
+		rows.append(["Stars", "%d / %d" % [stars, run.day_count() * Day.MAX_STARS]])
 		rows.append(["Copter", _points_text(RunState.copter_points())])
 	if best_text != "":
 		rows.append(["Best", best_text])
 	for row: Array in rows:
 		_add_stat(row[0], row[1])
 	_show_copter()
+	_show_tomorrow(run.tomorrows_favourite() if run and not _lost else null)
 	_new_best_label.visible = _new_best
 	_button.text = "Play again"
 	if run and _lost:
@@ -302,6 +344,15 @@ func _show_copter() -> void:
 		_copter.show_picture(RunState.parts, RunState.copter_points())
 	else:
 		_copter.show_row(RunState.parts)
+
+
+## Shows [param item] as tomorrow's favourite, or nothing for null.
+func _show_tomorrow(item: DeliveryItem) -> void:
+	_tomorrow.visible = item != null
+	if item == null:
+		return
+	_tomorrow_picture.texture = ItemPicture.sticker_for(item.model)
+	_tomorrow_label.text = "Tomorrow: lots of %s!" % item.plural()
 
 
 func _points_text(points: int) -> String:
@@ -357,6 +408,13 @@ func _build() -> void:
 	_panel.add_child(box)
 	_title = _make_label("Title", title_font_size, done_color)
 	box.add_child(_title)
+	_stars = StarRow.new()
+	_stars.name = "Stars"
+	_stars.star_size = star_size
+	_stars.gap = star_size * 0.12
+	_stars.outline_color = outline_color
+	_stars.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(_stars)
 	_stats = GridContainer.new()
 	_stats.name = "Stats"
 	_stats.columns = 2
@@ -376,6 +434,22 @@ func _build() -> void:
 	_copter.visible = false
 	_middle.add_child(_copter)
 	box.add_child(_middle)
+	_tomorrow = HBoxContainer.new()
+	_tomorrow.name = "Tomorrow"
+	_tomorrow.alignment = BoxContainer.ALIGNMENT_CENTER
+	_tomorrow.add_theme_constant_override("separation", 12)
+	_tomorrow.visible = false
+	_tomorrow_picture = TextureRect.new()
+	_tomorrow_picture.name = "Picture"
+	_tomorrow_picture.custom_minimum_size = Vector2.ONE * tomorrow_picture_size
+	_tomorrow_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tomorrow_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_tomorrow_picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_tomorrow_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tomorrow.add_child(_tomorrow_picture)
+	_tomorrow_label = _make_label("Words", tomorrow_font_size, text_color)
+	_tomorrow.add_child(_tomorrow_label)
+	box.add_child(_tomorrow)
 	_new_best_label = _make_label("NewBest", new_best_font_size, new_best_color)
 	_new_best_label.text = "New best!"
 	_new_best_label.visible = false

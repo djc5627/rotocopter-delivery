@@ -9,8 +9,9 @@ extends CanvasLayer
 ## Each new word pops in.
 ##
 ## With a Run wired (run), the day's name ("Monday") shows on a smaller
-## line above the count while counting down and during "Go!", and hides after.
-## With no run it stays hidden.
+## line above the count while counting down and during "Go!", and hides after. Under the
+## count the day's favourite item (Run.todays_favourite()) shows as a big sticker, with
+## "Lots of lamps today!". With no run neither shows.
 
 @export var day: Day
 ## The run whose day name shows above the count; without one, no name.
@@ -26,6 +27,9 @@ extends CanvasLayer
 @export_range(8, 256, 1) var font_size := 120
 ## Size of the day's name above the count.
 @export_range(8, 256, 1) var day_name_font_size := 64
+## Size of "Lots of lamps today!", and width of the sticker beside it, in pixels.
+@export_range(8, 128, 1) var favourite_font_size := 44
+@export_range(16, 512, 1) var favourite_size := 132
 @export_range(0, 64, 1) var outline_size := 24
 ## Scale a new word pops in from.
 @export_range(1.0, 3.0, 0.05) var pop_scale := 1.4
@@ -35,6 +39,10 @@ extends CanvasLayer
 var _label: Label
 ## The day's name above the count.
 var _name_label: Label
+## The favourite's sticker and words, under the count.
+var _favourite_row: HBoxContainer
+var _favourite_picture: TextureRect
+var _favourite_label: Label
 var _tween: Tween
 ## Seconds "Go!" still shows (negative: not showing).
 var _go_left := -1.0
@@ -61,6 +69,7 @@ func _ready() -> void:
 	_name_label = Label.new()
 	_name_label.name = "DayName"
 	_name_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_name_label.anchor_bottom = 0.5
 	_name_label.offset_bottom = -font_size * 0.6
 	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
@@ -71,6 +80,7 @@ func _ready() -> void:
 	_name_label.add_theme_constant_override("outline_size", outline_size)
 	_name_label.visible = false
 	add_child(_name_label)
+	_build_favourite()
 	if day:
 		day.day_started.connect(_on_day_started)
 		day.day_ended.connect(_on_day_ended)
@@ -92,6 +102,16 @@ func banner_text() -> String:
 ## The day's name above the count while it shows, else "" (for tests).
 func day_name_text() -> String:
 	return _name_label.text if _name_label and _name_label.visible else ""
+
+
+## "Lots of lamps today!" while it shows, else "" (for tests).
+func favourite_text() -> String:
+	return _favourite_label.text if _favourite_row.visible else ""
+
+
+## The favourite's sticker while it shows, else null (for tests).
+func favourite_picture() -> Texture2D:
+	return _favourite_picture.texture if _favourite_row.visible else null
 
 
 func _refresh() -> void:
@@ -117,6 +137,47 @@ func _refresh() -> void:
 	var day_name := run.day_name() if run and show_name else ""
 	_name_label.text = day_name
 	_name_label.visible = day_name != ""
+	_show_favourite(run.todays_favourite() if run and show_name else null)
+
+
+## Shows [param item] as the day's favourite, or nothing for null.
+func _show_favourite(item: DeliveryItem) -> void:
+	_favourite_row.visible = item != null
+	if item == null:
+		return
+	_favourite_picture.texture = ItemPicture.sticker_for(item.model)
+	_favourite_label.text = "Lots of %s today!" % item.plural()
+
+
+## A row across the screen, its top just under the count.
+func _build_favourite() -> void:
+	_favourite_row = HBoxContainer.new()
+	_favourite_row.name = "Favourite"
+	_favourite_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_favourite_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_favourite_row.add_theme_constant_override("separation", 4)
+	_favourite_row.set_anchors_and_offsets_preset(Control.PRESET_HCENTER_WIDE)
+	_favourite_row.offset_top = font_size * 0.55
+	_favourite_row.offset_bottom = _favourite_row.offset_top + favourite_size
+	_favourite_row.visible = false
+	add_child(_favourite_row)
+	_favourite_picture = TextureRect.new()
+	_favourite_picture.name = "Picture"
+	_favourite_picture.custom_minimum_size = Vector2.ONE * favourite_size
+	_favourite_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_favourite_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_favourite_picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_favourite_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_favourite_row.add_child(_favourite_picture)
+	_favourite_label = Label.new()
+	_favourite_label.name = "Words"
+	_favourite_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_favourite_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_favourite_label.add_theme_font_size_override("font_size", favourite_font_size)
+	_favourite_label.add_theme_color_override("font_color", count_color)
+	_favourite_label.add_theme_color_override("font_outline_color", outline_color)
+	_favourite_label.add_theme_constant_override("outline_size", roundi(outline_size * 0.7))
+	_favourite_row.add_child(_favourite_label)
 
 
 func _show(text: String, color: Color) -> void:

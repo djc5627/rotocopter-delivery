@@ -7,15 +7,18 @@ extends GameTest
 ## ("m:ss", rounded up: "5:00" in the countdown), and the customers left
 ## centred under it ("6 customers left", "All done!" at 0), with no strike
 ## marks, no "Bell" label and no "Missed N"; without a day there's no bar
-## and "Missed N" shows as before. Builds its own worlds: a floor, a row of Homes, a
+## and "Missed N" shows as before. On a day with a minimum the three stars stand under
+## the bar with "0 / 3": served, and what the next star takes; at three stars only they
+## show, and a star pops as it's won. Builds its own worlds: a floor, a row of Homes, a
 ## CustomerSpawner (auto_start off), a Deliveries, a Day, a DayBanner and two
 ## Huds (one with the day, one without).
 ##
 ## With a Run wired (a two-day plan made in code, added after the banner
 ## and scores so their _ready comes first), the banner shows the day's name
 ## above the count and "Go!" and hides it after, and the day-wired Hud
-## shows "<name> · <n>/<count>" left of the day bar. With no Run neither
-## shows.
+## shows "<name> · <n>/<count>" left of the day bar. The day's favourite item shows
+## under the count with it: its sticker and "Lots of lamps today!". With no Run none of
+## them shows.
 
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
@@ -23,6 +26,8 @@ const HOME_COUNT := 6
 const SEED := 1357
 const RESPAWN := 1.0
 
+var items: Array[DeliveryItem] = [load("res://data/items/lamp.tres"), load("res://data/items/spore_jar.tres"),
+		load("res://data/items/fishbowl.tres")]
 var world: Node3D
 var day: Day
 var spawner: CustomerSpawner
@@ -43,6 +48,7 @@ func run() -> void:
 	await _test_clock_counts_down()
 	await _test_customers_left()
 	await _test_given_up()
+	await _test_star_count()
 	await _test_day_done()
 	await _test_day_lost()
 	await _test_run_day_name()
@@ -172,7 +178,23 @@ func _test_day_lost() -> void:
 func _test_run_day_name() -> void:
 	RunState.reset()
 	await _build_world(true)
+	board_run.spawner = spawner
+	spawner.items = items
 	await wait_frames(2)
+	var favourite := RunState.favourite(0, items)
+	check("counting down: the day's favourite, by name", favourite != null
+			and banner.favourite_text() == "Lots of %s today!" % favourite.plural()
+			and banner.favourite_picture() == ItemPicture.sticker_for(favourite.model),
+			"\"%s\"" % banner.favourite_text())
+	check("more than one, in words", items.map(func(item: DeliveryItem) -> String: return item.plural())
+			== ["lamps", "spore jars", "fishbowls"])
+	var count_rect := (banner.get_node("Banner") as Label).get_global_rect()
+	var name_rect := (banner.get_node("DayName") as Label).get_global_rect()
+	var row_rect := (banner.get_node("Favourite") as Control).get_global_rect()
+	check("the name ends above the count's middle, the favourite starts under it",
+			name_rect.end.y < count_rect.get_center().y and row_rect.position.y > count_rect.get_center().y,
+			"name to %.0f, count at %.0f, favourite from %.0f"
+			% [name_rect.end.y, count_rect.get_center().y, row_rect.position.y])
 	var day_name := board_run.day_name()
 	check("the run is on its first day", day_name == "Firstday", "\"%s\"" % day_name)
 	check("counting down: the banner reads 3", banner.banner_text() == "3", "\"%s\"" % banner.banner_text())
@@ -214,6 +236,7 @@ func _test_run_day_name() -> void:
 	await wait_seconds(day.go_time + 0.1)
 	check("running: the day's name hides after Go!", banner.day_name_text() == "",
 			"\"%s\"" % banner.day_name_text())
+	check("running: so does the favourite", banner.favourite_text() == "" and banner.favourite_picture() == null)
 	check("running: the HUD still shows the day", score.day_text() == wanted, "\"%s\"" % score.day_text())
 	day.end_day()
 	await wait_frames(2)
@@ -288,6 +311,43 @@ func _test_given_up() -> void:
 			"\"%s\", %d served" % [score.customers_text(), day.served])
 
 
+## 6 customers, 2 needed.
+func _test_star_count() -> void:
+	await _build_world()
+	check("no minimum: no stars", score.stars_shown() == -1, "%d" % score.stars_shown())
+	day.min_served = 2
+	await wait_frames(2)
+	check("no stars without a day", plain_score.stars_shown() == -1)
+	# Stars at 2, 4 and 5.
+	for case: Array in [[0, "0 / 2", 0], [1, "1 / 2", 0], [2, "2 / 4", 1], [3, "3 / 4", 1], [4, "4 / 5", 2],
+			[5, "", 3]]:
+		day.served = case[0]
+		await wait_frames(2)
+		check("%d served: \"%s\" and %d stars" % case, score.customers_text() == case[1]
+				and score.stars_shown() == case[2], "\"%s\", %d stars" % [score.customers_text(), score.stars_shown()])
+	var row := score.find_children("*", "StarRow", true, false).front() as StarRow
+	check("a star just won pops, the others don't", row.star_scale(2) > 1.05 and row.star_scale(0) == 1.0,
+			"%.2f, %.2f" % [row.star_scale(2), row.star_scale(0)])
+	await wait_seconds(row.pop_time + 0.1)
+	check("and settles", is_equal_approx(row.star_scale(2), 1.0), "%.2f" % row.star_scale(2))
+	var bar := score.bar_rect()
+	var rect := score.customers_rect()
+	check("the stars are centred right under the bar", absf(rect.get_center().x - bar.get_center().x) < 2.0
+			and rect.position.y >= bar.end.y - 6.0 and rect.position.y < bar.end.y + 20.0, "%s, bar %s" % [rect, bar])
+
+	# One wave of 2, both needed, one of them lost: nobody's left.
+	await _build_world(false, PackedInt32Array([2]))
+	day.min_served = 2
+	day.start_now()
+	await wait_frames(3)
+	check("two waiting: 0 / 2", score.customers_text() == "0 / 2", "\"%s\"" % score.customers_text())
+	spawner.lose_customer(_home_of(_wanting()[0]))
+	_serve(_wanting()[0])
+	await wait_frames(3)
+	check("nobody left to serve: All done!", day.customers_left() == 0 and score.customers_text() == "All done!",
+			"\"%s\"" % score.customers_text())
+
+
 ## [param seconds] as "m:ss", rounded up, worked out here rather than by Hud.
 func _clock(seconds: float) -> String:
 	var whole := int(ceil(seconds))
@@ -296,6 +356,7 @@ func _clock(seconds: float) -> String:
 
 ## Neither the banner nor either score shows a day (no Run).
 func _check_no_day_shown(label: String) -> void:
+	check("%s: no favourite on the banner" % label, banner.favourite_text() == "")
 	check("%s: no day's name on the banner" % label, banner.day_name_text() == "",
 			"\"%s\"" % banner.day_name_text())
 	check("%s: no day on the HUD" % label, score.day_text() == "" and plain_score.day_text() == "",

@@ -1,12 +1,14 @@
 extends GameTest
 ## The results screen with a Run (DayResults.run): the end of a day
-## that isn't the last reads "<day> done!" with Money today and Run money rows,
+## that isn't the last reads "<day> done!" with the day's stars, Served, Money today, Star
+## bonus and Run money rows and tomorrow's favourite (the one that then comes),
 ## no Strikes, Days or Best row, saves no best, and its "Start <next day>"
 ## button advances RunState without starting a new run. The end of the
 ## last day reads "Week won!", and "Play again" starts a new run. A clock that
 ## runs out with customers unserved changes none of that when the day has no minimum.
 ##
-## A lost day reads "So close!" (one short) or "Day lost", Served is against the minimum,
+## A lost day reads "So close!" (one short) or "Day lost", Served is against the minimum
+## and the only row, with no stars and no tomorrow,
 ## and "New run" starts a fresh first day, keeping nothing, boxes included. On the last
 ## day too: a copter that would be the best isn't saved. With the stars' bonus, Run money
 ## and the best's money have it and Money today doesn't.
@@ -28,6 +30,8 @@ const NEW_RUN_SEED := 9753
 ## Seconds from the day's end to the results here (short, to keep it quick).
 const RESULTS_DELAY := 0.2
 
+var items: Array[DeliveryItem] = [load("res://data/items/lamp.tres"), load("res://data/items/spore_jar.tres"),
+		load("res://data/items/fishbowl.tres")]
 var world: Node3D
 var day: Day
 var deliveries: Deliveries
@@ -48,6 +52,7 @@ func run() -> void:
 	_test_verdicts()
 	await _test_best_copter()
 	await _test_bonus()
+	await _test_evening()
 	await _test_lost(1, 2, "So close!")
 	await _test_lost(1, 1, "Day lost")
 	await _test_lost(2, 2, "So close!")
@@ -81,6 +86,10 @@ func _test_between_days() -> void:
 	check("no Score row with a run", results.stat_text("Score") == "", "\"%s\"" % results.stat_text("Score"))
 	check("Served row", results.stat_text("Served") == "0 / %d" % day.day_customers(),
 			"\"%s\"" % results.stat_text("Served"))
+	check("no minimum: no stars and no Star bonus row", results.stars_shown() == -1
+			and results.stat_text("Star bonus") == "", "%d stars" % results.stars_shown())
+	check("no items: nothing about tomorrow", results.tomorrow_text() == "")
+	check("no Thieves stopped row with a run", results.stat_text("Thieves stopped") == "")
 	check("no Strikes row", results.stat_text("Strikes") == "", "\"%s\"" % results.stat_text("Strikes"))
 	check("no Days row mid-run", results.stat_text("Days") == "", "\"%s\"" % results.stat_text("Days"))
 	check("no Best row mid-run", results.stat_text("Best") == "", "\"%s\"" % results.stat_text("Best"))
@@ -225,9 +234,11 @@ func _test_bonus() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
 	RunState.run_total = 100
+	RunState.stars.assign([1, 2])
 	RunState.advance()
 	RunState.advance()
 	await _build_world()
+	board_run.spawner.items = items
 	await wait_frames(3)
 	day.min_served = 3
 	day.served = day.day_customers()
@@ -239,8 +250,42 @@ func _test_bonus() -> void:
 			results.stat_text("Money today"))
 	check("three stars: Run money has the bonus", board_run.star_bonus > 0
 			and results.stat_text("Run money") == "$%d" % wanted, results.stat_text("Run money"))
+	check("three stars: the stars, and a row for their bonus", results.stars_shown() == 3
+			and results.stat_text("Star bonus") == "$%d" % (2 * board_run.star_bonus),
+			"%d, %s" % [results.stars_shown(), results.stat_text("Star bonus")])
+	check("the week's stars, today's with them", results.stat_text("Stars") == "6 / 9", results.stat_text("Stars"))
+	check("the last day says nothing about tomorrow", results.tomorrow_text() == "", results.tomorrow_text())
+	_check_phone_fit()
 	check("three stars: so has the best's money", _file_best("best_copter_money") == wanted,
 			"$%d" % _file_best("best_copter_money"))
+
+
+## The first evening of 3 with two stars, then the next day as it really comes.
+func _test_evening() -> void:
+	_delete_best()
+	RunState.reset()
+	RunState.start_new_run(SEED)
+	await _build_world()
+	board_run.spawner.items = items
+	await wait_frames(3)
+	day.min_served = 6
+	day.served = day.stars_at(2)
+	deliveries.score = 50
+	day.end_day()
+	await until(results.is_showing, 1.0)
+	check("evening: two stars and their bonus", results.stars_shown() == 2
+			and results.stat_text("Star bonus") == "$%d" % board_run.star_bonus
+			and results.stat_text("Run money") == "$%d" % (50 + board_run.star_bonus),
+			"%d, %s, %s" % [results.stars_shown(), results.stat_text("Star bonus"), results.stat_text("Run money")])
+	check("evening: no Stars row for the week yet", results.stat_text("Stars") == "")
+	_check_phone_fit()
+	var said := results.tomorrow_text()
+	await _press_after_arm()
+	await _build_world()
+	board_run.spawner.items = items
+	check("evening: tomorrow's favourite is the one that comes", RunState.day_index == 1
+			and board_run.todays_favourite() != null
+			and said == "Tomorrow: lots of %s!" % board_run.todays_favourite().plural(), "\"%s\"" % said)
 
 
 ## Day [param index] (from 0) of 3 lost with [param served] of 3, by a run with a copter
@@ -257,6 +302,7 @@ func _test_lost(index: int, served: int, title: String) -> void:
 	RunState.boxes.append({"position": Vector3.ZERO, "turn": 0.0})
 	RunState.day_index = index
 	await _build_world()
+	board_run.spawner.items = items
 	var keeper := BoxKeeper.new()
 	world.add_child(keeper)
 	await wait_frames(3)
@@ -269,9 +315,12 @@ func _test_lost(index: int, served: int, title: String) -> void:
 	check("%s: %s" % [label, title], results.title_text() == title, "\"%s\"" % results.title_text())
 	check("%s: Served is against the minimum" % label, results.stat_text("Served") == "%d / 3" % served,
 			"\"%s\"" % results.stat_text("Served"))
-	check("%s: its money still shows" % label, results.stat_text("Money today") == "$70"
-			and results.stat_text("Run money") == "$270",
-			"%s, %s" % [results.stat_text("Money today"), results.stat_text("Run money")])
+	check("%s: no money, stars or tomorrow" % label, results.stat_text("Money today") == ""
+			and results.stat_text("Run money") == "" and results.stat_text("Star bonus") == ""
+			and results.stars_shown() == -1 and results.tomorrow_text() == "",
+			"%s, %d, \"%s\"" % [results.stat_text("Run money"), results.stars_shown(), results.tomorrow_text()])
+	check("%s: the parts it had" % label, results.copter_card().row_parts() == ([&"wheels"] as Array[StringName]),
+			str(results.copter_card().row_parts()))
 	_check_no_best(label)
 	check("%s: the best is untouched" % label, _file_best("best_copter") == 1
 			and _file_best("best_copter_money") == 10,
@@ -293,7 +342,7 @@ func _check_phone_fit() -> void:
 	var phone := Vector2(648.0 * 20.0 / 9.0, 648.0) * results.fit_margin
 	var size := results.panel().size
 	var scale := minf(1.0, minf(phone.x / size.x, phone.y / size.y))
-	check("the week's panel fits a phone at a readable size", scale * results.stat_font_size >= 26.0,
+	check("the panel fits a phone at a readable size", scale * results.stat_font_size >= 26.0,
 			"%.0f x %.0f, rows %.0f px" % [size.x, size.y, scale * results.stat_font_size])
 
 

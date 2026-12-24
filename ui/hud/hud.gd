@@ -8,8 +8,10 @@ extends CanvasLayer
 ## With a Day wired (day), a clock bar sits above the money: it fills left to
 ## right with the time gone (day.day_progress()), the time left shows on it
 ## as "m:ss" (day.time_left(), rounded up, so the full day during the
-## countdown). Centred right under the bar, the customers left
-## ("4 customers left", day.customers_left()) read "All done!" at 0. The
+## countdown). Centred right under the bar are the day's three stars (StarRow) and
+## "3 / 5": customers served, and how many the next star takes (Day.next_star_at(), the
+## minimum first). With all three only the stars show. With nobody left to serve it reads
+## "All done!". On a day with no minimum there are no stars, just "4 customers left". The
 ## money moves off to the left, right-aligned to the bar's left end under the
 ## day, so the middle of the screen (the post office counter) stays clear.
 ## With a Run wired too (run), the day shows at the bar's left end:
@@ -19,7 +21,7 @@ extends CanvasLayer
 
 @export var deliveries: Deliveries
 @export var spawner: CustomerSpawner
-## The day for the clock bar and customers left; without one, "Missed N" shows.
+## The day for the clock bar, stars and count; without one, "Missed N" shows.
 @export var day: Day
 ## The run whose day shows left of the day bar; without one, it's hidden.
 @export var run: Run
@@ -53,8 +55,13 @@ extends CanvasLayer
 ## under the day, right-aligned to the bar's left end.
 @export_range(0, 64, 1) var score_gap := 2
 
-@export_group("Customers left")
+@export_group("Count")
 @export_range(8, 128, 1) var customers_font_size := 30
+## Width of a star, and pixels between the stars and the count.
+@export_range(8.0, 128.0, 1.0) var star_size := 32.0
+@export_range(0, 64, 1) var count_gap := 8
+## Pixels between the bar and the count.
+@export_range(0, 64, 1) var count_top_gap := 1
 ## Colour of "All done!".
 @export var all_done_color := Color(1.0, 0.85, 0.4)
 
@@ -76,7 +83,9 @@ var _bar_fill: ColorRect
 var _day_label: Label
 ## The time left, on the bar (null with no day bar).
 var _clock_label: Label
-## The customers left, under the bar (null with no day).
+## Under the bar: the stars and the count beside them (null with no day).
+var _count_row: HBoxContainer
+var _stars: StarRow
 var _customers_label: Label
 
 
@@ -104,8 +113,7 @@ func _ready() -> void:
 	box.add_child(_missed_label)
 	_score_label.resized.connect(func() -> void: _score_label.pivot_offset = _score_label.size * 0.5)
 	if day:
-		_customers_label = _make_label("CustomersLeft", customers_font_size, text_color)
-		box.add_child(_customers_label)
+		box.add_child(_make_count())
 	if deliveries:
 		deliveries.score_changed.connect(_on_score_changed)
 	_show_score(deliveries.score if deliveries else 0)
@@ -126,6 +134,17 @@ func _process(_delta: float) -> void:
 static func clock_text(seconds: float) -> String:
 	var whole := maxi(ceili(seconds), 0)
 	return "%d:%02d" % [whole / 60, whole % 60]
+
+
+## The count under the bar for [param of]: "3 / 5" (served, and what the next star
+## takes), "" once every star is won, or "All done!" with nobody left to serve. With no
+## minimum, the customers left.
+static func count_text(of: Day) -> String:
+	var left := of.customers_left()
+	if of.minimum() <= 0 or left <= 0:
+		return customers_left_text(left)
+	var next := of.next_star_at()
+	return "%d / %d" % [of.served, next] if next > 0 else ""
 
 
 ## The customers-left text for [param left]: "4 customers left",
@@ -151,10 +170,15 @@ func time_text() -> String:
 	return _clock_label.text if _clock_label else ""
 
 
-## The customers left under the bar ("4 customers left", "All done!"), for
-## tests. Empty with no day.
+## The count under the bar ("3 / 5", "All done!"; count_text()), for tests. Empty with
+## no day.
 func customers_text() -> String:
 	return _customers_label.text if _customers_label else ""
+
+
+## The gold stars under the bar, for tests (-1 while there are none to win).
+func stars_shown() -> int:
+	return _stars.won() if _stars and _stars.visible else -1
 
 
 ## The share of the day bar shown filled, 0 to 1, for tests (-1 with no bar).
@@ -179,9 +203,9 @@ func score_label_rect() -> Rect2:
 	return _score_label.get_global_rect() if _score_label else Rect2()
 
 
-## The customers-left label's screen rect, for tests (empty with no day).
+## The screen rect of the stars and the count, for tests (empty with no day).
 func customers_rect() -> Rect2:
-	return _customers_label.get_global_rect() if _customers_label else Rect2()
+	return _count_row.get_global_rect() if _count_row else Rect2()
 
 
 ## The time label's screen rect, for tests (empty with no day bar).
@@ -243,6 +267,29 @@ func _make_bar() -> Control:
 	return bar
 
 
+## The stars and the count, side by side, a little under the bar.
+func _make_count() -> Control:
+	var margin := MarginContainer.new()
+	margin.name = "Count"
+	margin.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override("margin_top", count_top_gap)
+	_count_row = HBoxContainer.new()
+	_count_row.name = "Row"
+	_count_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_count_row.add_theme_constant_override("separation", count_gap)
+	margin.add_child(_count_row)
+	_stars = StarRow.new()
+	_stars.name = "Stars"
+	_stars.star_size = star_size
+	_stars.outline_color = outline_color
+	_stars.visible = false
+	_count_row.add_child(_stars)
+	_customers_label = _make_label("CustomersLeft", customers_font_size, text_color)
+	_count_row.add_child(_customers_label)
+	return margin
+
+
 func _place_day_label() -> void:
 	_day_label.position = Vector2(-(bar_outline + day_gap) - _day_label.size.x,
 			(bar_height - _day_label.size.y) * 0.5)
@@ -260,12 +307,14 @@ func _update_day() -> void:
 		return
 	_bar_fill.size = Vector2(bar_width * day.day_progress(), bar_height)
 	_clock_label.text = clock_text(day.time_left())
-	var left := day.customers_left()
-	var left_text := customers_left_text(left)
-	if left_text != _customers_label.text:
-		_customers_label.text = left_text
+	_stars.visible = day.minimum() > 0
+	_stars.show_stars(day.star_count(), true)
+	var count := count_text(day)
+	if count != _customers_label.text:
+		_customers_label.text = count
+		_customers_label.visible = count != ""
 		_customers_label.add_theme_color_override("font_color",
-				all_done_color if left <= 0 else text_color)
+				all_done_color if day.customers_left() <= 0 else text_color)
 	# Read every frame: the Run's _ready may come after this one's.
 	var label_text := ""
 	if run and run.day_name() != "":

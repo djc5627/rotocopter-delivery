@@ -306,3 +306,5 @@ Every step leaves the whole suite passing. A step marked implementer that needs 
 | 6 | implementer | 102k / 18 | none |
 | 7 | implementer | 219k / 50 | none; ticket at the left under the wood, not right under the money |
 | 9 | main session | - | - |
+
+Known issue (2026-12-24): `tests/ui/part_ticket_test.gd` can rarely (about 1 run in 128) crash inside Godot while quitting, after all its checks pass. Commit bb84957 loads its items at run time, which made it rare.

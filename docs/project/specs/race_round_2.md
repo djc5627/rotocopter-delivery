@@ -1,5 +1,5 @@
 # Spec: the race, round 2
-Status: approved (2026-12-24), being built. Branch: `feature/race` (carries on from the first half of [race.md](race.md)).
+Status: approved (2026-12-24). Steps 1 to 6 are built; steps 7 to 12 are on hold until the user has playtested them. Branch: `feature/race` (carries on from the first half of [race.md](race.md)).
 
 ## Goal
 

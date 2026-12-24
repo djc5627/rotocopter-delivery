@@ -135,12 +135,12 @@ An idea to try later is in [ideas.md](../project/ideas.md): customers waiting in
 
 | Pressure | How it shows |
 |---|---|
-| **Time** | The day's clock: everyone has to be served before it runs out |
+| **Time** | The day's clock: the day's minimum has to be served before it runs out |
 | **Stock** | Only what the team has gathered can be packed, and it starts fresh each day |
 | **Packages** | Slow to carry, and the raider is after them |
 | **Hearts** | Beetles take them, and they only come back the next day. At none, an elf drops its load and is out for a few seconds, then comes back at the post office with one |
 
-**Losing is gentle: the clock is the only way to lose.** There are no strikes, and no single mistake ends a run. A stolen or eaten box costs the work of making it again, and its customer keeps waiting. If anyone is still unserved when the clock runs out, the run ends and the next one starts on Monday.
+**Losing is gentle: a day short of its minimum is the only way to lose.** There are no strikes, and no single mistake ends a run. A stolen or eaten box costs the work of making it again, and its customer keeps waiting. Each day has a minimum number of customers to serve. If fewer were served when the clock runs out, the run ends and the next one starts on Monday. Serving more earns stars, which pay a bonus.
 
 ## The neighbourhood
 

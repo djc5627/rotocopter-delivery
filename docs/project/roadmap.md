@@ -10,7 +10,7 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 - [x] Two elves on one keyboard or controllers (press a button to join), a stick and one action button
 - [x] A post office packing loop: customers order a lamp, a spore jar or a fishbowl; elves fetch the item from its bin (the bins came back in step 2 of the plan ahead), pack it at a table, and the box waits at the counter for any customer who ordered that item
 - [x] Delivery tiers: hand it over (one press of Grab, within 2 m), the mailbox (a walk-up hold), the lawn (a throw, or a set-down, within 2 m of the customer it's for); the customer shakes its head at the wrong item; one shared team money ($12 a hand-over, $10 for the doorstep, mailbox or lawn)
-- [x] Customers come out at random homes and wait until served, or go back inside after a while (no patience; see Day flow and money, and [the race](#next-the-race-prototype))
+- [x] Customers come out at random homes and wait until served, with no patience (nobody goes back inside since round 2 of the race; see Day flow and money, and [the race](#next-the-race-prototype))
 - [x] The board thief (now the raider): steals from the post office counter only, and comes in through the town (since the new map, from the board's left and front edges); whack it or throw at it
 - [x] Slow, deliberate movement: carrying slows you (to 0.75 of walk speed)
 - [x] A day: a 3-2-1 countdown as the morning prep (an untimed prep waits for a reason to prep, see [ideas](ideas.md)), customers in four waves at set times on a 5-minute clock, a bell (early once everyone is served), and a results screen with "play again"
@@ -129,7 +129,7 @@ Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was 
 
 Built on `feature/packing-recipes` (spec: [packing and recipes](specs/packing_and_recipes.md)), on 2026-12-23. Played once by the user the same day: four notes, built that day (see [playtests](playtests.md)), and the playtest asks below are still open.
 
-- [x] Orders with two ingredients: the Glowing Tank (fishbowl + lamp) and the Mushroom Log (spore jar + log), with recipe orders ramping from 2 of 10 on Monday to 7 of 14 on Friday
+- [x] Orders with two ingredients: the Glowing Tank (fishbowl + lamp) and the Mushroom Log (spore jar + log), with recipe orders ramping up over the week (the day counts changed in race round 2, see [mechanics](../built/mechanics.md#recipes))
 - [ ] Orders with three ingredients, and the best ones, which need combat drops (later)
 - [x] Packing PlateUp!-style: ingredients go into an open box one at a time, on the table, a shelf slot or the ground, and the box's bubble gets a tick when it matches an order (the order ticket doesn't tick)
 - [ ] **Box choice is the player's:** a fancy box pays more but breaks if it's dropped, so it has to be packed again
@@ -140,14 +140,23 @@ Built on `feature/packing-recipes` (spec: [packing and recipes](specs/packing_an
 
 Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes before steps 5 to 8, since its playtest decides what they should be. It uses the five days there are now. Planned in [the race spec](specs/race.md), in two halves with a playtest after each.
 
-**Built: the first half (steps 1 to 10), played on 2026-12-24.** The copter doesn't fly yet. **Next: [round 2](specs/race_round_2.md)**, approved and not started: a daily minimum with stars, a favourite item each day, customers who wait, then the bell, overnight stock and the shop.
+**Built: the first half (steps 1 to 10), played on 2026-12-24.** The copter doesn't fly yet. **Round 2, part one (steps 1 to 6), is built and not yet played** (the list below). **Next:** the playtest, then the evenings of [round 2](specs/race_round_2.md): the bell, overnight stock, upgrades and the shop.
 
 **First half, the chase**
-- [x] A customer left unserved no longer ends the run
-- [x] Customers go back inside after a while, and what they offered goes with them
+- [x] A customer left unserved no longer ends the run on its own (round 2: a day short of its minimum does)
+- [x] Customers go back inside after a while, and what they offered goes with them (round 2 changed this: they wait until served)
 - [x] One customer a day offers a copter part, for a recipe
 - [x] Each part helps the whole team as soon as it's won, and fits onto a half-built copter on the map
 - [x] Friday shows the copter you built. The flight comes later
+
+**Round 2, part one: the day** (built on `feature/race`, 2026-12-24, not yet played)
+- [x] A daily minimum: a day short of it loses the run, and a new one starts from Monday
+- [x] Stars for serving more (up to three a day), and each star past the first pays $20
+- [x] Customers, the part customer too, wait until they're served; the horn makes the day longer instead
+- [x] The gold customer comes out before the second wave, and nobody else wants its recipe before then
+- [x] One favourite item a day, with the day's recipe made from it; tomorrow's shows on the results
+- [x] Monday's countdown opens with the goal, and the copter strip shows the four parts all day
+- [x] Start over, from the pause menu
 
 **Second half, the evenings**
 - [ ] A shop between days: scrap versions of parts you missed, and upgrades

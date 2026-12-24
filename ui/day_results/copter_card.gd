@@ -137,8 +137,7 @@ func _picture(levels: Dictionary[StringName, int]) -> SubViewport:
 	viewport.transparent_bg = true
 	viewport.msaa_3d = Viewport.MSAA_4X
 	_copter = COPTER.instantiate() as Copter
-	# Not the one on the board.
-	_copter.ready.connect(_copter.remove_from_group.bind(Copter.GROUP))
+	_copter.follows_run = false
 	_copter.rotation_degrees.y = turn
 	_copter.show_parts(levels)
 	viewport.add_child(_copter)

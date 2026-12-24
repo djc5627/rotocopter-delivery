@@ -17,9 +17,10 @@ const FADE_TIME := 0.4
 ## [param at] (global), rising [constant RISE] m over [constant RISE_TIME] s
 ## and fading out over the last [constant FADE_TIME] s. It's top-level, so it
 ## doesn't follow [param parent] as it moves. [param outline_size] below 0
-## means a fifth of [param font_size] (at least 4).
+## means a fifth of [param font_size] (at least 4). It stays up [param hold] seconds
+## longer before it fades.
 static func spawn(parent: Node, text: String, at: Vector3, color: Color, font_size: int,
-		outline_color := OUTLINE_COLOR, outline_size := -1) -> Label3D:
+		outline_color := OUTLINE_COLOR, outline_size := -1, hold := 0.0) -> Label3D:
 	var label := Label3D.new()
 	label.text = text
 	label.font_size = font_size
@@ -35,7 +36,7 @@ static func spawn(parent: Node, text: String, at: Vector3, color: Color, font_si
 	var tween := label.create_tween().set_parallel()
 	tween.tween_property(label, "global_position", at + Vector3.UP * RISE, RISE_TIME) \
 			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	var fade_delay := RISE_TIME - FADE_TIME
+	var fade_delay := RISE_TIME - FADE_TIME + hold
 	tween.tween_property(label, "modulate:a", 0.0, FADE_TIME).set_delay(fade_delay)
 	tween.tween_property(label, "outline_modulate:a", 0.0, FADE_TIME).set_delay(fade_delay)
 	tween.chain().tween_callback(label.queue_free)

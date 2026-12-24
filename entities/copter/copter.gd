@@ -8,16 +8,52 @@ extends Node3D
 ## &"wheels"), and its cut-out under it (CutOut). The part's model is put in at the
 ## cut-out's own turn, its origin on the marker.
 ##
-## Elves walk round it (its Body is a wall to them). In group "copters".
+## The one on the board (follows_run) starts with the run's parts (RunState.parts) and
+## hears PartOffers: a part just won hops out of the served customer after fly_delay,
+## flies here in an arc, and fits itself with a squash as its name and what it does pop
+## up over the copter once.
+##
+## Elves walk round it (its Body is a wall to them). In group "copters" when it follows
+## the run.
 
 const GROUP := &"copters"
+
+## Whether it shows the run's parts and new ones fly in. Off for a picture of one, which
+## shows what show_parts() is given.
+@export var follows_run := true
+
+@export_group("A part flying in")
+## Seconds after its customer is served that a part sets off: about when their balloon
+## does.
+@export_range(0.0, 5.0, 0.05) var fly_delay := 1.1
+## Seconds it's in the air, and how high its arc goes above a straight line (m).
+@export_range(0.1, 5.0, 0.05) var fly_time := 1.1
+@export_range(0.0, 10.0, 0.1) var fly_height := 3.0
+## Whole turns it makes on the way.
+@export_range(0, 5, 1) var fly_turns := 1
+## How much it squashes as it lands (share of its height), and for how long (s).
+@export_range(0.0, 0.8, 0.01) var land_squash := 0.35
+@export_range(0.05, 2.0, 0.01) var land_time := 0.4
+## The popup's font size, how high over the copter it starts (m), and how many seconds
+## longer than other popups it stays.
+@export_range(8, 512, 1) var popup_font_size := 64
+@export_range(0.0, 6.0, 0.05) var popup_height := 2.2
+@export_range(0.0, 10.0, 0.1) var popup_hold := 1.6
+@export_group("")
 
 ## The parts it shows, each part's id to the model in its place.
 var _shown: Dictionary[StringName, Node3D] = {}
 
 
 func _ready() -> void:
+	if not follows_run:
+		return
 	add_to_group(GROUP)
+	show_parts(RunState.parts)
+	# The board's own nodes may come into the tree after its layout, and its Run may start
+	# a new run.
+	show_parts.call_deferred(RunState.parts)
+	_listen.call_deferred()
 
 
 ## Shows each part in [param levels] (RunState.parts: an id to how good it is) in its
@@ -40,6 +76,58 @@ func spot(id: StringName) -> Marker3D:
 ## The model in the place of the part [param id], or null while it's missing.
 func part_model(id: StringName) -> Node3D:
 	return _shown.get(id)
+
+
+## The part [param part], just won at [param from] (world position), flies to its place.
+## Nothing if it's there already.
+func fly_in(part: CopterPart, from: Vector3) -> void:
+	var place := spot(part.id)
+	if place == null or has_part(part.id):
+		return
+	var flying := part.model.instantiate() as Node3D
+	flying.visible = false
+	# The copter's child, so it goes with the board.
+	add_child(flying)
+	var turn := (place.get_node("CutOut") as Node3D).global_basis
+	var start := from + Vector3.UP
+	var tween := create_tween()
+	tween.tween_interval(fly_delay)
+	tween.tween_callback(flying.show)
+	tween.tween_method(func(share: float) -> void:
+		var at := start.lerp(place.global_position, share)
+		at.y += sin(share * PI) * fly_height
+		flying.global_transform = Transform3D(turn.rotated(Vector3.UP, share * TAU * fly_turns), at),
+			0.0, 1.0, fly_time)
+	tween.tween_callback(func() -> void:
+		flying.queue_free()
+		_show_part(part, true)
+		_popup(part))
+	tween.tween_method(_squash.bind(part.id), 0.0, 1.0, land_time)
+
+
+func _listen() -> void:
+	for node in get_tree().get_nodes_in_group(&"part_offers"):
+		var offers := node as PartOffers
+		if offers and not offers.part_won.is_connected(fly_in):
+			offers.part_won.connect(fly_in)
+
+
+## Squashes the part [param id] in its place and lets it spring back, [param share] of
+## the way through (0 to 1).
+func _squash(share: float, id: StringName) -> void:
+	var model := part_model(id)
+	if model == null:
+		return
+	var tall := 1.0 - land_squash * cos(share * PI * 2.5) * (1.0 - share)
+	var wide := 1.0 / sqrt(tall)
+	model.scale = Vector3(wide, tall, wide)
+
+
+## "Wheels! You walk faster."
+func _popup(part: CopterPart) -> void:
+	FloatingText.spawn(self, "%s! %s" % [part.display_name, part.effect_text],
+			global_position + Vector3.UP * popup_height, CopterBook.GOLD, popup_font_size,
+			FloatingText.OUTLINE_COLOR, -1, popup_hold)
 
 
 func _show_part(part: CopterPart, there: bool) -> void:

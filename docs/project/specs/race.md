@@ -305,3 +305,4 @@ Every step leaves the whole suite passing. A step marked implementer that needs 
 | 5 | implementer | 143k / 22 | none |
 | 6 | implementer | 102k / 18 | none |
 | 7 | implementer | 219k / 50 | none; ticket at the left under the wood, not right under the money |
+| 9 | main session | - | - |

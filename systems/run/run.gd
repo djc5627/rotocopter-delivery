@@ -4,7 +4,7 @@ extends Node
 ##
 ## In _ready it starts a new run if none is going (or today is past the
 ## plan's end), then applies today's DayPlan before Day starts the day:
-## the Day's day_length and min_served, the CustomerSpawner's wave_times, wave_sizes,
+## the Day's countdown_time, day_length and min_served, the CustomerSpawner's wave_times, wave_sizes,
 ## recipe_counts and seed (RunState.day_seed()), what they order (set_orders(), from
 ## the day's favourite: RunState.favourite(), DayDemand), the customer who offers
 ## today's copter part (RunState.todays_offer(), roll_part()), the ThiefSpawner's
@@ -122,6 +122,11 @@ func start_over() -> void:
 		get_tree().reload_current_scene()
 
 
+## The last day's name ("Friday"; "" with no plan).
+func last_day_name() -> String:
+	return plan.days[-1].day_name if plan and not plan.days.is_empty() else ""
+
+
 ## Tomorrow's name ("" on the last day).
 func next_day_name() -> String:
 	var next := RunState.day_index + 1
@@ -147,6 +152,7 @@ func _apply_day() -> void:
 	var today := RunState.day_plan(plan)
 	var today_seed := RunState.day_seed()
 	if day and today:
+		day.countdown_time = today.countdown_time
 		day.day_length = today.day_length
 		day.min_served = today.min_served
 	if spawner and today:

@@ -33,6 +33,7 @@
 [ext_resource type="Script" uid="uid://cgc88rp5g6qtd" path="res://systems/copter/part_offers.gd" id="40_offers"]
 [ext_resource type="Script" uid="uid://bws07vlgqgugp" path="res://systems/run/run_boosts.gd" id="41_boosts"]
 [ext_resource type="Script" uid="uid://yhryihbbca66" path="res://ui/part_ticket/part_ticket.gd" id="42_part_ticket"]
+[ext_resource type="Script" path="res://ui/copter_strip/copter_strip.gd" id="43_copter_strip"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -189,6 +190,9 @@ run = NodePath("../Run")
 
 [node name="PartTicket" type="CanvasLayer" parent="." unique_id=66392199]
 script = ExtResource("42_part_ticket")
+
+[node name="CopterStrip" type="CanvasLayer" parent="."]
+script = ExtResource("43_copter_strip")
 
 [node name="OrderTickets" type="CanvasLayer" parent="." unique_id=1554003782]
 script = ExtResource("32_tickets")

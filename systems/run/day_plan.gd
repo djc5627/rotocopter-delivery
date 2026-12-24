@@ -6,6 +6,9 @@ extends Resource
 
 ## Shown on the countdown, the HUD and the results ("Monday").
 @export var day_name := ""
+## Seconds of countdown before "Go!" (Day.countdown_time). More than Day.COUNT_FROM
+## leaves time to say what the run is about first (DayBanner).
+@export_range(0.0, 30.0, 0.1) var countdown_time := 3.0
 ## Seconds the day lasts, from "Go!" to the clock running out.
 @export_range(1.0, 1800.0, 1.0) var day_length := 300.0
 ## How many customers must be served to pass the day, the part customer included

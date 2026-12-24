@@ -2,7 +2,7 @@ extends GameTest
 ## The gold PartTicket. On the board it's there from the countdown with today's part,
 ## its order and the order's ingredients, even though Run gives the spawner its part
 ## later, and overlaps nothing of the HUD, the order tickets or the phone's buttons on
-## three shapes of screen. In small worlds: it pops as the part customer comes out,
+## three shapes of screen. Nor does the CopterStrip above it. In small worlds: it pops as the part customer comes out,
 ## keeps its pictures and gets a tick when the part is won, and fades but stays once
 ## they've given up or the day has stopped, with no tick. Nothing on a day with no
 ## part.
@@ -54,6 +54,7 @@ func _test_board() -> void:
 			and ticket.pictures() == _stickers(board_spawner.part_order(), board_spawner.part_offer()),
 			"%s" % ticket.shown_part())
 
+	var strip := level.find_children("*", "CopterStrip", true, false).front() as CopterStrip
 	var hud := level.find_children("*", "Hud", true, false).front() as Hud
 	var row := level.find_children("*", "OrderTickets", true, false).front() as OrderTickets
 	var touch := level.find_children("*", "TouchControls", true, false).front() as TouchControls
@@ -77,6 +78,9 @@ func _test_board() -> void:
 		check("%s: on screen, on the left" % shape, screen.encloses(rect)
 				and rect.end.x < screen.size.x * 0.25, "%s in %s" % [rect, screen])
 		check("%s: big enough for a TV" % shape, rect.size.y >= 60.0, "%.0f px" % rect.size.y)
+		var strip_rect := strip.strip_rect()
+		check("%s: the copter strip is on screen, above it" % shape, screen.encloses(strip_rect)
+				and strip_rect.end.y <= rect.position.y, "%s, ticket %s" % [strip_rect, rect])
 		var others := {
 			"the money": hud.score_label_rect(), "the day's name": hud.day_label_rect(),
 			"the clock bar": hud.bar_rect().grow(hud.bar_outline), "the time": hud.time_rect(),
@@ -94,6 +98,8 @@ func _test_board() -> void:
 			var other: Rect2 = others[label]
 			check("%s: clear of %s" % [shape, label], other.has_area() and not rect.intersects(other),
 					"%s, it's at %s" % [rect, other])
+			check("%s: the copter strip is clear of %s" % [shape, label], not strip_rect.intersects(other),
+					"%s, it's at %s" % [strip_rect, other])
 	check("board: it can't catch the mouse", ticket.find_children("*", "Control", true, false).all(
 			func(each: Control) -> bool: return each.mouse_filter == Control.MOUSE_FILTER_IGNORE))
 	level.free()

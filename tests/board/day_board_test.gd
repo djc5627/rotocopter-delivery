@@ -92,10 +92,12 @@ func run() -> void:
 	check("no customers during the countdown", spawner.waiting_customers().is_empty(),
 			"%d waiting" % spawner.waiting_customers().size())
 	check("no thieves during the countdown", not thieves.enabled)
+	# Monday opens with what the run is about.
+	await until(func() -> bool: return day.countdown_left() < Day.COUNT_FROM - 0.1, day.countdown_time)
 	check("the banner counts down", banner.banner_text() == str(ceili(day.countdown_left())),
 			"'%s' with %.2f s left" % [banner.banner_text(), day.countdown_left()])
 
-	await wait_seconds(day.countdown_time + 0.2)
+	await wait_seconds(day.countdown_left() + 0.2)
 	check("the day runs after the countdown", day.state == Day.State.RUNNING, "state %d" % day.state)
 	check("the first wave comes later in the day", spawner.wave_times[0] > 0.5, str(spawner.wave_times))
 	check("no customer out right after the countdown", spawner.waiting_customers().is_empty(),

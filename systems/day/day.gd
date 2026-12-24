@@ -50,6 +50,9 @@ enum State { COUNTDOWN, RUNNING, OVER }
 
 ## Served results from Deliveries.
 const SERVED_RESULTS: Array[String] = ["handed_over", "doorstep", "mailbox", "lawn"]
+## The number the countdown is counted from out loud, a tick a second. Any time before
+## that is silent.
+const COUNT_FROM := 3
 ## The most stars a day can earn.
 const MAX_STARS := 3
 
@@ -62,7 +65,8 @@ const MAX_STARS := 3
 @export var pest_spawner: PestSpawner
 ## The board's delivery results (served, thieves stopped).
 @export var deliveries: Deliveries
-## Seconds of countdown ("3, 2, 1") before the day starts.
+## Seconds of countdown before the day starts, the last ones counted "3, 2, 1"
+## (COUNT_FROM). Read live: Run copies DayPlan.countdown_time here.
 @export_range(0.0, 30.0, 0.1) var countdown_time := 3.0
 ## Seconds "Go!" shows once the day starts (read by the banner).
 @export_range(0.0, 10.0, 0.05) var go_time := 0.8
@@ -85,7 +89,8 @@ var served := 0
 ## Thieves knocked over during the day.
 var thieves_stopped := 0
 
-var _countdown := 0.0
+## Seconds of the countdown gone.
+var _counted := 0.0
 ## The number the countdown last showed (0 before the first).
 var _count_shown := 0
 ## Seconds since "Go!" (stops when the day ends).
@@ -102,7 +107,6 @@ func _ready() -> void:
 	# After the elves and packages, so what they do in the last frame counts.
 	process_physics_priority = 100
 	add_to_group(&"days")
-	_countdown = countdown_time
 	if thief_spawner:
 		thief_spawner.enabled = false
 	if pest_spawner:
@@ -117,11 +121,12 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	match state:
 		State.COUNTDOWN:
-			_countdown = maxf(_countdown - delta, 0.0)
-			if _countdown <= 0.0:
+			_counted += delta
+			var left := countdown_left()
+			if left <= 0.0:
 				_start_day()
-			elif ceili(_countdown) != _count_shown:
-				_count_shown = ceili(_countdown)
+			elif ceili(left) != _count_shown and ceili(left) <= COUNT_FROM:
+				_count_shown = ceili(left)
 				Sfx.play(&"count_tick")
 		State.RUNNING:
 			_elapsed += delta
@@ -140,7 +145,7 @@ func _physics_process(delta: float) -> void:
 
 ## Seconds of countdown left (0 once the day has started).
 func countdown_left() -> float:
-	return _countdown if state == State.COUNTDOWN else 0.0
+	return maxf(countdown_time - _counted, 0.0) if state == State.COUNTDOWN else 0.0
 
 
 ## Seconds left on the day's clock: day_length during the countdown, then
@@ -165,7 +170,6 @@ func end_day(force_pass := false) -> void:
 	if state == State.OVER:
 		return
 	state = State.OVER
-	_countdown = 0.0
 	if spawner:
 		spawner.stop()
 	_forced = force_pass
@@ -252,7 +256,6 @@ func day_progress() -> float:
 
 
 func _start_day() -> void:
-	_countdown = 0.0
 	_elapsed = 0.0
 	state = State.RUNNING
 	Sfx.play(&"go")

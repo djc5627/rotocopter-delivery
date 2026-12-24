@@ -6,6 +6,7 @@
 [sub_resource type="Resource" id="Resource_monday"]
 script = ExtResource("2_day_plan")
 day_name = "Monday"
+countdown_time = 6.0
 min_served = 5
 wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(2, 2, 2, 2)

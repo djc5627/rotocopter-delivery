@@ -1,13 +1,19 @@
 class_name StarRow
 extends Control
-## A day's stars in a row (Day.star_count()): chunky gold ones for those won, dark hollow
+## A day's stars in a row, one for each side job (SideJobs): chunky gold ones for those won, dark hollow
 ## ones for the rest. One that's won while the row shows pops. Drawn in code, by the HUD
 ## and the results screen. It never catches mouse or touch input.
 
 ## How many stars there are in all.
-@export_range(1, 10) var count := Day.MAX_STARS:
+@export_range(0, 10) var count := 1:
 	set(value):
+		# Set every frame: a pop goes on while it's the same.
+		if value == count:
+			return
 		count = value
+		_won = mini(_won, count)
+		if _tween:
+			_tween.kill()
 		_resize()
 ## Width and height of a star with its outline, in pixels.
 @export_range(8.0, 256.0, 1.0) var star_size := 34.0:
@@ -79,7 +85,7 @@ func _set_scale(value: float, index: int) -> void:
 func _resize() -> void:
 	_scales.resize(count)
 	_scales.fill(1.0)
-	custom_minimum_size = Vector2(count * star_size + (count - 1) * gap, star_size)
+	custom_minimum_size = Vector2(count * star_size + maxi(count - 1, 0) * gap, star_size)
 	queue_redraw()
 
 
@@ -92,21 +98,30 @@ func _draw() -> void:
 
 
 func _draw_star(middle: Vector2, width: float, is_won: bool) -> void:
-	var outline := width * outline_share
+	# A star's middle is a little below the middle of its box.
+	middle += Vector2.DOWN * width * 0.03
+	_draw_shape(star_shape(width, outline_share, true), middle, outline_color)
+	_draw_shape(star_shape(width, outline_share, false), middle, won_color if is_won else hollow_color)
+
+
+## The corners of a star round the origin (y down) that's [param width] wide with its outline,
+## which is [param share] of that thick: the outline's shape, or what's inside it.
+static func star_shape(width: float, share: float, with_outline: bool) -> PackedVector2Array:
+	var outline := width * share
 	var rounding := width * 0.07
 	var reach := width * 0.5 - outline - rounding
 	var points := PackedVector2Array()
 	for i in 10:
-		var at := reach if i % 2 == 0 else reach * INNER
-		# A star's middle is a little below the middle of its box.
-		points.append(middle + Vector2.DOWN * width * 0.03 + Vector2.UP.rotated(i * TAU / 10.0) * at)
-	_draw_grown(points, rounding + outline, outline_color)
-	_draw_grown(points, rounding, won_color if is_won else hollow_color)
+		points.append(Vector2.UP.rotated(i * TAU / 10.0) * (reach if i % 2 == 0 else reach * INNER))
+	var grown := Geometry2D.offset_polygon(points, rounding + (outline if with_outline else 0.0), Geometry2D.JOIN_ROUND)
+	return grown[0] if not grown.is_empty() else PackedVector2Array()
 
 
-## [param points] grown by [param by] pixels with round corners, smooth at the edge.
-func _draw_grown(points: PackedVector2Array, by: float, color: Color) -> void:
-	for shape in Geometry2D.offset_polygon(points, by, Geometry2D.JOIN_ROUND):
-		draw_colored_polygon(shape, color)
-		shape.append(shape[0])
-		draw_polyline(shape, color, 1.0, true)
+## [param shape] round [param middle], smooth at the edge.
+func _draw_shape(shape: PackedVector2Array, middle: Vector2, color: Color) -> void:
+	if shape.is_empty():
+		return
+	shape = Transform2D(0.0, middle) * shape
+	draw_colored_polygon(shape, color)
+	shape.append(shape[0])
+	draw_polyline(shape, color, 1.0, true)

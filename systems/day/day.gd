@@ -27,9 +27,6 @@ extends Node
 ## ("thief", walked into, or "thief_bonk", a throw). It ticks after everything else
 ## in a frame, so a package handed over in the clock's very last one still counts.
 ##
-## Serving more than the minimum earns up to MAX_STARS stars (star_count(),
-## stars_at()).
-##
 ## For the clock's last frantic_time seconds the waiting customers are frantic
 ## (CustomerSpawner.frantic). A day made longer calms them again until then.
 ##
@@ -55,8 +52,6 @@ const SERVED_RESULTS: Array[String] = ["handed_over", "doorstep", "mailbox", "la
 ## The number the countdown is counted from out loud, a tick a second. Any time before
 ## that is silent.
 const COUNT_FROM := 3
-## The most stars a day can earn.
-const MAX_STARS := 3
 
 ## The board's customers; its auto_start must be off.
 @export var spawner: CustomerSpawner
@@ -76,8 +71,7 @@ const MAX_STARS := 3
 ## DayPlan.day_length here, and RunBoosts adds the horn's seconds).
 @export_range(1.0, 1800.0, 1.0) var day_length := 300.0
 ## How many customers must be served to pass the day, the part customer included (Run
-## copies DayPlan.min_served here). 0: any number passes, and there are no stars. See
-## minimum().
+## copies DayPlan.min_served here). 0: any number passes. See minimum().
 @export_range(0, 50) var min_served := 0
 ## How many of the day's last seconds the waiting customers nag as often as they
 ## can (CustomerSpawner.frantic).
@@ -101,8 +95,6 @@ var _elapsed := 0.0
 var _results_wait := -1.0
 ## Whether the day was passed, once it's over.
 var _passed := false
-## Whether it was passed whatever was served (end_day()).
-var _forced := false
 
 
 func _ready() -> void:
@@ -166,14 +158,13 @@ func start_now() -> void:
 
 ## Ends the day: the spawner stops, thieves stop coming, day_ended is emitted
 ## and results_due follows after results_delay. Only once. With [param force_pass] it's
-## passed whatever was served, with at least one star (the debug skip).
+## passed whatever was served (the debug skip).
 func end_day(force_pass := false) -> void:
 	if state == State.OVER:
 		return
 	state = State.OVER
 	if spawner:
 		spawner.stop()
-	_forced = force_pass
 	_passed = force_pass or served >= minimum()
 	Sfx.play(&"day_won" if _passed else &"day_lost")
 	if thief_spawner:
@@ -199,40 +190,6 @@ func minimum() -> int:
 ## and how it ended once it's over.
 func passed() -> bool:
 	return _passed if state == State.OVER else served >= minimum()
-
-
-## How many must be served for [param stars] stars (1 to MAX_STARS): the minimum for one,
-## half of the rest for two (rounded up), and all but one customer for three, but never
-## fewer than for two. 0 with no minimum: there are no stars.
-func stars_at(stars: int) -> int:
-	var least := minimum()
-	if least <= 0 or stars <= 0:
-		return 0
-	if stars == 1:
-		return least
-	var total := day_customers()
-	var two := least + ceili((total - least) / 2.0)
-	return two if stars == 2 else maxi(total - 1, two)
-
-
-## The stars earned so far, 0 to MAX_STARS. None on a lost day or with no minimum. At
-## least one if end_day() was told to pass it.
-func star_count() -> int:
-	if state == State.OVER and not _passed:
-		return 0
-	var stars := 0
-	while stars < MAX_STARS and minimum() > 0 and served >= stars_at(stars + 1):
-		stars += 1
-	return maxi(stars, 1) if _forced else stars
-
-
-## How many must be served for the next star: the minimum while below it. 0 when there's
-## none left to earn (all three, or no minimum).
-func next_star_at() -> int:
-	for stars in range(1, MAX_STARS + 1):
-		if served < stars_at(stars):
-			return stars_at(stars)
-	return 0
 
 
 ## The day's customers in all (0 with no spawner or no waves).

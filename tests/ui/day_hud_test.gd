@@ -7,9 +7,9 @@ extends GameTest
 ## ("m:ss", rounded up: "5:00" in the countdown), and the customers left
 ## centred under it ("6 customers left", RING_TEXT at 0, "All done!" once it's over), with no strike
 ## marks, no "Bell" label and no "Missed N"; without a day there's no bar
-## and "Missed N" shows as before. On a day with a minimum the three stars stand under
-## the bar with "0 / 3": served, and what the next star takes; at three stars only they
-## show, and a star pops as it's won. Builds its own worlds: a floor, a row of Homes, a
+## and "Missed N" shows as before. On a day with a minimum it reads "0 / 3" under the bar:
+## served, and the minimum, then "2 left" once that's reached. Beside it is a star for each of
+## the day's side jobs, one on the first day and two after, which pops as it's won. Builds its own worlds: a floor, a row of Homes, a
 ## CustomerSpawner (auto_start off), a Deliveries, a Day, a DayBanner and two
 ## Huds (one with the day, one without).
 ##
@@ -39,6 +39,8 @@ var score: Hud
 var plain_score: Hud
 ## The Run, in worlds built with one (else null).
 var board_run: Run
+## The side jobs, in the same worlds.
+var side_jobs: SideJobs
 
 
 func run() -> void:
@@ -48,7 +50,8 @@ func run() -> void:
 	await _test_clock_counts_down()
 	await _test_customers_left()
 	await _test_given_up()
-	await _test_star_count()
+	await _test_count()
+	await _test_stars()
 	await _test_day_done()
 	await _test_day_lost()
 	await _test_run_day_name()
@@ -317,28 +320,23 @@ func _test_given_up() -> void:
 
 
 ## 6 customers, 2 needed.
-func _test_star_count() -> void:
+func _test_count() -> void:
 	await _build_world()
-	check("no minimum: no stars", score.stars_shown() == -1, "%d" % score.stars_shown())
+	check("no side jobs: no stars", score.stars_shown() == -1, "%d" % score.stars_shown())
 	day.min_served = 2
+	day.start_now()
+	await wait_frames(3)
+	check("nobody served: 0 / 2", score.customers_text() == "0 / 2", "\"%s\"" % score.customers_text())
+	_serve(_wanting()[0])
 	await wait_frames(2)
-	check("no stars without a day", plain_score.stars_shown() == -1)
-	# Stars at 2, 4 and 5.
-	for case: Array in [[0, "0 / 2", 0], [1, "1 / 2", 0], [2, "2 / 4", 1], [3, "3 / 4", 1], [4, "4 / 5", 2],
-			[5, "", 3]]:
-		day.served = case[0]
-		await wait_frames(2)
-		check("%d served: \"%s\" and %d stars" % case, score.customers_text() == case[1]
-				and score.stars_shown() == case[2], "\"%s\", %d stars" % [score.customers_text(), score.stars_shown()])
-	var row := score.find_children("*", "StarRow", true, false).front() as StarRow
-	check("a star just won pops, the others don't", row.star_scale(2) > 1.05 and row.star_scale(0) == 1.0,
-			"%.2f, %.2f" % [row.star_scale(2), row.star_scale(0)])
-	await wait_seconds(row.pop_time + 0.1)
-	check("and settles", is_equal_approx(row.star_scale(2), 1.0), "%.2f" % row.star_scale(2))
-	var bar := score.bar_rect()
-	var rect := score.customers_rect()
-	check("the stars are centred right under the bar", absf(rect.get_center().x - bar.get_center().x) < 2.0
-			and rect.position.y >= bar.end.y - 6.0 and rect.position.y < bar.end.y + 20.0, "%s, bar %s" % [rect, bar])
+	check("one short of the minimum: 1 / 2", score.customers_text() == "1 / 2", "\"%s\"" % score.customers_text())
+	_serve(_wanting()[0])
+	await wait_frames(2)
+	check("at the minimum: how many are left", day.passed() and score.customers_text() == "4 left",
+			"\"%s\"" % score.customers_text())
+	_serve(_wanting()[0])
+	await wait_frames(2)
+	check("above it: one fewer", score.customers_text() == "3 left", "\"%s\"" % score.customers_text())
 
 	# One wave of 2, both needed, one of them lost: nobody's left.
 	await _build_world(false, PackedInt32Array([2]))
@@ -351,6 +349,34 @@ func _test_star_count() -> void:
 	await wait_frames(3)
 	check("nobody left to serve: ring the bell", day.customers_left() == 0 and score.customers_text() == Hud.RING_TEXT,
 			"\"%s\"" % score.customers_text())
+
+
+## A run's first day, whose one star is won, and its second, with two.
+func _test_stars() -> void:
+	for index: int in [0, 1]:
+		RunState.reset()
+		RunState.start_new_run(SEED)
+		RunState.day_index = index
+		await _build_world(true)
+		await wait_frames(2)
+		var label := "day %d" % (index + 1)
+		check("%s: %d star(s), none lit" % [label, index + 1], score.stars_in_all() == index + 1
+				and score.stars_shown() == 0, "%d of %d" % [score.stars_shown(), score.stars_in_all()])
+		check("%s: no stars without a day" % label, plain_score.stars_shown() == -1)
+		day.start_now()
+		var row := score.find_children("*", "StarRow", true, false).front() as StarRow
+		side_jobs.win(side_jobs.jobs()[0], Vector3.ZERO)
+		await wait_frames(4)
+		check("%s: a job won lights one, which pops" % label, score.stars_shown() == 1 and row.star_scale(0) > 1.05
+				and (index == 0 or row.star_scale(1) == 1.0), "%d, %.2f" % [score.stars_shown(), row.star_scale(0)])
+		await wait_seconds(row.pop_time + 0.1)
+		check("%s: and settles" % label, is_equal_approx(row.star_scale(0), 1.0), "%.2f" % row.star_scale(0))
+		var bar := score.bar_rect()
+		var rect := score.customers_rect()
+		check("%s: the stars and the count are centred right under the bar" % label,
+				absf(rect.get_center().x - bar.get_center().x) < 2.0
+				and rect.position.y >= bar.end.y - 6.0 and rect.position.y < bar.end.y + 20.0, "%s, bar %s" % [rect, bar])
+	RunState.reset()
 
 
 ## [param seconds] as "m:ss", rounded up, worked out here rather than by Hud.
@@ -453,6 +479,9 @@ func _build_world(with_run := false, sizes := PackedInt32Array([3, 3])) -> void:
 	plain_score.spawner = spawner
 	world.add_child(plain_score)
 	if with_run:
+		side_jobs = SideJobs.new()
+		side_jobs.day = day
+		world.add_child(side_jobs)
 		board_run = Run.new()
 		board_run.plan = _make_plan()
 		board_run.day = day

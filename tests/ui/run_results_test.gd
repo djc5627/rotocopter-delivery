@@ -1,7 +1,7 @@
 extends GameTest
 ## The results screen with a Run (DayResults.run): the end of a day
-## that isn't the last reads "<day> done!" with the day's stars, Served, Money today, Star
-## bonus and Run money rows,
+## that isn't the last reads "<day> done!" with a star for each of the day's side jobs, Served,
+## Money today, Star bonus (if one was won) and Run money rows,
 ## no Strikes, Days or Best row, saves no best, and its "Next"
 ## button only hides it and says so (next_pressed), for the Evening to go on. The end of the
 ## last day reads "Week won!", and "Play again" starts a new run. A clock that
@@ -36,6 +36,7 @@ var world: Node3D
 var day: Day
 var deliveries: Deliveries
 var board_run: Run
+var side_jobs: SideJobs
 var results: DayResults
 var elf: Elf
 var plan: RunPlan
@@ -53,7 +54,8 @@ func run() -> void:
 	_test_verdicts()
 	await _test_best_copter()
 	await _test_bonus()
-	await _test_evening()
+	await _test_evening(0)
+	await _test_evening(1)
 	await _test_lost(1, 2, "So close!")
 	await _test_lost(1, 1, "Day lost")
 	await _test_lost(2, 2, "So close!")
@@ -87,8 +89,8 @@ func _test_between_days() -> void:
 	check("no Score row with a run", results.stat_text("Score") == "", "\"%s\"" % results.stat_text("Score"))
 	check("Served row", results.stat_text("Served") == "0 / %d" % day.day_customers(),
 			"\"%s\"" % results.stat_text("Served"))
-	check("no minimum: no stars and no Star bonus row", results.stars_shown() == -1
-			and results.stat_text("Star bonus") == "", "%d stars" % results.stars_shown())
+	check("no side job won: its star is hollow, with no Star bonus row", results.stars_shown() == 0
+			and results.stars_in_all() == 1 and results.stat_text("Star bonus") == "", "%d stars" % results.stars_shown())
 	check("no Thieves stopped row with a run", results.stat_text("Thieves stopped") == "")
 	check("no Strikes row", results.stat_text("Strikes") == "", "\"%s\"" % results.stat_text("Strikes"))
 	check("no Days row mid-run", results.stat_text("Days") == "", "\"%s\"" % results.stat_text("Days"))
@@ -229,56 +231,68 @@ func _test_best_copter() -> void:
 				"\"%s\"" % results.stat_text("Best"))
 
 
-## A last day with three stars.
+## A last day with both side jobs won.
 func _test_bonus() -> void:
 	_delete_best()
 	RunState.reset()
 	RunState.start_new_run(SEED)
 	RunState.run_total = 100
-	RunState.stars.assign([1, 2])
+	RunState.stars.assign([0, 2])
+	RunState.forced_jobs = [SideJob.GUARD, SideJob.RAIDER]
 	RunState.advance()
 	RunState.advance()
 	await _build_world()
 	board_run.spawner.items = items
 	await wait_frames(3)
-	day.min_served = 3
-	day.served = day.day_customers()
+	_win(2)
 	deliveries.score = 150
 	day.end_day()
 	await until(results.is_showing, 1.0)
 	var wanted := 150 + 2 * board_run.star_bonus
-	check("three stars: Money today is the deliveries'", results.stat_text("Money today") == "$50",
+	check("two stars: Money today is the deliveries'", results.stat_text("Money today") == "$50",
 			results.stat_text("Money today"))
-	check("three stars: Run money has the bonus", board_run.star_bonus > 0
+	check("two stars: Run money has the bonus", board_run.star_bonus > 0
 			and results.stat_text("Run money") == "$%d" % wanted, results.stat_text("Run money"))
-	check("three stars: the stars, and a row for their bonus", results.stars_shown() == 3
+	check("two stars: the stars, and a row for their bonus", results.stars_shown() == 2 and results.stars_in_all() == 2
 			and results.stat_text("Star bonus") == "$%d" % (2 * board_run.star_bonus),
 			"%d, %s" % [results.stars_shown(), results.stat_text("Star bonus")])
-	check("the week's stars, today's with them", results.stat_text("Stars") == "6 / 9", results.stat_text("Stars"))
+	check("the week's stars, today's with them", results.stat_text("Stars") == "4 / 5", results.stat_text("Stars"))
 	_check_phone_fit()
-	check("three stars: so has the best's money", _file_best("best_copter_money") == wanted,
+	check("two stars: so has the best's money", _file_best("best_copter_money") == wanted,
 			"$%d" % _file_best("best_copter_money"))
+	RunState.forced_jobs = []
 
 
-## The first evening of 3 with two stars.
-func _test_evening() -> void:
+## The first evening of 3 with [param stars] of two side jobs won.
+func _test_evening(stars: int) -> void:
+	var label := "evening, %d won" % stars
+	RunState.forced_jobs = [SideJob.GUARD, SideJob.RAIDER]
 	_delete_best()
 	RunState.reset()
 	RunState.start_new_run(SEED)
 	await _build_world()
 	board_run.spawner.items = items
 	await wait_frames(3)
-	day.min_served = 6
-	day.served = day.stars_at(2)
+	_win(stars)
 	deliveries.score = 50
 	day.end_day()
 	await until(results.is_showing, 1.0)
-	check("evening: two stars and their bonus", results.stars_shown() == 2
-			and results.stat_text("Star bonus") == "$%d" % board_run.star_bonus
-			and results.stat_text("Run money") == "$%d" % (50 + board_run.star_bonus),
+	check("%s: that many of two stars, and their bonus, if any" % label, results.stars_shown() == stars
+			and results.stars_in_all() == 2
+			and results.stat_text("Star bonus") == ("$%d" % (stars * board_run.star_bonus) if stars > 0 else "")
+			and results.stat_text("Run money") == "$%d" % (50 + stars * board_run.star_bonus),
 			"%d, %s, %s" % [results.stars_shown(), results.stat_text("Star bonus"), results.stat_text("Run money")])
-	check("evening: no Stars row for the week yet", results.stat_text("Stars") == "")
+	check("%s: no Stars row for the week yet" % label, results.stat_text("Stars") == "")
 	_check_phone_fit()
+	RunState.forced_jobs = []
+
+
+## Starts the day and wins the first [param count] of its side jobs.
+func _win(count: int) -> void:
+	day.start_now()
+	for id: StringName in side_jobs.jobs().slice(0, count):
+		side_jobs.win(id, Vector3.ZERO)
+	check("setup: %d won" % count, side_jobs.won().size() == count)
 
 
 ## Day [param index] (from 0) of 3 lost with [param served] of 3, by a run with a copter
@@ -294,12 +308,15 @@ func _test_lost(index: int, served: int, title: String) -> void:
 	RunState.win_part(&"wheels")
 	RunState.boxes.append({"position": Vector3.ZERO, "turn": 0.0})
 	RunState.day_index = index
+	RunState.forced_jobs = [SideJob.RAIDER]
 	await _build_world()
+	RunState.forced_jobs = []
 	board_run.spawner.items = items
 	var keeper := BoxKeeper.new()
 	world.add_child(keeper)
 	await wait_frames(3)
 	check("%s: setup: there's a box to keep" % label, not get_nodes_in_group(&"packages").is_empty())
+	_win(1)
 	day.min_served = 3
 	day.served = served
 	deliveries.score = 270
@@ -421,6 +438,9 @@ func _build_world() -> void:
 	day.deliveries = deliveries
 	day.results_delay = RESULTS_DELAY
 	world.add_child(day)
+	side_jobs = SideJobs.new()
+	side_jobs.day = day
+	world.add_child(side_jobs)
 	board_run = Run.new()
 	board_run.plan = plan
 	board_run.day = day

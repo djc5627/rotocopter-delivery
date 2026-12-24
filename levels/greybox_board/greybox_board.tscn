@@ -16,6 +16,7 @@
 [ext_resource type="Script" uid="uid://duih5brhbarqg" path="res://world/environment/day_sky.gd" id="16_sky"]
 [ext_resource type="PackedScene" path="res://ui/touch_controls/touch_controls.tscn" id="17_touch"]
 [ext_resource type="Script" uid="uid://dffm4cyryi3na" path="res://systems/run/run.gd" id="18_run"]
+[ext_resource type="Script" path="res://systems/side_jobs/side_jobs.gd" id="44_side_jobs"]
 [ext_resource type="Resource" uid="uid://bhxje6car02tc" path="res://data/run/greybox_week.tres" id="19_week"]
 [ext_resource type="Script" uid="uid://cid4rqnf0m2r6" path="res://systems/run/run_debug_skip.gd" id="20_skip"]
 [ext_resource type="Script" uid="uid://ddiwf2htbfmo" path="res://systems/delivery/lost_packages.gd" id="22_lost"]
@@ -135,6 +136,12 @@ spawner = NodePath("../Characters/CustomerSpawner")
 thief_spawner = NodePath("../ThiefSpawner")
 pest_spawner = NodePath("../Characters/PestSpawner")
 deliveries = NodePath("../Deliveries")
+
+[node name="SideJobs" type="Node" parent="." node_paths=PackedStringArray("day", "pest_spawner", "thief_spawner")]
+script = ExtResource("44_side_jobs")
+day = NodePath("../Day")
+pest_spawner = NodePath("../Characters/PestSpawner")
+thief_spawner = NodePath("../ThiefSpawner")
 
 [node name="Run" type="Node" parent="." unique_id=1873402219 node_paths=PackedStringArray("day", "spawner", "thief_spawner", "pest_spawner", "deliveries")]
 script = ExtResource("18_run")

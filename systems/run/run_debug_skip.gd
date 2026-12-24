@@ -9,8 +9,8 @@ extends Node
 ## tilt-shift as it was.) Read in _input, as CameraRig marks stick presses
 ## handled.
 ##
-## What it does (a skipped day is always passed, whatever was served, with at least one
-## star):
+## What it does (a skipped day is always passed, whatever was served, with the stars of the
+## side jobs won so far):
 ## - during a day (countdown or running) that isn't the last: the day ends
 ##   early (Day.end_day(true), so Run records it with the numbers so far), its
 ##   results screen is dropped, the evening's first card is picked

@@ -7,7 +7,7 @@ extends GameTest
 ## day to the next. The day's end is recorded in RunState; the end of the last
 ## day ends the run (is_week_done(), run_ended) and the end of any other
 ## doesn't. With no minimum (the plan's own days), a clock running out with customers
-## unserved changes none of that. With one: the stars past the first pay star_bonus each
+## unserved changes none of that. With one: each side job won pays star_bonus
 ## into the run's money, once, and not into deliveries.score; a day below it, the last
 ## included, ends the run (is_lost(), run_lost) with no stars or bonus, and the next board
 ## starts a new one. Builds its own worlds like tests/day/board_day_test.gd, with a
@@ -27,6 +27,7 @@ var day: Day
 var spawner: CustomerSpawner
 var thieves: ThiefSpawner
 var deliveries: Deliveries
+var side_jobs: SideJobs
 var plan: RunPlan
 ## Times run_ended fired in this world.
 var ended := 0
@@ -204,9 +205,10 @@ func _test_unserved() -> void:
 	check("last day unserved: both days are recorded", RunState.records.size() == 2, str(RunState.records))
 
 
-## One, two, then three stars on day 0 of 2: 2, 4 and 5 of the 6 customers.
+## None, one, then both of two side jobs won on day 0 of 2, always with the same served.
 func _test_star_bonus() -> void:
-	for stars: int in [1, 2, 3]:
+	RunState.forced_jobs = [SideJob.GUARD, SideJob.RAIDER]
+	for stars: int in [0, 1, 2]:
 		var label := "%d stars" % stars
 		RunState.reset()
 		RunState.start_new_run(SEED)
@@ -215,11 +217,12 @@ func _test_star_bonus() -> void:
 		_check_applied(plan.days[0], label)
 		day.start_now()
 		deliveries.score += 30
-		day.served = [2, 4, 5][stars - 1]
-		check("%s: that many" % label, day.star_count() == stars and day.day_customers() == 6,
-				"%d stars, %d customers" % [day.star_count(), day.day_customers()])
+		day.served = 5
+		for id: StringName in side_jobs.jobs().slice(0, stars):
+			side_jobs.win(id, Vector3.ZERO)
+		check("%s: that many" % label, side_jobs.won().size() == stars, str(side_jobs.won()))
 		await _run_clock_out(label)
-		var bonus := (stars - 1) * board_run.star_bonus
+		var bonus := stars * board_run.star_bonus
 		check("%s: the bonus is in the run's money" % label, board_run.star_bonus > 0
 				and RunState.run_total == 130 + bonus, "$%d, bonus %d" % [RunState.run_total, bonus])
 		check("%s: and not in the deliveries'" % label, deliveries.score == 130 and board_run.day_score() == 30,
@@ -237,6 +240,8 @@ func _test_star_bonus() -> void:
 		await _build_world()
 		check("%s: tomorrow starts with it" % label, deliveries.score == 130 + bonus
 				and board_run.day_score() == 0, "$%d" % deliveries.score)
+		check("%s: with its own jobs still to do" % label, side_jobs.jobs().size() == 2 and side_jobs.won().is_empty())
+	RunState.forced_jobs = []
 
 
 ## One of the two served on day [param index] of 2 as the clock runs out: the run is
@@ -256,6 +261,7 @@ func _test_lost(index: int) -> void:
 	day.start_now()
 	await wait_frames(2)
 	_serve(_wanting()[0])
+	check("%s: setup: a side job is won" % label, side_jobs.win(SideJob.RAIDER, Vector3.ZERO))
 	var points := int(deliveries.points.get("mailbox", 0))
 	await _run_clock_out(label)
 	check("%s: run_lost once, and no run_ended" % label, lost == 1 and board_run.is_lost() and ended == 0
@@ -364,6 +370,9 @@ func _build_world() -> void:
 	day.thief_spawner = thieves
 	day.deliveries = deliveries
 	world.add_child(day)
+	side_jobs = SideJobs.new()
+	side_jobs.day = day
+	world.add_child(side_jobs)
 	board_run = Run.new()
 	board_run.plan = plan
 	board_run.day = day

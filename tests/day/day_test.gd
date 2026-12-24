@@ -14,8 +14,8 @@ extends GameTest
 ## With a minimum: one short when the clock runs out loses the day (day_lost instead of
 ## day_won), exactly the minimum passes it, and so does a package handed over in the
 ## clock's last frame, whichever node ticks first. A lost customer can lose the day, but
-## doesn't end it. The minimum is never more than the day has. The stars' numbers for both
-## weeks' five days are the spec's, with and without a part customer. Builds its own worlds: a floor, a row of
+## doesn't end it. The minimum is never more than the day has. Each day of both weeks is
+## passed with exactly the spec's number served. Builds its own worlds: a floor, a row of
 ## Homes, a CustomerSpawner (auto_start off), a ThiefSpawner, a Deliveries and
 ## a Day wired to them, with a short day_length.
 
@@ -24,10 +24,8 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const HOME_COUNT := 6
 const SEED := 1357
 const WEEKS := ["res://data/run/greybox_week.tres", "res://data/run/layouts/wild_week.tres"]
-## The spec's rule worked out by hand, Monday to Friday: customers served for one, two
-## and three stars, with the part customer and without.
-const STARS_WITH := [[5, 7, 8], [6, 9, 10], [7, 10, 11], [8, 11, 12], [9, 12, 13]]
-const STARS_WITHOUT := [[5, 7, 7], [6, 8, 9], [7, 9, 10], [8, 10, 11], [9, 11, 12]]
+## The spec's minimums, Monday to Friday.
+const MINIMUMS := [5, 6, 7, 8, 9]
 const RESPAWN := 1.0
 ## A short day for the tests (s).
 const DAY_LENGTH := 3.0
@@ -49,7 +47,7 @@ func run() -> void:
 	await _test_exactly_enough()
 	await _test_customers_lost()
 	await _test_last_frame()
-	_test_week_stars()
+	_test_week_minimums()
 	_test_odd_minimums()
 
 
@@ -202,8 +200,6 @@ func _test_one_short() -> void:
 	check("one short: day_lost and no day_won", Sfx.play_count(&"day_won") == 0
 			and Sfx.play_count(&"day_lost") == 1,
 			"%d won, %d lost" % [Sfx.play_count(&"day_won"), Sfx.play_count(&"day_lost")])
-	check("one short: no stars", day.star_count() == 0 and day.next_star_at() == 3,
-			"%d, next at %d" % [day.star_count(), day.next_star_at()])
 	deliveries.delivered.emit("mailbox", null, Vector3.ZERO)
 	check("one short: a package after the end changes nothing", day.served == 2 and not day.passed())
 	await wait_seconds(day.results_delay + 0.1)
@@ -230,7 +226,7 @@ func _play_minimum(count: int) -> void:
 	var customers := _wanting()
 	check("minimum: three wait", customers.size() == 3, "%d waiting" % customers.size())
 	for i in mini(count, customers.size()):
-		check("minimum: not enough before the third", not day.passed() and day.star_count() == 0)
+		check("minimum: not enough before the third", not day.passed())
 		_serve(customers[i])
 	check("minimum: passed() follows the count", day.passed() == (count >= 3))
 	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length + 0.5)
@@ -283,35 +279,24 @@ func _test_last_frame() -> void:
 		check("%s: so the day is passed" % label, _count("day_ended") == 1 and _passed())
 
 
-## What each day of both weeks asks for one, two and three stars.
-func _test_week_stars() -> void:
+## Each day of both weeks is passed from its minimum on, with a gold customer or without.
+func _test_week_minimums() -> void:
 	for path: String in WEEKS:
 		var week := load(path) as RunPlan
-		for with_part: bool in [true, false]:
-			var wanted: Array = STARS_WITH if with_part else STARS_WITHOUT
-			check("%s: five days" % path.get_file(), week.days.size() == wanted.size())
-			for i in mini(week.days.size(), wanted.size()):
-				_check_stars(week.days[i], with_part, wanted[i],
-						"%s %s, %s gold" % [path.get_file(), week.days[i].day_name, "with" if with_part else "no"])
-
-
-## Serves one after another, looking at the stars each time.
-func _check_stars(plan: DayPlan, with_part: bool, wanted: Array, label: String) -> void:
-	var alone := _day_alone(plan.wave_sizes, plan.min_served, with_part)
-	var got := [alone.stars_at(1), alone.stars_at(2), alone.stars_at(3)]
-	check("%s: stars at %s" % [label, wanted], got == wanted, str(got))
-	var right := true
-	for count in alone.day_customers() + 1:
-		alone.served = count
-		var stars := wanted.filter(func(at: int) -> bool: return count >= at).size()
-		var next: int = wanted[stars] if stars < 3 else 0
-		if alone.star_count() != stars or alone.next_star_at() != next or alone.passed() != (stars > 0):
-			right = false
-			check("%s: %d served" % [label, count], false, "%d stars, next at %d; wanted %d, %d"
-					% [alone.star_count(), alone.next_star_at(), stars, next])
-	check("%s: the stars and the next one follow the count" % label, right)
-	alone.spawner.free()
-	alone.free()
+		check("%s: five days" % path.get_file(), week.days.size() == MINIMUMS.size())
+		for i in mini(week.days.size(), MINIMUMS.size()):
+			for with_part: bool in [true, false]:
+				var alone := _day_alone(week.days[i].wave_sizes, week.days[i].min_served, with_part)
+				var passed_with: Array[int] = []
+				for count in alone.day_customers() + 1:
+					alone.served = count
+					if alone.passed():
+						passed_with.append(count)
+				check("%s %s, %s gold: passed from %d on" % [path.get_file(), week.days[i].day_name,
+						"with" if with_part else "no", MINIMUMS[i]],
+						passed_with == Array(range(MINIMUMS[i], alone.day_customers() + 1), TYPE_INT, &"", null), str(passed_with))
+				alone.spawner.free()
+				alone.free()
 
 
 ## Minimums that don't fit the day.
@@ -321,14 +306,10 @@ func _test_odd_minimums() -> void:
 	check("a minimum above the day's customers: not passed with one missing", small.minimum() == 2
 			and not small.passed(), "minimum %d" % small.minimum())
 	small.served = 2
-	check("a minimum above the day's customers: everyone passes it", small.passed() and small.star_count() == 3
-			and small.next_star_at() == 0, "%d stars" % small.star_count())
+	check("a minimum above the day's customers: everyone passes it", small.passed())
 	small.min_served = 0
 	small.served = 0
-	check("no minimum: passed with nobody served, and no stars", small.passed() and small.star_count() == 0
-			and small.next_star_at() == 0)
-	small.served = 2
-	check("no minimum: no stars however many", small.star_count() == 0, "%d" % small.star_count())
+	check("no minimum: passed with nobody served", small.passed())
 	small.spawner.free()
 	small.free()
 

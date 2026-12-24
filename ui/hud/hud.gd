@@ -8,10 +8,11 @@ extends CanvasLayer
 ## With a Day wired (day), a clock bar sits above the money: it fills left to
 ## right with the time gone (day.day_progress()), the time left shows on it
 ## as "m:ss" (day.time_left(), rounded up, so the full day during the
-## countdown). Centred right under the bar are the day's three stars (StarRow) and
-## "3 / 5": customers served, and how many the next star takes (Day.next_star_at(), the
-## minimum first). With all three only the stars show. With nobody left to serve it reads
-## "Ring the bell when you're done!", and "All done!" once the day is over. On a day with no minimum there are no stars, just "4 customers left". The
+## countdown). Centred right under the bar are the day's stars (StarRow), one for each of
+## today's side jobs (SideJobs), lit and popping as they're won, and "3 / 5": customers served
+## of the minimum. Once that's reached it reads "4 left". With nobody left to serve it reads
+## "Ring the bell when you're done!", and "All done!" once the day is over. On a day with no
+## minimum it's "4 customers left", and with no side jobs there are no stars. The
 ## money moves off to the left, right-aligned to the bar's left end under the
 ## day, so the middle of the screen (the post office counter) stays clear.
 ## With a Run wired too (run), the day shows at the bar's left end:
@@ -141,17 +142,16 @@ static func clock_text(seconds: float) -> String:
 	return "%d:%02d" % [whole / 60, whole % 60]
 
 
-## The count under the bar for [param of]: "3 / 5" (served, and what the next star
-## takes), "" once every star is won, or with nobody left to serve RING_TEXT, then "All
-## done!" once the day is over. With no minimum, the customers left.
+## The count under the bar for [param of]: "3 / 5" (served, and the minimum), "4 left" once
+## that's reached, and with nobody left to serve RING_TEXT, then "All done!" once the day is
+## over. With no minimum, "4 customers left".
 static func count_text(of: Day) -> String:
 	var left := of.customers_left()
 	if left <= 0 and of.state != Day.State.OVER:
 		return RING_TEXT
 	if of.minimum() <= 0 or left <= 0:
 		return customers_left_text(left)
-	var next := of.next_star_at()
-	return "%d / %d" % [of.served, next] if next > 0 else ""
+	return "%d / %d" % [of.served, of.minimum()] if of.served < of.minimum() else "%d left" % left
 
 
 ## The customers-left text for [param left]: "4 customers left",
@@ -183,9 +183,14 @@ func customers_text() -> String:
 	return _customers_label.text if _customers_label else ""
 
 
-## The gold stars under the bar, for tests (-1 while there are none to win).
+## The gold stars under the bar, for tests (-1 with no side jobs today).
 func stars_shown() -> int:
 	return _stars.won() if _stars and _stars.visible else -1
+
+
+## How many stars there are under the bar, won or not, for tests.
+func stars_in_all() -> int:
+	return _stars.count if _stars and _stars.visible else 0
 
 
 ## The share of the day bar shown filled, 0 to 1, for tests (-1 with no bar).
@@ -314,12 +319,14 @@ func _update_day() -> void:
 		return
 	_bar_fill.size = Vector2(bar_width * day.day_progress(), bar_height)
 	_clock_label.text = clock_text(day.time_left())
-	_stars.visible = day.minimum() > 0
-	_stars.show_stars(day.star_count(), true)
+	var side_jobs := SideJobs.find(get_tree())
+	var jobs := side_jobs.jobs().size() if side_jobs else 0
+	_stars.visible = jobs > 0
+	_stars.count = jobs
+	_stars.show_stars(side_jobs.won().size() if side_jobs else 0, true)
 	var count := count_text(day)
 	if count != _customers_label.text:
 		_customers_label.text = count
-		_customers_label.visible = count != ""
 		_customers_label.add_theme_font_size_override("font_size",
 				ring_font_size if count == RING_TEXT else customers_font_size)
 		_customers_label.add_theme_color_override("font_color",

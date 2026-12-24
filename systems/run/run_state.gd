@@ -26,7 +26,7 @@ static var run_total := 0
 static var run_seed := 0
 ## One record per finished day, in order (Dictionaries from make_record()).
 static var records: Array[Dictionary] = []
-## The stars each passed day earned, in order (Day.star_count()).
+## The stars each passed day earned, in order: one for each side job won (SideJobs).
 static var stars: Array[int] = []
 ## The open boxes on the board when the last day was left, for the next one to put
 ## back empty, on the same slot if it stood on one (BoxKeeper, which says what an
@@ -45,6 +45,9 @@ static var upgrades: Array[StringName] = []
 ## For tests: the place place() gives, from Monday on, whatever the cards say. GameTest
 ## sets it. Not part of the run, so a new run and reset() leave it as it is.
 static var forced_place: StringName = &""
+## For tests: the jobs todays_jobs() gives every day, unless it's empty. Any of them, built
+## or not. Not part of the run either.
+static var forced_jobs: Array[StringName] = []
 
 
 ## Starts a new run on day 0 with $0, no records, stars, boxes, copter parts or cards, and
@@ -206,6 +209,44 @@ static func is_open(item: DeliveryItem) -> bool:
 		if DeliveryRules.same_item(item, other.item) or DeliveryRules.same_item(item, other.recipe):
 			return false
 	return true
+
+
+## Today's side jobs (SideJob's ids): one on the first day, then the guard and one more.
+## That one is the next in job_order(), or the raider if it isn't in SideJob.BUILT yet.
+## None with no run going.
+##
+## [b]Ask once, at the start of the day, and keep the answer:[/b] a lost day ends the run.
+static func todays_jobs() -> Array[StringName]:
+	if not forced_jobs.is_empty():
+		return forced_jobs.duplicate()
+	var jobs: Array[StringName] = []
+	if not running:
+		return jobs
+	if day_index > 0:
+		jobs.append(SideJob.GUARD)
+	var order := job_order()
+	var next: StringName = order[day_index % order.size()]
+	jobs.append(next if next in SideJob.BUILT else SideJob.RAIDER)
+	return jobs
+
+
+## How many side jobs, and so stars, the whole of [param plan] has.
+static func week_jobs(plan: RunPlan) -> int:
+	return maxi(1 + 2 * (plan.days.size() - 1), 0) if plan else 0
+
+
+## The side jobs that take turns (SideJob.TAKE_TURNS), shuffled by the run's seed. It has
+## a generator of its own, so no other roll changes.
+static func job_order() -> Array[StringName]:
+	var order: Array[StringName] = SideJob.TAKE_TURNS.duplicate()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, "jobs"])
+	for i in range(order.size() - 1, 0, -1):
+		var other := rng.randi_range(0, i)
+		var id := order[i]
+		order[i] = order[other]
+		order[other] = id
+	return order
 
 
 ## Puts every part in part_order, shuffled by the run's seed. It has a generator of

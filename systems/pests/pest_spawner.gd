@@ -19,7 +19,8 @@ extends Node3D
 ## With a guard_route, start_day() also puts out one guard (guard_scene, a Pest
 ## too) after the day's pests, already standing on the route's first point. It isn't counted in
 ## max_for_day(), has no route_of(), and is never replaced: beaten, it's gone
-## until the first start_day() after a clear().
+## until the first start_day() after a clear(). So are the others: they leave as it's
+## beaten, and no more come.
 ##
 ## Each new pest takes the route (routes) with the fewest pests on it, ties
 ## picked by the spawner's own RandomNumberGenerator (seeded from spawn_seed,
@@ -83,6 +84,8 @@ var _route_of := {}
 var _guard: Pest
 ## Whether the day's guard has been sent since _ready or clear().
 var _guard_sent := false
+## Whether that guard has been beaten, and the others sent off for the day.
+var _guard_beaten := false
 
 
 func _ready() -> void:
@@ -155,6 +158,8 @@ func heard_customer() -> bool:
 ## guard, unless that has been sent already since the last clear().
 func start_day() -> void:
 	_heard = true
+	if _guard_beaten:
+		return
 	var out := _out_per_route()
 	var total := 0
 	for count in out:
@@ -175,11 +180,12 @@ func clear() -> void:
 		pest.leave()
 	_heard = false
 	_guard_sent = false
+	_guard_beaten = false
 	_wait = first_delay
 
 
 func _physics_process(delta: float) -> void:
-	if not enabled or not _heard:
+	if not enabled or not _heard or _guard_beaten:
 		return
 	var out := _out_per_route()
 	var total := 0
@@ -262,8 +268,17 @@ func _send_guard() -> void:
 		return
 	_guard_sent = true
 	_guard = pest
+	pest.knocked_down.connect(_on_guard_beaten)
 	pest.start(guard_route, edges, true)
 	pest_came.emit(pest)
+
+
+## Its corner is safe for the rest of the day: the others leave.
+func _on_guard_beaten(_at: Vector3, _by_throw: bool) -> void:
+	_guard_beaten = true
+	for pest in pests():
+		if pest != _guard:
+			pest.leave()
 
 
 ## A new pest from [param scene], added as a child but not started. Null if [param scene] is null or isn't a Pest.

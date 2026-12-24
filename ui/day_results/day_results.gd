@@ -24,12 +24,12 @@ extends CanvasLayer
 ## screen at any size.
 ##
 ## With a Run (run) the screen follows the run instead: the title is "Monday done!", or
-## "Week won!" once the last day is passed, with the day's stars under it (StarRow, if it
-## had a minimum); the rows are Served, Money today ("$70", from deliveries), Star bonus
-## ("$20") and Run money ("$290", RunState.run_total, which has the bonus too). Between
+## "Week won!" once the last day is passed, with a star under it for each of the day's side
+## jobs (StarRow, SideJobs), gold if it was won; the rows are Served, Money today ("$70",
+## from deliveries), Star bonus ("$20", if there is one) and Run money ("$290", RunState.run_total, which has the bonus too). Between
 ## days the copter's four parts show small under them. When the week is won the copter itself
 ## stands beside them with its verdict (CopterCard), with three more rows: Stars, the
-## whole week's ("11 / 15"), Copter ("6 / 8" points, RunState.copter_points())
+## whole week's ("6 / 9", of RunState.week_jobs()), Copter ("6 / 8" points, RunState.copter_points())
 ## and Best, the best copter on this device, with the run's money as the tiebreak. The
 ## best is kept under best_copter_key() and best_copter_money_key() ("best_copter" /
 ## "best_copter_money", plus "_<id>" when a LayoutLoader has a layout on). The button
@@ -202,9 +202,14 @@ func copter_card() -> CopterCard:
 	return _copter
 
 
-## The gold stars under the title, or -1 while there are none to win (for tests).
+## The gold stars under the title, or -1 with none to win (for tests).
 func stars_shown() -> int:
 	return _stars.won() if visible and _stars.visible else -1
+
+
+## How many stars there are under the title, won or not (for tests).
+func stars_in_all() -> int:
+	return _stars.count if visible and _stars.visible else 0
 
 
 ## The button's text while showing, else "" (for tests).
@@ -277,8 +282,11 @@ func _show() -> void:
 		title = "%s done!" % run.day_name()
 	_title.text = title
 	_title.add_theme_color_override("font_color", lost_color if _lost else done_color)
-	_stars.visible = day != null and day.minimum() > 0 and not _lost
-	_stars.show_stars(day.star_count() if day else 0)
+	var side_jobs := SideJobs.find(get_tree()) if run else null
+	var jobs := side_jobs.jobs().size() if side_jobs else 0
+	_stars.visible = jobs > 0 and not _lost
+	_stars.count = jobs
+	_stars.show_stars(side_jobs.won().size() if side_jobs else 0)
 	for child in _stats.get_children():
 		_stats.remove_child(child)
 		child.queue_free()
@@ -295,14 +303,15 @@ func _show() -> void:
 			rows.append(served)
 		if not _lost:
 			rows.append(["Money today", "$%d" % today])
-			if _stars.visible:
-				rows.append(["Star bonus", "$%d" % int(RunState.records[-1]["star_bonus"])])
+			var bonus: int = RunState.records[-1]["star_bonus"]
+			if bonus > 0:
+				rows.append(["Star bonus", "$%d" % bonus])
 			rows.append(["Run money", "$%d" % score])
 	if _run_ending:
 		var stars := 0
 		for each in RunState.stars:
 			stars += each
-		rows.append(["Stars", "%d / %d" % [stars, run.day_count() * Day.MAX_STARS]])
+		rows.append(["Stars", "%d / %d" % [stars, RunState.week_jobs(run.plan)]])
 		rows.append(["Copter", _points_text(RunState.copter_points())])
 	if best_text != "":
 		rows.append(["Best", best_text])

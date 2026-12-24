@@ -28,7 +28,8 @@ extends Hazard
 ## once, lurking or not: the package it was carrying drops loose, it lies there
 ## for down_time, then runs off empty-handed and can't be hit or steal again.
 ## knocked_down says which it was (Deliveries scores a throw as
-## "thief_bonk", an elf's knock-over as "thief").
+## "thief_bonk", an elf's knock-over as "thief"), and had_package() whether it was carrying
+## one. show_gold_sack() is for a day when that's a side job (SideJobs).
 ##
 ## It moves in straight lines by setting global_position (no collisions, flat,
 ## at the edge's height), steering sideways round Characters and hopping over
@@ -109,6 +110,8 @@ var _carried: Package
 var _rummaged := 0.0
 ## True from the moment it's knocked over: it can't be hit again.
 var _knocked := false
+## Whether it was carrying a package when it was (had_package()).
+var _had_package := false
 ## While down: the axis (in its own space) it tips over about, and seconds
 ## since the hit.
 var _fall_axis := Vector3.RIGHT
@@ -198,6 +201,16 @@ func carried_package() -> Package:
 	return _carried
 
 
+## Whether it had a package in its hands when it was knocked over (which drops it).
+func had_package() -> bool:
+	return _had_package
+
+
+## Turns the sack on its back to gold.
+func show_gold_sack() -> void:
+	($Visual/Body as RaiderModel).gold_sack = true
+
+
 ## Knocks it over, tipping towards [param direction] (world; flattened). What
 ## it was carrying drops loose, and after down_time it runs off the way it
 ## came. [param by_throw] is true when a thrown package hit it (passed on by
@@ -210,6 +223,7 @@ func knock_down(direction: Vector3, by_throw := false) -> bool:
 	_knocked = true
 	# Deferred: this may be called while the physics server is busy.
 	_bonk_zone.set_deferred(&"collision_layer", 0)
+	_had_package = carried_package() != null
 	drop_carried()
 	_target = null
 	match _state:

@@ -513,7 +513,7 @@ func _board_place(level: Node) -> void:
 			box.free()
 
 
-## The line about the bell with three stars and the longest texts.
+## The line about the bell with the two stars of a day's side jobs and the longest texts.
 func _board_hud(level: Node) -> void:
 	var hud := level.find_children("*", "Hud", true, false).front() as Hud
 	var row := level.find_children("*", "OrderTickets", true, false).front() as OrderTickets
@@ -521,12 +521,13 @@ func _board_hud(level: Node) -> void:
 	var strip := level.find_children("*", "CopterStrip", true, false).front() as CopterStrip
 	var touch := level.find_children("*", "TouchControls", true, false).front() as TouchControls
 	RunState.day_index = 2
+	SideJobs.find(self).set_jobs([SideJob.GUARD, SideJob.RAIDER])
 	hud.deliveries.score = 9999
 	hud.deliveries.score_changed.emit(9999)
 	# Past the pop.
 	await wait_seconds(0.5)
 	check("the count says to ring the bell", hud.customers_text() == "Ring the bell when you're done!"
-			and hud.stars_shown() == Day.MAX_STARS, "\"%s\", %d stars" % [hud.customers_text(), hud.stars_shown()])
+			and hud.stars_in_all() == 2, "\"%s\", %d stars" % [hud.customers_text(), hud.stars_in_all()])
 	var normal := root.size
 	for shape: Vector2i in SHAPES:
 		root.size = shape

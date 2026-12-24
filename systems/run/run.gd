@@ -19,8 +19,10 @@ extends Node
 ## more pests (PestSpawner.extra), more customers in the last wave with the same minimum, or a
 ## shorter day (_todays_plan()).
 ##
-## When Day ends, the day is recorded in RunState (finish_day). A passed day's stars are
-## kept there too, and each past the first adds star_bonus to the run's money (not to
+## The board's SideJobs are told today's jobs (RunState.todays_jobs()).
+##
+## When Day ends, the day is recorded in RunState (finish_day). A passed day's stars, one for
+## each side job won, are kept there too, and each adds star_bonus to the run's money (not to
 ## deliveries.score, which is what the deliveries made). Passing the plan's last day ends
 ## the run (is_week_done(), run_ended); after any other it goes on, with the evening's
 ## screens (Evening advances RunState).
@@ -50,7 +52,7 @@ signal started_over
 @export var pest_spawner: PestSpawner
 ## The board's score: starts at the run total before today.
 @export var deliveries: Deliveries
-## Money ($) each of a day's stars past the first pays as the day ends.
+## Money ($) each side job won pays as the day ends, if it's passed.
 @export_range(0, 200) var star_bonus := 20
 
 @export_group("Friday's trouble")
@@ -221,6 +223,9 @@ func _apply_day() -> void:
 		pest_spawner.extra = more_enemies if RunState.has_card_on(&"more_enemies", RunState.day_index) else 0
 		var pest_seed := today_seed + 2
 		pest_spawner.set_seed(pest_seed if pest_seed != 0 else 1)
+	var side_jobs := SideJobs.find(get_tree())
+	if side_jobs:
+		side_jobs.set_jobs(RunState.todays_jobs())
 	_start_score = RunState.run_total
 	if deliveries:
 		deliveries.score = _start_score
@@ -249,9 +254,10 @@ func _on_day_ended(passed: bool) -> void:
 	if _recorded:
 		return
 	_recorded = true
-	var stars := day.star_count() if passed else 0
+	var side_jobs := SideJobs.find(get_tree())
+	var stars := side_jobs.won().size() if passed and side_jobs else 0
 	RunState.finish_day(RunState.make_record(day_name(), day_score(), day.served,
-			day.day_customers(), day.thieves_stopped, stars, maxi(stars - 1, 0) * star_bonus))
+			day.day_customers(), day.thieves_stopped, stars, stars * star_bonus))
 	if not passed:
 		_lost = true
 		RunState.running = false

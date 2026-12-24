@@ -4,7 +4,7 @@ extends GameTest
 ## results screen, while running or counting down; on the last day it ends
 ## the day ("Week won!"); on the results screen it presses the
 ## button, after a lost day too, and on the evening's cards it takes the one under the
-## cursor, then goes on to the next day. A skipped day is a pass with at least one star, though
+## cursor, then goes on to the next day. A skipped day is a pass with the stars won so far, though
 ## every day here asks for more than was served. L3 held then R3 (joypad events, device 0) fires the skip and
 ## leaves tilt-shift as it was; R3 alone still toggles it, and L3 alone
 ## changes nothing. With enabled off nothing happens. The ?day=N parse is
@@ -25,6 +25,7 @@ var day: Day
 var spawner: CustomerSpawner
 var deliveries: Deliveries
 var results: DayResults
+var side_jobs: SideJobs
 var camera: CameraRig
 var skip: RunDebugSkip
 var evening: Evening
@@ -35,6 +36,7 @@ var play_again_count := 0
 
 func run() -> void:
 	_delete_best()
+	RunState.forced_jobs = [SideJob.RAIDER]
 	plan = _make_plan()
 	_test_parse()
 	await _test_skip_running()
@@ -50,6 +52,7 @@ func run() -> void:
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
+	RunState.forced_jobs = []
 	RunState.reset()
 	_delete_best()
 
@@ -125,25 +128,25 @@ func _test_skip_countdown() -> void:
 	check("F2 in the countdown: no results screen", not results.is_showing(), results.title_text())
 
 
-## Skipped with enough served for all three stars: they count, and pay.
+## Skipped with a side job won: it counts, and pays.
 func _test_skip_stars() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
 	await _build_world()
 	day.start_now()
 	await wait_frames(2)
-	day.served = day.stars_at(3)
+	check("setup: a side job is won", side_jobs.win(SideJob.RAIDER, Vector3.ZERO))
 	await _press_key(KEY_F2)
-	check("F2 with three stars' worth served: three stars and their bonus", RunState.stars == ([3] as Array[int])
-			and RunState.run_total == 2 * board_run.star_bonus and RunState.run_total > 0,
-			"%s, $%d" % [RunState.stars, RunState.run_total])
+	check("F2 with a side job won: its star and its bonus", RunState.stars == ([1] as Array[int])
+			and RunState.run_total == board_run.star_bonus and RunState.run_total > 0
+			and RunState.records[-1].get("stars") == 1, "%s, $%d" % [RunState.stars, RunState.run_total])
 
 
-## The day was below the minimum, and still passed with one star and no bonus.
+## The day was below the minimum, and still passed, with no star as no side job was won.
 func _check_passed(label: String) -> void:
-	check("%s: passed with one star, though too few were served" % label, day.served < day.minimum()
+	check("%s: passed with no star, though too few were served" % label, day.served < day.minimum()
 			and day.passed() and not board_run.is_lost() and RunState.running
-			and RunState.stars == ([1] as Array[int]) and RunState.records[-1].get("star_bonus") == 0,
+			and RunState.stars == ([0] as Array[int]) and RunState.records[-1].get("star_bonus") == 0,
 			"%d of %d served, stars %s" % [day.served, day.minimum(), RunState.stars])
 
 
@@ -359,6 +362,9 @@ func _build_world() -> void:
 	day.deliveries = deliveries
 	day.results_delay = 0.0
 	world.add_child(day)
+	side_jobs = SideJobs.new()
+	side_jobs.day = day
+	world.add_child(side_jobs)
 	board_run = Run.new()
 	board_run.plan = plan
 	board_run.day = day

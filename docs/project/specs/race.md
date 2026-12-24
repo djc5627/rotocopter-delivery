@@ -1,5 +1,5 @@
 # Spec: the race (prototype)
-Status: approved (2026-12-23), first half being built. Branch: `feature/race`, cut from `main`.
+Status: first half built (steps 1-10), awaiting the first playtest. Branch: `feature/race`, cut from `main`.
 
 ## Goal
 

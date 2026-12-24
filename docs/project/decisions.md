@@ -378,6 +378,16 @@
 | Friday evening still has a shop, with scrap parts only, before the copter picture | Approved with the race spec, 2026-12-23. Friday's money would be worthless otherwise |
 | The Best record is the best copter, then money, not days finished | Approved with the race spec, 2026-12-23. Every run will reach Friday |
 | The day runs to the end of the clock unless someone rings a bell at the post office, and what's at the post office is kept overnight | User's call, 2026-12-23 (race spec, second half) |
+| The part customer counts in the day's customers: the day can't end early until they've come out and been served or gone inside | Made while building the race's first half, 2026-12-23 (race spec) |
+| The part customer's home, look, order and time come from their own random rolls, so the usual customers keep the homes and orders the seed gives them | Made while building the race's first half, 2026-12-23 (race spec) |
+| The part is won on the catch: a catch on the very frame the day ends still counts, a later one doesn't. If every cottage is taken when the part customer is due, they take the first that frees, ahead of anyone held over | Made while building the race's first half, 2026-12-23 (race spec) |
+| One shared gold (`CopterBook.GOLD`) for the gold ticket's edge, the part customer's bubble, their order ticket's edge and the popup over the copter | Made while building the race's first half, 2026-12-23 (race spec) |
+| The gold ticket sits at the left edge, below the wood, rather than directly under the money, so it doesn't hide the wood's trees. It ticks when the part is won and fades when it's lost | Made while building the race's first half, 2026-12-23 (race spec) |
+| A won part waits a moment, then flies to the copter in an arc and lands with a squash. A popup names it and says what it does. Its boost starts at once, not on landing | Made while building the race's first half, 2026-12-23 (race spec) |
+| Boosts are worked out from each elf's own starting values, so they never stack when the board reloads, and elves who join later get them too | Made while building the race's first half, 2026-12-23 (race spec) |
+| Friday's results show a Copter row ("n / 8") and Best, with the copter's picture and verdict; between days the four parts show small. The best copter is kept per layout (`best_copter_<layout>`, `best_copter_money_<layout>`), so an older days record can't be mixed in | Made while building the race's first half, 2026-12-23 (race spec) |
+| The copter's look is approved in the first playtest, not in a separate mock-up review | Made while building the race's first half, 2026-12-23 (race spec) |
+| The four fine parts have their real models, so no placeholder models are left for them | Made while building the race's first half, 2026-12-23 (race spec) |
 
 ## Open questions
 

@@ -1,5 +1,5 @@
 # Spec: the race, round 2
-Status: built, closed at step 6 (2026-12-24). The user has played steps 1 to 6 and likes them so far. Steps 7 to 12 weren't built: round 3 replaces them, planned from [the brainstorm](../ideas.md#a-growing-map-and-bonus-stars-brainstorm). Branch: `feature/race` (carries on from the first half of [race.md](race.md)).
+Status: built, closed at step 6 (2026-12-24). The user has played steps 1 to 6 and likes them so far. Steps 7 to 12 weren't built: [round 3](race_round_3.md) replaces them. Branch: `feature/race` (carries on from the first half of [race.md](race.md)).
 
 ## Goal
 
@@ -154,7 +154,7 @@ Every step leaves the whole suite passing and updates tests that expected the ol
 
 # Part two: the evenings
 
-**Not built.** Round 3 takes these over: the bell comes back with a new rule, the shop sells upgrades only, and stock isn't kept overnight.
+**Not built.** [Round 3](race_round_3.md) takes these over: the bell comes back with a new rule, the shop sells upgrades only, and stock isn't kept overnight.
 
 ### 7. The bell (implementer, the scene line by the main session) [after: 3]
 - Files: as race.md step 11.

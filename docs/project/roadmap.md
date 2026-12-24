@@ -140,7 +140,7 @@ Built on `feature/packing-recipes` (spec: [packing and recipes](specs/packing_an
 
 Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes before steps 5 to 8, since its playtest decides what they should be. It uses the five days there are now. Planned in [the race spec](specs/race.md), in two halves with a playtest after each.
 
-**Built: the first half (steps 1 to 10), played on 2026-12-24.** The copter doesn't fly yet. **[Round 2](specs/race_round_2.md) is built up to step 6 and played the same day** (the list below): the user likes it so far. **Next:** round 3, which replaces the rest of round 2 with [a growing map and bonus stars](ideas.md#a-growing-map-and-bonus-stars-brainstorm).
+**Built: the first half (steps 1 to 10), played on 2026-12-24.** The copter doesn't fly yet. **[Round 2](specs/race_round_2.md) is built up to step 6 and played the same day** (the list below): the user likes it so far. **Next:** [round 3](specs/race_round_3.md), which replaces the rest of round 2 with a growing map and stars for side jobs.
 
 **First half, the chase**
 - [x] A customer left unserved no longer ends the run on its own (round 2: a day short of its minimum does)
@@ -158,7 +158,7 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 - [x] Monday's countdown opens with the goal, and the copter strip shows the four parts all day
 - [x] Start over, from the pause menu
 
-**Round 3: the growing week** (being planned)
+**Round 3: the growing week** ([spec](specs/race_round_3.md), a draft waiting for the user's approval)
 - [ ] The map opens up over the week, with a pick between two cards in the evening
 - [ ] Stars for side jobs, such as beating the guard, instead of for serving more
 - [ ] Meeting the minimum earns the day's part as scrap, and the gold customer makes it the fine one

@@ -4,7 +4,7 @@ Good ideas that aren't planned for a version yet. When one is picked up, move it
 
 ## A growing map and bonus stars (brainstorm)
 
-From a brainstorm on 2026-12-24, while steps 1 to 6 of [race round 2](specs/race_round_2.md) were being built. Steps 7 to 12 (the bell, overnight stock, upgrades and scrap parts, the shop) are on hold until the user has played those, since these ideas would change them. **Nothing here is decided yet:** the playtest comes first.
+From a brainstorm on 2026-12-24, while steps 1 to 6 of [race round 2](specs/race_round_2.md) were being built. **Most of it is now planned in [race round 3](specs/race_round_3.md),** and where the two differ the spec counts. What the spec leaves out is still only an idea.
 
 **What it's meant to fix**
 - Every recipe and resource comes at once, which is a lot for a new player.

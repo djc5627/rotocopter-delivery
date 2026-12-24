@@ -369,12 +369,12 @@
 | Customers say nothing when served or when they pick a package up off the ground, and the raider says nothing. A wrong package makes its customer drop its hands and shake its head for 0.8 s, and its order bubble swings with it. Kept: the complaints at the end of a lost day, a bonked bystander's shout, "Needs wood!", a recipe's name when sealed, and the fishing words | User's playtest note, agreed 2026-12-23 |
 | The game in one line: "Deliver packages to build a copter and reach the Old Clock before it strikes" | User's call, 2026-12-23. It keeps the game's own identity as gathering and building grow |
 | Deliveries are the upgrade tree: they get you parts, tools and upgrades, and what they earn is spent between days, not between runs | User's call, 2026-12-23: deliveries felt like a chore that didn't feed progression. To be tested (the race prototype) |
-| A run is lost to a deadline, like the first *Pikmin*, not to an unserved customer, a quota or attacks on the post office. Too few copter parts makes the last flight riskier, not a loss | User's call, 2026-12-23: the lose condition felt forced, and base attacks are for survival games. To be tested. Will replace "every customer must be served" (2026-12-19) |
-| Customers go back inside after a while | User's call, 2026-12-23: it makes you time things and choose. Brings back something like patience, removed on 2026-12-19, but now a customer who leaves costs only what they offered, not the run. To be tested |
+| A run is lost to a deadline, like the first *Pikmin*, not to an unserved customer, a quota or attacks on the post office. Too few copter parts makes the last flight riskier, not a loss | User's call, 2026-12-23: the lose condition felt forced, and base attacks are for survival games. To be tested. Will replace "every customer must be served" (2026-12-19) *Superseded 2026-12-24: a daily minimum is back (rows at the end of this table)* |
+| Customers go back inside after a while | User's call, 2026-12-23: it makes you time things and choose. Brings back something like patience, removed on 2026-12-19, but now a customer who leaves costs only what they offered, not the run. To be tested *Superseded 2026-12-24: they wait until they're served* |
 | The copter is built during a run, starting with one short week | User's call, 2026-12-23. Replaces a copter built slowly across many runs, if the test works |
 | Missing one part must never make players want to restart: there are later chances or other routes | User's call, 2026-12-23. How is open (see [ideas](ideas.md)) |
 | Monday to Thursday each offer one of the four copter parts, and Friday offers one you missed | Approved with the race spec, 2026-12-23. Four parts over five days leaves a second chance |
-| The part customer comes on top of the day's usual customers. Ordinary customers stay 80 s and the part customer 120 s | Approved with the race spec, 2026-12-23. The numbers are Claude's, to check in play |
+| The part customer comes on top of the day's usual customers. Ordinary customers stay 80 s and the part customer 120 s | Approved with the race spec, 2026-12-23. The numbers are Claude's, to check in play *The waiting times are superseded 2026-12-24: everyone waits* |
 | Friday evening still has a shop, with scrap parts only, before the copter picture | Approved with the race spec, 2026-12-23. Friday's money would be worthless otherwise |
 | The Best record is the best copter, then money, not days finished | Approved with the race spec, 2026-12-23. Every run will reach Friday |
 | The day runs to the end of the clock unless someone rings a bell at the post office, and what's at the post office is kept overnight | User's call, 2026-12-23 (race spec, second half) |
@@ -388,6 +388,14 @@
 | Friday's results show a Copter row ("n / 8") and Best, with the copter's picture and verdict; between days the four parts show small. The best copter is kept per layout (`best_copter_<layout>`, `best_copter_money_<layout>`), so an older days record can't be mixed in | Made while building the race's first half, 2026-12-23 (race spec) |
 | The copter's look is approved in the first playtest, not in a separate mock-up review | Made while building the race's first half, 2026-12-23 (race spec) |
 | The four fine parts have their real models, so no placeholder models are left for them | Made while building the race's first half, 2026-12-23 (race spec) |
+| Each day has a minimum of customers to serve (5 on Monday to 9 on Friday, starting values). Miss it when the clock runs out and the run is lost; a new one starts from Monday | User's call, 2026-12-24, after the race's first playtest: a bad run should end so you can restart, not play on to a mediocre Friday. Replaces the no-quota rule of 2026-12-23. Spec: race round 2 |
+| Customers, the part customer too, wait until they're served | User's call, 2026-12-24 (race round 2) |
+| Each day has one favourite item, all day, that changes from day to day. The evening shows tomorrow's | User's call, 2026-12-24: needing an even number of everything gave nothing to focus on |
+| Everyone who wants a recipe on a day wants the same one, made with the favourite, and the part customer comes out before any of them | Approved with race round 2, 2026-12-24. In play, an ordinary customer with the gold ticket's order came first and gave no part |
+| Serving more than the minimum earns stars (up to 3 a day), and each past the first pays a bonus | User's call, 2026-12-24 |
+| Passing Friday wins the week. The copter is the grade, and a missed part never loses it | User's call, 2026-12-24 |
+| The horn makes days longer, not customers more patient | User's call, 2026-12-24: customers no longer leave |
+| The bell only rings once the day's minimum is met | Approved with race round 2, 2026-12-24, so nobody loses a run by accident |
 
 ## Open questions
 

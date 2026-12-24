@@ -140,7 +140,7 @@ Built on `feature/packing-recipes` (spec: [packing and recipes](specs/packing_an
 
 Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes before steps 5 to 8, since its playtest decides what they should be. It uses the five days there are now. Planned in [the race spec](specs/race.md), in two halves with a playtest after each.
 
-**Built: the first half (steps 1 to 10), awaiting the first playtest.** The second half isn't started, and the copter doesn't fly yet.
+**Built: the first half (steps 1 to 10), played on 2026-12-24.** The copter doesn't fly yet. **Next: [round 2](specs/race_round_2.md)**, approved and not started: a daily minimum with stars, a favourite item each day, customers who wait, then the bell, overnight stock and the shop.
 
 **First half, the chase**
 - [x] A customer left unserved no longer ends the run

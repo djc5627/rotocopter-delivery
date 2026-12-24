@@ -4,7 +4,7 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## To act on
 
-- **The race, first playtest** (`feature/race`, first half, the user's play on 2026-12-24). Not acted on yet:
+- **The race, first playtest** (`feature/race`, first half, the user's play on 2026-12-24). Planned in [race round 2](specs/race_round_2.md), not built yet:
   - The copter upgrades are liked so far, walking speed most.
   - Too hard early: recipes already come on Monday (one ordinary order in each of the last two waves, and the part customer's).
   - Too many resources needed at once, and an even number of each. Wanted: a run, a day or even part of a day that leans on one thing, then changes. Every single item is equally likely to be ordered, and the two recipes share no ingredient, so between them they need all four.

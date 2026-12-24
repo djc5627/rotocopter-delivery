@@ -11,11 +11,11 @@ How it plays: *PlateUp!* meets *Paperboy*: a small team of postal elves runs the
 Agreed on 2026-12-23, and still to be tested (see [the roadmap](../project/roadmap.md#next-the-race-prototype)). Until then [gameplay.md](gameplay.md) and [progression.md](progression.md) describe the older plan.
 
 - **Deliveries are the upgrade tree.** Other games have you hunt for the next ore. Here, more and harder deliveries get you the next part, tool or area.
-- **It's a race, not a survival game.** The pressure is a date: the Old Clock strikes at the end of the run. There's no number of deliveries you must make, and nothing attacks the post office to end the run.
-- **You want to deliver, you don't owe it.** Customers go back inside after a while and take their offer with them, so you pick which ones to go for.
-- **Mistakes cost time.** A knock-out, a stolen box or a missed customer uses up the day, and nothing else.
+- **It's a race, not a survival game.** The pressure is a date: the Old Clock strikes at the end of the run. Each day has a minimum of customers to serve, and missing it ends the run. Nothing attacks the post office to end it.
+- **You want to deliver, you don't owe it.** The daily minimum leaves room to pick who to go for, and going past it is up to you.
+- **Mistakes cost time.** A knock-out or a stolen box uses up the day, and nothing else.
 - **You fly with what you've got.** Missing parts make the last flight riskier and clumsier, not impossible.
-- **Never worth restarting.** A run that goes a little sour must still feel winnable, or at least be fun to make the most of. No single miss decides it.
+- **Lost runs end quickly.** A bad run ends at the day's minimum and starts again, not on a mediocre Friday. A run that's still going must feel winnable, and no single miss decides it.
 - **No two weeks alike.** Several routes to a good copter work, no opening is always the best one, and chance events are fair.
 - **Short sittings.** Days are short, with a natural break between them.
 

@@ -1,5 +1,5 @@
 # Spec: the race (prototype)
-Status: first half built (steps 1-10), awaiting the first playtest. Branch: `feature/race`, cut from `main`.
+Status: first half built (steps 1-10) and played on 2026-12-24. Steps 11 to 16 are replaced by [round 2](race_round_2.md), which still uses the bell, stock and shop rules below. Branch: `feature/race`, cut from `main`.
 
 ## Goal
 

@@ -2,6 +2,73 @@
 
 Good ideas that aren't planned for a version yet. When one is picked up, move it to the [roadmap](roadmap.md) or just build it.
 
+## A growing map and bonus stars (brainstorm)
+
+From a brainstorm on 2026-12-24, while steps 1 to 6 of [race round 2](specs/race_round_2.md) were being built. Steps 7 to 12 (the bell, overnight stock, upgrades and scrap parts, the shop) are on hold until the user has played those, since these ideas would change them. **Nothing here is decided yet:** the playtest comes first.
+
+**What it's meant to fix**
+- Every recipe and resource comes at once, which is a lot for a new player.
+- The copter is the goal, but you lose by serving too few customers. The two don't connect.
+- Star money goes to whoever is already ahead.
+- Time left over once the minimum is met has nothing in it but gathering, which is boring.
+
+### What the user wants
+- **The map opens up during the week.** It starts smaller, though never empty, and new areas bring new orders, more danger and more to earn.
+- **By Friday not everything is open,** so days and weeks differ.
+- **A choice between two cards,** as in *PlateUp!*. One they liked: fragile boxes, or a new order.
+- **One new resource at a time.** The spore rocks and beetles belong together, so that area should bring only one thing to order. Another area with a resource of its own is the alternative to it.
+- **Every week has some combat,** whichever areas are open.
+- **Stars are for side jobs, not for serving more.** They pay a bit of money. Each area has one, partly hidden, in the spirit of *Paperboy* on the N64.
+- **Stock resets every night** (leaning this way), as it does now, so there's no piling up for tomorrow.
+- **The copter takes you places,** as in *Pikmin*: new areas or levels open as it's built, until the last flight.
+
+### How it could work
+Claude's suggestions. The user liked the general shape, but hasn't agreed them one by one.
+
+**The week**
+- **Monday has no beetles,** only the raider. Just the back-right corner, past the creek, is overgrown. Customers want fishbowls or firewood (a new order: logs in a box), so one elf fishes while the other chops. To check: are five trees enough?
+- **Each evening you pick one of two cards,** shown as two big pictures so it takes seconds. The newest thing is the next day's favourite.
+
+| Evening | Kind of pick | Examples |
+|---|---|---|
+| Monday | A place | Beetle rocks or firefly glade |
+| Tuesday | A new order | A box of two lamps (in a glade week), or a fancy box that pays more but breaks if dropped |
+| Wednesday | A place | A cottage across the creek that pays more. It needs a second card |
+| Thursday | Friday's trouble | The raider twice as often, or more beetles, each with a reward |
+
+- **The two places share the back-right corner,** so a week has one or the other and never more than three single items to order:
+
+| | Beetle rocks | Firefly glade |
+|---|---|---|
+| Customers want | Spore jars | Lamps (beetles stop dropping them) |
+| Recipe | Mushroom Log (spore jar + log) | Glowing Tank (lamp + fishbowl) |
+| How you gather | Hold Use at the rocks, with beetles about | Chase drifting fireflies and catch them with Use |
+| Guard | The big beetle | A big moth, which could start as the same enemy with a new look |
+
+- **Cards are free, and money buys help** (sharp axe, good bait). Selling areas would favour whoever's ahead.
+- **Places open overnight at first.** Later, you could open one yourself by delivering a box of wood to mend its bridge ("building is a delivery", in the [roadmap](roadmap.md#6-building-and-the-shop)).
+
+**Stars**
+
+| Area | Star | Also gives you |
+|---|---|---|
+| Woods | Chop down the grumpy old tree: slow alone, quick with two elves | A big pile of logs |
+| Pond | Catch the big fish, whose shadow shows in the water | A golden fishbowl that pays double |
+| Back-right corner | Beat the guard | Its small enemies leave, so gathering is safe for the rest of the day |
+| Town | Bonk the raider (the user's idea) | Your package back, if it had one |
+
+- **Two a day:** the guard's, once that corner is open, and one that moves to a different area each day.
+- **Half hidden:** you can see something's odd, but nothing says what to do. The evening screen shows the stars you found, with a dark outline for any you missed.
+- **To settle:** bonking the raider is already routine, so its star may need something harder, such as a thrown hit while it's running off with a package. The guard may need to be easier for a solo player.
+- **Start with** the guard and the big fish, since both build on what's there.
+
+**The minimum and the copter**
+- Meeting the day's minimum earns that day's part as a scrap version, and serving the gold customer makes it the fine one. Losing then means "no part, no flight".
+- With no stock to build up, the day can end by itself again once everyone's served, and the bell may not be needed.
+- **Across weeks,** the copter flies you to a new neighbourhood, and the last flight is to the Old Clock.
+
+**Set aside:** beetles dropping cogs that you box up and deliver to the copter to improve a part. The guard's star is simpler. It could come back as a way to catch up on a missed part.
+
 ## Game ideas
 
 - **For the race** (see [the race](../design/vision.md#the-race)), after its prototype. The first three are suggestions, not agreed:

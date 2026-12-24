@@ -26,9 +26,6 @@ extends CanvasLayer
 ## moved) but smaller and without the pulse. Sizes are in the base window's
 ## pixels (the canvas_items stretch scales them).
 
-## The tick's corners, as shares of the badge's radius from its middle.
-const TICK: Array[Vector2] = [Vector2(-0.52, 0.04), Vector2(-0.14, 0.42), Vector2(0.54, -0.38)]
-
 ## Height of the bubble's round part, in pixels. With one picture it's a circle.
 @export_range(8.0, 256.0, 1.0) var bubble_size := 28.0
 ## Sideways distance between neighbouring pictures, in pixels.
@@ -223,19 +220,6 @@ func _show(box: Package, points: Array[Vector3], camera: Camera3D, shown: Dictio
 	bubble.queue_redraw()
 
 
-## Draws a tick in a round badge on [param canvas]: [param radius] from
-## [param middle] in [param badge], with a border [param border] wide round it.
-static func draw_tick(canvas: CanvasItem, middle: Vector2, radius: float, badge: Color, tick: Color,
-		line_width: float, border: float, border_tint: Color) -> void:
-	if border > 0.0:
-		canvas.draw_circle(middle, radius + border, border_tint, true, -1.0, true)
-	canvas.draw_circle(middle, radius, badge, true, -1.0, true)
-	var line := PackedVector2Array()
-	for point: Vector2 in TICK:
-		line.append(middle + point * radius)
-	canvas.draw_polyline(line, tick, line_width, true)
-
-
 ## One bubble, drawn from its overlay's colours and sizes. Its origin
 ## (position) is the tail's tip; the round part sits above it.
 class Bubble:
@@ -281,7 +265,7 @@ class Bubble:
 			_draw_badge()
 
 	func _draw_badge() -> void:
-		BoxBubbles.draw_tick(self, _badge_middle(), _badge_radius(), overlay.badge_color,
+		TickBadge.draw(self, _badge_middle(), _badge_radius(), overlay.badge_color,
 				overlay.tick_color, overlay.tick_width, overlay.border_width, overlay.border_color)
 
 	func _badge_radius() -> float:

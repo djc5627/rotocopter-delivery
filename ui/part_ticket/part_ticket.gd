@@ -313,7 +313,7 @@ func _draw_arrow(arrow: Control) -> void:
 
 
 func _draw_badge() -> void:
-	BoxBubbles.draw_tick(_badge, Vector2.ZERO, badge_size * 0.5, badge_color, tick_color, tick_width,
+	TickBadge.draw(_badge, Vector2.ZERO, badge_size * 0.5, badge_color, tick_color, tick_width,
 			outline_width, outline_color)
 
 

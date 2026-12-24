@@ -126,7 +126,7 @@ static func sticker_rect(model: PackedScene, side: float) -> TextureRect:
 
 
 func _draw_tick() -> void:
-	BoxBubbles.draw_tick(_tick, Vector2.ZERO, tick_radius, badge_color, tick_color, tick_radius * 0.22,
+	TickBadge.draw(_tick, Vector2.ZERO, tick_radius, badge_color, tick_color, tick_radius * 0.22,
 			tick_radius * 0.12, paper_color)
 
 

@@ -25,7 +25,9 @@ extends Node
 ## button) can find it and call skip().
 ##
 ## On web, `?day=N` in the page's address starts a new run on day N
-## (1-based, clamped to the plan) when the board loads with no run going.
+## (1-based, clamped to the plan) when the board loads with no run going. Each evening it
+## passes has its card picked (CardDeck.auto_pick()). `?place=firefly_glade`, with or
+## without a day, picks the week's place, as debug_place does.
 
 ## A day was skipped or ended by the skip, just before any reload. (On the
 ## results screen, DayResults' play_again fires instead.)
@@ -39,6 +41,9 @@ signal skipped
 @export var enabled := true
 ## Off in tests: a skipped day only emits skipped.
 @export var reload_on_skip := true
+## The place (CardDeck.PLACES) that's Monday's first card, so the one picked by itself:
+## firefly_glade, say. Empty: the usual one.
+@export var debug_place: StringName = &""
 
 ## Sticks held per controller: device -> {button index: true}.
 var _sticks_held := {}
@@ -48,6 +53,9 @@ var _skipped := false
 
 func _enter_tree() -> void:
 	add_to_group(&"run_debug_skips")
+	# Left alone when empty: the page's address may have set it before a reload.
+	if enabled and debug_place != &"":
+		CardDeck.debug_place = debug_place
 	# Before Run's _ready starts a run on day 0.
 	if enabled and OS.has_feature("web") and not RunState.running:
 		var query = JavaScriptBridge.eval("window.location.search", true)
@@ -105,8 +113,11 @@ func skip() -> void:
 
 ## Starts a new run on the day [param query] (a page address's search
 ## string, like "?day=3") asks for, if it asks for one. Returns whether it
-## did.
+## did. A place it asks for ("?place=firefly_glade") is kept either way.
 func apply_day_query(query: String) -> bool:
+	var place := _query_value(query, "place")
+	if place != "":
+		CardDeck.debug_place = place
 	if run == null or run.plan == null:
 		return false
 	var index := day_from_query(query, run.plan.days.size())
@@ -114,6 +125,7 @@ func apply_day_query(query: String) -> bool:
 		return false
 	RunState.start_new_run(run.new_run_seed)
 	for i in index:
+		CardDeck.auto_pick()
 		RunState.advance()
 	return true
 
@@ -124,14 +136,16 @@ func apply_day_query(query: String) -> bool:
 static func day_from_query(query: String, day_count: int) -> int:
 	if day_count <= 0:
 		return -1
+	var value := _query_value(query, "day")
+	if not value.is_valid_int() or value.to_int() < 1:
+		return -1
+	return mini(value.to_int(), day_count) - 1
+
+
+## What [param query] gives [param key] ("3" for "day" in "?day=3&x=1"), or "".
+static func _query_value(query: String, key: String) -> String:
 	for part in query.trim_prefix("?").split("&", false):
 		var pair := part.split("=", true, 1)
-		if pair.size() != 2 or pair[0] != "day":
-			continue
-		if not pair[1].is_valid_int():
-			return -1
-		var number := pair[1].to_int()
-		if number < 1:
-			return -1
-		return mini(number, day_count) - 1
-	return -1
+		if pair.size() == 2 and pair[0] == key:
+			return pair[1]
+	return ""

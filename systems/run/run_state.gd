@@ -37,9 +37,15 @@ static var boxes: Array[Dictionary] = []
 static var parts: Dictionary[StringName, int] = {}
 ## Every CopterPart's id, in the order this run's days offer them (todays_offer()).
 static var part_order: Array[StringName] = []
+## The week's cards the run has picked (WeekCard ids): one for each evening so far, in
+## order (CardDeck).
+static var cards: Array[StringName] = []
+## For tests: the place place() gives, from Monday on, whatever the cards say. GameTest
+## sets it. Not part of the run, so a new run and reset() leave it as it is.
+static var forced_place: StringName = &""
 
 
-## Starts a new run on day 0 with $0, no records, stars, boxes or copter parts, and
+## Starts a new run on day 0 with $0, no records, stars, boxes, copter parts or cards, and
 ## shuffles the order the parts are offered in. [param new_seed] 0 picks a random
 ## seed (never 0).
 static func start_new_run(new_seed := 0) -> void:
@@ -50,6 +56,7 @@ static func start_new_run(new_seed := 0) -> void:
 	stars.clear()
 	boxes.clear()
 	parts.clear()
+	cards.clear()
 	run_seed = new_seed
 	while run_seed == 0:
 		run_seed = randi()
@@ -144,6 +151,23 @@ static func copter_points() -> int:
 	return points
 
 
+## Whether the run has picked the card [param id]. A card counts from the next morning
+## but is here from the moment it's picked, so the evening's screens know tomorrow.
+static func has_card(id: StringName) -> bool:
+	return id in cards
+
+
+## The place behind the creek (one of CardDeck.PLACES), or "" while none is picked. Like
+## has_card(), it knows a place as soon as it's picked.
+static func place() -> StringName:
+	if forced_place != &"":
+		return forced_place
+	for id in cards:
+		if id in CardDeck.PLACES:
+			return id
+	return &""
+
+
 ## The single item most customers want on day [param index] (from 0) of this run: one of
 ## [param items], picked by the run's seed. The first days go through all of them in a
 ## shuffled order; after that it's any but the day before's. Any day can be asked for,
@@ -196,3 +220,4 @@ static func reset() -> void:
 	boxes.clear()
 	parts.clear()
 	part_order.clear()
+	cards.clear()

@@ -306,7 +306,7 @@ func _show() -> void:
 		if not _lost:
 			rows.append(["Money today", "$%d" % today])
 			if _stars.visible:
-				rows.append(["Star bonus", "$%d" % (score - run.day_start_score() - today)])
+				rows.append(["Star bonus", "$%d" % int(RunState.records[-1]["star_bonus"])])
 			rows.append(["Run money", "$%d" % score])
 	if _run_ending:
 		var stars := 0

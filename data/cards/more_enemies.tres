@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WeekCard" format=3]
+
+[ext_resource type="Script" path="res://systems/run/week_card.gd" id="1_card"]
+[ext_resource type="PackedScene" path="res://entities/items/models/spore_jar.tscn" id="2_picture"]
+
+[resource]
+script = ExtResource("1_card")
+id = &"more_enemies"
+kind = 3
+title = "More enemies"
+text = "Two more of them on Friday."
+picture = ExtResource("2_picture")
+cash = 50

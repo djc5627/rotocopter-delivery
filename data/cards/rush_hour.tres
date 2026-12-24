@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WeekCard" format=3]
+
+[ext_resource type="Script" path="res://systems/run/week_card.gd" id="1_card"]
+[ext_resource type="PackedScene" path="res://entities/copter/parts/wheels.tscn" id="2_picture"]
+
+[resource]
+script = ExtResource("1_card")
+id = &"rush_hour"
+kind = 3
+title = "Rush hour"
+text = "Three more customers at the end of Friday."
+picture = ExtResource("2_picture")
+cash = 40

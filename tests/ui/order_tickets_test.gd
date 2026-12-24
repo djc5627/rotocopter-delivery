@@ -9,7 +9,8 @@ extends GameTest
 ## max_tickets waiting, only the oldest max_tickets show, and the next one
 ## comes on when one goes. A recipe's ticket has a tab under its card with its
 ## ingredients' stickers, above NEXT if it has that; a ticket gains and loses it
-## as its order changes. Builds its own worlds: homes with distinct roof
+## as its order changes. Only the ticket of a customer who offers a copter part has a gold
+## edge, on a card as big and as coloured as the others. Builds its own worlds: homes with distinct roof
 ## colours, a spawner with the three items and a long respawn
 ## delay so no new customer comes out mid-check.
 
@@ -32,6 +33,7 @@ func run() -> void:
 	await _three()
 	await _too_many()
 	await _recipe_tabs()
+	await _gold_edge()
 
 
 ## Three waiting customers: three tickets in spawn order, with roof colours
@@ -153,6 +155,30 @@ func _too_many() -> void:
 	check("too many: the next one comes on when one goes",
 			board.ticket_customers() == order.slice(1, board.max_tickets + 1),
 			"%s" % [board.ticket_customers()])
+	w.world.queue_free()
+	await wait_frames(3)
+
+
+## Two waiting customers, and then the part customer.
+func _gold_edge() -> void:
+	var w := _world(4, 0)
+	var board: OrderTickets = w.board
+	var spawner: CustomerSpawner = w.spawner
+	spawner.wave_times = PackedFloat32Array([0.0])
+	spawner.wave_sizes = PackedInt32Array([2])
+	spawner.set_part(CopterBook.book().parts[0], load(TANK) as DeliveryItem, 0.2, 0.0)
+	await until(func() -> bool: return spawner.part_customer() != null, 2.0)
+	await wait_frames(3)
+	var customers := board.ticket_customers()
+	check("gold: setup: three tickets, one the part customer's", customers.size() == 3
+			and customers.has(spawner.part_customer()), "%d" % customers.size())
+	for i in customers.size():
+		var offers := customers[i] == spawner.part_customer()
+		var ticket := board.tickets()[i]
+		check("gold: ticket %d %s" % [i, "has the edge" if offers else "has none"],
+				board.has_gold_edge(ticket) == offers)
+		check("gold: ticket %d is an ordinary card otherwise" % i, ticket.size == board.ticket_size
+				and board.ticket_color(ticket) == _home_of(spawner, customers[i]).address_color())
 	w.world.queue_free()
 	await wait_frames(3)
 

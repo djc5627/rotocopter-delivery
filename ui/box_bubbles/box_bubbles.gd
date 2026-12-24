@@ -15,6 +15,7 @@ extends CanvasLayer
 ##
 ## When somebody wants what the box makes or the package holds (is_wanted()), its
 ## bubble turns wanted_color, with a white tick in a badge at its top right corner.
+## The part customer's order counts from the countdown on, before they come out.
 ##
 ## The tail's tip floats over the box: box_height above it on the ground or a
 ## counter, higher (sealing_box_height) while the ring of its sealing shows. Over one in an elf's arms it's held_box_height above the box, or
@@ -23,6 +24,9 @@ extends CanvasLayer
 ## CustomerIcons' bubbles (flat, Node2Ds, under the HUD, after the camera has
 ## moved) but smaller and without the pulse. Sizes are in the base window's
 ## pixels (the canvas_items stretch scales them).
+
+## The tick's corners, as shares of the badge's radius from its middle.
+const TICK: Array[Vector2] = [Vector2(-0.52, 0.04), Vector2(-0.14, 0.42), Vector2(0.54, -0.38)]
 
 ## Height of the bubble's round part, in pixels. With one picture it's a circle.
 @export_range(8.0, 256.0, 1.0) var bubble_size := 28.0
@@ -71,7 +75,8 @@ extends CanvasLayer
 
 ## Bubbles by their box's instance id.
 var _bubbles := {}
-## What waiting customers and the next orders want this frame (null: anything).
+## What waiting customers, the next orders and a part customer still to come want this
+## frame (null: anything).
 var _wanted: Array[DeliveryItem] = []
 
 
@@ -136,8 +141,8 @@ static func product_in(box: Package) -> DeliveryItem:
 	return box.item if box.is_sealed() else null
 
 
-## Whether a waiting customer or one of the next orders wants what's in
-## [param box] (product_in()). An addressed one only counts for the customer
+## Whether a waiting customer, one of the next orders or a part customer still to come
+## wants what's in [param box] (product_in()). An addressed one only counts for the customer
 ## waiting at its own home.
 func is_wanted(box: Package) -> bool:
 	var product := product_in(box)
@@ -149,7 +154,8 @@ func is_wanted(box: Package) -> bool:
 		return wanted == null or DeliveryRules.same_item(product, wanted))
 
 
-## The orders of every spawner's waiting customers and of the next ones to come.
+## The orders of every spawner's waiting customers and of the next ones to come, the
+## part customer too.
 func _find_wanted() -> Array[DeliveryItem]:
 	var found: Array[DeliveryItem] = []
 	for node in get_tree().get_nodes_in_group(&"customer_spawners"):
@@ -161,6 +167,11 @@ func _find_wanted() -> Array[DeliveryItem]:
 			if customer.wants_package():
 				found.append(customer.wanted_item)
 		found.append_array(spawner.upcoming_orders())
+		# Once they're out they're one of the waiting customers. Never a null, which
+		# would mean anything.
+		var part_order := spawner.part_order()
+		if part_order and spawner.part_customer() == null:
+			found.append(part_order)
 	return found
 
 
@@ -211,13 +222,23 @@ func _show(box: Package, points: Array[Vector3], camera: Camera3D, shown: Dictio
 	bubble.queue_redraw()
 
 
+## Draws a tick in a round badge on [param canvas]: [param radius] from
+## [param middle] in [param badge], with a border [param border] wide round it.
+static func draw_tick(canvas: CanvasItem, middle: Vector2, radius: float, badge: Color, tick: Color,
+		line_width: float, border: float, border_tint: Color) -> void:
+	if border > 0.0:
+		canvas.draw_circle(middle, radius + border, border_tint, true, -1.0, true)
+	canvas.draw_circle(middle, radius, badge, true, -1.0, true)
+	var line := PackedVector2Array()
+	for point: Vector2 in TICK:
+		line.append(middle + point * radius)
+	canvas.draw_polyline(line, tick, line_width, true)
+
+
 ## One bubble, drawn from its overlay's colours and sizes. Its origin
 ## (position) is the tail's tip; the round part sits above it.
 class Bubble:
 	extends Node2D
-
-	## The tick's corners, as shares of the badge's radius from its middle.
-	const TICK: Array[Vector2] = [Vector2(-0.52, 0.04), Vector2(-0.14, 0.42), Vector2(0.54, -0.38)]
 
 	var overlay: BoxBubbles
 	## The pictures drawn, left to right.
@@ -259,15 +280,8 @@ class Bubble:
 			_draw_badge()
 
 	func _draw_badge() -> void:
-		var middle := _badge_middle()
-		var radius := _badge_radius()
-		if overlay.border_width > 0.0:
-			draw_circle(middle, radius + overlay.border_width, overlay.border_color, true, -1.0, true)
-		draw_circle(middle, radius, overlay.badge_color, true, -1.0, true)
-		var tick := PackedVector2Array()
-		for point: Vector2 in TICK:
-			tick.append(middle + point * radius)
-		draw_polyline(tick, overlay.tick_color, overlay.tick_width, true)
+		BoxBubbles.draw_tick(self, _badge_middle(), _badge_radius(), overlay.badge_color,
+				overlay.tick_color, overlay.tick_width, overlay.border_width, overlay.border_color)
 
 	func _badge_radius() -> float:
 		return overlay.badge_size * 0.5

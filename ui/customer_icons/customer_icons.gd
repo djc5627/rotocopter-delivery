@@ -9,7 +9,10 @@ extends CanvasLayer
 ## (ItemPicture). A customer who takes any package has a plain one in fill_color
 ## with a package's sticker. As a customer's wait runs down (Character.stay_share) the
 ## colour drains out of the bubble from the top, leaving it pale and grey, with the
-## sticker as clear as ever. One who never leaves keeps a full bubble. The tail's
+## sticker as clear as ever. One who never leaves keeps a full bubble. The part
+## customer (Character.offer) has a gold edge with a thin dark line round it instead of the
+## border, and a smaller gold bubble at its side with the part's sticker: on the right,
+## or on the left where that would be off the screen. The tail's
 ## tip stands head_gap straight up on screen from the top of the
 ## customer's head (Character.head_top() through the current Camera3D), and
 ## the bubble pulses gently about that tip (pulse_amount, pulse_period, each
@@ -60,6 +63,24 @@ extends CanvasLayer
 ## How far it swings with a head shake, as a share of how far the customer turns.
 @export_range(0.0, 2.0, 0.05) var shake_share := 0.8
 
+@export_group("Copter part")
+## The part customer's edge and the bubble with their part.
+@export var offer_color := CopterBook.GOLD
+## Width of the gold edge, and of the dark line round it and round the part's bubble,
+## in pixels.
+@export_range(0.0, 20.0, 0.5) var offer_edge_width := 4.0
+@export_range(0.0, 20.0, 0.5) var offer_line_width := 1.5
+@export var offer_line_color := Color(0.12, 0.1, 0.14)
+## Diameter of the part's bubble, as a share of the big one's.
+@export_range(0.1, 1.5, 0.01) var offer_share := 0.74
+## How far the part's bubble reaches over the big one's edge, in pixels, and how much
+## higher its middle is.
+@export_range(0.0, 50.0, 0.5) var offer_overlap := 5.0
+@export_range(-50.0, 50.0, 0.5) var offer_rise := 6.0
+## Share of its diameter the part's sticker fills.
+@export_range(0.1, 1.5, 0.01) var offer_picture_share := 0.88
+@export_group("")
+
 ## Bubbles by their customer's instance id.
 var _bubbles := {}
 ## Seconds since this overlay started, for the pulse.
@@ -78,8 +99,8 @@ func _ready() -> void:
 	_preload_stickers.call_deferred()
 
 
-## Has every item on this board's sticker, and every recipe's, drawn as it loads,
-## not when a customer first wants it.
+## Has the sticker of every item on this board, every recipe and every copter part drawn
+## as it loads, not when a customer first wants it.
 func _preload_stickers() -> void:
 	if not is_inside_tree():
 		return
@@ -92,6 +113,8 @@ func _preload_stickers() -> void:
 			items.append((node as ItemBin).item)
 	items.append_array(RecipeBook.book().recipes)
 	ItemPicture.preload_stickers(items)
+	for part in CopterBook.book().parts:
+		ItemPicture.sticker_for(part.model)
 
 
 func _process(delta: float) -> void:
@@ -174,9 +197,11 @@ func _place(bubble: Bubble, customer: Character, camera: Camera3D) -> void:
 	bubble.texture = ItemPicture.sticker_for(item.model if item else null)
 	bubble.fill = item.color if item else fill_color
 	bubble.share = customer.stay_share
+	bubble.offer = ItemPicture.sticker_for(customer.offer.model) if customer.offer else null
 	var size := size_at(head, camera)
 	bubble.scale = Vector2.ONE * size
 	bubble.position = tip_for(camera.unproject_position(head), size)
+	bubble.pick_side(get_viewport().get_visible_rect())
 	bubble.pulse = pulse_scale(_time, bubble.phase)
 	bubble.rotation = customer.head_shake_turn() * shake_share
 	# Picks up the pulse, and colours and sizes tuned in the inspector.
@@ -196,6 +221,10 @@ class Bubble:
 	var texture: Texture2D
 	## The colour of the round part and its tail (set each frame by the overlay).
 	var fill := Color.WHITE
+	## The sticker of the part this customer offers, or null for an ordinary bubble.
+	var offer: Texture2D
+	## Which side the part's bubble is on: 1 right, -1 left.
+	var offer_side := 1
 	## Where in its pulse this bubble is (turns), so they don't pulse together.
 	var phase := 0.0
 	## The scale to draw at (set each frame by the overlay).
@@ -218,9 +247,14 @@ class Bubble:
 		var radius := overlay.bubble_size * 0.5
 		var border := overlay.border_width
 		var centre := _centre()
-		if border > 0.0:
-			draw_circle(centre, radius + border, overlay.border_color, true, -1.0, true)
-			draw_colored_polygon(_outer_tail(), overlay.border_color)
+		if edge_width() > 0.0:
+			var outside := overlay.offer_line_color if offer else overlay.border_color
+			draw_circle(centre, radius + edge_width(), outside, true, -1.0, true)
+			draw_colored_polygon(_outer_tail(), outside)
+		if offer:
+			var gold := overlay.offer_edge_width
+			draw_circle(centre, radius + gold, overlay.offer_color, true, -1.0, true)
+			draw_colored_polygon(_edge_tail(gold), overlay.offer_color)
 		var tail := _tail(centre, radius, overlay.tail_length, overlay.tail_width * 0.5)
 		drawn_share = clampf(share, 0.0, 1.0)
 		var base := fill
@@ -233,7 +267,18 @@ class Bubble:
 		if texture:
 			var inner := maxf(overlay.bubble_size - border * 2.0, 1.0) * overlay.picture_share
 			draw_texture_rect(texture, Rect2(centre - Vector2.ONE * inner * 0.5, Vector2.ONE * inner), false)
+		if offer:
+			_draw_offer()
 		draw_set_transform(Vector2.ZERO)
+
+	## The part's bubble, over the big one's edge.
+	func _draw_offer() -> void:
+		var middle := _offer_centre(offer_side)
+		var radius := _offer_radius()
+		draw_circle(middle, radius, overlay.offer_line_color, true, -1.0, true)
+		draw_circle(middle, radius - overlay.offer_line_width, overlay.offer_color, true, -1.0, true)
+		var side := radius * 2.0 * overlay.offer_picture_share
+		draw_texture_rect(offer, Rect2(middle - Vector2.ONE * side * 0.5, Vector2.ONE * side), false)
 
 	## Draws what's left of the colour over the drained bubble: everything below a
 	## level that goes from the top of the round part (a share of 1) to its bottom. The
@@ -259,6 +304,38 @@ class Bubble:
 			twice += points[i].cross(points[(i + 1) % points.size()])
 		return absf(twice) * 0.5
 
+	## How wide the edge round the bubble is, unscaled: its border, or the gold and its
+	## dark line.
+	func edge_width() -> float:
+		if offer:
+			return overlay.offer_edge_width + overlay.offer_line_width
+		return overlay.border_width
+
+	## Puts the part's bubble on the right, or on the left if it only fits in
+	## [param screen] there. Worked out at the pulse's biggest, so it doesn't jump
+	## to and fro.
+	func pick_side(screen: Rect2) -> void:
+		var out := absf(_offer_centre(1).x) + _offer_radius()
+		out *= scale.x * (1.0 + overlay.pulse_amount)
+		offer_side = -1 if position.x + out > screen.end.x and position.x - out >= screen.position.x else 1
+
+	## The part's bubble with its dark line, in the overlay's space, upright. Empty with
+	## no part.
+	func offer_rect() -> Rect2:
+		if offer == null:
+			return Rect2()
+		var middle := position + _offer_centre(offer_side) * drawn_scale * scale
+		return Rect2(middle, Vector2.ZERO).grow(_offer_radius() * drawn_scale * scale.x)
+
+	## From the part's bubble's middle to the outside of its dark line, unscaled.
+	func _offer_radius() -> float:
+		return overlay.bubble_size * 0.5 * overlay.offer_share + overlay.offer_line_width
+
+	## The part's bubble's middle on side [param side], unscaled, from the tip.
+	func _offer_centre(side: int) -> Vector2:
+		var apart := overlay.bubble_size * 0.5 + edge_width() + _offer_radius() - overlay.offer_overlap
+		return _centre() + Vector2(side * apart, -overlay.offer_rise)
+
 	## Where the tip of the drawn tail is, in the overlay's (screen) space.
 	func tail_tip() -> Vector2:
 		var tail := _outer_tail()
@@ -270,13 +347,16 @@ class Bubble:
 
 	## The round part's centre, unscaled, from the tip.
 	func _centre() -> Vector2:
-		return Vector2.UP * (overlay.bubble_size * 0.5 + overlay.tail_length + overlay.border_width * 1.5)
+		return Vector2.UP * (overlay.bubble_size * 0.5 + overlay.tail_length + edge_width() * 1.5)
 
-	## The outermost tail: the border's if there is one, else the fill's.
+	## The outermost tail: the edge's if there is one, else the fill's.
 	func _outer_tail() -> PackedVector2Array:
-		var border := overlay.border_width
-		return _tail(_centre(), overlay.bubble_size * 0.5, overlay.tail_length + border * 1.5,
-				overlay.tail_width * 0.5 + border)
+		return _edge_tail(edge_width())
+
+	## The tail with an edge [param width] wide round it.
+	func _edge_tail(width: float) -> PackedVector2Array:
+		return _tail(_centre(), overlay.bubble_size * 0.5, overlay.tail_length + width * 1.5,
+				overlay.tail_width * 0.5 + width)
 
 	## A triangle from inside the round part's bottom down to a point
 	## [param length] below it, [param half_width] either side at the top.

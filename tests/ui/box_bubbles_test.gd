@@ -10,7 +10,8 @@ extends GameTest
 ## with a tick while a waiting customer or a NEXT order wants what the box makes or
 ## the package holds, and not once that customer is served. No tick for a box that
 ## makes nothing, for what nobody wants, nor for a package addressed to a home
-## where nobody waits.
+## where nobody waits. The part customer's order gives a tick before they come out and
+## while they wait, and none once they've gone, been served or the day has stopped.
 ##
 ## A bare world with a camera: the elf stands at the origin facing -Z, a second
 ## one is parked far off, and each part puts its own things ahead.
@@ -56,6 +57,8 @@ func run() -> void:
 	await _recipe()
 	await _wanted_by_customer()
 	await _wanted_next()
+	for how: String in ["gone inside", "served", "the day over"]:
+		await _wanted_by_part_customer(how)
 
 
 func _in_reach() -> void:
@@ -312,6 +315,59 @@ func _wanted_next() -> void:
 	check("one of anything else has none", overlay.bubble_for(box) != null and not _ticked(box))
 	box.free()
 	spawner.free()
+
+
+## Nobody else wants anything: the only customer offers a copter part for a Glowing
+## Tank. [param how] is how that ends.
+func _wanted_by_part_customer(how: String) -> void:
+	var home := add_scene(HOME_SCENE, Vector3(-20, 0, -20), world) as Home
+	var spawner := CustomerSpawner.new()
+	spawner.auto_start = false
+	spawner.wave_times = PackedFloat32Array([0.0])
+	spawner.wave_sizes = PackedInt32Array([0])
+	spawner.items = [LAMP] as Array[DeliveryItem]
+	world.add_child(spawner)
+	var box := make_open_box(BOWL, 1, AHEAD, world)
+	box.take_in(LAMP)
+	await wait_frames(3)
+	check("%s: setup: nobody wants a tank" % how, overlay.bubble_for(box) != null and not _ticked(box))
+	spawner.set_part(CopterBook.book().parts[0], TANK, 0.3, 0.5 if how == "gone inside" else 0.0)
+	await wait_frames(2)
+	check("%s: before the day starts, a tick for the part's order" % how,
+			spawner.waiting_customers().is_empty() and spawner.upcoming_orders().is_empty() and _ticked(box))
+	var lamp := _package(LAMP, true)
+	check("%s: none for anything else" % how, not overlay.is_wanted(lamp))
+	lamp.free()
+	spawner.start()
+	await until(func() -> bool: return spawner.part_customer() != null, 2.0)
+	await wait_frames(2)
+	check("%s: a tick while they wait" % how, spawner.part_customer() != null and _ticked(box))
+	match how:
+		"gone inside":
+			await until(func() -> bool: return spawner.part_state() == CustomerSpawner.PartState.GONE, 5.0)
+		"served":
+			var delivered := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
+			delivered.item = TANK
+			spawner.part_customer().serve_by_mailbox(delivered)
+		"the day over":
+			# Before they come out: one already out can still be served, as anyone can.
+			spawner.free()
+			spawner = CustomerSpawner.new()
+			spawner.auto_start = false
+			spawner.wave_times = PackedFloat32Array([0.0])
+			spawner.wave_sizes = PackedInt32Array([0])
+			world.add_child(spawner)
+			spawner.set_part(CopterBook.book().parts[0], TANK, 60.0, 0.0)
+			spawner.start()
+			await wait_frames(2)
+			check("%s: setup: still to come, ticked" % how, _ticked(box))
+			spawner.stop()
+	await wait_frames(3)
+	check("%s: no tick after" % how, overlay.bubble_for(box) != null and not _ticked(box))
+	box.free()
+	spawner.free()
+	home.free()
+	await wait_frames(2)
 
 
 func _ticked(box: Package) -> bool:

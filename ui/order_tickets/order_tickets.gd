@@ -23,6 +23,9 @@ extends CanvasLayer
 ## under its card, with its two ingredients' stickers side by side. On a "next"
 ## ticket the tab is grey too, and NEXT goes under it.
 ##
+## The part customer's ticket (Character.offer) has a gold edge between two thin dark lines
+## in place of the dark one.
+##
 ## It finds its customers itself: the spawner export if set, else every
 ## CustomerSpawner in group "customer_spawners". Built in code. Sizes are in
 ## pixels at the 1152x648 base size, where five tickets just fit beside the
@@ -63,6 +66,12 @@ extends CanvasLayer
 ## How much narrower than the card the tab is on each side, in pixels.
 @export_range(0.0, 20.0, 0.5) var tab_inset := 2.0
 @export_range(0, 16, 1) var tab_outline_width := 2
+@export_group("Copter part")
+## The edge of the part customer's ticket.
+@export var offer_color := CopterBook.GOLD
+## Width of the gold edge, and of the dark lines outside and inside it, in pixels.
+@export_range(0.0, 16.0, 1.0) var offer_edge_width := 4.0
+@export_range(0.0, 8.0, 1.0) var offer_line_width := 1.0
 @export_group("Next tickets")
 ## Card colour of a "next" ticket (an order whose customer hasn't come out).
 @export var next_color := Color(0.62, 0.62, 0.66)
@@ -125,6 +134,11 @@ func ticket_color(ticket: Control) -> Color:
 ## The colour of [param ticket]'s paper.
 func ticket_paper(ticket: Control) -> Color:
 	return _paper_style(ticket).bg_color
+
+
+## Whether [param ticket] has the gold edge of the part customer's.
+func has_gold_edge(ticket: Control) -> bool:
+	return ticket.has_node(^"GoldEdge")
 
 
 ## The sticker shown on [param ticket] (ItemPicture's texture), or null.
@@ -230,6 +244,8 @@ func _update_tickets() -> void:
 		if ticket == null:
 			var home := _entries[i][1] as Home
 			ticket = _make_ticket(home.address_color() if is_instance_valid(home) else Color.WHITE)
+			if customer.offer:
+				_add_gold_edge(ticket)
 			_tickets[customer] = ticket
 			_row.add_child(ticket)
 		var item := customer.wanted_item
@@ -298,6 +314,33 @@ func _make_ticket(color: Color) -> Panel:
 	ticket.add_child(picture)
 	ticket.add_child(_make_tab())
 	return ticket
+
+
+## Draws [param ticket]'s edge in gold, between two thin dark lines so it shows on
+## any roof colour. The outer line is just outside the card.
+func _add_gold_edge(ticket: Control) -> void:
+	var whole := Rect2(Vector2.ZERO, ticket_size)
+	var line := offer_line_width
+	_add_frame(ticket, "OuterLine", whole.grow(line), outline_color, line, corner_radius + line)
+	_add_frame(ticket, "GoldEdge", whole, offer_color, offer_edge_width, corner_radius)
+	_add_frame(ticket, "InnerLine", whole.grow(-offer_edge_width), outline_color, line,
+			corner_radius - offer_edge_width)
+
+
+## An empty frame on [param ticket], [param width] wide inside [param rect].
+func _add_frame(ticket: Control, frame_name: String, rect: Rect2, color: Color, width: float, radius: float) -> void:
+	var frame := Panel.new()
+	frame.name = frame_name
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.position = rect.position
+	frame.size = rect.size
+	var style := StyleBoxFlat.new()
+	style.draw_center = false
+	style.border_color = color
+	style.set_border_width_all(roundi(width))
+	style.set_corner_radius_all(maxi(roundi(radius), 0))
+	frame.add_theme_stylebox_override(&"panel", style)
+	ticket.add_child(frame)
 
 
 ## A recipe's tab, hidden until _show_item has ingredients for it. It's drawn

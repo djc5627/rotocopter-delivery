@@ -116,7 +116,9 @@ enum PartState { NONE, COMING, WAITING, WON, GONE }
 ## anyone held over). Each order is picked when it joins this queue, not when
 ## its customer comes out; customers take them in order.
 @export_range(0, 10) var order_preview := 1
-## Whether spawned customers catch packages thrown at them (Character.catches_throws).
+## Whether spawned customers catch packages for them that are thrown at them
+## (Character.catches_throws), and reach for fragile ones (Package.catch_reach). Run turns it
+## on in a fragile week.
 ## Off: a throw at them drops at their feet and counts as lawn; only a
 ## hand-over is caught. Spawned customers always keep their cap on the balloon.
 @export var catches_throws := false

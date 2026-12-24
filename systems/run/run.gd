@@ -13,6 +13,10 @@ extends Node
 ## deliveries.score shows the run total. The spawners may already be ready,
 ## so their RNGs are re-seeded too.
 ##
+## The run's cards change today's from the morning after they're picked. With the fragile
+## card every package sealed today is fragile (Package.seal_fragile) and customers reach for
+## a throw (CustomerSpawner.catches_throws).
+##
 ## When Day ends, the day is recorded in RunState (finish_day). A passed day's stars are
 ## kept there too, and each past the first adds star_bonus to the run's money (not to
 ## deliveries.score, which is what the deliveries made). Passing the plan's last day ends
@@ -160,6 +164,10 @@ func _apply_day() -> void:
 	var today := RunState.day_plan(plan)
 	var today_seed := RunState.day_seed()
 	_favourite = DayDemand.favourite(RunState.day_index)
+	# Both ways: seal_fragile outlives the board.
+	Package.seal_fragile = RunState.has_card_on(CardDeck.FRAGILE, RunState.day_index)
+	if spawner and Package.seal_fragile:
+		spawner.catches_throws = true
 	# The bins' own _ready comes before this one starts a run.
 	get_tree().call_group(&"item_bins", &"shut_for_day")
 	if day and today:

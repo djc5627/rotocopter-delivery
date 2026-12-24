@@ -8,7 +8,7 @@ extends Node
 ## and each thrown package for its landed signal (only sealed ones: an item or
 ## open box is never graded). Results (emitted once each through delivered):
 ## - "handed_over": an elf gave it to a customer, who has caught it already.
-## - "doorstep": a thrown package was caught by a waiting customer. Only
+## - "doorstep": a thrown package was caught by a waiting customer it's for. Only
 ##   customers with catches_throws catch.
 ## - "lawn": it landed, or was set down, within drop_range of a waiting customer
 ##   it's for, or hit one who doesn't catch throws: they walk over and pick it up
@@ -40,13 +40,15 @@ extends Node
 ##   (Neither pest result counts as a thief stopped: Day only counts
 ##   "thief" and "thief_bonk".)
 ## Only deliveries earn money: thieves and pests are worth $0.
+## A fragile package that broke as it landed (Package.is_broken) is never a delivery, however
+## near its customer. Anyone it hit or landed by that it isn't for does as above.
 ## A landing with no waiting customer in range isn't a delivery: no signal.
 ## A served customer's home gets its windows repaired.
 ## Each result adds its money (the points table, in dollars) to the team's
 ## money (score, never below 0), and pops just that up in gold ("+$12"). What's in a
 ## delivered package adds its DeliveryItem.pay_bonus to both: a recipe the most, and some
 ## single items a little. A customer who ordered a surprise (DeliveryItem.takes_any) pays
-## surprise_bonus more for each thing in it. There are no words: a result worth $0 pops
+## surprise_bonus more for each thing in it, and a fragile package fragile_bonus more. There are no words: a result worth $0 pops
 ## nothing, as what happened shows it.
 
 ## A package was delivered (or bonked someone): [param result] is one of the
@@ -82,6 +84,8 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 ## Extra money ($) a customer who ordered a surprise pays for each thing in the package:
 ## 1 for a single item, else each of the recipe's ingredients.
 @export_range(0, 50) var surprise_bonus := 4
+## Extra money ($) for delivering a fragile package (Package.fragile), however it's made.
+@export_range(0, 50) var fragile_bonus := 4
 
 @export_group("Popup")
 ## Font size of the money (Label3D pixels), and its outline's thickness.
@@ -224,7 +228,7 @@ func _on_landed(position: Vector3, collider: Object, package: Package, _target: 
 			var home := Home.of_customer(character)
 			_serve(home)
 			_result("doorstep", home, position, _bonus(package, character))
-		elif is_instance_valid(package) and character.wants_package() and not character.catches_throws:
+		elif is_instance_valid(package) and character.wants_package():
 			if DeliveryRules.goes_to(package, Home.of_customer(character), character):
 				var exact := _customer_near(position, package) if DeliveryRules.wants_surprise(character) else null
 				_leave_with(package, exact if exact else character, position)
@@ -247,7 +251,8 @@ func _on_landed(position: Vector3, collider: Object, package: Package, _target: 
 			return
 	var customer := _customer_near(position, package)
 	if customer:
-		_leave_with(package, customer, position)
+		if not package.is_broken():
+			_leave_with(package, customer, position)
 		return
 	customer = _customer_near(position, package, true)
 	if customer:
@@ -302,6 +307,7 @@ func _fresh_package(like: Package) -> Package:
 	if is_instance_valid(like) and like.item != null:
 		fresh.item = like.item
 		fresh.packed = true
+		fresh.fragile = like.fragile
 	return fresh
 
 
@@ -312,13 +318,16 @@ func _serve(home: Home) -> void:
 
 
 ## What delivering [param package] to [param customer] pays on top of points: its item's
-## DeliveryItem.pay_bonus, and surprise_bonus for each thing in it if they ordered a surprise.
+## DeliveryItem.pay_bonus, surprise_bonus for each thing in it if they ordered a surprise, and
+## fragile_bonus if it's fragile.
 func _bonus(package: Package, customer: Character) -> int:
 	if not is_instance_valid(package) or package.item == null:
 		return 0
 	var bonus := package.item.pay_bonus
 	if DeliveryRules.wants_surprise(customer):
 		bonus += surprise_bonus * maxi(package.item.ingredients.size(), 1)
+	if package.fragile:
+		bonus += fragile_bonus
 	return bonus
 
 

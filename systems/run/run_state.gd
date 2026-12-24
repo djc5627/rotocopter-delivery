@@ -160,6 +160,14 @@ static func has_card(id: StringName) -> bool:
 	return id in cards
 
 
+## Whether the card [param id] counts on day [param index] (from 0), as place_on() has it:
+## only from the evenings before it, and never with no run going.
+##
+## [b]Ask once, at the start of the day, and keep the answer:[/b] a lost day ends the run.
+static func has_card_on(id: StringName, index: int) -> bool:
+	return running and id in cards.slice(0, maxi(index, 0))
+
+
 ## The place behind the creek (one of CardDeck.PLACES), or "" while none is picked. Like
 ## has_card(), it knows a place as soon as it's picked.
 static func place() -> StringName:

@@ -74,7 +74,7 @@ static func recipe(index: int) -> DeliveryItem:
 	if index < 0:
 		return null
 	var three := three_part(index)
-	if three and (index == 4 or index in [2, 3] and not _has_card(THREE_PART_CARD, index - 1)):
+	if three and (index == 4 or index in [2, 3] and not RunState.has_card_on(THREE_PART_CARD, index - 1)):
 		return three
 	var place := _place(index)
 	return _item(USUAL_RECIPE) if place == null or index in [0, 2, 3] else place.recipe
@@ -84,7 +84,7 @@ static func recipe(index: int) -> DeliveryItem:
 ## after the card was picked. Null for none.
 static func three_part(index: int) -> DeliveryItem:
 	var place := RunState.place_on(index)
-	return _item(THREE_PARTS[place]) if place in THREE_PARTS and _has_card(THREE_PART_CARD, index) else null
+	return _item(THREE_PARTS[place]) if place in THREE_PARTS and RunState.has_card_on(THREE_PART_CARD, index) else null
 
 
 ## Whether [param item] is a place's three-part order.
@@ -121,7 +121,7 @@ static func bag(favourite: DeliveryItem, others: Array[DeliveryItem], size: int,
 		# Swapped in, so the shares stay as they are.
 		var places := range(first, size).filter(func(i: int) -> bool: return dealt[i] == favourite)
 		_swap(dealt, rng.randi_range(0, first - 1), places[rng.randi_range(0, places.size() - 1)])
-	if _has_card(SURPRISE_CARD, RunState.day_index):
+	if RunState.has_card_on(SURPRISE_CARD, RunState.day_index):
 		_add_surprises(dealt, favourite, first, day_seed)
 	return dealt
 
@@ -138,12 +138,6 @@ static func _add_surprises(dealt: Array[DeliveryItem], favourite: DeliveryItem, 
 
 static func _item(id: StringName) -> DeliveryItem:
 	return load(ITEM_PATH % id) as DeliveryItem
-
-
-## Whether the run's card [param id] counts on day [param index], as RunState.place_on()
-## has it: only from the evenings before it, and never with no run going.
-static func _has_card(id: StringName, index: int) -> bool:
-	return RunState.running and id in RunState.cards.slice(0, maxi(index, 0))
 
 
 ## The card of the run's place on day [param index], or null for none.

@@ -6,14 +6,20 @@ extends RigidBody3D
 ## lands where the landing marker said. When the arc hits something it
 ## switches to normal physics for a short tumble, then removes itself. A
 ## character it hits gets bonked, and the package bounces back off them. A
-## customer waiting for a package catches a sealed one instead: the package is held
+## customer waiting for a package catches one that's for them instead: the package is held
 ## (jointed to their ragdoll) and doesn't age while they hold it. A
 ## Thief it hits gets knocked over and the package bounces off it, loose,
 ## not spent, to be picked up and delivered.
 ##
 ## A customer with catches_throws off doesn't catch it: it drops at their
 ## feet (no bonk) and lands loose there. So does an item or an open box
-## thrown at any waiting customer.
+## thrown at any waiting customer, and a package that isn't for them.
+##
+## A fragile package (every one sealed in a week with the fragile card: seal_fragile) has red
+## tape on it. A thrown one breaks (break_open()) where it first hits anything but a customer
+## it's for, and what's in it lands loose on the ground. A customer it's for who catches throws
+## reaches for it: they catch it as it passes within catch_reach. Only a throw breaks it or is
+## caught: set down, knocked loose or dropped, it's like any other.
 ##
 ## A package that lands loose can be picked back up with Grab; one a customer
 ## or mailbox has taken is spent and never can. Every package is in group "packages".
@@ -108,6 +114,14 @@ signal eaten
 ## "deposit_zones"): there it goes to its bin (DepositZone).
 @export_range(0.0, 5.0, 0.05) var box_pull_range := 0.8
 
+@export_group("Fragile")
+## How close (flat, in m) a thrown fragile package must pass a waiting customer it's for to
+## be caught, and how high over their feet it may be.
+@export_range(0.0, 5.0, 0.05) var catch_reach := 1.0
+@export_range(0.0, 5.0, 0.05) var catch_height := 2.0
+## Seconds the bits of a broken box fly about for.
+@export_range(0.05, 3.0, 0.05) var burst_time := 0.5
+
 @export_group("Sealing")
 ## Seconds one elf takes to seal a box on the ground (on a slot it's
 ## ItemSlots.seal_time). Each extra elf holding adds the same rate again.
@@ -137,6 +151,18 @@ signal eaten
 ## The colour of the empty part of the bar.
 @export var health_back := Color(0.08, 0.06, 0.1, 0.85)
 @export_group("")
+
+## Every package sealed from now on is fragile. Run sets it each morning, from the week's cards.
+static var seal_fragile := false
+
+## Whether it breaks when it's thrown (see the class docs). Set as it's sealed.
+var fragile := false:
+	set(value):
+		if value == fragile:
+			return
+		fragile = value
+		if is_node_ready():
+			_apply_look()
 
 ## The home this package is for, or null for one any customer takes. Tints
 ## the box to the home's address colour (null restores its own colour).
@@ -202,6 +228,10 @@ const STAND_ON_END_RATIO := 1.5
 const OPEN_ITEM_STAGGER := 0.05
 ## How far behind the launch point the thrower stands, roughly, in m.
 const THROWER_BACK := 0.5
+## How far back from what it hit a broken package spills, and the steps back from there to
+## open ground, in m.
+const SPILL_BACK := 0.3
+const SPILL_STEP := 0.1
 
 ## Set for a throw by an elf: an open box close to where an item passes or lands
 ## pulls it in (box_pull_range). Off again once it lands.
@@ -213,9 +243,12 @@ var in_arms := false
 ## board thief it starts inside of (the one that knocked it loose). Cleared on
 ## that flight's first frame.
 var knocked_loose := false
-## Whether this flight also hits a hazard it's already inside: not one that was
-## knocked_loose, which starts in the pest that did it.
-var _hits_from_inside := true
+## Whether this flight is a throw, not one that was knocked_loose. A throw also hits a hazard
+## it's already inside (one knocked loose starts in the pest that did it), and only a throw is
+## caught or breaks a fragile package.
+var _thrown := true
+## True once it has broken (break_open()).
+var _broken := false
 
 ## Behind item, count, open and packed: only _set_state() changes them.
 var _item: DeliveryItem
@@ -424,6 +457,7 @@ func _set_state(new_item: DeliveryItem, new_count: int, new_open: bool, new_pack
 	_mix = mix
 	_open = new_open
 	_packed = new_packed
+	fragile = is_sealed() and (fragile or seal_fragile)
 	lose_sealing()
 	if is_node_ready():
 		if _open and not was_open:
@@ -511,6 +545,11 @@ func is_held() -> bool:
 ## no longer be picked up.
 func is_spent() -> bool:
 	return _spent
+
+
+## True once it has broken: what was in it lies on the ground, and it's about to be freed.
+func is_broken() -> bool:
+	return _broken
 
 
 ## True if the package knocked a standing character down (hitting one who
@@ -697,7 +736,7 @@ func _apply_look() -> void:
 	box.material_override = null
 	if is_sealed() and item:
 		var card := address.address_color() if address else _look.cardboard
-		box.mesh = _look.dress(item, box_size(), big_box_scale if is_big() else 1.0, card)
+		box.mesh = _look.dress(item, box_size(), big_box_scale if is_big() else 1.0, card, fragile)
 		box.material_override = ToyJoin.material()
 	else:
 		_look.undress()
@@ -826,9 +865,9 @@ func _physics_process(delta: float) -> void:
 func _fly(delta: float) -> void:
 	var from := global_position
 	if _flight_time == 0.0:
-		_hits_from_inside = not knocked_loose
+		_thrown = not knocked_loose
 		knocked_loose = false
-	if _hits_from_inside:
+	if _thrown:
 		# Every frame, not just the first: one walking at it can step over it
 		# between two frames, and the ray would then start inside it too.
 		var hazard := _hazard_thrown_into(from)
@@ -837,10 +876,12 @@ func _fly(delta: float) -> void:
 			return
 	_flight_time += delta
 	var to := ThrowArc.position_at(_origin, _velocity, _flight_time, _gravity)
-	var query := ThrowArc.ray_query(landing_mask, [get_rid()])
-	query.from = from
-	query.to = to
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var hit := _first_hit(from, to)
+	if fragile and _thrown:
+		var catcher := _find_catcher(from, to, hit)
+		if catcher:
+			_get_caught(to if hit.is_empty() else hit.position, catcher, catcher)
+			return
 	if not hit.is_empty():
 		if hit.collider is DeliveryZone:
 			_catch(hit.position, hit.collider)
@@ -848,7 +889,7 @@ func _fly(delta: float) -> void:
 			_bonk_hazard(hit.position, hit.collider)
 		elif Character.from_collider(hit.collider):
 			var character := Character.from_collider(hit.collider)
-			if character.wants_package() and character.catches_throws and is_sealed():
+			if _thrown and _would_catch(character):
 				_get_caught(hit.position, hit.collider, character)
 			elif character.wants_package():
 				_drop_at(hit.position, hit.collider)
@@ -871,6 +912,143 @@ func _fly(delta: float) -> void:
 		queue_free()
 
 
+## What it hits first between [param from] and [param to] (a ray's result, empty for
+## nothing). A thrown fragile one goes through the customers who'd catch it: they do by
+## catch_reach instead.
+func _first_hit(from: Vector3, to: Vector3) -> Dictionary:
+	var query := ThrowArc.ray_query(landing_mask, [get_rid()])
+	query.from = from
+	query.to = to
+	var space := get_world_3d().direct_space_state
+	var hit := space.intersect_ray(query)
+	while fragile and _thrown and not hit.is_empty() and _would_catch(Character.from_collider(hit.collider)):
+		query.exclude = query.exclude + ([hit.rid] as Array[RID])
+		hit = space.intersect_ray(query)
+	return hit
+
+
+## Whether [param character] (or null) catches it if it's thrown at them: a waiting customer
+## it's for, who catches throws.
+func _would_catch(character: Character) -> bool:
+	return character != null and character.wants_package() and character.catches_throws \
+			and is_sealed() and DeliveryRules.goes_to(self, Home.of_customer(character), character)
+
+
+## The customer who catches the fragile package between [param from] and [param to], where it
+## hits [param hit] (empty: nothing), or null. Of all those it will pass within catch_reach of
+## that's the one it passes nearest, and one who ordered a surprise only if there's nobody
+## else: it flies on past anyone else, to them.
+func _find_catcher(from: Vector3, to: Vector3, hit: Dictionary) -> Character:
+	var nearest: Dictionary[Character, float] = {}
+	var stop: Vector3 = to if hit.is_empty() else hit.position
+	for node in get_tree().get_nodes_in_group(&"characters"):
+		var customer := node as Character
+		if _would_catch(customer) and _passes(customer, from, stop) <= catch_reach:
+			nearest[customer] = _passes(customer, from, stop)
+	if nearest.is_empty():
+		return null
+	var here := nearest.keys()
+	# The rest of its way.
+	var time := _flight_time
+	var step := get_physics_process_delta_time()
+	while hit.is_empty() and time < max_flight_time:
+		time += step
+		from = to
+		to = ThrowArc.position_at(_origin, _velocity, time, _gravity)
+		hit = _first_hit(from, to)
+		stop = to if hit.is_empty() else hit.position
+		for node in get_tree().get_nodes_in_group(&"characters"):
+			var customer := node as Character
+			if _would_catch(customer):
+				var distance := _passes(customer, from, stop)
+				if distance <= catch_reach:
+					nearest[customer] = minf(distance, nearest.get(customer, INF))
+	var best: Character = null
+	for customer: Character in nearest:
+		if best == null:
+			best = customer
+			continue
+		var surprise := DeliveryRules.wants_surprise(customer)
+		var best_surprise := DeliveryRules.wants_surprise(best)
+		if (best_surprise and not surprise) or (surprise == best_surprise and nearest[customer] < nearest[best]):
+			best = customer
+	return best if here.has(best) else null
+
+
+## How near (flat, in m) it comes to [param customer] on its way from [param from] to
+## [param to], where it's no more than catch_height over their feet. INF if it's nowhere so low.
+func _passes(customer: Character, from: Vector3, to: Vector3) -> float:
+	var at := customer.global_position
+	var top := at.y + catch_height
+	if from.y > top and to.y > top:
+		return INF
+	if from.y > top:
+		from = from.lerp(to, inverse_lerp(from.y, to.y, top))
+	elif to.y > top:
+		to = from.lerp(to, inverse_lerp(from.y, to.y, top))
+	var spot := Vector2(at.x, at.z)
+	return Geometry2D.get_closest_point_to_segment(spot, Vector2(from.x, from.z), Vector2(to.x, to.z)) \
+			.distance_to(spot)
+
+
+## It hit [param collider] at [param point]: breaks if that breaks it, then reports the landing.
+func _touch_down(point: Vector3, collider: Object) -> void:
+	if fragile and _thrown and not _is_for(Character.from_collider(collider)):
+		break_open(point)
+	landed.emit(point, collider)
+
+
+## Whether [param character] (or null) is a waiting customer it's for, catching throws or not.
+func _is_for(character: Character) -> bool:
+	return character != null and character.wants_package() \
+			and DeliveryRules.goes_to(self, Home.of_customer(character), character)
+
+
+## The sealed box bursts at [param point] (world) and is gone, and each thing in it lands loose
+## on open ground there, on the side it was thrown from: not in a creek, and inside the post
+## office's zone if it broke in there. The ground is at y = 0, as LostPackages has it.
+func break_open(point: Vector3) -> void:
+	if _broken or not is_sealed():
+		return
+	_broken = true
+	vanish()
+	visible = false
+	queue_free()
+	Sfx.play(&"item_moved")
+	if item == null:
+		return
+	_look.burst(get_parent(), point, burst_time)
+	var things := item.ingredients.duplicate()
+	if things.is_empty():
+		things.append(item)
+	var land := _spill_spot(point)
+	var office: SafeZone = null
+	for node in get_tree().get_nodes_in_group(&"deposit_zones"):
+		if (node as SafeZone).contains(land):
+			office = node
+	for thing in things:
+		Gathered.drop(get_parent(), thing, point, land, 0.0, land, office)
+
+
+## The first spot on the ground with nothing solid there, going back from [param point] the way
+## it was thrown.
+func _spill_spot(point: Vector3) -> Vector3:
+	var land := Vector3(point.x, 0.0, point.z)
+	var way_back := Vector3(_origin.x, 0.0, _origin.z) - land
+	if _flight_time <= 0.0 or way_back.length() < SPILL_BACK:
+		return land
+	var query := PhysicsPointQueryParameters3D.new()
+	query.collision_mask = Gathered.SOLID_LAYERS
+	var back := SPILL_BACK
+	while back < way_back.length():
+		var spot := land + way_back.normalized() * back
+		query.position = spot + Vector3.UP * Gathered.SOLID_CHECK_HEIGHT
+		if get_world_3d().direct_space_state.intersect_point(query, 1).is_empty():
+			return spot
+		back += SPILL_STEP
+	return land + way_back
+
+
 func _land(point: Vector3, collider: Object) -> void:
 	_flying = false
 	# Hand the visual spin over to the body, so the collider matches what you see.
@@ -883,7 +1061,7 @@ func _land(point: Vector3, collider: Object) -> void:
 	linear_velocity.y = absf(linear_velocity.y) * 0.5
 	angular_velocity = _spin_axis * TAU * flight_spin
 	_stand_upright()
-	landed.emit(point, collider)
+	_touch_down(point, collider)
 
 
 ## Hit a character: bonk them and bounce back off.
@@ -895,7 +1073,7 @@ func _bonk(point: Vector3, collider: Object) -> void:
 
 
 ## Hit a waiting customer who doesn't catch throws, or any waiting one with
-## something that isn't a sealed package: drops at their feet, no bonk, and
+## something that isn't a sealed package for them: drops at their feet, no bonk, and
 ## reports the landing (on them).
 func _drop_at(point: Vector3, collider: Object) -> void:
 	var hit_velocity := ThrowArc.velocity_at(_velocity, _flight_time, _gravity)
@@ -909,7 +1087,7 @@ func _drop_at(point: Vector3, collider: Object) -> void:
 	angular_velocity = _spin_axis * TAU * flight_spin
 	_stand_upright()
 	_squash()
-	landed.emit(point, collider)
+	_touch_down(point, collider)
 
 
 ## The hazard (a Pest or the board's Thief) whose BonkZone [param from] is inside
@@ -963,7 +1141,7 @@ func _bounce_off(point: Vector3, collider: Object, hit_velocity: Vector3) -> voi
 	angular_velocity = _spin_axis * TAU * flight_spin * 2.0
 	_stand_upright()
 	_squash()
-	landed.emit(point, collider)
+	_touch_down(point, collider)
 
 
 ## Hit a customer waiting for a package: they catch it and fly off holding it.

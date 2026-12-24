@@ -282,6 +282,12 @@ func _test_evening(stars: int) -> void:
 			and results.stat_text("Star bonus") == ("$%d" % (stars * board_run.star_bonus) if stars > 0 else "")
 			and results.stat_text("Run money") == "$%d" % (50 + stars * board_run.star_bonus),
 			"%d, %s, %s" % [results.stars_shown(), results.stat_text("Star bonus"), results.stat_text("Run money")])
+	for i in 2:
+		var id: StringName = [SideJob.GUARD, SideJob.RAIDER][i]
+		var cell := results.find_child("Job_%s" % id, true, false)
+		check("%s: %s is %s" % [label, id, "in colour" if i < stars else "a dark shape"], cell != null
+				and ((cell.get_node(^"Picture") as TextureRect).material == null) == (i < stars)
+				and (cell.get_node(^"Star") as StarRow).won() == (1 if i < stars else 0))
 	check("%s: no Stars row for the week yet" % label, results.stat_text("Stars") == "")
 	_check_phone_fit()
 	RunState.forced_jobs = []

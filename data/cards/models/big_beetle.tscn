@@ -11,7 +11,7 @@ emission = Color(0.86, 0.98, 0.3, 1)
 emission_energy_multiplier = 0.25
 
 [sub_resource type="BoxMesh" id="Mesh_frame"]
-size = Vector3(1.75, 1.15, 1.1)
+size = Vector3(2.1, 1.15, 1.1)
 
 [sub_resource type="SphereMesh" id="Mesh_eye_160"]
 material = SubResource("Mat_eye")

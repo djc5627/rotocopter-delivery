@@ -371,3 +371,4 @@ Every step leaves the whole suite passing and the game playable from Monday to F
 | 8 | implementer | 321k / 62 with step 9 | none. A box flies past a surprise customer to an exact one further along; what spills lands on the side it was thrown from |
 | 9 | implementer | with step 8 | none. A short Friday's last wave still comes at 210 s of 240, and rush hour's last six share four homes: for the playtest |
 | 12 | implementer | 285k / 51 | none. The ids live in `SideJob`, apart from `SideJobs`, so a pond or a tree can name a job without loading the board. Raiders have the gold sack until the star is won |
+| 15 | main session | not counted | the models came first, before 12 to 14. A missed job is a flat pale shape: in the dark one the spec had, it was lost on the dark panel |

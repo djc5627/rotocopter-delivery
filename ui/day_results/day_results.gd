@@ -24,8 +24,8 @@ extends CanvasLayer
 ## screen at any size.
 ##
 ## With a Run (run) the screen follows the run instead: the title is "Monday done!", or
-## "Week won!" once the last day is passed, with a star under it for each of the day's side
-## jobs (StarRow, SideJobs), gold if it was won; the rows are Served, Money today ("$70",
+## "Week won!" once the last day is passed, with the day's side jobs under it
+## (JobRow, SideJobs), in colour if they were won; the rows are Served, Money today ("$70",
 ## from deliveries), Star bonus ("$20", if there is one) and Run money ("$290", RunState.run_total, which has the bonus too). Between
 ## days the copter's four parts show small under them. When the week is won the copter itself
 ## stands beside them with its verdict (CopterCard), with three more rows: Stars, the
@@ -87,8 +87,8 @@ const BEST_COPTER_MONEY_KEY := "best_copter_money"
 @export_range(8, 128, 1) var stat_font_size := 52
 @export_range(8, 128, 1) var new_best_font_size := 56
 @export_range(8, 128, 1) var button_font_size := 64
-## Width of the day's stars under the title, in pixels.
-@export_range(16.0, 256.0, 1.0) var star_size := 92.0
+## Width of each side job's picture under the title, in pixels.
+@export_range(16.0, 512.0, 1.0) var job_size := 150.0
 @export_range(0, 64, 1) var outline_size := 16
 ## Pixels between a row's label and its value.
 @export_range(0, 400, 1) var column_gap := 80
@@ -99,7 +99,7 @@ const BEST_COPTER_MONEY_KEY := "best_copter_money"
 
 var _panel: PanelContainer
 var _title: Label
-var _stars: StarRow
+var _jobs: JobRow
 var _stats: GridContainer
 ## Holds the rows and the copter: under each other between days, side by side at the
 ## end of the week.
@@ -202,14 +202,14 @@ func copter_card() -> CopterCard:
 	return _copter
 
 
-## The gold stars under the title, or -1 with none to win (for tests).
+## The side jobs shown as won under the title, or -1 with none to win (for tests).
 func stars_shown() -> int:
-	return _stars.won() if visible and _stars.visible else -1
+	return _jobs.won_count() if visible and _jobs.visible else -1
 
 
-## How many stars there are under the title, won or not (for tests).
+## How many side jobs there are under the title, won or not (for tests).
 func stars_in_all() -> int:
-	return _stars.count if visible and _stars.visible else 0
+	return _jobs.count() if visible and _jobs.visible else 0
 
 
 ## The button's text while showing, else "" (for tests).
@@ -283,10 +283,9 @@ func _show() -> void:
 	_title.text = title
 	_title.add_theme_color_override("font_color", lost_color if _lost else done_color)
 	var side_jobs := SideJobs.find(get_tree()) if run else null
-	var jobs := side_jobs.jobs().size() if side_jobs else 0
-	_stars.visible = jobs > 0 and not _lost
-	_stars.count = jobs
-	_stars.show_stars(side_jobs.won().size() if side_jobs else 0)
+	_jobs.visible = side_jobs != null and not side_jobs.jobs().is_empty() and not _lost
+	if _jobs.visible:
+		_jobs.show_jobs(side_jobs.jobs(), side_jobs.won())
 	for child in _stats.get_children():
 		_stats.remove_child(child)
 		child.queue_free()
@@ -396,13 +395,12 @@ func _build() -> void:
 	_panel.add_child(box)
 	_title = _make_label("Title", title_font_size, done_color)
 	box.add_child(_title)
-	_stars = StarRow.new()
-	_stars.name = "Stars"
-	_stars.star_size = star_size
-	_stars.gap = star_size * 0.12
-	_stars.outline_color = outline_color
-	_stars.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(_stars)
+	_jobs = JobRow.new()
+	_jobs.name = "Jobs"
+	_jobs.picture_size = job_size
+	_jobs.outline_color = outline_color
+	_jobs.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(_jobs)
 	_stats = GridContainer.new()
 	_stats.name = "Stats"
 	_stats.columns = 2

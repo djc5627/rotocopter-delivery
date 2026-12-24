@@ -45,6 +45,15 @@ signal star_won(id: StringName, position: Vector3)
 const SCREEN_EDGE := 0.08
 const SCREEN_TOP := 0.2
 
+## Each job's model, for its picture. The guard's is his place's.
+const PICTURES: Dictionary[StringName, String] = {
+	SideJob.GUARD: "res://data/cards/models/big_beetle.tscn",
+	SideJob.BIG_FISH: "res://world/props/fishing_spot/big_fish.tscn",
+	SideJob.OLD_TREE: "res://systems/side_jobs/models/old_tree.tscn",
+	SideJob.RAIDER: "res://systems/side_jobs/models/gold_raider.tscn",
+}
+const MOTH_PICTURE := "res://data/cards/models/big_moth.tscn"
+
 var _jobs: Array[StringName] = []
 var _won: Array[StringName] = []
 
@@ -80,6 +89,13 @@ func jobs() -> Array[StringName]:
 
 func has_job(id: StringName) -> bool:
 	return id in _jobs
+
+
+## The model on the sticker of the job [param id] (ItemPicture).
+static func picture(id: StringName) -> PackedScene:
+	if id == SideJob.GUARD and RunState.place_on(RunState.day_index) == &"firefly_glade":
+		return load(MOTH_PICTURE) as PackedScene
+	return load(PICTURES[id]) as PackedScene
 
 
 ## The jobs won today, in the order they were.

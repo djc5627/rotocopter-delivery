@@ -367,3 +367,4 @@ Every step leaves the whole suite passing and the game playable from Monday to F
 | 18 | main session | not counted | built before 17, as it touches no shared files; a buy is checked against the money, not the offers, so the second one can still be bought |
 | 19 | main session | not counted | both screens share `PaperCard`; the title shows the money ("Shop · $95"). The debug skip leaves the shop without buying |
 | 17 | main session | not counted | the sharp axe on the old tree waits for step 14 |
+| 11 | implementer | 243k / 49 | none; the bell model already matches Look, so step 20 leaves it. No progress ring, only the swing. Ringing with someone lost and the minimum not met loses the day, as the clock does |

@@ -5,7 +5,7 @@ extends GameTest
 ## colour if it's lost. Hud with a day
 ## wired shows a clock bar whose fill is day_progress(), the time left on it
 ## ("m:ss", rounded up: "5:00" in the countdown), and the customers left
-## centred under it ("6 customers left", "All done!" at 0), with no strike
+## centred under it ("6 customers left", RING_TEXT at 0, "All done!" once it's over), with no strike
 ## marks, no "Bell" label and no "Missed N"; without a day there's no bar
 ## and "Missed N" shows as before. On a day with a minimum the three stars stand under
 ## the bar with "0 / 3": served, and what the next star takes; at three stars only they
@@ -275,7 +275,7 @@ func _test_clock_counts_down() -> void:
 
 
 ## One wave of 3: "3 customers left", then 2, 1 ("1 customer left"), and
-## "All done!" once the last is served (that ends the day; it stays).
+## that it's time for the bell once the last is served, until the day is over: "All done!".
 func _test_customers_left() -> void:
 	await _build_world(false, PackedInt32Array([3]))
 	day.start_now()
@@ -295,11 +295,15 @@ func _test_customers_left() -> void:
 			"\"%s\"" % score.customers_text())
 	_serve(customers[2])
 	await wait_frames(2)
-	check("serving all 3: All done!", score.customers_text() == "All done!"
+	check("serving all 3: ring the bell", score.customers_text() == "Ring the bell when you're done!"
 			and day.customers_left() == 0, "\"%s\", %d left" % [score.customers_text(), day.customers_left()])
+	day.end_day()
+	await wait_frames(2)
+	check("and once the day is over: All done!", score.customers_text() == "All done!",
+			"\"%s\"" % score.customers_text())
 
 
-## The only customer gives up unserved: "All done!" too.
+## The only customer gives up unserved: the bell too.
 func _test_given_up() -> void:
 	await _build_world(false, PackedInt32Array([1]))
 	day.start_now()
@@ -308,7 +312,7 @@ func _test_given_up() -> void:
 			"\"%s\"" % score.customers_text())
 	spawner.lose_customer(_home_of(_wanting()[0]))
 	await wait_frames(2)
-	check("given up unserved: All done!", score.customers_text() == "All done!" and day.served == 0,
+	check("given up unserved: ring the bell", score.customers_text() == Hud.RING_TEXT and day.served == 0,
 			"\"%s\", %d served" % [score.customers_text(), day.served])
 
 
@@ -345,7 +349,7 @@ func _test_star_count() -> void:
 	spawner.lose_customer(_home_of(_wanting()[0]))
 	_serve(_wanting()[0])
 	await wait_frames(3)
-	check("nobody left to serve: All done!", day.customers_left() == 0 and score.customers_text() == "All done!",
+	check("nobody left to serve: ring the bell", day.customers_left() == 0 and score.customers_text() == Hud.RING_TEXT,
 			"\"%s\"" % score.customers_text())
 
 

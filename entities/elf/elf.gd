@@ -19,7 +19,7 @@ extends CharacterBody3D
 ## Two buttons. Grab is for hands (take, put in, put down, hand over): the
 ## "p<player_index>_grab" key, A on its own controller, or touch_grab. Use
 ## is for work and getting rid of things (whack, chop, catch, gather, pack, make a
-## box, swing, throw): the
+## box, ring the bell, swing, throw): the
 ## "p<player_index>_use" key, X, or touch_use. grab_pressed() and
 ## use_pressed() are true on the physics frame their button goes down,
 ## grab_held() and use_held() while it's down. The press that joins a
@@ -56,6 +56,9 @@ extends CharacterBody3D
 ##   PackingTable with nothing or a loose item on it makes a box, which stands on
 ##   it (ElfPack, the "Pack" child). Both take a hold, and letting go keeps the
 ##   progress. A press at a table with no wood pops up "Needs wood!".
+## With none of those, in front or behind, the bell in front of it (DayBell, also ElfPack)
+## is rung by a hold, which ends the day; letting go loses the progress. With customers
+## left a press only shakes it and pops up how many.
 ## With none of those, an open box in reach whose contents make nothing shakes,
 ## and with none of those either Use swings at nothing.
 ##
@@ -505,8 +508,8 @@ func _update_buttons() -> void:
 ## What a Use press does. Empty-handed: whack a pest or thief in reach
 ## (ElfReach.whack_target), or only swing at it and pulse the ring while the
 ## recharge isn't full (ElfWhack); else what ElfReach.use_target picks: chop a tree,
-## catch a firefly, start a harvest hold, cast or reel in (ElfGather), or start sealing a box or
-## making one (ElfPack); else shake an open box that makes nothing; else swing at
+## catch a firefly, start a harvest hold, cast or reel in (ElfGather), or start sealing a box,
+## making one or ringing the bell (ElfPack); else shake an open box that makes nothing; else swing at
 ## nothing. During whack_cooldown the whack, the chop and the swing do nothing
 ## (catching, gathering and packing still work, unless there's a pest or thief in reach).
 ## Carrying anything: tip out an open box with something in it, or throw the load
@@ -543,7 +546,7 @@ func _handle_use() -> void:
 		if (target as Firefly).catch_by(self):
 			_lean(_way_to(target))
 		return
-	if target is Package or target is PackingTable:
+	if target is Package or target is PackingTable or target is DayBell:
 		# Starts the work: the hold is counted in ElfPack.update.
 		_pack.start(target)
 		return

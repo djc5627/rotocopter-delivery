@@ -11,13 +11,16 @@ extends CanvasLayer
 ## countdown). Centred right under the bar are the day's three stars (StarRow) and
 ## "3 / 5": customers served, and how many the next star takes (Day.next_star_at(), the
 ## minimum first). With all three only the stars show. With nobody left to serve it reads
-## "All done!". On a day with no minimum there are no stars, just "4 customers left". The
+## "Ring the bell when you're done!", and "All done!" once the day is over. On a day with no minimum there are no stars, just "4 customers left". The
 ## money moves off to the left, right-aligned to the bar's left end under the
 ## day, so the middle of the screen (the post office counter) stays clear.
 ## With a Run wired too (run), the day shows at the bar's left end:
 ## "Wednesday · 3/5" (day name, day number / day count).
 ##
 ## The money pops when it goes up and dips when it goes down.
+
+## The count with nobody left to serve, until the day is over.
+const RING_TEXT := "Ring the bell when you're done!"
 
 @export var deliveries: Deliveries
 @export var spawner: CustomerSpawner
@@ -57,12 +60,14 @@ extends CanvasLayer
 
 @export_group("Count")
 @export_range(8, 128, 1) var customers_font_size := 30
+## Size of RING_TEXT, which with the stars has to stay clear of the money.
+@export_range(8, 128, 1) var ring_font_size := 26
 ## Width of a star, and pixels between the stars and the count.
 @export_range(8.0, 128.0, 1.0) var star_size := 32.0
 @export_range(0, 64, 1) var count_gap := 8
 ## Pixels between the bar and the count.
 @export_range(0, 64, 1) var count_top_gap := 1
-## Colour of "All done!".
+## Colour of "Ring the bell when you're done!" and "All done!".
 @export var all_done_color := Color(1.0, 0.85, 0.4)
 
 @export_group("Juice")
@@ -137,10 +142,12 @@ static func clock_text(seconds: float) -> String:
 
 
 ## The count under the bar for [param of]: "3 / 5" (served, and what the next star
-## takes), "" once every star is won, or "All done!" with nobody left to serve. With no
-## minimum, the customers left.
+## takes), "" once every star is won, or with nobody left to serve RING_TEXT, then "All
+## done!" once the day is over. With no minimum, the customers left.
 static func count_text(of: Day) -> String:
 	var left := of.customers_left()
+	if left <= 0 and of.state != Day.State.OVER:
+		return RING_TEXT
 	if of.minimum() <= 0 or left <= 0:
 		return customers_left_text(left)
 	var next := of.next_star_at()
@@ -170,7 +177,7 @@ func time_text() -> String:
 	return _clock_label.text if _clock_label else ""
 
 
-## The count under the bar ("3 / 5", "All done!"; count_text()), for tests. Empty with
+## The count under the bar ("3 / 5", RING_TEXT; count_text()), for tests. Empty with
 ## no day.
 func customers_text() -> String:
 	return _customers_label.text if _customers_label else ""
@@ -313,6 +320,8 @@ func _update_day() -> void:
 	if count != _customers_label.text:
 		_customers_label.text = count
 		_customers_label.visible = count != ""
+		_customers_label.add_theme_font_size_override("font_size",
+				ring_font_size if count == RING_TEXT else customers_font_size)
 		_customers_label.add_theme_color_override("font_color",
 				all_done_color if day.customers_left() <= 0 else text_color)
 	# Read every frame: the Run's _ready may come after this one's.

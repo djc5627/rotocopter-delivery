@@ -2,9 +2,10 @@ class_name Day
 extends Node
 ## Runs one day on the greybox board: a countdown, then a clock of
 ## day_length seconds while the day's customers come out in waves. The day
-## ends when the clock runs out, or early once every wave is out and every
-## customer has been served or has given up. Either way it's passed if at least
-## minimum() customers were served, and lost if not.
+## ends when the clock runs out, or early when an elf rings the bell (DayBell), which
+## only works once every wave is out and every customer has been served or has given up.
+## It never ends by itself before that. Either way it's passed if at least minimum()
+## customers were served, and lost if not.
 ##
 ## While counting down (COUNTDOWN) the elves can walk but no customer or
 ## thief comes: in _ready it turns the thief spawner off (its first_delay then
@@ -19,7 +20,8 @@ extends Node
 ## While RUNNING the clock counts down from day_length (read live, so Run
 ## may set it after this node's _ready, and winning the horn makes the day longer
 ## there and then: RunBoosts). The day ends when it reaches 0, or
-## early on the spawner's all_done. Customers giving up
+## early on a bell's rung. Every frame it tells the bells in group "day_bells" how many
+## customers are left (_update_bells()). Customers giving up
 ## (spawner.customer_gave_up) don't count. Deliveries' results count as
 ## served ("handed_over", "doorstep", "mailbox", "lawn") or thieves stopped
 ## ("thief", walked into, or "thief_bonk", a throw). It ticks after everything else
@@ -40,7 +42,7 @@ extends Node
 
 ## The countdown is over and the customers start coming.
 signal day_started
-## The day is over: the clock ran out, or nobody was left to serve. [param passed]:
+## The day is over: the clock ran out, or the bell was rung. [param passed]:
 ## enough customers were served (passed()).
 signal day_ended(passed: bool)
 ## results_delay after the end: time for the results screen.
@@ -111,8 +113,6 @@ func _ready() -> void:
 		thief_spawner.enabled = false
 	if pest_spawner:
 		pest_spawner.enabled = false
-	if spawner:
-		spawner.all_done.connect(_on_all_done)
 	if deliveries:
 		deliveries.delivered.connect(_on_delivered)
 	day_started.connect(_on_day_started)
@@ -141,6 +141,7 @@ func _physics_process(delta: float) -> void:
 				if _results_wait <= 0.0:
 					_results_wait = -1.0
 					results_due.emit()
+	_update_bells()
 
 
 ## Seconds of countdown left (0 once the day has started).
@@ -180,6 +181,7 @@ func end_day(force_pass := false) -> void:
 	if pest_spawner:
 		pest_spawner.enabled = false
 		pest_spawner.clear()
+	_update_bells()
 	_results_wait = results_delay
 	day_ended.emit(_passed)
 	if results_delay <= 0.0:
@@ -283,8 +285,21 @@ func _on_day_started() -> void:
 	get_tree().call_group(&"choppable_trees", &"reset")
 
 
-func _on_all_done() -> void:
-	if state == State.RUNNING:
+## Tells every bell how many customers are left, and listens for it being rung. Looked
+## up each time, since the post office comes with the layout. Out of use once the day is
+## over, and on a day without waves, which has no last customer.
+func _update_bells() -> void:
+	for node in get_tree().get_nodes_in_group(&"day_bells"):
+		var bell := node as DayBell
+		if bell == null:
+			continue
+		if not bell.rung.is_connected(_on_bell_rung):
+			bell.rung.connect(_on_bell_rung)
+		bell.left = customers_left() if state != State.OVER and day_customers() > 0 else -1
+
+
+func _on_bell_rung() -> void:
+	if state == State.RUNNING and customers_left() <= 0:
 		end_day()
 
 

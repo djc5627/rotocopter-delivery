@@ -7,14 +7,14 @@ extends GameTest
 ## runs out with a customer still waiting, or still to come, on a day with no
 ## minimum, the day ends as a pass (day_ended, day_won, then results_due): the spawner stops,
 ## the thief spawner turns off and the waiting customer stays. Serving everyone
-## ends it early, with progress 1. Deliveries' results count as served or
+## doesn't end it: with nobody at the bell (day_bell_test) it runs to the clock. Deliveries' results count as served or
 ## thieves stopped, only while the day runs. results_due fires once,
 ## results_delay after the end.
 ##
 ## With a minimum: one short when the clock runs out loses the day (day_lost instead of
 ## day_won), exactly the minimum passes it, and so does a package handed over in the
-## clock's last frame, whichever node ticks first. Losing a customer can lose a day that
-## ends early. The minimum is never more than the day has. The stars' numbers for both
+## clock's last frame, whichever node ticks first. A lost customer can lose the day, but
+## doesn't end it. The minimum is never more than the day has. The stars' numbers for both
 ## weeks' five days are the spec's, with and without a part customer. Builds its own worlds: a floor, a row of
 ## Homes, a CustomerSpawner (auto_start off), a ThiefSpawner, a Deliveries and
 ## a Day wired to them, with a short day_length.
@@ -164,7 +164,7 @@ func _test_still_to_come() -> void:
 			"%d times" % _count("results_due"))
 
 
-## One wave of 3 customers in a 3 s day: all served ends it early.
+## One wave of 3 customers in a 3 s day: with all served it still runs to the clock.
 func _test_everyone_served() -> void:
 	await _build_world([0.0], [3], DAY_LENGTH)
 	day.start_now()
@@ -178,12 +178,14 @@ func _test_everyone_served() -> void:
 	await wait_frames(5)
 	check("not over with one still waiting", day.state == Day.State.RUNNING and _count("day_ended") == 0)
 	_serve(customers[2])
-	await wait_frames(5)
-	check("serving everyone early: day_ended once", _count("day_ended") == 1,
-			"%d times" % _count("day_ended"))
-	check("everyone served: state OVER, spawner stopped", day.state == Day.State.OVER and spawner.is_stopped())
-	check("everyone served: time was left", day.time_left() > day.day_length * 0.5,
-			"%.2f s left" % day.time_left())
+	await wait_seconds(DAY_LENGTH * 0.5)
+	check("everyone served: the day goes on", day.customers_left() == 0 and day.state == Day.State.RUNNING
+			and _count("day_ended") == 0 and day.time_left() > 0.5, "%d left, %.2f s to go" % [
+			day.customers_left(), day.time_left()])
+	await until(func() -> bool: return day.state == Day.State.OVER, DAY_LENGTH)
+	check("everyone served: it ends with the clock, passed, once", _count("day_ended") == 1 and _passed()
+			and day.time_left() == 0.0, "%d times, %.2f s left" % [_count("day_ended"), day.time_left()])
+	check("everyone served: spawner stopped", spawner.is_stopped())
 	check("everyone served: progress 1", day.day_progress() == 1.0, "%.2f" % day.day_progress())
 	# A serve after the end doesn't count.
 	deliveries.delivered.emit("handed_over", null, Vector3.ZERO)
@@ -234,7 +236,8 @@ func _play_minimum(count: int) -> void:
 	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length + 0.5)
 
 
-## Both customers must be served, but one's package is stolen: the day ends early, lost.
+## Both customers must be served, but one's package is stolen: the day goes on to the
+## clock, and is lost.
 func _test_customers_lost() -> void:
 	await _build_world([0.0], [2], DAY_LENGTH)
 	day.min_served = 2
@@ -244,8 +247,9 @@ func _test_customers_lost() -> void:
 	_serve(customers[0])
 	spawner.lose_customer(_home_of(customers[1]))
 	await wait_frames(5)
-	check("a customer lost: the day ends early", day.state == Day.State.OVER and day.time_left() > 1.0,
-			"state %d, %.1f s left" % [day.state, day.time_left()])
+	check("a customer lost: nobody is left, and the day goes on", day.customers_left() == 0
+			and day.state == Day.State.RUNNING, "%d left, state %d" % [day.customers_left(), day.state])
+	await until(func() -> bool: return day.state == Day.State.OVER, DAY_LENGTH + 0.5)
 	check("a customer lost: below the minimum, so it's lost", day.served == 1 and _count("day_ended") == 1
 			and not _passed(), "%d served of %d" % [day.served, day.minimum()])
 

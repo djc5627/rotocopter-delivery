@@ -145,6 +145,9 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 ## picture instead of a package's, even with show_wanted_icon off. The post
 ## office's order tickets list it too.
 var wanted_item: DeliveryItem
+## The copter part this customer gives for their package (set by the CustomerSpawner,
+## on the day's part customer only), or null.
+var offer: CopterPart
 
 ## A waiting customer catches a package thrown at them. Off (the greybox
 ## board), it drops at their feet instead and they pick it up (Package and

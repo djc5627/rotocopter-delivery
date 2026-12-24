@@ -10,6 +10,9 @@ wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(2, 3, 3, 2)
 recipe_counts = PackedInt32Array(0, 0, 1, 1)
 stay_time = 80.0
+part_from = 80.0
+part_to = 140.0
+part_stay_time = 120.0
 thief_first_delay = 25.0
 thief_interval = 25.0
 
@@ -20,6 +23,9 @@ wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(2, 3, 3, 3)
 recipe_counts = PackedInt32Array(0, 1, 1, 1)
 stay_time = 80.0
+part_from = 80.0
+part_to = 140.0
+part_stay_time = 120.0
 
 [sub_resource type="Resource" id="Resource_wednesday"]
 script = ExtResource("2_day_plan")
@@ -28,6 +34,9 @@ wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(3, 3, 3, 3)
 recipe_counts = PackedInt32Array(0, 1, 2, 1)
 stay_time = 80.0
+part_from = 80.0
+part_to = 140.0
+part_stay_time = 120.0
 thief_first_delay = 18.0
 thief_interval = 18.0
 
@@ -38,6 +47,9 @@ wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(3, 4, 3, 3)
 recipe_counts = PackedInt32Array(1, 1, 2, 1)
 stay_time = 80.0
+part_from = 80.0
+part_to = 140.0
+part_stay_time = 120.0
 thief_first_delay = 16.0
 thief_interval = 16.0
 
@@ -48,6 +60,9 @@ wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(3, 4, 4, 3)
 recipe_counts = PackedInt32Array(1, 2, 2, 2)
 stay_time = 80.0
+part_from = 80.0
+part_to = 140.0
+part_stay_time = 120.0
 thief_first_delay = 15.0
 thief_interval = 14.0
 

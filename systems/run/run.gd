@@ -5,7 +5,8 @@ extends Node
 ## In _ready it starts a new run if none is going (or today is past the
 ## plan's end), then applies today's DayPlan before Day starts the day:
 ## the Day's day_length, the CustomerSpawner's wave_times, wave_sizes,
-## recipe_counts, stay_time and seed (RunState.day_seed()), the ThiefSpawner's
+## recipe_counts, stay_time and seed (RunState.day_seed()), the customer who offers
+## today's copter part (RunState.todays_offer(), roll_part()), the ThiefSpawner's
 ## first_delay and interval (set_delays) and seed (today's seed + 1), and Deliveries' score,
 ## which starts at the run total before today so everything reading
 ## deliveries.score shows the run total. The spawners may already be ready,
@@ -104,6 +105,9 @@ func _apply_day() -> void:
 		spawner.stay_time = today.stay_time
 		# The spawner seeds its RNG in its own _ready, which may have run.
 		spawner.set_seed(today_seed)
+		# Asked once: on the last day the answer changes when the part is won.
+		spawner.roll_part(RunState.todays_offer(plan), today.part_from, today.part_to,
+				today.part_stay_time)
 	if thief_spawner and today:
 		thief_spawner.set_delays(today.thief_first_delay, today.thief_interval)
 		var thief_seed := today_seed + 1

@@ -97,9 +97,10 @@ func _test_first_day() -> void:
 	check("the end records the day", RunState.records.size() == 1, "%d records" % RunState.records.size())
 	if RunState.records.size() == 1:
 		var record: Dictionary = RunState.records[0]
+		# One more than the waves': the part customer.
 		check("the record has the day's numbers", record.get("name") == "Firstday"
 				and record.get("served") == 1 and not record.has("strikes")
-				and record.get("score") == points and record.get("customers") == today.customer_count(),
+				and record.get("score") == points and record.get("customers") == today.customer_count() + 1,
 				str(record))
 	check("the run total has the day's score", RunState.run_total == points,
 			"%d, wanted %d" % [RunState.run_total, points])

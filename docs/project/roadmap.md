@@ -13,7 +13,7 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 - [x] Customers come out at random homes and wait until served, with no patience (nobody goes back inside since round 2 of the race; see Day flow and money, and [the race](#next-the-race-prototype))
 - [x] The board thief (now the raider): steals from the post office counter only, and comes in through the town (since the new map, from the board's left and front edges); whack it or throw at it
 - [x] Slow, deliberate movement: carrying slows you (to 0.75 of walk speed)
-- [x] A day: a 3-2-1 countdown as the morning prep (an untimed prep waits for a reason to prep, see [ideas](ideas.md)), customers in four waves at set times on a 5-minute clock, a bell (early once everyone is served), and a results screen with "play again"
+- [x] A day: a 3-2-1 countdown as the morning prep (an untimed prep waits for a reason to prep, see [ideas](ideas.md)), customers in four waves at set times on a 5-minute clock, a bell (rung early once everyone is served, since race round 3), and a results screen with "play again"
 - [x] Time: a day is a 5-minute clock with customers in waves, and the day ends early when all are served (strikes went with the patience, see Day flow and money)
 - [x] Simple art only: the toy look on the ground, trees and homes (done, see the [look test](specs/look_test.md)), and the post office, items, boxes, spore rocks, water, elves, customers, beetles, the raider, bridges, the jetty and the fishing spot (done, see the [toy board spec](specs/toy_board.md))
 
@@ -140,7 +140,7 @@ Built on `feature/packing-recipes` (spec: [packing and recipes](specs/packing_an
 
 Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes before steps 5 to 8, since its playtest decides what they should be. It uses the five days there are now. Planned in [the race spec](specs/race.md), in two halves with a playtest after each.
 
-**Built: the first half (steps 1 to 10), played on 2026-12-24.** The copter doesn't fly yet. **[Round 2](specs/race_round_2.md) is built up to step 6 and played the same day** (the list below): the user likes it so far. **Next:** [round 3](specs/race_round_3.md), which replaces the rest of round 2 with a growing map and stars for side jobs.
+**Built: the first half (steps 1 to 10), played on 2026-12-24.** The copter doesn't fly yet. **[Round 2](specs/race_round_2.md) is built up to step 6 and played the same day** (the list below): the user likes it so far. **[Round 3](specs/race_round_3.md) is built (2026-12-24) and waits for its playtest,** in place of the rest of round 2: a growing week, stars for side jobs, scrap parts, a bell and a shop.
 
 **First half, the chase**
 - [x] A customer left unserved no longer ends the run on its own (round 2: a day short of its minimum does)
@@ -158,12 +158,12 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 - [x] Monday's countdown opens with the goal, and the copter strip shows the four parts all day
 - [x] Start over, from the pause menu
 
-**Round 3: the growing week** ([spec](specs/race_round_3.md), approved 2026-12-24, not built yet)
-- [ ] The map opens up over the week, with a pick between two cards in the evening
-- [ ] Stars for side jobs, such as beating the guard, instead of for serving more
-- [ ] Meeting the minimum earns the day's part as scrap, and the gold customer makes it the fine one
-- [ ] A shop between days that sells upgrades
-- [ ] A bell at the post office ends the day once everyone's been served
+**Round 3: the growing week** ([spec](specs/race_round_3.md), built 2026-12-24, waiting for its playtest)
+- [x] The map opens up over the week, with a pick between two cards in the evening
+- [x] Stars for side jobs, such as beating the guard, instead of for serving more
+- [x] Meeting the minimum earns the day's part as scrap, and the gold customer makes it the fine one
+- [x] A shop between days that sells upgrades
+- [x] A bell at the post office ends the day once everyone's been served
 
 **The playtest asks:** do you still hurry when nothing forces you to? Do you think "that one has the part, get them first"? After missing a part, do you want to carry on or start again?
 

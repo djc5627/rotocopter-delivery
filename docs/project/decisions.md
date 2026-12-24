@@ -416,6 +416,13 @@
 | The shop sells upgrades only, Monday to Thursday. Friday's trouble pays its cash on Thursday evening, not on Friday | Approved with race round 3, 2026-12-24. Money earned on Friday has nothing to buy. Replaces the guard's star paying double and the short day paying more per delivery |
 | The Best record is the best copter, then the most stars, then the most money | Approved with race round 3, 2026-12-24 |
 | An evening is three quick screens: results, card, shop. No mocks before round 3 is built | User's call, 2026-12-24 (race round 3): they'll judge it in play |
+| A missed side job on the results is a pale flat shape with a hollow star, not a dark outline | Made while building, 2026-12-24 (race round 3, step 15): a dark one was lost on the dark panel |
+| The big fish's star comes on the fourth press, not as it lands. The old tree's star comes as it hits the ground. The fish starts and returns on the far side of the pond | Made while building, 2026-12-24 (race round 3, steps 13 and 14) |
+| Beating the guard empties the corner for the day. Raiders carry the gold sack only until that day's star is won | Made while building, 2026-12-24 (race round 3, step 12) |
+| Friday's gold ticket shows the fine part on offer, while the copter strip shows the scrap one | Made while building, 2026-12-24 (race round 3, scrap parts) |
+| By hand, a package goes to the nearest customer faced. The "exact order first" rule is for thrown or lying packages | Made while building, 2026-12-24 (race round 3, surprise orders) |
+| Rush hour shares four homes, so its extra customers wait their turn | Made while building, 2026-12-24 (race round 3, step 9) |
+| The short day's last wave still comes at 210 s of its 240 s | Made while building, 2026-12-24 (race round 3, step 9) |
 
 ## Open questions
 

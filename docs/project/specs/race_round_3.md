@@ -1,5 +1,5 @@
 # Spec: the race, round 3: the growing week
-Status: approved (2026-12-24), not built yet. Branch: `feature/race` (carries on from [round 2](race_round_2.md)).
+Status: built (2026-12-24), awaiting a playtest. Branch: `feature/race` (carries on from [round 2](race_round_2.md)).
 
 ## Goal
 
@@ -352,6 +352,10 @@ Every step leaves the whole suite passing and the game playable from Monday to F
 - With scrap parts for passing, do you still go for the gold customer?
 - Are three screens an evening too many? Does anyone buy everything before Thursday?
 - Is there anything to do between the last delivery and the bell?
+- Are fireflies too easy to catch? A lone elf takes 0.7 s on average, so soft slippers may do little.
+- Is a first "!" the moment the fish bites fair?
+- Is the old tree seen in the back row, partly behind the HUD's money?
+- Is the raider's gold sack noticed?
 
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |

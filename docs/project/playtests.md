@@ -11,7 +11,6 @@ What playing the game has shown, and what to do about it. Add notes as they come
   - The walk from the post office to the customer is the least interesting part. A big box was the worst: too slow, and too heavy to throw ahead. Stopgap built: carrying is faster (0.75 of walk speed, half with a big box). Acted on 2026-12-22 for the fishbowl: it packs into a normal box, so no item is big now (see [decisions](decisions.md)). The real fix is to be specced separately: customer waves with carried stacks next, then customers who move about (see [ideas](ideas.md)).
 
 - **"Not mine!" isn't really tested yet** (addressed-packages playtest): the board isn't hectic enough to bring a package to the wrong house by accident, and homes are close enough that a customer never gave up mid-carry. Check whether either feels unfair once the game is busier.
-- **Addressed packages, known gap:** a customer who catches throws would catch a package that isn't theirs (off for the board's customers, so only for customers set up to catch).
 
 - **Trees hide things ahead.** Keep trees back from where characters stand, and check the camera height.
 - **Toy board** (`feature/look-test`, 2026-12-22, built; tried on a phone, but these questions not answered yet): Is 6 spores too many (two spore rocks of three)? Is the first spore rock, 1.1 m from a beetle's beat (now 1.3 m, on the roomier map), too close? Can people tell packages apart from across the room? Are the customers eerie without being off-putting? The user's first look on a phone (web build, 2026-12-22) said it "looks really good on mobile"; the questions above are still open.
@@ -19,6 +18,7 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## Acted on
 
+- **Addressed packages, known gap** (a customer who catches throws would catch one that isn't theirs): acted on in race round 3, step 8. A catching customer now catches only a package for them (see [mechanics](../built/mechanics.md#fragile-boxes-and-surprise-orders)).
 - **Race round 2, steps 1 to 6** (`feature/race`, the user's play on 2026-12-24): "I like it so far", with no notes on single points, so the spec's questions about the minimums and whether days feel alike are still open. The rest of round 2 (steps 7 to 12) isn't built: a brainstorm the same day changed what the evenings and the stars are for (see [ideas](ideas.md#a-growing-map-and-bonus-stars-brainstorm)), and round 3 takes over.
 
 - **The race, first playtest** (`feature/race`, first half, the user's play on 2026-12-24). Acted on in [race round 2](specs/race_round_2.md), steps 1 to 6, played the same day (see the entry above):

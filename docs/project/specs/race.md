@@ -307,4 +307,4 @@ Every step leaves the whole suite passing. A step marked implementer that needs 
 | 7 | implementer | 219k / 50 | none; ticket at the left under the wood, not right under the money |
 | 9 | main session | - | - |
 
-Known issue (2026-12-24): `tests/ui/part_ticket_test.gd` can rarely (about 1 run in 128) crash inside Godot while quitting, after all its checks pass. Commit bb84957 loads its items at run time, which made it rare. Fixed the same day: `GameTest` now lets go of the toy models' shared meshes and materials before it quits.
+Known issue (2026-12-24): Godot sometimes crashes while it quits (exit 139) after a test has loaded the copter's part models: about 1 run in 25 of `copter_test` (see [tests/CLAUDE.md](../../../tests/CLAUDE.md)). The first case was `tests/ui/part_ticket_test.gd`, about 1 run in 128, made rarer by loading its items at run time (commit bb84957), and `GameTest` now lets go of the toy models' shared meshes and materials before it quits. It isn't fully gone: the test runner passes a test that crashes while quitting after all its checks have passed, and says so.

@@ -12,7 +12,14 @@ extends CanvasLayer
 ## or any controller's d-pad or left stick). A volume stops at its ends; the music
 ## goes round. A tap or
 ## click on a row goes to its next choice, or the one before on its left arrow.
-## Each change is heard straight away and remembered. The menu is in the group
+## Each change is heard straight away and remembered.
+##
+## On a board with a Run (group "runs") the last row is "Start over". Left, right or
+## a tap on it, or Enter, Space or any controller's A, only asks (SURE); the same again starts a
+## new run (Run.start_over()).
+## Going up or down, a tap anywhere else, or closing the menu cancels.
+##
+## The menu is in the group
 ## "touch_blockers", so a tap on a row doesn't also act the elf (TouchControls).
 
 ## Where the volume is saved. On the web that's in the browser.
@@ -44,6 +51,9 @@ extends CanvasLayer
 
 ## The hint for a pause from the keyboard or a controller.
 const HINT := "Start / Esc to resume"
+## The Start over row, before and after its first press.
+const START_OVER := "Start over"
+const SURE := "Sure? Press again"
 
 var _dim: ColorRect
 var _hint: Label
@@ -52,6 +62,10 @@ var _music: Button
 var _music_volume: Button
 ## Who made the music playing.
 var _credit: Label
+## Drops the run for a new one; null on a board with no Run.
+var _start_over: Button
+## Whether the next press on it does so.
+var _sure := false
 ## The rows, top to bottom, what steps each one (given -1 or 1), and which one
 ## left and right change.
 var _rows: Array[Button] = []
@@ -96,6 +110,9 @@ func _ready() -> void:
 		box.add_child(_credit)
 		_set_music_level(Music.load_level(music_path))
 		_set_track(Music.load_choice(music_path))
+	if _run():
+		_start_over = _add_row(box, "StartOver", _press_start_over.unbind(1), _press_start_over)
+		_set_sure(false)
 	_choose_row(0)
 	_show(false)
 
@@ -108,15 +125,25 @@ func _exit_tree() -> void:
 ## Not _unhandled_input, so a focused button (the results screen's) can't take
 ## the arrows first.
 func _input(event: InputEvent) -> void:
+	if _sure and _is_tap_elsewhere(event):
+		_set_sure(false)
+	# The other rows have nothing to press.
+	if is_paused() and _rows[_row] == _start_over and _is_accept(event):
+		get_viewport().set_input_as_handled()
+		_press_start_over()
+		return
 	# Always read, so a stick already held when the game pauses doesn't count.
 	var push := _pushed(event)
 	if push == Vector2i.ZERO or not is_paused():
 		return
+	# First: starting over takes this menu out of the tree.
+	get_viewport().set_input_as_handled()
 	if push.y != 0:
+		# Even at the last row, so a stick rolled right, down, right isn't two presses.
+		_set_sure(false)
 		_choose_row(clampi(_row + push.y, 0, _rows.size() - 1))
 	else:
 		_steps[_row].call(push.x)
-	get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -135,6 +162,7 @@ func toggle() -> void:
 func set_paused(paused: bool, hint := HINT) -> void:
 	_hint.text = hint
 	get_tree().paused = paused
+	_set_sure(false)
 	_choose_row(0)
 	_show(paused)
 
@@ -174,6 +202,47 @@ func step_music_volume(by: int) -> void:
 ## True when [param point] (in the viewport's pixels) is on a row.
 func blocks_touch(point: Vector2) -> bool:
 	return is_paused() and _rows.any(func(row: Button) -> bool: return row.get_global_rect().has_point(point))
+
+
+## The board's Run, or null.
+func _run() -> Run:
+	return get_tree().get_first_node_in_group(&"runs") as Run
+
+
+## The first press asks, the second starts a new run.
+func _press_start_over() -> void:
+	if not _sure:
+		_set_sure(true)
+		return
+	var run := _run()
+	set_paused(false)
+	if run:
+		run.start_over()
+
+
+func _set_sure(sure: bool) -> void:
+	_sure = sure
+	if _start_over:
+		_start_over.text = SURE if sure else START_OVER
+
+
+## True when [param event] newly presses Enter, Space or any controller's A. Not
+## ui_accept, which only hears the first controller.
+func _is_accept(event: InputEvent) -> bool:
+	var key := event as InputEventKey
+	if key:
+		return key.pressed and not key.echo and key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
+	var button := event as InputEventJoypadButton
+	return button != null and button.pressed and button.button_index == JOY_BUTTON_A
+
+
+## True when [param event] is a click or a finger going down off the Start over row.
+func _is_tap_elsewhere(event: InputEvent) -> bool:
+	var click := event as InputEventMouseButton
+	var touch := event as InputEventScreenTouch
+	if not (click and click.pressed) and not (touch and touch.pressed):
+		return false
+	return not _start_over.get_global_rect().has_point(click.position if click else touch.position)
 
 
 ## Makes row [param index] the one left and right change.

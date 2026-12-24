@@ -195,3 +195,4 @@ Every step leaves the whole suite passing and updates tests that expected the ol
 | 3 | implementer | 209k / 30 | none; the Day now ticks last, so a hand-over in the last frame counts |
 | 4 | main session | - | the day's name now sits above the count, where it was meant to; "Thieves stopped" is gone from a run's results |
 | 5 | main session | - | the strip is on the left above the gold ticket: a phone's buttons are under the order tickets |
+| 6 | implementer | 93k / 17 | Enter, Space and A press the row too, on any controller |

@@ -38,6 +38,10 @@ extends Node
 ## recipes then replace some of them, picked by a generator of their own, so the
 ## homes and the other orders are the ones the seed gives without recipes.
 ##
+## set_orders() gives the day its orders instead: a bag of single items, dealt in turn to
+## those who don't want a recipe, and the one recipe everyone else wants. Everything is
+## still rolled as without it, so the homes, looks and recipes' places don't change.
+##
 ## With waves, one more customer can offer a copter part (roll_part(), set_part()):
 ## the part customer. They come out at a time of their own, or if every home is taken
 ## at the first that frees, ahead of anyone held over. They want a recipe, wait like
@@ -101,9 +105,9 @@ enum PartState { NONE, COMING, WAITING, WON, GONE }
 @export_range(0.0, 60.0, 0.1) var respawn_delay := 4.0
 ## Seed for picking homes and orders; 0 picks a random one.
 @export var spawn_seed := 0
-## What customers order: each one who comes out wants one of these, picked
-## with equal odds by the spawner's RNG (after their home), and shows it over
-## their head (Character.wanted_item); the OrderTickets lists it too. Empty:
+## What customers order, unless set_orders() says: each one who comes out wants one
+## of these, picked with equal odds by the spawner's RNG (after their home), and shows
+## it over their head (Character.wanted_item); the OrderTickets lists it too. Empty:
 ## they take any package (and show no icon).
 @export var items: Array[DeliveryItem] = []
 ## With no waves: how many customers' orders are picked ahead of them coming
@@ -165,6 +169,11 @@ var _orders_picked := 0
 var _recipe_orders: Dictionary[int, DeliveryItem] = {}
 var _recipe_waves := 0
 var _recipe_wave_orders := 0
+## The day's single items in the order they're dealt, how many have been, and the recipe
+## its recipe orders are for (set_orders()). Empty and null: rolled.
+var _bag: Array[DeliveryItem] = []
+var _bag_dealt := 0
+var _day_recipe: DeliveryItem
 ## Seconds since start() (stops counting after stop()).
 var _elapsed := 0.0
 ## How many waves have come due.
@@ -213,6 +222,15 @@ func set_seed(new_seed: int) -> void:
 	_recipe_wave_orders = 0
 
 
+## Gives the day its orders: customers who don't want a recipe get the items in
+## [param bag] in turn (rolled from items once it's empty), and every recipe order is for
+## [param recipe] (null: rolled). Call it before start(), and before or after set_seed().
+func set_orders(bag: Array[DeliveryItem], recipe: DeliveryItem) -> void:
+	_bag = bag.duplicate()
+	_bag_dealt = 0
+	_day_recipe = recipe
+
+
 ## Gives the day a customer who offers [param part], wants [param order] and comes out
 ## [param time] seconds after start(). Null: no part customer. Call it before start().
 ## Only with waves.
@@ -223,8 +241,9 @@ func set_part(part: CopterPart, order: DeliveryItem, time: float) -> void:
 	_part_state = PartState.COMING if part else PartState.NONE
 
 
-## set_part() with a recipe and a time between [param from] and [param to], picked by
-## spawn_seed (so call set_seed() first).
+## set_part() with the day's recipe (set_orders(); without one, a random one) and a time
+## between [param from] and [param to], picked by spawn_seed (so call set_seed() and
+## set_orders() first).
 func roll_part(part: CopterPart, from: float, to: float) -> void:
 	# Not _part_rng: _ready may still seed that one again.
 	var rng := RandomNumberGenerator.new()
@@ -235,7 +254,10 @@ func roll_part(part: CopterPart, from: float, to: float) -> void:
 	var recipes := RecipeBook.book().recipes
 	var order: DeliveryItem = null
 	if not recipes.is_empty():
+		# Rolled even when the day has its own, so the time doesn't move.
 		order = recipes[rng.randi_range(0, recipes.size() - 1)]
+	if _day_recipe:
+		order = _day_recipe
 	set_part(part, order, rng.randf_range(from, to))
 
 
@@ -597,16 +619,21 @@ func _update_frantic() -> void:
 		nags[i].go_frantic(minf(nags[i].stagger, nags[i].interval_min / nags.size()) * (i + 1))
 
 
-## Picks orders (with the spawner's RNG) until order_preview are queued, and
-## at least one for the next customer.
+## Picks orders (with the spawner's RNG, or from the bag) until order_preview are
+## queued, and at least one for the next customer.
 func _fill_upcoming() -> void:
 	if items.is_empty():
 		return
 	while _upcoming.size() < maxi(_preview_count(), 1):
-		# Rolled even when a recipe replaces it, so the later rolls don't move.
+		# Rolled even when the bag or a recipe replaces it, so the later rolls don't move.
 		var order := items[_rng.randi_range(0, items.size() - 1)]
 		var recipe := _recipe_for(_orders_picked)
-		_upcoming.append(recipe if recipe else order)
+		if recipe:
+			order = recipe
+		elif _bag_dealt < _bag.size():
+			order = _bag[_bag_dealt]
+			_bag_dealt += 1
+		_upcoming.append(order)
 		_orders_picked += 1
 
 
@@ -630,7 +657,9 @@ func _roll_recipes(wave: int, first: int) -> void:
 	var numbers := range(first, first + _wave_size(wave))
 	for i in clampi(recipe_counts[wave], 0, numbers.size()):
 		var number: int = numbers.pop_at(_recipe_rng.randi_range(0, numbers.size() - 1))
-		_recipe_orders[number] = recipes[_recipe_rng.randi_range(0, recipes.size() - 1)]
+		# Rolled even when the day has its own, so the later places don't move.
+		var recipe := recipes[_recipe_rng.randi_range(0, recipes.size() - 1)]
+		_recipe_orders[number] = _day_recipe if _day_recipe else recipe
 
 
 ## How many orders upcoming_orders() shows: with waves, the customers held over

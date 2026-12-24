@@ -191,3 +191,4 @@ Every step leaves the whole suite passing and updates tests that expected the ol
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1 | implementer | 278k / 36 | none |
+| 2 | implementer | 142k / 21 | none |

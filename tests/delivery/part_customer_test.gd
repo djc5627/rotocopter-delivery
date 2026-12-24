@@ -283,13 +283,16 @@ func _test_run_sets_it() -> void:
 	for path: String in WEEKS:
 		var week := load(path) as RunPlan
 		check("%s: the spec's times every day" % path.get_file(), week.days.all(func(day: DayPlan) -> bool:
-			return day.part_from == 80.0 and day.part_to == 140.0))
+			return day.part_from == 60.0 and day.part_to == 85.0 and day.part_to < day.wave_times[1]))
 	var plan := load(WEEKS[0]) as RunPlan
 	var today: DayPlan = plan.days[0]
 	await _start_run(plan)
 	var time := spawner._part_time
 	check("Run gives the spawner today's part", spawner.part_offer() == RunState.todays_offer(plan)
-			and spawner.part_offer() != null and RecipeBook.book().recipes.has(spawner.part_order()))
+			and spawner.part_offer() != null)
+	check("wanting the day's recipe",
+			spawner.part_order() == DayDemand.recipe(RunState.favourite(RunState.day_index, items))
+			and spawner.part_order() != null)
 	check("in today's window", time >= today.part_from and time <= today.part_to, "%.1f s" % time)
 	check("one more than the day's waves", spawner.day_customers() == today.customer_count() + 1,
 			"%d" % spawner.day_customers())

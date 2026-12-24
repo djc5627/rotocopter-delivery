@@ -22,7 +22,7 @@ const LAMP := "res://data/items/lamp.tres"
 const WEEK := "res://data/run/layouts/wild_week.tres"
 const WAVE_TIMES := [5.0, 90.0, 150.0, 210.0]
 ## Each day's wave sizes, Monday to Friday.
-const WEEK_SIZES := [[2, 3, 3, 2], [2, 3, 3, 3], [3, 3, 3, 3], [3, 4, 3, 3], [3, 4, 4, 3]]
+const WEEK_SIZES := [[2, 2, 2, 2], [2, 3, 3, 2], [3, 3, 3, 2], [3, 3, 3, 3], [3, 4, 3, 3]]
 ## How far beat points and edges keep from the safe zones (m).
 const MARGIN := 0.5
 ## The board's ground (x by z).

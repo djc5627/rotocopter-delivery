@@ -32,9 +32,9 @@ func _test_week() -> void:
 	if week.days.size() < 5:
 		return
 	var monday: DayPlan = week.days[0]
-	_check_day(monday, "Monday", [2, 3, 3, 2], 25.0, 25.0, 10)
+	_check_day(monday, "Monday", [2, 2, 2, 2], 25.0, 25.0, 8)
 	var friday: DayPlan = week.days[4]
-	_check_day(friday, "Friday", [3, 4, 4, 3], 15.0, 14.0, 14)
+	_check_day(friday, "Friday", [3, 4, 3, 3], 15.0, 14.0, 13)
 
 
 func _check_day(day: DayPlan, label: String, sizes: Array,

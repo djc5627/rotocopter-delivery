@@ -17,9 +17,10 @@ extends Resource
 ## Paired with wave_sizes by index; a missing one is 0.
 @export var recipe_counts := PackedInt32Array()
 ## The part customer comes out at a random time between these two, in seconds after
-## "Go!" (CustomerSpawner.roll_part).
-@export_range(0.0, 1800.0, 1.0) var part_from := 80.0
-@export_range(0.0, 1800.0, 1.0) var part_to := 140.0
+## "Go!" (CustomerSpawner.roll_part). Before the second wave, and with no recipe in the
+## first, nobody wants theirs before they're out.
+@export_range(0.0, 1800.0, 1.0) var part_from := 60.0
+@export_range(0.0, 1800.0, 1.0) var part_to := 85.0
 ## Seconds after the day starts before the first thief is due (ThiefSpawner.first_delay).
 @export_range(0.0, 600.0, 0.1) var thief_first_delay := 20.0
 ## Seconds after a thief is gone before the next is due (ThiefSpawner.interval).
@@ -32,3 +33,13 @@ func customer_count() -> int:
 	for count in wave_sizes:
 		total += count
 	return total
+
+
+## How many of each wave's customers want a single item, not a recipe (index as
+## wave_sizes).
+func single_counts() -> PackedInt32Array:
+	var counts := PackedInt32Array()
+	for i in wave_sizes.size():
+		var size := maxi(wave_sizes[i], 0)
+		counts.append(size - (clampi(recipe_counts[i], 0, size) if i < recipe_counts.size() else 0))
+	return counts

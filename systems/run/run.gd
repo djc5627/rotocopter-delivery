@@ -5,7 +5,8 @@ extends Node
 ## In _ready it starts a new run if none is going (or today is past the
 ## plan's end), then applies today's DayPlan before Day starts the day:
 ## the Day's day_length, the CustomerSpawner's wave_times, wave_sizes,
-## recipe_counts and seed (RunState.day_seed()), the customer who offers
+## recipe_counts and seed (RunState.day_seed()), what they order (set_orders(), from
+## the day's favourite: RunState.favourite(), DayDemand), the customer who offers
 ## today's copter part (RunState.todays_offer(), roll_part()), the ThiefSpawner's
 ## first_delay and interval (set_delays) and seed (today's seed + 1), and Deliveries' score,
 ## which starts at the run total before today so everything reading
@@ -104,6 +105,7 @@ func _apply_day() -> void:
 		spawner.recipe_counts = today.recipe_counts.duplicate()
 		# The spawner seeds its RNG in its own _ready, which may have run.
 		spawner.set_seed(today_seed)
+		_set_orders(today)
 		# Asked once: on the last day the answer changes when the part is won.
 		spawner.roll_part(RunState.todays_offer(plan), today.part_from, today.part_to)
 	if thief_spawner and today:
@@ -119,6 +121,22 @@ func _apply_day() -> void:
 		deliveries.score = _start_score
 		# Hud may have read the score already.
 		deliveries.score_changed.emit(_start_score)
+
+
+## Gives the spawner the orders of [param today], leaning to the day's favourite. With no
+## items they're left as they are.
+func _set_orders(today: DayPlan) -> void:
+	var today_seed := RunState.day_seed()
+	var favourite := RunState.favourite(RunState.day_index, spawner.items)
+	var second := DayDemand.second_item(favourite, spawner.items, today_seed)
+	var quiet := DayDemand.quiet_item(favourite, second, spawner.items)
+	var singles := today.single_counts()
+	var total := 0
+	for count in singles:
+		total += count
+	var first_wave := singles[0] if not singles.is_empty() else 0
+	spawner.set_orders(DayDemand.bag(favourite, second, quiet, total, first_wave, today_seed),
+			DayDemand.recipe(favourite))
 
 
 func _on_day_ended() -> void:

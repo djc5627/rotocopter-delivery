@@ -18,7 +18,7 @@ const TANK := "res://data/items/glowing_tank.tres"
 ## The weeks with the spec's recipes.
 const WEEKS := ["res://data/run/greybox_week.tres", "res://data/run/layouts/wild_week.tres"]
 ## The spec's recipes per wave, Monday to Friday.
-const COUNTS := [[0, 0, 1, 1], [0, 1, 1, 1], [0, 1, 2, 1], [1, 1, 2, 1], [1, 2, 2, 2]]
+const COUNTS := [[0, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 1], [0, 1, 1, 0], [0, 1, 1, 1]]
 ## The spec's pay for a recipe, handed over and thrown.
 const SPEC_HANDED := 20
 const SPEC_THROWN := 18
@@ -137,6 +137,9 @@ func _play(counts: Array) -> Dictionary:
 
 func _run_passes_them_on() -> void:
 	RunState.reset()
+	# Friday: Monday has no recipes.
+	RunState.start_new_run(SEED)
+	RunState.day_index = COUNTS.size() - 1
 	var w := Node.new()
 	root.add_child(w)
 	var spawner := CustomerSpawner.new()
@@ -145,10 +148,9 @@ func _run_passes_them_on() -> void:
 	var board_run := Run.new()
 	board_run.plan = load(WEEKS[0])
 	board_run.spawner = spawner
-	board_run.new_run_seed = SEED
 	w.add_child(board_run)
 	await wait_frames(1)
-	check("Run gives the spawner the day's counts", Array(spawner.recipe_counts) == COUNTS[0],
+	check("Run gives the spawner the day's counts", Array(spawner.recipe_counts) == COUNTS[-1],
 			str(spawner.recipe_counts))
 	w.queue_free()
 	RunState.reset()

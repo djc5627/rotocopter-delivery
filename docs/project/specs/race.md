@@ -302,3 +302,5 @@ Every step leaves the whole suite passing. A step marked implementer that needs 
 | 2 | implementer | 137k / 19 | two stale comments |
 | 10 | main session | - | - |
 | 3 | implementer | 155k / 30 | stay_test: the cottage frees after the hop |
+| 5 | implementer | 143k / 22 | none |
+| 6 | implementer | 102k / 18 | none |

@@ -2,14 +2,13 @@ extends GameTest
 ## Fighting the guard with real keys and presses, its leash included. An elf that just
 ## mashes Use, on the spot or keeping after it, is knocked out before it falls; one
 ## that walks sideways through each wind-up and lunge, and whacks only while it
-## rests, beats it with every heart left. It falls after max_health hits and drops one
-## lamp.
+## rests, beats it with every heart left. It falls after max_health hits and drops
+## nothing.
 ##
 ## A bare world (no camera, so "up" is -Z). Its beat is along X through the origin.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const GUARD_SCENE := "res://entities/hazards/pest/guard.tscn"
-const LAMP: DeliveryItem = preload("res://data/items/lamp.tres")
 ## How near the elf walks to whack it, inside whack_range (m).
 const CLOSE := 1.2
 ## Half the length of its beat (m).
@@ -96,10 +95,8 @@ func _careful() -> void:
 	var countdown := range(guard.max_health - 1, -1, -1)
 	check("it falls after max_health hits that count", hurts == Array(countdown, TYPE_INT, &"", null), "%s" % [hurts])
 	await wait_seconds(guard.fall_time + Pest.BURST_DELAY + 0.1)
-	var lamps := get_nodes_in_group(&"packages").filter(
-			func(node: Node) -> bool: return (node as Package).is_item() and (node as Package).item == LAMP)
-	check("and drops one lamp and is gone", lamps.size() == 1 and not is_instance_valid(guard),
-			"%d lamps" % lamps.size())
+	check("and is gone, dropping nothing", get_nodes_in_group(&"packages").is_empty() and not is_instance_valid(guard),
+			"%d packages" % get_nodes_in_group(&"packages").size())
 
 
 ## A new guard at the west end of its beat, and a new elf [param gap] m in front of
@@ -122,7 +119,6 @@ func _setup(gap: float) -> void:
 	elf = add_scene(ELF_SCENE, Vector3.RIGHT * (gap - HALF_BEAT), world) as Elf
 	elf.rotation.y = PI * 0.5
 	guard = add_scene(GUARD_SCENE, Vector3.ZERO, world) as Pest
-	guard.drop_item = LAMP
 	guard.hurt.connect(func(left: int) -> void:
 		hurts.append(left)
 		hurt_in.append(guard.state()))

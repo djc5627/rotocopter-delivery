@@ -164,10 +164,13 @@ static func place() -> StringName:
 
 
 ## The place on day [param index] (from 0), or "" for none: only the cards of the evenings
-## before it count, so today's stays the same when one is picked this evening.
+## before it count, so today's stays the same when one is picked this evening. With no run
+## going there's none: a lost run's cards are still here.
 static func place_on(index: int) -> StringName:
 	if forced_place != &"":
 		return forced_place
+	if not running:
+		return &""
 	for id in cards.slice(0, maxi(index, 0)):
 		if id in CardDeck.PLACES:
 			return id

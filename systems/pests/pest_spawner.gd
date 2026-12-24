@@ -9,8 +9,7 @@ extends Node3D
 ## start at opposite ends. After that, one more comes every spawn_interval
 ## seconds while fewer than max_for_day() are out, popping out at an edge.
 ## Pests leaving (Pest.State.LEAVING) don't count. One that's beaten bursts into
-## smoke after dropping its item (Pest.drop_item), and is replaced spawn_interval
-## after that.
+## smoke, and is replaced spawn_interval after that.
 ##
 ## Without start_day() (a setup with no Day) it waits for the day's first
 ## customer (customer_spawner's customer_spawned) instead: the first pest
@@ -21,8 +20,6 @@ extends Node3D
 ## too) after the day's pests, already standing on the route's first point. It isn't counted in
 ## max_for_day(), has no route_of(), and is never replaced: beaten, it's gone
 ## until the first start_day() after a clear().
-##
-## Each pest it sends, the guard too, gets its drop_item (null: they drop nothing).
 ##
 ## Each new pest takes the route (routes) with the fewest pests on it, ties
 ## picked by the spawner's own RandomNumberGenerator (seeded from spawn_seed,
@@ -55,9 +52,6 @@ signal pest_came(pest: Pest)
 @export_range(0.0, 600.0, 0.1) var spawn_interval := 15.0
 ## Seed for picking routes; 0 picks a random one.
 @export var spawn_seed := 0
-## What each pest it sends drops when knocked over (Pest.drop_item); null
-## for none. LayoutLoader sets it from the layout's pest_drop.
-@export var drop_item: DeliveryItem
 ## Its customers: without start_day(), the first one out starts the countdown.
 @export var customer_spawner: CustomerSpawner:
 	set(value):
@@ -270,8 +264,7 @@ func _send_guard() -> void:
 	pest_came.emit(pest)
 
 
-## A new pest from [param scene] with the drop_item, added as a child but not
-## started. Null if [param scene] is null or isn't a Pest.
+## A new pest from [param scene], added as a child but not started. Null if [param scene] is null or isn't a Pest.
 func _add_pest(scene: PackedScene) -> Pest:
 	if scene == null:
 		return null
@@ -280,6 +273,5 @@ func _add_pest(scene: PackedScene) -> Pest:
 	if pest == null:
 		node.free()
 		return null
-	pest.drop_item = drop_item
 	add_child(pest)
 	return pest

@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/board_layout/board_corner.gd" id="1_corner"]
+[ext_resource type="PackedScene" path="res://world/neighbourhood/ground_patch.tscn" id="2_ground"]
+[ext_resource type="Script" path="res://world/neighbourhood/bramble_patch.gd" id="3_brambles"]
+[ext_resource type="Script" path="res://world/neighbourhood/barricade.gd" id="4_barricade"]
+
+[sub_resource type="BoxShape3D" id="Shape_side"]
+size = Vector3(0.5, 3, 9.5)
+
+[sub_resource type="BoxShape3D" id="Shape_front"]
+size = Vector3(11, 3, 0.5)
+
+[node name="Overgrown" type="Node3D"]
+script = ExtResource("1_corner")
+
+[node name="BrambleGround" parent="." instance=ExtResource("2_ground")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.625, 0, -5.76)
+size = Vector2(10.75, 8.28)
+color = Color(0.3, 0.45, 0.3, 1)
+
+[node name="Brambles" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.3, 0, -6.45)
+script = ExtResource("3_brambles")
+size = Vector2(8.9, 6.6)
+
+[node name="SideBarricade" type="Node3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.1, 0, -4.9)
+script = ExtResource("4_barricade")
+
+[node name="FrontBarricade" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -2.5)
+script = ExtResource("4_barricade")
+
+[node name="Wall" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="Side" type="CollisionShape3D" parent="Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.25, 1.5, -7.15)
+shape = SubResource("Shape_side")
+
+[node name="Front" type="CollisionShape3D" parent="Wall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 1.5, -2.65)
+shape = SubResource("Shape_front")

@@ -1,7 +1,7 @@
 class_name Gathered
 extends RefCounted
-## Where something an elf gathers goes: a harvested spore, a caught fish, a
-## chopped log, the lamp of a beetle it whacked.
+## Where something an elf gathers goes: a harvested spore, a caught fish or a
+## chopped log.
 ##
 ## give() is the one rule for all of them: it lands loose on the ground, on the
 ## nearest free spot (drop()), never in a box, however near. It stays there until

@@ -9,11 +9,14 @@ extends Node
 ## on and it names one of layouts, else the first), instances it under
 ## layout_parent, and applies it: run.plan, the board's CustomerSpawners'
 ## items (what customers order), the thief spawner's steal_area,
-## edges and gates, the pest spawner's routes, edges, drop_item (the
-## layout's pest_drop, null without one), guard_route (empty for a
-## layout without a GuardRoute), the elves moved to its spawn
+## edges and gates, the pest spawner's edges, the elves moved to its spawn
 ## markers (player n to ElfSpawn<n>), and the layout's display_name after the
 ## BuildStamp autoload's version (set_detail).
+##
+## A layout with has_corner gets the place the run has today behind its creek first
+## (WeekCard.corner; the overgrown one with no place). The pest spawner's routes,
+## guard_route, max_by_day and scenes come from that corner. Without one it has no routes, so
+## no pests.
 ##
 ## Holding next_layout (or previous_layout) for switch_hold seconds calls
 ## next_layout() (or previous_layout()) once (let go to arm it again): it
@@ -37,6 +40,8 @@ static var start_id := ""
 const SAVE_SECTION := "board"
 const SAVE_ID_KEY := "layout"
 const SAVE_PATH_KEY := "layout_scene"
+## Behind the creek while the run has no place.
+const OVERGROWN := preload("res://levels/greybox_board/layouts/corners/overgrown.tscn")
 const ACTION := &"next_layout"
 const PREVIOUS_ACTION := &"previous_layout"
 
@@ -48,8 +53,8 @@ const PREVIOUS_ACTION := &"previous_layout"
 @export var run: Run
 ## Gets the layout's steal area and ways in.
 @export var thief_spawner: ThiefSpawner
-## Gets the layout's pest routes, edges and pest_drop, and its guard's route and
-## facing (and its pests are sent off on a switch).
+## Gets the layout's pest edges and its corner's enemies (and its pests are sent off on a
+## switch).
 @export var pest_spawner: PestSpawner
 ## Moved to the layout's spawn markers. Empty: every Elf under the owner
 ## (or the parent).
@@ -147,9 +152,19 @@ func _load(index: int) -> void:
 		push_warning("LayoutLoader: %s isn't a BoardLayout" % scene.resource_path)
 		node.free()
 		return
+	if _layout.has_corner:
+		# First, so the ground is drawn with it.
+		_layout.add_child(_todays_corner())
 	var parent: Node = layout_parent if layout_parent else get_parent()
 	parent.add_child(_layout)
 	_apply(_layout)
+
+
+## What stands behind the creek today. This runs before Run starts a new run, which has
+## no place yet.
+func _todays_corner() -> Node:
+	var card := CardDeck.card(RunState.place_on(RunState.day_index))
+	return (card.corner if card and card.corner else OVERGROWN).instantiate()
 
 
 func _apply(layout: BoardLayout) -> void:
@@ -165,10 +180,14 @@ func _apply(layout: BoardLayout) -> void:
 		thief_spawner.gates = layout.thief_gates.duplicate()
 	if pest_spawner:
 		pest_spawner.clear()
-		pest_spawner.routes = layout.pest_routes()
 		pest_spawner.edges = layout.pest_edges.duplicate()
-		pest_spawner.drop_item = layout.pest_drop
-		pest_spawner.guard_route = layout.guard_route()
+		var corner := layout.corner()
+		pest_spawner.routes = corner.pest_routes() if corner else ([] as Array[PackedVector3Array])
+		pest_spawner.guard_route = corner.guard_route() if corner else PackedVector3Array()
+		if corner:
+			pest_spawner.max_by_day = corner.pest_counts.duplicate()
+			pest_spawner.pest_scene = corner.pest_scene
+			pest_spawner.guard_scene = corner.guard_scene
 	_place_elves(layout)
 	var stamp := get_node_or_null(^"/root/BuildStamp")
 	if stamp and stamp.has_method(&"set_detail"):

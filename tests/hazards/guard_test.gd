@@ -57,7 +57,6 @@ func _loads() -> void:
 				"%s, %s" % [guard.get(property), pest.get(property)])
 	check("it isn't staggered, and starts at full health", not guard.staggers and guard.health() == guard.max_health,
 			"health %d" % guard.health())
-	check("it drops what a beetle does", guard.drop_item == pest.drop_item)
 	var model := guard.get_node("Visual/Model") as Node3D
 	check("it has its own model", model is GuardModel and pest.get_node("Visual/Model") is BeetleModel)
 	for side: String in ["EyeLeft", "EyeRight"]:

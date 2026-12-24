@@ -213,6 +213,7 @@ func _freed() -> void:
 func _new_pest() -> Pest:
 	var pest := add_scene(PEST_SCENE, PEST_AT, world) as Pest
 	pest.stagger_distance = 0.0
+	pest.gets_up = true
 	pest.start(PackedVector3Array([PEST_AT]), PackedVector3Array([PEST_AT + Vector3.FORWARD * 10.0]), true)
 	return pest
 

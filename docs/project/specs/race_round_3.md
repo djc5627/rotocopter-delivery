@@ -358,3 +358,4 @@ Every step leaves the whole suite passing and the game playable from Monday to F
 |---|---|---|---|
 | 1 | implementer | 122k / 12 | the star bonus row no longer counts a trouble's cash |
 | 2 | implementer | 261k / 38 | with a tree in reach, Use chops it rather than sealing a box of logs beside it |
+| 3 | main session | - | a layout says whether it has a corner (`BoardLayout.has_corner`); a beaten beetle always bursts, unless a test turns `Pest.gets_up` on |

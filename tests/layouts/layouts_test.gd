@@ -1,9 +1,8 @@
 extends GameTest
 ## The board lists one layout, Wild, and it's playable: four cottages with the
 ## first four roof colours, a post office room (group "post_office") with
-## a bin for each of the layout's items, a packing table, a counter and an
-## order board, an active bin for each of the layout's items (in the post
-## office, or Wild's spore patch) or its pests dropping it (Wild's lamps), customer spawners ordering the day's open ones, every home's
+## a packing table, a counter and an
+## order board, somewhere to gather everything the day's orders need, customer spawners ordering the day's open ones, every home's
 ## gate reachable on foot from the counter, every counter slot inside the
 ## thieves' steal area, the thieves' ways in clear of buildings, and the
 ## elves' spawn points clear of obstacles. It prints each layout's walk distances
@@ -120,13 +119,6 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 	check("%s: the run plays the %s week" % [tag, week],
 			layout.plan != null and layout.plan.resource_path.ends_with("%s_week.tres" % week))
 
-	# What customers order: the layout's items, one bin each.
-	var item_ids: Array[String] = []
-	for item in layout.items:
-		if item:
-			item_ids.append(str(item.id))
-	item_ids.sort()
-	check("%s: customers order three items" % tag, item_ids.size() == 3, "%s" % [item_ids])
 	var spawners := level.find_children("*", "CustomerSpawner", true, false)
 	var wrong_spawners: Array[String] = []
 	var open_ids: Array[String] = []
@@ -150,18 +142,18 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 		# A stored one (the post office's) only holds what was gathered elsewhere.
 		if bin.active and not bin.stored:
 			bin_ids.append(str(bin.item.id) if bin.item else "")
-	# An item its pests drop or its fishing spots give needs no bin.
+	# What fishing spots and trees give needs no bin.
 	for node in layout.find_children("*", "FishingSpot", true, false):
 		bin_ids.append(str((node as FishingSpot).item.id))
-	if layout.pest_drop and not bin_ids.has(str(layout.pest_drop.id)):
-		bin_ids.append(str(layout.pest_drop.id))
-	var unique_ids: Array[String] = []
-	for id in bin_ids:
-		if not unique_ids.has(id):
-			unique_ids.append(id)
-	unique_ids.sort()
-	check("%s: somewhere to get each item (a bin, a fishing spot or a pest drop)" % tag,
-			unique_ids == item_ids, "gives %s, orders %s" % [bin_ids, item_ids])
+	for node in layout.find_children("*", "ChoppableTree", true, false):
+		bin_ids.append(str((node as ChoppableTree).item.id))
+	var nowhere: Array[String] = []
+	for item in DayDemand.open_items(RunState.day_index):
+		for part in (item.ingredients if item.ingredients else ([item] as Array[DeliveryItem])):
+			if not bin_ids.has(str(part.id)):
+				nowhere.append(str(part.id))
+	check("%s: somewhere to get everything the day's orders need" % tag, open_ids.size() == 3 and nowhere.is_empty(),
+			"orders %s, nowhere to get %s" % [open_ids, nowhere])
 	var tables := post_office.find_children("*", "PackingTable", true, false)
 	var counters := post_office.find_children("*", "PackageCounter", true, false)
 	check("%s: a packing table and a counter" % tag,

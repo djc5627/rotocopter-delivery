@@ -1,11 +1,9 @@
 extends GameTest
-## A beetle with a drop_item, whacked: it drops one loose unpacked item of it
-## about a metre past it (away from the elf), then after fall_time and a beat
-## it goes up in smoke where it lies and is freed; meanwhile a press can't whack it,
+## A beaten beetle, or guard, whacked: after fall_time and a beat
+## it goes up in smoke where it lies and is freed, dropping nothing; meanwhile a press can't whack it,
 ## and the day ending doesn't send it walking off. The smoke covers it, stands taller
-## than a hit's dust, uses none of the game's random numbers and clears by itself. A beetle without one drops nothing and is up again
-## after down_time. (Throws, the drop's lifetime and picking it up are in
-## pest_drop_pickup_test.gd; the spawner and layouts in pest_drop_spawn_test.gd.)
+## than a hit's dust, uses none of the game's random numbers and clears by itself. One
+## with gets_up drops nothing either and is up again after down_time.
 ##
 ## A bare world (a floor, no safe zones), the beetle on a one-point route,
 ## facing the elf.
@@ -13,32 +11,27 @@ extends GameTest
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
 const GUARD_SCENE := "res://entities/hazards/pest/guard.tscn"
-const LAMP := "res://data/items/lamp.tres"
 const PEST_AT := Vector3(0, 0, 0)
 ## Its edge, 3 m to the side (square to the whack).
 const EDGE := Vector3(0, 0, -3)
 
 var world: Node3D
-var lamp: DeliveryItem
 var knocks: Array[bool] = []
 
 
 func run() -> void:
-	lamp = load(LAMP) as DeliveryItem
 	# The tree is set up after the first frame.
 	await wait_frames(1)
 	for kind: String in [PEST_SCENE, GUARD_SCENE]:
-		await _drops_and_bursts(kind)
-	await _no_drop_item()
+		await _goes_up(kind)
+	await _gets_up()
 
 
-## Whacked from the west: one lamp lands loose 2 m or less from it, east of it. It
-## never gets up or walks off, even when told to leave: it bursts where it lies.
-func _drops_and_bursts(path: String) -> void:
+## Whacked from the west, it never gets up or walks off, even when told to leave: it bursts where it lies.
+func _goes_up(path: String) -> void:
 	_build_world()
 	var kind := path.get_file().get_basename()
 	var pest := _add_pest(PEST_AT, [EDGE], path)
-	pest.drop_item = lamp
 	# Long enough that only bursting can end it in time.
 	pest.down_time = 10.0
 	var elf := _add_elf(PEST_AT + Vector3.LEFT * 1.2, Vector3.RIGHT)
@@ -77,13 +70,8 @@ func _drops_and_bursts(path: String) -> void:
 	check("%s: taller than it" % kind, top > 1.0, "%.2f m" % top)
 	await wait_seconds(1.0)
 	check("%s: the smoke clears" % kind, _bursts().is_empty(), "%d left" % _bursts().size())
-	var drops := _lamps_near(knocked_at, 2.0)
-	check("%s: one loose unpacked lamp is left within 2 m" % kind, drops.size() == 1
-			and _unpacked_lamps().size() == 1, "%d near, %d in all" % [drops.size(), _unpacked_lamps().size()])
-	if drops.size() == 1:
-		var offset := flat(drops[0].global_position - knocked_at)
-		check("%s: on the far side from the elf, about 1 m out" % kind, offset.x > 0.4 and offset.length() < 2.0,
-				"%s from it" % offset)
+	check("%s: it dropped nothing" % kind, get_nodes_in_group(&"packages").is_empty(),
+			"%d packages" % get_nodes_in_group(&"packages").size())
 
 
 func _bursts() -> Array[Node]:
@@ -91,16 +79,17 @@ func _bursts() -> Array[Node]:
 		return node is SmokeBurst and not node.is_queued_for_deletion())
 
 
-## No drop_item: whacked, it drops nothing, is still DOWN just before
+## With gets_up: whacked, it drops nothing, is still DOWN just before
 ## down_time and up again just after.
-func _no_drop_item() -> void:
+func _gets_up() -> void:
 	_build_world()
 	var pest := _add_pest(PEST_AT, [EDGE])
+	pest.gets_up = true
 	pest.down_time = 1.0
 	var elf := _add_elf(PEST_AT + Vector3.LEFT * 1.2, Vector3.RIGHT)
 	await wait_frames(2)
 	await _press()
-	check("without a drop_item the press knocks it over", knocks == [false] and pest.state() == Pest.State.DOWN,
+	check("with gets_up the press knocks it over", knocks == [false] and pest.state() == Pest.State.DOWN,
 			"knocks %s, state %d" % [knocks, pest.state()])
 	await wait_seconds(pest.down_time - 0.2)
 	check("it's still down just before down_time, not leaving", pest.state() == Pest.State.DOWN,
@@ -109,24 +98,6 @@ func _no_drop_item() -> void:
 			"%d packages" % get_nodes_in_group(&"packages").size())
 	await wait_seconds(0.3)
 	check("it's up again after down_time", pest.is_active(), "state %d" % pest.state())
-
-
-## Loose unpacked lamps within [param reach] (flat, m) of [param at].
-func _lamps_near(at: Vector3, reach: float) -> Array[Package]:
-	var result: Array[Package] = []
-	for package in _unpacked_lamps():
-		if package.loose_time() >= 0.0 and flat(package.global_position - at).length() <= reach:
-			result.append(package)
-	return result
-
-
-func _unpacked_lamps() -> Array[Package]:
-	var result: Array[Package] = []
-	for node in get_nodes_in_group(&"packages"):
-		var package := node as Package
-		if package and not package.is_queued_for_deletion() and package.item == lamp and not package.packed:
-			result.append(package)
-	return result
 
 
 func _build_world() -> void:

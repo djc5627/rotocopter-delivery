@@ -22,7 +22,7 @@ extends SceneTree
 ## run, and LayoutLoader.use_saved_choice is off and LayoutLoader.start_id is
 ## "wild", so a board always loads the Wild layout (tests that check every
 ## layout set start_id themselves). Wild differs from the old boards in ways
-## some tests undo with clear_village_safe_zone() and no_pest_drop().
+## some tests undo with clear_village_safe_zone() and pests_get_up().
 ## RunState.forced_place is "beetle_rocks", so every day has the danger zone whatever the
 ## run's cards (tests of the cards' own place clear it). The process exits with code 1 if any check failed, and prints
 ## "FAILURES: n" last, which the runner also looks for.
@@ -95,17 +95,15 @@ func clear_village_safe_zone() -> void:
 			node.free()
 
 
-## Clears the drop_item of every PestSpawner and every pest out, so a
-## knocked-over beetle gets up again instead of dropping an item and bursting
-## (for tests of getting up, down_time and going back to the route). Pests a
-## test instances itself have none unless it sets one. Call once the level
-## is in the tree.
-func no_pest_drop() -> void:
+## Has every PestSpawner's pests, and every pest out, get up again when they're
+## beaten instead of bursting into smoke (for tests of getting up, down_time and going
+## back to the route). Call once the level is in the tree.
+func pests_get_up() -> void:
 	for node: Node in root.find_children("*", "PestSpawner", true, false):
-		(node as PestSpawner).drop_item = null
+		(node as PestSpawner).pest_came.connect(func(pest: Pest) -> void: pest.gets_up = true)
 	for node: Node in get_nodes_in_group(&"pests"):
 		if node is Pest:
-			(node as Pest).drop_item = null
+			(node as Pest).gets_up = true
 
 
 ## Opens every bin the week shuts, for board tests that need an item of the other place too
@@ -230,4 +228,15 @@ func complete() -> void:
 ## Prints the result and quits, with exit code 1 on any failed check.
 func finish() -> void:
 	print("FAILURES: %d" % failures)
+	_forget_shared_looks()
 	quit(1 if failures > 0 else 0)
+
+
+## Lets go of the meshes and materials the toy models share. Left to Godot's own clean-up
+## as it quits, they sometimes crash it (about 1 run in 10 of some tests), which would fail
+## a test whose checks all passed.
+func _forget_shared_looks() -> void:
+	ToyJoin._made.clear()
+	ToyJoin._material = null
+	ToyMesh._made.clear()
+	ToyPart._materials.clear()

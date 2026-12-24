@@ -26,9 +26,6 @@ func run() -> void:
 	check("Monday: a shut bin's sign has no number", not _bin("LampBin")._sign.number().visible
 			and _bin("FishbowlBin")._sign.number().visible)
 	check("Monday: two recipes on the board", _recipe_rows() == 2, "%d" % _recipe_rows())
-	var patches := level.find_children("SporePatch*", "ItemBin", true, false)
-	check("the spore patches stay as they were", patches.size() == 2 and patches.all(func(patch: ItemBin) -> bool:
-			return not patch.shut and patch.can_take()))
 	await _test_shut_takes_nothing()
 	await _test_firewood()
 
@@ -47,6 +44,9 @@ func run() -> void:
 	check("Tuesday: only the other place's bin is shut", _shut() == ["LampBin"] and _lids() == ["LampBin"],
 			"%s, %s" % [_shut(), _lids()])
 	check("Tuesday: the favourite is the one the evening said", _run().todays_favourite() == tomorrow)
+	var patches := level.find_children("SporePatch*", "ItemBin", true, false)
+	check("Tuesday: the spore patches have no lid", patches.size() == 2 and patches.all(func(patch: ItemBin) -> bool:
+			return not patch.shut and patch.can_take()))
 	check("Tuesday: three recipes on the board", _recipe_rows() == 3, "%d" % _recipe_rows())
 	open_every_bin()
 	_bin("LampBin").deposit()

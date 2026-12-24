@@ -40,7 +40,7 @@ func run() -> void:
 	# The beetles here work ground in Wild's safe zones, and get up
 	# again after a knock-over.
 	clear_village_safe_zone()
-	no_pest_drop()
+	pests_get_up()
 	var elves: Array[Elf] = []
 	for node in get_nodes_in_group(&"players"):
 		if node is Elf:
@@ -231,6 +231,7 @@ func _setup(facing: Vector3, carrying := true, gap := PEST_GAP) -> void:
 	pest = (load(PEST_SCENE) as PackedScene).instantiate()
 	# One hit beats it: how many it takes is pest_health_test.gd's.
 	pest.max_health = 1
+	pest.gets_up = true
 	level.add_child(pest)
 	pest.start(PackedVector3Array([at]), PackedVector3Array())
 	pest.global_rotation = Vector3(0, atan2(-Vector3.LEFT.x, -Vector3.LEFT.z), 0)

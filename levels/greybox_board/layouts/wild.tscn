@@ -6,7 +6,6 @@
 [ext_resource type="PackedScene" path="res://world/neighbourhood/path_strip.tscn" id="6_path"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/creek.tscn" id="10_creek"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/bridge.tscn" id="11_bridge"]
-[ext_resource type="PackedScene" path="res://world/props/spore_patch/spore_patch.tscn" id="12_patch"]
 [ext_resource type="Script" uid="uid://cb5h4ce3vwjvv" path="res://common/components/safe_zone.gd" id="13_safe"]
 [ext_resource type="PackedScene" path="res://entities/post_office/post_office.tscn" id="20_post_office"]
 [ext_resource type="Resource" uid="uid://cmbwjmafb12of" path="res://data/items/lamp.tres" id="21_lamp"]
@@ -29,7 +28,7 @@ steal_area = Rect2(-7.5, -9.6, 9.6, 7)
 thief_edges = PackedVector3Array(-14, 0, 1.4, -7, 0, 6.6)
 thief_gates = PackedVector3Array(-8, 0, 1.4, -7, 0, 5)
 pest_edges = PackedVector3Array(9, 0, -10.9, 14.5, 0, -6)
-pest_drop = ExtResource("21_lamp")
+has_corner = true
 
 [node name="Ground" type="Node3D" parent="." unique_id=1540950559]
 
@@ -37,11 +36,6 @@ pest_drop = ExtResource("21_lamp")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.4, 0, -7.2)
 size = Vector2(7, 5.2)
 color = Color(0.54, 0.53, 0.35, 1)
-
-[node name="DangerGround" parent="Ground" unique_id=326038602 instance=ExtResource("27_ground")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.625, 0, -5.76)
-size = Vector2(10.75, 8.28)
-color = Color(0.6, 0.56, 0.6, 1)
 
 [node name="Paths" type="Node3D" parent="." unique_id=1460881744]
 
@@ -123,12 +117,6 @@ customer_distance = 1.0
 has_yard = false
 yard_depth = 3.0
 roof_color = Color(0.56, 0.28, 0.78, 1)
-
-[node name="SporePatch" parent="." unique_id=1742751041 instance=ExtResource("12_patch")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.6, 0, -7.6)
-
-[node name="SporePatch2" parent="." unique_id=401773007 instance=ExtResource("12_patch")]
-transform = Transform3D(0.669131, 0, -0.743145, 0, 1, 0, 0.743145, 0, 0.669131, 11.6, 0, -6)
 
 [node name="FishingSpot" parent="." unique_id=790237486 instance=ExtResource("25_fishing")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 7.7, 0, 3.6)
@@ -220,37 +208,3 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1, 0, -5.2)
 
 [node name="ElfSpawn2" type="Marker3D" parent="." unique_id=1890247589]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0, -5.2)
-
-[node name="PestRoutes" type="Node3D" parent="." unique_id=1008089476]
-
-[node name="Route1" type="Node3D" parent="PestRoutes" unique_id=444920345]
-
-[node name="P1" type="Marker3D" parent="PestRoutes/Route1" unique_id=1322123848]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 0, -8.9)
-
-[node name="P2" type="Marker3D" parent="PestRoutes/Route1" unique_id=417104813]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -8.9)
-
-[node name="Route2" type="Node3D" parent="PestRoutes" unique_id=2061972626]
-
-[node name="P1" type="Marker3D" parent="PestRoutes/Route2" unique_id=1064261329]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.8, 0, -3.9)
-
-[node name="P2" type="Marker3D" parent="PestRoutes/Route2" unique_id=608269429]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 0, -4.6)
-
-[node name="Route3" type="Node3D" parent="PestRoutes"]
-
-[node name="P1" type="Marker3D" parent="PestRoutes/Route3"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.3, 0, -5.6)
-
-[node name="P2" type="Marker3D" parent="PestRoutes/Route3"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.3, 0, -5.6)
-
-[node name="GuardRoute" type="Node3D" parent="." unique_id=861692478]
-
-[node name="P1" type="Marker3D" parent="GuardRoute" unique_id=891241084]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 13, 0, -7.7)
-
-[node name="P2" type="Marker3D" parent="GuardRoute" unique_id=673301312]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -5.1)

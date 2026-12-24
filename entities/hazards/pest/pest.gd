@@ -88,16 +88,11 @@ extends Hazard
 ## only looking (ENTERING, PATROLLING) it's alerted to that elf at once.
 ##
 ## knock_down() beats it, whatever its health: it holds still for hit_hold_time and
-## tips over, in fall_time in all, ending
-## any wind-up, lunge or meal; it lies there (DOWN, its BonkZone off) for
-## down_time, then gets up with full health and picks a target again, or goes
-## back to its route.
-##
-## With a drop_item, a knock-over instead drops one unpacked item of it. It lands loose about
-## DROP_DISTANCE away (along the knock, so away from the elf) and lies there for
-## drop_lifetime.
-## It doesn't get up: BURST_DELAY after fall_time it goes up in a burst of smoke
-## (SmokeBurst) and is freed there (gone).
+## tips over, in fall_time in all, ending any wind-up, lunge or meal, and lies there
+## (DOWN, its BonkZone off). BURST_DELAY after fall_time it goes up in a burst of smoke
+## (SmokeBurst) and is freed there (gone). It drops nothing. With gets_up it gets up
+## after down_time instead, with full health, and picks a target again or goes back to
+## its route.
 ##
 ## leave() sends it to its nearest edge at patrol_speed, where it's freed (gone).
 ## Leaving, it can't be knocked over, bonked or lunge. One about to burst just does.
@@ -125,12 +120,9 @@ signal hurt(left: int)
 @export_range(0.0, 30.0, 0.1) var patrol_pause := 2.5
 ## Speed it chases a target at, in m/s.
 @export_range(0.0, 20.0, 0.1) var chase_speed := 2.4
-## What it drops when knocked over (and then it bursts into smoke). Null: it
-## drops nothing and gets up again after down_time.
-@export var drop_item: DeliveryItem
-## Lifetime (Package.lifetime) of the item it drops: seconds it lies loose
-## before it shrinks away, unless someone picks it up.
-@export_range(0.0, 120.0, 0.5) var drop_lifetime := 20.0
+## Beaten, it gets up again after down_time instead of bursting into smoke. The game's
+## own never do.
+@export var gets_up := false
 
 @export_group("Health")
 ## Hits it takes to beat it. Setting it refills its health.
@@ -303,10 +295,6 @@ signal hurt(left: int)
 const SIGHT_COLOR := Color(0.3, 0.08, 0.42)
 ## Segments round the sight circle.
 const SIGHT_SEGMENTS := 64
-## How far (flat, in m) from it its dropped item lands, on flat ground.
-const DROP_DISTANCE := 1.0
-## Height (m) its dropped item comes out at.
-const DROP_HEIGHT := 0.4
 ## Seconds it lies on its back after fall_time before it bursts into smoke.
 const BURST_DELAY := 0.15
 ## Share of stagger_time the shove (stagger_distance) takes, after hit_hold_time.
@@ -553,7 +541,7 @@ func take_hit(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
 	_health -= 1
 	hurt.emit(_health)
 	if _health <= 0:
-		return knock_down(direction, by_throw, by)
+		return knock_down(direction, by_throw)
 	if _state == State.WINDING_UP or _state == State.LUNGING:
 		return true
 	_hit_by = by
@@ -591,13 +579,11 @@ func _stagger(direction: Vector3) -> void:
 
 ## Knocks it over, whatever its health, tipping towards [param direction]
 ## (world; flattened): it stops whatever it was doing (a box it was eating is whole again), lies there
-## for down_time with its BonkZone off, then gets up and picks a target again.
-## With a drop_item it drops one along [param direction] instead, and bursts into
-## smoke after fall_time + BURST_DELAY. [param by_throw] is true when a thrown
-## package hit it (passed on by knocked_down), and [param by] is the elf that
-## whacked it, whose drop it is. False, and nothing happens, if
+## with its BonkZone off, and bursts into smoke after fall_time + BURST_DELAY (or, with
+## gets_up, gets up after down_time). [param by_throw] is true when a thrown
+## package hit it (passed on by knocked_down). False, and nothing happens, if
 ## it isn't active.
-func knock_down(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
+func knock_down(direction: Vector3, by_throw := false) -> bool:
 	if not is_active():
 		return false
 	Sfx.play(&"beetle_dies")
@@ -614,28 +600,9 @@ func knock_down(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
 	away = away.normalized() if away.length_squared() > 0.0001 else Vector3.BACK
 	_fall_axis = Vector3.UP.cross(away).normalized()
 	_update_cues()
-	_bursts = drop_item != null
-	if _bursts:
-		var toss := _flat(direction)
-		if toss.length_squared() < 0.0001:
-			toss = _flat(-global_basis.z)
-		_drop(toss.normalized(), by)
+	_bursts = not gets_up
 	knocked_down.emit(global_position, by_throw)
 	return true
-
-
-## Drops its drop_item on the ground ([param by] is the elf that whacked it, if one
-## did: Gathered.give). It
-## lies loose for drop_lifetime, DROP_DISTANCE from it along [param away]
-## (flat, unit) or at the nearest free spot. Beside the pest, not under it, so
-## it stays when the pest is freed.
-func _drop(away: Vector3, by: Elf) -> void:
-	var from := global_position + Vector3.UP * DROP_HEIGHT
-	var land := global_position + away * DROP_DISTANCE
-	if by:
-		Gathered.give(by, drop_item, from, drop_lifetime, land)
-	else:
-		Gathered.drop(get_parent(), drop_item, from, land, drop_lifetime)
 
 
 ## The day's over: it drops what it's doing and walks off at patrol_speed to
@@ -897,9 +864,9 @@ func _stop_eating() -> void:
 		box.stop_eating()
 
 
-## Lies knocked over for down_time, then gets up (its BonkZone back on, its
-## health full) and picks a target again, or goes back to its route. Having dropped its item,
-## it bursts into smoke instead after fall_time + BURST_DELAY.
+## Lies knocked over, then bursts into smoke after fall_time + BURST_DELAY. With gets_up
+## it gets up after down_time instead (its BonkZone back on, its health full) and picks a
+## target again, or goes back to its route.
 func _update_down(delta: float) -> void:
 	_state_time += delta
 	if _bursts:

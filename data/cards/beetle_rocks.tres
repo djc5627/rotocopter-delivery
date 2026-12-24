@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://entities/items/models/spore_jar.tscn" id="2_picture"]
 [ext_resource type="Resource" path="res://data/items/spore_jar.tres" id="3_item"]
 [ext_resource type="Resource" path="res://data/items/mushroom_log.tres" id="4_recipe"]
+[ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/corners/beetle_rocks.tscn" id="5_corner"]
 
 [resource]
 script = ExtResource("1_card")
@@ -13,3 +14,4 @@ text = "Spore jars, guarded by a big beetle."
 picture = ExtResource("2_picture")
 item = ExtResource("3_item")
 recipe = ExtResource("4_recipe")
+corner = ExtResource("5_corner")

@@ -194,7 +194,7 @@ func _beetle() -> void:
 	await _cast()
 	var at := stand + Vector3(0.4, 0, -elf.whack_range * 0.5)
 	var pest: Pest = (load(PEST_SCENE) as PackedScene).instantiate()
-	pest.drop_item = null
+	pest.gets_up = true
 	pest.max_health = 1
 	# It only stands there to be whacked.
 	pest.spot_range = 0.0

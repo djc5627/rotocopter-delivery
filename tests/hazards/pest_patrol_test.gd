@@ -51,7 +51,7 @@ func run() -> void:
 	# The beetles here work ground in Wild's safe zones, and get up
 	# again after a knock-over.
 	clear_village_safe_zone()
-	no_pest_drop()
+	pests_get_up()
 	var elves: Array[Elf] = []
 	for node in get_nodes_in_group(&"players"):
 		if node is Elf:

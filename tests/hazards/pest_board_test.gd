@@ -58,7 +58,7 @@ func _load_board() -> void:
 func _check_routes(layout: BoardLayout) -> void:
 	var name := layout.name
 	var routes := spawner.routes
-	check("%s: 2+ routes reach the spawner" % name, routes.size() >= 2 and routes == layout.pest_routes(),
+	check("%s: 2+ routes reach the spawner" % name, routes.size() >= 2 and routes == layout.corner().pest_routes(),
 			"%d routes" % routes.size())
 	check("%s: 2+ pest edges" % name, spawner.edges.size() >= 2, "%d edges" % spawner.edges.size())
 	# Each route is a beat: two points, 4 to 7 m apart, walked back and forth.
@@ -152,5 +152,5 @@ func _switch_clears() -> void:
 	await wait_frames(2)
 	check("switching layouts sends it off", not is_instance_valid(pest) or pest.state() == Pest.State.LEAVING,
 			"state %s" % (pest.state() if is_instance_valid(pest) else -1))
-	check("and the new layout's routes are in place", spawner.routes == loader.current().pest_routes())
+	check("and the new layout's routes are in place", spawner.routes == loader.current().corner().pest_routes())
 

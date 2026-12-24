@@ -9,12 +9,14 @@ extends GameTest
 
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-const TANK := preload("res://data/items/glowing_tank.tres")
-const LAMP := preload("res://data/items/lamp.tres")
 const SHAPES := [Vector2i(1152, 648), Vector2i(1152, 864), Vector2i(1404, 648)]
 ## When the part customer comes out in the small worlds (s after the start).
 const PART_TIME := 0.3
 
+## Not preloaded: with that, Godot itself often crashed on quitting, after every check
+## had passed (10 runs in 128; now about 1).
+var tank: DeliveryItem = load("res://data/items/glowing_tank.tres")
+var lamp: DeliveryItem = load("res://data/items/lamp.tres")
 var world: Node3D
 var spawner: CustomerSpawner
 var ticket: PartTicket
@@ -62,7 +64,7 @@ func _test_board() -> void:
 	board_spawner.wave_times = PackedFloat32Array([60.0])
 	board_spawner.wave_sizes = PackedInt32Array([row.max_tickets])
 	board_spawner.upcoming_orders()
-	board_spawner._upcoming.fill(TANK)
+	board_spawner._upcoming.fill(tank)
 	await wait_frames(3)
 	check("setup: a full row and long texts", row.next_tickets().size() == row.max_tickets
 			and hud.score_text() == "$9999" and hud.day_text().begins_with("Wednesday"),
@@ -101,7 +103,7 @@ func _test_board() -> void:
 func _test_won() -> void:
 	await _build(part)
 	var shown := ticket.pictures()
-	check("before the start: it shows", ticket.is_shown() and shown == _stickers(TANK, part)
+	check("before the start: it shows", ticket.is_shown() and shown == _stickers(tank, part)
 			and shown.size() == 4, "%d pictures" % shown.size())
 	spawner.start()
 	await wait_seconds(PART_TIME * 0.5)
@@ -154,7 +156,7 @@ func _test_no_part() -> void:
 	spawner.start()
 	await wait_seconds(PART_TIME + 0.3)
 	check("no part today: hidden all day", not ticket.is_shown())
-	spawner.set_part(part, TANK, 60.0)
+	spawner.set_part(part, tank, 60.0)
 	await wait_frames(2)
 	check("a part set later shows", ticket.is_shown() and ticket.shown_part() == part)
 
@@ -216,7 +218,7 @@ func _build(offer: CopterPart) -> void:
 	spawner.spawn_seed = 5
 	spawner.wave_times = PackedFloat32Array([0.0])
 	spawner.wave_sizes = PackedInt32Array([0])
-	spawner.items = [LAMP] as Array[DeliveryItem]
+	spawner.items = [lamp] as Array[DeliveryItem]
 	world.add_child(spawner)
-	spawner.set_part(offer, TANK if offer else null, PART_TIME)
+	spawner.set_part(offer, tank if offer else null, PART_TIME)
 	await wait_frames(3)

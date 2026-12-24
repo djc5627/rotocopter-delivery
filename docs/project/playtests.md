@@ -4,6 +4,14 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## To act on
 
+- **The race, first playtest** (`feature/race`, first half, the user's play on 2026-12-24). Not acted on yet:
+  - The copter upgrades are liked so far, walking speed most.
+  - Too hard early: recipes already come on Monday (one ordinary order in each of the last two waves, and the part customer's).
+  - Too many resources needed at once, and an even number of each. Wanted: a run, a day or even part of a day that leans on one thing, then changes. Every single item is equally likely to be ordered, and the two recipes share no ingredient, so between them they need all four.
+  - An ordinary customer wanted the same recipe as the gold ticket, before the part customer came. It was handed over expecting the part, and only paid money.
+  - Hard to tell how well a run is going, more so for a first-time player who doesn't know the copter is the goal.
+  - The required customer count is missed. A bad run should end so you can restart, not play on to a mediocre Friday. Wanted: a minimum to pass each day, with how far you beat it up to you. This goes against the "no quota" decision of 2026-12-23 (see [decisions](decisions.md)).
+
 - **Packing playtest** (December 2026, the packing build): three things are built on `feature/packing` and still to test in play, and the fourth is still open.
   - The post office room was cramped. Built: a wider room, about 9 × 5.3 m, since replaced by the open stand (see [mechanics](../built/mechanics.md#the-post-office)).
   - Picking up from the bin behind while trying to pack. Built: a press takes what's in front first, with a marker over what it would take (see [mechanics](../built/mechanics.md#deliveries-on-the-board)).

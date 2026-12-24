@@ -2,8 +2,7 @@ extends GameTest
 ## The evening on the real board (Evening, CardPick). After Monday's results come its two
 ## cards: a press in the first 0.8 s does nothing, the shared cursor moves by any stick, by
 ## the d-pad and by key, and stops at the ends; a press or a tap takes a card, once, and
-## it's the run's. Then "Tomorrow: lots of ...!", which is the favourite that then comes,
-## and the next day. A trouble pays its cash. No cards after Friday or a lost day, and they
+## it's the run's. Then comes the shop (evening_shop_test). A trouble pays its cash. No cards after Friday or a lost day, and they
 ## fit a phone held sideways. Real input events, never reloading.
 
 const BEST_PATH := "user://card_pick_test_best.cfg"
@@ -86,18 +85,14 @@ func _test_pick() -> void:
 	await wait_frames(3)
 	check("a press takes the cursor's card, once", RunState.cards == ([&"firefly_glade"] as Array[StringName]),
 			str(RunState.cards))
-	check("not tomorrow yet", RunState.day_index == 0 and cards.tomorrow_text() == "")
+	check("not the shop yet", RunState.day_index == 0 and not evening.shop().is_showing())
 	_key(KEY_A)
-	await wait_seconds(cards.picked_time)
+	await wait_frames(3)
 	check("the cursor has stopped", cards.cursor() == 1)
-	var said := cards.tomorrow_text()
-	check("tomorrow's words", said == "Tomorrow: lots of lamps!", "\"%s\"" % said)
-	await until(func() -> bool: return next_days > 0, cards.tomorrow_time + 0.5)
+	await _to_next_day()
 	check("then it's the next day", next_days == 1 and RunState.day_index == 1, "%d, day %d" % [
 			next_days, RunState.day_index])
 	await _load()
-	check("tomorrow's favourite is the one that comes", said == "Tomorrow: lots of %s!"
-			% run_node.todays_favourite().plural(), run_node.todays_favourite().plural())
 
 
 ## Tuesday's cards, taken with a click on the second one.
@@ -115,12 +110,8 @@ func _test_tap() -> void:
 		await wait_frames(2)
 	check("a tap takes the card it lands on", RunState.cards.size() == 2 and RunState.cards[1] == second,
 			"%s, wanted %s" % [RunState.cards, second])
-	await wait_seconds(cards.picked_time + cards.arm_delay + 0.1)
-	check("setup: tomorrow's words are up", next_days == 0 and cards.tomorrow_text() != "")
-	Input.action_press("p1_grab")
-	await wait_frames(3)
-	Input.action_release("p1_grab")
-	check("a press goes on from tomorrow's words", next_days == 1 and RunState.day_index == 2,
+	await _to_next_day()
+	check("on to the next day", next_days == 1 and RunState.day_index == 2,
 			"%d, day %d" % [next_days, RunState.day_index])
 
 
@@ -157,6 +148,16 @@ func _test_none(index: int, passed: bool) -> void:
 	await wait_frames(3)
 	check("day %d %s: no cards" % [index, "passed" if passed else "lost"], not evening.is_showing()
 			and next_days == 0 and RunState.day_index == 0, "day %d" % RunState.day_index)
+
+
+## Through the shop that follows the cards.
+func _to_next_day() -> void:
+	var shop := evening.shop()
+	await until(shop.is_showing, cards.picked_time + 0.5)
+	check("then the shop", shop.is_showing() and not cards.is_showing())
+	await wait_seconds(shop.arm_delay + 0.1)
+	shop.start()
+	await wait_frames(2)
 
 
 ## Ends the day, passed, and presses Next on its results.

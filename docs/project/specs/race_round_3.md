@@ -365,3 +365,4 @@ Every step leaves the whole suite passing and the game playable from Monday to F
 | 10 | main session | not counted | built before 8 and 9, which touch other code |
 | 7 | implementer | 216k / 36 | `RunState.is_open()` keeps the three-part orders shut until the card; the "?" is drawn as the board loads |
 | 18 | main session | not counted | built before 17, as it touches no shared files; a buy is checked against the money, not the offers, so the second one can still be bought |
+| 19 | main session | not counted | both screens share `PaperCard`; the title shows the money ("Shop · $95"). The debug skip leaves the shop without buying |

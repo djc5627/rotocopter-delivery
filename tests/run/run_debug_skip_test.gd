@@ -165,7 +165,7 @@ func _test_after_loss() -> void:
 			and RunState.records.is_empty(), "%d presses, day %d" % [play_again_count, RunState.day_index])
 
 
-## F2 on each of an evening's screens: the results, the cards and tomorrow's words.
+## F2 on each of an evening's screens: the results, the cards and the shop.
 func _test_evening() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
@@ -182,8 +182,11 @@ func _test_evening() -> void:
 	await _press_key(KEY_F2)
 	check("F2 on the cards takes the first", RunState.cards == ([CardDeck.offers(0)[0].id] as Array[StringName]),
 			str(RunState.cards))
-	await until(func() -> bool: return RunState.day_index == 1, 5.0)
-	check("then it's the next day, once", RunState.day_index == 1 and RunState.cards.size() == 1,
+	var shop := evening.shop()
+	await until(shop.is_showing, 3.0)
+	await wait_seconds(shop.arm_delay + 0.1)
+	await _press_key(KEY_F2)
+	check("F2 in the shop starts the next day, once, and buys nothing", RunState.upgrades.is_empty() and RunState.day_index == 1 and RunState.cards.size() == 1,
 			"day %d, %s" % [RunState.day_index, RunState.cards])
 
 

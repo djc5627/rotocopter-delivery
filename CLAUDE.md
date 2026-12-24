@@ -44,6 +44,7 @@ res://
 - When a feature or bugfix branch's work is done, before asking to merge, run the `docs-keeper` subagent (`.claude/agents/docs-keeper.md`) on the branch. Pass it any design decisions made along the way. Review its `git diff`, fix anything wrong, and commit it as the branch's docs step. This is a standing request to use it; skip it for branches that only touch `tests/`, `.claude/` or `.github/`.
 - For a feature of about 3 or more steps, plan it with `/spec` before writing code, then build each step the spec marks "implementer" with the `godot-implementer` subagent and review its diff before committing. This is a standing request to use it.
 - When context gets long, suggest the user run `/handoff` (only they can start it). It writes the work's state, decisions and next steps to the gitignored `.claude/handoffs/` for a fresh session.
+- Several sessions often work in this folder at once. Run `git status` and `git log` before editing, switching branch, or offering to do a piece of work: another session may have changed, merged or released it already.
 
 ## Visual style
 

@@ -26,8 +26,12 @@ extends CanvasLayer
 ## With a Run (run) the screen follows the run instead: the title is
 ## "Monday done!", or "Week done!" on the last day, whoever was left unserved;
 ## the rows are Money today ("$70"), Served, Thieves stopped and Run money
-## ("$270"). A run shows and saves no best for now: the best copter comes with
-## step 10 of the race spec. The button reads "Start Tuesday"
+## ("$270"). Between days the copter's four parts show small under them. On the last
+## day the copter itself stands beside them with its verdict (CopterCard), with two more
+## rows: Copter ("6 / 8" points, RunState.copter_points()) and Best, the best copter on
+## this device, with the run's money as the tiebreak. The best is kept under
+## best_copter_key() and best_copter_money_key() ("best_copter" / "best_copter_money",
+## plus "_<id>" when a LayoutLoader has a layout on). The button reads "Start Tuesday"
 ## between days and "Play again" when the run is over; its press calls
 ## RunState.advance() or RunState.start_new_run() before the reload.
 
@@ -37,11 +41,10 @@ signal play_again
 const BEST_SECTION := "board"
 ## The best day's money (no Run).
 const BEST_KEY := "best"
-## The old keys for a run's best (most days finished, then money), with a
-## layout's id added ("best_days_wild"). Nothing is saved under them any more;
-## step 10 of the race spec replaces them.
-const BEST_DAYS_KEY := "best_days"
-const BEST_MONEY_KEY := "best_money"
+## With a Run: the best copter's points, and that run's money (the tiebreak). A
+## layout's id is added ("best_copter_wild").
+const BEST_COPTER_KEY := "best_copter"
+const BEST_COPTER_MONEY_KEY := "best_copter_money"
 
 @export var day: Day
 ## The board's run; with none the screen is the single day's.
@@ -75,12 +78,18 @@ const BEST_MONEY_KEY := "best_money"
 @export_range(0, 64, 1) var outline_size := 16
 ## Pixels between a row's label and its value.
 @export_range(0, 400, 1) var column_gap := 80
+## Pixels between the rows and the copter.
+@export_range(0, 200, 1) var copter_gap := 32
 ## Seconds the panel takes to pop in.
 @export_range(0.01, 1.0, 0.01) var pop_time := 0.4
 
 var _panel: PanelContainer
 var _title: Label
 var _stats: GridContainer
+## Holds the rows and the copter: under each other between days, side by side at the
+## end of the week.
+var _middle: BoxContainer
+var _copter: CopterCard
 var _new_best_label: Label
 var _button: Button
 ## Seconds the screen has shown (negative: hidden).
@@ -150,8 +159,8 @@ func panel() -> Control:
 	return _panel
 
 
-## Whether the day's money beat the best on this device ("New best!"). Always
-## false with a run.
+## Whether this beat the best on this device ("New best!"): the day's money with no
+## run, else the run's copter (only at the end of the week).
 func is_new_best() -> bool:
 	return _new_best
 
@@ -161,20 +170,36 @@ func saved_best() -> int:
 	return _saved(BEST_KEY)
 
 
+## With a run: the best copter's points saved at best_path (0 with none).
+func saved_best_copter() -> int:
+	return _saved(best_copter_key())
+
+
+## With a run: the money of the run with the best copter (0 with none).
+func saved_best_copter_money() -> int:
+	return _saved(best_copter_money_key())
+
+
+## The copter on the screen (for tests).
+func copter_card() -> CopterCard:
+	return _copter
+
+
 ## The button's text while showing, else "" (for tests).
 func button_text() -> String:
 	return _button.text if visible else ""
 
 
-## The best days' key: "best_days", or "best_days_<id>" with a layout on (a
+## The best copter's key: "best_copter", or "best_copter_<id>" with a layout on (a
 ## LayoutLoader in group "layout_loaders"), so each layout keeps its own.
-func best_days_key() -> String:
-	return BEST_DAYS_KEY + _layout_suffix()
+func best_copter_key() -> String:
+	return BEST_COPTER_KEY + _layout_suffix()
 
 
-## The best run money's key: "best_money", or "best_money_<id>" with a layout on.
-func best_money_key() -> String:
-	return BEST_MONEY_KEY + _layout_suffix()
+## The key of that run's money: "best_copter_money", or "best_copter_money_<id>" with
+## a layout on.
+func best_copter_money_key() -> String:
+	return BEST_COPTER_MONEY_KEY + _layout_suffix()
 
 
 func _layout_suffix() -> String:
@@ -200,7 +225,7 @@ func _show() -> void:
 	var score := _final_score
 	if score < 0:
 		score = deliveries.score if deliveries else 0
-	# With a run, score is the run's money, and there's no best.
+	# With a run, score is the run's money.
 	_run_ending = run != null and run.is_last_day()
 	var best_text := ""
 	_new_best = false
@@ -210,6 +235,13 @@ func _show() -> void:
 		if _new_best:
 			_save_best({BEST_KEY: score})
 		best_text = "$%d" % maxi(old_best, score)
+	elif _run_ending:
+		var points := RunState.copter_points()
+		var old_points := saved_best_copter()
+		_new_best = points > old_points or (points == old_points and score > saved_best_copter_money())
+		if _new_best:
+			_save_best({best_copter_key(): points, best_copter_money_key(): score})
+		best_text = _points_text(maxi(old_points, points))
 	var title := "Day done!"
 	if _run_ending:
 		title = "Week done!"
@@ -226,10 +258,13 @@ func _show() -> void:
 		rows.append(["Thieves stopped", str(day.thieves_stopped)])
 	if run:
 		rows.append(["Run money", "$%d" % score])
+	if _run_ending:
+		rows.append(["Copter", _points_text(RunState.copter_points())])
 	if best_text != "":
 		rows.append(["Best", best_text])
 	for row: Array in rows:
 		_add_stat(row[0], row[1])
+	_show_copter()
 	_new_best_label.visible = _new_best
 	_button.text = "Play again"
 	if run and not _run_ending:
@@ -238,6 +273,24 @@ func _show() -> void:
 	_shown_for = 0.0
 	_pop_in()
 	_button.grab_focus.call_deferred()
+
+
+## The run's copter: small under the rows between days, big beside them at the end of
+## the week. None with no run.
+func _show_copter() -> void:
+	_copter.visible = run != null
+	if run == null:
+		return
+	_middle.vertical = not _run_ending
+	_middle.move_child(_copter, 0 if _run_ending else 1)
+	if _run_ending:
+		_copter.show_picture(RunState.parts, RunState.copter_points())
+	else:
+		_copter.show_row(RunState.parts)
+
+
+func _points_text(points: int) -> String:
+	return "%d / %d" % [points, CopterBook.book().parts.size() * RunState.PART_FINE]
 
 
 func _play_again_now() -> void:
@@ -293,9 +346,21 @@ func _build() -> void:
 	_stats.name = "Stats"
 	_stats.columns = 2
 	_stats.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_stats.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_stats.add_theme_constant_override("h_separation", column_gap)
 	_stats.add_theme_constant_override("v_separation", 4)
-	box.add_child(_stats)
+	_middle = BoxContainer.new()
+	_middle.name = "Middle"
+	_middle.vertical = true
+	_middle.alignment = BoxContainer.ALIGNMENT_CENTER
+	_middle.add_theme_constant_override("separation", copter_gap)
+	_middle.add_child(_stats)
+	_copter = CopterCard.new()
+	_copter.name = "CopterCard"
+	_copter.outline_color = outline_color
+	_copter.visible = false
+	_middle.add_child(_copter)
+	box.add_child(_middle)
 	_new_best_label = _make_label("NewBest", new_best_font_size, new_best_color)
 	_new_best_label.text = "New best!"
 	_new_best_label.visible = false

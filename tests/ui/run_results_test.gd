@@ -4,8 +4,12 @@ extends GameTest
 ## no Strikes, Days or Best row, saves no best, and its "Start <next day>"
 ## button advances RunState without starting a new run. The end of the
 ## last day reads "Week done!", and "Play again" starts a new run. A clock that
-## runs out with customers unserved changes none of that. For now a run has no
-## best: no Days or Best row, no "New best!", and the file isn't touched.
+## runs out with customers unserved changes none of that.
+##
+## Between days the copter's parts show in a row. At the end of the week the copter
+## is there with its verdict, and Best is the best copter: by points, then money. An
+## old best_days in the file isn't mixed up with it. The panel fits a phone held
+## sideways.
 ## Builds its own worlds like tests/ui/day_results_test.gd (a floor, an Elf,
 ## a CustomerSpawner never started, Deliveries, Day) plus a
 ## Run with a three-day plan made in code, added before the DayResults.
@@ -36,6 +40,8 @@ func run() -> void:
 	await _test_week_done()
 	await _test_unserved_between_days()
 	await _test_unserved_last_day()
+	_test_verdicts()
+	await _test_best_copter()
 	Input.action_release("p1_grab")
 	if is_instance_valid(world):
 		world.queue_free()
@@ -50,6 +56,7 @@ func _test_between_days() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
 	RunState.run_total = 200
+	RunState.win_part(&"engine")
 	await _build_world()
 	await wait_frames(3)
 	check("the score starts at the run total", deliveries.score == 200, "%d" % deliveries.score)
@@ -70,6 +77,11 @@ func _test_between_days() -> void:
 	check("no Best row mid-run", results.stat_text("Best") == "", "\"%s\"" % results.stat_text("Best"))
 	check("mid-run 270 isn't a new best", not results.is_new_best())
 	check("mid-run no best is saved", not FileAccess.file_exists(BEST_PATH))
+	check("mid-run: the parts in a row, one of them won", results.copter_card().is_visible_in_tree()
+			and results.copter_card().row_parts() == ([&"engine"] as Array[StringName])
+			and results.copter_card().copter() == null, str(results.copter_card().row_parts()))
+	check("mid-run: no Copter row or verdict", results.stat_text("Copter") == ""
+			and results.copter_card().verdict_text() == "")
 	check("the button reads Start Secondday", results.button_text() == "Start Secondday",
 			"\"%s\"" % results.button_text())
 	await _press_after_arm()
@@ -80,11 +92,13 @@ func _test_between_days() -> void:
 			"seed %d, total %d, %d records" % [RunState.run_seed, RunState.run_total, RunState.records.size()])
 
 
-## The end of the last day: the week is done, with no best shown or saved.
+## The end of the last day: the week is done, and the copter is shown.
 func _test_week_done() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
 	RunState.run_total = 300
+	RunState.win_part(&"wheels")
+	RunState.win_part(&"horn")
 	RunState.advance()
 	RunState.advance()
 	await _build_world()
@@ -98,8 +112,20 @@ func _test_week_done() -> void:
 			"\"%s\"" % results.stat_text("Money today"))
 	check("week done: Run money row", results.stat_text("Run money") == "$350",
 			"\"%s\"" % results.stat_text("Run money"))
-	_check_no_best("week done")
-	check("week done: no best is saved", not FileAccess.file_exists(BEST_PATH))
+	var card := results.copter_card()
+	check("week done: the copter has the parts won", card.is_visible_in_tree() and card.copter() != null
+			and card.copter().has_part(&"wheels") and card.copter().has_part(&"horn")
+			and not card.copter().has_part(&"engine") and not card.copter().has_part(&"propeller"))
+	check("week done: the copter's verdict", card.verdict_text() == CopterCard.verdict(4),
+			"\"%s\"" % card.verdict_text())
+	check("week done: the picture's copter isn't taken for the board's",
+			get_nodes_in_group(Copter.GROUP).is_empty())
+	check("week done: Copter row", results.stat_text("Copter") == "4 / 8",
+			"\"%s\"" % results.stat_text("Copter"))
+	check("week done: the first best is saved", results.is_new_best()
+			and _file_best("best_copter") == 4 and _file_best("best_copter_money") == 350,
+			"%d points, $%d" % [_file_best("best_copter"), _file_best("best_copter_money")])
+	_check_phone_fit()
 	check("week done: the button reads Play again", results.button_text() == "Play again",
 			"\"%s\"" % results.button_text())
 	await _press_after_arm()
@@ -127,18 +153,71 @@ func _test_unserved_between_days() -> void:
 
 
 ## The clock runs out on the last day with customers unserved: the week is
-## still done. An old best this run would have beaten stays as it was.
+## still done. An old best from before the copter is ignored, and stays as it was.
 func _test_unserved_last_day() -> void:
-	_save_file_best(1, 5)
+	_delete_best()
+	_save_file_best({"best_days": 5, "best_money": 9999})
 	await _run_clock_out(2, 400)
 	check("last day unserved: Week done!", results.title_text() == "Week done!",
 			"\"%s\"" % results.title_text())
 	check("last day unserved: the button reads Play again", results.button_text() == "Play again",
 			"\"%s\"" % results.button_text())
-	_check_no_best("last day unserved")
-	check("last day unserved: the old best is untouched", _file_best("best_days") == 1
-			and _file_best("best_money") == 5,
+	check("last day unserved: no parts, $400 is the first best", results.is_new_best()
+			and results.stat_text("Best") == "0 / 8" and _file_best("best_copter_money") == 400,
+			"\"%s\", $%d" % [results.stat_text("Best"), _file_best("best_copter_money")])
+	check("last day unserved: the old best is untouched", _file_best("best_days") == 5
+			and _file_best("best_money") == 9999,
 			"%d days, $%d" % [_file_best("best_days"), _file_best("best_money")])
+
+
+func _test_verdicts() -> void:
+	for points: Array in [[8, "It flies like a dream!"], [7, "It flies. Mostly."], [5, "It flies. Mostly."],
+			[4, "It hops."], [2, "It hops."], [1, "It's a lovely bench."], [0, "It's a lovely bench."]]:
+		check("%d points: %s" % points, CopterCard.verdict(points[0]) == points[1],
+				CopterCard.verdict(points[0]))
+
+
+## The best copter wins on points, then on money.
+func _test_best_copter() -> void:
+	var ids: Array[StringName] = [&"wheels", &"horn"]
+	for case: Array in [
+		["more points, less money", 2, 900, 400, true],
+		["the same points, more money", 4, 300, 400, true],
+		["the same points and money", 4, 400, 400, false],
+		["the same points, less money", 4, 500, 400, false],
+		["fewer points, more money", 6, 10, 400, false],
+	]:
+		_delete_best()
+		_save_file_best({"best_copter": case[1], "best_copter_money": case[2]})
+		RunState.reset()
+		RunState.start_new_run(SEED)
+		for id in ids:
+			RunState.win_part(id)
+		RunState.advance()
+		RunState.advance()
+		await _build_world()
+		await wait_frames(3)
+		deliveries.score = case[3]
+		day.end_day()
+		await until(results.is_showing, 1.0)
+		var beaten: bool = case[4]
+		check("%s: %s" % [case[0], "a new best" if beaten else "no new best"], results.is_showing()
+				and results.is_new_best() == beaten)
+		check("%s: the best kept" % case[0], _file_best("best_copter") == (4 if beaten else case[1])
+				and _file_best("best_copter_money") == (case[3] if beaten else case[2]),
+				"%d points, $%d" % [_file_best("best_copter"), _file_best("best_copter_money")])
+		check("%s: the Best row" % case[0], results.stat_text("Best") == "%d / 8" % maxi(case[1], 4),
+				"\"%s\"" % results.stat_text("Best"))
+
+
+## The panel is scaled to fit whatever the screen; on a phone held sideways (the game's
+## height of 648 at 20:9) its text must still be big enough to read.
+func _check_phone_fit() -> void:
+	var phone := Vector2(648.0 * 20.0 / 9.0, 648.0) * results.fit_margin
+	var size := results.panel().size
+	var scale := minf(1.0, minf(phone.x / size.x, phone.y / size.y))
+	check("the week's panel fits a phone at a readable size", scale * results.stat_font_size >= 26.0,
+			"%.0f x %.0f, rows %.0f px" % [size.x, size.y, scale * results.stat_font_size])
 
 
 func _check_no_best(label: String) -> void:
@@ -247,10 +326,10 @@ func _file_best(key: String) -> int:
 	return int(config.get_value("board", key, -1))
 
 
-func _save_file_best(days: int, money: int) -> void:
+func _save_file_best(values: Dictionary) -> void:
 	var config := ConfigFile.new()
-	config.set_value("board", "best_days", days)
-	config.set_value("board", "best_money", money)
+	for key: String in values:
+		config.set_value("board", key, values[key])
 	config.save(BEST_PATH)
 
 

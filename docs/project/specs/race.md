@@ -300,3 +300,4 @@ Every step leaves the whole suite passing. A step marked implementer that needs 
 | 4 | implementer | 60k / 8 | none |
 | 8 | main session | - | propeller blades made chunkier; the user sees it at the playtest, not as a mock |
 | 2 | implementer | 137k / 19 | two stale comments |
+| 10 | main session | - | - |

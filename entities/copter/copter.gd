@@ -10,12 +10,14 @@ extends Node3D
 ##
 ## Elves walk round it (its Body is a wall to them). In group "copters".
 
+const GROUP := &"copters"
+
 ## The parts it shows, each part's id to the model in its place.
 var _shown: Dictionary[StringName, Node3D] = {}
 
 
 func _ready() -> void:
-	add_to_group(&"copters")
+	add_to_group(GROUP)
 
 
 ## Shows each part in [param levels] (RunState.parts: an id to how good it is) in its

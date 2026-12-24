@@ -4,8 +4,10 @@ extends Node3D
 ## stumps, worn where the boxes stand. Its top is flat enough to stand boxes on.
 ##
 ## The planks and stumps are ToyParts. The nail heads are joined into one mesh
-## and the worn patches into another, both internal children: they're too small
-## to have an outline (ElfOutline skips internal ones).
+## and each slot's worn patches into another, all internal children: they're too
+## small to be outlined with the shelf (ElfOutline skips internal ones). A slot's
+## patches are outlined by themselves when they're what's asked for
+## (worn_patch()).
 
 const PLANK := Color(0.44, 0.3, 0.2)
 const STUMP := Color(0.47, 0.32, 0.21)
@@ -38,6 +40,9 @@ const WORN_HEIGHT := 0.004
 ## From the end of the row of slots to the outer nails (m).
 const NAIL_INSET := 0.08
 
+## Slot index → its worn patches.
+var _worn: Array[MeshInstance3D] = []
+
 
 ## Builds the shelf, standing on y = 0 and centred on the origin, for
 ## [param slots] boxes [param spacing] apart along X. Boxes rest at
@@ -49,7 +54,9 @@ func build(slots: int, spacing: float, height: float, depth: float) -> void:
 
 	var thick := minf(PLANK_THICKNESS, height * 0.5)
 	var nails := SurfaceTool.new()
-	var worn := SurfaceTool.new()
+	var worn: Array[SurfaceTool] = []
+	for slot in slots:
+		worn.append(SurfaceTool.new())
 	for row in PLANKS.size():
 		var look := PLANKS[row]
 		var lighter: float = look.lighter
@@ -65,10 +72,26 @@ func build(slots: int, spacing: float, height: float, depth: float) -> void:
 		# The outer planks show less of where a box stood.
 		var patch := Vector3(spacing * (0.59 - 0.48 * absf(look.z)), WORN_HEIGHT * 2.0, 0.17 * deep)
 		for slot in slots:
-			var at := Vector3((slot - (slots - 1) * 0.5) * spacing + look.aside * 0.6, 0.0, 0.0)
-			worn.append_from(ToyMesh.rounded_box(patch, WORN_HEIGHT, 2), 0, top * Transform3D(Basis.IDENTITY, at))
+			var place := _slot_place(slot, slots, spacing, height)
+			var at := Vector3(place.x + look.aside * 0.6, 0.0, 0.0)
+			worn[slot].append_from(ToyMesh.rounded_box(patch, WORN_HEIGHT, 2), 0,
+					Transform3D(Basis.IDENTITY, -place) * top * Transform3D(Basis.IDENTITY, at))
 	_add_details("Nails", nails, NAIL, 0.1)
-	_add_details("Worn", worn, PLANK.lightened(WORN), 0.0)
+	for slot in slots:
+		var patches := _add_details("Worn%d" % (slot + 1), worn[slot], PLANK.lightened(WORN), 0.0)
+		patches.position = _slot_place(slot, slots, spacing, height)
+		_worn.append(patches)
+
+
+## The worn patches where slot [param i] is, as one mesh standing at the middle of
+## the slot, or null if there's no such slot.
+func worn_patch(i: int) -> MeshInstance3D:
+	return _worn[i] if i >= 0 and i < _worn.size() else null
+
+
+## The middle of slot [param slot], on top of the shelf.
+func _slot_place(slot: int, slots: int, spacing: float, height: float) -> Vector3:
+	return Vector3((slot - (slots - 1) * 0.5) * spacing, height, 0.0)
 
 
 func _add_stumps(length: float, height: float, deep: float) -> void:
@@ -96,7 +119,7 @@ func _add_nails(into: SurfaceTool, top: Transform3D, slots: int, spacing: float)
 		into.append_from(ToyMesh.ball(NAIL_RADIUS, 12), 0, top * Transform3D(head, Vector3(x, 0.0, 0.03)))
 
 
-func _add_details(called: String, shapes: SurfaceTool, color: Color, shade: float) -> void:
+func _add_details(called: String, shapes: SurfaceTool, color: Color, shade: float) -> MeshInstance3D:
 	var details := MeshInstance3D.new()
 	details.name = called
 	details.mesh = shapes.commit()
@@ -105,3 +128,4 @@ func _add_details(called: String, shapes: SurfaceTool, color: Color, shade: floa
 	# Too flat to cast one that shows.
 	details.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(details, false, Node.INTERNAL_MODE_BACK)
+	return details

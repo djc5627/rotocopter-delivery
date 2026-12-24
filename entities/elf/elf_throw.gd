@@ -2,21 +2,62 @@ class_name ElfThrow
 extends Node
 ## What the elf's Use button does with a load in its arms.
 ##
+## press() is the button: an open box with something in it is tipped out, and
+## anything else (an empty box too) is thrown.
+##
+## tip_out(): everything in the box lands loose on the ground, in a row across
+## tip_out_distance ahead, each on the nearest free spot (Gathered.drop). The empty
+## box stays in the arms. Tipped out by an elf standing in the post office's zone,
+## they all land inside it, and so go to their bins (DepositZone).
+##
 ## lob(): throws whatever it is straight ahead, free_throw_distance
-## (big_lob_distance for a big box), where it lands loose. An open box lands
-## upright with what's in it. Only a package is graded there (Deliveries). An item
+## (big_lob_distance for a big box), where it lands loose, an open box upright. Only
+## a package is graded there (Deliveries). An item
 ## goes into an open box it fits that it passes or lands close to
-## (Package.box_pull_range). A
+## (Package.box_pull_range), except in the post office. A
 ## thrown item or open box never ages away: it lies there until someone picks it
 ## up.
 ##
-## A child of the Elf (node "Throw"). The tuning (throw_angle,
+## A child of the Elf (node "Throw"). The tuning (throw_angle, tip_out_distance,
 ## big_lob_distance, free_throw_distance) stays on the Elf and is read from
 ## it, and so does the package_thrown signal, which this emits through the elf
-## for every throw.
+## for every throw (not for tipping out).
 
 ## Physics layer 4 ("targets"), where mailbox zones catch packages.
 const MAILBOX_TARGETS_LAYER := 1 << 3
+## Where in its row each tipped-out item goes, in steps of Gathered.SPACING to the
+## elf's right: the middle first. More than these start another row further off.
+const TIP_OUT_ROW: Array[int] = [0, 1, -1]
+
+
+## Does what Use does with what the elf carries (see the class docs).
+func press() -> void:
+	var carried := _elf().carried_package()
+	if carried.is_open_box() and carried.count > 0:
+		tip_out()
+	else:
+		lob()
+
+
+## Tips everything out of the open box in the elf's arms onto the ground ahead. The
+## box stays in the arms, empty.
+func tip_out() -> void:
+	var elf := _elf()
+	var box := elf.carried_package()
+	var items := box.contents()
+	box.empty_out()
+	var office: SafeZone = null
+	for node in get_tree().get_nodes_in_group(&"deposit_zones"):
+		if (node as SafeZone).contains(elf.global_position):
+			office = node
+	for i in items.size():
+		var row := floori(float(i) / TIP_OUT_ROW.size())
+		var offset := Vector3(TIP_OUT_ROW[i % TIP_OUT_ROW.size()] * Gathered.SPACING, 0.0,
+				-elf.tip_out_distance - row * Gathered.SPACING)
+		var land := elf.global_position + offset.rotated(Vector3.UP, elf.rotation.y)
+		# Seen from the elf, not the box: up against a fence the box pokes through it.
+		Gathered.drop(elf.get_parent(), items[i], box.global_position, land, 0.0, elf.global_position, office)
+	Sfx.play(&"item_moved")
 
 
 ## Throws what the elf carries so it lands free_throw_distance ahead of the

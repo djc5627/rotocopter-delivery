@@ -2,7 +2,7 @@ class_name ElfGrab
 extends Node
 ## What the elf's Grab button does: taking, putting in, putting down and
 ## starting hand-overs. ElfReach decides what it's for (grab_target,
-## put_target), so the outline always shows what a press will do; this
+## put_spot), so the outline always shows what a press will do; this
 ## carries it out.
 ##
 ## A child of the Elf (node "Grab"). The tuning (set_down_distance,
@@ -10,19 +10,18 @@ extends Node
 ## on the frame Grab goes down. Everything happens on the press.
 ##
 ## Empty-handed, it takes the best thing in reach, always whole: a loose item, an
-## open box with whatever is in it or a package, off the ground, a package off a
-## counter, the item off a PackingTable, or an item from an ItemBin.
+## open box with whatever is in it or a package, off the ground or a slot
+## (ItemSlots: the shelf's and the table's), or an item from an ItemBin.
 ##
-## Holding something, only what's in front (Elf.faces) counts, first that
-## applies:
-## - an item: into the best open box it fits or onto an empty table (one that
-##   isn't packable doesn't go there);
-## - a package: starts a hold at the customer it's for (ElfHandOver), else a
-##   wrong customer shouts "Not mine!", else onto a free counter slot;
-## and with none of those, or holding an open box, it's set down (_set_down).
-##
-## A carried open box needs no press to fill: sweep(), every frame, takes in what
-## lies near it.
+## Holding something, only what's in front (Elf.faces) counts. A package is first
+## handed to the customer it's for (ElfHandOver), else a wrong customer shakes
+## their head. Then the nearest of these (ElfReach.put_spot):
+## - an open box with room, on the ground or a slot: an item goes in it;
+## - a loose item on a slot: it goes in the open box in the arms, if that has
+##   room, and the box stands there in its place (plating);
+## - a free slot: anything is stood there.
+## With none of those it's set down (_set_down). Nothing on the ground goes in a
+## box that's set down beside it.
 
 ## What a set-down thing can't be put inside or behind: the world and fences.
 const SOLID_LAYERS := Elf.WORLD_LAYER | Elf.FENCES_LAYER
@@ -47,45 +46,25 @@ func press() -> void:
 		return
 	if carried.is_sealed() and _start_hand_over():
 		return
-	var onto := elf.put_target()
-	if onto == null:
+	var spot := elf.reach().put_spot()
+	if spot.is_empty():
 		_set_down()
-	elif onto is Package:
-		if (onto as Package).take_in(carried.item):
+		return
+	var onto := spot.target as Package
+	if onto and onto.is_open_box():
+		if onto.take_in(carried.item):
 			Sfx.play(&"item_moved")
 			_remove(elf._let_go())
-	elif onto is PackageCounter:
-		var slot: int = elf.reach().counter_slot_in_reach().slot
-		elf._let_go()
-		if not (onto as PackageCounter).add_package_at(carried, slot):
-			elf._pick_up(carried)
-	elif onto is PackingTable:
-		elf._let_go()
-		if not (onto as PackingTable).place(carried):
-			elf._pick_up(carried)
-
-
-## Pulls loose items near a carried open box into it, nearest first, while it has
-## room: everything within Package.box_pull_range (flat) of the box that lies on
-## the ground and isn't being eaten.
-func sweep() -> void:
-	var elf := _elf()
-	var box := elf.carried_package()
-	if box == null or not box.is_open_box() or box.count >= box.box_capacity:
 		return
-	var distances := {}
-	for thing in elf.reach().loose_packages():
-		var offset := thing.global_position - box.global_position
-		var distance := Vector2(offset.x, offset.z).length()
-		if thing.is_item() and not thing.is_being_eaten() and distance <= box.box_pull_range:
-			distances[thing] = distance
-	var near := distances.keys()
-	near.sort_custom(func(a: Package, b: Package) -> bool: return distances[a] < distances[b])
-	for thing: Package in near:
-		if not box.take_in(thing.item):
+	var slots: ItemSlots = spot.slots
+	elf._let_go()
+	if onto:
+		if slots.plate(carried, spot.slot):
+			Sfx.play(&"item_moved")
 			return
-		box.hop_in_from(thing.item, thing.global_position)
-		_remove(thing)
+	elif slots.place(carried, spot.slot):
+		return
+	elf._pick_up(carried)
 
 
 ## Takes [param target] (from ElfReach.grab_target) into the elf's arms.
@@ -94,33 +73,28 @@ func _take(target: Node3D) -> void:
 	var elf := _elf()
 	if target is ItemBin:
 		elf._pick_up((target as ItemBin).take())
-		elf._from_stock = elf.is_carrying()
 	elif target is Package:
 		var package := target as Package
-		var counter := elf.reach().counter_of(package)
-		var table := elf.reach().table_of(package)
-		if counter:
-			package = counter.take(package)
-		elif table:
-			package = table.take(package)
+		var slots := elf.reach().slots_of(package)
+		if slots:
+			package = slots.take(package)
 		elf._pick_up(package)
-		elf._from_stock = table != null
 	if elf.is_carrying():
 		Sfx.play(&"item_moved")
 
 
-## Carrying a package: starts the hold if its customer (or their mailbox) is in
-## front, or has a wrong one complain. False if there's neither.
+## Carrying a package: hands it to its customer if they're in front (or starts
+## the hold at their mailbox), or has a wrong one shake their head. False if
+## there's neither.
 func _start_hand_over() -> bool:
 	var elf := _elf()
 	var hand_over := elf.hand_over()
 	if hand_over.has_target():
-		# The hold is timed by ElfHandOver.
-		hand_over.arm()
+		hand_over.press()
 		return true
 	var wrong := hand_over.wrong_customer_in_reach()
 	if wrong:
-		DeliveryRules.shout_not_mine(wrong, elf.wrong_shouts, elf.wrong_shout_cooldown)
+		wrong.shake_head()
 	return wrong != null
 
 
@@ -148,6 +122,7 @@ func _set_down() -> void:
 	package.release()
 	package.collision_layer = layer
 	package.collision_mask = mask
+	elf.package_set_down.emit(package)
 
 
 ## Where (at the elf's feet height) to set [param package] down:

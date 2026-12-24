@@ -156,7 +156,7 @@ func _hand_over() -> void:
 	_place(customer.global_position + Vector3(0, 0, 1.0), Vector3(0, 0, -1))
 	await wait_frames(2)
 	await _key(KEY_SPACE, true)
-	await wait_seconds(elf.hand_over_time + 0.2)
+	await wait_seconds(0.3)
 	await _key(KEY_SPACE, false)
 	await wait_seconds(0.3)
 	check("hand-over: a big box is handed over at the door", results == ["handed_over"]
@@ -172,6 +172,9 @@ func _zone_landing() -> void:
 		return
 	results.clear()
 	var zone := homes[1].get_mailbox_zone()
+	# The mailbox is just out of the customer's reach: bring it in.
+	var drop_range := deliveries.drop_range
+	deliveries.drop_range = 4.0
 	var box := _package(bowl, true)
 	world.add_child(box)
 	box.global_position = zone.global_position
@@ -181,6 +184,7 @@ func _zone_landing() -> void:
 	await wait_frames(2)
 	check("zone landing: a big box in the mailbox zone is graded lawn", results == ["lawn"], str(results))
 	check("zone landing: the customer claims it", customer.has_package)
+	deliveries.drop_range = drop_range
 	results.clear()
 
 

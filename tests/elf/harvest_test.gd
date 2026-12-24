@@ -1,7 +1,7 @@
 extends GameTest
 ## Harvesting the spore patch (ItemBin.harvest, ElfGather): holding Use at
 ## the patch gathers one spore per harvest_time, again and again while held
-## (onto the ground here, with no box about: see gather_box_test.gd); letting go
+## (onto the ground, also by a box: see gather_box_test.gd); letting go
 ## loses the progress; it stops at an empty patch or out of reach; a tap never takes a spore into the hands; a beetle in whack reach is
 ## whacked instead of starting a harvest; Use's marker is on the patch
 ## while it can be harvested, and off once it's empty.

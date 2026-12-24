@@ -1,7 +1,7 @@
 class_name FloatingText
 extends RefCounted
 ## A line of text that pops up, rises and fades, then frees itself: the
-## shouts of customers and the thief.
+## shouts of characters, a recipe's name, a catch at the fishing spot.
 
 
 ## Outline colour of a floating line unless the caller picks another.

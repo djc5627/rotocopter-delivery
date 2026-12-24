@@ -29,58 +29,58 @@ extends CharacterBody3D
 ## Grab is ElfGrab (the "Grab" child), acting on what ElfReach (the "Reach"
 ## child) picks, and always moves a whole thing. Empty-handed it takes the best
 ## thing within pickup_range (flat): a loose item, a box (with what's in it) or a
-## package on the ground, a package on a PackageCounter, the item on a
-## PackingTable, or a new item from an ItemBin. Anything inside
+## package, on the ground or on a slot (ItemSlots: the shelf's and the table's),
+## or a new item from an ItemBin. Anything inside
 ## facing_cone_degrees ahead beats anything outside it, and the nearest wins
 ## within each.
-## Holding something, only what's inside that cone counts: an item goes in an
-## open box it fits or on an empty PackingTable, and a package is handed over (below) or goes on a free counter slot.
-## With none of those it's set down, loose and upright, set_down_distance ahead,
+## Holding something, only what's inside that cone counts. A package is handed
+## over (below) if its customer is there. Otherwise the nearest counts: an item
+## goes in an open box with room, on the ground or a slot; an open box with room
+## takes in the item on a slot and stands there in its place; and anything can
+## stand on a free slot. With none of those it's set down, loose and upright, set_down_distance ahead,
 ## at least set_down_spacing from anything else lying there.
 ##
-## Nothing goes into empty hands by walking over it, but a carried open box takes
-## in loose items lying near it by itself (ElfGrab.sweep). What the elf gathers (a harvested
-## spore, a caught fish, a chopped log, a whacked beetle's lamp) hops into the
-## best open box on the ground within box_catch_range, or lands on the ground
-## (Gathered).
+## Nothing goes into the hands or a box by walking over it: a box only holds what a
+## player put or threw in. What the elf gathers (a harvested spore, a caught fish, a
+## chopped log, a whacked beetle's lamp) always lands on the ground (Gathered).
 ##
-## Empty-handed, Use (_handle_use) first whacks a hazard, then a tree (see
-## Whacking below). With neither, a harvest bin (ItemBin.harvest, the spore
-## patch) in pickup_range starts a harvest hold: held,
-## it gathers one item per harvest_time, and letting go loses the progress
-## (ElfGather, the "Gather" child). Otherwise a PackingTable within
-## pickup_range starts work there: the item on it is sealed, or at an empty table
-## a box is made, which ends up in the arms. While Use stays held, the elf stays
-## empty-handed and in reach, and there's the same thing to do
-## (PackingTable.job), it adds its share each frame (PackingTable.work). Once
-## it's done, whoever finished it, holding on does nothing: a new press is needed
-## for the next one. A press with no wood there pops up "Needs wood!". With no
-## table either, Use swings at nothing.
+## Empty-handed, Use (_handle_use) first whacks a hazard (see Whacking below). Else
+## it goes for the best thing in reach, in front first, then nearest
+## (ElfReach.use_target):
+## - a tree is chopped, one whack on it;
+## - a harvest bin (ItemBin.harvest, the spore patch) or a fishing spot starts
+##   gathering (ElfGather, the "Gather" child): held, a harvest gives one item per
+##   harvest_time, and letting go loses the progress;
+## - an open box that makes something, on the ground or a slot, is sealed, and a
+##   PackingTable with nothing or a loose item on it makes a box, which stands on
+##   it (ElfPack, the "Pack" child). Both take a hold, and letting go keeps the
+##   progress. A press at a table with no wood pops up "Needs wood!".
+## With none of those, an open box in reach whose contents make nothing shakes,
+## and with none of those either Use swings at nothing.
 ##
 ## A thick outline in the elf's colour goes round what Grab would take, or put
 ## its load in or on, and what Use would act on, except enemies (ElfOutline).
 ##
 ## Carrying a package and facing a waiting customer within hand_over_range,
-## Grab only starts a hold: held for hand_over_time it hands the package over
-## (Character.catch, no flight), with a ProgressRing filling over the customer,
-## who greets the elf meanwhile (Character.greet); letting go, turning away or
-## walking out of range cancels, and the customer stops greeting (ElfHandOver,
-## the "HandOver" child). Facing a waiting customer's mailbox within
-## mailbox_range (and no customer), Grab starts a shorter hold the same way:
-## held for mailbox_hold_time it posts the package (package_mailed), with the
-## ring over the mailbox. Throws pass through mailboxes, so a mailbox is only
-## ever a hold.
-## A package addressed to a home (Package.address) only starts a hold on that
+## a press of Grab hands it over at once (Character.catch, no flight). Facing a
+## waiting customer's mailbox within mailbox_range (and no customer), Grab
+## starts a hold instead: held for mailbox_hold_time it posts the package
+## (package_mailed), with a ProgressRing filling over the mailbox; letting go,
+## turning away or walking out of range cancels it (ElfHandOver, the "HandOver"
+## child). Throws pass through mailboxes, so a mailbox is only ever a hold.
+## A package addressed to a home (Package.address) only goes to that
 ## home's customer or mailbox; a box of an item only on a customer who ordered
 ## that item (Character.wanted_item) or anything; a plain unaddressed one on
 ## anyone's (see DeliveryRules.goes_to). Grab facing another waiting customer
-## (or their mailbox) in reach starts nothing: that customer shouts one of
-## wrong_shouts (at most once per wrong_shout_cooldown). An item or an open box
+## (or their mailbox) in reach starts nothing: that customer shakes their
+## head (Character.shake_head). An item or an open box
 ## is never handed over or posted.
 ##
-## Carrying anything, Use throws it straight ahead, wherever the elf stands,
-## free_throw_distance, where it lands loose (ElfThrow, the "Throw" child); an
-## open box keeps what's in it, and only a package is graded where it lands. No
+## Carrying an open box with something in it, Use tips everything out on the ground
+## tip_out_distance ahead, and the empty box stays in its arms. Carrying anything
+## else, Use throws it straight ahead, wherever the elf stands,
+## free_throw_distance, where it lands loose (both ElfThrow, the "Throw" child).
+## Only a package is graded where it lands. No
 ## carried velocity is added. While carrying, the package sits frozen in its arms
 ## (CarryPoint), touching nothing, and the elf walks at carry_speed_scale of
 ## walk_speed. Its hands move forward to the sides of what it carries, and back
@@ -100,8 +100,8 @@ extends CharacterBody3D
 ## A whack that counts starts the elf's recharge (ElfWhack, the "Whack" child):
 ## until it's full, a press with a pest or thief in reach only swings at it and
 ## pulses the ring round the elf's feet.
-## Walking into one does nothing. With no hazard to whack, Use
-## chops the nearest ChoppableTree within chop_range and the same cone
+## Walking into one does nothing. With no hazard to whack, Use can
+## chop the nearest ChoppableTree within chop_range and the same cone
 ## (ElfReach.chop_target) the same way: one whack on it (ChoppableTree.chop),
 ## leaning into it. Every whack, and an empty-handed
 ## Use with nothing to work on, is a swing: the elf leans
@@ -110,7 +110,8 @@ extends CharacterBody3D
 ## it, or else whack_hop ahead. For whack_cooldown after a swing a press that would
 ## whack or swing does nothing (one that gathers or packs still works, but not
 ## with a pest or thief in reach: the press is always for that). A
-## carrier never whacks: Use throws its load (which bonks what it hits). A pest's
+## carrier never whacks: Use throws its load (which bonks what it hits) or tips out
+## its box. A pest's
 ## lunge takes hearts, carrying or not (see Hearts below).
 ##
 ## In a Creek, the water pushes it along (add_push) on top of its own walking,
@@ -137,12 +138,14 @@ const WHACK_HOP_TIME := 0.1
 ## How far (flat, in m) from the pest or thief it whacks a hop stops.
 const WHACK_STOP_SHORT := 1.0
 
-## Something (a package, an item or an open box) was thrown straight ahead.
+## Something (a package, an item or an empty box) was thrown straight ahead.
 ## [param target] is {aim}: where it should land on
 ## flat ground. Emitted right after launch, so the package's landed signal
 ## can still be connected.
 signal package_thrown(package: Package, target: Dictionary)
-## A hold at a waiting customer completed: they caught [param package].
+## A package was set down on the ground with Grab.
+signal package_set_down(package: Package)
+## [param package] was given to a waiting customer: they caught it.
 signal package_handed_over(package: Package, customer: Character)
 ## A hold at a waiting customer's mailbox completed: [param package] was
 ## posted (and is gone).
@@ -166,18 +169,15 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.0, 0.9, 0.01) var stick_deadzone := 0.2
 
 @export_group("Carrying")
-## How close (flat, in m) the elf must be to something on the ground or a
-## counter, an item bin or a packing table to take it, put its load there or
-## work at it.
+## How close (flat, in m) the elf must be to something on the ground, a slot of
+## the shelf or the table, or an item bin to take it, put its load there or work
+## at it.
 @export_range(0.0, 5.0, 0.05) var pickup_range := 1.4
 ## Width of the cone in front of the elf, in degrees, inside which the action
 ## picks things: in reach, anything in it beats anything outside it (behind or
 ## to the side), and the nearest wins among each. Outside it only counts when
 ## nothing in it is in reach, and never for Grab while holding something.
 @export_range(0.0, 360.0, 1.0) var facing_cone_degrees := 120.0
-## How close (flat, in m) an open box on the ground must be to the elf for what
-## it gathers to hop in (Gathered).
-@export_range(0.0, 5.0, 0.05) var box_catch_range := 1.8
 ## Share of walk_speed it walks at while carrying a package.
 @export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.75
 ## Share of walk_speed it walks at while carrying a big box (Package.is_big).
@@ -190,6 +190,9 @@ signal package_mailed(package: Package, customer: Character)
 ## How far (flat, in m) something is set down from anything else lying there:
 ## it goes to the nearest spot that's free.
 @export_range(0.0, 3.0, 0.05) var set_down_spacing := 0.7
+## How far ahead (flat, in m, from the elf) what's tipped out of a box lands, in a
+## row across.
+@export_range(0.0, 3.0, 0.05) var tip_out_distance := 1.0
 ## How far ahead (flat, in m, from the elf) a throw lands on flat ground.
 @export_range(0.1, 15.0, 0.1) var free_throw_distance := 3.5
 ## Launch angle above horizontal for throws, in degrees.
@@ -223,20 +226,13 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.02, 2.0, 0.01) var knock_lean_time := 0.25
 
 @export_group("Handing over")
-## How close (flat, in m, elf to customer) a hold hands the package over.
-@export_range(0.1, 5.0, 0.05) var hand_over_range := 1.3
-## Seconds the button must be held to hand over.
-@export_range(0.05, 10.0, 0.05) var hand_over_time := 2.5
+## How close (flat, in m, elf to customer) a press of Grab hands the package over.
+@export_range(0.1, 5.0, 0.05) var hand_over_range := 2.0
 ## How close (flat, in m, elf to mailbox post) a hold posts the package.
 @export_range(0.1, 5.0, 0.05) var mailbox_range := 1.2
 ## Seconds the button must be held to post it in a mailbox.
 @export_range(0.05, 10.0, 0.05) var mailbox_hold_time := 1.0
 
-@export_group("Wrong house")
-## What a waiting customer shouts when pressed at with a package for another home.
-@export var wrong_shouts: Array[String] = ["Not mine!"]
-## Seconds before the same customer shouts "Not mine!" again.
-@export_range(0.0, 10.0, 0.05) var wrong_shout_cooldown := 1.0
 @export_group("")
 
 ## The controller driving this elf, or -1 for none. Setting it ignores that
@@ -267,8 +263,6 @@ var _carried: Package
 ## The carried package's own collision layers, put back when it's let go.
 var _carried_layer := 0
 var _carried_mask := 0
-## Behind carries_from_stock(): ElfGrab sets it after picking up.
-var _from_stock := false
 var _lean_tween: Tween
 ## Seconds left before a press can whack or swing again (whack_cooldown).
 var _whack_cooldown_left := 0.0
@@ -283,10 +277,6 @@ var _standing_layer := 0
 var _standing_mask := 0
 ## The strongest push (add_push) for this physics frame, cleared once used.
 var _push := Vector3.ZERO
-## The table this elf is working at (while the button stays held), or null, and
-## the PackingTable.job it started: the hold only counts for that one.
-var _packing_table: PackingTable
-var _packing_job := 0
 ## Half the width of what it carries, for its hands (m).
 var _load_reach := 0.0
 
@@ -304,6 +294,7 @@ var _load_reach := 0.0
 @onready var _hand_over: ElfHandOver = $HandOver
 @onready var _throw: ElfThrow = $Throw
 @onready var _gather: ElfGather = $Gather
+@onready var _pack: ElfPack = $Pack
 @onready var _hearts: ElfHearts = $Hearts
 @onready var _whack: ElfWhack = $Whack
 @onready var _stars: Node3D = $Stars
@@ -328,9 +319,8 @@ func _physics_process(delta: float) -> void:
 		_grab.press()
 	elif _use_pressed:
 		_handle_use()
-	_grab.sweep()
 	_hand_over.update(delta)
-	_update_packing(delta)
+	_pack.update(delta)
 	_gather.update(delta)
 	_reach.update_outline()
 	_move_hands(delta)
@@ -362,6 +352,11 @@ func _physics_process(delta: float) -> void:
 ## The elf's gathering by holding (harvesting).
 func gather() -> ElfGather:
 	return _gather
+
+
+## The elf's work at boxes and tables by holding.
+func pack() -> ElfPack:
+	return _pack
 
 
 ## The elf's hearts, and whether it's knocked out.
@@ -435,12 +430,6 @@ func carried_package() -> Package:
 	return _carried if is_instance_valid(_carried) else null
 
 
-## True while the elf holds something it took from an ItemBin or a PackingTable
-## and hasn't let go of since: a DepositZone leaves such an item in its arms.
-func carries_from_stock() -> bool:
-	return is_carrying() and _from_stock
-
-
 ## The move input: the keyboard vector plus the controller's stick (if it has
 ## one) and touch_move, clamped to length 1. Up is negative y.
 func move_input() -> Vector2:
@@ -512,17 +501,18 @@ func _update_buttons() -> void:
 		use_presses += 1
 
 
-## What a Use press does. Empty-handed, checked in order: whack a pest or
-## thief in reach (ElfReach.whack_target), or only swing at it and pulse the ring
-## while the recharge isn't full (ElfWhack); chop a tree (ElfReach.chop_target);
-## start a harvest hold, cast or reel in (ElfReach.gather_target, ElfGather);
-## start work at a table (ElfReach.use_target; with no wood there it says so);
-## or swing at nothing. During whack_cooldown the whack, the chop and the swing do
-## nothing (gathering and packing still work, unless there's a pest or thief in
-## reach). Carrying anything: throw it straight ahead.
+## What a Use press does. Empty-handed: whack a pest or thief in reach
+## (ElfReach.whack_target), or only swing at it and pulse the ring while the
+## recharge isn't full (ElfWhack); else what ElfReach.use_target picks: chop a tree,
+## start a harvest hold, cast or reel in (ElfGather), or start sealing a box or
+## making one (ElfPack); else shake an open box that makes nothing; else swing at
+## nothing. During whack_cooldown the whack, the chop and the swing do nothing
+## (gathering and packing still work, unless there's a pest or thief in reach).
+## Carrying anything: tip out an open box with something in it, or throw the load
+## straight ahead (ElfThrow.press).
 func _handle_use() -> void:
 	if is_carrying():
-		_throw.lob()
+		_throw.press()
 		return
 	var hazard := _reach.whack_target()
 	if hazard:
@@ -539,26 +529,26 @@ func _handle_use() -> void:
 			_lean(_flat(-global_basis.z))
 		_swing(hop)
 		return
-	var tree := _reach.chop_target()
-	if tree and _whack_cooldown_left <= 0.0:
-		tree.chop(global_position, self)
-		var towards := _flat(tree.global_position - global_position)
+	var target := _reach.use_target()
+	if target is ChoppableTree:
+		if _whack_cooldown_left > 0.0:
+			return
+		(target as ChoppableTree).chop(global_position, self)
+		var towards := _flat(target.global_position - global_position)
 		_lean(towards if towards.length_squared() > 0.0001 else _flat(-global_basis.z))
 		_swing(_hop_ahead())
 		return
-	var gather_target := _reach.gather_target()
-	if gather_target:
-		# Starts a harvest hold: timed by ElfGather.update.
-		_gather.start(gather_target)
+	if target is Package or target is PackingTable:
+		# Starts the work: the hold is counted in ElfPack.update.
+		_pack.start(target)
 		return
-	# Not one behind a tree the cooldown is still on for.
-	var table := _reach.use_target() as PackingTable
-	if table:
-		if not table.has_wood():
-			table.ask_for_wood()
-		# Starts the work: the hold is counted in _update_packing.
-		_packing_table = table
-		_packing_job = table.job()
+	if target:
+		# Starts a harvest hold: timed by ElfGather.update.
+		_gather.start(target)
+		return
+	var useless := _reach.unsealable_box_in_reach()
+	if useless:
+		useless.shake()
 		return
 	if _whack_cooldown_left > 0.0:
 		return
@@ -567,7 +557,7 @@ func _handle_use() -> void:
 	_swing(_hop_ahead())
 
 
-## How far through the current hand-over or mailbox hold (0 to 1), 0 when
+## How far through the current mailbox hold (0 to 1), 0 when
 ## not holding (ElfHandOver.progress).
 func hand_over_progress() -> float:
 	return _hand_over.progress()
@@ -578,13 +568,13 @@ func is_at_mailbox() -> bool:
 	return _hand_over.is_at_mailbox()
 
 
-## The customer of the hand-over (or mailbox) hold in progress, or null when
+## The customer of the mailbox hold in progress, or null when
 ## not holding (ElfHandOver.target).
 func hand_over_target() -> Character:
 	return _hand_over.target()
 
 
-## The hand-over progress ring (ElfHandOver.ring).
+## The mailbox hold's progress ring (ElfHandOver.ring).
 func get_hand_over_ring() -> ProgressRing:
 	return _hand_over.ring()
 
@@ -695,7 +685,7 @@ func _knockback_step(delta: float) -> Vector3:
 ## Stops gathering and table work: each needs a new press to go on.
 func stop_work() -> void:
 	_gather.stop()
-	_packing_table = null
+	_pack.stop()
 
 
 ## Knocked out: drops its load [param drop_distance] (m) along
@@ -813,27 +803,6 @@ func _counter_package_in_reach() -> Package:
 	return _reach.counter_package_in_reach()
 
 
-## The table this elf is working at this frame, or null.
-func packing_table() -> PackingTable:
-	return _packing_table if is_instance_valid(_packing_table) else null
-
-
-## Adds this elf's share to the table work it started, while Use stays held, it's
-## empty-handed and in reach, and there's still the same thing to do there (not
-## what someone else has just finished, put on or taken off). Otherwise (or once
-## it's done) it stops until a new press.
-func _update_packing(delta: float) -> void:
-	if _packing_table == null:
-		return
-	if not (is_instance_valid(_packing_table) and use_held() and not is_carrying()
-			and _packing_table.job() == _packing_job
-			and _flat_distance(_packing_table) <= pickup_range):
-		_packing_table = null
-		return
-	if _packing_table.work(delta, _pick_up):
-		_packing_table = null
-
-
 ## Flat distance from the elf to [param node].
 func _flat_distance(node: Node3D) -> float:
 	return _flat(node.global_position - global_position).length()
@@ -846,7 +815,7 @@ func _pick_up(package: Package) -> void:
 		return
 	_carried = package
 	package.in_arms = true
-	_from_stock = false
+	package.lose_sealing()
 	if package.is_item():
 		# A beetle's drop only ages until someone picks it up.
 		package.lifetime = 0.0
@@ -877,7 +846,6 @@ func _let_go() -> Package:
 	var package := _carried
 	_carried = null
 	package.in_arms = false
-	_from_stock = false
 	package.reparent(get_parent())
 	package.collision_layer = _carried_layer
 	package.collision_mask = _carried_mask

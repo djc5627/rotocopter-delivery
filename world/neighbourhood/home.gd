@@ -61,8 +61,7 @@ enum Style { BLOCK, MUSHROOM }
 	set(value):
 		mailbox_offset = value
 		_queue_rebuild()
-## Off: no mailbox post (no mesh, collision or mailbox zone), and the lawn
-## zone keeps the width of the house.
+## Off: no mailbox post (no mesh, collision or mailbox zone).
 @export var has_mailbox := true:
 	set(value):
 		has_mailbox = value
@@ -131,8 +130,6 @@ const FENCE_COLOR := Color(0.85, 0.82, 0.74)
 const FENCE_THICKNESS := 0.08
 const MAILBOX_GATE_GAP := 0.45  # mailbox post's distance beside the gate's edge
 const MAILBOX_ZONE_SIZE := Vector3(0.7, 1.0, 0.8)  # round the box; kept off the gate path
-const PORCH_ZONE_HEIGHT := 2.0
-const LAWN_ZONE_HEIGHT := 2.5
 const BROKEN_WINDOW_COLOR := Color(0.1, 0.11, 0.14)
 const CRACK_COLOR := Color(1, 1, 1)
 ## of_customer's fallback: a customer within this (flat, in m) of a home's
@@ -148,8 +145,6 @@ var _wall_shape: CollisionShape3D
 var _mailbox: Node3D
 var _fence: StaticBody3D
 var _mailbox_zone: DeliveryZone
-var _porch_zone: DeliveryZone
-var _lawn_zone: DeliveryZone
 var _windows: Array[MeshInstance3D] = []
 ## Each window's middle on the flat front wall, in local space.
 var _window_spots: Array[Vector3] = []
@@ -269,14 +264,6 @@ func get_fence() -> StaticBody3D:
 
 func get_mailbox_zone() -> DeliveryZone:
 	return _mailbox_zone
-
-
-func get_porch_zone() -> DeliveryZone:
-	return _porch_zone
-
-
-func get_lawn_zone() -> DeliveryZone:
-	return _lawn_zone
 
 
 ## The front window meshes, left then right (empty if the wall is too small).
@@ -586,46 +573,26 @@ func _add_fence_part(part_name: String, size: Vector3, pos: Vector3) -> void:
 	_fence.add_child(cs)
 
 
-## The delivery zones Delivery.grade reads: a mailbox zone round the mailbox
-## (targets layer, catches packages in flight), a porch zone over the
-## doorstep, and a lawn zone over the front yard (reaching the mailbox too).
-## Without a mailbox, no mailbox zone, and the lawn is the house's width.
+## The delivery zone round the mailbox, if there is one (targets layer).
 func _add_zones() -> void:
-	var half_w := width * 0.5
-	var front := maxf(yard_depth, doorstep_depth)
-	if _mailbox:
-		var mailbox_pos := _mailbox.position
-		var zone_pos := mailbox_pos + Vector3(0, POST_HEIGHT + MAILBOX_SIZE.y * 0.5, 0)
-		if has_yard:
-			# Pushed outward if need be, so it never reaches into the gate gap.
-			var inner := minf(gate_width * 0.5, width * 0.5) + MAILBOX_ZONE_SIZE.x * 0.5
-			zone_pos.x = signf(mailbox_pos.x) * maxf(absf(mailbox_pos.x), inner)
-		_mailbox_zone = _add_zone("MailboxZone", DeliveryZone.Kind.MAILBOX, MAILBOX_ZONE_SIZE, zone_pos)
-		# The front yard, widened to take in the mailbox where it stands outside.
-		half_w = maxf(half_w, absf(mailbox_pos.x) + 0.4)
-		front = maxf(front, mailbox_pos.z + 0.4)
-
-	var porch_size := Vector3(door_width + 0.4, PORCH_ZONE_HEIGHT, doorstep_depth)
-	_porch_zone = _add_zone("PorchZone", DeliveryZone.Kind.PORCH, porch_size,
-			Vector3(0, PORCH_ZONE_HEIGHT * 0.5 - 0.5, doorstep_depth * 0.5))
-
-	_lawn_zone = _add_zone("LawnZone", DeliveryZone.Kind.LAWN, Vector3(half_w * 2.0, LAWN_ZONE_HEIGHT, front),
-			Vector3(0, LAWN_ZONE_HEIGHT * 0.5 - 0.5, front * 0.5))
-
-
-func _add_zone(zone_name: String, kind: DeliveryZone.Kind, size: Vector3, pos: Vector3) -> DeliveryZone:
-	var zone := DeliveryZone.new()
-	zone.name = zone_name
-	zone.kind = kind
-	zone.position = pos
+	if _mailbox == null:
+		return
+	var mailbox_pos := _mailbox.position
+	var zone_pos := mailbox_pos + Vector3(0, POST_HEIGHT + MAILBOX_SIZE.y * 0.5, 0)
+	if has_yard:
+		# Pushed outward if need be, so it never reaches into the gate gap.
+		var inner := minf(gate_width * 0.5, width * 0.5) + MAILBOX_ZONE_SIZE.x * 0.5
+		zone_pos.x = signf(mailbox_pos.x) * maxf(absf(mailbox_pos.x), inner)
+	_mailbox_zone = DeliveryZone.new()
+	_mailbox_zone.name = "MailboxZone"
+	_mailbox_zone.position = zone_pos
 	var box := BoxShape3D.new()
-	box.size = size
+	box.size = MAILBOX_ZONE_SIZE
 	var cs := CollisionShape3D.new()
 	cs.name = "Shape"
 	cs.shape = box
-	zone.add_child(cs)
-	_generated.add_child(zone)
-	return zone
+	_mailbox_zone.add_child(cs)
+	_generated.add_child(_mailbox_zone)
 
 
 func _add_mesh(node_name: String, mesh: Mesh, color: Color, pos: Vector3) -> MeshInstance3D:

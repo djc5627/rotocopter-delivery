@@ -92,11 +92,7 @@ func _check_mailbox() -> void:
 
 func _check_zones() -> void:
 	var mailbox_zone := cottage.get_mailbox_zone()
-	var porch := cottage.get_porch_zone()
-	var lawn := cottage.get_lawn_zone()
-	check("mailbox zone exists", mailbox_zone != null and mailbox_zone.kind == DeliveryZone.Kind.MAILBOX)
-	check("porch zone exists", porch != null and porch.kind == DeliveryZone.Kind.PORCH)
-	check("lawn zone exists", lawn != null and lawn.kind == DeliveryZone.Kind.LAWN)
+	check("mailbox zone exists", mailbox_zone != null)
 	if mailbox_zone == null:
 		return
 	var size := _zone_size(mailbox_zone)
@@ -106,11 +102,6 @@ func _check_zones() -> void:
 	var post_x := absf(cottage.get_mailbox().position.x)
 	check("mailbox zone covers the box", absf(post_x - absf(mailbox_zone.position.x)) + Home.MAILBOX_SIZE.x * 0.5 <= size.x * 0.5 + 0.001,
 			"post x %.3f, zone x %.3f, zone width %.3f" % [post_x, mailbox_zone.position.x, size.x])
-	if lawn:
-		var lawn_size := _zone_size(lawn)
-		check("lawn zone reaches the mailbox",
-				absf(cottage.get_mailbox().position.x) < lawn_size.x * 0.5 and cottage.get_mailbox().position.z < lawn_size.z,
-				"lawn %s, mailbox %s" % [lawn_size, cottage.get_mailbox().position])
 
 
 func _check_customer() -> void:

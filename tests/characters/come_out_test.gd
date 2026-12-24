@@ -108,18 +108,17 @@ func _test_way_out() -> void:
 	await _end()
 
 
-## A whole hold while it's still on its way.
+## A press while it's still on its way.
 func _test_hand_over() -> void:
 	await _start(true)
 	elf._pick_up(_package())
 	_place_elf(1.0)
 	await wait_frames(2)
-	await _key(KEY_SPACE, true)
-	await wait_seconds(elf.hand_over_time * 0.8)
-	check("hand-over: the elf is holding, mid-hop", customer.is_coming_out() and elf.hand_over_target() == customer
-			and customer.wants_package() and _apart(visual.global_position, customer.global_position) > 0.5,
+	check("hand-over: it's mid-hop", customer.is_coming_out() and customer.wants_package()
+			and _apart(visual.global_position, customer.global_position) > 0.5,
 			"visual %.2f m away" % _apart(visual.global_position, customer.global_position))
-	check("hand-over: goes through", await until(func() -> bool: return customer.has_package, elf.hand_over_time * 0.4))
+	await _key(KEY_SPACE, true)
+	check("hand-over: goes through", customer.has_package)
 	await _key(KEY_SPACE, false)
 	check("hand-over: it counts", results == ["handed_over"] and not elf.is_carrying(), "%s" % [results])
 	_check_in_arms("hand-over")

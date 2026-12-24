@@ -3,11 +3,10 @@ extends RefCounted
 ## Where something an elf gathers goes: a harvested spore, a caught fish, a
 ## chopped log, the lamp of a beetle it whacked.
 ##
-## give() is the one rule for all of them. The item hops into the nearest open
-## box with room on the ground, within Elf.box_catch_range (flat) of the elf, of
-## what it came from or of where it would land (box_for()), and with none it
-## lands loose on the ground (drop()). It stays there until it's picked up, an elf
-## carrying a box takes it in (ElfGrab.sweep) or its lifetime is over.
+## give() is the one rule for all of them: it lands loose on the ground, on the
+## nearest free spot (drop()), never in a box, however near. It stays there until
+## it's picked up or its lifetime is over. What an elf tips out of a box is dropped
+## by the same rule (ElfThrow.tip_out).
 
 ## How far (flat, in m) from what it came from an item lands, unless the caller
 ## says where: clear of the spore patch's mound.
@@ -32,22 +31,17 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 
 
 ## Gives [param elf] the [param item] it gathered from something at
-## [param from] (world, the height it comes out at): into the nearest box, else
-## loose on the ground with [param lifetime] (Package.lifetime; 0 never ages).
+## [param from] (world, the height it comes out at): loose on the ground with
+## [param lifetime] (Package.lifetime; 0 never ages).
 ## [param land] is where on the ground it lands if it's free there; left out,
-## that's beside [param from] (beside()). Returns the box it went
-## into or the loose item, or null with no item.
+## that's beside [param from] (beside()). Returns the loose item, or null with no
+## item.
 static func give(elf: Elf, item: DeliveryItem, from: Vector3, lifetime := 0.0, land := Vector3.INF) -> Package:
 	if item == null:
 		return null
 	if not land.is_finite():
 		land = beside(elf, from)
 	land.y = elf.global_position.y
-	var box := box_for(elf, item, [elf.global_position, from, land])
-	if box:
-		box.take_in(item)
-		box.hop_in_from(item, from)
-		return box
 	return drop(elf.get_parent(), item, from, land, lifetime)
 
 
@@ -59,28 +53,14 @@ static func beside(elf: Elf, from: Vector3) -> Vector3:
 	return from + towards.normalized().rotated(Vector3.UP, deg_to_rad(BESIDE_TURN)) * BESIDE
 
 
-## The box an item gathered by [param elf] goes into, or null: the open box it
-## fits (Package.can_take_in) nearest any of [param points] (world), within
-## box_catch_range (flat) of it, on the ground, not in anyone's arms.
-static func box_for(elf: Elf, item: DeliveryItem, points: Array[Vector3]) -> Package:
-	var best: Package = null
-	var best_distance := elf.box_catch_range
-	for box in elf.reach().loose_packages():
-		if not box.can_take_in(item):
-			continue
-		for point in points:
-			var distance := _flat(box.global_position - point).length()
-			if distance <= best_distance:
-				best = box
-				best_distance = distance
-	return best
-
-
 ## Puts a new loose [param item] under [param parent], on the ground (its height
 ## is [param land]'s) at [param land] or the nearest free spot to it, and shows
 ## it hopping there from [param from]. It lies still at once, so nothing dropped
-## after it lands on it. Null with no item or parent.
-static func drop(parent: Node, item: DeliveryItem, from: Vector3, land: Vector3, lifetime := 0.0) -> Package:
+## after it lands on it. Nothing solid may be between the spot and
+## [param seen_from] (world), which is [param from] if left out. With
+## [param keep_in] the spot is inside that zone. Null with no item or parent.
+static func drop(parent: Node, item: DeliveryItem, from: Vector3, land: Vector3, lifetime := 0.0,
+		seen_from := Vector3.INF, keep_in: SafeZone = null) -> Package:
 	if parent == null:
 		return null
 	var package := ItemBin.make_item(item, load(PACKAGE_SCENE) as PackedScene, lifetime)
@@ -89,7 +69,9 @@ static func drop(parent: Node, item: DeliveryItem, from: Vector3, land: Vector3,
 	var shape := package.get_node(^"Shape") as CollisionShape3D
 	var size := (shape.shape as BoxShape3D).size
 	# Looked for before it's in the tree, or it would be in its own way.
-	var spot := _free_spot(parent.get_tree(), from, land, size)
+	if not seen_from.is_finite():
+		seen_from = from
+	var spot := _free_spot(parent.get_tree(), seen_from, land, size, keep_in)
 	parent.add_child(package)
 	package.global_transform = Transform3D(Basis.IDENTITY, spot + Vector3.UP * (size.y * 0.5 + 0.02))
 	# Loose, with its own collisions.
@@ -104,25 +86,30 @@ static func drop(parent: Node, item: DeliveryItem, from: Vector3, land: Vector3,
 
 ## The free spot (_is_free) nearest [param land], or [param land] itself if
 ## there's none.
-static func _free_spot(tree: SceneTree, from: Vector3, land: Vector3, size: Vector3) -> Vector3:
-	if _is_free(tree, from, land, size):
+static func _free_spot(tree: SceneTree, from: Vector3, land: Vector3, size: Vector3, keep_in: SafeZone) -> Vector3:
+	if _is_free(tree, from, land, size, keep_in):
 		return land
 	for ring in range(1, roundi(SEARCH_RADIUS / RING_STEP) + 1):
 		for i in SPOTS_PER_RING:
 			var spot := land + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / SPOTS_PER_RING) * ring * RING_STEP
-			if _is_free(tree, from, spot, size):
+			if _is_free(tree, from, spot, size, keep_in):
 				return spot
 	return land
 
 
-## True if [param spot] is SPACING from everything lying loose, out of any
+## True if [param spot] is SPACING from everything lying loose (what's in an elf's
+## arms doesn't count), out of any
 ## creek, and a thing [param size] big there is in the open, with nothing solid
 ## between it and [param from] (what [param from] itself is inside of doesn't
-## count).
-static func _is_free(tree: SceneTree, from: Vector3, spot: Vector3, size: Vector3) -> bool:
+## count). With [param keep_in], only inside that zone.
+static func _is_free(tree: SceneTree, from: Vector3, spot: Vector3, size: Vector3, keep_in: SafeZone) -> bool:
+	if keep_in and not keep_in.contains(spot):
+		return false
 	for node in tree.get_nodes_in_group(&"packages"):
 		var other := node as Package
-		if other and other.loose_time() >= 0.0 and _flat(other.global_position - spot).length() < SPACING - 0.001:
+		# A carried one stays in the group, with the loose_time it was picked up at.
+		if other and not other.in_arms and other.loose_time() >= 0.0 \
+				and _flat(other.global_position - spot).length() < SPACING - 0.001:
 			return false
 	for node in tree.get_nodes_in_group(&"creeks"):
 		if (node as Creek).contains(spot):

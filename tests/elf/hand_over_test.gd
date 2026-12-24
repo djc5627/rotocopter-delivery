@@ -1,10 +1,8 @@
 extends GameTest
-## Handing over: carrying, within hand_over_range of a waiting customer, the
-## Grab button only starts a hold. Held for hand_over_time, the customer catches
-## the package (no flight) and package_handed_over is emitted; a progress
-## ring fills over the customer meanwhile. Letting go, or walking out of
-## range, cancels, and the elf keeps the package. Out of range, a tap of Use
-## throws. Builds its own scene: a floor, a Home facing +Z with a
+## Handing over: carrying, within hand_over_range of a waiting customer and facing
+## them, a press of Grab gives them the package at once (no flight, no hold) and
+## emits package_handed_over once. Out of range it doesn't: Grab sets the package
+## down and Use throws it. Builds its own scene: a floor, a Home facing +Z with a
 ## customer on its doorstep, and an elf (no camera).
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
@@ -29,90 +27,34 @@ func run() -> void:
 	elf.package_handed_over.connect(func(p: Package, c: Character) -> void: handed.append([p, c]))
 	elf._pick_up((load(PACKAGE_SCENE) as PackedScene).instantiate())
 	var package := elf.carried_package()
-	var ring := elf.get_hand_over_ring()
 
-	# 1 m out in front of the customer, facing them.
-	_place(1.0)
+	# Just out of range Grab isn't for them, and just inside it is.
+	_place(elf.hand_over_range + 0.1)
 	await wait_frames(2)
-	check("in hand-over range a hold is in reach", elf._hand_over.has_target())
+	check("just out of range Grab isn't for the customer", not elf.hand_over().has_target())
+	_place(elf.hand_over_range - 0.1)
+	await wait_frames(2)
+	check("just inside it is", elf.hand_over().has_target())
 
-	# A tap in range never throws.
-	await _key(KEY_SPACE, true)
-	await _key(KEY_SPACE, false)
-	await wait_frames(5)
-	check("in hand-over range a tap doesn't throw", thrown == 0 and elf.carried_package() == package,
-			"%d thrown, carrying %s" % [thrown, elf.is_carrying()])
-	check("a tap doesn't hand over", customer.wants_package() and handed.is_empty())
-
-	# Released at half time: cancelled, still carrying. The customer starts
-	# facing away from the elf (forward is -Z, the elf is out at +Z).
-	var visual := customer.get_node("Visual") as Node3D
+	# One press: theirs at once, turned to the elf, with no ring to fill.
 	customer.rotation.y = 0.2
 	await wait_frames(1)
-	check("before the hold the customer faces away from the elf", _facing_error() > 90.0,
+	check("before, the customer faces away from the elf", _facing_error() > 90.0,
 			"%.0f deg off" % _facing_error())
-	await _key(KEY_SPACE, true)
-	await wait_seconds(elf.hand_over_time * 0.5)
-	check("mid-hold the customer turns to face the elf", _facing_error() < 20.0,
-			"%.0f deg off" % _facing_error())
-	var low := INF
-	var high := -INF
-	for i in 12:
-		await wait_frames(1)
-		low = minf(low, visual.basis.get_scale().y)
-		high = maxf(high, visual.basis.get_scale().y)
-	check("mid-hold the customer bobs (its visual's scale changes)", high - low > customer.greet_bob * 0.5,
-			"scale y %.3f to %.3f" % [low, high])
-	var half := elf.hand_over_progress()
-	check("holding fills the progress", half > 0.35 and half < 0.65, "%.2f" % half)
-	check("the ring shows over the customer while holding", ring.visible
-			and _flat(ring.global_position - customer.global_position).length() < 0.05
-			and ring.global_position.y > customer.global_position.y + 1.5
-			and ring.lit_segments() > 0,
-			"visible %s, at %s, %d lit" % [ring.visible, ring.global_position, ring.lit_segments()])
-	await _key(KEY_SPACE, false)
-	await wait_frames(3)
-	check("after letting go the customer settles back to its own scale",
-			visual.basis.get_scale().is_equal_approx(Vector3.ONE) and not customer.is_greeting(),
-			"scale %s, greeting %s" % [visual.basis.get_scale(), customer.is_greeting()])
-	await wait_seconds(elf.hand_over_time)
-	check("releasing at half time cancels", elf.hand_over_progress() == 0.0 and not ring.visible,
-			"%.2f" % elf.hand_over_progress())
-	check("after a cancelled hold the elf still carries it", elf.carried_package() == package
-			and customer.wants_package() and thrown == 0)
-
-	# Walking out of range while holding cancels.
-	await _key(KEY_SPACE, true)
-	await wait_seconds(elf.hand_over_time * 0.5)
-	check("a second hold fills the progress", elf.hand_over_progress() > 0.3)
-	_place(elf.hand_over_range + 0.5)
-	await wait_seconds(elf.hand_over_time)
-	check("walking out of range cancels the hold", elf.hand_over_progress() == 0.0 and not ring.visible
-			and elf.carried_package() == package and customer.wants_package(),
-			"%.2f, carrying %s" % [elf.hand_over_progress(), elf.is_carrying()])
-	# Walking back in still holding doesn't pick it up again: it needs a new press.
-	_place(1.0)
-	await wait_seconds(elf.hand_over_time * 1.2)
-	check("walking back in, still holding, doesn't hand over", elf.carried_package() == package
-			and customer.wants_package())
-	await _key(KEY_SPACE, false)
-
-	# A full hold hands it over.
-	await _key(KEY_SPACE, true)
-	await wait_seconds(elf.hand_over_time * 0.8)
-	check("not handed over before hand_over_time", elf.carried_package() == package
-			and customer.wants_package(), "progress %.2f" % elf.hand_over_progress())
-	await wait_seconds(elf.hand_over_time * 0.3)
-	check("holding for hand_over_time hands it over", not elf.is_carrying() and customer.has_package
+	Input.action_press("p1_grab")
+	await until(func() -> bool: return elf.grab_presses > 0, 0.5)
+	check("on the press it's theirs", not elf.is_carrying() and customer.has_package
 			and customer.carried_package() == package, "carrying %s, has_package %s"
 			% [elf.is_carrying(), customer.has_package])
-	check("package_handed_over is emitted with the package and customer", handed.size() == 1
+	check("the customer faces the elf", _facing_error() < 20.0, "%.0f deg off" % _facing_error())
+	check("no ring shows", not elf.get_hand_over_ring().visible)
+	await wait_seconds(0.5)
+	Input.action_release("p1_grab")
+	check("package_handed_over is emitted once with the package and customer", handed.size() == 1
 			and handed[0][0] == package and handed[0][1] == customer, "%d emitted" % handed.size())
 	check("handing over doesn't throw", thrown == 0)
-	check("the ring hides after handing over", not ring.visible)
-	await _key(KEY_SPACE, false)
 
-	# Out of range, a tap at a new customer throws straight ahead.
+	# Out of range, Use at a new customer throws straight ahead.
 	_new_customer()
 	elf._pick_up((load(PACKAGE_SCENE) as PackedScene).instantiate())
 	_place(elf.hand_over_range + 0.5)

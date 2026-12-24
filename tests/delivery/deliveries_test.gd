@@ -67,7 +67,7 @@ func _money_table() -> void:
 		check("pay: %s is $%d" % [result, SPEC_PAY[result]], int(fresh.points.get(result, -1)) == SPEC_PAY[result],
 				"$%d" % int(fresh.points.get(result, -1)))
 	check("pay: no window result", not fresh.points.has("window"), str(fresh.points.keys()))
-	check("pay: a hand-over pops \"Handed over! +$12\"", fresh.popup_text("handed_over") == "Handed over! +$12",
+	check("pay: a hand-over pops just \"+$12\"", fresh.popup_text("handed_over") == "+$12",
 			fresh.popup_text("handed_over"))
 	check("pay: a whacked beetle pops nothing", fresh.popup_text("pest").is_empty(),
 			fresh.popup_text("pest"))
@@ -84,10 +84,10 @@ func _handed_over() -> void:
 	_place(customer.global_position + Vector3(0, 0, 1.0), Vector3(0, 0, -1))
 	await wait_frames(2)
 	await _key(KEY_SPACE, true)
-	await wait_seconds(elf.hand_over_time + 0.2)
+	await wait_seconds(0.3)
 	await _key(KEY_SPACE, false)
 	await wait_seconds(1.0)
-	_check_once("handed_over", "Handed over!")
+	_check_once("handed_over")
 	check("handed over: adds its pay", deliveries.score - money == int(deliveries.points.handed_over),
 			"+$%d" % (deliveries.score - money))
 	check("handed over: the customer is served", customer.has_package)
@@ -103,7 +103,7 @@ func _doorstep() -> void:
 	if result.is_empty():
 		return
 	await wait_seconds(1.0)
-	_check_once("doorstep", "Doorstep!")
+	_check_once("doorstep")
 	check("doorstep: the customer is served", customer.has_package
 			and customer.carried_package() == result.package)
 
@@ -127,7 +127,7 @@ func _mailbox() -> void:
 	check("mailbox: the customer is served with a fresh package", customer.has_package
 			and customer.carried_package() != null and customer.carried_package() != posted)
 	await wait_seconds(1.0)
-	_check_once("mailbox", "Mailbox!")
+	_check_once("mailbox")
 
 
 ## Thrown onto the lawn beside the customer: they walk out and pick it up.
@@ -143,7 +143,7 @@ func _lawn() -> void:
 	await wait_frames(2)
 	check("lawn: the customer goes to pick it up", customer.state == Character.State.COLLECTING,
 			"state %d" % customer.state)
-	_check_once("lawn", "Lawn…")
+	_check_once("lawn")
 	var package: Package = result.package
 	for i in 300:
 		if customer.carried_package() == package or customer.state == Character.State.INFLATING:
@@ -162,32 +162,26 @@ func _bonk() -> void:
 	if result.is_empty():
 		return
 	await wait_seconds(1.0)
-	_check_once("bonk", "Bonk!")
+	_check_once("bonk")
 	check("bonk: the bystander went down", bystander.state != Character.State.WALKING,
 			"state %d" % bystander.state)
 
 
-## With no waiting customer, throws onto the lawn and the mailbox are graded
-## on this home but deliver nothing. Throws pass through the mailbox's zone
-## (posting is a hold), so one onto the mailbox lands as lawn.
+## With no waiting customer, a throw onto the ground in front of the home, or onto
+## its mailbox (which throws pass through), delivers nothing.
 func _no_customer() -> void:
 	if is_instance_valid(customer) and customer.wants_package():
 		customer.queue_free()
 	home.customer = null
 	await wait_frames(2)
-	var space := elf.get_world_3d().direct_space_state
-	for lob: Array in [["the lawn", home.global_position + Vector3(1.0, 0, 1.2), Delivery.Tier.SLOPPY],
-			["the mailbox", home.get_mailbox().global_position, Delivery.Tier.SLOPPY]]:
+	for lob: Array in [["the lawn", home.global_position + Vector3(1.0, 0, 1.2)],
+			["the mailbox", home.get_mailbox().global_position]]:
 		results.clear()
-		var at: Vector3 = lob[1]
-		var result := await _lob_onto(at)
+		var result := await _lob_onto(lob[1])
 		if result.is_empty():
 			continue
 		check("no customer: a lob onto %s isn't caught by the mailbox" % lob[0],
 				result.collider != home.get_mailbox_zone(), _name(result.collider))
-		var grade := Delivery.grade(space, result.position, result.collider)
-		check("no customer: a lob onto %s is graded on this home" % lob[0], grade.home == home
-				and grade.tier == lob[2], "tier %s on %s" % [Delivery.tier_name(grade.tier), grade.home])
 		await wait_seconds(1.0)
 		check("no customer: a lob onto %s isn't a delivery" % lob[0], results.is_empty(),
 				str(results))
@@ -209,7 +203,7 @@ func _elf_already_there() -> void:
 	_place(customer.global_position + Vector3(0, 0, 1.0), Vector3(0, 0, -1))
 	await wait_frames(2)
 	await _key(KEY_SPACE, true)
-	await wait_seconds(elf.hand_over_time + 0.2)
+	await wait_seconds(0.3)
 	await _key(KEY_SPACE, false)
 	await wait_seconds(1.0)
 	check("a later Deliveries: the elf is watched", customer.has_package
@@ -234,29 +228,34 @@ func _late_elf() -> void:
 	late.rotation.y = 0.0
 	await wait_frames(2)
 	await _key(KEY_ENTER, true)
-	await wait_seconds(late.hand_over_time + 0.2)
+	await wait_seconds(0.3)
 	await _key(KEY_ENTER, false)
 	await wait_seconds(1.0)
 	check("an elf that joins later is watched", customer.has_package
 			and results.map(func(r: Dictionary) -> String: return r.result) == ["handed_over"], str(results))
 
 
-func _check_once(result: String, text: String) -> void:
+## [param result] came once, and popped its money and nothing else.
+func _check_once(result: String) -> void:
 	var names := results.map(func(r: Dictionary) -> String: return r.result)
-	check("%s: delivered once with \"%s\"" % [result, result], names == [result], str(names))
+	check("%s: delivered once" % result, names == [result], str(names))
 	var home_ok: bool = results.size() == 1 and (results[0].home == (null if result == "bonk" else home))
 	check("%s: delivered names the home" % result, home_ok)
-	var full := deliveries.popup_text(result)
-	check("%s: the popup says \"%s\"" % [result, text], full.begins_with(text)
-			and deliveries.last_popup_text == full and _has_popup(full), deliveries.last_popup_text)
+	var pay := int(deliveries.points[result])
+	if pay == 0:
+		check("%s: pops nothing" % result, deliveries.popup_text(result).is_empty() and _popups().is_empty(),
+				str(_popups()))
+		return
+	check("%s: pops only its money" % result, _popups() == ["+$%d" % pay], str(_popups()))
+	check("%s: the customer says nothing" % result, customer.get_children().filter(
+			func(node: Node) -> bool: return node is Label3D).is_empty())
 
 
-func _has_popup(text: String) -> bool:
-	for child in deliveries.get_children():
-		if child is Label3D and Deliveries.shown_popup_text(child as Label3D) == text:
-			var label := child as Label3D
-			return label.billboard == BaseMaterial3D.BILLBOARD_ENABLED and label.outline_size > 0
-	return false
+## The text of every popup still up.
+func _popups() -> Array:
+	return deliveries.get_children().filter(func(node: Node) -> bool:
+		return node is Label3D and not node.is_queued_for_deletion()).map(
+		func(node: Node) -> String: return (node as Label3D).text)
 
 
 ## Throws straight at [param toward] from free_throw_distance out along

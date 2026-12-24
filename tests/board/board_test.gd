@@ -188,7 +188,7 @@ func run() -> void:
 		p1.look_at(Vector3(customer.global_position.x, p1.global_position.y, customer.global_position.z))
 		await wait_frames(2)
 		_key(KEY_SPACE, true)
-		await wait_seconds(p1.hand_over_time + 0.3)
+		await wait_seconds(0.3)
 		_key(KEY_SPACE, false)
 		await wait_frames(2)
 		check("holding at the doorstep hands it over", customer.has_package and not p1.is_carrying(),
@@ -289,25 +289,31 @@ func _pack_order(level: Node, p1: Elf, item: DeliveryItem, table: PackingTable,
 	check("player 1 puts it on the packing table", not p1.is_carrying() and table.current() == held,
 			"carrying %s" % p1.is_carrying())
 
-	var packed: Array[Package] = []
-	table.item_packed.connect(func(package: Package) -> void: packed.append(package))
 	_key(KEY_F, true)
-	await wait_seconds(table.pack_time * 0.5)
-	check("holding Use works on it", packed.is_empty() and table.progress() > 0.3,
-			"progress %.2f" % table.progress())
-	await wait_seconds(table.pack_time * 0.5 + 0.3)
+	await wait_seconds(table.craft_time * 0.5)
+	check("holding Use works on it", table.progress() > 0.3, "progress %.2f" % table.progress())
+	await wait_seconds(table.craft_time * 0.5 + 0.2)
 	_key(KEY_F, false)
 	await wait_frames(2)
-	var box: Package = packed[0] if packed.size() == 1 else null
-	check("it's sealed into a package on the counter", box != null and box.is_sealed() and box.item == item
-			and counter.packages().has(box), "%d packed" % packed.size())
-	check("for one wood", wood != null and wood.stock() == wood_before - 1)
+	var box := table.current()
+	check("it's in a box on the table, for one wood", box != null and box.is_open_box() and box.count == 1
+			and box.item == item and wood != null and wood.stock() == wood_before - 1)
 	if box == null:
 		return null
-
-	# In front of the counter, outside the room.
-	p1.global_position = Vector3(box.global_position.x, 0, counter.global_position.z + 0.75)
+	_key(KEY_F, true)
+	await wait_seconds(table.seal_time + 0.2)
+	_key(KEY_F, false)
 	await wait_frames(2)
+	check("and a new hold seals it there", box.is_sealed() and box.item == item and table.current() == box
+			and wood.stock() == wood_before - 1)
+
+	await _press()
+	check("player 1 takes the package off the table", p1.carried_package() == box and table.is_empty())
+	p1.global_position = Vector3(counter.slot_position(0).x, 0, counter.global_position.z + 0.75)
+	p1.look_at(Vector3(p1.global_position.x, 0, counter.global_position.z))
+	await wait_frames(2)
+	await _press()
+	check("puts it on the counter", not p1.is_carrying() and counter.packages().has(box))
 	await _press()
 	check("player 1 takes the box off the counter", p1.carried_package() == box
 			and not counter.packages().has(box))

@@ -6,12 +6,22 @@ extends GameTest
 ## elves at a box share a bubble, it follows a carried box, and it goes when
 ## the elf walks away or the box is freed.
 ##
+## A box that makes a recipe shows the recipe's picture alone. The bubble is green
+## with a tick while a waiting customer or a NEXT order wants what the box makes or
+## the package holds, and not once that customer is served. No tick for a box that
+## makes nothing, for what nobody wants, nor for a package addressed to a home
+## where nobody waits.
+##
 ## A bare world with a camera: the elf stands at the origin facing -Z, a second
 ## one is parked far off, and each part puts its own things ahead.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const LAMP := preload("res://data/items/lamp.tres")
+const BOWL := preload("res://data/items/fishbowl.tres")
+const LOG := preload("res://data/items/log.tres")
+const TANK := preload("res://data/items/glowing_tank.tres")
+const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const AHEAD := Vector3(0, 0, -1.0)
 const PARKED := Vector3(8, 0, 0)
 
@@ -38,10 +48,14 @@ func run() -> void:
 	world.add_child(overlay)
 	await wait_frames(3)
 	await _in_reach()
+	await _sealing()
 	await _nothing_to_show()
 	await _put_into()
 	await _carried()
 	await _freed()
+	await _recipe()
+	await _wanted_by_customer()
+	await _wanted_next()
 
 
 func _in_reach() -> void:
@@ -78,6 +92,28 @@ func _in_reach() -> void:
 	await wait_frames(3)
 	check("walking away hides it", overlay.bubbles().is_empty())
 	box.free()
+
+
+## While a box is part sealed its bubble is higher, clear of the ring round it.
+func _sealing() -> void:
+	var box := make_open_box(LAMP, 1, AHEAD, world)
+	elf.global_position = Vector3.ZERO
+	# It settles on the ground first.
+	await wait_seconds(0.5)
+	var before := overlay.bubble_for(box).position.y
+	box.work_seal(0.5, 1.0)
+	await wait_frames(2)
+	var ring := box.get_node(^"SealRing") as ProgressRing
+	var top := camera.unproject_position(ring.global_position + Vector3.FORWARD * ring.radius * 1.1).y
+	check("part sealed, its bubble is clear of the ring", ring.visible and overlay.bubble_for(box).position.y < top
+			and overlay.bubble_for(box).position.y < before, "tip at %.0f, ring from %.0f" % [overlay.bubble_for(box).position.y, top])
+	box.lose_sealing()
+	await wait_frames(2)
+	check("with that lost it's back down", absf(overlay.bubble_for(box).position.y - before) < 1.0,
+			"%.1f, was %.1f" % [overlay.bubble_for(box).position.y, before])
+	box.free()
+	elf.global_position = PARKED
+	await wait_frames(3)
 
 
 func _nothing_to_show() -> void:
@@ -162,6 +198,132 @@ func _freed() -> void:
 	box.free()
 	await wait_frames(2)
 	check("freeing the box takes its bubble", overlay.bubbles().is_empty())
+
+
+## A fishbowl shows as itself; with a lamp it's a Glowing Tank; a log too many and
+## it's three items again.
+func _recipe() -> void:
+	elf.global_position = Vector3.ZERO
+	var box := make_open_box(BOWL, 1, AHEAD, world)
+	await wait_frames(3)
+	check("a fishbowl alone shows a fishbowl", _shows(box, [BOWL]))
+	box.take_in(LAMP)
+	await wait_frames(2)
+	check("with a lamp it shows only the Glowing Tank", _shows(box, [TANK]))
+	box.take_in(LOG)
+	await wait_frames(2)
+	check("with a log too it shows the three items", _shows(box, [BOWL, LAMP, LOG]))
+	box.free()
+
+
+## One customer waits, with no orders after theirs.
+func _wanted_by_customer() -> void:
+	var homes: Array[Home] = []
+	for i in 2:
+		var home := add_scene(HOME_SCENE, Vector3(-20 + 40 * i, 0, -20), world) as Home
+		homes.append(home)
+	var spawner := CustomerSpawner.new()
+	spawner.spawn_seed = 5
+	spawner.waiting_count = 1
+	spawner.respawn_delay = 60.0
+	spawner.order_preview = 0
+	spawner.items = [LAMP] as Array[DeliveryItem]
+	world.add_child(spawner)
+	await wait_frames(3)
+	var waiting := spawner.waiting_customers()
+	check("setup: one customer waits and no order is next", waiting.size() == 1
+			and spawner.upcoming_orders().is_empty(), str(waiting.size()))
+	if waiting.is_empty():
+		return
+	var customer := waiting[0]
+	var theirs := homes[0] if homes[0].customer == customer else homes[1]
+	var other := homes[1] if theirs == homes[0] else homes[0]
+
+	var box := make_open_box(LAMP, 1, AHEAD, world)
+	await wait_frames(3)
+	check("a box of the lamp they want has a tick", _ticked(box))
+	var bubble := overlay.bubble_for(box)
+	if bubble == null:
+		return
+	check("and is green", bubble.fill() == overlay.wanted_color, str(bubble.fill()))
+	customer.wanted_item = TANK
+	await wait_frames(2)
+	check("no tick for a lamp when they want a Glowing Tank", not _ticked(box))
+	check("and it's the plain colour", bubble.fill() == overlay.fill_color, str(bubble.fill()))
+	# Both on one frame, as the box may still be settling.
+	var plain := bubble.rect()
+	bubble.wanted = true
+	var ticked := bubble.rect()
+	check("the badge is in the ticked bubble's rect, above and right of it", ticked.encloses(plain)
+			and ticked.position.y < plain.position.y and ticked.end.x > plain.end.x
+			and is_equal_approx(ticked.end.y, plain.end.y), "%s, plain %s" % [ticked, plain])
+	box.take_in(BOWL)
+	await wait_frames(2)
+	check("with a fishbowl it's the tank they want: tick", _ticked(box))
+	customer.wanted_item = null
+	await wait_frames(2)
+	check("a tick for a customer who takes anything", _ticked(box))
+	box.take_in(LOG)
+	await wait_frames(2)
+	check("but none for a box that makes nothing", overlay.bubble_for(box) != null and not _ticked(box))
+	box.free()
+
+	customer.wanted_item = LAMP
+	var package := _package(LAMP, true)
+	await wait_frames(3)
+	check("a sealed lamp has a tick", _ticked(package))
+	package.address = other
+	await wait_frames(2)
+	check("not addressed to a home where nobody waits", overlay.bubble_for(package) != null
+			and not _ticked(package))
+	package.address = theirs
+	await wait_frames(2)
+	check("but addressed to theirs it has", _ticked(package))
+	package.address = null
+	await wait_frames(2)
+	check("setup: the tick is back before they're served", _ticked(package))
+	var delivered := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
+	delivered.item = LAMP
+	customer.serve_by_mailbox(delivered)
+	await wait_frames(3)
+	check("no tick once they're served", overlay.bubble_for(package) != null and not _ticked(package))
+	package.free()
+	spawner.free()
+	for home in homes:
+		home.free()
+	await wait_frames(2)
+
+
+## Nobody waits, but the next order is for a lamp.
+func _wanted_next() -> void:
+	var spawner := CustomerSpawner.new()
+	spawner.waiting_count = 0
+	spawner.order_preview = 1
+	spawner.items = [LAMP] as Array[DeliveryItem]
+	world.add_child(spawner)
+	var box := make_open_box(LAMP, 1, AHEAD, world)
+	await wait_frames(3)
+	check("setup: only a next order", spawner.waiting_customers().is_empty()
+			and spawner.upcoming_orders() == ([LAMP] as Array[DeliveryItem]))
+	check("a box of what's next has a tick", _ticked(box))
+	box.free()
+	box = make_open_box(BOWL, 1, AHEAD, world)
+	await wait_frames(3)
+	check("one of anything else has none", overlay.bubble_for(box) != null and not _ticked(box))
+	box.free()
+	spawner.free()
+
+
+func _ticked(box: Package) -> bool:
+	var bubble := overlay.bubble_for(box)
+	return bubble != null and bubble.has_tick()
+
+
+## Whether [param box]'s bubble shows exactly [param items]' stickers.
+func _shows(box: Package, items: Array) -> bool:
+	var bubble := overlay.bubble_for(box)
+	return bubble != null and bubble.pictures == items.map(
+			func(item: DeliveryItem) -> Texture2D: return ItemPicture.sticker_for(item.model))
 
 
 ## A package (or a loose item) lying ahead.

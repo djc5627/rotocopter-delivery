@@ -9,7 +9,7 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 - [x] The greybox board: one screen, a fixed three-quarter camera with a long lens (its edges are cropped a little, and it eases out when an elf nears the edge), homes and a post office, trees around the edge (the fenced yards are gone on Wild, where the cottages stand open)
 - [x] Two elves on one keyboard or controllers (press a button to join), a stick and one action button
 - [x] A post office packing loop: customers order a lamp, a spore jar or a fishbowl; elves fetch the item from its bin (the bins came back in step 2 of the plan ahead), pack it at a table, and the box waits at the counter for any customer who ordered that item
-- [x] Delivery tiers: hand it over (a hold with a greeting), the mailbox (a walk-up hold), the lawn (a throw); "Not mine!" for the wrong item; one shared team money ($12 a hand-over, $10 for the doorstep, mailbox or lawn)
+- [x] Delivery tiers: hand it over (one press of Grab, within 2 m), the mailbox (a walk-up hold), the lawn (a throw, or a set-down, within 2 m of the customer it's for); the customer shakes its head at the wrong item; one shared team money ($12 a hand-over, $10 for the doorstep, mailbox or lawn)
 - [x] Customers come out at random homes and wait until served (no patience; see Day flow and money)
 - [x] The board thief (now the raider): steals from the post office counter only, and comes in through the town (since the new map, from the board's left and front edges); whack it or throw at it
 - [x] Slow, deliberate movement: carrying slows you (to 0.75 of walk speed)
@@ -90,10 +90,10 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 - [x] **Hands hold one thing:** an item, a crate or a package. The bag goes
 - [x] **Two buttons:** Grab (pick up, put down, put into) and Use (empty-handed: whack, chop, harvest, make and seal at the table; holding something: throw)
 - [x] **A box holds up to 3 items, in any mix** (one kind only until 2026-12-22). What's inside reads from the items poking out of it and the bubble over it, with a stamp on its side when they're all the same
-- [x] **Bins behind the packing table** (lamp, spore jar, fishbowl, wood): what elves carry into the post office goes in by itself, and a tap of Grab takes one item out. Boxes are for gathering only
-- [x] **Whole, not one at a time:** a tap of Grab lifts a box whole, and Use throws it whole. Dumping is gone
-- [x] **A carried box fills by itself** from loose items lying near it
-- [x] Boxes are made at the empty packing table from one wood (a log from the wood bin). There are none to start with
+- [x] **Bins behind the packing table** (lamp, spore jar, fishbowl, wood): what elves carry into the post office goes in by itself, and a tap of Grab takes one item out. Boxes are for gathering only (until step 4: now only loose items lying in the post office go in, and the wood bin hands out logs)
+- [x] **Whole, not one at a time:** a tap of Grab lifts a box whole, and Use throws it whole. Dumping is gone (until step 4: Use tips out a box with something in it, and throws only an empty one)
+- [x] **A carried box fills by itself** from loose items lying near it (until step 4: nothing goes in a box unless a player puts it in)
+- [x] Boxes are made at the packing table from one wood (a log from the wood bin). There are none to start with (until step 4: the table makes a box round an item on it too, and sealing happens anywhere)
 - [x] A speech bubble shows a box's contents over the box an elf is carrying or its Grab is for
 - [x] Thrown boxes knock enemies over (hurting them comes in step 3)
 
@@ -127,8 +127,11 @@ Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was 
 
 ### 4. Recipes and box types
 
-- [ ] Orders with two ingredients (three later), ramping from single items on Monday to combinations by Friday. The best ones need combat drops
-- [ ] Packing PlateUp!-style: drop ingredients one at a time into a box on the table, and the order ticket ticks each one off
+Built on `feature/packing-recipes` (spec: [packing and recipes](specs/packing_and_recipes.md)), on 2026-12-23. Played once by the user the same day: four notes, built that day (see [playtests](playtests.md)), and the playtest asks below are still open.
+
+- [x] Orders with two ingredients: the Glowing Tank (fishbowl + lamp) and the Mushroom Log (spore jar + log), with recipe orders ramping from 2 of 10 on Monday to 7 of 14 on Friday
+- [ ] Orders with three ingredients, and the best ones, which need combat drops (later)
+- [x] Packing PlateUp!-style: ingredients go into an open box one at a time, on the table, a shelf slot or the ground, and the box's bubble gets a tick when it matches an order (the order ticket doesn't tick)
 - [ ] **Box choice is the player's:** a fancy box pays more but breaks if it's dropped, so it has to be packed again
 
 **The playtest asks:** is packing a real job now, and do players take the fancy box?

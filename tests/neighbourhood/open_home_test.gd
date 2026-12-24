@@ -1,7 +1,7 @@
 extends GameTest
 ## An open home (Home with has_mailbox = false and has_yard = false) builds no
-## mailbox (no post, no collision shape, no mailbox zone), has no fence, isn't
-## a yard, and its lawn zone is the house's width and yard_depth deep.
+## mailbox (no post, no collision shape, no mailbox zone), has no fence and
+## isn't a yard.
 ## customer_spot() stands customer_distance in front of the doorstep's front
 ## edge, facing out; a default home keeps its mailbox and the doorstep spot.
 ## Home.of_customer finds a customer's home by its slot, or by its customer
@@ -39,19 +39,6 @@ func run() -> void:
 	# No yard: no fence, not a safe zone.
 	check("open home not in group yards", not open.is_in_group("yards"))
 	check("open home has no fence", open.get_fence() == null)
-
-	# The lawn: the house's width, reaching yard_depth out from the front wall.
-	var lawn := open.get_lawn_zone()
-	check("open home has a lawn zone", lawn != null)
-	if lawn:
-		var box := (lawn.get_node("Shape") as CollisionShape3D).shape as BoxShape3D
-		check("lawn is the house's width", is_equal_approx(box.size.x, open.width),
-				"lawn %.2f wide, house %.2f" % [box.size.x, open.width])
-		var near := lawn.position.z - box.size.z * 0.5
-		var far := lawn.position.z + box.size.z * 0.5
-		check("lawn starts at the front wall", absf(near) < 0.01, "near edge z %.2f" % near)
-		check("lawn reaches yard_depth", absf(far - open.yard_depth) < 0.01,
-				"far edge z %.2f, yard_depth %.2f" % [far, open.yard_depth])
 
 	# The customer spot: customer_distance beyond the doorstep's front edge,
 	# along the home's +Z, on the ground, facing out.

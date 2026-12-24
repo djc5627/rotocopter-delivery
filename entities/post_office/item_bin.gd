@@ -27,15 +27,15 @@ extends Node3D
 ## does one with a holder, whose sign has the number.
 ## The post office's bins are stored ones, filled by its DepositZone.
 ##
-## With hand_out off (the wood bin) an elf's Grab never takes from it; take()
+## With hand_out off an elf's Grab never takes from it; take()
 ## and deposit() still work.
 ##
 ## A harvest bin (harvest = true, the spore patch) can't be taken from by a
 ## press: ElfReach skips it in bin_in_reach and grab_target. An empty-handed
 ## elf holds its Use button at it instead (ElfGather): a
 ## ProgressRing over the bin (harvest_ring(), added in code the first time
-## it's asked for) fills over harvest_time, then one item goes into a box
-## nearby or on the ground (Gathered).
+## it's asked for) fills over harvest_time, then one item lands on the
+## ground (Gathered).
 ##
 ## size_scale makes the whole bin bigger or smaller, in the running game only.
 ## Its body's shape is resized (a box or a cylinder), since a physics body
@@ -114,8 +114,8 @@ signal stock_changed(stock: int)
 ## Whether an elf's Grab takes from it (ElfReach.bin_in_reach). Off, only code
 ## calling take() does.
 @export var hand_out := true
-## Taken from by holding Use (ElfGather), one item per harvest_time into a box
-## nearby or onto the ground, never by a press into the hands.
+## Taken from by holding Use (ElfGather), one item per harvest_time onto the
+## ground, never by a press into the hands.
 @export var harvest := false
 ## Seconds of holding for one harvested item.
 @export_range(0.05, 10.0, 0.05) var harvest_time := 0.8

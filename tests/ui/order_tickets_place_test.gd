@@ -1,6 +1,6 @@
 extends GameTest
 ## Where OrderTickets sits on the real board: with every slot filled, each
-## ticket (and its NEXT label) is on screen, clear of the HUD's clock bar and
+## ticket (a recipe's, with its tab and its NEXT label) is on screen, clear of the HUD's clock bar and
 ## of the phone controls' debug buttons, on a 16:9, a 4:3 and a phone-shaped
 ## screen. Nothing of the orders is left standing on the post office.
 
@@ -20,8 +20,14 @@ func run() -> void:
 	var spawner := level.find_children("*", "CustomerSpawner", true, false).front() as CustomerSpawner
 	spawner.wave_times = PackedFloat32Array([60.0])
 	spawner.wave_sizes = PackedInt32Array([row.max_tickets])
+	# The orders ahead are already drawn.
+	spawner._upcoming.fill(load("res://data/items/glowing_tank.tres"))
 	var filled := await until(func() -> bool: return row.next_tickets().size() == row.max_tickets, 3.0)
 	check("every slot is filled", filled, "%d next" % row.next_tickets().size())
+	spawner._upcoming.fill(load("res://data/items/glowing_tank.tres"))
+	await wait_frames(3)
+	check("with a recipe each", row.next_tickets().all(func(ticket: Control) -> bool:
+			return row.ticket_ingredients(ticket).size() == 2))
 	var buttons: Array[StringName] = [TouchControls.SKIP, TouchControls.NEXT_MAP, TouchControls.PREVIOUS_MAP]
 	for shape: Vector2i in SHAPES:
 		root.size = shape

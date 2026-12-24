@@ -29,17 +29,27 @@ extends RigidBody3D
 ## scale). With no item it's a plain package: a paper box tied with string.
 ##
 ## Exactly one of these is true at any time:
-## - is_item(): one loose thing with no box. seal() makes it a package.
+## - is_item(): one loose thing with no box. seal() makes it a package. A gathered
+##   or tipped-out one hops to where it lies on the ground (Gathered,
+##   tip_out_from()).
 ## - is_open_box(): a box with no lid (open), holding count items of any
 ##   mix of kinds, up to box_capacity. contents() lists them; item is the first
 ##   (null while empty). take_in() and empty_out() change what's in it. The
 ##   contents are only a list, never child packages. Its items stand in a row
 ##   sticking out of the top, and its two long flaps, folded down over the
 ##   sides, are stamped with the item's sticker while they're all one kind. It never tumbles: it flies, lands and lies upright. No customer
-##   catches it, and nothing counts it as a package. A gathered item
-##   (Gathered) hops into one (hop_in_from()), or to where it lies on the ground
-##   (tip_out_from()).
+##   catches it, and nothing counts it as a package. Only what a player puts in
+##   (ElfGrab) or throws at it (box_pull_range, hop_in_from()) goes in: nothing
+##   lying near it does. seal() makes it a package of what its contents make
+##   (RecipeBook.product_of()), if they make anything.
 ## - is_sealed(): a package to deliver (a plain one too).
+##
+## Elves seal an open box by hand (ElfPack), wherever it stands: each calls
+## work_seal() every frame it works, and the ProgressRing over the box fills. The
+## box keeps its own progress until what's in it changes or it's picked up
+## (lose_sealing()), and seal_job() then changes, so a hold only counts for what it
+## was started on. The sealed package stays where the box was. shake() is for a box
+## that makes nothing.
 ##
 ## A Pest can eat a loose package: start_eating() settles one eater on it (only
 ## one at a time), eat() drains it over the eater's eat_time, and a health bar
@@ -84,19 +94,34 @@ signal eaten
 ## The widest an item standing in an open box shows, in m: a wider model is
 ## shrunk to this.
 @export_range(0.05, 0.6, 0.01) var open_item_width := 0.24
-## Seconds an item takes to hop onto the ground from what it was gathered from,
-## for show.
+## Seconds an item takes to hop onto the ground from what it was gathered from or
+## the box it was tipped out of, for show.
 @export_range(0.0, 1.0, 0.01) var tip_out_time := 0.2
 ## How high that hop goes, in m.
 @export_range(0.0, 2.0, 0.05) var tip_out_height := 0.3
-## Seconds a gathered item takes to arc into an open box, for show, and how high
+## Seconds a thrown item takes to arc into an open box, for show, and how high
 ## the arc goes, in m.
 @export_range(0.0, 2.0, 0.01) var hop_time := 0.25
 @export_range(0.0, 2.0, 0.05) var hop_height := 0.6
 ## How close (flat, in m) a thrown item (seeks_box) must pass or land for an open
-## box to pull it in, and a loose one must lie to a box an elf carries
-## (ElfGrab.sweep).
-@export_range(0.0, 5.0, 0.05) var box_pull_range := 1.5
+## box to pull it in. Never while the item is in the post office's zone (group
+## "deposit_zones"): there it goes to its bin (DepositZone).
+@export_range(0.0, 5.0, 0.05) var box_pull_range := 0.8
+
+@export_group("Sealing")
+## Seconds one elf takes to seal a box on the ground (on a slot it's
+## ItemSlots.seal_time). Each extra elf holding adds the same rate again.
+@export_range(0.1, 10.0, 0.05) var field_seal_time := 2.5
+## How high over the box's middle the ring floats, in m.
+@export_range(0.0, 3.0, 0.05) var seal_ring_rise := 0.5
+## How high over it a sealed recipe's name pops up, in m, how big, and the colour of
+## its edge (the name is in the recipe's own colour).
+@export_range(0.0, 4.0, 0.05) var recipe_name_rise := 0.8
+@export_range(8, 256) var recipe_name_size := 64
+@export var recipe_name_outline := Color(0.99, 0.96, 0.88)
+## How long a box that can't be sealed shakes, in s, and how far, in degrees.
+@export_range(0.05, 2.0, 0.05) var shake_time := 0.3
+@export_range(0.0, 45.0, 1.0) var shake_degrees := 12.0
 
 @export_group("Health bar")
 ## Width of the health bar shown while a pest eats it, in m.
@@ -225,6 +250,12 @@ var _health_bar: Node3D
 var _health_fill: MeshInstance3D
 var _health_fill_mesh: QuadMesh
 var _health_fill_material: StandardMaterial3D
+## How far its sealing has got, 0 to 1, a number for the current go at it, and the
+## ring that shows it (built the first time).
+var _seal_progress := 0.0
+var _seal_job := 0
+var _seal_ring: ProgressRing
+var _shake_tween: Tween
 
 @onready var _mesh: Node3D = $Mesh
 @onready var _shape: CollisionShape3D = $Shape
@@ -300,12 +331,87 @@ func empty_out() -> void:
 
 
 ## Boxes up a loose item: it's now a package of that item (a big box for a big
-## one). False, and nothing happens, for anything else.
+## one). An open box becomes a package of what its contents make
+## (RecipeBook.product_of()): its one item, or a recipe. False, and nothing
+## happens, for a box that makes nothing and for anything else.
 func seal() -> bool:
+	if open:
+		var product := RecipeBook.product_of(contents())
+		if product == null:
+			return false
+		# Not through packed or open: they keep the first item in the box.
+		_set_state(product, 0, false, true)
+		return true
 	if not is_item():
 		return false
 	packed = true
 	return true
+
+
+## True for an open box whose contents make something (RecipeBook.product_of()).
+func can_seal() -> bool:
+	return open and RecipeBook.product_of(contents()) != null
+
+
+## One elf's work for [param delta] seconds at sealing the box, which takes
+## [param seconds] in all. True on the call that finishes it: it's then a package,
+## where it stands. Nothing happens to one that can't be sealed.
+func work_seal(delta: float, seconds: float) -> bool:
+	if not can_seal():
+		return false
+	_seal_progress += delta / maxf(seconds, 0.001)
+	if _seal_progress < 1.0:
+		_show_sealing()
+		return false
+	seal()
+	Sfx.play(&"box_packed")
+	if not item.ingredients.is_empty():
+		FloatingText.spawn(get_parent(), item.display_name + "!", global_position + Vector3.UP * recipe_name_rise,
+				item.color, recipe_name_size, recipe_name_outline)
+	return true
+
+
+## How far its sealing has got, 0 to 1.
+func seal_progress() -> float:
+	return _seal_progress
+
+
+## A number for the current go at sealing it: it changes when what's in it does,
+## when it's picked up and when it's sealed.
+func seal_job() -> int:
+	return _seal_job
+
+
+## Any sealing done so far is lost.
+func lose_sealing() -> void:
+	_seal_job += 1
+	_seal_progress = 0.0
+	if _seal_ring:
+		_seal_ring.set_progress(0.0)
+
+
+## The open box rocks from side to side: it can't be sealed as it is.
+func shake() -> void:
+	if _shake_tween:
+		_shake_tween.kill()
+	var rock := func(share: float) -> void:
+		_open_box.rotation.z = deg_to_rad(shake_degrees) * sin(share * TAU * 2.0) * (1.0 - share)
+	_shake_tween = create_tween()
+	_shake_tween.tween_method(rock, 0.0, 1.0, shake_time)
+
+
+## True while it's shaking.
+func is_shaking() -> bool:
+	return _shake_tween != null and _shake_tween.is_running()
+
+
+func _show_sealing() -> void:
+	if _seal_ring == null:
+		_seal_ring = ProgressRing.new()
+		_seal_ring.name = "SealRing"
+		_seal_ring.height = seal_ring_rise
+		add_child(_seal_ring)
+	_seal_ring.set_progress(_seal_progress, self)
 
 
 ## Changes what it is and holds in one go, then the look. [param mix] is what's
@@ -318,6 +424,7 @@ func _set_state(new_item: DeliveryItem, new_count: int, new_open: bool, new_pack
 	_mix = mix
 	_open = new_open
 	_packed = new_packed
+	lose_sealing()
 	if is_node_ready():
 		if _open and not was_open:
 			_stand_upright()
@@ -358,8 +465,12 @@ func launch(origin: Vector3, velocity: Vector3) -> void:
 
 ## Pulls a thrown item into the nearest open box it fits, on the ground
 ## or in a teammate's arms, within box_pull_range (flat): one ahead of where it was thrown from that it's
-## just passing, or with [param at_rest] any. Freed if it goes in.
+## just passing, or with [param at_rest] any. Freed if it goes in. Nothing happens
+## while it's in the post office's zone: it's for its bin there.
 func _seek_box(at_rest: bool) -> void:
+	for node in get_tree().get_nodes_in_group(&"deposit_zones"):
+		if (node as SafeZone).contains(global_position):
+			return
 	var way := Vector2(_velocity.x, _velocity.z)
 	var here := Vector2(global_position.x, global_position.z)
 	var best: Package = null
@@ -696,6 +807,9 @@ func release() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _seal_progress > 0.0:
+		# It may have been pushed along.
+		_show_sealing()
 	if _eater != null and not is_being_eaten():
 		# Its eater was freed or left the tree without letting go.
 		stop_eating()
@@ -862,7 +976,7 @@ func _get_caught(point: Vector3, collider: Object, character: Character) -> void
 
 
 ## Shows it hopping from [param from] (world: what it was
-## gathered from) to where it is. Only the mesh hops: the body already lies there, loose.
+## gathered from or tipped out of) to where it is. Only the mesh hops: the body already lies there, loose.
 func tip_out_from(from: Vector3) -> void:
 	if tip_out_time <= 0.0:
 		return

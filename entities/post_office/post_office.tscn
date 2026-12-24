@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://entities/post_office/item_bin.tscn" id="2_bin"]
 [ext_resource type="PackedScene" path="res://entities/post_office/packing_table.tscn" id="3_table"]
 [ext_resource type="PackedScene" path="res://entities/post_office/package_counter.tscn" id="4_counter"]
+[ext_resource type="PackedScene" path="res://entities/post_office/recipe_board.tscn" id="5_recipes"]
 [ext_resource type="Resource" path="res://data/items/lamp.tres" id="6_lamp"]
 [ext_resource type="Resource" path="res://data/items/spore_jar.tres" id="7_jar"]
 [ext_resource type="Resource" path="res://data/items/fishbowl.tres" id="8_bowl"]
@@ -48,14 +49,17 @@ holder = ExtResource("20_rack")
 sign_crooked = 4.0
 stored = true
 start_stock = 3
-hand_out = false
 
 [node name="PackingTable" parent="." instance=ExtResource("3_table")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.7, 0, 0.1)
 
 [node name="PackageCounter" parent="." instance=ExtResource("4_counter")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0, 0.1)
-slot_count = 3
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 0.1)
+slot_count = 5
+slot_spacing = 0.9
+
+[node name="RecipeBoard" parent="." instance=ExtResource("5_recipes")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.15, 0, 0.55)
 
 [node name="SafeZone" type="Node3D" parent="."]
 script = ExtResource("9_safe")

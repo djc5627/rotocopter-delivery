@@ -30,8 +30,8 @@ extends Hazard
 ## there. Whenever it "picks a target again" below, it goes back to looking as it
 ## patrols, so a new target is alerted on too.
 ##
-## Its cues: a "!" (Alert) shows over its head only while ALERTED, and a faint
-## flat circle with a stronger edge (SightWedge, built in code from spot_range,
+## Its cues: a "!" (Alert) shows over its head only while ALERTED. For debugging,
+## with show_sight_circle on, a faint flat circle with a stronger edge (SightWedge, built in code from spot_range,
 ## rebuilt when it changes) shows how far it sees, on the ground, only while
 ## it's looking (ENTERING, PATROLLING). A red strip on the ground (LungeStrip, built in
 ## code) shows where its lunge will hit, while it winds up and lunges: it turns with
@@ -93,9 +93,7 @@ extends Hazard
 ## down_time, then gets up with full health and picks a target again, or goes
 ## back to its route.
 ##
-## With a drop_item, a knock-over instead drops one unpacked item of it. From an
-## elf's whack it hops into a box near that elf, if there is one (Gathered), and
-## there it lasts. Otherwise, and always from a throw, it lands loose about
+## With a drop_item, a knock-over instead drops one unpacked item of it. It lands loose about
 ## DROP_DISTANCE away (along the knock, so away from the elf) and lies there for
 ## drop_lifetime.
 ## It doesn't get up: BURST_DELAY after fall_time it goes up in a burst of smoke
@@ -250,6 +248,13 @@ signal hurt(left: int)
 ## How far above the ground it lies, in m: over the sight circles, the elves' rings
 ## and a bridge's planks.
 @export_range(0.0, 0.5, 0.005) var strip_height := 0.1
+## Shows how far it sees as a circle on the ground. For debugging: players don't
+## need it.
+@export var show_sight_circle := false:
+	set(value):
+		show_sight_circle = value
+		if is_node_ready():
+			_update_cues()
 ## How opaque the sight circle on the ground round it is (0 to 1).
 @export_range(0.0, 1.0, 0.01) var sight_circle_alpha := 0.12:
 	set(value):
@@ -619,8 +624,8 @@ func knock_down(direction: Vector3, by_throw := false, by: Elf = null) -> bool:
 	return true
 
 
-## Drops its drop_item: to [param by], the elf that whacked it (Gathered.give:
-## a box nearby, else the ground), or on the ground with none. On the ground it
+## Drops its drop_item on the ground ([param by] is the elf that whacked it, if one
+## did: Gathered.give). It
 ## lies loose for drop_lifetime, DROP_DISTANCE from it along [param away]
 ## (flat, unit) or at the nearest free spot. Beside the pest, not under it, so
 ## it stays when the pest is freed.
@@ -1203,7 +1208,7 @@ func _update_cues() -> void:
 	if _alert:
 		_alert.visible = _started and _state == State.ALERTED
 	if _sight_circle:
-		_sight_circle.visible = _started and (_state == State.ENTERING or _state == State.PATROLLING)
+		_sight_circle.visible = show_sight_circle and _started and (_state == State.ENTERING or _state == State.PATROLLING)
 	if _strip:
 		_strip.visible = _started and (_state == State.WINDING_UP or _state == State.LUNGING)
 

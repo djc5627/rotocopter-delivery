@@ -1,33 +1,28 @@
 class_name ElfHandOver
 extends Node
-## The elf's holds: carrying a package, Grab in reach of a waiting
-## customer the package is for arms a hold; held for hand_over_time it hands
-## the package over (Character.catch), with a ProgressRing filling over the
-## customer, who greets the elf meanwhile. In reach of such a customer's
-## mailbox instead (and no customer in reach), the hold is shorter
-## (mailbox_hold_time) and posts the package. Letting go, walking out of
-## range or switching between customer and mailbox cancels it. Only customers
-## and mailboxes the elf faces (Elf.faces) count, so turning away cancels it too.
+## Giving a package to a customer: with the elf carrying one and facing a waiting
+## customer it's for, a press of Grab hands it over at once (Character.catch). In
+## reach of such a customer's mailbox instead (and no customer in reach), Grab
+## starts a hold: held for mailbox_hold_time it posts the package, with a
+## ProgressRing filling over the mailbox. Letting go, walking out of range or
+## turning away cancels it. Only customers and mailboxes the elf faces
+## (Elf.faces) count.
 ##
 ## A child of the Elf (node "HandOver"). The tuning (hand_over_range,
-## hand_over_time, mailbox_range, mailbox_hold_time) stays on the Elf and is
-## read from it, and so do the package_handed_over and package_mailed signals,
-## which this emits through the elf. Each physics frame the elf calls
-## find_target(), then (on a press) arm(), then update().
+## mailbox_range, mailbox_hold_time) stays on the Elf and is read from it, and so
+## do the package_handed_over and package_mailed signals, which this emits through
+## the elf. Each physics frame the elf calls
+## find_target(), then (on a press) press(), then update().
 
 ## The waiting customer in hand-over range this frame, or null.
 var _customer: Character
 ## True when the hold in reach is at _customer's mailbox, not them.
 var _at_mailbox := false
-## Whether the hold in progress started at a mailbox; switching cancels it.
-var _armed_at_mailbox := false
 ## Seconds the current hold has lasted.
 var _held := 0.0
-## True while a hold that started with a press in hand-over range goes on.
+## True while a hold that started with a press at a mailbox goes on.
 var _armed := false
 var _ring: ProgressRing
-## The customer greeting this elf during its hold, or null.
-var _greeted: Character
 
 
 func _ready() -> void:
@@ -36,17 +31,13 @@ func _ready() -> void:
 	add_child(_ring)
 
 
-func _exit_tree() -> void:
-	_stop_greeting()
-
-
-## True when Grab now would arm a hold (a customer or mailbox the carried
-## package is for is in reach).
+## True when Grab now would hand over or start a hold (a customer or mailbox the
+## carried package is for is in reach).
 func has_target() -> bool:
 	return _customer != null
 
 
-## Where Grab would start a hold now: the customer the carried package is for,
+## What Grab is for now: the customer the carried package is for,
 ## or their mailbox. Null with neither in reach.
 func holds_at() -> Node3D:
 	if _customer == null or not _at_mailbox:
@@ -55,25 +46,26 @@ func holds_at() -> Node3D:
 	return home.get_mailbox() if home else null
 
 
-## Arms a hold at this frame's target (a press in reach; see has_target).
-func arm() -> void:
+## Grab went down with a target in reach (see has_target): hands the package to
+## the customer, or starts the hold at their mailbox.
+func press() -> void:
+	if not is_at_mailbox():
+		_hand_over(_customer)
+		return
 	_armed = true
-	_armed_at_mailbox = is_at_mailbox()
 	_held = 0.0
 
 
-## Cancels any hold in progress: the ring empties and the customer stops greeting.
+## Cancels any hold in progress: the ring empties.
 func cancel() -> void:
 	_armed = false
 	_held = 0.0
 	_ring.set_progress(0.0)
-	_stop_greeting()
 
 
-## How far through the current hand-over or mailbox hold (0 to 1), 0 when
-## not holding.
+## How far through the current mailbox hold (0 to 1), 0 when not holding.
 func progress() -> float:
-	var needed := _hold_time()
+	var needed := _elf().mailbox_hold_time
 	return clampf(_held / needed, 0.0, 1.0) if needed > 0.0 else 0.0
 
 
@@ -82,8 +74,7 @@ func is_at_mailbox() -> bool:
 	return _at_mailbox and _customer != null
 
 
-## The customer of the hand-over (or mailbox) hold in progress, or null when
-## not holding.
+## The customer of the mailbox hold in progress, or null when not holding.
 func target() -> Character:
 	var elf := _elf()
 	if _armed and elf.grab_held() and elf.is_carrying() and is_instance_valid(_customer):
@@ -91,12 +82,12 @@ func target() -> Character:
 	return null
 
 
-## The hand-over progress ring (top_level, hidden when not holding).
+## The mailbox hold's progress ring (top_level, hidden when not holding).
 func ring() -> ProgressRing:
 	return _ring
 
 
-## Picks what a hold would be for: a waiting customer in reach, else a
+## Picks what a press would be for: a waiting customer in reach, else a
 ## waiting customer's mailbox in reach, else nothing.
 func find_target() -> void:
 	var elf := _elf()
@@ -111,40 +102,26 @@ func find_target() -> void:
 	_at_mailbox = _customer != null
 
 
-## Times a hold at the customer (or their mailbox) in reach; hands over when
-## it lasts hand_over_time (posts it after mailbox_hold_time). Letting go, or
-## leaving range, cancels it.
+## Times a hold at the mailbox in reach, and posts the package when it lasts
+## mailbox_hold_time. Letting go, or leaving range, cancels it.
 func update(delta: float) -> void:
 	var elf := _elf()
-	if not (_armed and elf.grab_held() and _customer and elf.is_carrying()
-			and is_at_mailbox() == _armed_at_mailbox):
+	if not (_armed and elf.grab_held() and is_at_mailbox() and elf.is_carrying()):
 		cancel()
 		return
 	_held += delta
-	if _held >= _hold_time():
+	if _held >= elf.mailbox_hold_time:
 		var customer := _customer
-		var mailbox := is_at_mailbox()
 		cancel()
-		if mailbox:
-			_post(customer)
-		else:
-			_hand_over(customer)
+		_post(customer)
 		return
-	if is_at_mailbox():
-		var home := Home.of_customer(_customer)
-		var mailbox := home.get_mailbox() if home else null
-		if mailbox == null:
-			# The mailbox is gone (no home, or a home without one): no post.
-			cancel()
-			return
-		_ring.set_progress(progress(), mailbox)
-		_stop_greeting()
+	var home := Home.of_customer(_customer)
+	var mailbox := home.get_mailbox() if home else null
+	if mailbox == null:
+		# The mailbox is gone (no home, or a home without one): no post.
+		cancel()
 		return
-	_ring.set_progress(progress(), _customer)
-	if _greeted != _customer:
-		_stop_greeting()
-		_greeted = _customer
-	_greeted.greet(elf.global_position)
+	_ring.set_progress(progress(), mailbox)
 
 
 ## The nearest waiting customer within hand_over_range (flat), in front, that
@@ -195,7 +172,7 @@ func mailbox_customer_in_reach(wrong: bool = false) -> Character:
 	return best
 
 
-## The waiting customer (or customer whose mailbox is) in hold reach that the
+## The waiting customer (or customer whose mailbox is) in reach that the
 ## carried package is not for (another home's, or another item), or null. Null
 ## too while carrying anything but a sealed package.
 func wrong_customer_in_reach() -> Character:
@@ -204,18 +181,6 @@ func wrong_customer_in_reach() -> Character:
 		return null
 	var wrong := customer_in_reach(true)
 	return wrong if wrong else mailbox_customer_in_reach(true)
-
-
-func _hold_time() -> float:
-	var elf := _elf()
-	return elf.mailbox_hold_time if is_at_mailbox() else elf.hand_over_time
-
-
-## Tells the customer greeting this elf's hold, if any, to stop.
-func _stop_greeting() -> void:
-	if is_instance_valid(_greeted):
-		_greeted.stop_greeting()
-	_greeted = null
 
 
 ## Posts the carried package in [param customer]'s mailbox: it shrinks into

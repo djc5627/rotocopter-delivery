@@ -1,10 +1,9 @@
 extends GameTest
 ## Addressed packages at the right and wrong house, and giving up. Carrying a
-## package addressed to home A, a hold beside B's customer or at B's mailbox
-## starts nothing and B shouts "Not mine!" (once per cooldown) and keeps
-## waiting; at A's customer it hands over. Lobbed onto B's lawn it's
-## "wrong_house" (0 points, "Not mine!" popup, the package stays loose); onto
-## A's lawn it's "lawn". An unaddressed package hands over to anyone. A
+## package addressed to home A, a press beside B's customer or at B's mailbox
+## hands nothing over: B shakes their head and keeps waiting, with no words; at
+## A's customer it hands over. Lobbed onto B's lawn it's "wrong_house" (0
+## points, no popup, a head shake, the package stays loose); onto A's lawn it's "lawn". An unaddressed package hands over to anyone. A
 ## carried package can't be taken out of an elf's arms by another elf.
 ## Builds its own world (a tap far from anyone is a
 ## throw straight ahead).
@@ -84,26 +83,24 @@ func _carried_stays_carried() -> void:
 	await wait_frames(2)
 
 
-## A hold beside B's customer with A's package: no hand-over, B shouts.
+## A press beside B's customer with A's package: no hand-over, B shakes their head.
 func _wrong_customer() -> void:
 	_give(_package(home_a))
 	_place(customer_b.global_position + Vector3(0, 0, 1.0), Vector3(0, 0, -1))
 	await wait_frames(2)
-	check("wrong customer: no shouts before the press", _shouts(customer_b) == 0)
+	check("wrong customer: still before the press", not customer_b.is_shaking_head())
 	await _key(KEY_SPACE, true)
-	check("wrong customer: B shouts \"Not mine!\"", _shouts(customer_b) == 1, "%d" % _shouts(customer_b))
+	check("wrong customer: B shakes their head, without a word", customer_b.is_shaking_head()
+			and _words(customer_b) == 0, "%d words" % _words(customer_b))
+	check("wrong customer: they turn side to side", await _turns(customer_b))
 	await _key(KEY_SPACE, false)
-	# A second press within the cooldown (the first shout still showing): no second shout.
-	await _key(KEY_SPACE, true)
-	check("wrong customer: no second shout within wrong_shout_cooldown", _shouts(customer_b) == 1,
-			"%d" % _shouts(customer_b))
-	await wait_seconds(elf.hand_over_time + 0.2)
+	await wait_seconds(0.3)
 	check("wrong customer: no hand-over after a full hold", elf.hand_over_target() == null
 			and elf.is_carrying() and results.is_empty(),
 			"target %s, carrying %s, %s" % [elf.hand_over_target(), elf.is_carrying(), results])
 	check("wrong customer: B still waits", customer_b.wants_package() and home_b.customer == customer_b)
 	await _key(KEY_SPACE, false)
-	await wait_seconds(elf.wrong_shout_cooldown + 0.2)
+	await wait_seconds(customer_b.head_shake_time + 0.2)
 
 
 ## The same at B's mailbox.
@@ -114,16 +111,16 @@ func _wrong_mailbox() -> void:
 	var reach := _flat(mailbox.global_position - elf.global_position).length()
 	check("wrong mailbox: the elf is within mailbox_range of B's mailbox", reach <= elf.mailbox_range,
 			"%.2f m" % reach)
-	check("wrong mailbox: no shouts left from before", _shouts(customer_b) == 0)
+	check("wrong mailbox: they stopped shaking", not customer_b.is_shaking_head())
 	await _key(KEY_SPACE, true)
-	check("wrong mailbox: B shouts \"Not mine!\"", _shouts(customer_b) == 1, "%d" % _shouts(customer_b))
+	check("wrong mailbox: B shakes their head", customer_b.is_shaking_head())
 	await wait_seconds(elf.mailbox_hold_time + 0.2)
 	check("wrong mailbox: no post after a full hold", elf.hand_over_target() == null
 			and elf.is_carrying() and results.is_empty(),
 			"target %s, carrying %s, %s" % [elf.hand_over_target(), elf.is_carrying(), results])
 	check("wrong mailbox: B still waits", customer_b.wants_package())
 	await _key(KEY_SPACE, false)
-	await wait_seconds(elf.wrong_shout_cooldown + 0.2)
+	await wait_seconds(customer_b.head_shake_time + 0.2)
 
 
 ## At A's customer the same package hands over.
@@ -131,12 +128,12 @@ func _right_customer() -> void:
 	_place(customer_a.global_position + Vector3(0, 0, 1.0), Vector3(0, 0, -1))
 	await wait_frames(2)
 	await _key(KEY_SPACE, true)
-	await wait_seconds(elf.hand_over_time + 0.2)
+	await wait_seconds(0.3)
 	await _key(KEY_SPACE, false)
 	await wait_seconds(0.5)
 	check("right customer: handed over", results == ["handed_over"] and customer_a.has_package
 			and not elf.is_carrying(), str(results))
-	check("right customer: A doesn't shout", _shouts(customer_a) == 0)
+	check("right customer: A says nothing", _words(customer_a) == 0)
 	results.clear()
 	customer_a = _new_customer(home_a)
 	await wait_frames(2)
@@ -152,12 +149,12 @@ func _wrong_lawn() -> void:
 	check("wrong lawn: graded wrong_house", results == ["wrong_house"], str(results))
 	check("wrong lawn: worth 0 points", deliveries.score == score and int(deliveries.points.wrong_house) == 0,
 			"score %d, was %d" % [deliveries.score, score])
-	check("wrong lawn: the popup says \"Not mine!\"", deliveries.last_popup_text == "Not mine!",
-			deliveries.last_popup_text)
+	check("wrong lawn: nothing pops up", deliveries.popup_text("wrong_house").is_empty())
 	check("wrong lawn: the package stays loose", is_instance_valid(package)
 			and package.is_in_group(&"packages") and not package.is_spent() and package.loose_time() >= 0.0)
 	check("wrong lawn: B still waits", customer_b.wants_package() and home_b.customer == customer_b)
-	check("wrong lawn: B shouts \"Not mine!\"", _shouts(customer_b) == 1, "%d" % _shouts(customer_b))
+	check("wrong lawn: B shakes their head, without a word", customer_b.is_shaking_head()
+			and _words(customer_b) == 0)
 	results.clear()
 
 
@@ -178,7 +175,7 @@ func _unaddressed() -> void:
 	_place(customer_b.global_position + Vector3(0, 0, 1.0), Vector3(0, 0, -1))
 	await wait_frames(2)
 	await _key(KEY_SPACE, true)
-	await wait_seconds(elf.hand_over_time + 0.2)
+	await wait_seconds(0.3)
 	await _key(KEY_SPACE, false)
 	await wait_seconds(0.5)
 	check("unaddressed: hands over to B", results == ["handed_over"] and customer_b.has_package,
@@ -209,17 +206,25 @@ func _lawn_point(home: Home) -> Vector3:
 	var side := signf(home.get_mailbox().global_position.x - home.global_position.x)
 	if side == 0.0:
 		side = 1.0
-	return home.global_position + Vector3(-side * 1.5, 0, 2.0)
+	return home.global_position + Vector3(-side * 1.3, 0, 1.4)
 
 
-## Shout labels over [param character] saying one of the elf's wrong_shouts.
-func _shouts(character: Character) -> int:
-	var count := 0
-	for child in character.get_children():
-		if child is Label3D and not child.is_queued_for_deletion() \
-				and elf.wrong_shouts.has((child as Label3D).text):
-			count += 1
-	return count
+## How many lines of text float over [param character].
+func _words(character: Character) -> int:
+	return character.get_children().filter(func(node: Node) -> bool:
+		return node is Label3D and not node.is_queued_for_deletion()).size()
+
+
+## Whether [param character]'s visual turns clearly both ways during a head shake.
+func _turns(character: Character) -> bool:
+	var visual := character.get_node("Visual") as Node3D
+	var least := 0.0
+	var most := 0.0
+	while character.is_shaking_head():
+		least = minf(least, visual.rotation.y)
+		most = maxf(most, visual.rotation.y)
+		await wait_frames(1)
+	return least < -0.2 and most > 0.2
 
 
 func _package(address: Home) -> Package:

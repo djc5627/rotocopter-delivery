@@ -2,7 +2,7 @@ class_name FishingSpot
 extends Node3D
 ## A fishing spot on the pond's bank: a small rough jetty (JettyModel) with a rod
 ## propped up on it, and a Bobber marker out over the water. One elf at a time fishes here with a
-## one-button timing game, and a catch goes into a box nearby or onto the bank
+## one-button timing game, and a catch lands on the bank
 ## (Gathered.give).
 ##
 ## The elf's side (ElfGather) starts a round and feeds it: an empty-handed

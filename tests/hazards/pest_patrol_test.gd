@@ -145,13 +145,15 @@ func _patrol() -> void:
 	await _circle_shape()
 
 
-## While patrolling: the circle shows and the "!" doesn't; its mesh is flat, goes
+## While patrolling: the circle shows (only with show_sight_circle, for debugging) and the "!" doesn't; its mesh is flat, goes
 ## all the way round at spot_range, has an edge stronger than its fill, and
 ## follows a change of spot_range.
 func _circle_shape() -> void:
 	var circle := pest.get_node("SightWedge") as MeshInstance3D
 	var alert := pest.get_node("Alert") as Label3D
-	check("patrolling, the circle shows and the \"!\" doesn't", pest.state() == Pest.State.PATROLLING
+	check("patrolling, players don't see the circle", not pest.show_sight_circle and not circle.visible)
+	pest.show_sight_circle = true
+	check("with show_sight_circle, patrolling, the circle shows and the \"!\" doesn't", pest.state() == Pest.State.PATROLLING
 			and circle.visible and not alert.visible, "state %d, circle %s, alert %s"
 			% [pest.state(), circle.visible, alert.visible])
 	var shape := _circle_reach(circle)

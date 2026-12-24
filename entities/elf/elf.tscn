@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://common/utils/toy_model.gd" id="12_toy_model"]
 [ext_resource type="Script" path="res://entities/elf/elf_hearts.gd" id="13_elf_hearts"]
 [ext_resource type="Script" path="res://entities/elf/elf_whack.gd" id="14_elf_whack"]
+[ext_resource type="Script" path="res://entities/elf/elf_pack.gd" id="15_elf_pack"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_elf"]
 radius = 0.32
@@ -211,6 +212,9 @@ script = ExtResource("9_elf_outline")
 
 [node name="Hearts" type="Node" parent="."]
 script = ExtResource("13_elf_hearts")
+
+[node name="Pack" type="Node" parent="."]
+script = ExtResource("15_elf_pack")
 
 [node name="Whack" type="Node" parent="."]
 script = ExtResource("14_elf_whack")

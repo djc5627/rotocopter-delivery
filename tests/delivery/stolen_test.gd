@@ -130,12 +130,7 @@ func _escape() -> void:
 	check("%s: \"stolen\" pops up once" % tag, results == ["stolen"], str(results))
 	check("%s: worth nothing" % tag, deliveries.score == score and int(deliveries.points.stolen) == 0,
 			"%d from %d" % [deliveries.score, score])
-	var popup := _last_popup()
-	var red: Color = deliveries.popup_colors.stolen
-	check("%s: the popup says \"Stolen!\", in red, with no number" % tag, popup != null
-			and Deliveries.shown_popup_text(popup) == deliveries.popup_texts.stolen
-			and deliveries.popup_texts.stolen == "Stolen!" and popup.modulate == red and red.r > red.g * 2.0,
-			Deliveries.shown_popup_text(popup) if popup else "no popup")
+	check("%s: with no words" % tag, _last_popup() == null)
 	# A's customer lingers and goes inside; nothing for A turns up meanwhile.
 	await wait_seconds(spawner.give_up_linger + spawner.give_up_shrink_time + 0.5)
 	check("%s: A's customer is gone" % tag, not is_instance_valid(customer_a))
@@ -181,12 +176,10 @@ func _scores() -> void:
 	world.add_child(customer)
 	home.customer = customer
 	var thief_points: int = deliveries.points.thief
-	check("knocking a thief over is worth $0", thief_points == 0 and deliveries.popup_texts.thief == "Gotcha!",
+	check("knocking a thief over is worth $0", thief_points == 0,
 			"$%d" % thief_points)
 	var bonk_points: int = deliveries.points.thief_bonk
-	check("a throw at a thief is worth $0", bonk_points == 0
-			and deliveries.popup_texts.thief_bonk == "Nice shot!"
-			and deliveries.popup_colors.thief_bonk == deliveries.popup_colors.thief,
+	check("a throw at a thief is worth $0", bonk_points == 0,
 			"$%d" % bonk_points)
 
 	# A whack, out on the road: the new elf faces -Z, at the thief.
@@ -200,15 +193,14 @@ func _scores() -> void:
 	check("a whack knocks it over", not thief.is_active())
 	check("a whack scores \"thief\" once", results == ["thief"] and deliveries.score == thief_points,
 			"%s, score %d" % [results, deliveries.score])
-	check("the popup says just \"Gotcha!\"", deliveries.last_popup_text == "Gotcha!",
-			deliveries.last_popup_text)
+	check("a whack pops up no words", _last_popup() == null)
 
 	# A throw, at a thief on the lawn.
 	results.clear()
 	_start_thief()
 	thief.set_physics_process(false)
-	var lawn := home.get_lawn_zone().global_position
-	thief.global_position = Vector3(lawn.x + 1.5, 0, lawn.z)
+	var lawn := home.to_global(Vector3(0, 0, 1.1))
+	thief.global_position = Vector3(lawn.x + 1.0, 0, lawn.z)
 	elf.global_position = thief.global_position + Vector3(0, 0, 1.6)
 	elf.velocity = Vector3.ZERO
 	elf.rotation.y = 0.0
@@ -225,16 +217,14 @@ func _scores() -> void:
 			and not thief.is_active(), str(hits))
 	if hits.is_empty():
 		return
-	var grade := Delivery.grade(world.get_world_3d().direct_space_state, hits[0][0], null)
-	check("where it hit is A's lawn", grade.home == home and grade.tier == Delivery.Tier.SLOPPY,
-			"tier %s" % Delivery.tier_name(grade.tier))
+	check("where it hit is in the customer's reach", deliveries._customer_near(hits[0][0], package) == customer,
+			"%.2f m" % flat(hits[0][0] - customer.global_position).length())
 	# Out of the way of the package bouncing back.
 	elf.global_position += Vector3(6, 0, 0)
 	await wait_seconds(1.5)
 	check("a throw scores \"thief_bonk\" once, not \"thief\" or \"lawn\"", results == ["thief_bonk"]
 			and deliveries.score == thief_points + bonk_points, "%s, score %d" % [results, deliveries.score])
-	check("the popup says just \"Nice shot!\"", deliveries.last_popup_text == "Nice shot!",
-			deliveries.last_popup_text)
+	check("nor does a throw", _last_popup() == null)
 	check("the customer still waits, the package lies loose", customer.wants_package()
 			and is_instance_valid(package) and not package.is_spent() and package.loose_time() > 0.5,
 			"elf carrying %s, wants %s, package %s" % [elf.is_carrying(), customer.wants_package(), ("loose %.2f s, spent %s" % [package.loose_time(),

@@ -31,6 +31,12 @@ extends Node
 ## delay. respawn_delay isn't used. Customers wait until served: they never
 ## give up on their own.
 ##
+## With waves, recipe_counts says how many of each wave's customers want a recipe
+## (from the RecipeBook) instead of one of items. Which wave an order is in comes
+## from its number in the day. Every order is still rolled from items first, and
+## recipes then replace some of them, picked by a generator of their own, so the
+## homes and the other orders are the ones the seed gives without recipes.
+##
 ## Customers nag while they wait (CustomerNag), each starting a little after those
 ## already waiting. The Day sets frantic for its last minute, so they all nag as
 ## often as they can; stop() ends the nagging.
@@ -69,10 +75,13 @@ signal all_done
 @export var wave_times := PackedFloat32Array()
 ## How many customers come out in each wave (index as wave_times).
 @export var wave_sizes := PackedInt32Array()
+## How many of each wave's customers want a recipe (index as wave_times; a missing
+## one is 0, and never more than the wave has).
+@export var recipe_counts := PackedInt32Array()
 ## With no waves: seconds after a customer is served or gone before a new one
 ## comes out.
 @export_range(0.0, 60.0, 0.1) var respawn_delay := 4.0
-## Seed for picking homes; 0 picks a random one.
+## Seed for picking homes and orders; 0 picks a random one.
 @export var spawn_seed := 0
 ## What customers order: each one who comes out wants one of these, picked
 ## with equal odds by the spawner's RNG (after their home), and shows it over
@@ -114,6 +123,8 @@ var spawned_count := 0
 const LOOKS: Array[Character.Look] = [Character.Look.SPROUTS, Character.Look.HAIR, Character.Look.BOWLER]
 
 var _rng := RandomNumberGenerator.new()
+## Picks which orders are recipes, so _rng's rolls don't move.
+var _recipe_rng := RandomNumberGenerator.new()
 var _homes: Array[Home] = []
 ## Home → the customer waiting there.
 var _waiting := {}
@@ -129,6 +140,13 @@ var _all_done_sent := false
 var _giving_up: Array[Array] = []
 ## Orders picked ahead for the next customers to come out, first next.
 var _upcoming: Array[DeliveryItem] = []
+## How many orders have been picked today: the next one's number, from 0.
+var _orders_picked := 0
+## An order's number in the day → the recipe it's for, for the waves rolled so far
+## (_recipe_for()): how many waves that is, and how many orders they have.
+var _recipe_orders: Dictionary[int, DeliveryItem] = {}
+var _recipe_waves := 0
+var _recipe_wave_orders := 0
 ## Seconds since start() (stops counting after stop()).
 var _elapsed := 0.0
 ## How many waves have come due.
@@ -144,14 +162,19 @@ func _ready() -> void:
 	_start.call_deferred()
 
 
-## Sets spawn_seed and seeds the home-picking RNG from it now (0 = random),
-## for a seed set after _ready.
+## Sets spawn_seed and seeds both RNGs from it now (0 = random), for a seed set
+## after _ready.
 func set_seed(new_seed: int) -> void:
 	spawn_seed = new_seed
 	if spawn_seed != 0:
 		_rng.seed = spawn_seed
+		_recipe_rng.seed = hash([spawn_seed, "recipes"])
 	else:
 		_rng.randomize()
+		_recipe_rng.randomize()
+	_recipe_orders.clear()
+	_recipe_waves = 0
+	_recipe_wave_orders = 0
 
 
 ## The homes customers come out at (post office excluded).
@@ -422,7 +445,34 @@ func _fill_upcoming() -> void:
 	if items.is_empty():
 		return
 	while _upcoming.size() < maxi(_preview_count(), 1):
-		_upcoming.append(items[_rng.randi_range(0, items.size() - 1)])
+		# Rolled even when a recipe replaces it, so the later rolls don't move.
+		var order := items[_rng.randi_range(0, items.size() - 1)]
+		var recipe := _recipe_for(_orders_picked)
+		_upcoming.append(recipe if recipe else order)
+		_orders_picked += 1
+
+
+## The recipe that order [param number] of the day (from 0) is for, or null for a
+## single item. Rolls each wave's recipes the first time one of its orders is
+## picked.
+func _recipe_for(number: int) -> DeliveryItem:
+	while _recipe_waves < wave_times.size() and number >= _recipe_wave_orders:
+		_roll_recipes(_recipe_waves, _recipe_wave_orders)
+		_recipe_wave_orders += _wave_size(_recipe_waves)
+		_recipe_waves += 1
+	return _recipe_orders.get(number)
+
+
+## Picks which orders of wave [param wave], whose first is number [param first],
+## are recipes, and which ones.
+func _roll_recipes(wave: int, first: int) -> void:
+	var recipes := RecipeBook.book().recipes
+	if wave >= recipe_counts.size() or recipes.is_empty():
+		return
+	var numbers := range(first, first + _wave_size(wave))
+	for i in clampi(recipe_counts[wave], 0, numbers.size()):
+		var number: int = numbers.pop_at(_recipe_rng.randi_range(0, numbers.size() - 1))
+		_recipe_orders[number] = recipes[_recipe_rng.randi_range(0, recipes.size() - 1)]
 
 
 ## How many orders upcoming_orders() shows: with waves, the customers held over

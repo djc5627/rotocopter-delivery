@@ -108,6 +108,20 @@ func run() -> void:
 		check("the bubble is drawn at the scale it reports", draw_mismatch < 0.0001,
 				"off by up to %.4f" % draw_mismatch)
 
+	if bubble_any:
+		check("the bubble stands straight", is_zero_approx(bubble_any.rotation))
+		var tip := bubble_any.tail_tip()
+		anything.shake_head()
+		var left := 0.0
+		var right := 0.0
+		for i in ceili(anything.head_shake_time * FPS) + 3:
+			await wait_frames(1)
+			left = minf(left, bubble_any.rotation)
+			right = maxf(right, bubble_any.rotation)
+		check("it swings both ways with a head shake", left < -0.2 and right > 0.2, "%.2f to %.2f" % [left, right])
+		check("then stands straight again", is_zero_approx(bubble_any.rotation)
+				and bubble_any.tail_tip().distance_to(tip) < 2.0, "%.2f" % bubble_any.rotation)
+
 	var near := _metres_wide(icons, camera, anything)
 	var near_px := icons.bubble_for(anything).scale.x
 	camera.global_position += camera.global_basis.z * 15.0

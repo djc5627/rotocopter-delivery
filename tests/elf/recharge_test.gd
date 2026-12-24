@@ -270,9 +270,9 @@ func _press(action := "p1_use", release := true) -> void:
 		await wait_frames(1)
 
 
-## True while the elf harvests or works at a table.
+## True while the elf harvests or works at a table or a box.
 func _working() -> bool:
-	return elf.gather().harvest_bin() != null or elf.packing_table() != null
+	return elf.gather().harvest_bin() != null or elf.pack().target() != null
 
 
 ## Logs lying about.

@@ -4,7 +4,7 @@ extends GameTest
 ## customer_spot(); a press where the mailbox would have been starts no hold
 ## (and no error); a straight throw that hits the customer is lawn, worth the lawn
 ## pay ($10 by default); a box landing loose beside the customer is lawn;
-## the hand-over hold still pays its money ($12). Builds its own scene: a floor,
+## a hand-over still pays its money ($12). Builds its own scene: a floor,
 ## one open home facing +Z, a CustomerSpawner, Deliveries and an elf.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
@@ -31,8 +31,6 @@ func run() -> void:
 	elf.package_thrown.connect(func(_p: Package, _t: Dictionary) -> void: thrown += 1)
 	deliveries.delivered.connect(func(result: String, _h: Home, _at: Vector3) -> void:
 		results.append(result))
-	# A shorter hand-over, read back from the elf below, keeps the test quick.
-	elf.hand_over_time = 0.5
 
 	# The spawned customer stands at the customer spot, a step out from the door.
 	var customer := await _customer()
@@ -58,7 +56,11 @@ func run() -> void:
 	await _key(KEY_SPACE, false)
 	check("holding there starts no hold", held_progress == 0.0 and mailed == 0
 			and elf.hand_over_target() == null, "progress %.2f, %d mailed" % [held_progress, mailed])
-	await wait_seconds(1.5)
+	# It was set down there instead, beside the customer, so it's theirs.
+	check("the press set it down by the customer: lawn", results == ["lawn"], str(results))
+	customer = await _next_customer(customer)
+	if customer == null:
+		return
 
 	# A straight throw that hits the customer (who doesn't catch): lawn, the lawn points.
 	_give_package()
@@ -100,7 +102,7 @@ func run() -> void:
 			and flat(landing.at - aim).length() < 0.6, str(landing))
 	check("a box landing loose beside the customer is lawn", results == ["lawn"], str(results))
 
-	# The hand-over hold still scores its points.
+	# A hand-over still scores its points.
 	customer = await _next_customer(customer)
 	if customer == null:
 		return
@@ -110,10 +112,10 @@ func run() -> void:
 	_place(customer.global_position + home.global_basis.z * 1.0, -home.global_basis.z)
 	await wait_frames(2)
 	await _key(KEY_SPACE, true)
-	await wait_seconds(elf.hand_over_time + 0.2)
+	await wait_seconds(0.3)
 	await _key(KEY_SPACE, false)
 	await wait_frames(3)
-	check("the hand-over hold hands it over", customer.has_package and results == ["handed_over"],
+	check("a press hands it over", customer.has_package and results == ["handed_over"],
 			"has_package %s, %s" % [customer.has_package, results])
 	check("the hand-over pays $%d" % SPEC_HAND_OVER_POINTS, deliveries.score - score
 			== int(deliveries.points.handed_over) and int(deliveries.points.handed_over) == SPEC_HAND_OVER_POINTS,

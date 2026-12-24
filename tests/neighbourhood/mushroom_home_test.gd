@@ -58,8 +58,8 @@ func _make_home(at: Vector3, turn: float, style := -1) -> Home:
 func _check_same_gameplay() -> void:
 	var expected := _shapes(block)
 	var actual := _shapes(mushroom)
-	# Walls, roof, porch and lawn.
-	check("the block home has its four shapes", expected.size() == 4, "%s" % [expected.keys()])
+	# Walls and roof.
+	check("the block home has its two shapes", expected.size() == 2, "%s" % [expected.keys()])
 	check("the same shapes and zones", actual.keys() == expected.keys(), "%s, block %s" % [actual.keys(), expected.keys()])
 	for path: String in expected:
 		if not actual.has(path):
@@ -303,8 +303,7 @@ func _shapes(home: Home) -> Dictionary[String, PackedVector3Array]:
 		elif shape.shape is ConvexPolygonShape3D:
 			points = (shape.shape as ConvexPolygonShape3D).points
 		var body := shape.get_parent() as CollisionObject3D
-		var kind := int((body as DeliveryZone).kind) if body is DeliveryZone else -1
-		found["%s/%s (layer %d, mask %d, kind %d)" % [body.name, shape.name, body.collision_layer, body.collision_mask, kind]] = place * points
+		found["%s/%s (layer %d, mask %d)" % [body.name, shape.name, body.collision_layer, body.collision_mask]] = place * points
 	return found
 
 

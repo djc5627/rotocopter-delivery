@@ -5,7 +5,7 @@ extends GameTest
 ## set before or after the bin is ready and when the holder is made anew. The
 ## body itself is never scaled and its shape is the bin's own. At 1 the spore
 ## patch is just as its scene has it. An elf walks up to a big bin, takes from
-## it and has a box emptied into it.
+## it and tips a box out by it, into it.
 ##
 ## In a bare world with its own bins, DepositZone and elf: no post office.
 
@@ -146,7 +146,7 @@ func _patch() -> void:
 
 
 ## An elf walks into the side of a stored 1.5 bin, takes a lamp from there, and
-## then brings a box of them.
+## then tips a box of them out by it.
 func _elf() -> void:
 	var office := Node3D.new()
 	world.add_child(office)
@@ -188,9 +188,14 @@ func _elf() -> void:
 	await wait_frames(5)
 	check("setup: outside, the box keeps its 3", box.count == 3, "%d" % box.count)
 	elf.touch_move = Vector2.RIGHT
-	var emptied := await until(func() -> bool: return box.count == 0, 3.0)
+	await wait_seconds(1.5)
 	elf.touch_move = Vector2.ZERO
-	check("a box brought to it goes in", emptied and bin.stock() == 4, "%d in it, bin %d" % [box.count, bin.stock()])
+	check("setup: carried up to it, the box still has its 3", box.count == 3 and zone.contains(elf.global_position),
+			"%d in it, elf at %s" % [box.count, elf.global_position])
+	elf.touch_use = true
+	var landed := await until(func() -> bool: return bin.stock() == 4, 1.0)
+	elf.touch_use = false
+	check("a box tipped out by it goes in", landed and box.count == 0 and elf.carried_package() == box, "%d in it, bin %d" % [box.count, bin.stock()])
 
 
 func _bin(size: float, holder: PackedScene = null, parent: Node = world) -> ItemBin:

@@ -1,13 +1,13 @@
 extends GameTest
-## The packing table and its wood. Only a loose packable item goes on it, and
-## comes off again with a press. Holding Use seals the item, or at an empty table
-## makes a box into the arms of whoever finishes it; either takes one wood from
-## the wood bin on finishing, not before. With no wood a press pops up "Needs
+## The packing table and its wood. Anything goes on it when it's empty, and
+## comes off again with a press. Holding Use makes a box there, round the item on
+## it if there's one (a log too), and the box stands on the table. It takes one wood
+## from the wood bin on finishing, not before. With no wood a press pops up "Needs
 ## wood!" once and nothing fills, and when it runs out midway the ring waits.
 ## Letting go keeps the ring, two elves take half the time, and putting something
-## on or taking it off starts over. Once something is finished every elf holding
+## on or taking it off starts over. Once a box is finished every elf holding
 ## has to press again. The table is outlined for Use throughout, and a whack
-## comes first.
+## comes first. (seal_test covers sealing.)
 ##
 ## A bare world (no camera): a table at the origin, a counter far behind it, a
 ## wood bin off to the side, an elf at the table's front facing it (-Z) and a
@@ -28,8 +28,8 @@ const BACK := Vector3(0, 0, -0.9)
 const COUNTER_AT := Vector3(0, 0, -8)
 const WOOD_AT := Vector3(8, 0, 0)
 const PARKED := Vector3(20, 0, 20)
-## The two jobs: sealing what's on the table, and making a box at an empty one.
-const JOBS: Array[String] = ["sealing", "making a box"]
+## A box can be made at an empty table and round an item.
+const JOBS: Array[String] = ["an empty table", "round a lamp"]
 
 var world: Node3D
 var elf: Elf
@@ -37,8 +37,6 @@ var elf2: Elf
 var table: PackingTable
 var counter: PackageCounter
 var wood: ItemBin
-## Packages the table has sealed since the last _reset().
-var sealed: Array[Package] = []
 
 
 func run() -> void:
@@ -52,32 +50,30 @@ func run() -> void:
 	world.add_child(elf2)
 	await wait_frames(2)
 	await _put_on()
-	await _not_on()
-	await _seal()
+	await _anything_on()
 	await _make_a_box()
 	await _no_wood()
 	await _runs_out()
 	await _share_the_work()
-	await _new_press_after_sealing()
 	await _new_press_after_a_box()
 	await _starts_over()
 	await _whack_first()
 	await _which_bin()
 
 
-## A lamp goes on whole and comes off on the press, still the table's (stock).
+## A lamp goes on whole and comes off on the press.
 func _put_on() -> void:
 	await _reset()
 	var lamp := _item(LAMP)
 	elf._pick_up(lamp)
 	await wait_frames(2)
-	check("with a lamp the table is outlined for Grab", elf.shown_grab_target() == table)
+	check("with a lamp the table is outlined for Grab", elf.shown_grab_target() == table.slot_node(0))
 	await _tap()
 	check("a lamp goes on the empty table", table.current() == lamp and not elf.is_carrying())
 	check("Grab is for the lamp, Use for the table, both outlined", elf.shown_grab_target() == lamp
 			and elf.shown_use_target() == table and elf.outline().targets() == ([lamp, table] as Array[Node3D]))
 	await _tap()
-	check("a tap takes it back", elf.carried_package() == lamp and table.is_empty() and elf.carries_from_stock())
+	check("a tap takes it back", elf.carried_package() == lamp and table.is_empty())
 	elf.global_position = Vector3(5, 0, 5)
 	await wait_frames(2)
 	await _tap()
@@ -86,9 +82,10 @@ func _put_on() -> void:
 			and lamp.global_position.y < 0.4, "at %s" % lamp.global_position)
 
 
-## A log, a box, full or empty, and a package aren't for the table: they're set
-## down, with no popup. So is a lamp while there's one on it.
-func _not_on() -> void:
+## A log, a box, full or empty, and a package go on the table too, with no popup.
+## Then Use is for the table with the log, for the box of a lamp itself, and
+## for nothing with the others. While there's a lamp on it a second one is set down.
+func _anything_on() -> void:
 	for each: String in ["a log", "an empty box", "a box of 1 lamp", "a package", "a second lamp"]:
 		await _reset()
 		var on_it: Package = null
@@ -104,10 +101,20 @@ func _not_on() -> void:
 		var count := thing.count
 		elf._pick_up(thing)
 		await wait_frames(2)
+		if on_it == null:
+			check("%s: the table is outlined for Grab only" % each, elf.shown_grab_target() == table.slot_node(0)
+					and elf.shown_use_target() == null)
+			await _tap()
+			check("%s goes on the table" % each, table.current() == thing and not elf.is_carrying()
+					and thing.count == count and _popups() == 0)
+			var use: Node3D = table if each == "a log" else thing if each == "a box of 1 lamp" else null
+			check("%s there: Use is for %s" % [each, use], elf.use_target() == use and elf.shown_use_target() == use,
+					str(elf.use_target()))
+			continue
 		check("%s: nothing is outlined" % each, elf.shown_grab_target() == null and elf.shown_use_target() == null)
 		await _tap()
 		check("%s is set down at the table" % each, table.current() == on_it and not elf.is_carrying()
-				and thing.loose_time() >= 0.0 and thing.count == count and _popups() == 0)
+				and thing.loose_time() >= 0.0 and _popups() == 0)
 		check("the table itself refuses %s" % each, not table.place(thing) and thing.get_parent() == world)
 	# A box in front that it fits takes a jar the table can't.
 	await _reset()
@@ -119,60 +126,48 @@ func _not_on() -> void:
 	check("at a full table a jar still goes in a box beside it", box.count == 2 and not elf.is_carrying())
 
 
-## Sealing takes one wood as it finishes, and gives a package on the counter: a
-## big one for a big item.
-func _seal() -> void:
-	for item: DeliveryItem in [LAMP, BOWL, make_big_item()]:
-		await _reset()
-		var thing := _item(item)
-		elf._pick_up(thing)
-		await _tap()
-		elf.touch_use = true
-		await wait_seconds(table.pack_time - 0.1)
-		check("%s: nearly done, no wood is gone yet" % item.id, wood.stock() == wood.start_stock
-				and thing.is_item() and table.progress() > 0.8, "%d wood, progress %.2f" % [wood.stock(), table.progress()])
-		await wait_seconds(0.2)
-		check("%s: sealing it took one wood" % item.id, wood.stock() == wood.start_stock - 1, "%d" % wood.stock())
-		check("%s: it's a package on the counter" % item.id, sealed == [thing] and thing.is_sealed()
-				and thing.item == item and counter.packages().has(thing) and table.is_empty())
-		check("%s: in %s box" % [item.id, "a big" if item.big else "a small"], thing.is_big() == item.big)
-		var bottom := thing.global_position.y - thing.box_size().y * 0.5
-		check("%s: resting on it" % item.id, absf(bottom - counter.counter_height) < 0.02, "bottom at %.2f" % bottom)
-		check("%s: the ring is gone" % item.id, is_zero_approx(table.progress()) and not _ring().visible)
-
-
-## Making a box takes one wood as it finishes and puts an empty box in the arms,
-## one that lasts and takes things in.
+## Making a box takes one wood as it finishes and leaves the box on the table, with
+## what was there in it: one that lasts and takes things in.
 func _make_a_box() -> void:
-	await _reset()
-	# Unlike pack_time, so using that instead shows.
-	table.craft_time = table.pack_time * 0.5
-	check("an empty table is outlined for Use", elf.shown_use_target() == table
-			and elf.outline().targets() == ([table] as Array[Node3D]))
-	elf.touch_use = true
-	await wait_seconds(table.craft_time - 0.1)
-	check("nearly done, no wood is gone and the hands are empty", wood.stock() == wood.start_stock
-			and not elf.is_carrying() and table.progress() > 0.8, "%d wood, %.2f" % [wood.stock(), table.progress()])
-	await wait_seconds(0.2)
-	var box := elf.carried_package()
-	check("after craft_time an empty box is in the arms", box != null and box.is_open_box() and box.count == 0
-			and table.is_empty(), "carrying %s" % box)
-	check("for one wood, and nothing counts as sealed", wood.stock() == wood.start_stock - 1 and sealed.is_empty(),
-			"%d wood" % wood.stock())
-	await wait_seconds(0.5)
-	check("holding on doesn't throw it", box != null and elf.carried_package() == box)
-	elf.touch_use = false
-	if box == null:
-		return
-	var fresh := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
-	elf.global_position = Vector3(5, 0, 5)
-	await wait_frames(2)
-	await _tap()
-	await wait_seconds(fresh.lifetime + 0.5)
-	check("set down, it lasts, with a package's own collisions", fresh.lifetime > 0.0 and is_instance_valid(box)
-			and box.loose_time() > fresh.lifetime and box.take_in(LAMP)
-			and box.collision_layer == fresh.collision_layer and box.collision_mask == fresh.collision_mask)
-	fresh.free()
+	for item: DeliveryItem in [null, LAMP, BOWL, LOG]:
+		await _reset()
+		var label: String = item.id if item else "nothing"
+		if item:
+			table.place(_item(item))
+			await wait_frames(2)
+		check("%s: the table is outlined for Use" % label, elf.shown_use_target() == table)
+		elf.touch_use = true
+		await wait_seconds(table.craft_time - 0.1)
+		check("%s: nearly done, no wood is gone yet" % label, wood.stock() == wood.start_stock
+				and table.progress() > 0.8 and (table.is_empty() if item == null else table.current().is_item()),
+				"%d wood, %.2f" % [wood.stock(), table.progress()])
+		await wait_seconds(0.2)
+		var box := table.current()
+		var inside: Array[DeliveryItem] = []
+		if item:
+			inside.append(item)
+		check("%s: after craft_time a box with it stands on the table" % label, box != null and box.is_open_box()
+				and box.contents() == inside and not elf.is_carrying(), "on it %s" % box)
+		check("%s: for one wood, and the ring is gone" % label, wood.stock() == wood.start_stock - 1
+				and is_zero_approx(table.progress()) and not _ring().visible, "%d wood" % wood.stock())
+		await wait_seconds(0.5)
+		check("%s: holding on does nothing more" % label, box != null and table.current() == box
+				and box.is_open_box() and is_zero_approx(box.seal_progress()) and wood.stock() == wood.start_stock - 1)
+		elf.touch_use = false
+		if item or box == null:
+			continue
+		var fresh := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
+		await wait_frames(2)
+		await _tap()
+		check("the box is taken off with Grab", elf.carried_package() == box and table.is_empty())
+		elf.global_position = Vector3(5, 0, 5)
+		await wait_frames(2)
+		await _tap()
+		await wait_seconds(fresh.lifetime + 0.5)
+		check("set down, it lasts, with a package's own collisions", fresh.lifetime > 0.0 and is_instance_valid(box)
+				and box.loose_time() > fresh.lifetime and box.take_in(LAMP)
+				and box.collision_layer == fresh.collision_layer and box.collision_mask == fresh.collision_mask)
+		fresh.free()
 
 
 ## With no wood: one popup per press however long it's held, no ring and no
@@ -218,21 +213,20 @@ func _runs_out() -> void:
 			wood.take().free()
 		await wait_frames(1)
 		var kept := table.progress()
-		await wait_seconds(maxf(table.craft_time, table.pack_time))
+		await wait_seconds(table.craft_time)
 		check("%s: out of wood midway, the ring waits" % job, kept > 0.2 and is_equal_approx(table.progress(), kept)
-				and _ring().visible and not elf.is_carrying() and sealed.is_empty() and _popups() == 0,
+				and _ring().visible and not _made() and _popups() == 0,
 				"%.2f, then %.2f" % [kept, table.progress()])
 		wood.deposit(1)
-		await wait_seconds((1.0 - kept) * table.pack_time + 0.1)
-		check("%s: with new wood it's finished" % job, wood.stock() == 0
-				and (elf.is_carrying() if job == "making a box" else sealed.size() == 1))
+		await wait_seconds((1.0 - kept) * table.craft_time + 0.1)
+		check("%s: with new wood it's finished" % job, wood.stock() == 0 and _made())
 
 
 ## Letting go halfway keeps the ring, and two elves take half the time.
 func _share_the_work() -> void:
 	for job in JOBS:
 		await _reset()
-		var time := table.pack_time if job == "sealing" else table.craft_time
+		var time := table.craft_time
 		_start(job)
 		await _work(time * 0.5)
 		var kept := table.progress()
@@ -251,46 +245,29 @@ func _share_the_work() -> void:
 				"%.2f s of %.2f" % [frames / float(FPS), time])
 
 
-## Two elves holding through a seal: the table is empty and there's wood, but
-## neither starts making a box until it presses again.
-func _new_press_after_sealing() -> void:
-	await _reset()
-	_start("sealing")
-	elf.touch_use = true
-	elf2.touch_use = true
-	await wait_seconds(table.pack_time * 0.5 + 0.1)
-	check("setup: it's sealed, and there's wood for more", sealed.size() == 1 and wood.stock() == wood.start_stock - 1
-			and wood.stock() > 0)
-	var most := 0.0
-	for i in ceili((table.craft_time + 0.3) * FPS):
-		await wait_frames(1)
-		most = maxf(most, table.progress())
-	check("holding on, neither makes a box", is_zero_approx(most) and not elf.is_carrying() and not elf2.is_carrying()
-			and wood.stock() == wood.start_stock - 1, "progress up to %.2f, %d wood" % [most, wood.stock()])
-	for each: Elf in [elf, elf2]:
-		each.touch_use = false
-		await wait_frames(2)
-		var before := table.progress()
-		each.touch_use = true
-		await wait_seconds(0.2)
-		check("a new press of player %d's does" % each.player_index, table.progress() > before + 0.05)
-		each.touch_use = false
-		await wait_frames(2)
-
-
-## Two elves holding through a box being made: one gets it, and the other doesn't
-## start the next.
+## Two elves holding through a box being made: it's ready to seal, but neither
+## starts until it presses again.
 func _new_press_after_a_box() -> void:
 	await _reset()
+	_start("round a lamp")
 	elf.touch_use = true
 	elf2.touch_use = true
 	await wait_seconds(table.craft_time * 0.5 + 0.1)
-	check("one box is made, for one of them", int(elf.is_carrying()) + int(elf2.is_carrying()) == 1
-			and wood.stock() == wood.start_stock - 1, "%d wood" % wood.stock())
-	await wait_seconds(table.craft_time + 0.3)
-	check("holding on, the other doesn't make one too", int(elf.is_carrying()) + int(elf2.is_carrying()) == 1
-			and is_zero_approx(table.progress()) and wood.stock() == wood.start_stock - 1,
-			"progress %.2f, %d wood" % [table.progress(), wood.stock()])
+	check("setup: the box is made, and there's more to do", _made() and table.current().can_seal()
+			and wood.stock() == wood.start_stock - 1)
+	await wait_seconds(table.seal_time + 0.3)
+	var box := table.current()
+	check("holding on, neither goes on with it", box.is_open_box() and is_zero_approx(box.seal_progress())
+			and wood.stock() == wood.start_stock - 1, "progress %.2f" % box.seal_progress())
+	for each: Elf in [elf, elf2]:
+		each.touch_use = false
+		await wait_frames(2)
+		var before := box.seal_progress()
+		each.touch_use = true
+		await wait_seconds(0.2)
+		check("a new press of player %d's does" % each.player_index, box.seal_progress() > before + 0.05)
+		each.touch_use = false
+		await wait_frames(2)
 
 
 ## Taking the item off, or putting one on where a box was being made, loses the
@@ -302,13 +279,14 @@ func _starts_over() -> void:
 		elf2.touch_use = true
 		await wait_seconds(0.6)
 		check("setup: %s is part done" % job, table.progress() > 0.2 and _ring().visible)
-		if job == "making a box":
+		var bare := job == "an empty table"
+		if bare:
 			elf._pick_up(_item(JAR))
 			await wait_frames(1)
 		await _tap()
 		await wait_seconds(0.3)
-		check("%s: %s starts over" % [job, "taking it off" if job == "sealing" else "putting a jar on"],
-				table.is_empty() == (job == "sealing") and elf.is_carrying() == (job == "sealing")
+		check("%s: %s starts over" % [job, "putting a jar on" if bare else "taking it off"],
+				table.is_empty() != bare and elf.is_carrying() != bare
 				and is_zero_approx(table.progress()) and not _ring().visible, "progress %.2f" % table.progress())
 		elf2.touch_use = false
 		await wait_frames(2)
@@ -329,7 +307,7 @@ func _whack_first() -> void:
 	check("setup: Use is for the beetle", elf.use_target() == pest and elf.reach().work_table_in_reach() == table)
 	elf._whack_cooldown_left = 1.0
 	await _work(0.05)
-	check("in the cooldown a press doesn't turn to the table", _popups() == 0 and elf.packing_table() == null
+	check("in the cooldown a press doesn't turn to the table", _popups() == 0 and elf.pack().target() == null
 			and pest.is_active())
 	elf._whack_cooldown_left = 0.0
 	await _work(0.05)
@@ -358,10 +336,15 @@ func _which_bin() -> void:
 	office.free()
 
 
-## Puts a lamp on the table for "sealing"; for "making a box" it stays empty.
+## Puts a lamp on the table for "round a lamp".
 func _start(job: String) -> void:
-	if job == "sealing":
+	if job == "round a lamp":
 		check("setup: a lamp is on the table", table.place(_item(LAMP)))
+
+
+## True if there's an open box on the table.
+func _made() -> bool:
+	return table.current() != null and table.current().is_open_box()
 
 
 ## An empty table and [param stock] wood, nothing lying about, both elves
@@ -380,8 +363,6 @@ func _reset(stock := 3) -> void:
 	if table:
 		table.free()
 	table = add_scene(TABLE_SCENE, Vector3.ZERO, world) as PackingTable
-	table.item_packed.connect(func(package: Package) -> void: sealed.append(package))
-	sealed.clear()
 	wood.start_stock = stock
 	await wait_seconds(elf.whack_cooldown)
 	elf.global_position = FRONT

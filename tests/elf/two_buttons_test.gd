@@ -167,7 +167,7 @@ func _customer() -> void:
 	Input.action_press("p1_use")
 	await wait_frames(3)
 	var threw := thrown
-	await wait_seconds(elf.hand_over_time + 0.2)
+	await wait_seconds(0.3)
 	Input.action_release("p1_use")
 	check("beside the customer Use throws, and hands nothing over", threw == 1 and handed == 0,
 			"%d thrown, %d handed over" % [threw, handed])
@@ -182,9 +182,9 @@ func _customer() -> void:
 	_give(null, true)
 	await wait_frames(2)
 	Input.action_press("p1_grab")
-	await wait_seconds(elf.hand_over_time + 0.2)
+	await wait_seconds(0.3)
 	Input.action_release("p1_grab")
-	check("beside the customer holding Grab hands over, with no throw", handed == 1 and thrown == 0
+	check("beside the customer Grab hands over, with no throw", handed == 1 and thrown == 0
 			and customer.has_package, "%d handed over, %d thrown" % [handed, thrown])
 
 

@@ -1,9 +1,8 @@
 class_name Thief
 extends Hazard
 ## The raider: the thief on the greybox board, the one troublemaker that gets
-## into the post office. It pops out of the trees at the board's edge
-## ("Hehe!"), walks in and steals a package, then runs off the way it came
-## with the real package held over its head ("Mine!"), so its house colour
+## into the post office. It pops out of the trees at the board's edge, walks in and steals a package, then runs off the way it came
+## with the real package held over its head, so its house colour
 ## shows whose it is.
 ##
 ## start() sends it in: edge to gate, then to the nearest package it can take
@@ -16,9 +15,9 @@ extends Hazard
 ## PackageCounter (group "package_counters"): it walks to a lurk point just
 ## past the end of the counter's slots, on the end nearer it
 ## (lurk_side_offset past the last slot, shelf_stand_off in front, so never in
-## front of a slot), shouts "Hmm…" there and waits facing it. The moment
+## front of a slot) and waits there facing it. The moment
 ## something is stealable it goes for it; after lurk_time there with nothing,
-## or at once with no counter, it leaves empty-handed ("Drat!").
+## or at once with no counter, it leaves empty-handed.
 ## Back at the edge it's freed, along with the package it took. An addressed
 ## package's customer gives up at once (counted as missed); a box with no
 ## address (Package.address null, as every counter box) loses no customer: its
@@ -80,8 +79,6 @@ signal escaped(position: Vector3)
 @export_range(0.0, 45.0, 0.5) var rummage_degrees := 8.0
 ## Rocks per second while rummaging.
 @export_range(0.0, 20.0, 0.1) var rummage_rate := 4.0
-## Size of the shout text.
-@export_range(8, 512) var shout_font_size := 110
 ## How far it's lifted while it lies knocked over, in m, so it isn't half in the
 ## ground.
 @export_range(0.0, 1.0, 0.01) var down_lift := 0.42
@@ -97,8 +94,6 @@ enum State {
 	DOWN,      ## Knocked over, lying there.
 	GONE,      ## At the edge, about to be freed.
 }
-
-const SHOUT_COLOR := Color(0.85, 0.6, 1.0)
 
 var _state := State.WAITING
 var _edge := Vector3.ZERO
@@ -178,7 +173,6 @@ func start(edge: Vector3, gate: Vector3, steal_area: Rect2) -> void:
 		global_rotation = Vector3(0.0, atan2(-inward.x, -inward.z), 0.0)
 	_sunk = hide_depth
 	_update_visual(0.0)
-	_shout("Hehe!")
 
 
 ## True while it can be knocked over: from start() until it's hit or gone.
@@ -320,12 +314,11 @@ func _update_taking(delta: float) -> void:
 		_take(_target)
 
 
-## Heads for the lurk point by the nearest counter, or leaves ("Drat!") if
+## Heads for the lurk point by the nearest counter, or leaves if
 ## there's none.
 func _start_lurking() -> void:
 	_lurk_counter = _nearest_counter()
 	if _lurk_counter == null:
-		_shout("Drat!")
 		_flee()
 		return
 	_state = State.LURKING
@@ -342,13 +335,11 @@ func _update_lurking(delta: float) -> void:
 		if not _move_to(_lurk_point, walk_speed, delta):
 			return
 		_lurk_arrived = true
-		_shout("Hmm…")
 		return
 	if is_instance_valid(_lurk_counter):
 		_face(-_flat(_lurk_counter.global_basis.z), delta)
 	_lurked += delta
 	if _lurked >= lurk_time:
-		_shout("Drat!")
 		_flee()
 
 
@@ -425,7 +416,6 @@ func _take(package: Package) -> void:
 	var mesh := package.get_node_or_null(^"Mesh") as Node3D
 	if mesh:
 		mesh.scale = Vector3.ONE
-	_shout("Mine!")
 	Sfx.play(&"thief_grab")
 	_flee()
 
@@ -489,13 +479,3 @@ func _show_held(on: bool) -> void:
 	_held.visible = on
 	_visual.get_node(^"HandLeft").visible = not on
 	_visual.get_node(^"HandRight").visible = not on
-
-
-## Pops [param text] up above it, rising and fading. The label goes on the
-## thief's parent so it outlives the thief.
-func _shout(text: String) -> void:
-	var holder := get_parent()
-	if holder == null:
-		return
-	FloatingText.spawn(holder, text, global_position + Vector3.UP * 2.4, SHOUT_COLOR, shout_font_size,
-			FloatingText.OUTLINE_COLOR, 28)

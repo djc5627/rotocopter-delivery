@@ -1,9 +1,10 @@
 extends GameTest
 ## The board's post office on every layout: an open stand with no walls (a Node3D
 ## in group "post_office"): four stored bins in a row along the back (lamp, spore
-## jar, fishbowl, wood) against the forest, with a table and a 3-slot counter side by
-## side in front of them. A walk leads from the counter out
-## to every home's gate and from inside the stand out past the counter. Each bin Grab takes from, the packing table and every counter slot can be reached
+## jar, fishbowl, wood) against the forest, with a table and a 5-slot counter side by
+## side in front of them, and the recipe board left of the table, with a row per
+## recipe. The whole counter is in the safe zone and where thieves may steal. A walk leads from the counter out
+## to every home's gate and from inside the stand out past the counter. Each bin, the packing table and every counter slot can be reached
 ## from a clear spot at the stand where it's the nearest thing the elf's
 ## action button would pick. LostPackages sends boxes back to its counter.
 ##
@@ -115,6 +116,16 @@ func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 	check("%s: an elf fits between the bins and the counter" % tag,
 			counter_back - bins_front > radius * 2.0, "%.2f m" % (counter_back - bins_front))
 	check("%s: an elf fits between the table and the counter" % tag, beside > radius * 2.0, "%.2f m" % beside)
+	var board := post_office.get_node(^"RecipeBoard") as RecipeBoard
+	var left := table.position.x - half_width - board.position.x - board.board_width * 0.5
+	check("%s: an elf fits between the recipe board and the table" % tag, left > radius * 2.0, "%.2f m" % left)
+	_check_recipe_board(space, board, tag)
+	# All of the counter is where nobody gets hit, and where thieves may steal.
+	var zone := post_office.get_node(^"SafeZone") as SafeZone
+	for side: int in [-1, 1]:
+		var end := counter.to_global(Vector3(side * counter.slot_count * counter.slot_spacing * 0.5, 0, 0))
+		check("%s: the counter's end is in the safe zone and the steal area" % tag, zone.contains(end)
+				and layout.steal_area.has_point(Vector2(end.x, end.z)), "%s, %s" % [end, layout.steal_area])
 	# Nothing gets lost behind them, and no elf squeezes in.
 	var behind := bins[0].global_position.z - bin_half - BOUNDS.position.y
 	check("%s: the bins stand against the forest" % tag, behind > 0.0 and behind < radius * 2.0, "%.2f m behind" % behind)
@@ -129,11 +140,11 @@ func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 	check("%s: clear spots at the stand can be walked to" % tag, standable.size() > 10,
 			"%d of %d" % [standable.size(), spots.size()])
 
-	# Every bin Grab takes from, nearest of them and of the table.
+	# Every bin, nearest of them and of the table.
 	var bin_points: Array[Vector3] = []
 	for bin in bins:
-		if bin.hand_out:
-			bin_points.append(bin.global_position)
+		check("%s: Grab takes from %s" % [tag, bin.name], bin.hand_out)
+		bin_points.append(bin.global_position)
 	for point in bin_points:
 		var rivals := bin_points.filter(func(p: Vector3) -> bool: return p != point)
 		rivals.append(table.global_position)
@@ -170,12 +181,12 @@ func _check_room(level: Node, layout: BoardLayout, first: bool) -> void:
 			"found %d" % lost.size())
 
 
-## No walls, 3 slots on the counter, a row of bins (lamp, spore jar, fishbowl,
+## No walls, 5 slots on the counter, a row of bins (lamp, spore jar, fishbowl,
 ## wood) at the back, and in front of them the table with the counter on its right.
 func _check_stand(post_office: Node3D, counter: PackageCounter, tag: String) -> void:
 	var walls := post_office.find_children("*Wall*", "", true, false)
 	check("%s: the stand has no walls" % tag, walls.is_empty(), "%s" % [walls])
-	check("%s: the counter has 3 slots" % tag, counter.slot_count == 3, "%d" % counter.slot_count)
+	check("%s: the counter has 5 slots" % tag, counter.slot_count == 5, "%d" % counter.slot_count)
 	var table := post_office.get_node(^"PackingTable") as Node3D
 	check("%s: the counter stands beside the table" % tag, table.position.z == counter.position.z
 			and table.position.x < counter.position.x)
@@ -189,6 +200,30 @@ func _check_stand(post_office: Node3D, counter: PackageCounter, tag: String) -> 
 		in_row = in_row and row[i - 1].x < row[i].x and row[i - 1].z == row[i].z
 	check("%s: the bins stand in a row behind the table: lamp, spore jar, fishbowl, wood" % tag,
 			in_row and row[0].z < table.position.z, "%s" % [row])
+
+
+## A row per recipe, each with its own sticker and its ingredients', and nothing
+## of the map standing where the board is.
+func _check_recipe_board(space: PhysicsDirectSpaceState3D, board: RecipeBoard, tag: String) -> void:
+	var recipes := RecipeBook.book().recipes
+	var rows := board.rows()
+	check("%s: a row per recipe" % tag, rows.size() == recipes.size() and rows.size() >= 2, "%d" % rows.size())
+	for i in mini(rows.size(), recipes.size()):
+		var items: Array[DeliveryItem] = [recipes[i]]
+		items.append_array(recipes[i].ingredients)
+		var right := rows[i].size() == items.size()
+		for j in mini(rows[i].size(), items.size()):
+			var material: Material = (rows[i][j] as MeshInstance3D).material_override
+			right = right and material == PackageLook.sticker_material(ItemPicture.sticker_for(items[j].model))
+		check("%s: %s's row shows what it's made of" % [tag, items[0].display_name], right)
+	var params := PhysicsShapeQueryParameters3D.new()
+	var shape := board.get_node(^"Body/Shape") as CollisionShape3D
+	params.shape = shape.shape
+	params.transform = shape.global_transform.translated(Vector3.UP * 0.1)
+	params.collision_mask = BLOCKING_MASK
+	params.exclude = [(board.get_node(^"Body") as StaticBody3D).get_rid()]
+	var hits := space.intersect_shape(params).map(func(hit: Dictionary) -> String: return str((hit.collider as Node).get_path()))
+	check("%s: nothing stands where the recipe board is" % tag, hits.is_empty(), str(hits))
 
 
 ## True if [param point] is on the post office stand or a step round it (7 x

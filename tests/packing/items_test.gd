@@ -1,6 +1,6 @@
 extends GameTest
 ## Items and boxes: the three packable DeliveryItems load with distinct ids and
-## none of them is big. All four items' colours are easy to tell apart, and
+## none of them is big. The four items' and the two recipes' colours are easy to tell apart, and
 ## their models stand on y = 0 at a readable size. A Package with an unpacked item shows
 ## the item's model and no box; packed, it's a cardboard box (the address's
 ## colour if it has one) with flaps in the item's colour and its sticker on top,
@@ -17,6 +17,8 @@ const LAMP := "res://data/items/lamp.tres"
 const SPORE_JAR := "res://data/items/spore_jar.tres"
 const FISHBOWL := "res://data/items/fishbowl.tres"
 const LOG := "res://data/items/log.tres"
+const GLOWING_TANK := "res://data/items/glowing_tank.tres"
+const MUSHROOM_LOG := "res://data/items/mushroom_log.tres"
 ## The least two items' colours may differ, as a distance in RGB.
 const COLOR_GAP := 0.25
 ## The shortest and tallest an item's model may be, in m.
@@ -34,13 +36,16 @@ func run() -> void:
 	check("the log loads", wood != null and wood.model != null)
 	if lamp == null or jar == null or bowl == null or wood == null:
 		return
-	_check_look([lamp, jar, bowl, wood])
+	var tank := load(GLOWING_TANK) as DeliveryItem
+	var mushroom_log := load(MUSHROOM_LOG) as DeliveryItem
+	_check_look([lamp, jar, bowl, wood, tank, mushroom_log])
 
 	var plain := _add_package(Vector3(0, 1, 0))
 	var lamp_box := _add_package(Vector3(2, 1, 0))
 	var bowl_box := _add_package(Vector3(4, 1, 0))
 	await wait_frames(2)
 	var plain_size := plain.box_size()
+	_check_recipe_models([tank, mushroom_log], [lamp, jar, bowl, wood], plain_size)
 	var plain_shape := _shape_size(plain)
 	var paper := _box_color(plain)
 
@@ -309,6 +314,18 @@ func _check_look(items: Array[DeliveryItem]) -> void:
 		check("the %s model stands on y = 0" % item.id, absf(bounds.position.y) <= 0.01, str(bounds))
 		check("the %s model is a readable size" % item.id,
 				bounds.size.y >= MODEL_HEIGHTS.x and bounds.size.y <= MODEL_HEIGHTS.y, str(bounds))
+
+
+## Each recipe has a model of its own, no wider than the box it's packed in.
+func _check_recipe_models(recipes: Array[DeliveryItem], singles: Array[DeliveryItem], box: Vector3) -> void:
+	for recipe in recipes:
+		check("the %s has its own model" % recipe.id, singles.all(func(single: DeliveryItem) -> bool:
+				return single.model.resource_path != recipe.model.resource_path), recipe.model.resource_path)
+		var model := recipe.model.instantiate() as Node3D
+		var bounds := ItemPicture._bounds(model, Transform3D.IDENTITY)
+		model.free()
+		check("the %s fits in a box" % recipe.id, bounds.size.x <= box.x and bounds.size.z <= box.z,
+				"%s in %s" % [bounds.size, box])
 
 
 func _add_package(pos: Vector3) -> Package:

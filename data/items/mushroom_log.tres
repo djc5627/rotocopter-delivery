@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DeliveryItem" format=3]
+
+[ext_resource type="Script" path="res://entities/items/delivery_item.gd" id="1_item"]
+[ext_resource type="PackedScene" path="res://entities/items/models/mushroom_log.tscn" id="2_model"]
+[ext_resource type="Resource" path="res://data/items/spore_jar.tres" id="3_first"]
+[ext_resource type="Resource" path="res://data/items/log.tres" id="4_second"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"mushroom_log"
+display_name = "Mushroom Log"
+color = Color(0.95, 0.5, 0.66, 1)
+model = ExtResource("2_model")
+ingredients = Array[ExtResource("1_item")]([ExtResource("3_first"), ExtResource("4_second")])
+pay_bonus = 8

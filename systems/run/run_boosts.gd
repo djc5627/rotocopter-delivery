@@ -2,7 +2,8 @@ class_name RunBoosts
 extends Node
 ## Gives the team what the run's copter parts do (RunState.parts, CopterPart.boost):
 ## every elf walks faster, carries faster or throws further, and the day is longer
-## (Day.day_length, from the moment the horn is won).
+## (Day.day_length, from the moment the horn is won). The upgrades it bought (Shop,
+## RunState.upgrades) change the elves' hearts and the things on the board (CHANGES).
 ##
 ## Set once the whole board is ready, again whenever a part is won
 ## (PartOffers.part_won), and on any elf or Day that joins later. Each value is worked
@@ -13,6 +14,19 @@ extends Node
 ## The meta that holds an elf's own values, as its scene has them, or a Day's own
 ## length, as Run set it.
 const OWN_VALUES := &"own_values"
+## The upgrade that gives every elf Upgrade.amount more hearts.
+const EXTRA_HEART := &"extra_heart"
+## What the other upgrades multiply by their Upgrade.amount: the group, and its nodes'
+## numbers. A ThiefSpawner's go through set_delays(), so the countdown knows.
+const CHANGES: Dictionary[StringName, Array] = {
+	&"sharp_axe": [[&"choppable_trees", &"hits_per_log"]],
+	&"good_bait": [[&"fishing_spots", &"bite_min"], [&"fishing_spots", &"bite_max"]],
+	&"tape_gun": [[&"packing_tables", &"craft_time"], [&"item_slots", &"seal_time"]],
+	&"scarecrow": [[&"thief_spawners", &"first_delay"], [&"thief_spawners", &"interval"]],
+	# Only the spore rocks grow back.
+	&"rich_soil": [[&"item_bins", &"regrow_time"]],
+	&"soft_slippers": [[&"fireflies", &"dart_time"]],
+}
 
 ## Says when a part is won. Empty: the one in group "part_offers", whenever it joins.
 @export var offers: PartOffers
@@ -39,8 +53,8 @@ func _physics_process(_delta: float) -> void:
 	_in_play = players
 
 
-## Sets every elf's values and the day's length from the parts the run has now. Doing
-## it again changes nothing.
+## Sets every elf's values and the day's length from the parts the run has now, and what
+## its upgrades change. Doing it again changes nothing.
 func apply() -> void:
 	if not is_inside_tree():
 		return
@@ -50,6 +64,7 @@ func apply() -> void:
 		if node is Elf:
 			_boost_elf(node as Elf)
 	_boost_day()
+	_apply_upgrades()
 
 
 ## Finds the offers and the day if they aren't set or are gone, and listens to
@@ -70,6 +85,7 @@ func _boost_elf(elf: Elf) -> void:
 			"walk": elf.walk_speed,
 			"carry": elf.carry_speed_scale,
 			"throw": elf.free_throw_distance,
+			"hearts": elf.hearts().max_hearts,
 		})
 	var own: Dictionary = elf.get_meta(OWN_VALUES)
 	var walk: float = own["walk"]
@@ -86,6 +102,11 @@ func _boost_elf(elf: Elf) -> void:
 	elf.walk_speed = walk
 	elf.carry_speed_scale = carry
 	elf.free_throw_distance = throw
+	var hearts: int = own["hearts"]
+	if Shop.owns(EXTRA_HEART):
+		hearts += roundi(Shop.upgrade(EXTRA_HEART).amount)
+	if hearts != elf.hearts().max_hearts:
+		elf.hearts().set_max_hearts(hearts)
 
 
 func _boost_day() -> void:
@@ -99,6 +120,34 @@ func _boost_day() -> void:
 		if part.boost == CopterPart.Boost.TIME:
 			length += _amount(part)
 	day.day_length = length
+
+
+## Changes what the run's upgrades change on the board, from each node's own number, which
+## it remembers.
+func _apply_upgrades() -> void:
+	for id in CHANGES:
+		if not Shop.owns(id):
+			continue
+		var amount := Shop.upgrade(id).amount
+		for change: Array in CHANGES[id]:
+			for node in get_tree().get_nodes_in_group(change[0]):
+				_multiply(node, change[1], amount)
+
+
+## Sets [param node]'s number [param property] to its own times [param amount]. A whole
+## number stays one, 1 or more.
+func _multiply(node: Node, property: StringName, amount: float) -> void:
+	var meta := StringName("own_%s" % property)
+	if not node.has_meta(meta):
+		node.set_meta(meta, node.get(property))
+	var own: Variant = node.get_meta(meta)
+	var now: Variant = maxi(roundi(own * amount), 1) if own is int else own * amount
+	if node.get(property) == now:
+		return
+	node.set(property, now)
+	var raiders := node as ThiefSpawner
+	if raiders:
+		raiders.set_delays(raiders.first_delay, raiders.interval)
 
 
 ## The parts the run has, fine or scrap.

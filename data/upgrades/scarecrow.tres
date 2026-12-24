@@ -8,4 +8,5 @@ script = ExtResource("1_upgrade")
 id = &"scarecrow"
 title = "Scarecrow"
 text = "The raider comes less often."
+amount = 2.0
 picture = ExtResource("2_picture")

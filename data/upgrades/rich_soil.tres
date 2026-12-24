@@ -8,5 +8,6 @@ script = ExtResource("1_upgrade")
 id = &"rich_soil"
 title = "Rich soil"
 text = "Spores grow back faster."
+amount = 0.5
 picture = ExtResource("2_picture")
 place = &"beetle_rocks"

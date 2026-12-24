@@ -106,6 +106,14 @@ func count() -> int:
 	return _count
 
 
+## Gives it [param hearts] hearts at most (max_hearts), full ones for those it gains.
+func set_max_hearts(hearts: int) -> void:
+	var more := hearts - max_hearts
+	max_hearts = hearts
+	if not _out:
+		_count = clampi(_count + maxi(more, 0), 1, max_hearts)
+
+
 ## True while a hit would hurt it.
 func can_be_hit() -> bool:
 	return not _out and _invulnerable_left <= 0.0

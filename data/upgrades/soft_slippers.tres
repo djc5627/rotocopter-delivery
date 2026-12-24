@@ -8,5 +8,6 @@ script = ExtResource("1_upgrade")
 id = &"soft_slippers"
 title = "Soft slippers"
 text = "Fireflies tire sooner."
+amount = 0.5
 picture = ExtResource("2_picture")
 place = &"firefly_glade"

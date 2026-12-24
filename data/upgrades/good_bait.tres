@@ -8,4 +8,5 @@ script = ExtResource("1_upgrade")
 id = &"good_bait"
 title = "Good bait"
 text = "Fish bite sooner."
+amount = 0.5
 picture = ExtResource("2_picture")

@@ -11,6 +11,9 @@ extends Resource
 @export var text := ""
 ## In dollars.
 @export_range(0, 500) var price := 60
+## How much it changes: what the numbers it works on are multiplied by, or for the extra
+## heart how many more (RunBoosts).
+@export_range(0.0, 10.0, 0.001) var amount := 1.0
 ## The model on its sticker (ItemPicture.sticker_for()).
 @export var picture: PackedScene
 ## The only place it does anything in (CardDeck.PLACES), or "" for any.

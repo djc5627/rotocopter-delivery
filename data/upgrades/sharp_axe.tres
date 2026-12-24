@@ -8,4 +8,5 @@ script = ExtResource("1_upgrade")
 id = &"sharp_axe"
 title = "Sharp axe"
 text = "Trees give logs faster."
+amount = 0.667
 picture = ExtResource("2_picture")

@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="1_voa1s"]
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="2_hhu7i"]
+
+[node name="Wheels" type="Node3D" unique_id=742409875]
+script = ExtResource("1_voa1s")
+
+[node name="Axle" type="MeshInstance3D" parent="." unique_id=1754772137]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.6)
+script = ExtResource("2_hhu7i")
+profile = PackedVector2Array(0.055, 0, 0.055, 1.2)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 12
+color = Color(0.42, 0.28, 0.19, 1)
+shade = 0.1
+
+[node name="TyreFar" type="MeshInstance3D" parent="." unique_id=1750087768]
+transform = Transform3D(1, 0, 0, 0, 0.4694716, 0.88294756, 0, -0.88294756, 0.4694716, 0, 0, -0.64)
+script = ExtResource("2_hhu7i")
+profile = PackedVector2Array(0, -0.12, 0.24, -0.12, 0.34, -0.09, 0.385, 0, 0.34, 0.09, 0.24, 0.12, 0, 0.12)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 28
+lump = 0.02
+lobes = 9
+color = Color(0.27, 0.26, 0.31, 1)
+shade = 0.1
+
+[node name="HubFar" type="MeshInstance3D" parent="." unique_id=241002667]
+transform = Transform3D(1, 0, 0, 0, 0.4694716, 0.88294756, 0, -0.88294756, 0.4694716, 0, 0, -0.64)
+script = ExtResource("2_hhu7i")
+profile = PackedVector2Array(0, -0.15, 0.19, -0.15, 0.215, -0.11, 0.215, 0.11, 0.19, 0.15, 0, 0.15)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.93, 0.42, 0.36, 1)
+shade = 0.1
+
+[node name="CapFar" type="MeshInstance3D" parent="." unique_id=2145054172]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07042074, -0.7724421)
+script = ExtResource("2_hhu7i")
+shape = 2
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+radius = 0.075
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.95, 0.87, 0.7, 1)
+shade = 0.25
+
+[node name="TyreNear" type="MeshInstance3D" parent="." unique_id=1180123602]
+transform = Transform3D(1, 0, 0, 0, 0.4694716, -0.88294756, 0, 0.88294756, 0.4694716, 0, 0, 0.64)
+script = ExtResource("2_hhu7i")
+profile = PackedVector2Array(0, -0.12, 0.24, -0.12, 0.34, -0.09, 0.385, 0, 0.34, 0.09, 0.24, 0.12, 0, 0.12)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 28
+lump = 0.02
+lobes = 9
+color = Color(0.27, 0.26, 0.31, 1)
+shade = 0.1
+
+[node name="HubNear" type="MeshInstance3D" parent="." unique_id=1134875872]
+transform = Transform3D(1, 0, 0, 0, 0.4694716, -0.88294756, 0, 0.88294756, 0.4694716, 0, 0, 0.64)
+script = ExtResource("2_hhu7i")
+profile = PackedVector2Array(0, -0.15, 0.19, -0.15, 0.215, -0.11, 0.215, 0.11, 0.19, 0.15, 0, 0.15)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.93, 0.42, 0.36, 1)
+shade = 0.1
+
+[node name="CapNear" type="MeshInstance3D" parent="." unique_id=984813063]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07042074, 0.7724421)
+script = ExtResource("2_hhu7i")
+shape = 2
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+radius = 0.075
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.95, 0.87, 0.7, 1)
+shade = 0.25

@@ -298,3 +298,4 @@ Every step leaves the whole suite passing. A step marked implementer that needs 
 |---|---|---|---|
 | 1 | implementer | 149k / 19 | none |
 | 4 | implementer | 60k / 8 | none |
+| 8 | main session | - | propeller blades made chunkier; the user sees it at the playtest, not as a mock |

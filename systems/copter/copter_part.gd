@@ -22,7 +22,7 @@ enum Boost {
 ## What it does, as shown to players: "You walk faster."
 @export var effect_text := ""
 @export var color := Color.WHITE
-## The part itself, its origin at the bottom middle.
+## The part itself, its origin where it fits on the Copter (its Marker3D there).
 @export var model: PackedScene
 @export var boost := Boost.WALK
 ## How much the fine version, won from a customer, helps (see Boost).

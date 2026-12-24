@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="1_yk6fw"]
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="2_5w65n"]
+
+[node name="Engine" type="Node3D" unique_id=1471242067]
+script = ExtResource("1_yk6fw")
+
+[node name="Barrel" type="MeshInstance3D" parent="." unique_id=1138985903]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("2_5w65n")
+profile = PackedVector2Array(0, -0.33, 0.22, -0.33, 0.28, -0.2, 0.31, 0, 0.28, 0.2, 0.22, 0.33, 0, 0.33)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 28
+color = Color(0.16, 0.6, 0.58, 1)
+shade = 0.1
+
+[node name="BandFront" type="MeshInstance3D" parent="." unique_id=1107152123]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, -0.17, 0, 0)
+script = ExtResource("2_5w65n")
+shape = 3
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+radius = 0.29
+tube_radius = 0.035
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 32
+color = Color(0.95, 0.87, 0.7, 1)
+shade = 0.15
+
+[node name="BandBack" type="MeshInstance3D" parent="." unique_id=213070899]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0.17, 0, 0)
+script = ExtResource("2_5w65n")
+shape = 3
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+radius = 0.29
+tube_radius = 0.035
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 32
+color = Color(0.95, 0.87, 0.7, 1)
+shade = 0.15
+
+[node name="Pipe" type="MeshInstance3D" parent="." unique_id=2116249395]
+script = ExtResource("2_5w65n")
+shape = 4
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+path = PackedVector3Array(0.02, 0.24, 0.1, 0.04, 0.42, 0.13, 0.12, 0.54, 0.14, 0.26, 0.6, 0.14, 0.4, 0.62, 0.14)
+path_radii = PackedFloat32Array(0.07, 0.075, 0.08, 0.09, 0.12)
+segments = 14
+color = Color(0.27, 0.26, 0.31, 1)
+shade = 0.1
+
+[node name="Knob" type="MeshInstance3D" parent="." unique_id=1905063777]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.36, 0.02, 0)
+script = ExtResource("2_5w65n")
+shape = 2
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+radius = 0.095
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.93, 0.42, 0.36, 1)
+shade = 0.25

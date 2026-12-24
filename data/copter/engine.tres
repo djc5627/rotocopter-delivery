@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="CopterPart" format=3]
 
 [ext_resource type="Script" path="res://systems/copter/copter_part.gd" id="1_part"]
-[ext_resource type="PackedScene" path="res://data/copter/models/engine.tscn" id="2_model"]
+[ext_resource type="PackedScene" path="res://entities/copter/parts/engine.tscn" id="2_model"]
 
 [resource]
 script = ExtResource("1_part")

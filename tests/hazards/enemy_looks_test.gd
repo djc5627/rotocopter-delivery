@@ -1,6 +1,7 @@
 extends GameTest
 ## What the beetle and the raider look like: each draws in a few meshes, the
-## beetle's flashing eyes sit in its head, and the raider's arms go up only with a
+## beetle's and the moths' flashing eyes sit in their heads, the moths throw their wings
+## up as they rear, and the raider's arms go up only with a
 ## package, which clears its hood.
 
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
@@ -15,6 +16,8 @@ func run() -> void:
 	await wait_frames(1)
 	world = make_world()
 	await _beetle()
+	await _moth("big_moth", 1.0)
+	await _moth("small_moth", 0.65)
 	await _raider()
 
 
@@ -33,6 +36,31 @@ func _beetle() -> void:
 	var bounds := _bounds(pest.get_node("Visual"))
 	check("it faces -Z, and stands on the ground", bounds.position.z < -bounds.end.z
 			and absf(bounds.position.y) < 0.03, "%s" % bounds)
+	pest.free()
+
+
+func _moth(id: String, size: float) -> void:
+	var pest := add_scene("res://entities/hazards/moth/%s.tscn" % id, Vector3.ZERO, world) as Pest
+	pest.visible = true
+	await wait_frames(2)
+	var visual := pest.get_node("Visual")
+	var model := pest.get_node("Visual/Model") as MothModel
+	check("%s: its own size" % id, model != null and is_equal_approx(model.moth_size, size))
+	var meshes := _drawn(visual)
+	check("%s: its body, its face, two wings and two eyes" % id, meshes.size() == 6, "%d meshes" % meshes.size())
+	for side: String in ["EyeLeft", "EyeRight"]:
+		var eye := visual.get_node(side) as MeshInstance3D
+		var at := MothModel.EYE_AT * Vector3(-1.0 if side == "EyeLeft" else 1.0, 1, 1) * size
+		check("%s: %s is where the model has its lid and pupil" % [id, side], eye.position.is_equal_approx(at)
+				and is_equal_approx((eye.mesh as SphereMesh).radius, MothModel.EYE_RADIUS * size), "at %s" % eye.position)
+	var flat := _bounds(visual)
+	check("%s: it stands on the ground" % id, absf(flat.position.y) < 0.03, "%s" % flat)
+	pest.set_physics_process(false)
+	model.open_jaws(1.0)
+	await wait_frames(1)
+	var up := _bounds(visual)
+	check("%s: its wings go up" % id, up.end.y > flat.end.y + 0.1 * size and up.size.x < flat.size.x,
+			"%s, was %s" % [up, flat])
 	pest.free()
 
 

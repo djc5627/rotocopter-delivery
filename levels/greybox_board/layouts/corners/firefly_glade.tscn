@@ -2,22 +2,49 @@
 
 [ext_resource type="Script" path="res://systems/board_layout/board_corner.gd" id="1_corner"]
 [ext_resource type="PackedScene" path="res://world/neighbourhood/ground_patch.tscn" id="2_ground"]
-[ext_resource type="PackedScene" path="res://entities/hazards/pest/guard.tscn" id="3_guard"]
+[ext_resource type="PackedScene" path="res://entities/hazards/moth/big_moth.tscn" id="3_guard"]
+[ext_resource type="PackedScene" path="res://entities/hazards/moth/small_moth.tscn" id="5_moth"]
+[ext_resource type="Script" path="res://world/neighbourhood/glade_edge.gd" id="6_edge"]
 [ext_resource type="Script" path="res://entities/firefly/firefly_glade.gd" id="4_glade"]
 
 [node name="FireflyGlade" type="Node3D"]
 script = ExtResource("1_corner")
 pest_counts = PackedInt32Array(0, 0, 0, 0, 0)
+pest_scene = ExtResource("5_moth")
 guard_scene = ExtResource("3_guard")
 
 [node name="GladeGround" parent="." instance=ExtResource("2_ground")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.625, 0, -5.76)
 size = Vector2(10.75, 8.28)
-color = Color(0.2, 0.44, 0.44, 1)
+color = Color(0.22, 0.44, 0.34, 1)
+
+[node name="Edge" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.25, 0, -6.25)
+script = ExtResource("6_edge")
+size = Vector2(8.7, 6.7)
+gaps = Array[Vector2]([Vector2(-4.35, 1.35), Vector2(-3.25, 3.35)])
 
 [node name="Fireflies" type="Node3D" parent="."]
 script = ExtResource("4_glade")
 area = Rect2(5, -9, 8, 5.7)
+
+[node name="PestRoutes" type="Node3D" parent="."]
+
+[node name="Route1" type="Node3D" parent="PestRoutes"]
+
+[node name="P1" type="Marker3D" parent="PestRoutes/Route1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -8.4)
+
+[node name="P2" type="Marker3D" parent="PestRoutes/Route1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.4, 0, -8.4)
+
+[node name="Route2" type="Node3D" parent="PestRoutes"]
+
+[node name="P1" type="Marker3D" parent="PestRoutes/Route2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -3.9)
+
+[node name="P2" type="Marker3D" parent="PestRoutes/Route2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2, 0, -3.9)
 
 [node name="GuardRoute" type="Node3D" parent="."]
 

@@ -1,5 +1,5 @@
 extends GameTest
-## Fighting the guard with real keys and presses, its leash included. An elf that just
+## Fighting the guard, the beetle one and the big moth, with real keys and presses, its leash included. An elf that just
 ## mashes Use, on the spot or keeping after it, is knocked out before it falls; one
 ## that walks sideways through each wind-up and lunge, and whacks only while it
 ## rests, beats it with every heart left. It falls after max_health hits and drops
@@ -8,7 +8,7 @@ extends GameTest
 ## A bare world (no camera, so "up" is -Z). Its beat is along X through the origin.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
-const GUARD_SCENE := "res://entities/hazards/pest/guard.tscn"
+const GUARDS := ["res://entities/hazards/pest/guard.tscn", "res://entities/hazards/moth/big_moth.tscn"]
 ## How near the elf walks to whack it, inside whack_range (m).
 const CLOSE := 1.2
 ## Half the length of its beat (m).
@@ -20,6 +20,9 @@ const KEYS: Dictionary[Key, Vector3] = {
 const TIMEOUT := 60.0
 
 var world: Node3D
+## Which guard it's fighting, and what its checks start with.
+var guard_scene := ""
+var tag := ""
 var elf: Elf
 var guard: Pest
 ## Health left at each hit that counted, and the state the guard was in.
@@ -39,9 +42,12 @@ var held_left := 0
 func run() -> void:
 	await wait_frames(1)
 	world = make_world()
-	for walks: bool in [true, false]:
-		await _masher(walks)
-	await _careful()
+	for scene: String in GUARDS:
+		guard_scene = scene
+		tag = "%s: " % scene.get_file().get_basename()
+		for walks: bool in [true, false]:
+			await _masher(walks)
+		await _careful()
 
 
 func _masher(walks: bool) -> void:
@@ -53,10 +59,10 @@ func _masher(walks: bool) -> void:
 		await _step()
 	_go(Vector3.ZERO)
 	var what := "walking after it" if walks else "on the spot"
-	check("mashing Use %s, the elf is knocked out before the guard falls" % what, elf.hearts().is_knocked_out()
+	check(tag + "mashing Use %s, the elf is knocked out before the guard falls" % what, elf.hearts().is_knocked_out()
 			and guard.is_active() and guard.health() > 0, "%.1f s, guard on %d of %d, %d hearts lost to %d lunges" % [
 			frames / float(FPS), guard.health(), guard.max_health, _lost(), lunges])
-	check("and most of its swings at the guard do nothing (%s)" % what, hurts.size() > 0 and swings > hurts.size() * 2,
+	check(tag + "and most of its swings at the guard do nothing (%s)" % what, hurts.size() > 0 and swings > hurts.size() * 2,
 			"%d swings, %d hits" % [swings, hurts.size()])
 
 
@@ -86,16 +92,16 @@ func _careful() -> void:
 				_go(Vector3.ZERO)
 		await _step()
 	_go(Vector3.ZERO)
-	check("whacking only while it rests beats it", guard.state() == Pest.State.DOWN and knocks == 1,
+	check(tag + "whacking only while it rests beats it", guard.state() == Pest.State.DOWN and knocks == 1,
 			"%.1f s, %d hits, state %d, health %d" % [frames / float(FPS), hurts.size(), guard.state(), guard.health()])
-	check("with every heart left", _lost() == 0, "%d lost to %d lunges" % [_lost(), lunges])
-	check("setup: it lunged, and was only hit while resting", lunges >= 2
+	check(tag + "with every heart left", _lost() == 0, "%d lost to %d lunges" % [_lost(), lunges])
+	check(tag + "setup: it lunged, and was only hit while resting", lunges >= 2
 			and hurt_in.all(func(state: Pest.State) -> bool: return state == Pest.State.RECOVERING),
 			"%d lunges, hit in %s" % [lunges, hurt_in])
 	var countdown := range(guard.max_health - 1, -1, -1)
-	check("it falls after max_health hits that count", hurts == Array(countdown, TYPE_INT, &"", null), "%s" % [hurts])
+	check(tag + "it falls after max_health hits that count", hurts == Array(countdown, TYPE_INT, &"", null), "%s" % [hurts])
 	await wait_seconds(guard.fall_time + Pest.BURST_DELAY + 0.1)
-	check("and is gone, dropping nothing", get_nodes_in_group(&"packages").is_empty() and not is_instance_valid(guard),
+	check(tag + "and is gone, dropping nothing", get_nodes_in_group(&"packages").is_empty() and not is_instance_valid(guard),
 			"%d packages" % get_nodes_in_group(&"packages").size())
 
 
@@ -118,7 +124,7 @@ func _setup(gap: float) -> void:
 	Input.action_release("p1_use")
 	elf = add_scene(ELF_SCENE, Vector3.RIGHT * (gap - HALF_BEAT), world) as Elf
 	elf.rotation.y = PI * 0.5
-	guard = add_scene(GUARD_SCENE, Vector3.ZERO, world) as Pest
+	guard = add_scene(guard_scene, Vector3.ZERO, world) as Pest
 	guard.hurt.connect(func(left: int) -> void:
 		hurts.append(left)
 		hurt_in.append(guard.state()))

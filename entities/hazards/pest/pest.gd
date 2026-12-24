@@ -222,7 +222,7 @@ signal hurt(left: int)
 ## Eye flashes per second while winding up.
 @export_range(0.0, 20.0, 0.1) var windup_flash_rate := 5.0
 ## Seconds it takes to slam down from rearing up. How far up it goes, and how fast,
-## is its model's (BeetleModel, GuardModel).
+## is its model's (BeetleModel, GuardModel, MothModel).
 @export_range(0.0, 1.0, 0.01) var slam_time := 0.1
 ## The colour its whole body glows while winding up.
 @export var windup_glow_color := Color(1.0, 0.1, 0.06)
@@ -372,7 +372,7 @@ var _body_meshes: Array[MeshInstance3D] = []
 var _strip: LungeStrip
 
 @onready var _visual: Node3D = $Visual
-## A BeetleModel or a GuardModel.
+## A BeetleModel, a GuardModel or a MothModel.
 @onready var _model := $Visual/Model
 @onready var _bonk_zone: Area3D = $BonkZone
 ## The "!" over its head while ALERTED.

@@ -40,7 +40,7 @@ done < <(find tests -name '*_test.gd' | sort)
 out_dir=$(mktemp -d)
 trap 'rm -rf "$out_dir"' EXIT
 
-# Each job judges its own test and writes one line, "ok" or "FAIL <exit>",
+# Each job judges its own test and writes one line, "ok", "crashed" or "FAIL <exit>",
 # so the summary below needs no extra processes (each one is slow to start
 # in Git Bash on Windows).
 run_one() {
@@ -50,8 +50,10 @@ run_one() {
 	# Needs a clean exit, the final "FAILURES: 0" line and no script errors:
 	# a script error inside run() abandons the rest of the test but can still
 	# reach the end, so it would otherwise pass.
-	if [[ $code -eq 0 ]] && grep -q "^FAILURES: 0" "$out" && ! grep -q "SCRIPT ERROR" "$out"; then
-		echo "ok" > "$out_dir/$1.res"
+	# One exception: Godot itself sometimes crashes (139) while it quits, after the
+	# test is over (see tests/CLAUDE.md). That passes, but is said.
+	if [[ $code -eq 0 || $code -eq 139 ]] && grep -q "^FAILURES: 0" "$out" && ! grep -q "SCRIPT ERROR" "$out"; then
+		[[ $code -eq 0 ]] && echo "ok" > "$out_dir/$1.res" || echo "crashed" > "$out_dir/$1.res"
 	else
 		echo "FAIL $code" > "$out_dir/$1.res"
 	fi
@@ -77,6 +79,9 @@ for i in "${!tests[@]}"; do
 	if [[ $result == ok ]]; then
 		passed=$((passed + 1))
 		[[ $QUIET -eq 1 ]] || echo "ok    $test"
+	elif [[ $result == crashed ]]; then
+		passed=$((passed + 1))
+		echo "ok    $test (its checks passed, then Godot crashed while quitting)"
 	else
 		failed+=("$test")
 		echo "FAIL  $test (exit ${result#FAIL })"

@@ -16,6 +16,7 @@ Rules for `tests/**/*_test.gd`. The basics (where tests go, fixed 60 fps and see
 - Read tuned values from the node (`elf.hand_over_range`, `pest.eat_time`) instead of hard-coding them, so inspector tuning doesn't break tests.
 - **Make sure a check can fail.** Before asserting something is *not* true, put the game in the state where it would be: for example "the box wasn't eaten" only means something once a pest has had time to reach it and eat it, so wait at least that long first. A check that can't fail passes forever and proves nothing. When writing a new test, break the behaviour once (or flip the expectation) and see it fail.
 - The runner fails a test on any `SCRIPT ERROR`, even if every check passed, because a script error abandons the rest of `run()`.
+- Godot itself sometimes crashes (exit 139) while it quits, after a test that has loaded the copter's part models: about 1 run in 25 of `copter_test`, with everything freed. If every check had passed, the runner passes the test and says so. A crash before `FAILURES: 0` still fails.
 - After adding a script with a new `class_name`, run `"$GODOT" --headless --path . --import` before the tests, or they fail with a parse error about an unknown type. A fresh worktree needs this once too.
 - Simulate walking with key events, not injected `p1_left`/`p1_up`/... actions: in the editor, the user's plugged-in controller sends stick noise that releases injected actions. Button actions (`p1_grab`, `p1_use`) are fine to inject.
 

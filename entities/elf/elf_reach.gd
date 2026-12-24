@@ -1,8 +1,8 @@
 class_name ElfReach
 extends Node
 ## What the elf can reach. For Use: the pest or thief it would whack, the tree
-## it would chop, what it would gather by holding (a harvest bin or a fishing
-## spot), the box it would seal and the PackingTable it would make a box at
+## it would chop, the firefly it would catch, what it would gather by holding (a
+## harvest bin or a fishing spot), the box it would seal and the PackingTable it would make a box at
 ## (use_target). For
 ## Grab: what it would take, off the ground, a slot (ItemSlots: the shelf's and
 ## the table's) or an ItemBin (grab_target), and what it would put its load in or
@@ -220,8 +220,8 @@ func _all_slots() -> Array[ItemSlots]:
 
 ## What an empty-handed Use would act on, or null: a pest or thief to whack
 ## (whack_target) before anything else, and while fishing the elf's own spot. Else
-## the best (in front first, then nearest) of a tree to chop (chop_target),
-## something to gather from (gather_target), a box to seal (seal_target) and a
+## the best (in front first, then nearest) of a tree to chop (chop_target), a firefly
+## to catch (catch_target), something to gather from (gather_target), a box to seal (seal_target) and a
 ## table to make a box at (work_table_in_reach). With a tree to chop, a box of nothing
 ## but logs isn't one to seal: it's being filled. Null while carrying.
 func use_target() -> Node3D:
@@ -239,7 +239,7 @@ func use_target() -> Node3D:
 	if tree and seal and seal.contents().all(func(item: DeliveryItem) -> bool: return not item.packable):
 		seal = null
 	# Each was filtered by its own reach already.
-	return _best_in_reach([tree, gather, seal, work_table_in_reach()], INF)
+	return _best_in_reach([tree, catch_target(), gather, seal, work_table_in_reach()], INF)
 
 
 ## The pest or thief an empty-handed Use would whack: the nearest active
@@ -273,6 +273,22 @@ func chop_target() -> ChoppableTree:
 		if tree and tree.is_choppable():
 			found.append(tree)
 	return _nearest_to_whack(found, elf.chop_range) as ChoppableTree
+
+
+## The firefly an empty-handed Use would catch: the nearest Firefly (group "fireflies")
+## that's out (is_catchable), within its own catch_range (flat) and in the same cone as
+## whack_target. Null if none, while carrying, and while fishing.
+func catch_target() -> Firefly:
+	var elf := _elf()
+	if elf.is_carrying() or (elf.gather() and elf.gather().fishing_spot()):
+		return null
+	var found: Array[Node3D] = []
+	for node in get_tree().get_nodes_in_group(&"fireflies"):
+		var firefly := node as Firefly
+		if firefly and firefly.is_catchable() and _flat_distance(firefly) <= firefly.catch_range:
+			found.append(firefly)
+	# Each was filtered by its own reach above.
+	return _nearest_to_whack(found, INF) as Firefly
 
 
 ## The nearest of [param nodes] within [param reach] (m, flat) and inside

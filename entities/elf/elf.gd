@@ -18,7 +18,7 @@ extends CharacterBody3D
 ##
 ## Two buttons. Grab is for hands (take, put in, put down, hand over): the
 ## "p<player_index>_grab" key, A on its own controller, or touch_grab. Use
-## is for work and getting rid of things (whack, chop, gather, pack, make a
+## is for work and getting rid of things (whack, chop, catch, gather, pack, make a
 ## box, swing, throw): the
 ## "p<player_index>_use" key, X, or touch_use. grab_pressed() and
 ## use_pressed() are true on the physics frame their button goes down,
@@ -42,12 +42,13 @@ extends CharacterBody3D
 ##
 ## Nothing goes into the hands or a box by walking over it: a box only holds what a
 ## player put or threw in. What the elf gathers (a harvested spore, a caught fish, a
-## chopped log, a whacked beetle's lamp) always lands on the ground (Gathered).
+## chopped log, a caught firefly's lamp) always lands on the ground (Gathered).
 ##
 ## Empty-handed, Use (_handle_use) first whacks a hazard (see Whacking below). Else
 ## it goes for the best thing in reach, in front first, then nearest
 ## (ElfReach.use_target):
 ## - a tree is chopped, one whack on it;
+## - a firefly is caught, and drops its lamp (Firefly.catch_by);
 ## - a harvest bin (ItemBin.harvest, the spore patch) or a fishing spot starts
 ##   gathering (ElfGather, the "Gather" child): held, a harvest gives one item per
 ##   harvest_time, and letting go loses the progress;
@@ -504,10 +505,10 @@ func _update_buttons() -> void:
 ## What a Use press does. Empty-handed: whack a pest or thief in reach
 ## (ElfReach.whack_target), or only swing at it and pulse the ring while the
 ## recharge isn't full (ElfWhack); else what ElfReach.use_target picks: chop a tree,
-## start a harvest hold, cast or reel in (ElfGather), or start sealing a box or
+## catch a firefly, start a harvest hold, cast or reel in (ElfGather), or start sealing a box or
 ## making one (ElfPack); else shake an open box that makes nothing; else swing at
 ## nothing. During whack_cooldown the whack, the chop and the swing do nothing
-## (gathering and packing still work, unless there's a pest or thief in reach).
+## (catching, gathering and packing still work, unless there's a pest or thief in reach).
 ## Carrying anything: tip out an open box with something in it, or throw the load
 ## straight ahead (ElfThrow.press).
 func _handle_use() -> void:
@@ -537,6 +538,10 @@ func _handle_use() -> void:
 		var towards := _flat(target.global_position - global_position)
 		_lean(towards if towards.length_squared() > 0.0001 else _flat(-global_basis.z))
 		_swing(_hop_ahead())
+		return
+	if target is Firefly:
+		if (target as Firefly).catch_by(self):
+			_lean(_way_to(target))
 		return
 	if target is Package or target is PackingTable:
 		# Starts the work: the hold is counted in ElfPack.update.

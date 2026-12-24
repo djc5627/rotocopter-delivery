@@ -360,3 +360,4 @@ Every step leaves the whole suite passing and the game playable from Monday to F
 | 2 | implementer | 261k / 38 | with a tree in reach, Use chops it rather than sealing a box of logs beside it |
 | 3 | main session | - | a layout says whether it has a corner (`BoardLayout.has_corner`); a beaten beetle always bursts, unless a test turns `Pest.gets_up` on |
 | 4 | main session | not counted | the tickets' tabs and the gold ticket take a third ingredient too |
+| 5 | implementer | 201k / 36 | the throw at the overgrown corner in `corner_test` now really throws; the firewood model stands on the ground. An elf alone catches one in 0.7 s on average, 1.4 s at most: for the playtest |

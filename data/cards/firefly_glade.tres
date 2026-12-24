@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://entities/items/models/lamp.tscn" id="2_picture"]
 [ext_resource type="Resource" path="res://data/items/lamp.tres" id="3_item"]
 [ext_resource type="Resource" path="res://data/items/glowing_tank.tres" id="4_recipe"]
+[ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/corners/firefly_glade.tscn" id="5_corner"]
 
 [resource]
 script = ExtResource("1_card")
@@ -13,3 +14,4 @@ text = "Lamps, guarded by a big moth."
 picture = ExtResource("2_picture")
 item = ExtResource("3_item")
 recipe = ExtResource("4_recipe")
+corner = ExtResource("5_corner")

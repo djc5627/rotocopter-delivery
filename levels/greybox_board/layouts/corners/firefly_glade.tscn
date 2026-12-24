@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/board_layout/board_corner.gd" id="1_corner"]
+[ext_resource type="PackedScene" path="res://world/neighbourhood/ground_patch.tscn" id="2_ground"]
+[ext_resource type="PackedScene" path="res://entities/hazards/pest/guard.tscn" id="3_guard"]
+[ext_resource type="Script" path="res://entities/firefly/firefly_glade.gd" id="4_glade"]
+
+[node name="FireflyGlade" type="Node3D"]
+script = ExtResource("1_corner")
+pest_counts = PackedInt32Array(0, 0, 0, 0, 0)
+guard_scene = ExtResource("3_guard")
+
+[node name="GladeGround" parent="." instance=ExtResource("2_ground")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.625, 0, -5.76)
+size = Vector2(10.75, 8.28)
+color = Color(0.2, 0.44, 0.44, 1)
+
+[node name="Fireflies" type="Node3D" parent="."]
+script = ExtResource("4_glade")
+area = Rect2(5, -9, 8, 5.7)
+
+[node name="GuardRoute" type="Node3D" parent="."]
+
+[node name="P1" type="Marker3D" parent="GuardRoute"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -6.15)
+
+[node name="P2" type="Marker3D" parent="GuardRoute"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.4, 0, -6.15)

@@ -127,9 +127,10 @@ func _throws_come_back() -> void:
 		level.add_child(item)
 		elf._pick_up(item)
 		await wait_frames(2)
-		elf.touch_use = true
-		await wait_frames(2)
-		elf.touch_use = false
+		Input.action_press(&"p1_use")
+		await wait_frames(6)
+		Input.action_release(&"p1_use")
+		check("setup: it's thrown (%s)" % way, not elf.is_carrying())
 		var highest := 0.0
 		var got_in := false
 		for i in 2 * FPS:

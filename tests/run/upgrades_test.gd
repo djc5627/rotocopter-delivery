@@ -2,10 +2,11 @@ extends GameTest
 ## What each upgrade from the evening's shop changes (RunBoosts, data/upgrades/), on the
 ## real board in the place it works in: only its own numbers, from the board's own, never
 ## piled up, and the same again on a new board. An elf has all its extra hearts as the day
-## starts, and the raider's longer waits hold after Run has set the day's.
+## starts, and the raider's longer waits hold after Run has set the day's. Every board has
+## an old tree, for the sharp axe.
 
 const SEED := 77
-## Each upgrade's group and numbers, and what they become.
+## Each upgrade's group and numbers, and what they become. (Two groups: see _factor().)
 const CHANGES := {
 	&"sharp_axe": [&"choppable_trees", [&"hits_per_log"], 2.0 / 3.0],
 	&"good_bait": [&"fishing_spots", [&"bite_min", &"bite_max"], 0.5],
@@ -23,6 +24,8 @@ func run() -> void:
 		RunState.forced_place = place
 		await _load([])
 		var plain := _numbers()
+		check("setup: %s has one old tree" % place, get_nodes_in_group(&"old_trees").size() == 1
+				and plain.has("old_trees 0 hits"))
 		for id in Shop.UPGRADES:
 			if Shop.upgrade(id).place in [&"", place]:
 				await _test_upgrade(id, plain)
@@ -30,6 +33,7 @@ func run() -> void:
 	await _test_hearts()
 	await _test_raider()
 	level.free()
+	RunState.forced_jobs = []
 	RunState.reset()
 
 
@@ -39,6 +43,9 @@ func _test_upgrade(id: StringName, plain: Dictionary[String, float]) -> void:
 	var wrong: Array[String] = []
 	for key in plain:
 		var wanted := plain[key] * _factor(id, key)
+		if key.begins_with("old_trees"):
+			# A whole number of whacks.
+			wanted = roundf(wanted)
 		if not is_equal_approx(now[key], wanted):
 			wrong.append("%s: %.2f, wanted %.2f" % [key, now[key], wanted])
 	check("%s in %s changes its own numbers only" % [id, RunState.forced_place], wrong.is_empty()
@@ -81,6 +88,8 @@ func _test_raider() -> void:
 func _factor(id: StringName, key: String) -> float:
 	if id == &"tape_gun":
 		return 0.5 if key.begins_with("packing_tables") or key.begins_with("item_slots") else 1.0
+	if id == &"sharp_axe" and key.begins_with("old_trees"):
+		return CHANGES[id][2]
 	if id not in CHANGES:
 		return 1.0
 	var change: Array = CHANGES[id]
@@ -90,7 +99,8 @@ func _factor(id: StringName, key: String) -> float:
 ## Every number an upgrade could change, by group, place in it and name.
 func _numbers() -> Dictionary[String, float]:
 	var found: Dictionary[String, float] = {}
-	var groups := {&"packing_tables": [&"craft_time"], &"item_slots": [&"seal_time"]}
+	var groups := {&"packing_tables": [&"craft_time"], &"item_slots": [&"seal_time"],
+			&"old_trees": [&"hits"]}
 	for id: StringName in CHANGES:
 		groups[CHANGES[id][0]] = CHANGES[id][1]
 	for group: StringName in groups:
@@ -112,5 +122,6 @@ func _load(owned: Array[StringName]) -> void:
 	RunState.start_new_run(SEED)
 	RunState.day_index = 1
 	RunState.upgrades.assign(owned)
+	RunState.forced_jobs = [SideJob.GUARD, SideJob.OLD_TREE]
 	level = load_level()
 	await wait_frames(3)

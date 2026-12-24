@@ -373,3 +373,4 @@ Every step leaves the whole suite passing and the game playable from Monday to F
 | 12 | implementer | 285k / 51 | none. The ids live in `SideJob`, apart from `SideJobs`, so a pond or a tree can name a job without loading the board. Raiders have the gold sack until the star is won |
 | 15 | main session | not counted | the models came first, before 12 to 14. A missed job is a flat pale shape: in the dark one the spec had, it was lost on the dark panel |
 | 13 | implementer | 176k / 34 | the test of a lost day wins whichever job the day has. The star comes on the 4th press, not as the fish lands |
+| 14 | implementer | 160k / 34 | `SideJob.BUILT` and the raider standing in are gone, as all four jobs exist |

@@ -261,7 +261,7 @@ func _test_lost(index: int) -> void:
 	day.start_now()
 	await wait_frames(2)
 	_serve(_wanting()[0])
-	check("%s: setup: a side job is won" % label, side_jobs.win(SideJob.RAIDER, Vector3.ZERO))
+	check("%s: setup: a side job is won" % label, side_jobs.win(side_jobs.jobs()[-1], Vector3.ZERO))
 	var points := int(deliveries.points.get("mailbox", 0))
 	await _run_clock_out(label)
 	check("%s: run_lost once, and no run_ended" % label, lost == 1 and board_run.is_lost() and ended == 0

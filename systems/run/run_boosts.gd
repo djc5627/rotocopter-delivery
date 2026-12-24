@@ -19,7 +19,7 @@ const EXTRA_HEART := &"extra_heart"
 ## What the other upgrades multiply by their Upgrade.amount: the group, and its nodes'
 ## numbers. A ThiefSpawner's go through set_delays(), so the countdown knows.
 const CHANGES: Dictionary[StringName, Array] = {
-	&"sharp_axe": [[&"choppable_trees", &"hits_per_log"]],
+	&"sharp_axe": [[&"choppable_trees", &"hits_per_log"], [&"old_trees", &"hits"]],
 	&"good_bait": [[&"fishing_spots", &"bite_min"], [&"fishing_spots", &"bite_max"]],
 	&"tape_gun": [[&"packing_tables", &"craft_time"], [&"item_slots", &"seal_time"]],
 	&"scarecrow": [[&"thief_spawners", &"first_delay"], [&"thief_spawners", &"interval"]],

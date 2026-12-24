@@ -1,7 +1,7 @@
 extends GameTest
 ## Side jobs and their stars. Which jobs a day has (RunState.todays_jobs()): one on the first
-## and two after, the ones that take turns shuffled by the run's seed, with no other roll
-## moved. SideJobs: a job counts once, only on its day and only while the day runs; the places
+## and two after, the ones that take turns shuffled by the run's seed, never the same two days
+## running, with no other roll moved. SideJobs: a job counts once, only on its day and only while the day runs; the places
 ## hear today's jobs; a star pops up. The guard (or the big moth) beaten wins one and empties
 ## its corner for the day; one that just leaves wins nothing. The raider wins one knocked over
 ## by a whack or a throw while he has a package, not without one, and has a gold sack until
@@ -67,16 +67,19 @@ func _test_days() -> void:
 				or not SideJob.TAKE_TURNS.all(func(id: StringName) -> bool: return id in order):
 			wrong = "seed %d: order %s" % [each + 1, order]
 		var total := 0
+		var before := &""
 		for index in plan.days.size():
 			RunState.day_index = index
 			var jobs := RunState.todays_jobs()
 			total += jobs.size()
-			var turn := order[index % order.size()]
-			var wanted: Array[StringName] = [turn if turn in SideJob.BUILT else SideJob.RAIDER]
+			var wanted: Array[StringName] = [order[index % order.size()]]
 			if index > 0:
 				wanted.push_front(SideJob.GUARD)
 			if jobs != wanted:
 				wrong = "seed %d, day %d: %s, wanted %s" % [each + 1, index, jobs, wanted]
+			if jobs[-1] == before:
+				wrong = "seed %d, day %d: %s two days running" % [each + 1, index, before]
+			before = jobs[-1]
 		if total != RunState.week_jobs(plan) or total != 9:
 			wrong = "seed %d: %d jobs, week_jobs %d" % [each + 1, total, RunState.week_jobs(plan)]
 	check("%d seeds: one job on Monday, then the guard and the next in turn, 9 in all" % SEEDS, wrong == "", wrong)
@@ -169,9 +172,12 @@ func _test_raider() -> void:
 		check("%s, with a package: a star" % label, stars == [SideJob.RAIDER], str(stars))
 		await _raider(by_throw, false, true)
 		check("%s: the next one wins no more, and his sack is plain" % label, stars.size() == 1)
-	await _build([SideJob.GUARD], "")
-	await _raider(false, false, true)
-	check("on another job's day: a plain sack and no star", stars.is_empty(), str(stars))
+	for other: StringName in [SideJob.GUARD, SideJob.BIG_FISH, SideJob.OLD_TREE]:
+		for by_throw: bool in [false, true]:
+			await _build([other], "")
+			await _raider(by_throw, false, true)
+			check("on the day of %s: a plain sack and no star, %s" % [other, "thrown at" if by_throw else "whacked"],
+					stars.is_empty() and side_jobs.won().is_empty(), str(stars))
 
 
 ## Sends a raider, puts a package in his hands [param with_package], and has the elf whack him

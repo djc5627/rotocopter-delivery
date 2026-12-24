@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/props/tree/old_tree.gd" id="1_old"]
+[ext_resource type="PackedScene" path="res://world/props/tree/old_tree_model.tscn" id="2_model"]
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="3_toy"]
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="4_part"]
+
+[sub_resource type="CylinderShape3D" id="Shape_trunk"]
+height = 1.0
+radius = 0.5
+
+[sub_resource type="CylinderShape3D" id="Shape_stump"]
+height = 0.35
+radius = 0.5
+
+[node name="OldTree" type="Node3D"]
+script = ExtResource("1_old")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="Stump" type="Node3D" parent="."]
+visible = false
+script = ExtResource("3_toy")
+
+[node name="Wood" type="MeshInstance3D" parent="Stump"]
+script = ExtResource("4_part")
+profile = PackedVector2Array(0.44, 0, 0.32, 0.18, 0.3, 0.33)
+segments = 14
+color = Color(0.42, 0.29, 0.22, 1)
+vary = true
+
+[node name="Cut" type="MeshInstance3D" parent="Stump"]
+script = ExtResource("4_part")
+profile = PackedVector2Array(0.27, 0.315, 0.28, 0.34, 0.255, 0.357, 0, 0.36)
+segments = 14
+color = Color(0.86, 0.68, 0.46, 1)
+shade = 0.0
+
+[node name="Body" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="TrunkShape" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("Shape_trunk")
+
+[node name="StumpShape" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.175, 0)
+shape = SubResource("Shape_stump")

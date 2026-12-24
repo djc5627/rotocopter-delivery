@@ -15,6 +15,3 @@ const OLD_TREE := &"old_tree"
 const RAIDER := &"raider"
 ## The jobs that take turns, before the run's seed shuffles them (RunState.job_order()).
 const TAKE_TURNS: Array[StringName] = [BIG_FISH, OLD_TREE, RAIDER]
-## The jobs that exist so far. The raider stands in for one that doesn't
-## (RunState.todays_jobs()). Goes once all four do.
-const BUILT: Array[StringName] = [GUARD, RAIDER]

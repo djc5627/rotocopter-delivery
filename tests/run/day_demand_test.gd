@@ -26,6 +26,9 @@ const SEED := 4321
 ## The spec's orders each day, Monday to Friday: the favourite, the other open items, the
 ## recipe, and surprises (_expected_orders() has those of a run with their card).
 const DAY_ORDERS := [[5, [3], 0, 0], [6, [1, 2], 1, 0], [6, [1, 2], 2, 0], [6, [2, 2], 2, 0], [6, [2, 2], 3, 0]]
+## Friday's with rush hour, and the customers it brings.
+const RUSH_ORDERS := [8, [2, 3], 3, 0]
+const RUSH := 3
 ## How much faster than the plan the played day goes.
 const SPEED_UP := 100.0
 
@@ -192,7 +195,8 @@ func _test_played_day() -> void:
 	await wait_frames(2)
 	spawner.start()
 	await _send_off(spawner, 2.5)
-	check("Friday: everyone came", came.orders.size() == week.days[friday].customer_count() and came.gold_at >= 0,
+	check("Friday: everyone came", came.orders.size() == week.days[friday].customer_count()
+			+ (RUSH if _is_rush(friday) else 0) and came.gold_at >= 0,
 			"%d, gold at %d" % [came.orders.size(), came.gold_at])
 	check("Friday: the spec's orders came out", _count_kinds(came.orders)
 			== _expected_orders(friday), str(_ids(came.orders)))
@@ -365,11 +369,15 @@ func _count_kinds(orders: Array[DeliveryItem]) -> Array:
 
 ## DAY_ORDERS for day [param day], as _count_kinds() has them, with the run's cards.
 func _expected_orders(day: int) -> Array:
-	var counts: Array = DAY_ORDERS[day].duplicate(true)
+	var counts: Array = RUSH_ORDERS.duplicate(true) if _is_rush(day) else DAY_ORDERS[day].duplicate(true)
 	if &"surprise" in RunState.cards.slice(0, day):
 		counts[0] -= 2
 		counts[3] = 2
 	return counts
+
+
+func _is_rush(day: int) -> bool:
+	return &"rush_hour" in RunState.cards.slice(0, day)
 
 
 ## The spec's recipe on day [param day] with the run's cards: on Wednesday and Thursday the

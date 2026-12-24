@@ -15,7 +15,9 @@ extends Node
 ##
 ## The run's cards change today's from the morning after they're picked. With the fragile
 ## card every package sealed today is fragile (Package.seal_fragile) and customers reach for
-## a throw (CustomerSpawner.catches_throws).
+## a throw (CustomerSpawner.catches_throws). Friday's trouble, picked on Thursday evening, is
+## more pests (PestSpawner.extra), more customers in the last wave with the same minimum, or a
+## shorter day (_todays_plan()).
 ##
 ## When Day ends, the day is recorded in RunState (finish_day). A passed day's stars are
 ## kept there too, and each past the first adds star_bonus to the run's money (not to
@@ -50,6 +52,16 @@ signal started_over
 @export var deliveries: Deliveries
 ## Money ($) each of a day's stars past the first pays as the day ends.
 @export_range(0, 200) var star_bonus := 20
+
+@export_group("Friday's trouble")
+## "More enemies": how many more small enemies are out at once (PestSpawner.extra).
+@export_range(0, 20) var more_enemies := 2
+## "Rush hour": how many more customers come in the last wave.
+@export_range(0, 20) var rush_customers := 3
+## "Short day": how many seconds shorter the day is.
+@export_range(0.0, 600.0, 1.0) var short_day_seconds := 60.0
+@export_group("")
+
 ## Seed for a run this node starts (0 = random). For tests.
 @export var new_run_seed := 0
 ## Off in tests: start_over() doesn't reload the board.
@@ -160,8 +172,25 @@ func _takes_orders() -> bool:
 	return spawner != null and not spawner.items.is_empty()
 
 
-func _apply_day() -> void:
+## Today's plan with the run's trouble in it: a copy if there's any, as the week's own is
+## shared by every run. Null with no plan.
+func _todays_plan() -> DayPlan:
 	var today := RunState.day_plan(plan)
+	if today == null:
+		return null
+	if RunState.has_card_on(&"rush_hour", RunState.day_index) and not today.wave_sizes.is_empty():
+		var sizes := today.wave_sizes.duplicate()
+		sizes[-1] += rush_customers
+		today = today.duplicate() as DayPlan
+		today.wave_sizes = sizes
+	if RunState.has_card_on(&"short_day", RunState.day_index):
+		today = today.duplicate() as DayPlan
+		today.day_length = maxf(today.day_length - short_day_seconds, 1.0)
+	return today
+
+
+func _apply_day() -> void:
+	var today := _todays_plan()
 	var today_seed := RunState.day_seed()
 	_favourite = DayDemand.favourite(RunState.day_index)
 	# Both ways: seal_fragile outlives the board.
@@ -189,6 +218,7 @@ func _apply_day() -> void:
 		thief_spawner.set_seed(thief_seed if thief_seed != 0 else 1)
 	if pest_spawner:
 		pest_spawner.set_day(RunState.day_index)
+		pest_spawner.extra = more_enemies if RunState.has_card_on(&"more_enemies", RunState.day_index) else 0
 		var pest_seed := today_seed + 2
 		pest_spawner.set_seed(pest_seed if pest_seed != 0 else 1)
 	_start_score = RunState.run_total

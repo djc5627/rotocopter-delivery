@@ -369,3 +369,4 @@ Every step leaves the whole suite passing and the game playable from Monday to F
 | 17 | main session | not counted | the sharp axe on the old tree waits for step 14 |
 | 11 | implementer | 243k / 49 | none; the bell model already matches Look, so step 20 leaves it. No progress ring, only the swing. Ringing with someone lost and the minimum not met loses the day, as the clock does |
 | 8 | implementer | 321k / 62 with step 9 | none. A box flies past a surprise customer to an exact one further along; what spills lands on the side it was thrown from |
+| 9 | implementer | with step 8 | none. A short Friday's last wave still comes at 210 s of 240, and rush hour's last six share four homes: for the playtest |

@@ -45,6 +45,8 @@ signal pest_came(pest: Pest)
 ## Most pests out at once, one per day (Monday first); past the end, the last.
 ## The guard isn't counted.
 @export var max_by_day := PackedInt32Array([2, 2, 3, 3, 4])
+## How many more than that are out at once today. Run sets it when the run has that trouble.
+@export_range(0, 20) var extra := 0
 ## Seconds after the day's first customer before the first pest comes, when
 ## start_day() wasn't called (it puts the day's pests out at once).
 @export_range(0.0, 600.0, 0.1) var first_delay := 5.0
@@ -103,12 +105,12 @@ func set_seed(new_seed: int) -> void:
 		_rng.randomize()
 
 
-## Most pests out at once today: max_by_day for the day, the last value past
-## its end, 0 if it's empty.
+## Most pests out at once today: max_by_day for the day (the last value past
+## its end) and extra. 0 if max_by_day is empty.
 func max_for_day() -> int:
 	if max_by_day.is_empty():
 		return 0
-	return max_by_day[clampi(_day, 0, max_by_day.size() - 1)]
+	return max_by_day[clampi(_day, 0, max_by_day.size() - 1)] + extra
 
 
 ## Every pest of this spawner still about, leaving ones and the guard too.

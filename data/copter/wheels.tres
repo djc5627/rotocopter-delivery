@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CopterPart" format=3]
+
+[ext_resource type="Script" path="res://systems/copter/copter_part.gd" id="1_part"]
+[ext_resource type="PackedScene" path="res://data/copter/models/wheels.tscn" id="2_model"]
+
+[resource]
+script = ExtResource("1_part")
+id = &"wheels"
+display_name = "Wheels"
+effect_text = "You walk faster."
+color = Color(0.93, 0.42, 0.36, 1)
+model = ExtResource("2_model")
+boost = 0
+fine_amount = 1.2
+scrap_amount = 1.1

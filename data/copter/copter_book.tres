@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CopterBook" format=3]
+
+[ext_resource type="Script" path="res://systems/copter/copter_book.gd" id="1_book"]
+[ext_resource type="Script" path="res://systems/copter/copter_part.gd" id="2_part"]
+[ext_resource type="Resource" path="res://data/copter/wheels.tres" id="3_wheels"]
+[ext_resource type="Resource" path="res://data/copter/engine.tres" id="4_engine"]
+[ext_resource type="Resource" path="res://data/copter/propeller.tres" id="5_propeller"]
+[ext_resource type="Resource" path="res://data/copter/horn.tres" id="6_horn"]
+
+[resource]
+script = ExtResource("1_book")
+parts = Array[ExtResource("2_part")]([ExtResource("3_wheels"), ExtResource("4_engine"), ExtResource("5_propeller"), ExtResource("6_horn")])

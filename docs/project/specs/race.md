@@ -297,3 +297,4 @@ Every step leaves the whole suite passing. A step marked implementer that needs 
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1 | implementer | 149k / 19 | none |
+| 4 | implementer | 60k / 8 | none |

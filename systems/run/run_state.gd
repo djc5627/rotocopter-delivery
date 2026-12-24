@@ -8,6 +8,11 @@ extends RefCounted
 ## (see make_record()) and its money to run_total, so run_total is the run's
 ## money before today while a day is being played.
 
+## How good a copter part is (see parts). Each is also the points it's worth.
+const PART_NONE := 0
+const PART_SCRAP := 1
+const PART_FINE := 2
+
 ## Whether a run is going (false before the first start and after reset()).
 static var running := false
 ## Today's index in the RunPlan's days (0-based).
@@ -23,19 +28,27 @@ static var records: Array[Dictionary] = []
 ## back empty, on the same slot if it stood on one (BoxKeeper, which says what an
 ## entry holds).
 static var boxes: Array[Dictionary] = []
+## The copter parts the run has: a CopterPart's id to PART_SCRAP or PART_FINE. One
+## that isn't in it is PART_NONE (part_level()).
+static var parts: Dictionary[StringName, int] = {}
+## Every CopterPart's id, in the order this run's days offer them (todays_offer()).
+static var part_order: Array[StringName] = []
 
 
-## Starts a new run on day 0 with $0, no records and no boxes. [param new_seed]
-## 0 picks a random seed (never 0).
+## Starts a new run on day 0 with $0, no records, no boxes and no copter parts, and
+## shuffles the order the parts are offered in. [param new_seed] 0 picks a random
+## seed (never 0).
 static func start_new_run(new_seed := 0) -> void:
 	running = true
 	day_index = 0
 	run_total = 0
 	records.clear()
 	boxes.clear()
+	parts.clear()
 	run_seed = new_seed
 	while run_seed == 0:
 		run_seed = randi()
+	_shuffle_parts()
 
 
 ## A finished day's record, as finish_day() takes it ([param score]: the
@@ -86,6 +99,58 @@ static func day_seed() -> int:
 	return result if result != 0 else 1
 
 
+## The part today's part customer offers in [param plan], or null for none. The last
+## day offers the first in part_order that isn't fine yet. Any other day offers its
+## own in that order, whether or not the earlier ones were won.
+##
+## [b]Ask once, at the start of the day, and keep the answer:[/b] once the last
+## day's part is won, this gives the next one missing.
+static func todays_offer(plan: RunPlan) -> CopterPart:
+	if day_plan(plan) == null:
+		return null
+	if is_last_day(plan):
+		for id in part_order:
+			if part_level(id) != PART_FINE:
+				return CopterBook.book().part(id)
+		return null
+	if day_index >= part_order.size():
+		return null
+	return CopterBook.book().part(part_order[day_index])
+
+
+## Gives the run the fine version of the part [param id], in place of a scrap one.
+static func win_part(id: StringName) -> void:
+	parts[id] = PART_FINE
+
+
+## How good the run's part [param id] is: PART_NONE, PART_SCRAP or PART_FINE.
+static func part_level(id: StringName) -> int:
+	return parts.get(id, PART_NONE)
+
+
+## What the copter is worth so far: 2 points for a fine part, 1 for a scrap one.
+static func copter_points() -> int:
+	var points := 0
+	for id in parts:
+		points += parts[id]
+	return points
+
+
+## Puts every part in part_order, shuffled by the run's seed. It has a generator of
+## its own (Array.shuffle() uses the global one), so no other roll changes.
+static func _shuffle_parts() -> void:
+	part_order.clear()
+	for part in CopterBook.book().parts:
+		part_order.append(part.id)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, "parts"])
+	for i in range(part_order.size() - 1, 0, -1):
+		var other := rng.randi_range(0, i)
+		var id := part_order[i]
+		part_order[i] = part_order[other]
+		part_order[other] = id
+
+
 ## Forgets the run (tests).
 static func reset() -> void:
 	running = false
@@ -94,3 +159,5 @@ static func reset() -> void:
 	run_seed = 0
 	records.clear()
 	boxes.clear()
+	parts.clear()
+	part_order.clear()

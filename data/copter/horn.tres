@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CopterPart" format=3]
+
+[ext_resource type="Script" path="res://systems/copter/copter_part.gd" id="1_part"]
+[ext_resource type="PackedScene" path="res://data/copter/models/horn.tscn" id="2_model"]
+
+[resource]
+script = ExtResource("1_part")
+id = &"horn"
+display_name = "Horn"
+effect_text = "Customers wait longer."
+color = Color(0.93, 0.68, 0.24, 1)
+model = ExtResource("2_model")
+boost = 3
+fine_amount = 25.0
+scrap_amount = 12.0

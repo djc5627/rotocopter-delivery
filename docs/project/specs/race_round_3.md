@@ -1,5 +1,5 @@
 # Spec: the race, round 3: the growing week
-Status: draft (2026-12-24), waiting for the user's approval. Branch: `feature/race` (carries on from [round 2](race_round_2.md)).
+Status: approved (2026-12-24), not built yet. Branch: `feature/race` (carries on from [round 2](race_round_2.md)).
 
 ## Goal
 
@@ -20,9 +20,9 @@ It replaces round 2's steps 7 to 12 and comes from [the brainstorm](../ideas.md#
 - Meeting the minimum earns the day's part as scrap, and the gold customer makes it the fine one.
 - Three quick screens in the evening: results, card, shop. No mocks before the build.
 
-### Defaults to approve with this spec
-**These change something you picked or agreed to:**
-- **Friday's trouble pays cash on Thursday evening,** to spend in the shop straight after. This replaces the rewards on the cards you chose from: the guard's star no longer pays double, and deliveries on the short day don't pay more. There's no shop on Friday, so money earned that day buys nothing.
+### Defaults approved with this spec
+**These changed something the user had picked or agreed to:**
+- **Friday's trouble pays cash on Thursday evening,** to spend in the shop straight after. This replaces the rewards on the cards as first offered: the guard's star no longer pays double, and deliveries on the short day don't pay more. There's no shop on Friday, so money earned that day buys nothing.
 - **Small beetles give nothing when beaten.** They're only in the way of the spores and the guard, and the guard's star is the reward. The other choice is a few dollars each.
 - **The big fish gives three fishbowls,** not a golden one, which would turn into a normal one in its bin.
 

@@ -375,8 +375,8 @@
 | Missing one part must never make players want to restart: there are later chances or other routes | User's call, 2026-12-23. How is open (see [ideas](ideas.md)) |
 | Monday to Thursday each offer one of the four copter parts, and Friday offers one you missed | Approved with the race spec, 2026-12-23. Four parts over five days leaves a second chance |
 | The part customer comes on top of the day's usual customers. Ordinary customers stay 80 s and the part customer 120 s | Approved with the race spec, 2026-12-23. The numbers are Claude's, to check in play *The waiting times are superseded 2026-12-24: everyone waits* |
-| Friday evening still has a shop, with scrap parts only, before the copter picture | Approved with the race spec, 2026-12-23. Friday's money would be worthless otherwise |
-| The Best record is the best copter, then money, not days finished | Approved with the race spec, 2026-12-23. Every run will reach Friday |
+| Friday evening still has a shop, with scrap parts only, before the copter picture. *Superseded 2026-12-24 by race round 3 (see below).* | Approved with the race spec, 2026-12-23. Friday's money would be worthless otherwise |
+| The Best record is the best copter, then money, not days finished. *Superseded 2026-12-24 by race round 3 (see below).* | Approved with the race spec, 2026-12-23. Every run will reach Friday |
 | The day runs to the end of the clock unless someone rings a bell at the post office, and what's at the post office is kept overnight | User's call, 2026-12-23 (race spec, second half) |
 | The part customer counts in the day's customers: the day can't end early until they've come out and been served or gone inside | Made while building the race's first half, 2026-12-23 (race spec) |
 | The part customer's home, look, order and time come from their own random rolls, so the usual customers keep the homes and orders the seed gives them | Made while building the race's first half, 2026-12-23 (race spec) |
@@ -392,7 +392,7 @@
 | Customers, the part customer too, wait until they're served | User's call, 2026-12-24 (race round 2) |
 | Each day has one favourite item, all day, that changes from day to day. The evening shows tomorrow's | User's call, 2026-12-24: needing an even number of everything gave nothing to focus on |
 | Everyone who wants a recipe on a day wants the same one, made with the favourite, and the part customer comes out before any of them | Approved with race round 2, 2026-12-24. In play, an ordinary customer with the gold ticket's order came first and gave no part |
-| Serving more than the minimum earns stars (up to 3 a day), and each past the first pays a bonus | User's call, 2026-12-24 |
+| Serving more than the minimum earns stars (up to 3 a day), and each past the first pays a bonus. *Superseded 2026-12-24 by race round 3 (see below).* | User's call, 2026-12-24 |
 | Passing Friday wins the week. The copter is the grade, and a missed part never loses it | User's call, 2026-12-24 |
 | The horn makes days longer, not customers more patient | User's call, 2026-12-24: customers no longer leave |
 | The bell only rings once the day's minimum is met. *Superseded 2026-12-24: only once everyone's been served (see below).* | Approved with race round 2, 2026-12-24, so nobody loses a run by accident |
@@ -407,6 +407,15 @@
 | Race round 2 closes at step 6. What's still wanted from steps 7 to 12 moves into round 3, one spec built in one go and then playtested | User's call, 2026-12-24, after playing steps 1 to 6 |
 | The day ends at the bell or when the clock runs out, never by itself. The bell only works once everyone's been served | User's call, 2026-12-24: ending by itself could cut off a side job, such as a fight with the guard |
 | Stock still resets every night, so round 2's overnight stock is dropped | User's call, 2026-12-24: piling up resources for tomorrow is boring filler. Replaces the 2026-12-23 plan to keep it |
+| The map opens up over the week. Every evening you must pick one of two cards: a place on Monday, a new kind of order on Tuesday and Wednesday, Friday's trouble on Thursday. No week opens everything | User's call, 2026-12-24 (race round 3): everything at once was a lot for a new player, and weeks should differ |
+| The first place is either beetle rocks or a firefly glade with one big moth. Each brings one item to order, and every week has some combat | User's call, 2026-12-24 (race round 3) |
+| Small beetles drop nothing when beaten. Lamps come from fireflies instead | Approved with race round 3, 2026-12-24. The guard's star is the reward for fighting. To check in play: is there any reason to fight the small ones? |
+| Fragile boxes are a card, not a rule of the game: a sealed box that's thrown and lands on the ground breaks and spills what's in it, and one a customer catches is fine. Setting one down or having it knocked away never breaks it | User's call, 2026-12-24 (race round 3); the last part approved with the spec |
+| Stars are for side jobs that are half hidden (the guard, the big fish, the old tree, the raider while he has a package), $20 each, and no longer for serving more | User's call, 2026-12-24 (race round 3): star money shouldn't only help whoever's ahead |
+| Meeting the day's minimum earns its copter part as scrap, and the gold customer makes it the fine one | Agreed 2026-12-24 (race round 3): it ties the minimum to the copter, so losing a day means no part |
+| The shop sells upgrades only, Monday to Thursday. Friday's trouble pays its cash on Thursday evening, not on Friday | Approved with race round 3, 2026-12-24. Money earned on Friday has nothing to buy. Replaces the guard's star paying double and the short day paying more per delivery |
+| The Best record is the best copter, then the most stars, then the most money | Approved with race round 3, 2026-12-24 |
+| An evening is three quick screens: results, card, shop. No mocks before round 3 is built | User's call, 2026-12-24 (race round 3): they'll judge it in play |
 
 ## Open questions
 

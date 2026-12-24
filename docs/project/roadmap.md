@@ -158,7 +158,7 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 - [x] Monday's countdown opens with the goal, and the copter strip shows the four parts all day
 - [x] Start over, from the pause menu
 
-**Round 3: the growing week** ([spec](specs/race_round_3.md), a draft waiting for the user's approval)
+**Round 3: the growing week** ([spec](specs/race_round_3.md), approved 2026-12-24, not built yet)
 - [ ] The map opens up over the week, with a pick between two cards in the evening
 - [ ] Stars for side jobs, such as beating the guard, instead of for serving more
 - [ ] Meeting the minimum earns the day's part as scrap, and the gold customer makes it the fine one

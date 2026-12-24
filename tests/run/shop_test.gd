@@ -1,0 +1,90 @@
+extends GameTest
+## What the evening's shop sells (Shop, data/upgrades/): two a day from Monday to Thursday
+## that the run doesn't own and that do something in its place, one or none when that's all
+## that's left, the same again for the same seed, and paid for once with the run's money.
+
+const SEEDS := 50
+const FRIDAY := 4
+
+
+func run() -> void:
+	RunState.reset()
+	RunState.forced_place = &""
+	check("no run going: nothing on offer", Shop.offers().is_empty())
+	_test_upgrades()
+	_test_offers()
+	_test_running_out()
+	_test_buying()
+	_test_forgetting()
+	RunState.reset()
+
+
+func _test_upgrades() -> void:
+	for id in Shop.UPGRADES:
+		var each := Shop.upgrade(id)
+		check("%s has a title, a text, a price and a picture" % id, each != null and each.id == id
+				and each.title != "" and each.text != "" and each.price > 0 and each.picture != null)
+	var placed := Shop.UPGRADES.filter(func(id: StringName) -> bool: return Shop.upgrade(id).place != &"")
+	check("one upgrade for each place", placed.map(func(id: StringName) -> StringName:
+			return Shop.upgrade(id).place) == CardDeck.PLACES, str(placed))
+
+
+func _test_offers() -> void:
+	var wrong: Array[String] = []
+	var first: Dictionary[String, bool] = {}
+	for run_seed in range(1, SEEDS + 1):
+		for place in CardDeck.PLACES:
+			RunState.start_new_run(run_seed)
+			CardDeck.pick(place)
+			for day in FRIDAY:
+				RunState.run_total = 1000
+				var offers := Shop.offers()
+				var again := Shop.offers()
+				var ids := offers.map(func(each: Upgrade) -> StringName: return each.id)
+				if offers.size() != 2 or ids[0] == ids[1] or again != offers:
+					wrong.append("seed %d day %d: %s" % [run_seed, day, ids])
+				for each in offers:
+					if Shop.owns(each.id) or each.place not in [&"", place]:
+						wrong.append("seed %d day %d in %s: %s" % [run_seed, day, place, each.id])
+				if day == 0:
+					first[str(ids)] = true
+				Shop.buy(offers[0])
+				CardDeck.auto_pick()
+				RunState.day_index += 1
+			if not Shop.offers().is_empty():
+				wrong.append("seed %d: a shop on Friday" % run_seed)
+	check("two every evening, never owned or for the other place, none on Friday",
+			wrong.is_empty(), str(wrong.slice(0, 5)))
+	check("seeds differ", first.size() > 5, "%d first offers" % first.size())
+
+
+func _test_running_out() -> void:
+	RunState.start_new_run(3)
+	CardDeck.pick(&"beetle_rocks")
+	RunState.upgrades.assign([&"extra_heart", &"sharp_axe", &"good_bait", &"tape_gun", &"scarecrow"])
+	var last := Shop.offers()
+	check("one left: only it", last.size() == 1 and last[0].id == &"rich_soil", str(last.size()))
+	RunState.upgrades.append(&"rich_soil")
+	check("none left: nothing", Shop.offers().is_empty())
+
+
+func _test_buying() -> void:
+	RunState.start_new_run(3)
+	CardDeck.pick(&"beetle_rocks")
+	var offers := Shop.offers()
+	RunState.run_total = offers[0].price - 1
+	check("a dollar short: not sold", not Shop.can_afford(offers[0]) and not Shop.buy(offers[0])
+			and RunState.upgrades.is_empty() and RunState.run_total == offers[0].price - 1)
+	RunState.run_total = offers[0].price + offers[1].price
+	check("sold, and paid for", Shop.buy(offers[0]) and Shop.owns(offers[0].id)
+			and RunState.run_total == offers[1].price, "$%d" % RunState.run_total)
+	check("not sold twice", not Shop.buy(offers[0]) and RunState.run_total == offers[1].price)
+	check("the other one as well, down to nothing", Shop.buy(offers[1]) and RunState.run_total == 0)
+
+
+func _test_forgetting() -> void:
+	RunState.start_new_run(3)
+	check("a new run owns nothing", RunState.upgrades.is_empty())
+	RunState.upgrades.append(&"sharp_axe")
+	RunState.reset()
+	check("neither does no run", RunState.upgrades.is_empty())

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://systems/run/upgrade.gd" id="1_upgrade"]
+[ext_resource type="PackedScene" path="res://data/upgrades/models/sharp_axe.tscn" id="2_picture"]
+
+[resource]
+script = ExtResource("1_upgrade")
+id = &"sharp_axe"
+title = "Sharp axe"
+text = "Trees give logs faster."
+picture = ExtResource("2_picture")

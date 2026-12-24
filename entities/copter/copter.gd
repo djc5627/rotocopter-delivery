@@ -1,17 +1,18 @@
 class_name Copter
 extends Node3D
 ## The half-built copter: a rough wooden frame on trestles, with a place for each
-## CopterPart. A part the run has stands in its place; a missing one is a flat, pale
-## cut-out of its shape (show_parts()).
+## CopterPart. A part the run has stands in its place, as its scrap or its fine model; a
+## missing one is a flat, pale cut-out of its shape (show_parts()).
 ##
 ## Each place is a Marker3D under Spots with the part's id for a name ("Wheels" for
 ## &"wheels"), and its cut-out under it (CutOut). The part's model is put in at the
 ## cut-out's own turn, its origin on the marker.
 ##
 ## The one on the board (follows_run) starts with the run's parts (RunState.parts) and
-## hears PartOffers: a part just won hops out of the served customer after fly_delay,
+## hears PartOffers: a fine part just won hops out of the served customer after fly_delay,
 ## flies here in an arc, and fits itself with a squash as its name and what it does pop
-## up over the copter once.
+## up over the copter once. A scrap one stays in the place until the fine one lands on it.
+## A part earned as scrap is only there from the next morning.
 ##
 ## Elves walk round it (its Body is a wall to them). In group "copters" when it follows
 ## the run.
@@ -41,8 +42,9 @@ const GROUP := &"copters"
 @export_range(0.0, 10.0, 0.1) var popup_hold := 1.6
 @export_group("")
 
-## The parts it shows, each part's id to the model in its place.
+## The parts it shows, each part's id to the model in its place, and to how good that one is.
 var _shown: Dictionary[StringName, Node3D] = {}
+var _levels: Dictionary[StringName, int] = {}
 
 
 func _ready() -> void:
@@ -60,12 +62,18 @@ func _ready() -> void:
 ## place, and the cut-out of every other.
 func show_parts(levels: Dictionary[StringName, int]) -> void:
 	for part in CopterBook.book().parts:
-		_show_part(part, levels.get(part.id, RunState.PART_NONE) != RunState.PART_NONE)
+		_show_part(part, levels.get(part.id, RunState.PART_NONE))
 
 
-## Whether the part [param id] is in its place, not its cut-out.
+## Whether the part [param id] is in its place, scrap or fine, not its cut-out.
 func has_part(id: StringName) -> bool:
-	return _shown.has(id)
+	return shown_level(id) != RunState.PART_NONE
+
+
+## How good the part in the place of [param id] is (as RunState.part_level()). One the run
+## has just won is only here once it lands.
+func shown_level(id: StringName) -> int:
+	return _levels.get(id, RunState.PART_NONE)
 
 
 ## Where the part [param id] goes, or null if there's no place for it.
@@ -78,13 +86,13 @@ func part_model(id: StringName) -> Node3D:
 	return _shown.get(id)
 
 
-## The part [param part], just won at [param from] (world position), flies to its place.
-## Nothing if it's there already.
+## The fine version of [param part], just won at [param from] (world position), flies to
+## its place. Nothing if it's there already.
 func fly_in(part: CopterPart, from: Vector3) -> void:
 	var place := spot(part.id)
-	if place == null or has_part(part.id):
+	if place == null or shown_level(part.id) == RunState.PART_FINE:
 		return
-	var flying := part.model.instantiate() as Node3D
+	var flying := part.model_at(RunState.PART_FINE).instantiate() as Node3D
 	flying.visible = false
 	# The copter's child, so it goes with the board.
 	add_child(flying)
@@ -100,7 +108,7 @@ func fly_in(part: CopterPart, from: Vector3) -> void:
 			0.0, 1.0, fly_time)
 	tween.tween_callback(func() -> void:
 		flying.queue_free()
-		_show_part(part, true)
+		_show_part(part, RunState.PART_FINE)
 		_popup(part))
 	tween.tween_method(_squash.bind(part.id), 0.0, 1.0, land_time)
 
@@ -130,19 +138,22 @@ func _popup(part: CopterPart) -> void:
 			FloatingText.OUTLINE_COLOR, -1, popup_hold)
 
 
-func _show_part(part: CopterPart, there: bool) -> void:
+func _show_part(part: CopterPart, level: int) -> void:
 	var place := spot(part.id)
 	if place == null:
 		return
 	var cut_out := place.get_node("CutOut") as Node3D
-	cut_out.visible = not there
-	if there == _shown.has(part.id):
+	cut_out.visible = level == RunState.PART_NONE
+	if level == shown_level(part.id):
 		return
-	if not there:
+	if _shown.has(part.id):
+		place.remove_child(_shown[part.id])
 		_shown[part.id].queue_free()
 		_shown.erase(part.id)
+	_levels[part.id] = level
+	if level == RunState.PART_NONE:
 		return
-	var model := part.model.instantiate() as Node3D
+	var model := part.model_at(level).instantiate() as Node3D
 	model.rotation = cut_out.rotation
 	place.add_child(model)
 	_shown[part.id] = model

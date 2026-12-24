@@ -1,7 +1,7 @@
 class_name PartOffers
 extends Node
 ## Wins the copter part a customer offers (Character.offer) when their order reaches
-## them, by hand or by throw: the run gets it (RunState.win_part()), and part_won is
+## them, by hand or by throw: the run gets the fine one (RunState.win_part()), and part_won is
 ## emitted. Each part customer gives theirs once, and never once the day has stopped
 ## (CustomerSpawner.customer_served).
 ##

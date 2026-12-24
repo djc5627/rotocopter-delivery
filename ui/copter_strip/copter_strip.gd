@@ -4,8 +4,9 @@ extends CanvasLayer
 ## (RunState.parts). On the left just above the gold PartTicket, over the forest, on the
 ## same dark wood with an edge in the copter's gold.
 ##
-## A part lights up and pops as it lands on the board's Copter (Copter.has_part()), not
-## while it's still flying there. With no copter on the board it does as it's won. Those
+## A part is shown as good as it is on the board's Copter (Copter.shown_level()): one won
+## lights up and pops as it lands there, not while it's still flying, and a scrap one keeps
+## its scrap picture until then. With no copter on the board it does as it's won. Those
 ## the run already has when the board loads don't pop.
 ##
 ## Built in code. Sizes are in pixels at the 1152x648 base size. It never catches mouse
@@ -41,8 +42,8 @@ extends CanvasLayer
 var _card: Control
 ## Each part's id to its picture.
 var _pictures: Dictionary[StringName, TextureRect] = {}
-## The parts lit now.
-var _lit: Dictionary[StringName, bool] = {}
+## How good each part's picture shows it (RunState.part_level()): over PART_NONE it's lit.
+var _levels: Dictionary[StringName, int] = {}
 ## Whether it has looked at the run's parts yet: the first look pops nothing.
 var _looked := false
 
@@ -56,15 +57,14 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var copter := get_tree().get_first_node_in_group(Copter.GROUP) as Copter
 	for id in _pictures:
-		var there := copter.has_part(id) if copter else RunState.part_level(id) != RunState.PART_NONE
-		if there == _lit.has(id):
+		var level := copter.shown_level(id) if copter else RunState.part_level(id)
+		var before := _levels[id]
+		if level == before:
 			continue
-		if there:
-			_lit[id] = true
-		else:
-			_lit.erase(id)
-		_pictures[id].modulate = Color.WHITE if there else missing_color
-		if there and _looked:
+		_levels[id] = level
+		_pictures[id].texture = _texture(CopterBook.book().part(id), level)
+		_pictures[id].modulate = Color.WHITE if level != RunState.PART_NONE else missing_color
+		if level > before and _looked:
 			_pop(_pictures[id])
 	_looked = true
 
@@ -73,9 +73,14 @@ func _process(_delta: float) -> void:
 func lit_parts() -> Array[StringName]:
 	var lit: Array[StringName] = []
 	for id in _pictures:
-		if _lit.has(id):
+		if _levels[id] != RunState.PART_NONE:
 			lit.append(id)
 	return lit
+
+
+## The picture of the part [param id] (for tests).
+func part_picture(id: StringName) -> Texture2D:
+	return _pictures[id].texture
 
 
 ## How big the part [param id] is drawn: 1, or more during its pop (for tests).
@@ -86,6 +91,10 @@ func part_scale(id: StringName) -> float:
 ## Its screen rect (for tests).
 func strip_rect() -> Rect2:
 	return Rect2(_card.position, _card.size)
+
+
+func _texture(part: CopterPart, level: int) -> Texture2D:
+	return ItemPicture.sticker_for(part.model_at(level))
 
 
 func _pop(picture: TextureRect) -> void:
@@ -117,7 +126,7 @@ func _build() -> void:
 		var picture := TextureRect.new()
 		picture.name = String(parts[i].id).to_pascal_case()
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		picture.texture = ItemPicture.sticker_for(parts[i].model)
+		picture.texture = _texture(parts[i], RunState.PART_NONE)
 		picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -127,6 +136,9 @@ func _build() -> void:
 		picture.modulate = missing_color
 		_card.add_child(picture)
 		_pictures[parts[i].id] = picture
+		_levels[parts[i].id] = RunState.PART_NONE
+		# Drawn now, so it's ready when the day's results show it.
+		_texture(parts[i], RunState.PART_SCRAP)
 
 
 ## A rounded panel [param inset] pixels in from the card's edge.

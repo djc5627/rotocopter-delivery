@@ -32,7 +32,8 @@ static var stars: Array[int] = []
 ## back empty, on the same slot if it stood on one (BoxKeeper, which says what an
 ## entry holds).
 static var boxes: Array[Dictionary] = []
-## The copter parts the run has: a CopterPart's id to PART_SCRAP or PART_FINE. One
+## The copter parts the run has: a CopterPart's id to PART_SCRAP (earn_scrap(), for passing
+## a day) or PART_FINE (win_part(), for serving the part customer). One
 ## that isn't in it is PART_NONE (part_level()).
 static var parts: Dictionary[StringName, int] = {}
 ## Every CopterPart's id, in the order this run's days offer them (todays_offer()).
@@ -45,8 +46,8 @@ static var upgrades: Array[StringName] = []
 ## For tests: the place place() gives, from Monday on, whatever the cards say. GameTest
 ## sets it. Not part of the run, so a new run and reset() leave it as it is.
 static var forced_place: StringName = &""
-## For tests: the jobs todays_jobs() gives every day, unless it's empty. Any of them, built
-## or not. Not part of the run either.
+## For tests: the jobs todays_jobs() gives every day, unless it's empty. Not part
+## of the run either.
 static var forced_jobs: Array[StringName] = []
 
 
@@ -121,11 +122,12 @@ static func day_seed() -> int:
 
 
 ## The part today's part customer offers in [param plan], or null for none. The last
-## day offers the first in part_order that isn't fine yet. Any other day offers its
-## own in that order, whether or not the earlier ones were won.
+## day offers the first in part_order that isn't fine yet: one that's still scrap, as
+## passing a day earns at least that. Any other day offers its own in that order, whether
+## or not the earlier ones were won.
 ##
 ## [b]Ask once, at the start of the day, and keep the answer:[/b] once the last
-## day's part is won, this gives the next one missing.
+## day's part is won, this gives the next one that isn't fine.
 static func todays_offer(plan: RunPlan) -> CopterPart:
 	if day_plan(plan) == null:
 		return null
@@ -144,6 +146,16 @@ static func win_part(id: StringName) -> void:
 	parts[id] = PART_FINE
 
 
+## Gives the run [param part] (or null) as scrap, for passing the day that offered it
+## (not the last one). Returns whether it did: not if the run has it already, won from its
+## customer.
+static func earn_scrap(part: CopterPart) -> bool:
+	if part == null or part_level(part.id) != PART_NONE:
+		return false
+	parts[part.id] = PART_SCRAP
+	return true
+
+
 ## How good the run's part [param id] is: PART_NONE, PART_SCRAP or PART_FINE.
 static func part_level(id: StringName) -> int:
 	return parts.get(id, PART_NONE)
@@ -155,6 +167,14 @@ static func copter_points() -> int:
 	for id in parts:
 		points += parts[id]
 	return points
+
+
+## The stars won in the week so far.
+static func star_count() -> int:
+	var total := 0
+	for count in stars:
+		total += count
+	return total
 
 
 ## Whether the run has picked the card [param id]. A card counts from the next morning
@@ -212,7 +232,7 @@ static func is_open(item: DeliveryItem) -> bool:
 
 
 ## Today's side jobs (SideJob's ids): one on the first day, then the guard and one more.
-## That one is the next in job_order(), or the raider if it isn't in SideJob.BUILT yet.
+## That one is the next in job_order().
 ## None with no run going.
 ##
 ## [b]Ask once, at the start of the day, and keep the answer:[/b] a lost day ends the run.
@@ -225,8 +245,7 @@ static func todays_jobs() -> Array[StringName]:
 	if day_index > 0:
 		jobs.append(SideJob.GUARD)
 	var order := job_order()
-	var next: StringName = order[day_index % order.size()]
-	jobs.append(next if next in SideJob.BUILT else SideJob.RAIDER)
+	jobs.append(order[day_index % order.size()])
 	return jobs
 
 

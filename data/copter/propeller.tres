@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://systems/copter/copter_part.gd" id="1_part"]
 [ext_resource type="PackedScene" path="res://entities/copter/parts/propeller.tscn" id="2_model"]
+[ext_resource type="PackedScene" path="res://entities/copter/parts/propeller_scrap.tscn" id="3_scrap"]
 
 [resource]
 script = ExtResource("1_part")
@@ -10,6 +11,7 @@ display_name = "Propeller"
 effect_text = "You throw further."
 color = Color(0.95, 0.87, 0.7, 1)
 model = ExtResource("2_model")
+scrap_model = ExtResource("3_scrap")
 boost = 2
 fine_amount = 2.0
 scrap_amount = 1.0

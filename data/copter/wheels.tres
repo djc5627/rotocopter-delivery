@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://systems/copter/copter_part.gd" id="1_part"]
 [ext_resource type="PackedScene" path="res://entities/copter/parts/wheels.tscn" id="2_model"]
+[ext_resource type="PackedScene" path="res://entities/copter/parts/wheels_scrap.tscn" id="3_scrap"]
 
 [resource]
 script = ExtResource("1_part")
@@ -10,6 +11,7 @@ display_name = "Wheels"
 effect_text = "You walk faster."
 color = Color(0.93, 0.42, 0.36, 1)
 model = ExtResource("2_model")
+scrap_model = ExtResource("3_scrap")
 boost = 0
 fine_amount = 1.2
 scrap_amount = 1.1

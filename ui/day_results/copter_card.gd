@@ -1,7 +1,8 @@
 class_name CopterCard
 extends VBoxContainer
 ## How the run's copter is coming along, on the results screen (DayResults). Between
-## days it's a small row of the four parts, the missing ones faded (show_row()). At the
+## days it's a small row of the four parts, scrap or fine, the missing ones faded; the one
+## the day earned as scrap pops, with what it does under the row (show_row()). At the
 ## end of the week it's a big picture of the copter itself, with cut-outs for what's
 ## missing, and how it would fly (show_picture()).
 ##
@@ -12,8 +13,8 @@ const COPTER := preload("res://entities/copter/copter.tscn")
 ## The points (RunState.copter_points()) each verdict starts at, best first.
 const VERDICTS := {
 	8: "It flies like a dream!",
-	5: "It flies. Mostly.",
-	2: "It hops.",
+	6: "It flies. Mostly.",
+	5: "It hops.",
 	0: "It's a lovely bench.",
 }
 
@@ -29,8 +30,17 @@ const VERDICTS := {
 @export_range(0, 64, 1) var outline_size := 14
 ## What a missing part in the row is drawn in.
 @export var missing_color := Color(0.5, 0.47, 0.6, 0.45)
-## What a scrap part in the row is drawn in.
-@export var scrap_color := Color(0.75, 0.65, 0.55)
+
+@export_group("A part just earned")
+## Its name's colour, and what it does's, in the line under the row.
+@export var name_color := CopterBook.GOLD
+@export var effect_color := Color(1.0, 0.97, 0.9)
+@export_range(8, 128, 1) var earned_font_size := 42
+## Seconds after the row appears that it pops, the scale it pops to, and how long that
+## takes (s).
+@export_range(0.0, 3.0, 0.05) var pop_delay := 0.45
+@export_range(1.0, 3.0, 0.05) var pop_scale := 1.4
+@export_range(0.05, 2.0, 0.05) var pop_time := 0.5
 
 @export_group("Picture")
 ## How far the camera looks down, and how far the copter is turned (degrees).
@@ -53,8 +63,8 @@ static func verdict(points: int) -> String:
 
 
 ## Shows the four parts in a row: each as good as it is in [param levels]
-## (RunState.parts).
-func show_row(levels: Dictionary[StringName, int]) -> void:
+## (RunState.parts). [param earned] is the one the day just earned, or null for none.
+func show_row(levels: Dictionary[StringName, int], earned: CopterPart = null) -> void:
 	_clear()
 	var row := HBoxContainer.new()
 	row.name = "Row"
@@ -64,17 +74,19 @@ func show_row(levels: Dictionary[StringName, int]) -> void:
 	for part in CopterBook.book().parts:
 		var picture := TextureRect.new()
 		picture.name = String(part.id)
-		picture.texture = ItemPicture.sticker_for(part.model)
+		var level: int = levels.get(part.id, RunState.PART_NONE)
+		picture.texture = ItemPicture.sticker_for(part.model_at(level))
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		picture.custom_minimum_size = Vector2.ONE * row_part_size
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		match levels.get(part.id, RunState.PART_NONE):
-			RunState.PART_NONE:
-				picture.modulate = missing_color
-			RunState.PART_SCRAP:
-				picture.modulate = scrap_color
+		if level == RunState.PART_NONE:
+			picture.modulate = missing_color
 		row.add_child(picture)
+		if part == earned:
+			_pop(picture)
+	if earned:
+		_add_earned(earned)
 
 
 ## Shows the copter with the parts in [param levels], and the verdict on its
@@ -89,20 +101,18 @@ func show_picture(levels: Dictionary[StringName, int], points: int) -> void:
 	frame.add_child(_picture(levels))
 	add_child(frame)
 	_verdict = verdict(points)
-	var label := Label.new()
-	label.name = "Verdict"
-	label.text = _verdict
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", verdict_font_size)
-	label.add_theme_color_override("font_color", verdict_color)
-	label.add_theme_color_override("font_outline_color", outline_color)
-	label.add_theme_constant_override("outline_size", outline_size)
-	add_child(label)
+	add_child(_label("Verdict", _verdict, verdict_font_size, verdict_color))
 
 
 ## The verdict it's showing, or "" (for tests).
 func verdict_text() -> String:
 	return _verdict
+
+
+## What the line under the row says of a part just earned, or "" (for tests).
+func earned_text() -> String:
+	var line := get_node_or_null(^"Earned")
+	return "%s %s" % [(line.get_child(0) as Label).text, (line.get_child(1) as Label).text] if line else ""
 
 
 ## The parts in the row that aren't missing (for tests).
@@ -127,6 +137,40 @@ func _clear() -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
+
+
+## "Wheels! You walk faster."
+func _add_earned(part: CopterPart) -> void:
+	var line := HBoxContainer.new()
+	line.name = "Earned"
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_theme_constant_override("separation", 14)
+	line.add_child(_label("Name", part.display_name + "!", earned_font_size, name_color))
+	line.add_child(_label("Effect", part.effect_text, earned_font_size, effect_color))
+	add_child(line)
+
+
+## Grows [param picture] over its neighbours for a moment. Its row sets its scale back to 1
+## whenever it lays them out, so only the tween's is ever anything else.
+func _pop(picture: TextureRect) -> void:
+	picture.pivot_offset = picture.custom_minimum_size * 0.5
+	picture.z_index = 1
+	var tween := picture.create_tween()
+	tween.tween_interval(pop_delay)
+	tween.tween_property(picture, "scale", Vector2.ONE * pop_scale, pop_time * 0.3)
+	tween.tween_property(picture, "scale", Vector2.ONE, pop_time * 0.7).set_trans(Tween.TRANS_BACK)
+
+
+func _label(label_name: String, text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.name = label_name
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", outline_color)
+	label.add_theme_constant_override("outline_size", outline_size)
+	return label
 
 
 func _picture(levels: Dictionary[StringName, int]) -> SubViewport:

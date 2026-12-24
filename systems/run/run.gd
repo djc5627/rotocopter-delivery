@@ -23,12 +23,14 @@ extends Node
 ##
 ## When Day ends, the day is recorded in RunState (finish_day). A passed day's stars, one for
 ## each side job won, are kept there too, and each adds star_bonus to the run's money (not to
-## deliveries.score, which is what the deliveries made). Passing the plan's last day ends
+## deliveries.score, which is what the deliveries made). If that day's part customer wasn't
+## served, the part is the run's all the same, as scrap (scrap_earned()), but for the last
+## day. It helps from the next morning. Passing the plan's last day ends
 ## the run (is_week_done(), run_ended); after any other it goes on, with the evening's
 ## screens (Evening advances RunState).
 ##
 ## A lost day, whichever it is, ends the run (is_lost(), run_lost): no stars, no
-## bonus, and RunState.running is off, so the next board starts a new run.
+## bonus, no scrap part, and RunState.running is off, so the next board starts a new run.
 ##
 ## start_over() (the pause menu's "Start over") drops the run at any time for a new
 ## one. It's in the group "runs", so the menu finds it.
@@ -76,6 +78,10 @@ var _lost := false
 var _recorded := false
 ## Worked out once, as the day starts.
 var _favourite: DeliveryItem
+## Today's part, asked for once, as the day starts.
+var _part: CopterPart
+## Whether today earned it as scrap.
+var _earned_scrap := false
 
 
 func _enter_tree() -> void:
@@ -129,6 +135,11 @@ func is_week_done() -> bool:
 ## Whether today was lost, and the run with it.
 func is_lost() -> bool:
 	return _lost
+
+
+## The part today earned as scrap, once the day is over, or null for none.
+func scrap_earned() -> CopterPart:
+	return _part if _earned_scrap else null
 
 
 ## Drops this run, whatever its state, for a new one on its first day, and reloads the
@@ -195,6 +206,8 @@ func _apply_day() -> void:
 	var today := _todays_plan()
 	var today_seed := RunState.day_seed()
 	_favourite = DayDemand.favourite(RunState.day_index)
+	# On the last day the answer changes when the part is won.
+	_part = RunState.todays_offer(plan)
 	# Both ways: seal_fragile outlives the board.
 	Package.seal_fragile = RunState.has_card_on(CardDeck.FRAGILE, RunState.day_index)
 	if spawner and Package.seal_fragile:
@@ -212,8 +225,7 @@ func _apply_day() -> void:
 		# The spawner seeds its RNG in its own _ready, which may have run.
 		spawner.set_seed(today_seed)
 		_set_orders(today)
-		# Asked once: on the last day the answer changes when the part is won.
-		spawner.roll_part(RunState.todays_offer(plan), today.part_from, today.part_to)
+		spawner.roll_part(_part, today.part_from, today.part_to)
 	if thief_spawner and today:
 		thief_spawner.set_delays(today.thief_first_delay, today.thief_interval)
 		var thief_seed := today_seed + 1
@@ -267,3 +279,5 @@ func _on_day_ended(passed: bool) -> void:
 	if is_last_day():
 		_week_done = true
 		run_ended.emit()
+	else:
+		_earned_scrap = RunState.earn_scrap(_part)

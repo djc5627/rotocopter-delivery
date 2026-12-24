@@ -374,3 +374,5 @@ Every step leaves the whole suite passing and the game playable from Monday to F
 | 15 | main session | not counted | the models came first, before 12 to 14. A missed job is a flat pale shape: in the dark one the spec had, it was lost on the dark panel |
 | 13 | implementer | 176k / 34 | the test of a lost day wins whichever job the day has. The star comes on the 4th press, not as the fish lands |
 | 14 | implementer | 160k / 34 | `SideJob.BUILT` and the raider standing in are gone, as all four jobs exist |
+| 16 | implementer | 209k / 46 | the umbrella's panels no longer cut into each other |
+| 20 | main session | not counted | done early, beside other steps. The bell needed nothing more |

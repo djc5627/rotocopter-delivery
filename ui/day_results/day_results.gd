@@ -27,12 +27,14 @@ extends CanvasLayer
 ## "Week won!" once the last day is passed, with the day's side jobs under it
 ## (JobRow, SideJobs), in colour if they were won; the rows are Served, Money today ("$70",
 ## from deliveries), Star bonus ("$20", if there is one) and Run money ("$290", RunState.run_total, which has the bonus too). Between
-## days the copter's four parts show small under them. When the week is won the copter itself
+## days the copter's four parts show small under them, with the one the day earned as scrap
+## (Run.scrap_earned()) popping and named: "Wheels! You walk faster." When the week is won the copter itself
 ## stands beside them with its verdict (CopterCard), with three more rows: Stars, the
 ## whole week's ("6 / 9", of RunState.week_jobs()), Copter ("6 / 8" points, RunState.copter_points())
-## and Best, the best copter on this device, with the run's money as the tiebreak. The
-## best is kept under best_copter_key() and best_copter_money_key() ("best_copter" /
-## "best_copter_money", plus "_<id>" when a LayoutLoader has a layout on). The button
+## and Best, the best copter on this device: the most points, then the most stars in the
+## week, then the most money. It's kept under best_copter_key(), best_copter_stars_key() and
+## best_copter_money_key() ("best_copter" / "best_copter_stars" / "best_copter_money", plus
+## "_<id>" when a LayoutLoader has a layout on). The button
 ## reads "Next" between days: its press only hides the screen and emits next_pressed, and
 ## the Evening goes on from there. When the week is won it reads "Play again", and calls
 ## RunState.start_new_run() before the reload.
@@ -51,9 +53,10 @@ signal next_pressed
 const BEST_SECTION := "board"
 ## The best day's money (no Run).
 const BEST_KEY := "best"
-## With a Run: the best copter's points, and that run's money (the tiebreak). A
-## layout's id is added ("best_copter_wild").
+## With a Run: the best copter's points, and that run's stars and money (the tiebreaks, in
+## that order). A layout's id is added ("best_copter_wild").
 const BEST_COPTER_KEY := "best_copter"
+const BEST_COPTER_STARS_KEY := "best_copter_stars"
 const BEST_COPTER_MONEY_KEY := "best_copter_money"
 
 @export var day: Day
@@ -192,6 +195,12 @@ func saved_best_copter() -> int:
 	return _saved(best_copter_key())
 
 
+## With a run: the stars of the run with the best copter (0 with none, or for a best saved
+## before stars counted).
+func saved_best_copter_stars() -> int:
+	return _saved(best_copter_stars_key())
+
+
 ## With a run: the money of the run with the best copter (0 with none).
 func saved_best_copter_money() -> int:
 	return _saved(best_copter_money_key())
@@ -221,6 +230,12 @@ func button_text() -> String:
 ## LayoutLoader in group "layout_loaders"), so each layout keeps its own.
 func best_copter_key() -> String:
 	return BEST_COPTER_KEY + _layout_suffix()
+
+
+## The key of that run's stars: "best_copter_stars", or "best_copter_stars_<id>" with
+## a layout on.
+func best_copter_stars_key() -> String:
+	return BEST_COPTER_STARS_KEY + _layout_suffix()
 
 
 ## The key of that run's money: "best_copter_money", or "best_copter_money_<id>" with
@@ -268,10 +283,12 @@ func _show() -> void:
 		best_text = "$%d" % (score if _new_best else old_best)
 	elif _run_ending:
 		var points := RunState.copter_points()
+		var stars := RunState.star_count()
 		var old_points := saved_best_copter()
-		_new_best = points > old_points or (points == old_points and score > saved_best_copter_money())
+		# Arrays compare by their first difference.
+		_new_best = [points, stars, score] > [old_points, saved_best_copter_stars(), saved_best_copter_money()]
 		if _new_best:
-			_save_best({best_copter_key(): points, best_copter_money_key(): score})
+			_save_best({best_copter_key(): points, best_copter_stars_key(): stars, best_copter_money_key(): score})
 		best_text = _points_text(maxi(old_points, points))
 	var title := "Day done!"
 	if _lost:
@@ -307,10 +324,7 @@ func _show() -> void:
 				rows.append(["Star bonus", "$%d" % bonus])
 			rows.append(["Run money", "$%d" % score])
 	if _run_ending:
-		var stars := 0
-		for each in RunState.stars:
-			stars += each
-		rows.append(["Stars", "%d / %d" % [stars, RunState.week_jobs(run.plan)]])
+		rows.append(["Stars", "%d / %d" % [RunState.star_count(), RunState.week_jobs(run.plan)]])
 		rows.append(["Copter", _points_text(RunState.copter_points())])
 	if best_text != "":
 		rows.append(["Best", best_text])
@@ -340,7 +354,7 @@ func _show_copter() -> void:
 	if _run_ending:
 		_copter.show_picture(RunState.parts, RunState.copter_points())
 	else:
-		_copter.show_row(RunState.parts)
+		_copter.show_row(RunState.parts, run.scrap_earned())
 
 
 func _points_text(points: int) -> String:

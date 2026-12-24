@@ -56,8 +56,9 @@ func run() -> void:
 	# Best keys: each layout keeps its own, after its id.
 	check("best keys on the first layout end in its id",
 			results.best_copter_key() == DayResults.BEST_COPTER_KEY + "_" + a.id
+			and results.best_copter_stars_key() == DayResults.BEST_COPTER_STARS_KEY + "_" + a.id
 			and results.best_copter_money_key() == DayResults.BEST_COPTER_MONEY_KEY + "_" + a.id,
-			"%s / %s" % [results.best_copter_key(), results.best_copter_money_key()])
+			"%s / %s / %s" % [results.best_copter_key(), results.best_copter_stars_key(), results.best_copter_money_key()])
 
 	# Swapping in place under a spawner with customers out would leave it
 	# holding freed homes, so switch on a board whose spawner hasn't started.
@@ -83,10 +84,11 @@ func run() -> void:
 		# The spawner found its homes on the first layout; look again.
 		spawner._find_homes()
 		_check_layout(b, stamp)
-		check("best keys on another layout are best_copter_<id> and best_copter_money_<id>",
+		check("best keys on another layout are best_copter_<id>, best_copter_stars_<id> and best_copter_money_<id>",
 				results.best_copter_key() == "best_copter_" + b.id
+				and results.best_copter_stars_key() == "best_copter_stars_" + b.id
 				and results.best_copter_money_key() == "best_copter_money_" + b.id,
-				"%s / %s" % [results.best_copter_key(), results.best_copter_money_key()])
+				"%s / %s / %s" % [results.best_copter_key(), results.best_copter_stars_key(), results.best_copter_money_key()])
 		check("lost packages finds the new counter once the old one is gone",
 				_counter_after_lost(b.get_node("PackageCounter") as PackageCounter))
 

@@ -14,7 +14,8 @@ extends GameTest
 ## and the best's money have it and Money today doesn't.
 ##
 ## Between days the copter's parts show in a row. At the end of the week the copter
-## is there with its verdict, and Best is the best copter: by points, then money. An
+## is there with its verdict, and Best is the best copter, here against one saved before
+## its stars were: by points, then money (copter_parts_test has the stars and the verdicts). An
 ## old best_days in the file isn't mixed up with it. The panel fits a phone held
 ## sideways.
 ## Builds its own worlds like tests/ui/day_results_test.gd (a floor, an Elf,
@@ -51,7 +52,6 @@ func run() -> void:
 	await _test_week_done()
 	await _test_unserved_between_days()
 	await _test_unserved_last_day()
-	_test_verdicts()
 	await _test_best_copter()
 	await _test_bonus()
 	await _test_evening(0)
@@ -73,6 +73,7 @@ func _test_between_days() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
 	RunState.run_total = 200
+	RunState.part_order.assign([&"wheels", &"engine", &"propeller", &"horn"])
 	RunState.win_part(&"engine")
 	await _build_world()
 	await wait_frames(3)
@@ -97,8 +98,8 @@ func _test_between_days() -> void:
 	check("no Best row mid-run", results.stat_text("Best") == "", "\"%s\"" % results.stat_text("Best"))
 	check("mid-run 270 isn't a new best", not results.is_new_best())
 	check("mid-run no best is saved", not FileAccess.file_exists(BEST_PATH))
-	check("mid-run: the parts in a row, one of them won", results.copter_card().is_visible_in_tree()
-			and results.copter_card().row_parts() == ([&"engine"] as Array[StringName])
+	check("mid-run: the parts in a row, one won and today's as scrap", results.copter_card().is_visible_in_tree()
+			and results.copter_card().row_parts() == ([&"wheels", &"engine"] as Array[StringName])
 			and results.copter_card().copter() == null, str(results.copter_card().row_parts()))
 	check("mid-run: no Copter row or verdict", results.stat_text("Copter") == ""
 			and results.copter_card().verdict_text() == "")
@@ -191,14 +192,7 @@ func _test_unserved_last_day() -> void:
 			"%d days, $%d" % [_file_best("best_days"), _file_best("best_money")])
 
 
-func _test_verdicts() -> void:
-	for points: Array in [[8, "It flies like a dream!"], [7, "It flies. Mostly."], [5, "It flies. Mostly."],
-			[4, "It hops."], [2, "It hops."], [1, "It's a lovely bench."], [0, "It's a lovely bench."]]:
-		check("%d points: %s" % points, CopterCard.verdict(points[0]) == points[1],
-				CopterCard.verdict(points[0]))
-
-
-## The best copter wins on points, then on money.
+## The best copter wins on points, then on money, against a best with no stars saved.
 func _test_best_copter() -> void:
 	var ids: Array[StringName] = [&"wheels", &"horn"]
 	for case: Array in [
@@ -270,6 +264,8 @@ func _test_evening(stars: int) -> void:
 	_delete_best()
 	RunState.reset()
 	RunState.start_new_run(SEED)
+	# The longest line under the parts.
+	RunState.part_order.assign([&"engine", &"wheels", &"propeller", &"horn"])
 	await _build_world()
 	board_run.spawner.items = items
 	await wait_frames(3)
@@ -288,6 +284,8 @@ func _test_evening(stars: int) -> void:
 		check("%s: %s is %s" % [label, id, "in colour" if i < stars else "a dark shape"], cell != null
 				and ((cell.get_node(^"Picture") as TextureRect).material == null) == (i < stars)
 				and (cell.get_node(^"Star") as StarRow).won() == (1 if i < stars else 0))
+	check("%s: the day's part as scrap" % label, results.copter_card().earned_text()
+			== "Engine! Boxes don't slow you down.", results.copter_card().earned_text())
 	check("%s: no Stars row for the week yet" % label, results.stat_text("Stars") == "")
 	_check_phone_fit()
 	RunState.forced_jobs = []

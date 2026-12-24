@@ -1,7 +1,7 @@
 extends GameTest
 ## The copter's parts on screen. On the board the CopterStrip lights the parts the run
 ## has, with no pop as the board loads. A part won lights and pops only once it lands on
-## the copter. With no copter about it lights as it's won, and a new run clears it. It
+## the copter, and a scrap one keeps its scrap picture until then. With no copter about it lights as it's won, and a new run clears it. It
 ## can't catch the mouse. (part_ticket_test checks it covers nothing.)
 ##
 ## Monday opens with what the run is about, "Build the copter by Friday!" over the four
@@ -21,6 +21,7 @@ func run() -> void:
 func _test_board() -> void:
 	RunState.start_new_run(5)
 	RunState.win_part(parts[0].id)
+	RunState.earn_scrap(parts[3])
 	var level := load_level()
 	disable_pests()
 	var strip := level.find_children("*", "CopterStrip", true, false).front() as CopterStrip
@@ -33,8 +34,10 @@ func _test_board() -> void:
 	for i in 10:
 		await wait_frames(1)
 		biggest = maxf(biggest, strip.part_scale(parts[0].id))
-	check("the part the run has is lit, with no pop", strip.lit_parts() == [parts[0].id] and biggest == 1.0,
+	check("the parts the run has are lit, with no pop", strip.lit_parts() == [parts[0].id, parts[3].id] and biggest == 1.0,
 			"%s, up to %.2f" % [strip.lit_parts(), biggest])
+	check("each with its own picture, scrap or fine", strip.part_picture(parts[0].id) == ItemPicture.sticker_for(parts[0].model)
+			and strip.part_picture(parts[3].id) == ItemPicture.sticker_for(parts[3].scrap_model))
 	check("it can't catch the mouse", strip.find_children("*", "Control", true, false).all(
 			func(each: Control) -> bool: return each.mouse_filter == Control.MOUSE_FILTER_IGNORE))
 
@@ -58,12 +61,22 @@ func _test_board() -> void:
 	copter.fly_in(parts[1], Vector3(5, 0, 5))
 	await wait_seconds((copter.fly_delay + copter.fly_time) * 0.8)
 	check("not lit while it flies", RunState.part_level(parts[1].id) != RunState.PART_NONE
-			and strip.lit_parts() == [parts[0].id], str(strip.lit_parts()))
+			and strip.lit_parts() == [parts[0].id, parts[3].id], str(strip.lit_parts()))
 	await until(func() -> bool: return copter.has_part(parts[1].id), 3.0)
 	biggest = await _biggest(strip, parts[1].id)
-	check("lit as it lands", strip.lit_parts() == [parts[0].id, parts[1].id], str(strip.lit_parts()))
+	check("lit as it lands", strip.lit_parts() == [parts[0].id, parts[1].id, parts[3].id], str(strip.lit_parts()))
 	check("with a pop that settles", biggest > 1.2 and is_equal_approx(strip.part_scale(parts[1].id), 1.0),
 			"up to %.2f" % biggest)
+
+	RunState.win_part(parts[3].id)
+	copter.fly_in(parts[3], Vector3(5, 0, 5))
+	await wait_seconds((copter.fly_delay + copter.fly_time) * 0.8)
+	check("a scrap one keeps its picture while the fine one flies",
+			strip.part_picture(parts[3].id) == ItemPicture.sticker_for(parts[3].scrap_model))
+	await until(func() -> bool: return copter.shown_level(parts[3].id) == RunState.PART_FINE, 3.0)
+	biggest = await _biggest(strip, parts[3].id)
+	check("then it's the fine one's, with a pop", biggest > 1.2
+			and strip.part_picture(parts[3].id) == ItemPicture.sticker_for(parts[3].model), "up to %.2f" % biggest)
 	level.free()
 
 

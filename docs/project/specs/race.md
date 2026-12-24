@@ -1,5 +1,5 @@
 # Spec: the race (prototype)
-Status: approved (2026-12-23), nothing built yet. Branch: `feature/race`, cut from `main`.
+Status: approved (2026-12-23), first half being built. Branch: `feature/race`, cut from `main`.
 
 ## Goal
 
@@ -296,3 +296,4 @@ Every step leaves the whole suite passing. A step marked implementer that needs 
 
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1 | implementer | 149k / 19 | none |

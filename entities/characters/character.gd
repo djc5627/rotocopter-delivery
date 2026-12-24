@@ -32,6 +32,8 @@ extends CharacterBody3D
 ## flung up and calls out, more often the longer it waits. Not while it's coming
 ## out, shaking its head or knocked down, and never again once it's served.
 ##
+## A customer who has waited long enough goes back inside (go_in), without a word.
+##
 ## Offered a package that isn't for it, a waiting customer drops its hands and
 ## shakes its head (shake_head).
 ##
@@ -269,8 +271,12 @@ var beat_end := Vector3.ZERO
 var state := State.WALKING
 ## True once this customer has been given its package.
 var has_package := false
-## True once this customer has stopped waiting (the shift ended first).
+## True once this customer has stopped waiting without its package: it gave up
+## (give_up) or went back inside (go_in).
 var gave_up := false
+## How much of its wait this customer has left, from 1 down to 0 (set by the
+## CustomerSpawner every physics frame). 1 when it never leaves.
+var stay_share := 1.0
 
 var _heading_to_end := true
 var _pause_left := 0.0
@@ -419,6 +425,36 @@ func come_out(from: Vector3) -> void:
 ## True while the visual is on its way from the door (see come_out).
 func is_coming_out() -> bool:
 	return _come_out_elapsed >= 0.0 and _come_out_elapsed < come_out_time
+
+
+## Whether go_in() would work now: waiting for a package, on its feet (at its spot, or
+## walking back to it: something can be in the way there), and not still coming out.
+func can_go_in() -> bool:
+	return wants_package() and state in [State.WALKING, State.RETURNING] and not is_coming_out()
+
+
+## Stops waiting and goes back in through the door at [param _door] (world
+## position), saying nothing; it's freed once inside. False, and nothing happens,
+## unless can_go_in(). There's no movement yet: it's gone at once.
+func go_in(_door: Vector3) -> bool:
+	if not can_go_in():
+		return false
+	gave_up = true
+	_update_wanted()
+	_cancel_come_out()
+	_cancel_nag()
+	# Nothing hits it any more.
+	velocity = Vector3.ZERO
+	collision_layer = 0
+	if _bonk_zone:
+		_bonk_zone.collision_layer = 0
+	_gone_in()
+	return true
+
+
+## Through the door: it's gone, which frees its home for the next customer.
+func _gone_in() -> void:
+	queue_free()
 
 
 ## Sets the beat from a starting transform and the direction it walks (world

@@ -5,8 +5,8 @@ extends Node
 ## In _ready it starts a new run if none is going (or today is past the
 ## plan's end), then applies today's DayPlan before Day starts the day:
 ## the Day's day_length, the CustomerSpawner's wave_times, wave_sizes,
-## recipe_counts and seed (RunState.day_seed()), the ThiefSpawner's first_delay and interval
-## (set_delays) and seed (today's seed + 1), and Deliveries' score,
+## recipe_counts, stay_time and seed (RunState.day_seed()), the ThiefSpawner's
+## first_delay and interval (set_delays) and seed (today's seed + 1), and Deliveries' score,
 ## which starts at the run total before today so everything reading
 ## deliveries.score shows the run total. The spawners may already be ready,
 ## so their RNGs are re-seeded too.
@@ -24,7 +24,7 @@ signal run_ended(won: bool)
 @export var plan: RunPlan
 ## The board's day: today's length; its end is recorded.
 @export var day: Day
-## The board's customers: today's waves and seed.
+## The board's customers: today's waves, how long they stay, and seed.
 @export var spawner: CustomerSpawner
 ## The board's thieves: today's delays and seed.
 @export var thief_spawner: ThiefSpawner
@@ -108,6 +108,7 @@ func _apply_day() -> void:
 		spawner.wave_times = today.wave_times.duplicate()
 		spawner.wave_sizes = today.wave_sizes.duplicate()
 		spawner.recipe_counts = today.recipe_counts.duplicate()
+		spawner.stay_time = today.stay_time
 		# The spawner seeds its RNG in its own _ready, which may have run.
 		spawner.set_seed(today_seed)
 	if thief_spawner and today:

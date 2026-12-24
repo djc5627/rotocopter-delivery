@@ -9,6 +9,7 @@ day_name = "Monday"
 wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(2, 3, 3, 2)
 recipe_counts = PackedInt32Array(0, 0, 1, 1)
+stay_time = 80.0
 thief_first_delay = 30.0
 thief_interval = 30.0
 
@@ -18,6 +19,7 @@ day_name = "Tuesday"
 wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(2, 3, 3, 3)
 recipe_counts = PackedInt32Array(0, 1, 1, 1)
+stay_time = 80.0
 thief_first_delay = 25.0
 thief_interval = 25.0
 
@@ -27,6 +29,7 @@ day_name = "Wednesday"
 wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(3, 3, 3, 3)
 recipe_counts = PackedInt32Array(0, 1, 2, 1)
+stay_time = 80.0
 thief_first_delay = 23.0
 thief_interval = 23.0
 
@@ -36,6 +39,7 @@ day_name = "Thursday"
 wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(3, 4, 3, 3)
 recipe_counts = PackedInt32Array(1, 1, 2, 1)
+stay_time = 80.0
 thief_first_delay = 21.0
 thief_interval = 21.0
 
@@ -45,6 +49,7 @@ day_name = "Friday"
 wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(3, 4, 4, 3)
 recipe_counts = PackedInt32Array(1, 2, 2, 2)
+stay_time = 80.0
 thief_interval = 19.0
 
 [resource]

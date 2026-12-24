@@ -1,6 +1,5 @@
 extends GameTest
-## The greybox home's delivery targets and yard: mailbox, porch and lawn zones
-## that Delivery.grade reads, front windows that break and mend, and the
+## The greybox home's delivery targets and yard: the mailbox's zone, front windows that break and mend, and the
 ## optional fenced front yard (fence on layer 8, gate in front of the door,
 ## mailbox on the fence line). Builds its own scene: two homes, one turned and
 ## moved so local and world space differ.
@@ -26,30 +25,15 @@ func run() -> void:
 	await physics_frame
 
 	check("yard is on by default", home.has_yard)
-	_check_grades()
+	_check_mailbox_zone()
 	_check_windows()
 	_check_yard()
 	_check_no_yard()
 	await _check_rebuild()
 
 
-func _check_grades() -> void:
+func _check_mailbox_zone() -> void:
 	var space := home.get_world_3d().direct_space_state
-
-	var porch := home.to_global(Vector3(0, 0, home.doorstep_depth * 0.5))
-	var g := Delivery.grade(space, porch, null)
-	check("doorstep grades GOOD", g.tier == Delivery.Tier.GOOD, Delivery.tier_name(g.tier))
-	check("doorstep grades for this home", g.home == home, "home %s" % [g.home])
-
-	var lawn := home.to_global(Vector3(home.width * 0.5 - 0.3, 0, home.yard_depth - 0.3))
-	g = Delivery.grade(space, lawn, null)
-	check("lawn grades SLOPPY", g.tier == Delivery.Tier.SLOPPY, Delivery.tier_name(g.tier))
-	check("lawn grades for this home", g.home == home, "home %s" % [g.home])
-
-	var street := home.to_global(Vector3(0, 0, home.yard_depth + 3.0))
-	g = Delivery.grade(space, street, null)
-	check("the street beyond the yard is a MISS", g.tier == Delivery.Tier.MISS, Delivery.tier_name(g.tier))
-
 	# A ray from above, on the targets layer, finds the mailbox zone.
 	var top := home.get_mailbox().global_position
 	var query := PhysicsRayQueryParameters3D.create(top + Vector3.UP * 10.0, top)
@@ -62,9 +46,7 @@ func _check_grades() -> void:
 			zone != null and zone == home.get_mailbox_zone() and zone.collision_layer == DeliveryZone.TARGET_LAYER,
 			"hit %s" % [hit.get("collider", "nothing")])
 	if zone:
-		g = Delivery.grade(space, hit.position, zone)
-		check("mailbox zone grades PERFECT", g.tier == Delivery.Tier.PERFECT, Delivery.tier_name(g.tier))
-		check("mailbox zone grades for this home", g.home == home, "home %s" % [g.home])
+		check("the mailbox zone is this home's", zone.get_lot() == home, "lot %s" % [zone.get_lot()])
 
 
 func _check_windows() -> void:
@@ -121,15 +103,15 @@ func _check_no_yard() -> void:
 			"%d fence bodies" % _fence_bodies(plain))
 	check("no yard: mailbox at mailbox_offset", plain.get_mailbox().position.is_equal_approx(plain.mailbox_offset),
 			"at %s" % plain.get_mailbox().position)
-	check("no yard: zones still built", _zones(plain).size() == 3, "%d" % _zones(plain).size())
+	check("no yard: the mailbox zone is still built", _zones(plain).size() == 1, "%d" % _zones(plain).size())
 
 
 func _check_rebuild() -> void:
-	check("one set of zones", _zone_kinds(home) == [0, 1, 2], "%s" % [_zone_kinds(home)])
+	check("one mailbox zone", _zones(home).size() == 1, "%d" % _zones(home).size())
 	home.width += 1.0
 	home.yard_depth += 0.5
 	await wait_frames(2)
-	check("rebuilt: still one set of zones", _zone_kinds(home) == [0, 1, 2], "%s" % [_zone_kinds(home)])
+	check("rebuilt: still one mailbox zone", _zones(home).size() == 1, "%d" % _zones(home).size())
 	check("rebuilt: one fence", _fence_bodies(home) == 1, "%d" % _fence_bodies(home))
 
 	home.has_yard = false
@@ -137,7 +119,7 @@ func _check_rebuild() -> void:
 	check("yard off: fence gone", _fence_bodies(home) == 0, "%d" % _fence_bodies(home))
 	check("yard off: mailbox back at mailbox_offset", home.get_mailbox().position.is_equal_approx(home.mailbox_offset),
 			"at %s" % home.get_mailbox().position)
-	check("yard off: one set of zones", _zone_kinds(home) == [0, 1, 2], "%s" % [_zone_kinds(home)])
+	check("yard off: one mailbox zone", _zones(home).size() == 1, "%d" % _zones(home).size())
 
 
 func _albedo(mesh: MeshInstance3D) -> Color:
@@ -171,14 +153,6 @@ func _zones(h: Home) -> Array[DeliveryZone]:
 		if node is DeliveryZone and node.is_inside_tree():
 			zones.append(node)
 	return zones
-
-
-func _zone_kinds(h: Home) -> Array:
-	var kinds := []
-	for zone in _zones(h):
-		kinds.append(int(zone.kind))
-	kinds.sort()
-	return kinds
 
 
 func _fence_bodies(h: Home) -> int:

@@ -199,7 +199,7 @@ func _nothing_left() -> void:
 	counter.free()
 	await wait_frames(2)
 	check("with nothing left it leaves", thief.state() == Thief.State.FLEEING)
-	check("shouting Drat!", _shouted("Drat!"))
+	check("without a word", not _shouted())
 	await _until(func() -> bool: return gones > 0, 10.0)
 	await wait_frames(3)
 	check("gone once, without escaped", gones == 1 and escapes == 0, "%d gone, %d escaped" % [gones, escapes])
@@ -209,7 +209,7 @@ func _nothing_left() -> void:
 func _lurks_at_the_counter() -> void:
 	await _start_lurking()
 	check("its target taken with nothing else, it lurks rather than leaving",
-			thief.state() == Thief.State.LURKING and not _shouted("Drat!"), "state %d" % thief.state())
+			thief.state() == Thief.State.LURKING, "state %d" % thief.state())
 	# It comes in from +X, so the +X end; the last slot is the +X one.
 	var expected := counter.slot_position(counter.slot_count - 1) + Vector3(thief.lurk_side_offset, 0, thief.shelf_stand_off)
 	await _until(func() -> bool: return _flat(expected - thief.global_position).length() < 0.05, 10.0)
@@ -221,7 +221,7 @@ func _lurks_at_the_counter() -> void:
 		nearest_slot = minf(nearest_slot, _flat(stand - thief.global_position).length())
 	check("not in front of any slot", nearest_slot > thief.grab_range, "%.2f m from a slot's stand point" % nearest_slot)
 	await wait_frames(2)
-	check("shouting Hmm… when it gets there", _shouted("Hmm…"))
+	check("without a word", not _shouted())
 	await wait_seconds(thief.lurk_time * 0.9)
 	var facing := -thief.global_basis.z
 	check("still lurking just before lurk_time, not gone", thief.state() == Thief.State.LURKING
@@ -261,7 +261,7 @@ func _lurk_then_leave() -> void:
 	check("leaves once it's lurked lurk_time there", absf(waited - lurk_time) < 0.1
 			and is_instance_valid(thief) and thief.state() == Thief.State.FLEEING,
 			"left after %.2f s, lurk_time %.2f s" % [waited, lurk_time])
-	check("shouting Drat!", _shouted("Drat!"))
+	check("without a word", not _shouted())
 	await _until(func() -> bool: return gones > 0, 20.0)
 	await wait_frames(3)
 	check("gone empty-handed, without escaped", gones == 1 and escapes == 0, "%d gone, %d escaped" % [gones, escapes])
@@ -445,8 +445,8 @@ func _stealable() -> Array[Package]:
 	return Thief.stealable(self, AREA)
 
 
-func _shouted(text: String) -> bool:
-	return world.get_children().any(func(n: Node) -> bool: return n is Label3D and (n as Label3D).text == text)
+func _shouted() -> bool:
+	return world.get_children().any(func(n: Node) -> bool: return n is Label3D)
 
 
 ## Waits until [param done] is true, or [param seconds] have passed.

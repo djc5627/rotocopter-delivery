@@ -1,7 +1,7 @@
 extends GameTest
 ## A tap throws straight ahead, free_throw_distance, with no target kind,
 ## even with a waiting customer right in front. Deliveries
-## grades it where it lands: on the yard's lawn or porch the customer walks out
+## grades it where it lands: within drop_range of the customer they walk over
 ## and picks it up ("lawn"); at a customer with catches_throws they catch it
 ## ("doorstep"); at a board customer (catches_throws off) it drops at their
 ## feet, unbonked, graded "lawn", and they float off with their cap on
@@ -38,8 +38,8 @@ func run() -> void:
 
 	# Onto the yard beside the customer.
 	var aim := customer.global_position + Vector3(1.3, 0, 0.9)
-	check("the yard aim point is on the lawn or porch", _in_zone(home.get_lawn_zone(), aim)
-			or _in_zone(home.get_porch_zone(), aim), "%s" % aim)
+	check("the yard aim point is in the customer's reach", flat(aim - customer.global_position).length()
+			< deliveries.drop_range, "%s" % aim)
 	await _throw_to(aim)
 	if not thrown.is_empty():
 		var target: Dictionary = thrown[0][1]
@@ -196,20 +196,6 @@ func _new_customer() -> void:
 func _has_cap(character: Character) -> bool:
 	for node in character.find_children("Cap", "Node3D", true, false):
 		if node.get_parent() == character._ragdoll.torso:
-			return true
-	return false
-
-
-func _in_zone(zone: DeliveryZone, point: Vector3) -> bool:
-	if zone == null:
-		return false
-	var query := PhysicsPointQueryParameters3D.new()
-	query.position = point + Vector3.UP * 0.1
-	query.collide_with_areas = true
-	query.collide_with_bodies = false
-	query.collision_mask = zone.collision_layer
-	for hit in elf.get_world_3d().direct_space_state.intersect_point(query):
-		if hit.collider == zone:
 			return true
 	return false
 

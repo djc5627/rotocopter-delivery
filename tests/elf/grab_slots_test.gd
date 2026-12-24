@@ -267,7 +267,7 @@ func _customer_first() -> void:
 	world.add_child(customer)
 	home.customer = customer
 	await wait_frames(2)
-	for wrong: bool in [false, true]:
+	for wrong: bool in [true, false]:
 		await _reset("the table")
 		var label := "a customer it isn't for" if wrong else "its customer"
 		elf.global_position = flat(customer.global_position) + Vector3.BACK * 1.25
@@ -285,11 +285,13 @@ func _customer_first() -> void:
 				str(elf.outline().targets()))
 		elf.touch_grab = true
 		await wait_frames(6)
-		check("%s: a press %s" % [label, "keeps the package" if wrong else "starts the hand-over"],
-				elf.carried_package() == package and slots.thing_at(0) == null
-				and (elf.hand_over_progress() > 0.0) != wrong, "progress %.2f" % elf.hand_over_progress())
+		check("%s: a press %s" % [label, "keeps the package" if wrong else "hands it over"],
+				(elf.carried_package() == package) == wrong and slots.thing_at(0) == null
+				and customer.has_package != wrong, "carrying %s" % elf.carried_package())
 		elf.touch_grab = false
 		await wait_frames(2)
+		if not wrong:
+			break
 		# The same press with nobody there.
 		home.customer = null
 		customer.is_customer = false

@@ -3,7 +3,7 @@ extends GameTest
 ## The first nag comes first_wait after it has come out, later for each customer
 ## already waiting; then every interval, down to interval_min once it has waited
 ## full_after or the day is in its last frantic_time. Its bubble rises with it. It
-## doesn't nag while greeting, knocked down or after the day's end, nor once it's
+## doesn't nag while shaking its head, knocked down or after the day's end, nor once it's
 ## served. Small worlds with a spawner, and a Day where needed.
 
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
@@ -23,7 +23,7 @@ func run() -> void:
 	await _test_first_nags()
 	await _test_jump()
 	await _test_intervals()
-	await _test_greeting()
+	await _test_head_shake()
 	await _test_knocked_down()
 	await _test_served()
 	await _test_frantic_together()
@@ -109,19 +109,20 @@ func _test_intervals() -> void:
 	await _end()
 
 
-func _test_greeting() -> void:
+func _test_head_shake() -> void:
 	await _start(1)
-	var nag := customers[0].nag
-	await until(func() -> bool: return customers[0]._come_out_elapsed < 0.0, 3.0)
+	var customer := customers[0]
+	var nag := customer.nag
+	await until(func() -> bool: return customer._come_out_elapsed < 0.0, 3.0)
 	nag._left = 0.5
-	check("greeting: a nag is nearly due", nags[0].is_empty() and nag.time_left() < 1.0, "%.2f s" % nag.time_left())
+	check("head shake: a nag is nearly due", nags[0].is_empty() and nag.time_left() < 1.0, "%.2f s" % nag.time_left())
 	var held := nag.time_left() + 1.0
 	for i in ceili(held * FPS):
-		customers[0].greet(Vector3(0, 0, 10))
+		customer.shake_head()
 		await physics_frame
-	check("greeting: no nag", nags[0].is_empty(), "%d in %.1f s" % [nags[0].size(), held])
-	customers[0].stop_greeting()
-	check("greeting: it nags again after", await until(func() -> bool: return nags[0].size() == 1, held))
+	check("head shake: no nag", nags[0].is_empty(), "%d in %.1f s" % [nags[0].size(), held])
+	check("head shake: it nags again after", await until(func() -> bool: return nags[0].size() == 1,
+			held + customer.head_shake_time))
 	await _end()
 
 

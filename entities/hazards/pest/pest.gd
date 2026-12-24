@@ -30,8 +30,8 @@ extends Hazard
 ## there. Whenever it "picks a target again" below, it goes back to looking as it
 ## patrols, so a new target is alerted on too.
 ##
-## Its cues: a "!" (Alert) shows over its head only while ALERTED, and a faint
-## flat circle with a stronger edge (SightWedge, built in code from spot_range,
+## Its cues: a "!" (Alert) shows over its head only while ALERTED. For debugging,
+## with show_sight_circle on, a faint flat circle with a stronger edge (SightWedge, built in code from spot_range,
 ## rebuilt when it changes) shows how far it sees, on the ground, only while
 ## it's looking (ENTERING, PATROLLING). A red strip on the ground (LungeStrip, built in
 ## code) shows where its lunge will hit, while it winds up and lunges: it turns with
@@ -248,6 +248,13 @@ signal hurt(left: int)
 ## How far above the ground it lies, in m: over the sight circles, the elves' rings
 ## and a bridge's planks.
 @export_range(0.0, 0.5, 0.005) var strip_height := 0.1
+## Shows how far it sees as a circle on the ground. For debugging: players don't
+## need it.
+@export var show_sight_circle := false:
+	set(value):
+		show_sight_circle = value
+		if is_node_ready():
+			_update_cues()
 ## How opaque the sight circle on the ground round it is (0 to 1).
 @export_range(0.0, 1.0, 0.01) var sight_circle_alpha := 0.12:
 	set(value):
@@ -1201,7 +1208,7 @@ func _update_cues() -> void:
 	if _alert:
 		_alert.visible = _started and _state == State.ALERTED
 	if _sight_circle:
-		_sight_circle.visible = _started and (_state == State.ENTERING or _state == State.PATROLLING)
+		_sight_circle.visible = show_sight_circle and _started and (_state == State.ENTERING or _state == State.PATROLLING)
 	if _strip:
 		_strip.visible = _started and (_state == State.WINDING_UP or _state == State.LUNGING)
 

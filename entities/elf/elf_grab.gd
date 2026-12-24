@@ -13,9 +13,9 @@ extends Node
 ## open box with whatever is in it or a package, off the ground or a slot
 ## (ItemSlots: the shelf's and the table's), or an item from an ItemBin.
 ##
-## Holding something, only what's in front (Elf.faces) counts. A package first
-## starts a hold at the customer it's for (ElfHandOver), else a wrong customer
-## shouts "Not mine!". Then the nearest of these (ElfReach.put_spot):
+## Holding something, only what's in front (Elf.faces) counts. A package is first
+## handed to the customer it's for (ElfHandOver), else a wrong customer shakes
+## their head. Then the nearest of these (ElfReach.put_spot):
 ## - an open box with room, on the ground or a slot: an item goes in it;
 ## - a loose item on a slot: it goes in the open box in the arms, if that has
 ##   room, and the box stands there in its place (plating);
@@ -83,18 +83,18 @@ func _take(target: Node3D) -> void:
 		Sfx.play(&"item_moved")
 
 
-## Carrying a package: starts the hold if its customer (or their mailbox) is in
-## front, or has a wrong one complain. False if there's neither.
+## Carrying a package: hands it to its customer if they're in front (or starts
+## the hold at their mailbox), or has a wrong one shake their head. False if
+## there's neither.
 func _start_hand_over() -> bool:
 	var elf := _elf()
 	var hand_over := elf.hand_over()
 	if hand_over.has_target():
-		# The hold is timed by ElfHandOver.
-		hand_over.arm()
+		hand_over.press()
 		return true
 	var wrong := hand_over.wrong_customer_in_reach()
 	if wrong:
-		DeliveryRules.shout_not_mine(wrong, elf.wrong_shouts, elf.wrong_shout_cooldown)
+		wrong.shake_head()
 	return wrong != null
 
 
@@ -122,6 +122,7 @@ func _set_down() -> void:
 	package.release()
 	package.collision_layer = layer
 	package.collision_mask = mask
+	elf.package_set_down.emit(package)
 
 
 ## Where (at the elf's feet height) to set [param package] down:

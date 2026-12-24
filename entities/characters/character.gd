@@ -19,7 +19,7 @@ extends CharacterBody3D
 ## Hitting a waiting
 ## customer delivers it: unlike anyone else they aren't knocked back. They
 ## stand their ground, catch the package with a squash, turn to the thrower
-## and shout about their new job as a Hollow Post balloon (Balloon) pops
+## as a Hollow Post balloon (Balloon) pops
 ## straight out of the box. From then on packages pass through
 ## them. After a short strain on tiptoe the balloon shoots them off, legs
 ## dangling (as a ragdoll), towards the Old Clock. Their cap falls off and
@@ -30,14 +30,13 @@ extends CharacterBody3D
 ##
 ## While it waits it nags (CustomerNag, made in game only): it jumps with its arms
 ## flung up and calls out, more often the longer it waits. Not while it's coming
-## out, greeting or knocked down, and never again once it's served.
+## out, shaking its head or knocked down, and never again once it's served.
 ##
-## While an elf holds to hand it a package, a waiting customer greets
-## (greet, called each frame of the hold): it stops, turns to the elf and
-## bobs happily, until stop_greeting.
+## Offered a package that isn't for it, a waiting customer drops its hands and
+## shakes its head (shake_head).
 ##
 ## A package landing close to a waiting customer is claimed (claim): they
-## walk over, grumble and pick it up, and then the balloon takes them too.
+## walk over and pick it up, and then the balloon takes them too.
 ##
 ## Sits on the "characters" physics layer (5) so thrown packages can hit it,
 ## along with a taller invisible bonk zone so lobs can't fly over its head.
@@ -95,16 +94,9 @@ enum State {
 
 ## Things a character shouts after being bonked.
 const SHOUTS: Array[String] = ["Hey!", "Oi!", "Rude!", "My cap!", "Hmph!", "Really?!"]
-## Things a customer shouts after catching its package.
-## Things a customer grumbles picking its package up off the ground.
-const GRUMBLES: Array[String] = ["On the ground?!", "Hmph. Thanks.", "Bit rough.", "Could've handed it to me..."]
-## Things a customer shouts as its balloon carries it off.
-const REASSIGNED: Array[String] = ["I've been reassigned!", "A new job!", "Promoted!", "Off to work!"]
 ## Things a customer shouts when the shift ends without its package.
 const MISSED: Array[String] = ["Where's my parcel?!", "Unbelievable!", "I'm complaining!", "Typical.", "Still waiting..."]
 const ANGRY_COLOR := Color(1.0, 0.97, 0.9)
-const GRUMBLE_COLOR := Color(0.75, 0.88, 1.0)
-const REASSIGNED_COLOR := Color(0.72, 1.0, 0.62)
 ## Where a carried package's back is, in the Visual's space (hugged to the chest,
 ## low enough to see the face over it).
 const CARRY_AT := Vector3(0.0, 0.87, -0.32)
@@ -156,11 +148,11 @@ var wanted_item: DeliveryItem
 ## Keeps the cap on when the balloon lifts them away, instead of popping it
 ## off to stay behind on the ground.
 @export var balloon_keeps_hat := false
-## How much a greeting customer bobs (squash-and-stretch, share of height)
-## while an elf holds to hand them a package.
-@export_range(0.0, 0.5, 0.01) var greet_bob := 0.08
-## Greeting bobs per second.
-@export_range(0.0, 10.0, 0.1) var greet_rate := 3.0
+## Seconds a "not for me" head shake takes (shake_head), how many times it goes
+## side to side, and how far it turns each way, in degrees.
+@export_range(0.05, 5.0, 0.05) var head_shake_time := 0.8
+@export_range(1.0, 10.0, 0.5) var head_shakes := 2.5
+@export_range(0.0, 90.0, 1.0) var head_shake_degrees := 38.0
 
 @export_group("Coming out")
 ## Seconds the visual takes to hop from the door to the body's spot (come_out).
@@ -295,17 +287,13 @@ var _carried: Package
 var _carried_parent: Node
 ## The balloon tied to its package, once deployed.
 var balloon: Balloon
-## True once it has shouted about its new job.
-var _announced := false
 ## A package that landed nearby, to be picked up.
 var _claimed: Package
 ## The tall zone packages hit (see bonk_zone_height). Follows the body's
 ## collision layer, so it's off whenever the body is (down, served...).
 var _bonk_zone: Area3D
-## True while greeting an elf (see greet), and where that elf stands.
-var _greeting := false
-var _greet_toward := Vector3.ZERO
-var _greet_phase := 0.0
+## Seconds left of a head shake (see shake_head), 0 when it isn't.
+var _head_shake_left := 0.0
 ## Where the visual is coming out from (world space), and the seconds since it
 ## started: below 0 when it isn't (see come_out).
 var _come_out_from := Vector3.ZERO
@@ -393,25 +381,25 @@ func give_up() -> void:
 	_shout(MISSED.pick_random())
 
 
-## An elf is holding to hand this customer a package: while waiting, it
-## stops, turns to face [param toward] (world position) and bobs happily.
-## Call each frame of the hold; stop_greeting ends it. Nothing in the editor.
-func greet(toward: Vector3) -> void:
-	if Engine.is_editor_hint():
-		return
-	_greeting = true
-	_greet_toward = toward
+## Offered a package that isn't for them: while waiting, they drop their hands and
+## shake their head for head_shake_time. Nothing if they already are.
+func shake_head() -> void:
+	if wants_package() and not is_shaking_head():
+		_head_shake_left = head_shake_time
 
 
-## Ends a greeting: the bob stops and the visual settles back next frame.
-func stop_greeting() -> void:
-	_greeting = false
-	_greet_phase = 0.0
+## True while shaking its head (see shake_head).
+func is_shaking_head() -> bool:
+	return _head_shake_left > 0.0 and wants_package()
 
 
-## True while greeting an elf (see greet).
-func is_greeting() -> bool:
-	return _greeting
+## How far a head shake has turned it now, in radians, left or right: less and less,
+## and 0 when it isn't shaking.
+func head_shake_turn() -> float:
+	if not is_shaking_head():
+		return 0.0
+	var left := _head_shake_left / head_shake_time
+	return deg_to_rad(head_shake_degrees) * sin((1.0 - left) * TAU * head_shakes) * sqrt(left)
 
 
 ## Comes out of a door at [param from] (world position): the visual starts there,
@@ -473,8 +461,6 @@ func catch(package: Package, point: Vector3, hit_velocity: Vector3) -> void:
 	# Served: packages pass through from now on.
 	collision_layer = 0
 	_carry(package)
-	_announced = true
-	_shout(REASSIGNED.pick_random(), REASSIGNED_COLOR)
 	_deploy_balloon()
 	_update_inflating()
 	caught.emit(package, point)
@@ -505,8 +491,6 @@ func serve_by_mailbox(package: Package) -> void:
 	if is_instance_valid(package) and package.get_parent() == null:
 		get_parent().add_child(package)
 	_carry(package)
-	_announced = true
-	_shout(REASSIGNED.pick_random(), REASSIGNED_COLOR)
 	_deploy_balloon()
 	if state == State.INFLATING:
 		_update_inflating()
@@ -650,10 +634,6 @@ func _update_inflating() -> void:
 	var strain := clampf((_state_time - balloon.inflate_time) / maxf(lift_delay, 0.01), 0.0, 1.0) if is_instance_valid(balloon) else 0.0
 	var stretch := 1.0 - squash + 0.07 * minf(_state_time * 4.0, 1.0) + sin(_state_time * 40.0) * (0.015 + 0.04 * strain)
 	_visual.transform = Transform3D(Basis.from_scale(Vector3(1.0 / sqrt(stretch), stretch, 1.0 / sqrt(stretch))), Vector3.ZERO)
-	# Shout about the new job as the balloon starts, if not already said.
-	if not _announced:
-		_announced = true
-		_shout(REASSIGNED.pick_random(), REASSIGNED_COLOR)
 	if is_instance_valid(balloon) and _state_time >= balloon.inflate_time + lift_delay:
 		_lift_off()
 
@@ -750,7 +730,7 @@ func _update_fetching(delta: float) -> void:
 	_move(delta, direction * walk_speed * fetch_speed_scale)
 
 
-## Walks over to the claimed package and picks it up grumbling.
+## Walks over to the claimed package and picks it up.
 func _update_collecting(delta: float) -> void:
 	if not is_instance_valid(_claimed):
 		_claimed = null
@@ -762,12 +742,9 @@ func _update_collecting(delta: float) -> void:
 		var package := _claimed
 		_claimed = null
 		_carry(package)
-		_shout(GRUMBLES.pick_random(), GRUMBLE_COLOR)
-		# Served all the same: straight off on the balloon, the grumble is
-		# all they say.
+		# Served all the same: straight off on the balloon.
 		collision_layer = 0
 		velocity = Vector3.ZERO
-		_announced = true
 		_deploy_balloon()
 		return
 	var direction := to_package.normalized()
@@ -797,44 +774,32 @@ func _nearest_on_beat(point: Vector3) -> Vector3:
 	return beat_start + span * t
 
 
-## Shouts [param text] angrily (a random bonk shout when empty), without
-## changing what it's doing: a waiting customer keeps waiting.
-func shout_angrily(text: String = "") -> void:
-	_shout(text if not text.is_empty() else SHOUTS.pick_random())
-
-
 ## Floats a rising line of text over the character's head.
-func _shout(text: String, color: Color = ANGRY_COLOR) -> void:
-	FloatingText.spawn(self, text, global_position + Vector3.UP * 2.2, color, shout_font_size)
+func _shout(text: String) -> void:
+	FloatingText.spawn(self, text, global_position + Vector3.UP * 2.2, ANGRY_COLOR, shout_font_size)
 
 
 func _update_walking(delta: float) -> void:
 	var move := Vector3.ZERO
-	var greeting := _greeting and wants_package()
-	if greeting:
-		# Stands still for the hand-over, turned to the elf.
-		var to_elf := Vector3(_greet_toward.x - global_position.x, 0.0, _greet_toward.z - global_position.z)
-		if to_elf.length_squared() > 0.0001:
-			_face(to_elf.normalized(), delta)
-	elif _pause_left > 0.0:
+	if _pause_left > 0.0:
 		_pause_left -= delta
 	elif routine != Routine.STAND:
 		move = _walk_step(delta)
 	_move(delta, move)
-	if wants_package():
+	if is_shaking_head():
+		_update_head_shake(delta)
+	elif wants_package():
 		_wave(delta)
-	if greeting:
-		_bob_greeting(delta)
 	_update_come_out(delta)
 	_update_nag(delta)
 
 
-## Squashes and stretches the visual on top of what _animate just set.
-func _bob_greeting(delta: float) -> void:
-	_greet_phase = fmod(_greet_phase + TAU * greet_rate * delta, TAU)
-	var stretch := 1.0 + greet_bob * sin(_greet_phase)
-	var squash := 1.0 / sqrt(stretch)
-	_visual.basis = _visual.basis * Basis.from_scale(Vector3(squash, stretch, squash))
+## Hands down, turns the visual side to side on top of what _animate just set,
+## less and less.
+func _update_head_shake(delta: float) -> void:
+	_head_shake_left = maxf(_head_shake_left - delta, 0.0)
+	_rest_fists()
+	_visual.basis = _visual.basis * Basis(Vector3.UP, head_shake_turn())
 
 
 ## Moves the visual on along its way out of the door, on top of what _animate
@@ -853,7 +818,7 @@ func _update_come_out(delta: float) -> void:
 func _pose_come_out() -> void:
 	if is_coming_out():
 		var share := _come_out_elapsed / come_out_time
-		# Worked out every time: the body can turn on the way, to greet an elf.
+		# Worked out every time: the body can turn on the way.
 		var offset := to_local(_come_out_from) * (1.0 - share)
 		offset.y += absf(sin(share * TAU)) * come_out_hop
 		var grown := clampf(_come_out_elapsed / maxf(come_out_grow_time, 0.001), 0.0, 1.0)
@@ -874,14 +839,14 @@ func _cancel_come_out() -> void:
 
 
 ## Counts down to the next nag and adds its jump to the pose _animate and _wave
-## just set. The wait stands still while it's coming out or greeting.
+## just set. The wait stands still while it's coming out or shaking its head.
 func _update_nag(delta: float) -> void:
 	if nag == null:
 		return
 	if not wants_package():
 		nag.cancel()
 		return
-	nag.advance(delta, _greeting or _come_out_elapsed >= 0.0)
+	nag.advance(delta, is_shaking_head() or _come_out_elapsed >= 0.0)
 	if not nag.is_jumping():
 		return
 	_offset_visual(nag.offset(), nag.size())

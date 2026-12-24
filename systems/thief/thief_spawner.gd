@@ -19,7 +19,7 @@ extends Node3D
 ## The warning counts as the thief being on its way: no other is due during it.
 ##
 ## The thief and the warning are added as children of the spawner, so what
-## the thief drops and the words it shouts end up under the spawner too.
+## the thief drops ends up under the spawner too.
 ##
 ## edges, gates and steal_area are local to the spawner. Edges and gates
 ## follow its whole transform; steal_area (x by z) only moves with its

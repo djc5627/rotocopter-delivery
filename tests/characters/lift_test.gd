@@ -59,7 +59,7 @@ func _physics_process(_delta: float) -> bool:
 	if frame < 60 * 16:
 		return false
 	check("lifted off %.2f s after the catch" % ((lift_frame - catch_frame) / 60.0), lift_frame > 0 and lift_frame - catch_frame < 72)
-	check("shouted about the new job (%s)" % [shouts], shouts.size() == 1 and shouts[0] in Character.REASSIGNED)
+	check("says nothing on the way", shouts.is_empty(), str(shouts))
 	check("rose high (%.1f m)" % max_rise, max_rise > 12.0)
 	check("drifted away sideways (%.1f m)" % Vector2(drift.x, drift.z).length(), Vector2(drift.x, drift.z).length() > 4.0)
 	check("package stayed in its arms (max gap %.2f m)" % max_gap, max_gap < 0.3)

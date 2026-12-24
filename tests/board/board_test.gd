@@ -188,7 +188,7 @@ func run() -> void:
 		p1.look_at(Vector3(customer.global_position.x, p1.global_position.y, customer.global_position.z))
 		await wait_frames(2)
 		_key(KEY_SPACE, true)
-		await wait_seconds(p1.hand_over_time + 0.3)
+		await wait_seconds(0.3)
 		_key(KEY_SPACE, false)
 		await wait_frames(2)
 		check("holding at the doorstep hands it over", customer.has_package and not p1.is_carrying(),

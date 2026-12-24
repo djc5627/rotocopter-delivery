@@ -66,7 +66,7 @@ func run() -> void:
 	var out := flat(customer.global_position - Home.of_customer(customer).global_position).normalized()
 	await _stand(p1, customer.global_position + out * 0.9, customer.global_position)
 	var before := deliveries.score
-	await _hold(KEY_SPACE, p1.hand_over_time + 0.3)
+	await _hold(KEY_SPACE, 0.3)
 	check("the customer has it, for $%d" % PAY, customer.has_package and deliveries.score - before == PAY,
 			"has it %s, $%d" % [customer.has_package, deliveries.score - before])
 

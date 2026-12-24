@@ -1,6 +1,6 @@
 extends GameTest
 ## A waiting customer hit by a package isn't knocked back: it stays on its
-## feet, faces the thrower, hugs the package and says thanks.
+## feet, faces the thrower, and hugs the package, without a word.
 
 const CHARACTER := "res://entities/characters/character.tscn"
 
@@ -64,7 +64,7 @@ func _physics_process(_delta: float) -> bool:
 	check("caught it", caught_frame > 0)
 	check("never knocked down", not went_down)
 	check("stood its ground (moved %.2f m)" % max_move, max_move < 0.3)
-	check("announced the new job right away", saw_receiving and shouts.size() >= 1 and shouts[0] in Character.REASSIGNED)
+	check("floats off with it, without a word", saw_receiving and shouts.is_empty(), str(shouts))
 	check("holding the package", held_while_receiving)
 	check("packages pass through now", layer_while_receiving == 0)
 	complete()

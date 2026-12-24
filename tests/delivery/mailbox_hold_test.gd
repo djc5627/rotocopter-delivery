@@ -30,8 +30,6 @@ func run() -> void:
 	elf.package_mailed.connect(func(p: Package, c: Character) -> void: mailed.append([p, c]))
 	deliveries.delivered.connect(func(result: String, _h: Home, _at: Vector3) -> void:
 		results.append(result))
-	check("posting is quicker than handing over", elf.mailbox_hold_time < elf.hand_over_time,
-			"%.2f vs %.2f s" % [elf.mailbox_hold_time, elf.hand_over_time])
 
 	# On the street side of the mailbox, facing it.
 	_give_package()

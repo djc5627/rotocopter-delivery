@@ -1,10 +1,7 @@
 class_name DeliveryRules
 extends RefCounted
-## Who a package may go to, and the "Not mine!" shout when it can't. Used by
-## the elf (holds and throws) and Deliveries (grading where it landed).
-
-## Metadata on a customer: when (game seconds) it last shouted "Not mine!".
-const NOT_MINE_META := &"not_mine_at"
+## Who a package may go to. Used by the elf (handing over) and Deliveries
+## (grading where it landed).
 
 
 ## True if [param package] may be delivered to [param home]'s customer. Only a
@@ -33,17 +30,3 @@ static func same_item(a: DeliveryItem, b: DeliveryItem) -> bool:
 	if a == null or b == null:
 		return a == b
 	return a == b or (a.id != &"" and a.id == b.id)
-
-
-## Makes [param customer] shout one of [param shouts] ("Not mine!"), unless it
-## already did within [param cooldown] seconds (game time, physics frames).
-## Returns true if it shouted.
-static func shout_not_mine(customer: Character, shouts: Array[String], cooldown: float) -> bool:
-	if not is_instance_valid(customer):
-		return false
-	var now := float(Engine.get_physics_frames()) / Engine.physics_ticks_per_second
-	if customer.has_meta(NOT_MINE_META) and now - float(customer.get_meta(NOT_MINE_META)) < cooldown:
-		return false
-	customer.set_meta(NOT_MINE_META, now)
-	customer.shout_angrily(shouts.pick_random() if not shouts.is_empty() else "Not mine!")
-	return true

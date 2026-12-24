@@ -47,21 +47,15 @@ func _scores() -> void:
 	check("a throw scores \"pest_bonk\" once", results == ["pest_bonk"] and deliveries.score == shove + bonk,
 			"%s, score %d" % [results, deliveries.score])
 	check("throw is $0", bonk == 0, "$%d" % bonk)
-	check("setup: a throw does pop one", _popups() == 1, "%d popups" % _popups())
-	check("throw pops just \"Bonk!\"", deliveries.last_popup_text == "Bonk!" and not _has_money_line(),
-			deliveries.last_popup_text)
+	check("throw pops nothing", _popups() == 0, "%d popups" % _popups())
 
 	results.clear()
 	pest.ate.emit(pest.global_position, null)
 	check("an eaten box is \"eaten\", worth nothing", results == ["eaten"] and deliveries.score == shove + bonk,
 			"%s, score %d" % [results, deliveries.score])
-	check("eaten pops \"Eaten!\" with no number", deliveries.last_popup_text == "Eaten!",
-			deliveries.last_popup_text)
-
-	check("Bonk! is the thief's green, Eaten! the stolen red",
-			deliveries.popup_colors.pest_bonk == deliveries.popup_colors.thief
-			and deliveries.popup_colors.eaten == deliveries.popup_colors.stolen,
-			"%s, %s" % [deliveries.popup_colors.pest_bonk, deliveries.popup_colors.eaten])
+	check("eaten pops nothing", _popups() == 0, "%d popups" % _popups())
+	deliveries._result("handed_over", null, Vector3.ZERO)
+	check("setup: something that pays does pop up", _popups() == 1, "%d popups" % _popups())
 	pest.queue_free()
 	await wait_frames(2)
 
@@ -77,7 +71,7 @@ func _bounce_off() -> void:
 	customer.transform = home.transform * home.get_doorstep().transform
 	world.add_child(customer)
 	home.customer = customer
-	var lawn := home.get_lawn_zone().global_position
+	var lawn := home.to_global(Vector3(0, 0, 1.1))
 	var pest: Pest = (load(PEST_SCENE) as PackedScene).instantiate()
 	world.add_child(pest)
 	pest.global_position = Vector3(lawn.x, 0, lawn.z)
@@ -103,15 +97,6 @@ func _bounce_off() -> void:
 
 func _popups() -> int:
 	return deliveries.get_children().filter(func(node: Node) -> bool: return node is Label3D).size()
-
-
-## Whether the newest popup has a money line under its word.
-func _has_money_line() -> bool:
-	var newest: Label3D = null
-	for child in deliveries.get_children():
-		if child is Label3D:
-			newest = child
-	return newest == null or newest.get_node_or_null("Points") != null
 
 
 func _package(home: Home, at: Vector3) -> Package:

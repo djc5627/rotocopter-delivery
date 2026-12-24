@@ -62,21 +62,18 @@ extends CharacterBody3D
 ## its load in or on, and what Use would act on, except enemies (ElfOutline).
 ##
 ## Carrying a package and facing a waiting customer within hand_over_range,
-## Grab only starts a hold: held for hand_over_time it hands the package over
-## (Character.catch, no flight), with a ProgressRing filling over the customer,
-## who greets the elf meanwhile (Character.greet); letting go, turning away or
-## walking out of range cancels, and the customer stops greeting (ElfHandOver,
-## the "HandOver" child). Facing a waiting customer's mailbox within
-## mailbox_range (and no customer), Grab starts a shorter hold the same way:
-## held for mailbox_hold_time it posts the package (package_mailed), with the
-## ring over the mailbox. Throws pass through mailboxes, so a mailbox is only
-## ever a hold.
-## A package addressed to a home (Package.address) only starts a hold on that
+## a press of Grab hands it over at once (Character.catch, no flight). Facing a
+## waiting customer's mailbox within mailbox_range (and no customer), Grab
+## starts a hold instead: held for mailbox_hold_time it posts the package
+## (package_mailed), with a ProgressRing filling over the mailbox; letting go,
+## turning away or walking out of range cancels it (ElfHandOver, the "HandOver"
+## child). Throws pass through mailboxes, so a mailbox is only ever a hold.
+## A package addressed to a home (Package.address) only goes to that
 ## home's customer or mailbox; a box of an item only on a customer who ordered
 ## that item (Character.wanted_item) or anything; a plain unaddressed one on
 ## anyone's (see DeliveryRules.goes_to). Grab facing another waiting customer
-## (or their mailbox) in reach starts nothing: that customer shouts one of
-## wrong_shouts (at most once per wrong_shout_cooldown). An item or an open box
+## (or their mailbox) in reach starts nothing: that customer shakes their
+## head (Character.shake_head). An item or an open box
 ## is never handed over or posted.
 ##
 ## Carrying an open box with something in it, Use tips everything out on the ground
@@ -146,7 +143,9 @@ const WHACK_STOP_SHORT := 1.0
 ## flat ground. Emitted right after launch, so the package's landed signal
 ## can still be connected.
 signal package_thrown(package: Package, target: Dictionary)
-## A hold at a waiting customer completed: they caught [param package].
+## A package was set down on the ground with Grab.
+signal package_set_down(package: Package)
+## [param package] was given to a waiting customer: they caught it.
 signal package_handed_over(package: Package, customer: Character)
 ## A hold at a waiting customer's mailbox completed: [param package] was
 ## posted (and is gone).
@@ -227,20 +226,13 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.02, 2.0, 0.01) var knock_lean_time := 0.25
 
 @export_group("Handing over")
-## How close (flat, in m, elf to customer) a hold hands the package over.
-@export_range(0.1, 5.0, 0.05) var hand_over_range := 1.3
-## Seconds the button must be held to hand over.
-@export_range(0.05, 10.0, 0.05) var hand_over_time := 2.5
+## How close (flat, in m, elf to customer) a press of Grab hands the package over.
+@export_range(0.1, 5.0, 0.05) var hand_over_range := 2.0
 ## How close (flat, in m, elf to mailbox post) a hold posts the package.
 @export_range(0.1, 5.0, 0.05) var mailbox_range := 1.2
 ## Seconds the button must be held to post it in a mailbox.
 @export_range(0.05, 10.0, 0.05) var mailbox_hold_time := 1.0
 
-@export_group("Wrong house")
-## What a waiting customer shouts when pressed at with a package for another home.
-@export var wrong_shouts: Array[String] = ["Not mine!"]
-## Seconds before the same customer shouts "Not mine!" again.
-@export_range(0.0, 10.0, 0.05) var wrong_shout_cooldown := 1.0
 @export_group("")
 
 ## The controller driving this elf, or -1 for none. Setting it ignores that
@@ -565,7 +557,7 @@ func _handle_use() -> void:
 	_swing(_hop_ahead())
 
 
-## How far through the current hand-over or mailbox hold (0 to 1), 0 when
+## How far through the current mailbox hold (0 to 1), 0 when
 ## not holding (ElfHandOver.progress).
 func hand_over_progress() -> float:
 	return _hand_over.progress()
@@ -576,13 +568,13 @@ func is_at_mailbox() -> bool:
 	return _hand_over.is_at_mailbox()
 
 
-## The customer of the hand-over (or mailbox) hold in progress, or null when
+## The customer of the mailbox hold in progress, or null when
 ## not holding (ElfHandOver.target).
 func hand_over_target() -> Character:
 	return _hand_over.target()
 
 
-## The hand-over progress ring (ElfHandOver.ring).
+## The mailbox hold's progress ring (ElfHandOver.ring).
 func get_hand_over_ring() -> ProgressRing:
 	return _hand_over.ring()
 

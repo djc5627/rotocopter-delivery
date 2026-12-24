@@ -11,7 +11,9 @@ extends CanvasLayer
 ## tip stands head_gap straight up on screen from the top of the
 ## customer's head (Character.head_top() through the current Camera3D), and
 ## the bubble pulses gently about that tip (pulse_amount, pulse_period, each
-## customer in its own phase), so the tip never leaves the head. It hides
+## customer in its own phase), so the tip never leaves the head. When the customer
+## shakes their head at a package (Character.shake_head) it swings side to side
+## about the tip with them (shake_share). It hides
 ## while the head is behind the camera, and goes once the customer is served,
 ## gives up or is freed.
 ##
@@ -49,6 +51,8 @@ extends CanvasLayer
 @export_range(0.0, 0.5, 0.01) var pulse_amount := 0.05
 ## Seconds per pulse.
 @export_range(0.1, 10.0, 0.05) var pulse_period := 1.4
+## How far it swings with a head shake, as a share of how far the customer turns.
+@export_range(0.0, 2.0, 0.05) var shake_share := 0.8
 
 ## Bubbles by their customer's instance id.
 var _bubbles := {}
@@ -167,6 +171,7 @@ func _place(bubble: Bubble, customer: Character, camera: Camera3D) -> void:
 	bubble.scale = Vector2.ONE * size
 	bubble.position = tip_for(camera.unproject_position(head), size)
 	bubble.pulse = pulse_scale(_time, bubble.phase)
+	bubble.rotation = customer.head_shake_turn() * shake_share
 	# Picks up the pulse, and colours and sizes tuned in the inspector.
 	bubble.queue_redraw()
 

@@ -179,7 +179,7 @@ func _pay() -> void:
 
 	# Beside them, not at them: it lands on the lawn.
 	customer = await _new_customer(tank)
-	await _throw_to(home.global_position + Vector3(-1.5, 0, 2.0), _tank_package())
+	await _throw_to(home.global_position + Vector3(-1.3, 0, 1.4), _tank_package())
 	_check_paid("a tank on the lawn", "lawn", SPEC_THROWN)
 
 	customer = await _new_customer(tank)
@@ -206,13 +206,11 @@ func _pay() -> void:
 func _check_paid(label: String, result: String, amount: int) -> void:
 	check("%s: %s" % [label, result], results == [result], str(results))
 	check("%s: adds $%d" % [label, amount], deliveries.score == amount, "$%d" % deliveries.score)
-	var text: String = deliveries.popup_texts[result]
-	if amount > 0:
-		text += " +$%d" % amount
+	var text := "+$%d" % amount if amount > 0 else ""
 	var shown := ""
 	for child in deliveries.get_children():
 		if child is Label3D and not child.is_queued_for_deletion():
-			shown = Deliveries.shown_popup_text(child as Label3D)
+			shown = (child as Label3D).text
 	check("%s: pops \"%s\"" % [label, text], shown == text and deliveries.last_popup_text == text,
 			"\"%s\", \"%s\"" % [shown, deliveries.last_popup_text])
 
@@ -330,7 +328,7 @@ func _reset(package: Package) -> void:
 func _hold_beside(customer: Character, package: Package) -> void:
 	_reset(package)
 	_place(customer.global_position + Vector3(0, 0, 1.0), Vector3(0, 0, -1))
-	await _hold(elf.hand_over_time)
+	await _hold(0.1)
 
 
 ## Holds Grab for [param seconds] and a little more.

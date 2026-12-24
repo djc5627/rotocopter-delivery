@@ -13,7 +13,7 @@ Rules for `tests/**/*_test.gd`. The basics (where tests go, fixed 60 fps and see
   - `until(condition, timeout)`: waits physics frames until `condition` is true; returns whether it was in time.
   - `flat(v)`: `v` with y zeroed.
 - Record results with `check(label, ok, detail)`. Put the actual value in `detail` so a failure says what happened, e.g. `check("customer still waiting", spawner.waiting_customers().has(customer), "%.1f s of patience left" % spawner.patience_left(customer))`.
-- Read tuned values from the node (`elf.hand_over_time`, `pest.eat_time`) instead of hard-coding them, so inspector tuning doesn't break tests.
+- Read tuned values from the node (`elf.hand_over_range`, `pest.eat_time`) instead of hard-coding them, so inspector tuning doesn't break tests.
 - **Make sure a check can fail.** Before asserting something is *not* true, put the game in the state where it would be: for example "the box wasn't eaten" only means something once a pest has had time to reach it and eat it, so wait at least that long first. A check that can't fail passes forever and proves nothing. When writing a new test, break the behaviour once (or flip the expectation) and see it fail.
 - The runner fails a test on any `SCRIPT ERROR`, even if every check passed, because a script error abandons the rest of `run()`.
 - After adding a script with a new `class_name`, run `"$GODOT" --headless --path . --import` before the tests, or they fail with a parse error about an unknown type. A fresh worktree needs this once too.

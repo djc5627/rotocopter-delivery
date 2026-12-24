@@ -169,14 +169,14 @@ func _hand_over_match() -> void:
 	if customer == null:
 		return
 	_give(_package(lamp, true))
-	await _hold_beside(customer, elf.hand_over_time + 0.2)
+	await _hold_beside(customer, 0.3)
 	await wait_seconds(0.3)
 	check("matching box: handed over", results == ["handed_over"] and customer.has_package
 			and not elf.is_carrying(), "%s, has %s" % [results, customer.has_package])
 	results.clear()
 
 
-## Another item's box at the hand-over: "Not mine!", no hold, still waiting.
+## Another item's box at the hand-over: a head shake, still waiting.
 func _hand_over_wrong() -> void:
 	var customer := await _customer(homes[1], lamp)
 	if customer == null:
@@ -185,10 +185,10 @@ func _hand_over_wrong() -> void:
 	_give(box)
 	_place(customer.global_position + Vector3(0, 0, 1.0), Vector3(0, 0, -1))
 	await wait_frames(2)
-	check("wrong box: no shouts before the press", _shouts(customer) == 0)
+	check("wrong box: still before the press", not customer.is_shaking_head())
 	await _key(KEY_SPACE, true)
-	check("wrong box: they shout \"Not mine!\"", _shouts(customer) == 1, "%d" % _shouts(customer))
-	await wait_seconds(elf.hand_over_time + 0.2)
+	check("wrong box: they shake their head", customer.is_shaking_head())
+	await wait_seconds(0.3)
 	check("wrong box: no hold and no hand-over", elf.hand_over_target() == null
 			and elf.carried_package() == box and results.is_empty(),
 			"target %s, carrying %s, %s" % [elf.hand_over_target(), elf.carried_package(), results])
@@ -196,7 +196,7 @@ func _hand_over_wrong() -> void:
 	await _key(KEY_SPACE, false)
 	if elf.is_carrying():
 		elf._let_go().queue_free()
-	await wait_seconds(elf.wrong_shout_cooldown + 0.2)
+	await wait_seconds(customer.head_shake_time + 0.2)
 
 
 ## An unpacked lamp at a lamp customer is never handed over.
@@ -208,7 +208,7 @@ func _unpacked() -> void:
 	_give(item)
 	check("unpacked: an unpacked lamp doesn't go to a lamp customer",
 			not DeliveryRules.goes_to(item, homes[1], customer))
-	await _hold_beside(customer, elf.hand_over_time + 0.2)
+	await _hold_beside(customer, 0.3)
 	await wait_seconds(0.3)
 	check("unpacked: no hand-over, still waiting", results.is_empty() and customer.wants_package()
 			and not customer.has_package, "%s" % [results])
@@ -220,7 +220,7 @@ func _unpacked() -> void:
 
 
 ## A spore jar box lobbed onto a lamp customer's lawn: wrong_item, 0 points,
-## the box stays loose, they shout and keep waiting.
+## the box stays loose, they shake their head and keep waiting.
 func _wrong_lawn() -> void:
 	var customer := await _customer(homes[2], lamp)
 	if customer == null:
@@ -234,16 +234,15 @@ func _wrong_lawn() -> void:
 	check("wrong lawn: worth 0 points", deliveries.score == score
 			and int(deliveries.points.get("wrong_item", -1)) == 0,
 			"score %d, was %d" % [deliveries.score, score])
-	check("wrong lawn: the popup says \"Wrong item!\"", deliveries.last_popup_text == "Wrong item!",
-			deliveries.last_popup_text)
+	check("wrong lawn: nothing pops up", deliveries.popup_text("wrong_item").is_empty())
 	check("wrong lawn: the box stays loose", is_instance_valid(box) and box.is_in_group(&"packages")
 			and not box.is_spent() and box.loose_time() >= 0.0)
 	check("wrong lawn: still waiting", customer.wants_package() and homes[2].customer == customer)
-	check("wrong lawn: they shout \"Not mine!\"", _shouts(customer) == 1, "%d" % _shouts(customer))
+	check("wrong lawn: they shake their head", customer.is_shaking_head())
 	results.clear()
 	if is_instance_valid(box):
 		box.queue_free()
-	await wait_seconds(elf.wrong_shout_cooldown + 0.2)
+	await wait_seconds(customer.head_shake_time + 0.2)
 
 
 ## Their own item's box lobbed onto the same lawn: lawn.
@@ -369,17 +368,7 @@ func _lawn_point(home: Home) -> Vector3:
 	var side := signf(home.get_mailbox().global_position.x - home.global_position.x)
 	if side == 0.0:
 		side = 1.0
-	return home.global_position + Vector3(-side * 1.5, 0, 2.0)
-
-
-## Shout labels over [param character] saying one of the elf's wrong_shouts.
-func _shouts(character: Character) -> int:
-	var count := 0
-	for child in character.get_children():
-		if child is Label3D and not child.is_queued_for_deletion() \
-				and elf.wrong_shouts.has((child as Label3D).text):
-			count += 1
-	return count
+	return home.global_position + Vector3(-side * 1.3, 0, 1.4)
 
 
 func _package(item: DeliveryItem, packed: bool) -> Package:

@@ -1,7 +1,8 @@
 [gd_resource type="Resource" script_class="WeekCard" format=3]
 
 [ext_resource type="Script" path="res://systems/run/week_card.gd" id="1_card"]
-[ext_resource type="PackedScene" path="res://entities/items/models/mushroom_log.tscn" id="2_picture"]
+[ext_resource type="PackedScene" path="res://entities/items/models/mushroom_pond.tscn" id="2_picture"]
+[ext_resource type="PackedScene" path="res://entities/items/models/moonlit_pond.tscn" id="3_glade"]
 
 [resource]
 script = ExtResource("1_card")
@@ -10,3 +11,6 @@ kind = 1
 title = "Three-part orders"
 text = "Three things in one box, for a lot more money."
 picture = ExtResource("2_picture")
+place_pictures = Dictionary[StringName, PackedScene]({
+&"firefly_glade": ExtResource("3_glade")
+})

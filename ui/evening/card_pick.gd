@@ -43,7 +43,7 @@ signal finished
 @export_range(0, 64, 1) var edge_width := 10
 @export_range(0, 64, 1) var corner_radius := 22
 @export_range(8, 256, 1) var title_font_size := 84
-@export_range(8, 128, 1) var name_font_size := 50
+@export_range(8, 128, 1) var name_font_size := 44
 @export_range(8, 128, 1) var text_font_size := 32
 @export_range(8, 128, 1) var cash_font_size := 46
 @export_range(8, 128, 1) var tomorrow_font_size := 56
@@ -325,7 +325,7 @@ func _make_card(card: WeekCard) -> Button:
 	button.add_child(box)
 	var picture := _picture_rect(picture_size)
 	picture.name = "Picture"
-	picture.texture = ItemPicture.sticker_for(card.picture)
+	picture.texture = ItemPicture.sticker_for(card.picture_now())
 	box.add_child(picture)
 	var title := _label("Name", name_font_size, ink_color, false)
 	title.text = card.title

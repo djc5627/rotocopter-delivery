@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="1_part"]
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="2_model"]
+
+[node name="TapeGun" type="Node3D"]
+script = ExtResource("2_model")
+
+[node name="Roll" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.02, 0.42, 0)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.09, -0.1, 0.23, -0.1, 0.23, 0.1, 0.09, 0.1)
+segments = 28
+color = Color(0.86, 0.2, 0.18, 1)
+shade = 0.1
+
+[node name="Core" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.02, 0.42, 0)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0, -0.11, 0.1, -0.11, 0.1, 0.11, 0, 0.11)
+segments = 20
+color = Color(0.95, 0.87, 0.7, 1)
+shade = 0
+
+[node name="Pin" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.02, 0.42, 0)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0, -0.125, 0.04, -0.125, 0.04, 0.125, 0, 0.125)
+segments = 14
+color = Color(0.44, 0.3, 0.2, 1)
+shade = 0
+
+[node name="Arm" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+shape = 4
+path = PackedVector3Array(-0.02, 0.42, 0.13, 0.0156, 0.3989, 0.1312, 0.0675, 0.3688, 0.1331, 0.1206, 0.3342, 0.1335, 0.16, 0.3, 0.13, 0.1822, 0.2673, 0.1217, 0.195, 0.2337, 0.11, 0.2003, 0.1983, 0.0958, 0.2, 0.16, 0.08, 0.1906, 0.1136, 0.0602, 0.1725, 0.0612, 0.0369, 0.1531, 0.0133, 0.0151, 0.14, -0.02, 0)
+path_radii = PackedFloat32Array(0.04, 0.0413, 0.0425, 0.0437, 0.045, 0.0488, 0.0525, 0.0562, 0.06, 0.0612, 0.0625, 0.0638, 0.065)
+segments = 12
+color = Color(0.25, 0.45, 0.6, 1)
+shade = 0.1
+
+[node name="Front" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9397, -0.342, 0, 0.342, 0.9397, 0, 0, 0, 1, -0.27, 0.2, 0)
+script = ExtResource("1_part")
+shape = 1
+size = Vector3(0.1, 0.1, 0.24)
+radius = 0.02
+color = Color(0.25, 0.45, 0.6, 1)
+shade = 0.1
+
+[node name="ArmLow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+shape = 4
+path = PackedVector3Array(0.17, 0.16, 0, 0.1302, 0.1525, 0, 0.0731, 0.1412, 0, 0.0095, 0.1319, 0, -0.05, 0.13, 0, -0.1081, 0.1401, 0, -0.1688, 0.1581, 0, -0.2225, 0.1771, 0, -0.26, 0.19, 0)
+path_radii = PackedFloat32Array(0.05, 0.0488, 0.0475, 0.0462, 0.045, 0.045, 0.045, 0.045, 0.045)
+segments = 12
+color = Color(0.25, 0.45, 0.6, 1)
+shade = 0.1
+
+[node name="Strip" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9703, 0.2419, 0, -0.2419, 0.9703, 0, 0, 0, 1, -0.42, 0.24, 0)
+script = ExtResource("1_part")
+shape = 1
+size = Vector3(0.24, 0.018, 0.16)
+radius = 0.008
+color = Color(0.86, 0.2, 0.18, 1)
+shade = 0

@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="WeekCard" format=3]
 
 [ext_resource type="Script" path="res://systems/run/week_card.gd" id="1_card"]
-[ext_resource type="PackedScene" path="res://entities/items/models/spore_jar.tscn" id="2_picture"]
+[ext_resource type="PackedScene" path="res://data/cards/models/big_beetle.tscn" id="2_picture"]
 [ext_resource type="Resource" path="res://data/items/spore_jar.tres" id="3_item"]
 [ext_resource type="Resource" path="res://data/items/mushroom_log.tres" id="4_recipe"]
 [ext_resource type="PackedScene" path="res://levels/greybox_board/layouts/corners/beetle_rocks.tscn" id="5_corner"]

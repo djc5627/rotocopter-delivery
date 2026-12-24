@@ -24,6 +24,8 @@ enum Kind {
 @export var text := ""
 ## The model on the card's sticker (ItemPicture.sticker_for()).
 @export var picture: PackedScene
+## The one it has instead in a week at one of these places (CardDeck.PLACES).
+@export var place_pictures: Dictionary[StringName, PackedScene] = {}
 ## Money ($) the run gets when it's picked.
 @export_range(0, 500) var cash := 0
 
@@ -34,3 +36,8 @@ enum Kind {
 @export var recipe: DeliveryItem
 ## What stands behind the creek with this place.
 @export var corner: PackedScene
+
+
+## The model on its sticker this week.
+func picture_now() -> PackedScene:
+	return place_pictures.get(RunState.place(), picture)

@@ -361,9 +361,16 @@
 | The recipe board stands left of the packing table | Made while building, 2026-12-23 (packing spec, step 11) |
 | The two recipe models were made without showing mocks first, since the user asked for everything to be built before testing. They may still want changes | User's call, 2026-12-23 (packing spec, step 10) |
 | The phone debug buttons moved down (`buttons_top` 126) so a recipe's NEXT ticket doesn't sit over them | Made while building, 2026-12-23 (packing spec, step 9) |
+| Handing over is one press of Grab from 2.0 m, with no hold, ring or greeting. The mailbox hold stays at 1 s, with its ring | User's playtest note, agreed 2026-12-23: the 2.5 s wait added nothing. The 2.0 m is a guess, to check in play |
+| The beetles' sight circle is hidden in play. `Pest.show_sight_circle` is a debug switch, off by default | User's playtest note, agreed 2026-12-23: players don't need to see it |
+| The lawn and porch zones are gone. A thrown package, or one set down with Grab, counts as a lawn delivery within 2.0 m of a waiting customer it's for: the same circle round every customer, whichever way the cottage faces. If two are in range, it goes to the one it's for. `DeliveryZone` is only the mailbox's, and the `Delivery` grading class is deleted | User's playtest note, agreed 2026-12-23: the areas felt different from customer to customer. The 2.0 m is a guess, to check in play |
+| A package set down with Grab within that range counts as a lawn delivery, but only for the customer it's for. This reverses the packing and recipes spec's rule that setting down isn't a delivery | User's call, agreed 2026-12-23, with the row above |
+| Popup words are gone: a delivery pops only its money (`+$12`), and a result worth $0 pops nothing | User's playtest note, agreed 2026-12-23: too much text over customers and the raider |
+| Customers say nothing when served or when they pick a package up off the ground, and the raider says nothing. A wrong package makes its customer drop its hands and shake its head for 0.8 s, and its order bubble swings with it. Kept: the complaints at the end of a lost day, a bonked bystander's shout, "Needs wood!", a recipe's name when sealed, and the fishing words | User's playtest note, agreed 2026-12-23 |
 
 ## Open questions
 
+- **Where the story's hint goes.** "Promoted!" and "I've been reassigned!" were the first hint of the story (see [world and story](../design/world-and-story.md) and [cast](../design/cast.md)). The customers say nothing now, so the hint has no home. A newspaper line is one option (see [newspaper](../design/newspaper.md)). Not decided.
 - **Game title.** Leading candidate: *The Hollow Post*. Others: *Propeller Post*, *Parcel Pilot*, *Reassigned*, *Return to Sender*, *Clockwork Courier*, *Dead Letter Forest*, *Special Elfivery*. Check Steam / itch.io before deciding.
 - **The elf's name.**
 - **What are the wooden boxes with gold tips** on the contraption: package launchers, satchels?

@@ -81,14 +81,14 @@ Each home asks "how much time can I spend here, and how much risk will I take?" 
 
 | Delivery | How | Time | Reward |
 |---|---|---|---|
-| **Hand it over** | Walk up to the customer and hold the button for a moment; they turn and greet you | Slower | The most |
-| **Throw it** | Throw it at the customer or onto the ground in front of their home | Faster | A little less |
-| **Wrong item** | A box they didn't order | | Nothing: "Not mine!", and it lies there to be picked up again |
+| **Hand it over** | Walk up to the customer and press the button | Slower: you walk all the way | The most |
+| **Leave it** | Throw it at the customer, or throw it or set it down near them | Faster | A little less |
+| **Wrong item** | A box they didn't order | | Nothing: they shake their head, and it lies there to be picked up again |
 
-- **Handing over is a moment.** On a small board, distance alone never made walking up slow, so the hand-over is a short hold with a greeting. It's also a warm face-to-face moment with the characters.
+- **Handing over is one press.** It was a hold with a greeting until the 2026-12-23 playtest, where the wait added nothing. The walk is its only cost now.
 - **The throw is the hasty choice.** It always counts if it lands by the right customer, but it pays less.
 - **The mailbox (parked):** a quick walk-up hold worth the same as a throw. The code is still there, but the homes on the map have no mailboxes.
-- **Catching (parked):** customers don't catch throws for now, so a throw that hits them drops at their feet and counts as a throw to their lawn.
+- **Catching (parked):** customers don't catch throws for now, so a throw that hits them drops at their feet and counts as one that lands near them.
 - A served customer rises away on a **Hollow Post balloon** (see [World and Story](world-and-story.md#delivery-balloons)), so a delivery reads at a glance.
 
 ### Orders
@@ -189,13 +189,13 @@ A **fixed high three-quarter view that shows the whole board**, like *PlateUp!*.
 
 - Big heads and caps; faces and hats are what read from a couch.
 - Clear player markers: a coloured ring under each elf and a hat colour per player.
-- Big UI floating over characters: speech bubbles showing what waiting customers want, and chunky popups.
+- Big UI floating over characters: speech bubbles showing what waiting customers want, and the money a delivery paid. No popup words: they were clutter.
 - **Tilt-shift blur** (a toggle) sells the miniature look.
 - **Faces must show from above.** The mushroom folk's big caps hide their faces from the three-quarter camera. Ideas to try: hats pushed back or floating above the head like a halo, faces tilted up towards the camera, big eyes and brows, emotes above heads (anger puffs, hearts, "!"), and bigger body acting (hopping when happy, stomping when angry, a spin when bonked).
 
 **Intimacy through moments, not camera distance:**
 
-- Handing a package over is face to face: the customer turns, greets you, and takes it.
+- Handing a package over is face to face: the customer turns to you and takes it.
 - A bonk gets a big reaction and a flying hat; later a brief freeze and a small camera push.
 - Characters look at you as you pass and wave when you come near.
 

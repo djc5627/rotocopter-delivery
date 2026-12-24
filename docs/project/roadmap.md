@@ -9,7 +9,7 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 - [x] The greybox board: one screen, a fixed three-quarter camera with a long lens (its edges are cropped a little, and it eases out when an elf nears the edge), homes and a post office, trees around the edge (the fenced yards are gone on Wild, where the cottages stand open)
 - [x] Two elves on one keyboard or controllers (press a button to join), a stick and one action button
 - [x] A post office packing loop: customers order a lamp, a spore jar or a fishbowl; elves fetch the item from its bin (the bins came back in step 2 of the plan ahead), pack it at a table, and the box waits at the counter for any customer who ordered that item
-- [x] Delivery tiers: hand it over (a hold with a greeting), the mailbox (a walk-up hold), the lawn (a throw); "Not mine!" for the wrong item; one shared team money ($12 a hand-over, $10 for the doorstep, mailbox or lawn)
+- [x] Delivery tiers: hand it over (one press of Grab, within 2 m), the mailbox (a walk-up hold), the lawn (a throw, or a set-down, within 2 m of the customer it's for); the customer shakes its head at the wrong item; one shared team money ($12 a hand-over, $10 for the doorstep, mailbox or lawn)
 - [x] Customers come out at random homes and wait until served (no patience; see Day flow and money)
 - [x] The board thief (now the raider): steals from the post office counter only, and comes in through the town (since the new map, from the board's left and front edges); whack it or throw at it
 - [x] Slow, deliberate movement: carrying slows you (to 0.75 of walk speed)
@@ -127,7 +127,7 @@ Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was 
 
 ### 4. Recipes and box types
 
-Built on `feature/packing-recipes` (spec: [packing and recipes](specs/packing_and_recipes.md)), on 2026-12-23. Not yet playtested.
+Built on `feature/packing-recipes` (spec: [packing and recipes](specs/packing_and_recipes.md)), on 2026-12-23. Played once by the user the same day: four notes, built that day (see [playtests](playtests.md)), and the playtest asks below are still open.
 
 - [x] Orders with two ingredients: the Glowing Tank (fishbowl + lamp) and the Mushroom Log (spore jar + log), with recipe orders ramping from 2 of 10 on Monday to 7 of 14 on Friday
 - [ ] Orders with three ingredients, and the best ones, which need combat drops (later)

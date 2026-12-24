@@ -59,6 +59,7 @@ All numbers are starting values.
 - Holding something, only what's in front counts, nearest first, as today. A package's customer still comes before any slot.
 - **Plating is for slots only.** On the ground, a box set down beside an item doesn't take it in.
 - A box that's full, or an item facing a slot that's taken by an item or a package, can't go there. It's set down on the ground.
+- **Superseded 2026-12-23 (playtest):** a hand-over is now one press of Grab from 2.0 m, with no hold (it was a 2.5 s hold from 1.3 m). A package set down with Grab within 2.0 m of the customer it's for is a lawn delivery, which reverses the rule that setting a package down isn't a delivery. See [decisions](../decisions.md).
 - Items from a bin follow the same rules as any other item. `Elf.carries_from_stock` is deleted.
 
 ### Use

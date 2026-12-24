@@ -9,7 +9,7 @@ The neighbourhood is full of characters, and bonking them with packages is the h
 - **Cheeky, not cruel.** Everyone gets up, shakes a fist and carries on. It's Paperboy mischief, not violence.
 - **Danger is somewhere you choose to go.** Enemies live in the danger zone, guarding a good resource, and stay off the delivery routes. The raider is the one threat that comes to the post office. Enemies in the danger zone fight the elves, who have hearts; the raider only wants packages and hurts nobody.
 - **Easy to hit.** Characters are big targets and the Use button works up close, so dealing with a troublemaker never needs fine aim.
-- **Always telegraph.** Every threat is visible and announced early enough to react: a "!" shows where the raider will come in, and it shouts as it comes out of the trees. If something feels unfair, it needs more warning, not the players more skill.
+- **Always telegraph.** Every threat is visible and announced early enough to react: a "!" shows where the raider will come in, with a warning sound. If something feels unfair, it needs more warning, not the players more skill.
 - **One new threat at a time.** Each new troublemaker arrives on its own, announced in the newspaper.
 
 ## Delivery balloons
@@ -42,9 +42,9 @@ What troublemakers cost:
 
 ## The raider (built)
 
-A twisted customer, with a floppy hood, a stubby beak, a big evil grin and a swag bag, pops out of the trees at the edge of the town with a "Hehe!". It's goofy rather than serious. It walks to the post office counter, takes a packed box and runs back the way it came with it held over its head.
+A twisted customer, with a floppy hood, a stubby beak, a big evil grin and a swag bag, pops out of the trees at the edge of the town. It's goofy rather than serious. It walks to the post office counter, takes a packed box and runs back the way it came with it held over its head.
 
-- **Stopping it:** an empty-handed elf whacks it, or anyone hits it with a thrown package. It drops what it stole and runs off empty-handed. "Gotcha!"
+- **Stopping it:** an empty-handed elf whacks it, or anyone hits it with a thrown package. It drops what it stole and runs off empty-handed.
 - **If it gets away:** the box is gone and has to be made again. Its customer keeps waiting.
 - **It only steals from the counter**, never a box lying on the ground.
 - **Guarding doesn't scare it.** Someone has to actually stop it, which pulls one player towards the post office while others gather and deliver.
@@ -53,7 +53,7 @@ Numbers and details are in [mechanics.md](../built/mechanics.md#board-thief).
 
 ## Beetles (built)
 
-Dark stag beetles, with big pale jaws and a toothy grin, patrol the danger zone round the spores. They see all round them, in a circle you can see on the ground, so you keep your distance or fight.
+Dark stag beetles, with big pale jaws and a toothy grin, patrol the danger zone round the spores. They see all round them, so you keep your distance or fight.
 
 - **What they do:** go for any elf they see, carrying or not. One rears up glowing red, with a red strip on the ground where it's going, then it lunges, and a hit costs a heart. Only the lunge hurts, so stepping out of the strip works. They leave everything on the ground alone and never leave the danger zone.
 - **Fighting one:** it takes three hits, whacks or throws. Each turns it white and knocks it back, but once it has reared up its attack comes anyway. After a whack lands, a ring at your feet has to fill before you can hurt anything again: hit, step aside, hit. Beaten, it drops something useful (a lamp, for now) and bursts into a puff of smoke, and another comes later.

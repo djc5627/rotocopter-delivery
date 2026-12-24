@@ -108,6 +108,14 @@ func no_pest_drop() -> void:
 			(node as Pest).drop_item = null
 
 
+## Opens every bin the week shuts, for board tests that need an item of the other place too
+## (lamps, with forced_place as it is). Call once the level is ready: its Run shuts them
+## as it starts.
+func open_every_bin() -> void:
+	for node: Node in get_nodes_in_group(&"item_bins"):
+		(node as ItemBin).shut = false
+
+
 ## [param v] with y zeroed: the flat (ground-plane) part of a vector.
 func flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)

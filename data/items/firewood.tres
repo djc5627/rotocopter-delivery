@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DeliveryItem" format=3]
+
+[ext_resource type="Script" path="res://entities/items/delivery_item.gd" id="1_item"]
+[ext_resource type="PackedScene" path="res://entities/items/models/log.tscn" id="2_model"]
+[ext_resource type="Resource" path="res://data/items/log.tres" id="3_log"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"firewood"
+display_name = "Firewood"
+plural_name = "firewood"
+color = Color(0.72, 0.45, 0.32, 1)
+model = ExtResource("2_model")
+ingredients = Array[ExtResource("1_item")]([ExtResource("3_log"), ExtResource("3_log")])
+pay_bonus = 4

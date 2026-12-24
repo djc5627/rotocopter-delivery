@@ -357,3 +357,4 @@ Every step leaves the whole suite passing and the game playable from Monday to F
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1 | implementer | 122k / 12 | the star bonus row no longer counts a trouble's cash |
+| 2 | implementer | 261k / 38 | with a tree in reach, Use chops it rather than sealing a box of logs beside it |

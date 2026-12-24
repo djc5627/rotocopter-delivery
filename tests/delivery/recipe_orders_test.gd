@@ -195,12 +195,12 @@ func _pay() -> void:
 	await _hold(elf.mailbox_hold_time)
 	_check_paid("a tank mailed", "mailbox", deliveries.points.mailbox + tank.pay_bonus)
 
-	# No bonus at a customer who wants something else, nor on a single item.
+	# No bonus at a customer who wants something else, and a single item pays its own.
 	customer = await _new_customer(lamp)
 	await _throw_at(customer, _tank_package())
 	_check_paid("a tank thrown at a lamp customer", "wrong_item", 0)
 	await _hold_beside(customer, _single(lamp))
-	_check_paid("a lamp handed over", "handed_over", deliveries.points.handed_over)
+	_check_paid("a lamp handed over", "handed_over", deliveries.points.handed_over + lamp.pay_bonus)
 
 
 ## One [param result] since _reset(), which added [param amount] to the money

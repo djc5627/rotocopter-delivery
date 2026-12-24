@@ -27,6 +27,9 @@ extends Node3D
 ## does one with a holder, whose sign has the number.
 ## The post office's bins are stored ones, filled by its DepositZone.
 ##
+## A shut bin (shut) has a lid on its holder, takes nothing and gives nothing: Run shuts
+## the stored ones of an item the week doesn't have (shut_for_day()).
+##
 ## With hand_out off an elf's Grab never takes from it; take()
 ## and deposit() still work.
 ##
@@ -109,6 +112,13 @@ signal stock_changed(stock: int)
 		start_stock = value
 		if is_node_ready() and stored:
 			_reset_count()
+## Under a lid: take() gives nothing and deposit() does nothing. What's in it stays.
+@export var shut := false:
+	set(value):
+		shut = value
+		if is_node_ready():
+			_show_lid()
+			_show_stock()
 ## Colour of the Count label at 0 (greyed); above 0 it's white.
 @export var empty_count_color := Color(0.55, 0.55, 0.55, 0.8)
 ## Whether an elf's Grab takes from it (ElfReach.bin_in_reach). Off, only code
@@ -141,6 +151,9 @@ const SIGN := preload("res://entities/post_office/bin_sign.tscn")
 ## keeps it in front of the sign.
 const RING_CLEARANCE := 0.12
 const RING_OVER_SIGN := 1.1
+## The lid's planks across the holder, and how thick they are, in m.
+const LID_PLANKS := 4
+const LID_THICKNESS := 0.07
 
 ## How many items have been taken (tests count them).
 var taken := 0
@@ -152,6 +165,8 @@ var _harvest_ring: ProgressRing
 ## What the holder export made: null without one.
 var _holder: ItemHolder
 var _sign: BinSign
+## On the holder while shut.
+var _lid: Node3D
 ## The scene's own parts (not the Body) and their transforms at size_scale 1.
 var _part_places: Dictionary[Node3D, Transform3D] = {}
 ## The body's shape at size_scale 1, which other bins share, and its middle.
@@ -184,10 +199,10 @@ func _physics_process(delta: float) -> void:
 	stock_changed.emit(_stock)
 
 
-## Whether take() would give an item now: active, with an item, and
+## Whether take() would give an item now: active and not shut, with an item, and
 ## bottomless or with one left.
 func can_take() -> bool:
-	return active and item != null and package_scene != null \
+	return active and not shut and item != null and package_scene != null \
 			and (stock() < 0 or _stock > 0)
 
 
@@ -208,9 +223,9 @@ func harvest_ring() -> ProgressRing:
 
 
 ## Adds [param count] items to a stored bin. Does nothing on a bin that
-## isn't stored.
+## isn't stored, or is shut.
 func deposit(count := 1) -> void:
-	if not stored or count <= 0:
+	if not stored or shut or count <= 0:
 		return
 	_stock += count
 	_show_stock()
@@ -233,6 +248,13 @@ func reset_stock() -> void:
 		return
 	_reset_count()
 	stock_changed.emit(_stock)
+
+
+## Shuts a stored bin of an item the week doesn't have today (RunState.is_open()), and
+## opens any other. Run calls it on group "item_bins" as the day starts, and nothing does
+## after that: a card picked in the evening counts from the next morning.
+func shut_for_day() -> void:
+	shut = stored and item != null and not RunState.is_open(item)
 
 
 ## A new unpacked Package of the bin's item, not yet in the tree: the caller
@@ -330,6 +352,8 @@ func _show_holder() -> void:
 		if old:
 			remove_child(old)
 			old.queue_free()
+	# It went with the old holder.
+	_lid = null
 	_holder = holder.instantiate() as ItemHolder if holder else null
 	_sign = null
 	($Crate as Node3D).visible = _holder == null
@@ -343,8 +367,32 @@ func _show_holder() -> void:
 		_sign.scale = Vector3.ONE * size_scale
 		_sign.show_item(item)
 		add_child(_sign)
+	_show_lid()
 	_place_harvest_ring()
 	_show_stock()
+
+
+## Puts a rough plank lid on the holder while shut, as wide as it is, and takes it off
+## otherwise. A bin with no holder has none.
+func _show_lid() -> void:
+	if _lid:
+		_lid.queue_free()
+		_lid = null
+	if not shut or _holder == null:
+		return
+	_lid = Node3D.new()
+	_lid.name = "Lid"
+	var rim := _holder.bounds()
+	var middle := rim.get_center()
+	var deep := rim.size.z / LID_PLANKS
+	for i in LID_PLANKS:
+		RoughWood.add_plank(_lid, i, Vector3(rim.size.x, LID_THICKNESS, deep - 0.01),
+				Vector3(middle.x, rim.end.y + LID_THICKNESS * 0.5, rim.position.z + (i + 0.5) * deep), 0.1)
+	# The board that holds them together.
+	RoughWood.add_plank(_lid, LID_PLANKS, Vector3(0.13, LID_THICKNESS, rim.size.z * 0.85),
+			Vector3(middle.x, rim.end.y + LID_THICKNESS * 1.4, middle.z), 0.1)
+	ToyJoin.join(_lid)
+	_holder.add_child(_lid)
 
 
 ## Puts the harvest ring, if there is one, clear of the holder and its sign.
@@ -380,7 +428,8 @@ func _reset_count() -> void:
 
 ## Shows the first stock() children of the "Stock" node (all while
 ## bottomless) and hides the rest, and the count on the "Count" label (shown
-## only while stored). With a holder, that and its sign show it instead.
+## only while stored). With a holder, that and its sign show it instead: nothing and no
+## number while shut.
 func _show_stock() -> void:
 	var label := get_node_or_null(^"Count") as Label3D
 	if label:
@@ -388,8 +437,8 @@ func _show_stock() -> void:
 		label.text = str(_stock)
 		label.modulate = empty_count_color if _stock <= 0 else Color.WHITE
 	if _holder:
-		_holder.show_stock(stock())
-		_sign.show_stock(stock())
+		_holder.show_stock(0 if shut else stock())
+		_sign.show_stock(-1 if shut else stock())
 	var shown := get_node_or_null(^"Stock")
 	if shown == null:
 		return

@@ -181,13 +181,14 @@ func _test_run_day_name() -> void:
 	board_run.spawner = spawner
 	spawner.items = items
 	await wait_frames(2)
-	var favourite := RunState.favourite(0, items)
+	var favourite := DayDemand.favourite(0)
 	check("counting down: the day's favourite, by name", favourite != null
 			and banner.favourite_text() == "Lots of %s today!" % favourite.plural()
 			and banner.favourite_picture() == ItemPicture.sticker_for(favourite.model),
 			"\"%s\"" % banner.favourite_text())
-	check("more than one, in words", items.map(func(item: DeliveryItem) -> String: return item.plural())
-			== ["lamps", "spore jars", "fishbowls"])
+	var named: Array[DeliveryItem] = items + ([load("res://data/items/firewood.tres")] as Array[DeliveryItem])
+	check("more than one, in words", named.map(func(item: DeliveryItem) -> String: return item.plural())
+			== ["lamps", "spore jars", "fishbowls", "firewood"])
 	var count_rect := (banner.get_node("Banner") as Label).get_global_rect()
 	var name_rect := (banner.get_node("DayName") as Label).get_global_rect()
 	var row_rect := (banner.get_node("Favourite") as Control).get_global_rect()

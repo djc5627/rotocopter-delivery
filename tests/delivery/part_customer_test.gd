@@ -291,7 +291,7 @@ func _test_run_sets_it() -> void:
 	check("Run gives the spawner today's part", spawner.part_offer() == RunState.todays_offer(plan)
 			and spawner.part_offer() != null)
 	check("wanting the day's recipe",
-			spawner.part_order() == DayDemand.recipe(RunState.favourite(RunState.day_index, items))
+			spawner.part_order() == DayDemand.recipe(RunState.day_index)
 			and spawner.part_order() != null)
 	check("in today's window", time >= today.part_from and time <= today.part_to, "%.1f s" % time)
 	check("one more than the day's waves", spawner.day_customers() == today.customer_count() + 1,

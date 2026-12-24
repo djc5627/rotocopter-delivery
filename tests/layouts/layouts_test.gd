@@ -3,7 +3,7 @@ extends GameTest
 ## first four roof colours, a post office room (group "post_office") with
 ## a bin for each of the layout's items, a packing table, a counter and an
 ## order board, an active bin for each of the layout's items (in the post
-## office, or Wild's spore patch) or its pests dropping it (Wild's lamps), customer spawners ordering the layout's items, every home's
+## office, or Wild's spore patch) or its pests dropping it (Wild's lamps), customer spawners ordering the day's open ones, every home's
 ## gate reachable on foot from the counter, every counter slot inside the
 ## thieves' steal area, the thieves' ways in clear of buildings, and the
 ## elves' spawn points clear of obstacles. It prints each layout's walk distances
@@ -129,14 +129,18 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 	check("%s: customers order three items" % tag, item_ids.size() == 3, "%s" % [item_ids])
 	var spawners := level.find_children("*", "CustomerSpawner", true, false)
 	var wrong_spawners: Array[String] = []
+	var open_ids: Array[String] = []
+	for item in DayDemand.open_items(RunState.day_index):
+		open_ids.append(str(item.id))
+	open_ids.sort()
 	for node in spawners:
 		var ids: Array[String] = []
 		for item in (node as CustomerSpawner).items:
 			ids.append(str(item.id) if item else "")
 		ids.sort()
-		if ids != item_ids:
+		if ids != open_ids:
 			wrong_spawners.append("%s %s" % [node.name, ids])
-	check("%s: every customer spawner orders the layout's items" % tag,
+	check("%s: every customer spawner orders the day's open items" % tag,
 			not spawners.is_empty() and wrong_spawners.is_empty(), str(wrong_spawners))
 	if post_office == null:
 		return

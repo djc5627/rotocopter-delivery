@@ -5,8 +5,8 @@ extends Node
 ## In _ready it starts a new run if none is going (or today is past the
 ## plan's end), then applies today's DayPlan before Day starts the day:
 ## the Day's countdown_time, day_length and min_served, the CustomerSpawner's wave_times, wave_sizes,
-## recipe_counts and seed (RunState.day_seed()), what they order (set_orders(), from
-## the day's favourite: RunState.favourite(), DayDemand), the customer who offers
+## recipe_counts and seed (RunState.day_seed()), what they order (items and set_orders(), from
+## DayDemand), which bins are shut (ItemBin.shut_for_day()), the customer who offers
 ## today's copter part (RunState.todays_offer(), roll_part()), the ThiefSpawner's
 ## first_delay and interval (set_delays) and seed (today's seed + 1), and Deliveries' score,
 ## which starts at the run total before today so everything reading
@@ -56,6 +56,8 @@ var _start_score := 0
 var _week_done := false
 var _lost := false
 var _recorded := false
+## Worked out once, as the day starts.
+var _favourite: DeliveryItem
 
 
 func _enter_tree() -> void:
@@ -138,19 +140,28 @@ func next_day_name() -> String:
 
 ## The item most customers want today, or null with no spawner or items.
 func todays_favourite() -> DeliveryItem:
-	return RunState.favourite(RunState.day_index, spawner.items) if spawner else null
+	return _favourite if _takes_orders() else null
 
 
-## The item most customers want tomorrow, or null on the last day.
+## The item most customers want tomorrow, or null on the last day. Ask once this evening's
+## card is picked: it can change it.
 func tomorrows_favourite() -> DeliveryItem:
-	if spawner == null or is_last_day():
+	if not _takes_orders() or is_last_day():
 		return null
-	return RunState.favourite(RunState.day_index + 1, spawner.items)
+	return DayDemand.favourite(RunState.day_index + 1)
+
+
+## Whether the board's customers order anything: with no items they take any package.
+func _takes_orders() -> bool:
+	return spawner != null and not spawner.items.is_empty()
 
 
 func _apply_day() -> void:
 	var today := RunState.day_plan(plan)
 	var today_seed := RunState.day_seed()
+	_favourite = DayDemand.favourite(RunState.day_index)
+	# The bins' own _ready comes before this one starts a run.
+	get_tree().call_group(&"item_bins", &"shut_for_day")
 	if day and today:
 		day.countdown_time = today.countdown_time
 		day.day_length = today.day_length
@@ -179,20 +190,21 @@ func _apply_day() -> void:
 		deliveries.score_changed.emit(_start_score)
 
 
-## Gives the spawner the orders of [param today], leaning to the day's favourite. With no
-## items they're left as they are.
+## Gives the spawner the orders of [param today], leaning to the day's favourite. One with no
+## items is left as it is: its customers take any package.
 func _set_orders(today: DayPlan) -> void:
-	var today_seed := RunState.day_seed()
-	var favourite := todays_favourite()
-	var second := DayDemand.second_item(favourite, spawner.items, today_seed)
-	var quiet := DayDemand.quiet_item(favourite, second, spawner.items)
+	if not _takes_orders():
+		return
+	var open := DayDemand.open_items(RunState.day_index)
+	spawner.items = open
+	var others := open.filter(func(item: DeliveryItem) -> bool: return not DeliveryRules.same_item(item, _favourite))
 	var singles := today.single_counts()
 	var total := 0
 	for count in singles:
 		total += count
 	var first_wave := singles[0] if not singles.is_empty() else 0
-	spawner.set_orders(DayDemand.bag(favourite, second, quiet, total, first_wave, today_seed),
-			DayDemand.recipe(favourite))
+	spawner.set_orders(DayDemand.bag(_favourite, others, total, first_wave, RunState.day_seed()),
+			DayDemand.recipe(RunState.day_index))
 
 
 func _on_day_ended(passed: bool) -> void:

@@ -222,7 +222,8 @@ func _all_slots() -> Array[ItemSlots]:
 ## (whack_target) before anything else, and while fishing the elf's own spot. Else
 ## the best (in front first, then nearest) of a tree to chop (chop_target),
 ## something to gather from (gather_target), a box to seal (seal_target) and a
-## table to make a box at (work_table_in_reach). Null while carrying.
+## table to make a box at (work_table_in_reach). With a tree to chop, a box of nothing
+## but logs isn't one to seal: it's being filled. Null while carrying.
 func use_target() -> Node3D:
 	var elf := _elf()
 	if elf.is_carrying():
@@ -233,8 +234,12 @@ func use_target() -> Node3D:
 	var gather := gather_target()
 	if elf.gather() and elf.gather().fishing_spot():
 		return gather
+	var tree := chop_target()
+	var seal := seal_target()
+	if tree and seal and seal.contents().all(func(item: DeliveryItem) -> bool: return not item.packable):
+		seal = null
 	# Each was filtered by its own reach already.
-	return _best_in_reach([chop_target(), gather, seal_target(), work_table_in_reach()], INF)
+	return _best_in_reach([tree, gather, seal, work_table_in_reach()], INF)
 
 
 ## The pest or thief an empty-handed Use would whack: the nearest active

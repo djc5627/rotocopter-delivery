@@ -11,6 +11,8 @@ var jar := load("res://data/items/spore_jar.tres") as DeliveryItem
 var bowl := load("res://data/items/fishbowl.tres") as DeliveryItem
 var wood := load("res://data/items/log.tres") as DeliveryItem
 var tank := load("res://data/items/glowing_tank.tres") as DeliveryItem
+var firewood := load("res://data/items/firewood.tres") as DeliveryItem
+var fish_stump := load("res://data/items/fish_stump.tres") as DeliveryItem
 var mushroom_log := load("res://data/items/mushroom_log.tres") as DeliveryItem
 
 
@@ -22,10 +24,14 @@ func run() -> void:
 	_seals("a lamp and a fishbowl", [lamp, bowl], tank)
 	_seals("a spore jar and a log", [jar, wood], mushroom_log)
 	_seals("a log and a spore jar", [wood, jar], mushroom_log)
+	_seals("two logs", [wood, wood], firewood)
+	_seals("a fishbowl and a log", [bowl, wood], fish_stump)
+	_seals("a log and a fishbowl", [wood, bowl], fish_stump)
 	for single: DeliveryItem in [lamp, jar, bowl]:
 		_seals("one %s" % single.display_name, [single], single)
 	_refuses("nothing", [])
 	_refuses("a lone log", [wood])
+	_refuses("three logs", [wood, wood, wood])
 	_refuses("a fish and two logs", [bowl, wood, wood])
 	_refuses("two fish", [bowl, bowl])
 	_refuses("a tank's items and one lamp more", [bowl, lamp, lamp])
@@ -35,14 +41,19 @@ func run() -> void:
 
 func _book() -> void:
 	var recipes := (load(BOOK_PATH) as RecipeBook).recipes
-	check("the book has both recipes", recipes == ([tank, mushroom_log] as Array[DeliveryItem]), str(recipes))
+	check("the book has every recipe", recipes == ([firewood, fish_stump, tank, mushroom_log] as Array[DeliveryItem]), str(recipes))
 	for recipe in recipes:
 		check("%s has 2 ingredients, a model and a bonus" % recipe.display_name, recipe.ingredients.size() == 2
 				and recipe.model != null and recipe.pay_bonus > 0,
 				"%d ingredients, bonus %d" % [recipe.ingredients.size(), recipe.pay_bonus])
 	for single: DeliveryItem in [lamp, jar, bowl, wood]:
-		check("%s is no recipe and has no bonus" % single.display_name, single.ingredients.is_empty()
-				and single.pay_bonus == 0, "%d ingredients, bonus %d" % [single.ingredients.size(), single.pay_bonus])
+		check("%s is no recipe" % single.display_name, single.ingredients.is_empty(),
+				"%d ingredients" % single.ingredients.size())
+	check("fishbowls and spore jars pay the least", bowl.pay_bonus == 0 and jar.pay_bonus == 0)
+	check("firewood and lamps pay more, the same", firewood.pay_bonus > 0 and firewood.pay_bonus == lamp.pay_bonus,
+			"$%d, $%d" % [firewood.pay_bonus, lamp.pay_bonus])
+	check("a two-part recipe pays more still", [fish_stump, tank, mushroom_log].all(func(recipe: DeliveryItem) -> bool:
+			return recipe.pay_bonus > firewood.pay_bonus and recipe.pay_bonus == tank.pay_bonus))
 
 
 ## A box of [param items] makes [param product] and seals into a package of it.

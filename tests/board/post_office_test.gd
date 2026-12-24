@@ -3,7 +3,7 @@ extends GameTest
 ## in group "post_office"): four stored bins in a row along the back (lamp, spore
 ## jar, fishbowl, wood) against the forest, with a table and a 5-slot counter side by
 ## side in front of them, and the recipe board left of the table, with a row per
-## recipe. The whole counter is in the safe zone and where thieves may steal. A walk leads from the counter out
+## recipe of the week. The whole counter is in the safe zone and where thieves may steal. A walk leads from the counter out
 ## to every home's gate and from inside the stand out past the counter. Each bin, the packing table and every counter slot can be reached
 ## from a clear spot at the stand where it's the nearest thing the elf's
 ## action button would pick. LostPackages sends boxes back to its counter.
@@ -205,9 +205,11 @@ func _check_stand(post_office: Node3D, counter: PackageCounter, tag: String) -> 
 ## A row per recipe, each with its own sticker and its ingredients', and nothing
 ## of the map standing where the board is.
 func _check_recipe_board(space: PhysicsDirectSpaceState3D, board: RecipeBoard, tag: String) -> void:
-	var recipes := RecipeBook.book().recipes
+	var recipes: Array[DeliveryItem] = []
+	for id: String in ["firewood", "fish_stump", "mushroom_log"]:
+		recipes.append(load("res://data/items/%s.tres" % id))
 	var rows := board.rows()
-	check("%s: a row per recipe" % tag, rows.size() == recipes.size() and rows.size() >= 2, "%d" % rows.size())
+	check("%s: a row per recipe the week has" % tag, rows.size() == recipes.size(), "%d" % rows.size())
 	for i in mini(rows.size(), recipes.size()):
 		var items: Array[DeliveryItem] = [recipes[i]]
 		items.append_array(recipes[i].ingredients)

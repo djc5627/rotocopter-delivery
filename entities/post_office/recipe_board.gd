@@ -1,8 +1,9 @@
 class_name RecipeBoard
 extends Node3D
-## The crooked plank board on two posts that says what goes in each recipe: a row
-## per recipe in the RecipeBook, its sticker, then "=" and its ingredients'
-## stickers. A new recipe adds a row, and the board grows to fit.
+## The crooked plank board on two posts that says what goes in each of the week's
+## recipes: a row per recipe in the RecipeBook that's open today (RunState.is_open(), so
+## all of them with no run going), its sticker, then "=" and its ingredients' stickers.
+## Each recipe adds a row, and the board grows to fit.
 ##
 ## It leans back to face the board's camera. The wood is ToyParts, drawn as one
 ## mesh in the game (ToyJoin). The stickers and signs are internal children of
@@ -50,7 +51,12 @@ var _rows: Array[Array] = []
 
 
 func _ready() -> void:
-	var recipes := RecipeBook.book().recipes
+	# Once the board's Run is ready too: it starts a new run after this.
+	_build.call_deferred()
+
+
+func _build() -> void:
+	var recipes := RecipeBook.book().recipes.filter(RunState.is_open)
 	var tall := recipes.size() * row_height
 	var lean := deg_to_rad(lean_back)
 	_board.position = Vector3(0.0, bottom_height, 0.0)

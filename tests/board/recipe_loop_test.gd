@@ -15,6 +15,8 @@ func run() -> void:
 	level = load_level()
 	await wait_frames(3)
 	disable_pests()
+	# This week has no lamps of its own.
+	open_every_bin()
 	var table := get_first_node_in_group(&"packing_tables") as PackingTable
 	var deliveries := level.find_children("*", "Deliveries", true, false)[0] as Deliveries
 	var spawner := level.find_children("*", "CustomerSpawner", true, false)[0] as CustomerSpawner

@@ -40,6 +40,8 @@ func run() -> void:
 	await _enemy(PEST, elf, tree, box, world)
 	await _enemy(THIEF, elf, tree, box, world)
 	tree.free()
+	await wait_frames(2)
+	check("two logs with no tree by them are firewood to seal", elf.use_target() == box)
 
 	box.free()
 	await wait_frames(2)

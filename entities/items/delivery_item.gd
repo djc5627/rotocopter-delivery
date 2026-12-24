@@ -10,12 +10,16 @@ extends Resource
 ## be an ingredient.
 ##
 ## An item with ingredients is a recipe: nobody gathers it, a box holding exactly
-## those items seals into it (RecipeBook.product_of()).
+## those items seals into it (RecipeBook.product_of()). Firewood is one too, though
+## customers order it like a single item (DayDemand.open_items()).
 
 ## Short unique name, e.g. &"lamp".
 @export var id: StringName = &""
 ## Shown to players, e.g. "Lamp".
 @export var display_name := ""
+## Several of them, as in the middle of a sentence: "firewood". Empty: display_name with
+## an "s" (plural()).
+@export var plural_name := ""
 ## The item's colour: its box band, and how it reads at a glance.
 @export var color := Color.WHITE
 ## Packs into a big box: slow to carry, short to throw, too big for a mailbox.
@@ -28,11 +32,11 @@ extends Resource
 @export var model: PackedScene
 ## What goes in a box to make it, in any order. Empty for a single item.
 @export var ingredients: Array[DeliveryItem] = []
-## Extra dollars it pays on top of a single item, however it's delivered
+## Extra dollars it pays on top of a delivery's own money, however it's delivered
 ## (Deliveries).
 @export var pay_bonus := 0
 
 
 ## Several of them, as in the middle of a sentence: "spore jars".
 func plural() -> String:
-	return display_name.to_lower() + "s"
+	return plural_name if plural_name != "" else display_name.to_lower() + "s"

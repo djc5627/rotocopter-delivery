@@ -160,38 +160,35 @@ static func has_card(id: StringName) -> bool:
 ## The place behind the creek (one of CardDeck.PLACES), or "" while none is picked. Like
 ## has_card(), it knows a place as soon as it's picked.
 static func place() -> StringName:
+	return place_on(cards.size())
+
+
+## The place on day [param index] (from 0), or "" for none: only the cards of the evenings
+## before it count, so today's stays the same when one is picked this evening.
+static func place_on(index: int) -> StringName:
 	if forced_place != &"":
 		return forced_place
-	for id in cards:
+	for id in cards.slice(0, maxi(index, 0)):
 		if id in CardDeck.PLACES:
 			return id
 	return &""
 
 
-## The single item most customers want on day [param index] (from 0) of this run: one of
-## [param items], picked by the run's seed. The first days go through all of them in a
-## shuffled order; after that it's any but the day before's. Any day can be asked for,
-## in any order. Null with no items, or before day 0.
-static func favourite(index: int, items: Array[DeliveryItem]) -> DeliveryItem:
-	if items.is_empty() or index < 0:
-		return null
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([run_seed, "favourites"])
-	# Always from the first day, so a day's answer never depends on what was asked before.
-	var shuffled: Array[DeliveryItem] = items.duplicate()
-	for i in range(shuffled.size() - 1, 0, -1):
-		var other := rng.randi_range(0, i)
-		var item := shuffled[i]
-		shuffled[i] = shuffled[other]
-		shuffled[other] = item
-	if index < shuffled.size():
-		return shuffled[index]
-	var at := shuffled.size() - 1
-	if at > 0:
-		for day in range(shuffled.size(), index + 1):
-			# One of the others: a step of 1 to all but one round the list.
-			at = (at + rng.randi_range(1, shuffled.size() - 1)) % shuffled.size()
-	return shuffled[at]
+## Whether the week has [param item] (or a recipe) today: everything but what the places
+## that aren't today's bring. Always true with no run going.
+##
+## [b]Ask once, at the start of the day, and keep the answer:[/b] a lost day ends the run.
+static func is_open(item: DeliveryItem) -> bool:
+	if not running:
+		return true
+	var today := place_on(day_index)
+	for id in CardDeck.PLACES:
+		if id == today:
+			continue
+		var other := CardDeck.card(id)
+		if DeliveryRules.same_item(item, other.item) or DeliveryRules.same_item(item, other.recipe):
+			return false
+	return true
 
 
 ## Puts every part in part_order, shuffled by the run's seed. It has a generator of

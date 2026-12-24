@@ -4,6 +4,11 @@ Good ideas that aren't planned for a version yet. When one is picked up, move it
 
 ## Game ideas
 
+- **For the race** (see [the race](../design/vision.md#the-race)), after its prototype. The first three are suggestions, not agreed:
+  - **Copter parts as slots:** the copter needs a rotor, an engine, wheels and so on, and each can be filled by different versions. A hard order gets a fine rotor; an umbrella or a scrap rotor is easier to get and flies oddly. Missing the fine one isn't missing a rotor, and which versions turn up makes each run's copter different
+  - **A missed part comes round again:** another customer offers it a day or two later, or the raider turns out to have it
+  - **Events in the evening paper:** tomorrow's chances are announced the night before, so luck is something you plan around
+  - **Saving between days:** closing the game loses the run today. It matters once runs are longer than one sitting
 - Full copter flight and the vertical layer
 - The Old Clock and the true ending
 - Corruption zones and corrupted chunks

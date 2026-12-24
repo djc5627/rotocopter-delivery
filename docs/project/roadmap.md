@@ -136,6 +136,25 @@ Built on `feature/packing-recipes` (spec: [packing and recipes](specs/packing_an
 
 **The playtest asks:** is packing a real job now, and do players take the fancy box?
 
+### Next: the race (prototype)
+
+Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes before steps 5 to 8, since its playtest decides what they should be. It uses the five days there are now. Planned in [the race spec](specs/race.md), in two halves with a playtest after each.
+
+**First half, the chase**
+- [ ] A customer left unserved no longer ends the run
+- [ ] Customers go back inside after a while, and what they offered goes with them
+- [ ] One customer a day offers a copter part, for a recipe
+- [ ] Each part helps the whole team as soon as it's won, and fits onto a half-built copter on the map
+- [ ] Friday shows the copter you built. The flight comes later
+
+**Second half, the evenings**
+- [ ] A shop between days: scrap versions of parts you missed, and upgrades
+- [ ] A bell at the post office ends the day, and stock is kept overnight
+
+**The playtest asks:** do you still hurry when nothing forces you to? Do you think "that one has the part, get them first"? After missing a part, do you want to carry on or start again?
+
+**If it works, a suggested order for the rest** (not agreed yet): the flight, then passing and stacks (step 5), building (step 6, with the shop already there), the deeper wild (step 7, as new addresses with better parts), then longer runs with saving, which replaces most of step 8. Three-ingredient recipes and the fancy box from step 4 become harder orders for better parts. If it doesn't work, the order below stands.
+
 ### 5. Carrying a stack and passing
 
 - [ ] Carry a stack of up to 3 packages, so a trip can serve several customers

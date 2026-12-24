@@ -367,6 +367,17 @@
 | A package set down with Grab within that range counts as a lawn delivery, but only for the customer it's for. This reverses the packing and recipes spec's rule that setting down isn't a delivery | User's call, agreed 2026-12-23, with the row above |
 | Popup words are gone: a delivery pops only its money (`+$12`), and a result worth $0 pops nothing | User's playtest note, agreed 2026-12-23: too much text over customers and the raider |
 | Customers say nothing when served or when they pick a package up off the ground, and the raider says nothing. A wrong package makes its customer drop its hands and shake its head for 0.8 s, and its order bubble swings with it. Kept: the complaints at the end of a lost day, a bonked bystander's shout, "Needs wood!", a recipe's name when sealed, and the fishing words | User's playtest note, agreed 2026-12-23 |
+| The game in one line: "Deliver packages to build a copter and reach the Old Clock before it strikes" | User's call, 2026-12-23. It keeps the game's own identity as gathering and building grow |
+| Deliveries are the upgrade tree: they get you parts, tools and upgrades, and what they earn is spent between days, not between runs | User's call, 2026-12-23: deliveries felt like a chore that didn't feed progression. To be tested (the race prototype) |
+| A run is lost to a deadline, like the first *Pikmin*, not to an unserved customer, a quota or attacks on the post office. Too few copter parts makes the last flight riskier, not a loss | User's call, 2026-12-23: the lose condition felt forced, and base attacks are for survival games. To be tested. Will replace "every customer must be served" (2026-12-19) |
+| Customers go back inside after a while | User's call, 2026-12-23: it makes you time things and choose. Brings back something like patience, removed on 2026-12-19, but now a customer who leaves costs only what they offered, not the run. To be tested |
+| The copter is built during a run, starting with one short week | User's call, 2026-12-23. Replaces a copter built slowly across many runs, if the test works |
+| Missing one part must never make players want to restart: there are later chances or other routes | User's call, 2026-12-23. How is open (see [ideas](ideas.md)) |
+| Monday to Thursday each offer one of the four copter parts, and Friday offers one you missed | Approved with the race spec, 2026-12-23. Four parts over five days leaves a second chance |
+| The part customer comes on top of the day's usual customers. Ordinary customers stay 80 s and the part customer 120 s | Approved with the race spec, 2026-12-23. The numbers are Claude's, to check in play |
+| Friday evening still has a shop, with scrap parts only, before the copter picture | Approved with the race spec, 2026-12-23. Friday's money would be worthless otherwise |
+| The Best record is the best copter, then money, not days finished | Approved with the race spec, 2026-12-23. Every run will reach Friday |
+| The day runs to the end of the clock unless someone rings a bell at the post office, and what's at the post office is kept overnight | User's call, 2026-12-23 (race spec, second half) |
 
 ## Open questions
 

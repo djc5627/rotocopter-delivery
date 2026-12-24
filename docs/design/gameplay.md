@@ -131,6 +131,8 @@ An idea to try later is in [ideas.md](../project/ideas.md): customers waiting in
 
 ## Pressures and losing
 
+> **Changing:** this section is how it works now. The new direction is a deadline for the whole run, not a loss for each unserved customer (see [the race](vision.md#the-race)). It's still to be tested.
+
 | Pressure | How it shows |
 |---|---|
 | **Time** | The day's clock: everyone has to be served before it runs out |

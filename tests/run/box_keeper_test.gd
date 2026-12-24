@@ -55,12 +55,10 @@ func _one_left_in_the_woods() -> void:
 	await wait_frames(20)
 	var was_at := left.global_position
 
-	# The results screen's button, as the next day starts.
-	var results := level.get_node("DayResults") as DayResults
-	results.reload_on_play_again = false
-	results.visible = true
-	results._shown_for = results.arm_delay + 1.0
-	results._play_again_now()
+	# As the evening's last screen starts the next day.
+	var evening := level.get_node("Evening") as Evening
+	evening.reload_on_next_day = false
+	evening._start_next_day()
 	check("it's the next day", RunState.day_index == 1, "%d" % RunState.day_index)
 	check("only the box is saved", RunState.boxes.size() == 1, str(RunState.boxes))
 	await _load_board()

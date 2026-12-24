@@ -12,6 +12,7 @@
 [ext_resource type="Script" uid="uid://6fl0odccljhd" path="res://systems/day/day.gd" id="13_day"]
 [ext_resource type="Script" uid="uid://dh005mg0yprjr" path="res://ui/day_banner/day_banner.gd" id="14_banner"]
 [ext_resource type="Script" uid="uid://bccigbbaw6e4h" path="res://ui/day_results/day_results.gd" id="15_results"]
+[ext_resource type="Script" path="res://ui/evening/evening.gd" id="40_evening"]
 [ext_resource type="Script" uid="uid://duih5brhbarqg" path="res://world/environment/day_sky.gd" id="16_sky"]
 [ext_resource type="PackedScene" path="res://ui/touch_controls/touch_controls.tscn" id="17_touch"]
 [ext_resource type="Script" uid="uid://dffm4cyryi3na" path="res://systems/run/run.gd" id="18_run"]
@@ -208,10 +209,16 @@ day = NodePath("../Day")
 run = NodePath("../Run")
 deliveries = NodePath("../Deliveries")
 
-[node name="RunDebugSkip" type="Node" parent="." unique_id=640927113 node_paths=PackedStringArray("run", "results")]
+[node name="Evening" type="Node" parent="." node_paths=PackedStringArray("run", "results")]
+script = ExtResource("40_evening")
+run = NodePath("../Run")
+results = NodePath("../DayResults")
+
+[node name="RunDebugSkip" type="Node" parent="." unique_id=640927113 node_paths=PackedStringArray("run", "results", "evening")]
 script = ExtResource("20_skip")
 run = NodePath("../Run")
 results = NodePath("../DayResults")
+evening = NodePath("../Evening")
 
 [node name="TouchControls" parent="." unique_id=2044718356 instance=ExtResource("17_touch")]
 

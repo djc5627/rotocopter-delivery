@@ -5,7 +5,7 @@ extends GameTest
 ## order board shows that wave's orders as NEXT tickets; then the first wave
 ## (pulled forward here rather than waited for) comes out; the clock (shortened here) runs out with the minimum served and customers still
 ## waiting and ends the day with "Day done!", then the results screen shows
-## "Monday done!" and its button goes on to Tuesday. Points DayResults at a test
+## "Monday done!" and its button goes on to the evening's cards. Points DayResults at a test
 ## file so the real best score isn't touched, and doesn't reload on Play again.
 ## The board plays a run: a Run with the week plan starts it on Monday.
 
@@ -137,14 +137,15 @@ func run() -> void:
 	check("the results show", results.is_showing())
 	check("the results say Monday is done", results.title_text() == "Monday done!",
 			"'%s'" % results.title_text())
-	check("the run goes on, so the button starts Tuesday", results.button_text() == "Start Tuesday",
+	check("the run goes on, so the button reads Next", results.button_text() == "Next",
 			"'%s'" % results.button_text())
 	await wait_seconds(results.arm_delay + 0.1)
 	Input.action_press("ui_accept")
 	await wait_frames(3)
 	Input.action_release("ui_accept")
-	check("the press goes on to Tuesday", RunState.running and RunState.day_index == 1
-			and RunState.records.size() == 1,
+	var evening := level.get_node_or_null(^"Evening") as Evening
+	check("the press goes on to the evening's cards", evening != null and evening.is_showing()
+			and not results.is_showing() and RunState.running and RunState.records.size() == 1,
 			"day index %d, %d records" % [RunState.day_index, RunState.records.size()])
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(BEST_PATH))

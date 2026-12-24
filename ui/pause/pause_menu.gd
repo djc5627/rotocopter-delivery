@@ -73,16 +73,14 @@ var _steps: Array[Callable] = []
 var _row := 0
 ## The volume in use, one of SoundVolume.LEVELS.
 var _level := SoundVolume.DEFAULT
-## How far each controller's left stick is pushed, and the press it counts as, by
-## device.
-var _sticks := {}
-var _stick_presses := {}
+var _push: MenuPush
 ## Where on a row it was last pressed, in pixels from its left end.
 var _pressed_x := 0.0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_push = MenuPush.new(stick_threshold, stick_release)
 	layer = 20
 	add_to_group(&"pause_menus")
 	add_to_group(&"touch_blockers")
@@ -128,12 +126,12 @@ func _input(event: InputEvent) -> void:
 	if _sure and _is_tap_elsewhere(event):
 		_set_sure(false)
 	# The other rows have nothing to press.
-	if is_paused() and _rows[_row] == _start_over and _is_accept(event):
+	if is_paused() and _rows[_row] == _start_over and MenuPush.is_accept(event):
 		get_viewport().set_input_as_handled()
 		_press_start_over()
 		return
 	# Always read, so a stick already held when the game pauses doesn't count.
-	var push := _pushed(event)
+	var push := _push.read(event)
 	if push == Vector2i.ZERO or not is_paused():
 		return
 	# First: starting over takes this menu out of the tree.
@@ -226,16 +224,6 @@ func _set_sure(sure: bool) -> void:
 		_start_over.text = SURE if sure else START_OVER
 
 
-## True when [param event] newly presses Enter, Space or any controller's A. Not
-## ui_accept, which only hears the first controller.
-func _is_accept(event: InputEvent) -> bool:
-	var key := event as InputEventKey
-	if key:
-		return key.pressed and not key.echo and key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
-	var button := event as InputEventJoypadButton
-	return button != null and button.pressed and button.button_index == JOY_BUTTON_A
-
-
 ## True when [param event] is a click or a finger going down off the Start over row.
 func _is_tap_elsewhere(event: InputEvent) -> bool:
 	var click := event as InputEventMouseButton
@@ -294,39 +282,6 @@ func _set_track(id: StringName) -> void:
 	Music.play(id)
 	_music.text = "Music: %s" % Music.title(id)
 	_credit.text = Music.credit(id)
-
-
-## The way [param event] newly pushes (x: -1 left, 1 right; y: -1 up, 1 down), or
-## zero. A held key, button or stick is one push.
-func _pushed(event: InputEvent) -> Vector2i:
-	const WAYS := {"left": Vector2i.LEFT, "right": Vector2i.RIGHT, "up": Vector2i.UP, "down": Vector2i.DOWN}
-	const DPAD := {JOY_BUTTON_DPAD_LEFT: Vector2i.LEFT, JOY_BUTTON_DPAD_RIGHT: Vector2i.RIGHT,
-			JOY_BUTTON_DPAD_UP: Vector2i.UP, JOY_BUTTON_DPAD_DOWN: Vector2i.DOWN}
-	if event is InputEventKey:
-		for way: String in WAYS:
-			if event.is_action_pressed("p1_" + way) or event.is_action_pressed("p2_" + way):
-				return WAYS[way]
-		return Vector2i.ZERO
-	var button := event as InputEventJoypadButton
-	if button:
-		return DPAD.get(button.button_index, Vector2i.ZERO) if button.pressed else Vector2i.ZERO
-	var motion := event as InputEventJoypadMotion
-	if motion == null or motion.axis not in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
-		return Vector2i.ZERO
-	var stick: Vector2 = _sticks.get(motion.device, Vector2.ZERO)
-	stick[0 if motion.axis == JOY_AXIS_LEFT_X else 1] = motion.axis_value
-	_sticks[motion.device] = stick
-	var before: Vector2i = _stick_presses.get(motion.device, Vector2i.ZERO)
-	var now := before
-	# Only the way it leans most, so a sideways push that drifts up is just sideways.
-	var most := stick.abs().max_axis_index()
-	if absf(stick[most]) >= stick_threshold:
-		now = Vector2i.ZERO
-		now[most] = int(signf(stick[most]))
-	elif absf(stick[most]) < stick_release:
-		now = Vector2i.ZERO
-	_stick_presses[motion.device] = now
-	return now if now != before else Vector2i.ZERO
 
 
 func _show(shown: bool) -> void:

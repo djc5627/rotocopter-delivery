@@ -3,7 +3,8 @@ extends GameTest
 ## its numbers so far, whoever is unserved, and advances RunState, with no
 ## results screen, while running or counting down; on the last day it ends
 ## the day ("Week won!"); on the results screen it presses the
-## button, after a lost day too. A skipped day is a pass with at least one star, though
+## button, after a lost day too, and on the evening's cards it takes the one under the
+## cursor, then goes on to the next day. A skipped day is a pass with at least one star, though
 ## every day here asks for more than was served. L3 held then R3 (joypad events, device 0) fires the skip and
 ## leaves tilt-shift as it was; R3 alone still toggles it, and L3 alone
 ## changes nothing. With enabled off nothing happens. The ?day=N parse is
@@ -26,6 +27,7 @@ var deliveries: Deliveries
 var results: DayResults
 var camera: CameraRig
 var skip: RunDebugSkip
+var evening: Evening
 var plan: RunPlan
 var skipped_count := 0
 var play_again_count := 0
@@ -38,6 +40,7 @@ func run() -> void:
 	await _test_skip_running()
 	await _test_skip_countdown()
 	await _test_skip_stars()
+	await _test_evening()
 	await _test_last_day()
 	await _test_after_loss()
 	await _test_chord(JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK)
@@ -160,6 +163,28 @@ func _test_after_loss() -> void:
 	await _press_key(KEY_F2)
 	check("lost: F2 presses New run", play_again_count == 1 and RunState.running and RunState.day_index == 0
 			and RunState.records.is_empty(), "%d presses, day %d" % [play_again_count, RunState.day_index])
+
+
+## F2 on each of an evening's screens: the results, the cards and tomorrow's words.
+func _test_evening() -> void:
+	RunState.reset()
+	RunState.start_new_run(SEED)
+	await _build_world()
+	day.end_day(true)
+	await wait_seconds(results.arm_delay + 0.1)
+	await _press_key(KEY_F2)
+	var cards := evening.card_pick()
+	check("F2 on the evening's results: the cards", cards.is_showing() and not results.is_showing()
+			and skipped_count == 0)
+	await _press_key(KEY_F2)
+	check("F2 too soon on the cards does nothing", RunState.cards.is_empty())
+	await wait_seconds(cards.arm_delay + 0.1)
+	await _press_key(KEY_F2)
+	check("F2 on the cards takes the first", RunState.cards == ([CardDeck.offers(0)[0].id] as Array[StringName]),
+			str(RunState.cards))
+	await until(func() -> bool: return RunState.day_index == 1, 5.0)
+	check("then it's the next day, once", RunState.day_index == 1 and RunState.cards.size() == 1,
+			"day %d, %s" % [RunState.day_index, RunState.cards])
 
 
 ## F2 on the last day ends it with customers unserved ("Week won!"); F2 on the results
@@ -351,6 +376,12 @@ func _build_world() -> void:
 	skip = RunDebugSkip.new()
 	skip.run = board_run
 	skip.results = results
+	evening = Evening.new()
+	evening.run = board_run
+	evening.results = results
+	evening.reload_on_next_day = false
+	world.add_child(evening)
+	skip.evening = evening
 	skip.reload_on_skip = false
 	skip.skipped.connect(func() -> void: skipped_count += 1)
 	world.add_child(skip)

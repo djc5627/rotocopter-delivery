@@ -1,7 +1,7 @@
 class_name BoxKeeper
 extends Node
 ## Keeps the board's boxes from one day to the next. Each new day reloads the
-## scene, so whoever moves the run on (DayResults, RunDebugSkip) calls
+## scene, so whoever moves the run on (Evening, RunDebugSkip) calls
 ## save_boxes() on the group "box_keepers" just before RunState.advance(), and the next board's BoxKeeper puts them back once
 ## everything is ready.
 ##

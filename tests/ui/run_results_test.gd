@@ -1,14 +1,14 @@
 extends GameTest
 ## The results screen with a Run (DayResults.run): the end of a day
 ## that isn't the last reads "<day> done!" with the day's stars, Served, Money today, Star
-## bonus and Run money rows and tomorrow's favourite (the one that then comes),
-## no Strikes, Days or Best row, saves no best, and its "Start <next day>"
-## button advances RunState without starting a new run. The end of the
+## bonus and Run money rows,
+## no Strikes, Days or Best row, saves no best, and its "Next"
+## button only hides it and says so (next_pressed), for the Evening to go on. The end of the
 ## last day reads "Week won!", and "Play again" starts a new run. A clock that
 ## runs out with customers unserved changes none of that when the day has no minimum.
 ##
 ## A lost day reads "So close!" (one short) or "Day lost", Served is against the minimum
-## and the only row, with no stars and no tomorrow,
+## and the only row, with no stars,
 ## and "New run" starts a fresh first day, keeping nothing, boxes included. On the last
 ## day too: a copter that would be the best isn't saved. With the stars' bonus, Run money
 ## and the best's money have it and Money today doesn't.
@@ -40,6 +40,7 @@ var results: DayResults
 var elf: Elf
 var plan: RunPlan
 var play_again_count := 0
+var next_count := 0
 
 
 func run() -> void:
@@ -88,7 +89,6 @@ func _test_between_days() -> void:
 			"\"%s\"" % results.stat_text("Served"))
 	check("no minimum: no stars and no Star bonus row", results.stars_shown() == -1
 			and results.stat_text("Star bonus") == "", "%d stars" % results.stars_shown())
-	check("no items: nothing about tomorrow", results.tomorrow_text() == "")
 	check("no Thieves stopped row with a run", results.stat_text("Thieves stopped") == "")
 	check("no Strikes row", results.stat_text("Strikes") == "", "\"%s\"" % results.stat_text("Strikes"))
 	check("no Days row mid-run", results.stat_text("Days") == "", "\"%s\"" % results.stat_text("Days"))
@@ -100,11 +100,12 @@ func _test_between_days() -> void:
 			and results.copter_card().copter() == null, str(results.copter_card().row_parts()))
 	check("mid-run: no Copter row or verdict", results.stat_text("Copter") == ""
 			and results.copter_card().verdict_text() == "")
-	check("the button reads Start Secondday", results.button_text() == "Start Secondday",
+	check("the button reads Next", results.button_text() == "Next",
 			"\"%s\"" % results.button_text())
 	await _press_after_arm()
-	check("the press plays on once", play_again_count == 1, "%d" % play_again_count)
-	check("the press advances to day 2", RunState.day_index == 1, "day index %d" % RunState.day_index)
+	check("the press says so once, and hides it", next_count == 1 and play_again_count == 0
+			and not results.is_showing(), "%d next, %d again" % [next_count, play_again_count])
+	check("the day is the Evening's to move on", RunState.day_index == 0, "day index %d" % RunState.day_index)
 	check("the press doesn't start a new run", RunState.running and RunState.run_seed == SEED
 			and RunState.run_total == 270 and RunState.records.size() == 1,
 			"seed %d, total %d, %d records" % [RunState.run_seed, RunState.run_total, RunState.records.size()])
@@ -162,10 +163,10 @@ func _test_unserved_between_days() -> void:
 	check("day 2 unserved: Run money row", results.stat_text("Run money") == "$120",
 			"\"%s\"" % results.stat_text("Run money"))
 	_check_no_best("day 2 unserved")
-	check("day 2 unserved: the button reads Start Thirdday", results.button_text() == "Start Thirdday",
+	check("day 2 unserved: the button reads Next", results.button_text() == "Next",
 			"\"%s\"" % results.button_text())
 	await _press_after_arm()
-	check("day 2 unserved: the press goes on to day 3 of the same run", RunState.day_index == 2
+	check("day 2 unserved: the press goes on with the same run", next_count == 1 and RunState.day_index == 1
 			and RunState.run_seed == SEED and RunState.run_total == 120,
 			"day index %d, seed %d, total %d" % [RunState.day_index, RunState.run_seed, RunState.run_total])
 
@@ -254,13 +255,12 @@ func _test_bonus() -> void:
 			and results.stat_text("Star bonus") == "$%d" % (2 * board_run.star_bonus),
 			"%d, %s" % [results.stars_shown(), results.stat_text("Star bonus")])
 	check("the week's stars, today's with them", results.stat_text("Stars") == "6 / 9", results.stat_text("Stars"))
-	check("the last day says nothing about tomorrow", results.tomorrow_text() == "", results.tomorrow_text())
 	_check_phone_fit()
 	check("three stars: so has the best's money", _file_best("best_copter_money") == wanted,
 			"$%d" % _file_best("best_copter_money"))
 
 
-## The first evening of 3 with two stars, then the next day as it really comes.
+## The first evening of 3 with two stars.
 func _test_evening() -> void:
 	_delete_best()
 	RunState.reset()
@@ -279,13 +279,6 @@ func _test_evening() -> void:
 			"%d, %s, %s" % [results.stars_shown(), results.stat_text("Star bonus"), results.stat_text("Run money")])
 	check("evening: no Stars row for the week yet", results.stat_text("Stars") == "")
 	_check_phone_fit()
-	var said := results.tomorrow_text()
-	await _press_after_arm()
-	await _build_world()
-	board_run.spawner.items = items
-	check("evening: tomorrow's favourite is the one that comes", RunState.day_index == 1
-			and board_run.todays_favourite() != null
-			and said == "Tomorrow: lots of %s!" % board_run.todays_favourite().plural(), "\"%s\"" % said)
 
 
 ## Day [param index] (from 0) of 3 lost with [param served] of 3, by a run with a copter
@@ -317,8 +310,8 @@ func _test_lost(index: int, served: int, title: String) -> void:
 			"\"%s\"" % results.stat_text("Served"))
 	check("%s: no money, stars or tomorrow" % label, results.stat_text("Money today") == ""
 			and results.stat_text("Run money") == "" and results.stat_text("Star bonus") == ""
-			and results.stars_shown() == -1 and results.tomorrow_text() == "",
-			"%s, %d, \"%s\"" % [results.stat_text("Run money"), results.stars_shown(), results.tomorrow_text()])
+			and results.stars_shown() == -1,
+			"%s, %d" % [results.stat_text("Run money"), results.stars_shown()])
 	check("%s: the parts it had" % label, results.copter_card().row_parts() == ([&"wheels"] as Array[StringName]),
 			str(results.copter_card().row_parts()))
 	_check_no_best(label)
@@ -405,6 +398,7 @@ func _build_world() -> void:
 		world.queue_free()
 		await wait_frames(2)
 	play_again_count = 0
+	next_count = 0
 	world = Node3D.new()
 	root.add_child(world)
 	var ground := StaticBody3D.new()
@@ -441,6 +435,7 @@ func _build_world() -> void:
 	results.best_path = BEST_PATH
 	results.reload_on_play_again = false
 	results.play_again.connect(_on_play_again)
+	results.next_pressed.connect(func() -> void: next_count += 1)
 	world.add_child(results)
 
 

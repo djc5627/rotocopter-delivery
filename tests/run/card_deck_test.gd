@@ -2,8 +2,8 @@ extends GameTest
 ## The week's cards (CardDeck, data/cards/): what each evening offers over many seeds,
 ## that the seed and the picks decide it and no other roll moves, that a pick stays and
 ## its cash is paid once, and that a new run forgets them all. Then through a Run and a
-## RunDebugSkip: the first card is picked by itself as a passed day ends, played or
-## skipped, and ?day=5 and ?place= pick every evening's on the way.
+## RunDebugSkip: no card is picked as a played day ends (the Evening asks), the first one
+## is on a skipped day, and ?day=5 and ?place= pick every evening's on the way.
 
 const WEEK := "res://data/run/greybox_week.tres"
 const SEEDS := 50
@@ -235,6 +235,8 @@ func _test_days() -> void:
 			skip.skip()
 		else:
 			day.end_day(true)
+			check("day %d: played, the pick is left to the evening" % index, RunState.cards.size() == index)
+			CardDeck.auto_pick()
 		var cash := 0
 		if index < FRIDAY:
 			check("day %d: the first card is picked (%s)" % [index, "skipped" if skipped else "played"],
@@ -264,6 +266,7 @@ func _test_debug_export() -> void:
 	RunState.reset()
 	await _build_world(&"firefly_glade")
 	day.end_day(true)
+	CardDeck.auto_pick()
 	check("debug_place is Monday's pick", RunState.place() == &"firefly_glade", str(RunState.cards))
 	await _build_world()
 	check("a board without one leaves it be", CardDeck.debug_place == &"firefly_glade", CardDeck.debug_place)

@@ -13,12 +13,15 @@ extends Node
 ## star):
 ## - during a day (countdown or running) that isn't the last: the day ends
 ##   early (Day.end_day(true), so Run records it with the numbers so far), its
-##   results screen is dropped, RunState.advance() moves to the next day,
+##   results screen is dropped, the evening's first card is picked
+##   (CardDeck.auto_pick()), RunState.advance() moves to the next day,
 ##   skipped is emitted and (with reload_on_skip) the scene reloads;
 ## - during the last day: the day ends early, so "Week won!"
 ##   shows;
 ## - on the results screen, after a lost day too: what its button does (DayResults'
 ##   own press, after its arm_delay);
+## - on one of the evening's screens: on to the next, taking the card under the cursor
+##   (Evening.skip());
 ## - between the day's end and the results screen: nothing.
 ##
 ## Group "run_debug_skips", so on-screen controls (TouchControls' hold
@@ -37,6 +40,8 @@ signal skipped
 @export var run: Run
 ## The board's results screen.
 @export var results: DayResults
+## The board's evening screens.
+@export var evening: Evening
 ## Whether the skip works at all. On in every build while playtesting.
 @export var enabled := true
 ## Off in tests: a skipped day only emits skipped.
@@ -90,8 +95,11 @@ func skip() -> void:
 		return
 	var day := run.day
 	if results and results.is_showing():
-		# DayResults emits play_again and reloads by itself.
+		# DayResults goes on, or reloads, by itself.
 		results._play_again_now()
+		return
+	if evening and evening.is_showing():
+		evening.skip()
 		return
 	if day == null or day.state == Day.State.OVER or _skipped:
 		return
@@ -105,6 +113,7 @@ func skip() -> void:
 		day.results_due.disconnect(connection["callable"])
 	day.end_day(true)
 	get_tree().call_group(&"box_keepers", &"save_boxes")
+	CardDeck.auto_pick()
 	RunState.advance()
 	skipped.emit()
 	if reload_on_skip:

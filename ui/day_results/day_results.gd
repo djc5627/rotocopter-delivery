@@ -27,15 +27,15 @@ extends CanvasLayer
 ## "Week won!" once the last day is passed, with the day's stars under it (StarRow, if it
 ## had a minimum); the rows are Served, Money today ("$70", from deliveries), Star bonus
 ## ("$20") and Run money ("$290", RunState.run_total, which has the bonus too). Between
-## days the copter's four parts show small under them, and then tomorrow's favourite:
-## "Tomorrow: lots of fishbowls!" with its sticker. When the week is won the copter itself
+## days the copter's four parts show small under them. When the week is won the copter itself
 ## stands beside them with its verdict (CopterCard), with three more rows: Stars, the
 ## whole week's ("11 / 15"), Copter ("6 / 8" points, RunState.copter_points())
 ## and Best, the best copter on this device, with the run's money as the tiebreak. The
 ## best is kept under best_copter_key() and best_copter_money_key() ("best_copter" /
 ## "best_copter_money", plus "_<id>" when a LayoutLoader has a layout on). The button
-## reads "Start Tuesday" between days and "Play again" when the week is won; its press
-## calls RunState.advance() or RunState.start_new_run() before the reload.
+## reads "Next" between days: its press only hides the screen and emits next_pressed, and
+## the Evening goes on from there. When the week is won it reads "Play again", and calls
+## RunState.start_new_run() before the reload.
 ##
 ## After a lost day (Day.passed() is false), any day of the week, the title is "So
 ## close!" (one customer short) or "Day lost", Served is against the minimum
@@ -43,8 +43,10 @@ extends CanvasLayer
 ## copter got. The button reads "New run" and starts one on its first day; nothing is
 ## kept, boxes included.
 
-## Play again (or Start <day>) was pressed (once), just before the reload.
+## Play again (or New run) was pressed (once), just before the reload.
 signal play_again
+## Next was pressed (once), after a passed day that isn't the last.
+signal next_pressed
 
 const BEST_SECTION := "board"
 ## The best day's money (no Run).
@@ -87,9 +89,6 @@ const BEST_COPTER_MONEY_KEY := "best_copter_money"
 @export_range(8, 128, 1) var button_font_size := 64
 ## Width of the day's stars under the title, in pixels.
 @export_range(16.0, 256.0, 1.0) var star_size := 92.0
-## Size of "Tomorrow: lots of lamps!", and width of its sticker, in pixels.
-@export_range(8, 128, 1) var tomorrow_font_size := 48
-@export_range(16, 256, 1) var tomorrow_picture_size := 104
 @export_range(0, 64, 1) var outline_size := 16
 ## Pixels between a row's label and its value.
 @export_range(0, 400, 1) var column_gap := 80
@@ -106,10 +105,6 @@ var _stats: GridContainer
 ## end of the week.
 var _middle: BoxContainer
 var _copter: CopterCard
-## Tomorrow's favourite: its sticker and the words.
-var _tomorrow: HBoxContainer
-var _tomorrow_picture: TextureRect
-var _tomorrow_label: Label
 var _new_best_label: Label
 var _button: Button
 ## Seconds the screen has shown (negative: hidden).
@@ -210,11 +205,6 @@ func copter_card() -> CopterCard:
 ## The gold stars under the title, or -1 while there are none to win (for tests).
 func stars_shown() -> int:
 	return _stars.won() if visible and _stars.visible else -1
-
-
-## "Tomorrow: lots of lamps!" while it shows, else "" (for tests).
-func tomorrow_text() -> String:
-	return _tomorrow_label.text if visible and _tomorrow.visible else ""
 
 
 ## The button's text while showing, else "" (for tests).
@@ -319,13 +309,12 @@ func _show() -> void:
 	for row: Array in rows:
 		_add_stat(row[0], row[1])
 	_show_copter()
-	_show_tomorrow(run.tomorrows_favourite() if run and not _lost else null)
 	_new_best_label.visible = _new_best
 	_button.text = "Play again"
 	if run and _lost:
 		_button.text = "New run"
 	elif run and not _run_ending:
-		_button.text = "Start %s" % run.next_day_name()
+		_button.text = "Next"
 	visible = true
 	_shown_for = 0.0
 	_pop_in()
@@ -346,15 +335,6 @@ func _show_copter() -> void:
 		_copter.show_row(RunState.parts)
 
 
-## Shows [param item] as tomorrow's favourite, or nothing for null.
-func _show_tomorrow(item: DeliveryItem) -> void:
-	_tomorrow.visible = item != null
-	if item == null:
-		return
-	_tomorrow_picture.texture = ItemPicture.sticker_for(item.model)
-	_tomorrow_label.text = "Tomorrow: lots of %s!" % item.plural()
-
-
 func _points_text(points: int) -> String:
 	return "%d / %d" % [points, CopterBook.book().parts.size() * RunState.PART_FINE]
 
@@ -363,13 +343,12 @@ func _play_again_now() -> void:
 	if _restarting or not visible or _shown_for < arm_delay:
 		return
 	_restarting = true
+	if run and not _run_ending and not _lost:
+		visible = false
+		next_pressed.emit()
+		return
 	if run:
-		if _run_ending or _lost:
-			RunState.start_new_run(run.new_run_seed)
-		else:
-			# Now, not as the day ended: elves can still move things behind this screen.
-			get_tree().call_group(&"box_keepers", &"save_boxes")
-			RunState.advance()
+		RunState.start_new_run(run.new_run_seed)
 	play_again.emit()
 	if reload_on_play_again:
 		get_tree().reload_current_scene()
@@ -434,22 +413,6 @@ func _build() -> void:
 	_copter.visible = false
 	_middle.add_child(_copter)
 	box.add_child(_middle)
-	_tomorrow = HBoxContainer.new()
-	_tomorrow.name = "Tomorrow"
-	_tomorrow.alignment = BoxContainer.ALIGNMENT_CENTER
-	_tomorrow.add_theme_constant_override("separation", 12)
-	_tomorrow.visible = false
-	_tomorrow_picture = TextureRect.new()
-	_tomorrow_picture.name = "Picture"
-	_tomorrow_picture.custom_minimum_size = Vector2.ONE * tomorrow_picture_size
-	_tomorrow_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_tomorrow_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_tomorrow_picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_tomorrow_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tomorrow.add_child(_tomorrow_picture)
-	_tomorrow_label = _make_label("Words", tomorrow_font_size, text_color)
-	_tomorrow.add_child(_tomorrow_label)
-	box.add_child(_tomorrow)
 	_new_best_label = _make_label("NewBest", new_best_font_size, new_best_color)
 	_new_best_label.text = "New best!"
 	_new_best_label.visible = false

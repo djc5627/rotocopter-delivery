@@ -16,8 +16,8 @@ extends Node
 ## When Day ends, the day is recorded in RunState (finish_day). A passed day's stars are
 ## kept there too, and each past the first adds star_bonus to the run's money (not to
 ## deliveries.score, which is what the deliveries made). Passing the plan's last day ends
-## the run (is_week_done(), run_ended); after any other the evening's card is picked by
-## itself (CardDeck.auto_pick()) and it goes on (the results screen advances RunState).
+## the run (is_week_done(), run_ended); after any other it goes on, with the evening's
+## screens (Evening advances RunState).
 ##
 ## A lost day, whichever it is, ends the run (is_lost(), run_lost): no stars, no
 ## bonus, and RunState.running is off, so the next board starts a new run.
@@ -223,5 +223,3 @@ func _on_day_ended(passed: bool) -> void:
 	if is_last_day():
 		_week_done = true
 		run_ended.emit()
-	else:
-		CardDeck.auto_pick()

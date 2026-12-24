@@ -41,7 +41,7 @@ func run() -> void:
 	await _test_countdown_and_clock()
 	await _test_clock_counts_down()
 	await _test_customers_left()
-	await _test_gone_inside()
+	await _test_given_up()
 	await _test_day_done()
 	await _test_run_day_name()
 	await _test_run_second_day()
@@ -258,17 +258,16 @@ func _test_customers_left() -> void:
 			and day.customers_left() == 0, "\"%s\", %d left" % [score.customers_text(), day.customers_left()])
 
 
-## The only customer goes back inside unserved: "All done!" too.
-func _test_gone_inside() -> void:
+## The only customer gives up unserved: "All done!" too.
+func _test_given_up() -> void:
 	await _build_world(false, PackedInt32Array([1]))
-	spawner.stay_time = 0.5
 	day.start_now()
 	await wait_frames(3)
-	check("gone inside: 1 customer left while they wait", score.customers_text() == "1 customer left",
+	check("given up: 1 customer left while they wait", score.customers_text() == "1 customer left",
 			"\"%s\"" % score.customers_text())
-	await until(func() -> bool: return day.customers_left() == 0, 5.0)
+	spawner.lose_customer(_home_of(_wanting()[0]))
 	await wait_frames(2)
-	check("gone inside unserved: All done!", score.customers_text() == "All done!" and day.served == 0,
+	check("given up unserved: All done!", score.customers_text() == "All done!" and day.served == 0,
 			"\"%s\", %d served" % [score.customers_text(), day.served])
 
 

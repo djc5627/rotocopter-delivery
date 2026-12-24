@@ -2,8 +2,8 @@ extends GameTest
 ## The part customer (CustomerSpawner.set_part, roll_part) and PartOffers. The order
 ## and the time are rolled from the seed, inside the window. They come out on time, or
 ## at the first home that frees, ahead of anyone held over. A hand-over and a throw
-## each win the part, once, and pay like any recipe; going inside, giving up and the
-## day stopping win nothing. They wait their own time. They count in
+## each win the part, once, and pay like any recipe; giving up and the
+## day stopping win nothing. They count in
 ## day_customers() and customers_left(), and all_done waits for them. Everyone else
 ## has the home, order and look the seed gives without them, but for one whose home
 ## is taken. Run gives the spawner today's part. Each part builds its own small world.
@@ -46,8 +46,6 @@ func run() -> void:
 	await _test_no_free_home([0.0], [3], "after the last wave")
 	await _test_hand_over()
 	await _test_throw()
-	await _test_goes_inside()
-	await _test_own_stay()
 	await _test_gives_up()
 	await _test_stop()
 	await _test_others_unchanged()
@@ -83,7 +81,7 @@ func _roll(with_seed: int) -> CustomerSpawner:
 	rolled.wave_times = PackedFloat32Array([0.0])
 	rolled.wave_sizes = PackedInt32Array([1])
 	rolled.set_seed(with_seed)
-	rolled.roll_part(part, 80.0, 140.0, 120.0)
+	rolled.roll_part(part, 80.0, 140.0)
 	return rolled
 
 
@@ -190,36 +188,6 @@ func _check_won(label: String, points: int) -> void:
 	check("%s: still WON once the day stops" % label, spawner.part_state() == CustomerSpawner.PartState.WON)
 
 
-func _test_goes_inside() -> void:
-	var customer := await _build_out(1.0)
-	var lands_in := customer.come_out_time
-	await wait_seconds(lands_in + 1.0 - SLACK * 2.0)
-	check("still waiting just before their time is up", spawner.part_customer() == customer)
-	await wait_seconds(SLACK * 4.0)
-	check("their time up: GONE, and no order", spawner.part_state() == CustomerSpawner.PartState.GONE
-			and spawner.part_order() == null and spawner.part_customer() == null,
-			"state %d" % spawner.part_state())
-	await wait_seconds(1.0)
-	check("going inside wins nothing", won == 0 and RunState.part_level(part.id) == RunState.PART_NONE
-			and done == 1, "won %d times, all_done %d" % [won, done])
-
-
-## Their wait is their own, whatever stay_time is; stay_bonus adds to it.
-func _test_own_stay() -> void:
-	var customer := await _build_out(5.0)
-	spawner.stay_time = 1.0
-	check("they wait their own time", spawner.stay_left(customer) == 5.0, "%.1f s" % spawner.stay_left(customer))
-	spawner.stay_bonus = 2.0
-	check("plus stay_bonus", spawner.stay_left(customer) == 7.0, "%.1f s" % spawner.stay_left(customer))
-
-	customer = await _build_out(0.0)
-	spawner.stay_time = 0.5
-	spawner.stay_bonus = 0.1
-	await wait_seconds(customer.come_out_time + 1.0)
-	check("a stay of 0: they never leave", spawner.part_customer() == customer
-			and spawner.stay_left(customer) == INF, "%.1f s" % spawner.stay_left(customer))
-
-
 func _test_gives_up() -> void:
 	var customer := await _build_out()
 	var lost := spawner.lose_customer(Home.of_customer(customer))
@@ -289,11 +257,11 @@ func _test_others_unchanged() -> void:
 
 ## The homes, orders and looks of the usual customers, in the order they came out.
 func _play(with_seed: int, with_part: bool) -> Dictionary:
-	await _build([0.0, 0.3, 0.6, 0.9], [2, 2, 2, 1], 8, false, 0.0, with_seed)
+	await _build([0.0, 0.3, 0.6, 0.9], [2, 2, 2, 1], 8, false, with_seed)
 	if with_part:
-		spawner.set_part(part, tank, 0.1, 0.0)
+		spawner.set_part(part, tank, 0.1)
 	else:
-		spawner.set_part(null, null, 0.0, 0.0)
+		spawner.set_part(null, null, 0.0)
 	var played := {homes = [], orders = [], looks = [], part_home = ""}
 	var first: Array[Character] = []
 	spawner.customer_spawned.connect(func(customer: Character, home: Home) -> void:
@@ -315,15 +283,14 @@ func _test_run_sets_it() -> void:
 	for path: String in WEEKS:
 		var week := load(path) as RunPlan
 		check("%s: the spec's times every day" % path.get_file(), week.days.all(func(day: DayPlan) -> bool:
-			return day.part_from == 80.0 and day.part_to == 140.0 and day.part_stay_time == 120.0))
+			return day.part_from == 80.0 and day.part_to == 140.0))
 	var plan := load(WEEKS[0]) as RunPlan
 	var today: DayPlan = plan.days[0]
 	await _start_run(plan)
 	var time := spawner._part_time
 	check("Run gives the spawner today's part", spawner.part_offer() == RunState.todays_offer(plan)
 			and spawner.part_offer() != null and RecipeBook.book().recipes.has(spawner.part_order()))
-	check("in today's window, for today's stay", time >= today.part_from and time <= today.part_to
-			and spawner._part_stay == today.part_stay_time, "%.1f s, for %.1f s" % [time, spawner._part_stay])
+	check("in today's window", time >= today.part_from and time <= today.part_to, "%.1f s" % time)
 	check("one more than the day's waves", spawner.day_customers() == today.customer_count() + 1,
 			"%d" % spawner.day_customers())
 	# Friday, with every part won already.
@@ -342,7 +309,7 @@ func _start_run(plan: RunPlan) -> void:
 	var day_index := RunState.day_index
 	var parts := RunState.parts.duplicate()
 	await _build([0.0], [1], 2, false)
-	spawner.set_part(null, null, 0.0, 0.0)
+	spawner.set_part(null, null, 0.0)
 	if going:
 		RunState.start_new_run(SEED)
 		RunState.day_index = day_index
@@ -354,18 +321,17 @@ func _start_run(plan: RunPlan) -> void:
 	world.add_child(board_run)
 
 
-## A fresh world with only the part customer in it, just out, who waits
-## [param stay] seconds. Returns them.
-func _build_out(stay := 60.0) -> Character:
-	await _build([0.0], [0], 1, true, stay)
+## A fresh world with only the part customer in it, just out.
+## Returns them.
+func _build_out() -> Character:
+	await _build([0.0], [0], 1)
 	await until(func() -> bool: return spawner.part_customer() != null, PART_TIME + 1.0)
 	return spawner.part_customer()
 
 
 ## A fresh world: a floor, homes in a row facing +Z, Deliveries, PartOffers and a
 ## spawner with these waves and a part customer who wants a tank. No run is going.
-func _build(times: Array, sizes: Array, home_count: int, started := true, stay := 60.0,
-		with_seed := SEED) -> void:
+func _build(times: Array, sizes: Array, home_count: int, started := true, with_seed := SEED) -> void:
 	if is_instance_valid(world):
 		world.free()
 	RunState.reset()
@@ -391,7 +357,7 @@ func _build(times: Array, sizes: Array, home_count: int, started := true, stay :
 	spawner.wave_times = PackedFloat32Array(times)
 	spawner.wave_sizes = PackedInt32Array(sizes)
 	spawner.items = items
-	spawner.set_part(part, tank, PART_TIME, stay)
+	spawner.set_part(part, tank, PART_TIME)
 	spawner.all_done.connect(func() -> void: done += 1)
 	world.add_child(spawner)
 	await wait_frames(2)

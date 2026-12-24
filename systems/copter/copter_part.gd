@@ -11,8 +11,8 @@ enum Boost {
 	CARRY,
 	## The amount is added to Elf.free_throw_distance (m).
 	THROW,
-	## The amount is added to how long customers wait outside (s).
-	STAY,
+	## The amount is added to Day.day_length (s).
+	TIME,
 }
 
 ## Short unique name, e.g. &"wheels".

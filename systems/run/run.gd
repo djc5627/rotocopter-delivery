@@ -5,7 +5,7 @@ extends Node
 ## In _ready it starts a new run if none is going (or today is past the
 ## plan's end), then applies today's DayPlan before Day starts the day:
 ## the Day's day_length, the CustomerSpawner's wave_times, wave_sizes,
-## recipe_counts, stay_time and seed (RunState.day_seed()), the customer who offers
+## recipe_counts and seed (RunState.day_seed()), the customer who offers
 ## today's copter part (RunState.todays_offer(), roll_part()), the ThiefSpawner's
 ## first_delay and interval (set_delays) and seed (today's seed + 1), and Deliveries' score,
 ## which starts at the run total before today so everything reading
@@ -24,7 +24,7 @@ signal run_ended
 @export var plan: RunPlan
 ## The board's day: today's length; its end is recorded.
 @export var day: Day
-## The board's customers: today's waves, how long they stay, and seed.
+## The board's customers: today's waves, part customer and seed.
 @export var spawner: CustomerSpawner
 ## The board's thieves: today's delays and seed.
 @export var thief_spawner: ThiefSpawner
@@ -102,12 +102,10 @@ func _apply_day() -> void:
 		spawner.wave_times = today.wave_times.duplicate()
 		spawner.wave_sizes = today.wave_sizes.duplicate()
 		spawner.recipe_counts = today.recipe_counts.duplicate()
-		spawner.stay_time = today.stay_time
 		# The spawner seeds its RNG in its own _ready, which may have run.
 		spawner.set_seed(today_seed)
 		# Asked once: on the last day the answer changes when the part is won.
-		spawner.roll_part(RunState.todays_offer(plan), today.part_from, today.part_to,
-				today.part_stay_time)
+		spawner.roll_part(RunState.todays_offer(plan), today.part_from, today.part_to)
 	if thief_spawner and today:
 		thief_spawner.set_delays(today.thief_first_delay, today.thief_interval)
 		var thief_seed := today_seed + 1

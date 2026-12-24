@@ -3,7 +3,7 @@ extends Node
 ## Runs one day on the greybox board: a countdown, then a clock of
 ## day_length seconds while the day's customers come out in waves. The day
 ## ends when the clock runs out, or early once every wave is out and every
-## customer has been served or gone inside. A day can't be lost: both ends are
+## customer has been served or has given up. A day can't be lost: both ends are
 ## the same, whoever is still waiting or still to come.
 ##
 ## While counting down (COUNTDOWN) the elves can walk but no customer or
@@ -17,14 +17,17 @@ extends Node
 ## tree in group "choppable_trees" is full again (ChoppableTree.reset()).
 ##
 ## While RUNNING the clock counts down from day_length (read live, so Run
-## may set it after this node's _ready). The day ends when it reaches 0, or
+## may set it after this node's _ready, and winning the horn makes the day longer
+## there and then: RunBoosts). The day ends when it reaches 0, or
 ## early on the spawner's all_done. Customers giving up
 ## (spawner.customer_gave_up) don't count. Deliveries' results count as
 ## served ("handed_over", "doorstep", "mailbox", "lawn") or thieves stopped
 ## ("thief", walked into, or "thief_bonk", a throw).
 ##
 ## For the clock's last frantic_time seconds the waiting customers are frantic
-## (CustomerSpawner.frantic).
+## (CustomerSpawner.frantic). A day made longer calms them again until then.
+##
+## In group "days", which is how RunBoosts finds it.
 ##
 ## end_day() (once): OVER, the spawner stops (no more customers; those
 ## waiting stay where they are), the thief spawner turns off, the pests walk
@@ -33,7 +36,7 @@ extends Node
 
 ## The countdown is over and the customers start coming.
 signal day_started
-## The day is over: the clock ran out, or everyone was served or gone inside.
+## The day is over: the clock ran out, or nobody was left to serve.
 signal day_ended
 ## results_delay after the end: time for the results screen.
 signal results_due
@@ -57,7 +60,7 @@ const SERVED_RESULTS: Array[String] = ["handed_over", "doorstep", "mailbox", "la
 ## Seconds "Go!" shows once the day starts (read by the banner).
 @export_range(0.0, 10.0, 0.05) var go_time := 0.8
 ## Seconds the day lasts, from "Go!" to the clock running out (Run copies
-## DayPlan.day_length here).
+## DayPlan.day_length here, and RunBoosts adds the horn's seconds).
 @export_range(1.0, 1800.0, 1.0) var day_length := 300.0
 ## How many of the day's last seconds the waiting customers nag as often as they
 ## can (CustomerSpawner.frantic).
@@ -81,6 +84,7 @@ var _results_wait := -1.0
 
 
 func _ready() -> void:
+	add_to_group(&"days")
 	_countdown = countdown_time
 	if thief_spawner:
 		thief_spawner.enabled = false

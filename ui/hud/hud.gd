@@ -129,7 +129,7 @@ static func clock_text(seconds: float) -> String:
 
 
 ## The customers-left text for [param left]: "4 customers left",
-## "1 customer left", or "All done!" at 0 (some may have gone inside unserved).
+## "1 customer left", or "All done!" at 0 (some may have given up).
 static func customers_left_text(left: int) -> String:
 	if left <= 0:
 		return "All done!"

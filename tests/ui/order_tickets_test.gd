@@ -166,7 +166,7 @@ func _gold_edge() -> void:
 	var spawner: CustomerSpawner = w.spawner
 	spawner.wave_times = PackedFloat32Array([0.0])
 	spawner.wave_sizes = PackedInt32Array([2])
-	spawner.set_part(CopterBook.book().parts[0], load(TANK) as DeliveryItem, 0.2, 0.0)
+	spawner.set_part(CopterBook.book().parts[0], load(TANK) as DeliveryItem, 0.2)
 	await until(func() -> bool: return spawner.part_customer() != null, 2.0)
 	await wait_frames(3)
 	var customers := board.ticket_customers()

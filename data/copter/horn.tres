@@ -7,9 +7,9 @@
 script = ExtResource("1_part")
 id = &"horn"
 display_name = "Horn"
-effect_text = "Customers wait longer."
+effect_text = "Longer days."
 color = Color(0.93, 0.68, 0.24, 1)
 model = ExtResource("2_model")
 boost = 3
-fine_amount = 25.0
-scrap_amount = 12.0
+fine_amount = 30.0
+scrap_amount = 15.0

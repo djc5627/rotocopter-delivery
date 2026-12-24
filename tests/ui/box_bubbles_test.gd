@@ -57,7 +57,7 @@ func run() -> void:
 	await _recipe()
 	await _wanted_by_customer()
 	await _wanted_next()
-	for how: String in ["gone inside", "served", "the day over"]:
+	for how: String in ["given up", "served", "the day over"]:
 		await _wanted_by_part_customer(how)
 
 
@@ -331,7 +331,7 @@ func _wanted_by_part_customer(how: String) -> void:
 	box.take_in(LAMP)
 	await wait_frames(3)
 	check("%s: setup: nobody wants a tank" % how, overlay.bubble_for(box) != null and not _ticked(box))
-	spawner.set_part(CopterBook.book().parts[0], TANK, 0.3, 0.5 if how == "gone inside" else 0.0)
+	spawner.set_part(CopterBook.book().parts[0], TANK, 0.3)
 	await wait_frames(2)
 	check("%s: before the day starts, a tick for the part's order" % how,
 			spawner.waiting_customers().is_empty() and spawner.upcoming_orders().is_empty() and _ticked(box))
@@ -343,8 +343,8 @@ func _wanted_by_part_customer(how: String) -> void:
 	await wait_frames(2)
 	check("%s: a tick while they wait" % how, spawner.part_customer() != null and _ticked(box))
 	match how:
-		"gone inside":
-			await until(func() -> bool: return spawner.part_state() == CustomerSpawner.PartState.GONE, 5.0)
+		"given up":
+			spawner.lose_customer(home)
 		"served":
 			var delivered := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
 			delivered.item = TANK
@@ -357,7 +357,7 @@ func _wanted_by_part_customer(how: String) -> void:
 			spawner.wave_times = PackedFloat32Array([0.0])
 			spawner.wave_sizes = PackedInt32Array([0])
 			world.add_child(spawner)
-			spawner.set_part(CopterBook.book().parts[0], TANK, 60.0, 0.0)
+			spawner.set_part(CopterBook.book().parts[0], TANK, 60.0)
 			spawner.start()
 			await wait_frames(2)
 			check("%s: setup: still to come, ticked" % how, _ticked(box))

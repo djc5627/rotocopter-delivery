@@ -4,7 +4,7 @@ extends GameTest
 ## later, and overlaps nothing of the HUD, the order tickets or the phone's buttons on
 ## three shapes of screen. In small worlds: it pops as the part customer comes out,
 ## keeps its pictures and gets a tick when the part is won, and fades but stays once
-## they've gone inside or the day has stopped, with no tick. Nothing on a day with no
+## they've given up or the day has stopped, with no tick. Nothing on a day with no
 ## part.
 
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
@@ -25,7 +25,7 @@ func run() -> void:
 	part = CopterBook.book().parts[0]
 	await _test_board()
 	await _test_won()
-	await _test_gone_inside()
+	await _test_given_up()
 	await _test_day_stopped()
 	await _test_no_part()
 	await _test_seen_late()
@@ -120,22 +120,22 @@ func _test_won() -> void:
 	check("won: still there after the day", ticket.has_tick() and ticket.alpha() == 1.0)
 
 
-func _test_gone_inside() -> void:
-	await _build(part, 0.5)
+func _test_given_up() -> void:
+	await _build(part)
 	var shown := ticket.pictures()
 	spawner.start()
 	await until(func() -> bool: return spawner.part_state() == CustomerSpawner.PartState.WAITING, 2.0)
 	await wait_frames(2)
 	check("they wait: not faded", ticket.alpha() == 1.0)
-	await until(func() -> bool: return spawner.part_state() == CustomerSpawner.PartState.GONE, 5.0)
+	spawner.lose_customer(Home.of_customer(spawner.part_customer()))
 	await wait_seconds(ticket.fade_time * 0.5)
-	check("gone inside: it's fading", ticket.alpha() < 0.95 and ticket.alpha() > ticket.gone_alpha,
+	check("given up: it's fading", ticket.alpha() < 0.95 and ticket.alpha() > ticket.gone_alpha,
 			"%.2f" % ticket.alpha())
 	await wait_seconds(ticket.fade_time * 0.5 + 0.1)
-	check("gone inside: then faint, but still there", ticket.is_shown() and ticket.gone_alpha < 0.5
+	check("given up: then faint, but still there", ticket.is_shown() and ticket.gone_alpha < 0.5
 			and is_equal_approx(ticket.alpha(), ticket.gone_alpha) and ticket.pictures() == shown,
 			"%.2f" % ticket.alpha())
-	check("gone inside: no tick", not ticket.has_tick())
+	check("given up: no tick", not ticket.has_tick())
 
 
 func _test_day_stopped() -> void:
@@ -154,7 +154,7 @@ func _test_no_part() -> void:
 	spawner.start()
 	await wait_seconds(PART_TIME + 0.3)
 	check("no part today: hidden all day", not ticket.is_shown())
-	spawner.set_part(part, TANK, 60.0, 0.0)
+	spawner.set_part(part, TANK, 60.0)
 	await wait_frames(2)
 	check("a part set later shows", ticket.is_shown() and ticket.shown_part() == part)
 
@@ -201,8 +201,8 @@ func _serve(customer: Character) -> void:
 
 
 ## A fresh world with one home and a spawner, not started, whose only customer is the
-## part customer, offering [param offer] for a Glowing Tank and staying [param stay] s.
-func _build(offer: CopterPart, stay := 0.0) -> void:
+## part customer, offering [param offer] for a Glowing Tank.
+func _build(offer: CopterPart) -> void:
 	if is_instance_valid(world):
 		world.free()
 	world = make_world()
@@ -218,5 +218,5 @@ func _build(offer: CopterPart, stay := 0.0) -> void:
 	spawner.wave_sizes = PackedInt32Array([0])
 	spawner.items = [LAMP] as Array[DeliveryItem]
 	world.add_child(spawner)
-	spawner.set_part(offer, TANK if offer else null, PART_TIME, stay)
+	spawner.set_part(offer, TANK if offer else null, PART_TIME)
 	await wait_frames(3)

@@ -1,5 +1,5 @@
 # Spec: the race, round 2
-Status: approved (2026-12-24), not started. Branch: `feature/race` (carries on from the first half of [race.md](race.md)).
+Status: approved (2026-12-24), being built. Branch: `feature/race` (carries on from the first half of [race.md](race.md)).
 
 ## Goal
 
@@ -190,3 +190,4 @@ Every step leaves the whole suite passing and updates tests that expected the ol
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1 | implementer | 278k / 36 | none |

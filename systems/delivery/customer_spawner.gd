@@ -31,8 +31,10 @@ extends Node
 ## delay. respawn_delay isn't used.
 ##
 ## Customers wait stay_time (plus stay_bonus) seconds from when they land outside,
-## then go back inside (Character.go_in) without a word: customer_left is emitted,
-## missed doesn't change, and their home is free again. A package for them that's in
+## then go back inside (Character.go_in) without a word: customer_left is emitted and
+## missed doesn't change. The door opens, they hop in, and then their home is free
+## again. For their last leaving_time seconds they shuffle towards the door
+## (Character.show_leaving). A package for them that's in
 ## the air, or in the arms of an elf close by, holds the door for up to
 ## door_hold_max more. One who isn't on their feet goes once they are. With
 ## stay_time 0 they wait until served.
@@ -111,6 +113,8 @@ signal all_done
 ## Seconds a customer waits, from when they land outside, before they go back
 ## inside. 0: they never leave.
 @export_range(0.0, 600.0, 1.0) var stay_time := 0.0
+## Seconds before their time is up that they start shuffling towards their door.
+@export_range(0.0, 60.0, 0.5) var leaving_time := 10.0
 ## How long after their time is up a package on its way can keep them out, in
 ## seconds.
 @export_range(0.0, 60.0, 0.1) var door_hold_max := 5.0
@@ -407,11 +411,14 @@ func _update_stays(delta: float) -> void:
 			_waited[home] += delta
 		var waited := _waited[home]
 		customer.stay_share = clampf(1.0 - waited / total, 0.0, 1.0)
+		var leaving := 1.0 - (total - waited) / maxf(leaving_time, 0.001)
+		customer.show_leaving(leaving, home.door_position())
 		if waited < total:
 			continue
 		if waited < total + door_hold_max and _is_package_coming(home, customer):
 			continue
 		if customer.go_in(home.door_position()):
+			home.open_door()
 			customer_left.emit(customer, home)
 
 

@@ -58,7 +58,10 @@ func _test_leaves() -> void:
 			"%d left, all_done %d times" % [left, done])
 	check("counted while they wait", spawner.customers_left() == 1, "%d" % spawner.customers_left())
 	await wait_seconds(SLACK * 2.0)
-	check("gone after stay_time", not is_instance_valid(customer) and left == 1, "%d left" % left)
+	check("going in after stay_time, their home still taken", left == 1 and is_instance_valid(customer)
+			and customer.is_going_in() and spawner._free_homes().is_empty(), "%d left" % left)
+	await wait_seconds(customer.come_out_time)
+	check("then gone", not is_instance_valid(customer) and left == 1, "%d left" % left)
 	check("nobody was missed or gave up", spawner.missed == 0 and gave_up == 0,
 			"%d missed, %d gave up" % [spawner.missed, gave_up])
 	check("no customers left, and all_done fired once", spawner.customers_left() == 0 and done == 1,
@@ -80,7 +83,7 @@ func _test_home_used_again() -> void:
 	await wait_seconds(due - SLACK)
 	check("the second is held over while the first waits", spawner.held_over() == 1
 			and _is_waiting(), "%d held" % spawner.held_over())
-	await wait_seconds(SLACK * 2.0)
+	await wait_seconds(SLACK * 2.0 + first.come_out_time)
 	var out := spawner.waiting_customers()
 	check("the second comes out at the same home", not is_instance_valid(first) and out.size() == 1
 			and spawner.spawned_count == 2 and spawner.held_over() == 0,

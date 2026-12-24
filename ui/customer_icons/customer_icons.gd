@@ -7,7 +7,9 @@ extends CanvasLayer
 ## round bubble in their wanted_item's colour, with a soft dark border and a
 ## small tail pointing down at the customer, and the item's sticker inside
 ## (ItemPicture). A customer who takes any package has a plain one in fill_color
-## with a package's sticker. The tail's
+## with a package's sticker. As a customer's wait runs down (Character.stay_share) the
+## colour drains out of the bubble from the top, leaving it pale and grey, with the
+## sticker as clear as ever. One who never leaves keeps a full bubble. The tail's
 ## tip stands head_gap straight up on screen from the top of the
 ## customer's head (Character.head_top() through the current Camera3D), and
 ## the bubble pulses gently about that tip (pulse_amount, pulse_period, each
@@ -43,6 +45,10 @@ extends CanvasLayer
 ## The bubble of a customer who takes any package. The others' are in their
 ## item's colour.
 @export var fill_color := Color(1.0, 1.0, 1.0)
+## What the drained part of a bubble fades to, and how far it goes from the
+## bubble's own colour (0 to 1).
+@export var drained_color := Color(0.7, 0.7, 0.72)
+@export_range(0.0, 1.0, 0.01) var drained_amount := 0.8
 ## A soft dark border, so the bubble shows on any ground.
 @export var border_color := Color(0.12, 0.1, 0.14, 0.75)
 ## Share of the round part's inner diameter the sticker fills.
@@ -167,6 +173,7 @@ func _place(bubble: Bubble, customer: Character, camera: Camera3D) -> void:
 	var item := customer.wanted_item
 	bubble.texture = ItemPicture.sticker_for(item.model if item else null)
 	bubble.fill = item.color if item else fill_color
+	bubble.share = customer.stay_share
 	var size := size_at(head, camera)
 	bubble.scale = Vector2.ONE * size
 	bubble.position = tip_for(camera.unproject_position(head), size)
@@ -182,6 +189,8 @@ func _place(bubble: Bubble, customer: Character, camera: Camera3D) -> void:
 class Bubble:
 	extends Node2D
 
+	const CIRCLE_POINTS := 64
+
 	var overlay: CustomerIcons
 	## The item's sticker, drawn centred in the round part.
 	var texture: Texture2D
@@ -191,8 +200,12 @@ class Bubble:
 	var phase := 0.0
 	## The scale to draw at (set each frame by the overlay).
 	var pulse := 1.0
-	## The scale the last _draw used.
+	## How much of it still has its colour, from the bottom up (set each frame by the
+	## overlay).
+	var share := 1.0
+	## The scale the last _draw used, and the share of colour it drew.
 	var drawn_scale := 0.0
+	var drawn_share := 0.0
 
 	func _init() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -208,13 +221,43 @@ class Bubble:
 		if border > 0.0:
 			draw_circle(centre, radius + border, overlay.border_color, true, -1.0, true)
 			draw_colored_polygon(_outer_tail(), overlay.border_color)
-		draw_circle(centre, radius, fill, true, -1.0, true)
-		draw_colored_polygon(_tail(centre, radius, overlay.tail_length, overlay.tail_width * 0.5),
-				fill)
+		var tail := _tail(centre, radius, overlay.tail_length, overlay.tail_width * 0.5)
+		drawn_share = clampf(share, 0.0, 1.0)
+		var base := fill
+		if drawn_share < 1.0:
+			base = fill.lerp(overlay.drained_color, overlay.drained_amount)
+		draw_circle(centre, radius, base, true, -1.0, true)
+		draw_colored_polygon(tail, base)
+		if drawn_share > 0.0 and drawn_share < 1.0:
+			_draw_left(centre, radius, tail)
 		if texture:
 			var inner := maxf(overlay.bubble_size - border * 2.0, 1.0) * overlay.picture_share
 			draw_texture_rect(texture, Rect2(centre - Vector2.ONE * inner * 0.5, Vector2.ONE * inner), false)
 		draw_set_transform(Vector2.ZERO)
+
+	## Draws what's left of the colour over the drained bubble: everything below a
+	## level that goes from the top of the round part (a share of 1) to its bottom. The
+	## tail keeps its colour until nothing's left.
+	func _draw_left(centre: Vector2, radius: float, tail: PackedVector2Array) -> void:
+		var top := centre.y - radius
+		var level := lerpf(centre.y + radius, top, drawn_share)
+		var below := PackedVector2Array([Vector2(-radius * 2.0, level), Vector2(radius * 2.0, level),
+				Vector2(radius * 2.0, 1.0), Vector2(-radius * 2.0, 1.0)])
+		var circle := PackedVector2Array()
+		for i in CIRCLE_POINTS:
+			circle.append(centre + Vector2.from_angle(TAU * i / CIRCLE_POINTS) * radius)
+		for whole: PackedVector2Array in [circle, tail]:
+			for part in Geometry2D.intersect_polygons(whole, below):
+				# A sliver has nothing to see, and can't be split into triangles.
+				if _area(part) > 0.05:
+					draw_colored_polygon(part, fill)
+
+	## The area inside [param points].
+	static func _area(points: PackedVector2Array) -> float:
+		var twice := 0.0
+		for i in points.size():
+			twice += points[i].cross(points[(i + 1) % points.size()])
+		return absf(twice) * 0.5
 
 	## Where the tip of the drawn tail is, in the overlay's (screen) space.
 	func tail_tip() -> Vector2:

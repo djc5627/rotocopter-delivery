@@ -9,7 +9,8 @@ extends GameTest
 ## on a fill in the item's colour (white for anything), pulses smoothly within 1 +- pulse_amount and draws at the scale
 ## it reports, can't catch the mouse (a Node2D, not a Control), and goes once
 ## its customer is served or freed. It's world_size metres wide as the camera
-## sees it, so it shrinks when the camera moves away.
+## sees it, so it shrinks when the camera moves away. The share of it drawn in colour
+## follows the customer's stay_share, and is all of it for one who never leaves.
 
 const CHARACTER := "res://entities/characters/character.tscn"
 const LAMP := "res://data/items/lamp.tres"
@@ -121,6 +122,17 @@ func run() -> void:
 		check("it swings both ways with a head shake", left < -0.2 and right > 0.2, "%.2f to %.2f" % [left, right])
 		check("then stands straight again", is_zero_approx(bubble_any.rotation)
 				and bubble_any.tail_tip().distance_to(tip) < 2.0, "%.2f" % bubble_any.rotation)
+
+	if bubble_a and bubble_any:
+		check("nobody leaves: the bubble is full", lamp_a.stay_share == 1.0 and bubble_a.drawn_share == 1.0,
+				"%.2f" % bubble_a.drawn_share)
+		for share: float in [0.9, 0.5, 0.08, 0.0, 1.0]:
+			lamp_a.stay_share = share
+			await wait_frames(2)
+			check("%.2f of the wait left: that much of the bubble has its colour" % share,
+					is_equal_approx(bubble_a.drawn_share, share) and bubble_a.fill == lamp.color,
+					"%.2f" % bubble_a.drawn_share)
+		check("the others' stay full", bubble_any.drawn_share == 1.0, "%.2f" % bubble_any.drawn_share)
 
 	var near := _metres_wide(icons, camera, anything)
 	var near_px := icons.bubble_for(anything).scale.x

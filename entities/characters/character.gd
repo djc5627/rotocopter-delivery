@@ -32,7 +32,10 @@ extends CharacterBody3D
 ## flung up and calls out, more often the longer it waits. Not while it's coming
 ## out, shaking its head or knocked down, and never again once it's served.
 ##
-## A customer who has waited long enough goes back inside (go_in), without a word.
+## A customer who has waited long enough goes back inside, without a word. For its
+## last seconds its visual shuffles towards the door and glances back at it
+## (show_leaving), while its body stays put. Then the visual hops in and it's freed
+## (go_in). From the hop on, nothing can hit or serve it.
 ##
 ## Offered a package that isn't for it, a waiting customer drops its hands and
 ## shakes its head (shake_head).
@@ -169,6 +172,22 @@ var wanted_item: DeliveryItem
 @export_range(0.0, 0.6, 0.01) var come_out_squash := 0.2
 @export_range(0.0, 2.0, 0.01) var come_out_squash_time := 0.18
 
+@export_group("Going back inside")
+## How far the visual shuffles towards the door before it goes in, in metres (never
+## past the door), and how far it rocks from side to side doing it, in degrees.
+@export_range(0.0, 3.0, 0.05) var leaving_shuffle := 0.6
+@export_range(0.0, 30.0, 0.5) var leaving_sway_degrees := 4.0
+## Rocks per second.
+@export_range(0.0, 10.0, 0.1) var leaving_sway_rate := 1.2
+## Seconds the whole shuffle takes at its fastest: when it's put back because there's
+## more time after all, or has to catch up.
+@export_range(0.05, 5.0, 0.05) var leaving_ease_time := 0.8
+## It glances at the door once every this many seconds, for glance_time.
+@export_range(0.1, 20.0, 0.1) var glance_every := 2.5
+@export_range(0.1, 5.0, 0.05) var glance_time := 0.9
+## How far round it looks, as a share of the way to face the door.
+@export_range(0.0, 1.0, 0.05) var glance_share := 0.7
+
 @export_group("Look")
 ## A customer's looks. The CustomerSpawner hands them out in turn. Shown in game
 ## only.
@@ -304,6 +323,20 @@ var _head_shake_left := 0.0
 ## started: below 0 when it isn't (see come_out).
 var _come_out_from := Vector3.ZERO
 var _come_out_elapsed := -1.0
+## The door it's about to go back in through (world space), how far through its last
+## seconds it is (show_leaving), how much of that the visual shows now, and the seconds
+## since the visual left the body.
+var _leaving_door := Vector3.ZERO
+var _leaving_target := 0.0
+var _leaving_shown := 0.0
+var _leaving_time := 0.0
+## Seconds since it started hopping in (below 0: it isn't), the visual's pose then,
+## and the door's place, all in the body's space (see go_in).
+var _go_in_elapsed := -1.0
+var _go_in_from := Vector3.ZERO
+var _go_in_turn := Quaternion.IDENTITY
+var _go_in_size := Vector3.ONE
+var _go_in_to := Vector3.ZERO
 ## Makes a waiting customer jump and call out. Null for a bystander, and in the editor.
 var nag: CustomerNag
 
@@ -433,28 +466,75 @@ func can_go_in() -> bool:
 	return wants_package() and state in [State.WALKING, State.RETURNING] and not is_coming_out()
 
 
-## Stops waiting and goes back in through the door at [param _door] (world
-## position), saying nothing; it's freed once inside. False, and nothing happens,
-## unless can_go_in(). There's no movement yet: it's gone at once.
-func go_in(_door: Vector3) -> bool:
+## Its time is nearly up: the visual shuffles towards the door at [param door] (world
+## position) and glances back at it, further the higher [param share] (0 to 1) is. The
+## body stays. Call it every frame; a lower share brings the visual back gently. It
+## shows only while it stands waiting.
+func show_leaving(share: float, door: Vector3) -> void:
+	_leaving_target = clampf(share, 0.0, 1.0)
+	_leaving_door = door
+
+
+## Stops waiting and goes back in through the door at [param door] (world position),
+## saying nothing: the visual hops there from where it is over come_out_time, turning
+## to the door and shrinking at the end, and then it's freed. False, and nothing
+## happens, unless can_go_in().
+func go_in(door: Vector3) -> bool:
 	if not can_go_in():
 		return false
+	# Before the cancels below put the visual back on the body.
+	_go_in_from = _visual.position
+	_go_in_turn = _visual.basis.get_rotation_quaternion()
+	_go_in_size = _visual.basis.get_scale()
+	_go_in_to = to_local(door)
 	gave_up = true
 	_update_wanted()
 	_cancel_come_out()
 	_cancel_nag()
+	_cancel_leaving()
 	# Nothing hits it any more.
 	velocity = Vector3.ZERO
 	collision_layer = 0
 	if _bonk_zone:
 		_bonk_zone.collision_layer = 0
-	_gone_in()
+	_go_in_elapsed = 0.0
+	_pose_go_in()
 	return true
 
 
-## Through the door: it's gone, which frees its home for the next customer.
-func _gone_in() -> void:
-	queue_free()
+## True while the visual is on its way in through the door (see go_in).
+func is_going_in() -> bool:
+	return _go_in_elapsed >= 0.0
+
+
+## Moves the visual on along its way in. Through the door it's freed, which frees its
+## home for the next customer.
+func _update_go_in(delta: float) -> void:
+	_go_in_elapsed += delta
+	_pose_go_in()
+	if _go_in_elapsed >= come_out_time:
+		queue_free()
+
+
+## come_out backwards: two hops from where the visual was to the door, shrinking as it
+## gets there. It turns to the door in the first hop.
+func _pose_go_in() -> void:
+	var share := clampf(_go_in_elapsed / come_out_time, 0.0, 1.0)
+	var early := clampf(share * 2.0, 0.0, 1.0)
+	var at := _go_in_from.lerp(_go_in_to, share)
+	at.y += absf(sin(share * TAU)) * come_out_hop
+	var turn := _go_in_turn.slerp(Quaternion(Vector3.UP, _turn_to(_go_in_to - _go_in_from)), smoothstep(0.0, 1.0, early))
+	var left := clampf((come_out_time - _go_in_elapsed) / maxf(come_out_grow_time, 0.001), 0.0, 1.0)
+	var size := _go_in_size.lerp(Vector3.ONE, early) * lerpf(come_out_scale, 1.0, left)
+	_visual.transform = Transform3D(Basis(turn) * Basis.from_scale(size), at)
+
+
+## How far the visual turns to face along [param way] (the body's space), in radians.
+## Straight behind is always the same way round.
+static func _turn_to(way: Vector3) -> float:
+	if Vector2(way.x, way.z).length_squared() < 0.000001:
+		return 0.0
+	return wrapf(atan2(-way.x, -way.z), -PI + 0.5, PI + 0.5)
 
 
 ## Sets the beat from a starting transform and the direction it walks (world
@@ -468,8 +548,11 @@ func set_beat(start: Transform3D, direction: Vector3) -> void:
 
 
 ## Called by a package that hit this character or one of its ragdoll bodies.
-## Returns true if it knocked them down, false if they were already down.
+## Returns true if it knocked them down, false if they were already down, or on their
+## way back inside (which nothing stops).
 func bonk(package: Package, point: Vector3, hit_velocity: Vector3, collider: Object = null) -> bool:
+	if is_going_in():
+		return false
 	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z)
 	_hit_direction = flat.normalized() if flat.length_squared() > 0.0001 else -global_basis.z
 	var velocity_change := _hit_direction * knock_speed + Vector3.UP * knock_lift
@@ -565,6 +648,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if _bonk_zone:
 		_bonk_zone.collision_layer = collision_layer
+	if is_going_in():
+		_update_go_in(delta)
+		return
 	_state_time += delta
 	if state == State.COLLECTING:
 		_update_collecting(delta)
@@ -591,6 +677,7 @@ func _physics_process(delta: float) -> void:
 func _set_state(new_state: State) -> void:
 	_cancel_come_out()
 	_cancel_nag()
+	_cancel_leaving()
 	state = new_state
 	_state_time = 0.0
 
@@ -725,6 +812,7 @@ func _carry(package: Package) -> void:
 	# The package goes on the visual, so that has to be on the body.
 	_cancel_come_out()
 	_cancel_nag()
+	_cancel_leaving()
 	_carried = package
 	_carried_parent = package.get_parent()
 	package.carry()
@@ -828,6 +916,7 @@ func _update_walking(delta: float) -> void:
 		_wave(delta)
 	_update_come_out(delta)
 	_update_nag(delta)
+	_update_leaving(delta)
 
 
 ## Hands down, turns the visual side to side on top of what _animate just set,
@@ -896,6 +985,43 @@ func _cancel_nag() -> void:
 	if nag == null or not nag.is_jumping():
 		return
 	nag.cancel()
+	_visual.transform = Transform3D.IDENTITY
+
+
+## Eases the shuffle towards what show_leaving() asked for (back to nothing once it
+## has stopped waiting), and adds it to the pose the others just set. Not until it has
+## landed when it's coming out.
+func _update_leaving(delta: float) -> void:
+	var target := _leaving_target if wants_package() and _come_out_elapsed < 0.0 else 0.0
+	_leaving_shown = move_toward(_leaving_shown, target, delta / leaving_ease_time)
+	if _leaving_shown <= 0.0:
+		_leaving_time = 0.0
+		return
+	_leaving_time += delta
+	# Worked out every time: the body can turn.
+	var way := to_local(_leaving_door) * Vector3(1, 0, 1)
+	_offset_visual(way.limit_length(leaving_shuffle) * _leaving_shown, Vector3.ONE)
+	# The turns come in quickly, but from nothing, so they never jump.
+	var strength := minf(_leaving_shown * 5.0, 1.0)
+	var sway := sin(_leaving_time * TAU * leaving_sway_rate) * deg_to_rad(leaving_sway_degrees)
+	_visual.basis = Basis(Vector3.UP, _turn_to(way) * glance_share * _glance() * strength) \
+			* Basis(Vector3.FORWARD, sway * strength) * _visual.basis
+
+
+## How much of a glance at the door it's giving now, 0 to 1. Each comes at the end of
+## its glance_every seconds.
+func _glance() -> float:
+	var since := fmod(_leaving_time, glance_every) - maxf(glance_every - glance_time, 0.0)
+	var edge := glance_time * 0.25
+	return smoothstep(0.0, 1.0, clampf(minf(since, glance_time - since) / edge, 0.0, 1.0))
+
+
+## Puts the visual straight back on the body if it was shuffling to the door.
+func _cancel_leaving() -> void:
+	if _leaving_shown <= 0.0:
+		return
+	_leaving_shown = 0.0
+	_leaving_time = 0.0
 	_visual.transform = Transform3D.IDENTITY
 
 
@@ -1070,10 +1196,10 @@ func shows_wanted_icon() -> bool:
 
 
 ## The top of the head, with what's on it, in world space: where the bubble
-## overhead is anchored. It goes up with the visual when it jumps.
+## overhead is anchored. It goes along with the visual when it jumps or shuffles.
 func head_top() -> Vector3:
 	var top := _customer_look.top() if _customer_look else head_top_height + _head_top_shift
-	return to_global(Vector3.UP * (top + _visual.position.y))
+	return to_global(_visual.position + Vector3.UP * top)
 
 
 ## Walks at [param move] (horizontal velocity), with gravity, and animates.

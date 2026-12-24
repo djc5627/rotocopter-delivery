@@ -11,11 +11,10 @@ extends Node
 ##
 ## What it does:
 ## - during a day (countdown or running) that isn't the last: the day ends
-##   as an early bell, a pass (Day.end_day(false), so Run records it
-##   with the numbers so far), its results screen is
-##   dropped, RunState.advance() moves to the next day, skipped is emitted
-##   and (with reload_on_skip) the scene reloads;
-## - during the last day: the day ends as an early bell, so "Week done!"
+##   early (Day.end_day(), so Run records it with the numbers so far), its
+##   results screen is dropped, RunState.advance() moves to the next day,
+##   skipped is emitted and (with reload_on_skip) the scene reloads;
+## - during the last day: the day ends early, so "Week done!"
 ##   shows;
 ## - on the results screen: what its button does (DayResults' own press,
 ##   after its arm_delay);
@@ -89,13 +88,13 @@ func skip() -> void:
 		return
 	_skipped = true
 	if run.is_last_day():
-		day.end_day(false)
+		day.end_day()
 		skipped.emit()
 		return
 	# No results screen: drop the day's results_due before ending it.
 	for connection in day.results_due.get_connections():
 		day.results_due.disconnect(connection["callable"])
-	day.end_day(false)
+	day.end_day()
 	get_tree().call_group(&"box_keepers", &"save_boxes")
 	RunState.advance()
 	skipped.emit()

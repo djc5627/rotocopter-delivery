@@ -8,7 +8,7 @@ extends Node
 ## day.day_progress() but never below dawn_length, so the sunrise is over as the
 ## day starts; it is 1 once the day has ended. The shown time eases toward it
 ## over ease_time, so the sunrise fades out over a few seconds after the
-## countdown and an early bell never jumps the sun to sunset.
+## countdown and an early end never jumps the sun to sunset.
 ##
 ## Warmth (1 at sunrise and sunset, 0 in daylight) falls from 1 to 0 over the
 ## first dawn_length of the day and rises from 0 to 1 over the last
@@ -39,7 +39,7 @@ extends Node
 @export var world_environment: WorldEnvironment
 ## Seconds the shown time takes to ease toward its target. The target follows
 ## the clock smoothly, but jumps from sunrise to the end of the dawn when the
-## countdown ends and to sunset at an early bell, so this is slow enough that
+## countdown ends and to sunset at an early end, so this is slow enough that
 ## neither snaps the light.
 @export_range(0.01, 10.0, 0.01) var ease_time := 3.0
 ## Sun elevation (degrees) at sunrise and sunset.

@@ -1,6 +1,7 @@
 extends GameTest
 ## The results screen at the end of a day (DayResults): hidden during the day
-## and until results_due, then the title ("Out of time!" or "Day done!") and
+## and until results_due, then the title ("Day done!", customers unserved or
+## not) and
 ## the rows Money today ("$120"), Served ("served / total"), Thieves stopped
 ## and Best ("$120"), with no Strikes row. The best day's money is kept in a
 ## ConfigFile (a test-only file here, deleted at the start and end): money
@@ -34,8 +35,8 @@ var play_again_count := 0
 
 func run() -> void:
 	_delete_best()
-	await _test_out_of_time_and_new_best()
-	await _test_bell_and_old_best()
+	await _test_unserved_and_new_best()
+	await _test_old_best()
 	await _test_zero_score()
 	await _test_play_again()
 	await _test_fit()
@@ -46,19 +47,20 @@ func run() -> void:
 	_delete_best()
 
 
-func _test_out_of_time_and_new_best() -> void:
+func _test_unserved_and_new_best() -> void:
 	await _build_world()
 	await wait_frames(3)
 	check("hidden at the start of the day", not results.is_showing())
 	deliveries.score = 120
 	day.served = 11
 	day.thieves_stopped = 2
-	day.end_day(true)
+	day.end_day()
+	check("the day ended with customers unserved", day.customers_left() > 0, "%d left" % day.customers_left())
 	await wait_frames(2)
 	check("still hidden right after the day ends", not results.is_showing())
 	await wait_seconds(day.results_delay + 0.1)
 	check("shown after results_due", results.is_showing())
-	check("out of time: Out of time!", results.title_text() == "Out of time!",
+	check("customers unserved: Day done!", results.title_text() == "Day done!",
 			"\"%s\"" % results.title_text())
 	check("Money today row", results.stat_text("Money today") == "$120",
 			"\"%s\"" % results.stat_text("Money today"))
@@ -74,13 +76,13 @@ func _test_out_of_time_and_new_best() -> void:
 	check("the file holds 120", _file_best() == 120, "%d" % _file_best())
 
 
-func _test_bell_and_old_best() -> void:
+func _test_old_best() -> void:
 	await _build_world()
 	await wait_frames(3)
 	deliveries.score = 80
-	day.end_day(false)
+	day.end_day()
 	await wait_seconds(day.results_delay + 0.1)
-	check("the bell: Day done!", results.title_text() == "Day done!", "\"%s\"" % results.title_text())
+	check("under the best: Day done!", results.title_text() == "Day done!", "\"%s\"" % results.title_text())
 	check("80 under the best isn't a new best", not results.is_new_best())
 	check("Best still shows $120", results.stat_text("Best") == "$120", "\"%s\"" % results.stat_text("Best"))
 	check("the file still holds 120", _file_best() == 120, "%d" % _file_best())
@@ -96,7 +98,7 @@ func _test_zero_score() -> void:
 	await _build_world()
 	await wait_frames(3)
 	deliveries.score = 0
-	day.end_day(false)
+	day.end_day()
 	await wait_seconds(day.results_delay + 0.1)
 	check("shown with a score of 0", results.is_showing())
 	check("a score of 0 is never a new best", not results.is_new_best())
@@ -109,7 +111,7 @@ func _test_play_again() -> void:
 	await wait_frames(3)
 	check("the elf is player 1", elf.player_index == 1, "player %d" % elf.player_index)
 	deliveries.score = 10
-	day.end_day(false)
+	day.end_day()
 	await wait_seconds(day.results_delay + 0.1)
 	check("shown before the presses", results.is_showing())
 	# A press before arm_delay: nothing, even once armed while it's held.
@@ -139,7 +141,7 @@ func _test_fit() -> void:
 	root.content_scale_size = SHORT_BASE
 	await _build_world()
 	await wait_frames(3)
-	day.end_day(false)
+	day.end_day()
 	await wait_seconds(day.results_delay + results.pop_time + 0.2)
 	var panel := results.panel()
 	var visible_size := results.get_viewport().get_visible_rect().size
@@ -164,7 +166,7 @@ func _test_resize() -> void:
 	root.content_scale_size = SHORT_BASE
 	await _build_world()
 	await wait_frames(3)
-	day.end_day(false)
+	day.end_day()
 	await wait_seconds(day.results_delay + results.pop_time + 0.2)
 	var panel := results.panel()
 	var before := panel.scale.y
@@ -189,7 +191,7 @@ func _test_resize() -> void:
 func _test_tiny_panel() -> void:
 	await _build_world(true)
 	await wait_frames(3)
-	day.end_day(false)
+	day.end_day()
 	await wait_seconds(day.results_delay + results.pop_time + 0.2)
 	var panel := results.panel()
 	var visible_size := results.get_viewport().get_visible_rect().size
@@ -206,7 +208,7 @@ func _test_centred() -> void:
 	root.content_scale_size = SHORT_BASE
 	await _build_world()
 	await wait_frames(3)
-	day.end_day(false)
+	day.end_day()
 	await wait_seconds(day.results_delay + results.pop_time + 0.2)
 	_check_on_screen("after the pop-in")
 	root.content_scale_size = SHORT_BASE * 3

@@ -1,10 +1,10 @@
 extends GameTest
 ## The day's words and marks on screen. DayBanner shows the countdown ("3",
-## "2", ...), "Go!" for the day's go_time, then nothing; "Out of time!" or
-## "Day done!" when the day ends, until results_due. Hud with a day
+## "2", ...), "Go!" for the day's go_time, then nothing; "Day done!" when the
+## day ends, customers unserved or not, until results_due. Hud with a day
 ## wired shows a clock bar whose fill is day_progress(), the time left on it
 ## ("m:ss", rounded up: "5:00" in the countdown), and the customers left
-## centred under it ("6 customers left", "All served!" at 0), with no strike
+## centred under it ("6 customers left", "All done!" at 0), with no strike
 ## marks, no "Bell" label and no "Missed N"; without a day there's no bar
 ## and "Missed N" shows as before. Builds its own worlds: a floor, a row of Homes, a
 ## CustomerSpawner (auto_start off), a Deliveries, a Day, a DayBanner and two
@@ -41,7 +41,8 @@ func run() -> void:
 	await _test_countdown_and_clock()
 	await _test_clock_counts_down()
 	await _test_customers_left()
-	await _test_bell()
+	await _test_gone_inside()
+	await _test_day_done()
 	await _test_run_day_name()
 	await _test_run_second_day()
 	if is_instance_valid(world):
@@ -122,21 +123,27 @@ func _test_countdown_and_clock() -> void:
 			"\"%s\"" % plain_score.missed_text())
 	check("the banner stays hidden while the day runs", banner.banner_text() == "", "\"%s\"" % banner.banner_text())
 
-	day.end_day(true)
+	# The clock runs out with customers unserved: the same words and colour.
+	day.day_length = day.day_length - day.time_left() + 0.1
+	await until(func() -> bool: return day.state == Day.State.OVER, 1.0)
+	check("the clock ran out with customers unserved", day.time_left() == 0.0 and day.customers_left() > 0,
+			"%.2f s and %d customers left" % [day.time_left(), day.customers_left()])
 	await wait_frames(2)
-	check("out of time: Out of time!", banner.banner_text() == "Out of time!", "\"%s\"" % banner.banner_text())
+	check("customers unserved: Day done!", banner.banner_text() == "Day done!", "\"%s\"" % banner.banner_text())
+	var word_color := (banner.get_node("Banner") as Label).get_theme_color("font_color")
+	check("customers unserved: in the done colour", word_color == banner.done_color, "%s" % word_color)
 	await wait_seconds(day.results_delay + 0.2)
 	check("the banner hides at results_due", banner.banner_text() == "", "\"%s\"" % banner.banner_text())
 
 
-func _test_bell() -> void:
+func _test_day_done() -> void:
 	await _build_world()
 	day.start_now()
 	await wait_frames(2)
 	check("start_now: the banner reads Go!", banner.banner_text() == "Go!", "\"%s\"" % banner.banner_text())
-	day.end_day(false)
+	day.end_day()
 	await wait_frames(2)
-	check("the bell: Day done!", banner.banner_text() == "Day done!", "\"%s\"" % banner.banner_text())
+	check("the day's end: Day done!", banner.banner_text() == "Day done!", "\"%s\"" % banner.banner_text())
 	await wait_seconds(day.go_time + 0.1)
 	check("Day done! stays up until results_due", day.results_delay <= day.go_time + 0.1
 			or banner.banner_text() == "Day done!", "\"%s\"" % banner.banner_text())
@@ -191,10 +198,10 @@ func _test_run_day_name() -> void:
 	check("running: the day's name hides after Go!", banner.day_name_text() == "",
 			"\"%s\"" % banner.day_name_text())
 	check("running: the HUD still shows the day", score.day_text() == wanted, "\"%s\"" % score.day_text())
-	day.end_day(false)
+	day.end_day()
 	await wait_frames(2)
-	check("the bell: Day done! shows", banner.banner_text() == "Day done!", "\"%s\"" % banner.banner_text())
-	check("the bell: no day's name", banner.day_name_text() == "", "\"%s\"" % banner.day_name_text())
+	check("the day's end: Day done! shows", banner.banner_text() == "Day done!", "\"%s\"" % banner.banner_text())
+	check("the day's end: no day's name", banner.day_name_text() == "", "\"%s\"" % banner.day_name_text())
 
 
 ## A run on its second day: the HUD reads "Secondday · 2/2".
@@ -227,7 +234,7 @@ func _test_clock_counts_down() -> void:
 
 
 ## One wave of 3: "3 customers left", then 2, 1 ("1 customer left"), and
-## "All served!" once the last is served (the bell ends the day; it stays).
+## "All done!" once the last is served (that ends the day; it stays).
 func _test_customers_left() -> void:
 	await _build_world(false, PackedInt32Array([3]))
 	day.start_now()
@@ -247,8 +254,22 @@ func _test_customers_left() -> void:
 			"\"%s\"" % score.customers_text())
 	_serve(customers[2])
 	await wait_frames(2)
-	check("serving all 3: All served!", score.customers_text() == "All served!"
+	check("serving all 3: All done!", score.customers_text() == "All done!"
 			and day.customers_left() == 0, "\"%s\", %d left" % [score.customers_text(), day.customers_left()])
+
+
+## The only customer goes back inside unserved: "All done!" too.
+func _test_gone_inside() -> void:
+	await _build_world(false, PackedInt32Array([1]))
+	spawner.stay_time = 0.5
+	day.start_now()
+	await wait_frames(3)
+	check("gone inside: 1 customer left while they wait", score.customers_text() == "1 customer left",
+			"\"%s\"" % score.customers_text())
+	await until(func() -> bool: return day.customers_left() == 0, 5.0)
+	await wait_frames(2)
+	check("gone inside unserved: All done!", score.customers_text() == "All done!" and day.served == 0,
+			"\"%s\", %d served" % [score.customers_text(), day.served])
 
 
 ## [param seconds] as "m:ss", rounded up, worked out here rather than by Hud.

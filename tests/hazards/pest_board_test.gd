@@ -4,7 +4,7 @@ extends GameTest
 ## point on the board and every stretch of every loop (and the walk in from
 ## each edge to each route's first point) clear of the safe zones. As the
 ## day starts the day's pests (max_for_day(), and a guard) are already out, patrolling
-## their routes; the bell sends every pest off, and switching layouts clears
+## their routes; the day's end sends every pest off, and switching layouts clears
 ## them too.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
@@ -128,8 +128,8 @@ func _comes_and_goes() -> void:
 	var pest: Pest = pests[0]
 	check("it's out and active (patrolling, chasing or the like)", is_instance_valid(pest) and pest.is_active(),
 			"state %s" % (pest.state() if is_instance_valid(pest) else -1))
-	day.end_day(false)
-	check("the bell switches the spawner off", not spawner.enabled)
+	day.end_day()
+	check("the day's end switches the spawner off", not spawner.enabled)
 	var leaving := spawner.pests().all(func(p: Pest) -> bool: return p.state() == Pest.State.LEAVING)
 	check("and sends every pest off", leaving, "%d pests" % spawner.pests().size())
 	for i in 10 * FPS:

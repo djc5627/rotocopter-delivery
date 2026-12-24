@@ -4,10 +4,10 @@ extends GameTest
 ## starts, the thief spawner is on and day_started fires. The clock counts
 ## down (time_left()), day_progress() is the time gone over day_length (0.5
 ## at half time), and customers giving up don't end the day. When the clock
-## runs out with a customer still waiting, or still to come, the day ends out
-## of time (day_ended(true)): the spawner stops, the thief spawner turns off
-## and the waiting customer stays. Serving everyone ends it early by the bell
-## (day_ended(false)), with progress 1. Deliveries' results count as served or
+## runs out with a customer still waiting, or still to come, the day ends as
+## any other does (day_ended, day_won, then results_due): the spawner stops,
+## the thief spawner turns off and the waiting customer stays. Serving everyone
+## ends it early, with progress 1. Deliveries' results count as served or
 ## thieves stopped, only while the day runs. results_due fires once,
 ## results_delay after the end. Builds its own worlds: a floor, a row of
 ## Homes, a CustomerSpawner (auto_start off), a ThiefSpawner, a Deliveries and
@@ -31,15 +31,15 @@ var seen := {}
 
 
 func run() -> void:
-	await _test_out_of_time()
+	await _test_clock_runs_out()
 	await _test_still_to_come()
-	await _test_bell()
+	await _test_everyone_served()
 
 
 ## Two waves (3 at 0 s, 1 at 1 s) in a 3 s day: the countdown, the clock,
 ## three give-ups that don't end it, and the clock running out on the last
 ## customer.
-func _test_out_of_time() -> void:
+func _test_clock_runs_out() -> void:
 	await _build_world([0.0, 1.0], [3, 1], DAY_LENGTH)
 	var countdown := day.countdown_time
 	await wait_seconds(countdown - 0.2)
@@ -88,15 +88,18 @@ func _test_out_of_time() -> void:
 	var waiting := _wanting()
 	check("still running before time out", day.state == Day.State.RUNNING, "state %d" % day.state)
 
-	# Time out with one customer waiting: out of time.
+	# Time out with one customer waiting: the day still ends as a pass.
 	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length)
 	var ended_frame := Engine.get_physics_frames()
 	var ended_after := float(ended_frame - started_frame) / FPS
 	check("the day ends when the clock runs out", absf(ended_after - day.day_length) <= 3.0 / FPS,
 			"%.3f s after Go!, day_length %.2f" % [ended_after, day.day_length])
-	check("time out with one waiting: day_ended(true)", seen.get("day_ended", []) == [[true]],
-			"%s" % [seen.get("day_ended")])
-	check("time out: out_of_time", day.out_of_time)
+	check("time out: one is still unserved", day.customers_left() == 1, "%d left" % day.customers_left())
+	check("time out with one waiting: day_ended once", _count("day_ended") == 1,
+			"%d times" % _count("day_ended"))
+	check("time out with one waiting: it ends as a pass", Sfx.play_count(&"day_won") == 1
+			and Sfx.play_count(&"day_lost") == 0,
+			"%d won, %d lost" % [Sfx.play_count(&"day_won"), Sfx.play_count(&"day_lost")])
 	check("time out: no time left, progress 1", day.time_left() == 0.0 and day.day_progress() == 1.0,
 			"%.2f s, %.2f" % [day.time_left(), day.day_progress()])
 	check("time out: spawner stopped", spawner.is_stopped())
@@ -122,8 +125,8 @@ func _test_out_of_time() -> void:
 	check("results_due fires only once", _count("results_due") == 1, "%d times" % _count("results_due"))
 
 
-## One served, one still to come (its wave is after the clock runs out):
-## out of time too.
+## One served, one still to come (its wave is after the clock runs out): a pass
+## too, and the results follow.
 func _test_still_to_come() -> void:
 	await _build_world([0.0, 50.0], [1, 1], 1.0)
 	day.start_now()
@@ -133,12 +136,19 @@ func _test_still_to_come() -> void:
 	if customers.size() == 1:
 		_serve(customers[0])
 	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length + 0.5)
-	check("time out with one still to come: day_ended(true)", seen.get("day_ended", []) == [[true]]
-			and day.served == 1, "%s, %d served" % [seen.get("day_ended"), day.served])
+	check("time out with one still to come: day_ended once", _count("day_ended") == 1
+			and day.served == 1 and day.customers_left() == 1,
+			"%d times, %d served, %d left" % [_count("day_ended"), day.served, day.customers_left()])
+	check("time out with one still to come: it ends as a pass", Sfx.play_count(&"day_won") == 1
+			and Sfx.play_count(&"day_lost") == 0,
+			"%d won, %d lost" % [Sfx.play_count(&"day_won"), Sfx.play_count(&"day_lost")])
+	await wait_seconds(day.results_delay + 0.1)
+	check("time out with one still to come: the results follow", _count("results_due") == 1,
+			"%d times" % _count("results_due"))
 
 
-## One wave of 3 customers in a 3 s day: all served early rings the bell.
-func _test_bell() -> void:
+## One wave of 3 customers in a 3 s day: all served ends it early.
+func _test_everyone_served() -> void:
 	await _build_world([0.0], [3], DAY_LENGTH)
 	day.start_now()
 	await wait_frames(2)
@@ -152,13 +162,12 @@ func _test_bell() -> void:
 	check("not over with one still waiting", day.state == Day.State.RUNNING and _count("day_ended") == 0)
 	_serve(customers[2])
 	await wait_frames(5)
-	check("serving everyone early: day_ended(false)", seen.get("day_ended", []) == [[false]],
-			"%s" % [seen.get("day_ended")])
-	check("the bell: not out of time", not day.out_of_time)
-	check("the bell: state OVER, spawner stopped", day.state == Day.State.OVER and spawner.is_stopped())
-	check("the bell rang early: time was left", day.time_left() > day.day_length * 0.5,
+	check("serving everyone early: day_ended once", _count("day_ended") == 1,
+			"%d times" % _count("day_ended"))
+	check("everyone served: state OVER, spawner stopped", day.state == Day.State.OVER and spawner.is_stopped())
+	check("everyone served: time was left", day.time_left() > day.day_length * 0.5,
 			"%.2f s left" % day.time_left())
-	check("at the bell: progress 1", day.day_progress() == 1.0, "%.2f" % day.day_progress())
+	check("everyone served: progress 1", day.day_progress() == 1.0, "%.2f" % day.day_progress())
 	# A serve after the end doesn't count.
 	deliveries.delivered.emit("handed_over", null, Vector3.ZERO)
 	check("a serve after the end isn't counted", day.served == 3, "%d served" % day.served)
@@ -198,6 +207,7 @@ func _build_world(times: Array, sizes: Array, length: float) -> void:
 		world.queue_free()
 		await wait_frames(2)
 	seen = {}
+	Sfx.reset()
 	world = Node3D.new()
 	root.add_child(world)
 	var ground := StaticBody3D.new()
@@ -232,7 +242,7 @@ func _build_world(times: Array, sizes: Array, length: float) -> void:
 	day.deliveries = deliveries
 	day.day_length = length
 	day.day_started.connect(func() -> void: _record("day_started", []))
-	day.day_ended.connect(func(out: bool) -> void: _record("day_ended", [out]))
+	day.day_ended.connect(func() -> void: _record("day_ended", []))
 	day.results_due.connect(func() -> void: _record("results_due", [Engine.get_physics_frames()]))
 	world.add_child(day)
 

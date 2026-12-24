@@ -1,7 +1,8 @@
 extends GameTest
 ## The day's sounds (Sfx): a tick for each number the countdown shows, the first
-## one too, then "go" once. A passed day plays only day_won and one out of time
-## only day_lost, once each. A Day alone, with nothing wired to it.
+## one too, then "go" once. Every day ends with day_won, once, and never
+## day_lost: one ended by hand, and one whose clock runs out with a customer
+## still to come. A Day alone, with a CustomerSpawner only for that last one.
 
 var day: Day
 
@@ -9,8 +10,8 @@ var day: Day
 func run() -> void:
 	await wait_frames(2)
 	await _countdown()
-	await _ends(false, &"day_won", &"day_lost")
-	await _ends(true, &"day_lost", &"day_won")
+	await _ends_by_hand()
+	await _ends_unserved()
 
 
 func _countdown() -> void:
@@ -29,19 +30,42 @@ func _countdown() -> void:
 			"%d go, %d ticks" % [Sfx.play_count(&"go"), Sfx.play_count(&"count_tick")])
 
 
-## Ends a running day and checks it plays [param plays] once, not [param other].
-func _ends(out_of_time: bool, plays: StringName, other: StringName) -> void:
+## Ends a running day by hand, twice: day_won plays once.
+func _ends_by_hand() -> void:
 	_new_day()
 	day.start_now()
 	await wait_frames(5)
-	check("%s: silent while the day runs" % plays, Sfx.play_count(plays) == 0)
-	day.end_day(out_of_time)
+	check("silent while the day runs", Sfx.play_count(&"day_won") == 0)
+	day.end_day()
 	# Past the gap, so a second play would count.
 	await wait_seconds(0.2)
-	day.end_day(out_of_time)
+	day.end_day()
 	await wait_seconds(0.2)
-	check("out of time %s: only %s, once" % [out_of_time, plays], Sfx.play_count(plays) == 1
-			and Sfx.play_count(other) == 0, "%d, and %d %s" % [Sfx.play_count(plays), Sfx.play_count(other), other])
+	_check_won("ended by hand")
+
+
+## The clock runs out with somebody unserved: the same sound.
+func _ends_unserved() -> void:
+	_new_day()
+	var spawner := CustomerSpawner.new()
+	spawner.auto_start = false
+	spawner.wave_times = PackedFloat32Array([60.0])
+	spawner.wave_sizes = PackedInt32Array([1])
+	day.add_child(spawner)
+	day.spawner = spawner
+	day.day_length = 1.0
+	day.start_now()
+	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length + 0.5)
+	check("the clock ran out with one unserved", day.state == Day.State.OVER and day.time_left() == 0.0
+			and day.customers_left() == 1, "state %d, %d left" % [day.state, day.customers_left()])
+	await wait_seconds(0.2)
+	_check_won("one unserved")
+
+
+func _check_won(label: String) -> void:
+	check("%s: only day_won, once" % label, Sfx.play_count(&"day_won") == 1
+			and Sfx.play_count(&"day_lost") == 0,
+			"%d won, %d lost" % [Sfx.play_count(&"day_won"), Sfx.play_count(&"day_lost")])
 
 
 func _new_day() -> void:

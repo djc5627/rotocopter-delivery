@@ -3,9 +3,9 @@ extends GameTest
 ## countdown ends, at the day's first moments, the target is dawn_length and
 ## the sun eases out of the sunrise (no warmth, grade hidden); at half time
 ## (day progress 0.5) it eases to noon elevation, yaw 0 and the noon colour;
-## once the day ends (here out of time, put in by hand at half time) progress
+## once the day ends (here by hand at half time) progress
 ## is 1 and it eases to sunset (yaw near sunset_yaw, sunset colour, low
-## energy) and the sky's horizon is tinted. The early bell's jump to 1 doesn't
+## energy) and the sky's horizon is tinted. An early end's jump to 1 doesn't
 ## jump the sun in one frame. The
 ## scene's Environment, Sky and sky material are never changed (DaySky works
 ## on a copy). The day grade is the sunrise grade (visible) in the countdown,
@@ -103,8 +103,8 @@ func _test_through_the_day() -> void:
 			and not sky.grade_rect.is_visible_in_tree(),
 			"%s, visible %s" % [_grade(), sky.grade_rect.is_visible_in_tree()])
 
-	# Out of time (ended by hand at half time): the sun goes to sunset.
-	day.end_day(true)
+	# Ended by hand at half time: the sun goes to sunset.
+	day.end_day()
 	await wait_seconds(sky.ease_time * SETTLE_EASES)
 	check("after the end: progress 1", day.day_progress() == 1.0, "%.2f" % day.day_progress())
 	check("after the end: sun near sunset yaw", _near(_yaw(), sky.sunset_yaw),
@@ -197,23 +197,23 @@ func _test_warmth_shape() -> void:
 	check("shape: grade clear at t = 0.3", is_zero_approx(sky.grade_color().a), "%s" % sky.grade_color())
 
 
-## Early in the day the bell rings (end_day(false)): the target jumps to 1;
+## The day ends early (end_day()): the target jumps to 1;
 ## in one frame the sun turns only a little, then it gets to sunset.
 func _test_no_jump() -> void:
 	await _build_world([2])
 	day.start_now()
 	await wait_seconds(sky.ease_time * SETTLE_EASES)
 	var before := _sun_direction()
-	day.end_day(false)
-	check("the early bell: target jumps to 1", is_equal_approx(sky.target_time(), 1.0),
+	day.end_day()
+	check("an early end: target jumps to 1", is_equal_approx(sky.target_time(), 1.0),
 			"%.2f" % sky.target_time())
 	await wait_frames(1)
 	var turned := rad_to_deg(before.angle_to(_sun_direction()))
-	check("the early bell: the sun turns only a little in one frame", turned < 3.0,
+	check("an early end: the sun turns only a little in one frame", turned < 3.0,
 			"%.2f degrees" % turned)
-	check("the early bell: the sun starts moving", turned > 0.0, "%.4f degrees" % turned)
+	check("an early end: the sun starts moving", turned > 0.0, "%.4f degrees" % turned)
 	await wait_seconds(sky.ease_time * SETTLE_EASES)
-	check("the early bell: the sun gets to sunset", _near(_yaw(), sky.sunset_yaw),
+	check("an early end: the sun gets to sunset", _near(_yaw(), sky.sunset_yaw),
 			"yaw %.2f, want %.2f" % [_yaw(), sky.sunset_yaw])
 
 

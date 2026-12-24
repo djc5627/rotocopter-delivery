@@ -4,8 +4,8 @@ extends GameTest
 ## beetles and a guard already out patrolling right after it, and the
 ## order board shows that wave's orders as NEXT tickets; then the first wave
 ## (pulled forward here rather than waited for) comes out; the clock (shortened here) runs out with customers still
-## waiting and ends the day with "Out of time!", then the results screen
-## shows the same title. Points DayResults at a test
+## waiting and ends the day with "Day done!", then the results screen shows
+## "Monday done!" and its button goes on to Tuesday. Points DayResults at a test
 ## file so the real best score isn't touched, and doesn't reload on Play again.
 ## The board plays a run: a Run with the week plan starts it on Monday.
 
@@ -121,18 +121,26 @@ func run() -> void:
 	# No thief during the rest.
 	thieves.enabled = false
 	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length + 0.5)
-	check("the clock runs out with customers waiting: out of time",
-			day.state == Day.State.OVER and day.out_of_time,
-			"state %d, out_of_time %s" % [day.state, day.out_of_time])
-	check("the banner says out of time", banner.banner_text() == "Out of time!",
+	check("the clock runs out with customers waiting",
+			day.state == Day.State.OVER and day.time_left() == 0.0 and day.customers_left() > 0
+			and not spawner.waiting_customers().is_empty(),
+			"state %d, %d customers left" % [day.state, day.customers_left()])
+	check("the banner says the day is done", banner.banner_text() == "Day done!",
 			"'%s'" % banner.banner_text())
 	check("no results yet", not results.is_showing())
 	await wait_seconds(day.results_delay + 0.2)
 	check("the results show", results.is_showing())
-	check("the results say out of time", results.title_text() == "Out of time!",
+	check("the results say Monday is done", results.title_text() == "Monday done!",
 			"'%s'" % results.title_text())
-	check("the run is over, so the button plays again", results.button_text() == "Play again",
+	check("the run goes on, so the button starts Tuesday", results.button_text() == "Start Tuesday",
 			"'%s'" % results.button_text())
+	await wait_seconds(results.arm_delay + 0.1)
+	Input.action_press("ui_accept")
+	await wait_frames(3)
+	Input.action_release("ui_accept")
+	check("the press goes on to Tuesday", RunState.running and RunState.day_index == 1
+			and RunState.records.size() == 1,
+			"day index %d, %d records" % [RunState.day_index, RunState.records.size()])
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(BEST_PATH))
 	RunState.reset()

@@ -4,9 +4,10 @@ extends GameTest
 ## spawner's delays and seed, re-seeding RNGs whose _ready already ran). On a
 ## later day it applies that day's numbers and the money starts at the run
 ## total, so day_score() is today's money only; the money carries from one
-## day to the next. The day's end is recorded in RunState; the bell on the
-## last day wins the run (run_ended(true)), running out of time ends it
-## (run_ended(false)), and the bell on another day does neither. Builds its own worlds like tests/day/board_day_test.gd, with a
+## day to the next. The day's end is recorded in RunState; the end of the last
+## day ends the run (is_week_done(), run_ended) and the end of any other
+## doesn't. A clock running out with customers unserved changes none of that:
+## the next day follows, and the last day still ends the week. Builds its own worlds like tests/day/board_day_test.gd, with a
 ## two-day plan made in code; the spawners are added before the Run, so
 ## their _ready has run when it applies the day.
 
@@ -24,8 +25,8 @@ var spawner: CustomerSpawner
 var thieves: ThiefSpawner
 var deliveries: Deliveries
 var plan: RunPlan
-## run_ended arguments seen, in order.
-var ended: Array = []
+## Times run_ended fired in this world.
+var ended := 0
 
 
 func run() -> void:
@@ -33,7 +34,7 @@ func run() -> void:
 	plan = _make_plan()
 	await _test_first_day()
 	await _test_second_day()
-	await _test_out_of_time()
+	await _test_unserved()
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
@@ -42,7 +43,7 @@ func run() -> void:
 
 func _make_plan() -> RunPlan:
 	var result := RunPlan.new()
-	# Day 0 is short so it can run out of time quickly; neither is the
+	# Day 0 is short so its clock runs out quickly; neither is the
 	# world's own day_length.
 	result.days.append(_make_day("Firstday", [0.0, 0.5], [3, 2], 7.0, 9.0, 1.5))
 	result.days.append(_make_day("Secondday", [0.0, 40.0], [3, 4], 5.0, 6.0, 250.0))
@@ -61,7 +62,7 @@ func _make_day(day_name: String, times: Array, sizes: Array,
 	return result
 
 
-## No run going: a run starts on day 0 with day 0's numbers; the bell on day
+## No run going: a run starts on day 0 with day 0's numbers; the end of day
 ## 0 of 2 records the day but doesn't end the run.
 func _test_first_day() -> void:
 	RunState.reset()
@@ -80,7 +81,7 @@ func _test_first_day() -> void:
 	check("day 0: score starts at 0", deliveries.score == 0 and board_run.day_start_score() == 0,
 			"%d" % deliveries.score)
 
-	# A give-up and a serve, then the bell.
+	# A give-up and a serve, then the day ends.
 	day.start_now()
 	await wait_frames(2)
 	var customers := _wanting()
@@ -92,8 +93,8 @@ func _test_first_day() -> void:
 	var points := int(deliveries.points.get("mailbox", 0))
 	check("day 0: a serve scores its points", board_run.day_score() == points,
 			"%d, wanted %d" % [board_run.day_score(), points])
-	day.end_day(false)
-	check("the bell records the day", RunState.records.size() == 1, "%d records" % RunState.records.size())
+	day.end_day()
+	check("the end records the day", RunState.records.size() == 1, "%d records" % RunState.records.size())
 	if RunState.records.size() == 1:
 		var record: Dictionary = RunState.records[0]
 		check("the record has the day's numbers", record.get("name") == "Firstday"
@@ -102,9 +103,8 @@ func _test_first_day() -> void:
 				str(record))
 	check("the run total has the day's score", RunState.run_total == points,
 			"%d, wanted %d" % [RunState.run_total, points])
-	check("the bell on day 0 of 2: run_ended doesn't fire", ended.is_empty(), str(ended))
-	check("the bell on day 0 of 2: not week done, not run over",
-			not board_run.is_week_done() and not board_run.is_run_over())
+	check("the end of day 0 of 2: the run goes on", ended == 0 and not board_run.is_week_done(),
+			"run_ended %d times, week done %s" % [ended, board_run.is_week_done()])
 
 	# The next day (as the results screen's button would) starts with the
 	# money made so far.
@@ -116,8 +116,8 @@ func _test_first_day() -> void:
 
 
 ## Day 1 with a run total of 500: day 1's numbers apply, the score starts at
-## 500, a serve makes day_score() its points only, and the bell on the last
-## day wins the run.
+## 500, a serve makes day_score() its points only, and the end of the last
+## day ends the run.
 func _test_second_day() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
@@ -148,28 +148,57 @@ func _test_second_day() -> void:
 	check("day 1: day_score is the serve's points only", board_run.day_score() == points,
 			"%d, wanted %d" % [board_run.day_score(), points])
 	check("day 1: the team score is the run total", deliveries.score == 500 + points, "%d" % deliveries.score)
-	day.end_day(false)
-	check("the bell on the last day: week done", board_run.is_week_done() and not board_run.is_run_over())
-	check("the bell on the last day: run_ended(true)", ended == [true], str(ended))
+	day.end_day()
+	check("the end of the last day: week done", board_run.is_week_done())
+	check("the end of the last day: run_ended once", ended == 1, "%d times" % ended)
 	check("the run total adds the day", RunState.run_total == 500 + points, "%d" % RunState.run_total)
 	check("the day is recorded", RunState.records.size() == 1
 			and RunState.records[0].get("score") == points, str(RunState.records))
 
 
-## Day 0 of 2 runs out of time with its customers waiting: the run is over
-## (run_ended(false)).
-func _test_out_of_time() -> void:
+## The clock runs out on day 0 of 2 with customers unserved: the day is recorded
+## and day 1 follows with its money. Day 1 ends the same way: the week is done.
+func _test_unserved() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
 	await _build_world()
 	day.start_now()
+	await wait_frames(2)
+	var customers := _wanting()
+	check("unserved: customers came", customers.size() >= 2, "%d waiting" % customers.size())
+	if customers.size() < 2:
+		return
+	_serve(customers[0])
+	var points := int(deliveries.points.get("mailbox", 0))
+	await _run_clock_out("day 0 unserved")
+	check("day 0 unserved: the run goes on", ended == 0 and not board_run.is_week_done(),
+			"run_ended %d times, week done %s" % [ended, board_run.is_week_done()])
+	check("day 0 unserved: the day is recorded", RunState.records.size() == 1
+			and RunState.records[0].get("name") == "Firstday"
+			and RunState.records[0].get("served") == 1, str(RunState.records))
+
+	RunState.advance()
+	await _build_world()
+	check("day 0 unserved: day 1 follows in the same run", board_run.day_name() == "Secondday"
+			and RunState.run_seed == SEED and day.state == Day.State.COUNTDOWN,
+			"%s, seed %d, state %d" % [board_run.day_name(), RunState.run_seed, day.state])
+	check("day 0 unserved: its money carries", points > 0 and deliveries.score == points,
+			"%d, wanted %d" % [deliveries.score, points])
+
+	day.day_length = 1.0
+	day.start_now()
+	await _run_clock_out("last day unserved")
+	check("last day unserved: week done, run_ended once", board_run.is_week_done() and ended == 1,
+			"week done %s, run_ended %d times" % [board_run.is_week_done(), ended])
+	check("last day unserved: both days are recorded", RunState.records.size() == 2, str(RunState.records))
+
+
+## Waits for the running day's clock to run out, with somebody still unserved.
+func _run_clock_out(label: String) -> void:
 	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length + 0.5)
-	check("the clock runs out: the day ends out of time", day.state == Day.State.OVER and day.out_of_time,
-			"state %d, %.2f s left" % [day.state, day.time_left()])
-	check("out of time: run over, not week done", board_run.is_run_over() and not board_run.is_week_done())
-	check("out of time: run_ended(false)", ended == [false], str(ended))
-	check("out of time: the day is recorded", RunState.records.size() == 1
-			and RunState.records[0].get("name") == "Firstday", str(RunState.records))
+	check("%s: the clock ran out on somebody" % label, day.state == Day.State.OVER
+			and day.time_left() == 0.0 and day.customers_left() > 0,
+			"state %d, %.2f s left, %d customers left" % [day.state, day.time_left(), day.customers_left()])
 
 
 ## The spawners have [param today]'s numbers and today's seeds (RNGs too).
@@ -216,7 +245,7 @@ func _build_world() -> void:
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
-	ended = []
+	ended = 0
 	world = Node3D.new()
 	root.add_child(world)
 	var ground := StaticBody3D.new()
@@ -259,7 +288,7 @@ func _build_world() -> void:
 	board_run.thief_spawner = thieves
 	board_run.deliveries = deliveries
 	board_run.new_run_seed = SEED
-	board_run.run_ended.connect(func(won: bool) -> void: ended.append(won))
+	board_run.run_ended.connect(func() -> void: ended += 1)
 	world.add_child(board_run)
 	await wait_frames(3)
 

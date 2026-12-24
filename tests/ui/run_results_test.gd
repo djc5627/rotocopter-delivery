@@ -1,19 +1,15 @@
 extends GameTest
-## The results screen with a Run (DayResults.run): the bell on a day
+## The results screen with a Run (DayResults.run): the end of a day
 ## that isn't the last reads "<day> done!" with Money today and Run money rows,
 ## no Strikes, Days or Best row, saves no best, and its "Start <next day>"
-## button advances RunState without starting a new run. The bell on the last
-## day reads "Week done!" with Days "3 / 3", Best "3 / 3 days" and "New best!",
-## saves the days and money, and "Play again" starts a new run. Out of time
-## on the second day reads "Out of time!" with Days "1 / 3".
-## The best is the furthest day, with money as the tiebreak: 3 days beats a
-## saved 2 with more money; the same days with more money beats it, with less
-## doesn't; fewer days never does, whatever the money.
+## button advances RunState without starting a new run. The end of the
+## last day reads "Week done!", and "Play again" starts a new run. A clock that
+## runs out with customers unserved changes none of that. For now a run has no
+## best: no Days or Best row, no "New best!", and the file isn't touched.
 ## Builds its own worlds like tests/ui/day_results_test.gd (a floor, an Elf,
 ## a CustomerSpawner never started, Deliveries, Day) plus a
 ## Run with a three-day plan made in code, added before the DayResults.
-## The best is kept in a test-only file, deleted at the start and end. With
-## no LayoutLoader the keys are plain "best_days" and "best_money".
+## best_path is a test-only file, deleted at the start and end.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const BEST_PATH := "user://run_results_test_best.cfg"
@@ -36,10 +32,10 @@ var play_again_count := 0
 func run() -> void:
 	_delete_best()
 	plan = _make_plan()
-	await _test_bell_between_days()
+	await _test_between_days()
 	await _test_week_done()
-	await _test_out_of_time()
-	await _test_best_order()
+	await _test_unserved_between_days()
+	await _test_unserved_last_day()
 	Input.action_release("p1_grab")
 	if is_instance_valid(world):
 		world.queue_free()
@@ -48,9 +44,9 @@ func run() -> void:
 	_delete_best()
 
 
-## The bell on day 1 of 3, with 200 from earlier in the run (as if a skipped
+## The end of day 1 of 3, with 200 from earlier in the run (as if a skipped
 ## day had scored it): the day's own score and the run total differ.
-func _test_bell_between_days() -> void:
+func _test_between_days() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
 	RunState.run_total = 200
@@ -58,10 +54,10 @@ func _test_bell_between_days() -> void:
 	await wait_frames(3)
 	check("the score starts at the run total", deliveries.score == 200, "%d" % deliveries.score)
 	deliveries.score = 270
-	day.end_day(false)
+	day.end_day()
 	await wait_seconds(day.results_delay + 0.1)
-	check("shown after the bell", results.is_showing())
-	check("the bell on day 1 of 3: Firstday done!", results.title_text() == "Firstday done!",
+	check("shown after the day's end", results.is_showing())
+	check("day 1 of 3: Firstday done!", results.title_text() == "Firstday done!",
 			"\"%s\"" % results.title_text())
 	check("Money today row is today's money", results.stat_text("Money today") == "$70",
 			"\"%s\"" % results.stat_text("Money today"))
@@ -84,7 +80,7 @@ func _test_bell_between_days() -> void:
 			"seed %d, total %d, %d records" % [RunState.run_seed, RunState.run_total, RunState.records.size()])
 
 
-## The bell on the last day: the run is won.
+## The end of the last day: the week is done, with no best shown or saved.
 func _test_week_done() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
@@ -94,21 +90,16 @@ func _test_week_done() -> void:
 	await _build_world()
 	await wait_frames(3)
 	deliveries.score = 350
-	day.end_day(false)
+	day.end_day()
 	await wait_seconds(day.results_delay + 0.1)
-	check("the bell on the last day: Week done!", results.title_text() == "Week done!",
+	check("the last day: Week done!", results.title_text() == "Week done!",
 			"\"%s\"" % results.title_text())
 	check("week done: Money today row", results.stat_text("Money today") == "$50",
 			"\"%s\"" % results.stat_text("Money today"))
 	check("week done: Run money row", results.stat_text("Run money") == "$350",
 			"\"%s\"" % results.stat_text("Run money"))
-	check("week done: Days 3 / 3", results.stat_text("Days") == "3 / 3", "\"%s\"" % results.stat_text("Days"))
-	check("week done: Best shows the days", results.stat_text("Best") == "3 / 3 days",
-			"\"%s\"" % results.stat_text("Best"))
-	check("week done: New best!", results.is_new_best())
-	check("week done: best days and money saved", _file_best("best_days") == 3
-			and _file_best("best_money") == 350,
-			"%d days, $%d" % [_file_best("best_days"), _file_best("best_money")])
+	_check_no_best("week done")
+	check("week done: no best is saved", not FileAccess.file_exists(BEST_PATH))
 	check("week done: the button reads Play again", results.button_text() == "Play again",
 			"\"%s\"" % results.button_text())
 	await _press_after_arm()
@@ -119,67 +110,61 @@ func _test_week_done() -> void:
 			RunState.records.size(), RunState.run_seed])
 
 
-## Out of time on day 2 of 3: the run is lost with 1 day done.
-func _test_out_of_time() -> void:
-	_delete_best()
-	RunState.reset()
-	RunState.start_new_run(SEED)
-	RunState.advance()
-	await _build_world()
-	await wait_frames(3)
-	deliveries.score = 120
-	day.end_day(true)
-	await wait_seconds(day.results_delay + 0.1)
-	check("out of time: Out of time!", results.title_text() == "Out of time!", "\"%s\"" % results.title_text())
-	check("out of time: Days 1 / 3", results.stat_text("Days") == "1 / 3", "\"%s\"" % results.stat_text("Days"))
-	check("out of time: Run money row", results.stat_text("Run money") == "$120",
+## The clock runs out on day 2 of 3 with customers unserved: day 3 follows.
+func _test_unserved_between_days() -> void:
+	await _run_clock_out(1, 120)
+	check("day 2 unserved: Secondday done!", results.title_text() == "Secondday done!",
+			"\"%s\"" % results.title_text())
+	check("day 2 unserved: Run money row", results.stat_text("Run money") == "$120",
 			"\"%s\"" % results.stat_text("Run money"))
-	check("out of time: Best shows the days", results.stat_text("Best") == "1 / 3 days",
-			"\"%s\"" % results.stat_text("Best"))
-	check("out of time with no best: New best!", results.is_new_best())
-	check("out of time: the button reads Play again", results.button_text() == "Play again",
+	_check_no_best("day 2 unserved")
+	check("day 2 unserved: the button reads Start Thirdday", results.button_text() == "Start Thirdday",
 			"\"%s\"" % results.button_text())
+	await _press_after_arm()
+	check("day 2 unserved: the press goes on to day 3 of the same run", RunState.day_index == 2
+			and RunState.run_seed == SEED and RunState.run_total == 120,
+			"day index %d, seed %d, total %d" % [RunState.day_index, RunState.run_seed, RunState.run_total])
 
 
-## The best is the most days, with money as the tiebreak.
-func _test_best_order() -> void:
-	_delete_best()
-	_save_file_best(2, 500)
-	await _end_run(3, 100)
-	check("3 days beats a saved 2 with more money", results.is_new_best()
-			and _file_best("best_days") == 3 and _file_best("best_money") == 100,
-			"new best %s, file %d days $%d" % [results.is_new_best(), _file_best("best_days"),
-			_file_best("best_money")])
-	await _end_run(3, 150)
-	check("the same days with more money beats it", results.is_new_best()
-			and _file_best("best_days") == 3 and _file_best("best_money") == 150,
-			"new best %s, file %d days $%d" % [results.is_new_best(), _file_best("best_days"),
-			_file_best("best_money")])
-	await _end_run(3, 120)
-	check("the same days with less money doesn't", not results.is_new_best()
-			and _file_best("best_money") == 150,
-			"new best %s, file $%d" % [results.is_new_best(), _file_best("best_money")])
-	await _end_run(1, 9999)
-	check("fewer days never does, whatever the money", not results.is_new_best()
-			and _file_best("best_days") == 3 and _file_best("best_money") == 150,
-			"new best %s, file %d days $%d" % [results.is_new_best(), _file_best("best_days"),
-			_file_best("best_money")])
-	check("Best shows the saved days", results.stat_text("Best") == "3 / 3 days",
-			"\"%s\"" % results.stat_text("Best"))
+## The clock runs out on the last day with customers unserved: the week is
+## still done. An old best this run would have beaten stays as it was.
+func _test_unserved_last_day() -> void:
+	_save_file_best(1, 5)
+	await _run_clock_out(2, 400)
+	check("last day unserved: Week done!", results.title_text() == "Week done!",
+			"\"%s\"" % results.title_text())
+	check("last day unserved: the button reads Play again", results.button_text() == "Play again",
+			"\"%s\"" % results.button_text())
+	_check_no_best("last day unserved")
+	check("last day unserved: the old best is untouched", _file_best("best_days") == 1
+			and _file_best("best_money") == 5,
+			"%d days, $%d" % [_file_best("best_days"), _file_best("best_money")])
 
 
-## Ends a run with [param days] days done and [param money]: the week done
-## (all 3 days), or out of time on day days + 1.
-func _end_run(days: int, money: int) -> void:
+func _check_no_best(label: String) -> void:
+	check("%s: no Days or Best row, no new best" % label, results.is_showing()
+			and results.stat_text("Days") == "" and results.stat_text("Best") == ""
+			and not results.is_new_best(),
+			"\"%s\" / \"%s\", new best %s" % [results.stat_text("Days"), results.stat_text("Best"),
+			results.is_new_best()])
+
+
+## Plays day [param index] (0-based) of a run with a short clock until it runs
+## out with nobody served and [param money] made, and waits for the results.
+func _run_clock_out(index: int, money: int) -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
-	var last_day := mini(days, plan.days.size() - 1)
-	for i in last_day:
+	for i in index:
 		RunState.advance()
 	await _build_world()
 	await wait_frames(3)
 	deliveries.score = money
-	day.end_day(days < plan.days.size())
+	day.day_length = 1.0
+	day.start_now()
+	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length + 0.5)
+	check("day %d: the clock ran out with customers unserved" % (index + 1),
+			day.state == Day.State.OVER and day.time_left() == 0.0 and day.customers_left() > 0,
+			"state %d, %d left" % [day.state, day.customers_left()])
 	await wait_seconds(day.results_delay + 0.1)
 
 

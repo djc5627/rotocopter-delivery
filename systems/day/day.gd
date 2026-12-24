@@ -2,8 +2,9 @@ class_name Day
 extends Node
 ## Runs one day on the greybox board: a countdown, then a clock of
 ## day_length seconds while the day's customers come out in waves. The day
-## ends early by the bell (every wave out and every customer served), or when
-## the clock runs out: out of time if anyone is still waiting or still to come.
+## ends when the clock runs out, or early once every wave is out and every
+## customer has been served or gone inside. A day can't be lost: both ends are
+## the same, whoever is still waiting or still to come.
 ##
 ## While counting down (COUNTDOWN) the elves can walk but no customer or
 ## thief comes: in _ready it turns the thief spawner off (its first_delay then
@@ -16,10 +17,8 @@ extends Node
 ## tree in group "choppable_trees" is full again (ChoppableTree.reset()).
 ##
 ## While RUNNING the clock counts down from day_length (read live, so Run
-## may set it after this node's _ready). The spawner's all_done (the bell)
-## ends the day as a pass. When the clock reaches 0 the day ends; it is out
-## of time (out_of_time) if the spawner still has customers left (waiting,
-## held over or still to come), else a pass. Customers giving up
+## may set it after this node's _ready). The day ends when it reaches 0, or
+## early on the spawner's all_done. Customers giving up
 ## (spawner.customer_gave_up) don't count. Deliveries' results count as
 ## served ("handed_over", "doorstep", "mailbox", "lawn") or thieves stopped
 ## ("thief", walked into, or "thief_bonk", a throw).
@@ -34,9 +33,8 @@ extends Node
 
 ## The countdown is over and the customers start coming.
 signal day_started
-## The day is over: the clock ran out with customers unserved
-## ([param out_of_time]), or the bell.
-signal day_ended(out_of_time: bool)
+## The day is over: the clock ran out, or everyone was served or gone inside.
+signal day_ended
 ## results_delay after the end: time for the results screen.
 signal results_due
 
@@ -50,7 +48,7 @@ const SERVED_RESULTS: Array[String] = ["handed_over", "doorstep", "mailbox", "la
 ## The board's thieves: off until the day starts, and again after it ends.
 @export var thief_spawner: ThiefSpawner
 ## The day's pests are put out on their routes as the day starts
-## (PestSpawner.start_day()), and are sent off at the bell.
+## (PestSpawner.start_day()), and are sent off as it ends.
 @export var pest_spawner: PestSpawner
 ## The board's delivery results (served, thieves stopped).
 @export var deliveries: Deliveries
@@ -72,9 +70,6 @@ var state := State.COUNTDOWN
 var served := 0
 ## Thieves knocked over during the day.
 var thieves_stopped := 0
-## Whether the day ended by the clock running out with customers unserved
-## (valid once OVER).
-var out_of_time := false
 
 var _countdown := 0.0
 ## The number the countdown last showed (0 before the first).
@@ -111,7 +106,7 @@ func _physics_process(delta: float) -> void:
 			_elapsed += delta
 			if _elapsed >= day_length:
 				_elapsed = day_length
-				end_day(spawner != null and spawner.customers_left() > 0)
+				end_day()
 			else:
 				_update_frantic()
 		State.OVER:
@@ -142,16 +137,14 @@ func start_now() -> void:
 		_start_day()
 
 
-## Ends the day ([param out_of_time_now]: the clock ran out with customers
-## unserved, else a pass): the spawner stops, thieves stop coming, day_ended
-## is emitted and results_due follows after results_delay. Only once.
-func end_day(out_of_time_now: bool) -> void:
+## Ends the day: the spawner stops, thieves stop coming, day_ended is emitted
+## and results_due follows after results_delay. Only once.
+func end_day() -> void:
 	if state == State.OVER:
 		return
 	state = State.OVER
 	_countdown = 0.0
-	out_of_time = out_of_time_now
-	Sfx.play(&"day_lost" if out_of_time_now else &"day_won")
+	Sfx.play(&"day_won")
 	if spawner:
 		spawner.stop()
 	if thief_spawner:
@@ -160,7 +153,7 @@ func end_day(out_of_time_now: bool) -> void:
 		pest_spawner.enabled = false
 		pest_spawner.clear()
 	_results_wait = results_delay
-	day_ended.emit(out_of_time_now)
+	day_ended.emit()
 	if results_delay <= 0.0:
 		_results_wait = -1.0
 		results_due.emit()
@@ -177,8 +170,8 @@ func customers_left() -> int:
 
 
 ## The share of the day's clock gone: 0 during the countdown, the time
-## elapsed over day_length while running, and 1 once the day has ended
-## (out of time or an early bell).
+## elapsed over day_length while running, and 1 once the day has ended,
+## however early.
 func day_progress() -> float:
 	match state:
 		State.COUNTDOWN:
@@ -219,7 +212,7 @@ func _on_day_started() -> void:
 
 func _on_all_done() -> void:
 	if state == State.RUNNING:
-		end_day(false)
+		end_day()
 
 
 func _on_delivered(result: String, _home: Home, _position: Vector3) -> void:

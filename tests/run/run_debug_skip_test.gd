@@ -1,8 +1,8 @@
 extends GameTest
 ## RunDebugSkip: F2 during a day that isn't the last records the day with
-## its numbers so far (as a pass) and advances RunState, with no
+## its numbers so far, whoever is unserved, and advances RunState, with no
 ## results screen, while running or counting down; on the last day it ends
-## the day by the bell ("Week done!"); on the results screen it presses the
+## the day ("Week done!"); on the results screen it presses the
 ## button. L3 held then R3 (joypad events, device 0) fires the skip and
 ## leaves tilt-shift as it was; R3 alone still toggles it, and L3 alone
 ## changes nothing. With enabled off nothing happens. The ?day=N parse is
@@ -84,6 +84,8 @@ func _test_skip_running() -> void:
 	_serve(customers[0])
 	var points := int(deliveries.points.get("mailbox", 0))
 	await _press_key(KEY_F2)
+	check("F2 while running: customers were left unserved", day.customers_left() > 0,
+			"%d left" % day.customers_left())
 	check("F2 while running: skipped fires once", skipped_count == 1, "%d" % skipped_count)
 	check("F2 while running: RunState moves to day 2", RunState.day_index == 1, "day %d" % RunState.day_index)
 	check("F2 while running: day 1 is recorded", RunState.records.size() == 1, str(RunState.records))
@@ -114,7 +116,7 @@ func _test_skip_countdown() -> void:
 	check("F2 in the countdown: no results screen", not results.is_showing(), results.title_text())
 
 
-## F2 on the last day ends it by the bell ("Week done!"); F2 on the results
+## F2 on the last day ends it with customers unserved ("Week done!"); F2 on the results
 ## screen presses its button (a new run).
 func _test_last_day() -> void:
 	RunState.reset()
@@ -125,8 +127,8 @@ func _test_last_day() -> void:
 	day.start_now()
 	await wait_frames(2)
 	await _press_key(KEY_F2)
-	check("F2 on the last day: the day ends by the bell", day.state == Day.State.OVER
-			and not day.out_of_time, "state %d" % day.state)
+	check("F2 on the last day: the day ends with customers unserved", day.state == Day.State.OVER
+			and day.customers_left() > 0, "state %d, %d left" % [day.state, day.customers_left()])
 	check("F2 on the last day: week done", board_run.is_week_done())
 	check("F2 on the last day: RunState stays on the last day", RunState.day_index == 2,
 			"day %d" % RunState.day_index)
@@ -196,7 +198,7 @@ func _test_disabled() -> void:
 			and RunState.records.is_empty() and day.state == Day.State.RUNNING,
 			"%d skips, day %d, %d records, state %d" % [skipped_count, RunState.day_index,
 			RunState.records.size(), day.state])
-	day.end_day(false)
+	day.end_day()
 	await wait_frames(2)
 	check("enabled off: the results screen shows", results.is_showing())
 	await wait_seconds(results.arm_delay + 0.1)

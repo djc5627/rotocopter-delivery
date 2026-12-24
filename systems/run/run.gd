@@ -11,14 +11,13 @@ extends Node
 ## deliveries.score shows the run total. The spawners may already be ready,
 ## so their RNGs are re-seeded too.
 ##
-## When Day ends, the day is recorded in RunState (finish_day). Running out
-## of time ends the run (is_run_over(), run_ended(false)); the bell on
-## the plan's last day wins it (is_week_done(), run_ended(true)); the bell on
-## any other day lets the run go on (the results screen advances RunState).
+## When Day ends, the day is recorded in RunState (finish_day), whoever was
+## left unserved: a run can't be lost. The end of the plan's last day ends the
+## run (is_week_done(), run_ended); after any other day it goes on (the results
+## screen advances RunState).
 
-## The run is over: [param won] by the bell on the last day, else by running
-## out of time.
-signal run_ended(won: bool)
+## The run is over: its last day has ended.
+signal run_ended
 
 ## The run's days, in order.
 @export var plan: RunPlan
@@ -37,7 +36,6 @@ signal run_ended(won: bool)
 
 ## The run total before today (deliveries.score when the day started).
 var _start_score := 0
-var _run_over := false
 var _week_done := false
 var _recorded := false
 
@@ -80,12 +78,7 @@ func day_score() -> int:
 	return (deliveries.score if deliveries else 0) - _start_score
 
 
-## Whether the run ended by running out of time today.
-func is_run_over() -> bool:
-	return _run_over
-
-
-## Whether the run was won: the bell on the last day.
+## Whether the run is over: its last day has ended.
 func is_week_done() -> bool:
 	return _week_done
 
@@ -126,16 +119,13 @@ func _apply_day() -> void:
 		deliveries.score_changed.emit(_start_score)
 
 
-func _on_day_ended(out_of_time: bool) -> void:
+func _on_day_ended() -> void:
 	if _recorded:
 		return
 	_recorded = true
 	var customers := day.day_customers() if day else 0
 	RunState.finish_day(RunState.make_record(day_name(), day_score(), day.served,
 			customers, day.thieves_stopped))
-	if out_of_time:
-		_run_over = true
-		run_ended.emit(false)
-	elif is_last_day():
+	if is_last_day():
 		_week_done = true
-		run_ended.emit(true)
+		run_ended.emit()

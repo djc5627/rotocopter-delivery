@@ -9,7 +9,7 @@ extends CanvasLayer
 ## right with the time gone (day.day_progress()), the time left shows on it
 ## as "m:ss" (day.time_left(), rounded up, so the full day during the
 ## countdown). Centred right under the bar, the customers left
-## ("4 customers left", day.customers_left()) read "All served!" at 0. The
+## ("4 customers left", day.customers_left()) read "All done!" at 0. The
 ## money moves off to the left, right-aligned to the bar's left end under the
 ## day, so the middle of the screen (the post office counter) stays clear.
 ## With a Run wired too (run), the day shows at the bar's left end:
@@ -55,8 +55,8 @@ extends CanvasLayer
 
 @export_group("Customers left")
 @export_range(8, 128, 1) var customers_font_size := 30
-## Colour of "All served!".
-@export var all_served_color := Color(1.0, 0.85, 0.4)
+## Colour of "All done!".
+@export var all_done_color := Color(1.0, 0.85, 0.4)
 
 @export_group("Juice")
 ## Scale the score pops to when it goes up.
@@ -129,10 +129,10 @@ static func clock_text(seconds: float) -> String:
 
 
 ## The customers-left text for [param left]: "4 customers left",
-## "1 customer left", or "All served!" at 0.
+## "1 customer left", or "All done!" at 0 (some may have gone inside unserved).
 static func customers_left_text(left: int) -> String:
 	if left <= 0:
-		return "All served!"
+		return "All done!"
 	return "%d customer%s left" % [left, "" if left == 1 else "s"]
 
 
@@ -151,7 +151,7 @@ func time_text() -> String:
 	return _clock_label.text if _clock_label else ""
 
 
-## The customers left under the bar ("4 customers left", "All served!"), for
+## The customers left under the bar ("4 customers left", "All done!"), for
 ## tests. Empty with no day.
 func customers_text() -> String:
 	return _customers_label.text if _customers_label else ""
@@ -265,7 +265,7 @@ func _update_day() -> void:
 	if left_text != _customers_label.text:
 		_customers_label.text = left_text
 		_customers_label.add_theme_color_override("font_color",
-				all_served_color if left <= 0 else text_color)
+				all_done_color if left <= 0 else text_color)
 	# Read every frame: the Run's _ready may come after this one's.
 	var label_text := ""
 	if run and run.day_name() != "":

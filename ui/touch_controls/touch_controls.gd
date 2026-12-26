@@ -484,9 +484,8 @@ func _button_at(at: Vector2) -> StringName:
 
 
 func _finger_down(index: int, at: Vector2) -> void:
-	for blocker in get_tree().get_nodes_in_group(&"touch_blockers"):
-		if blocker.blocks_touch(at):
-			return
+	# The buttons first: they're drawn over everything, so also over a screen that takes
+	# every other tap (CardPick, EveningShop).
 	if _button_finger == -1:
 		var id := _button_at(at)
 		if id != &"":
@@ -498,6 +497,9 @@ func _finger_down(index: int, at: Vector2) -> void:
 				_button_fired = true
 				_fire(id)
 			_overlay.queue_redraw()
+			return
+	for blocker in get_tree().get_nodes_in_group(&"touch_blockers"):
+		if blocker.blocks_touch(at):
 			return
 	if at.x < _middle_x():
 		if _move_finger == -1 and at.x >= _left_edge:

@@ -69,6 +69,12 @@ func _enter_tree() -> void:
 			apply_day_query(query)
 
 
+func _notification(what: int) -> void:
+	# It doesn't hear a stick let go during a pause.
+	if what == NOTIFICATION_UNPAUSED:
+		_sticks_held.clear()
+
+
 func _input(event: InputEvent) -> void:
 	if not enabled:
 		return

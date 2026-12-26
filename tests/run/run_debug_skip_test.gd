@@ -266,6 +266,17 @@ func _test_single_sticks() -> void:
 	check("R3 alone toggles tilt-shift", camera.tilt_shift_on != tilt_before, "%s" % camera.tilt_shift_on)
 	check("single sticks don't skip", skipped_count == 0 and RunState.day_index == 0,
 			"%d skips, day %d" % [skipped_count, RunState.day_index])
+	# Let go while the game is paused, L3 isn't held any more.
+	await _joy(JOY_BUTTON_LEFT_STICK, true)
+	paused = true
+	await wait_frames(2)
+	await _joy(JOY_BUTTON_LEFT_STICK, false)
+	paused = false
+	await wait_frames(2)
+	await _joy(JOY_BUTTON_RIGHT_STICK, true)
+	await _joy(JOY_BUTTON_RIGHT_STICK, false)
+	check("nor with an L3 let go during a pause", skipped_count == 0 and RunState.day_index == 0,
+			"%d skips, day %d" % [skipped_count, RunState.day_index])
 
 
 ## With enabled off, F2 and the chord do nothing (while running and on the

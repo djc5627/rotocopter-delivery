@@ -77,6 +77,7 @@ func _ready() -> void:
 	layer = 10
 	visible = false
 	add_to_group(&"touch_blockers")
+	add_to_group(&"evening_screens")
 	_build()
 	get_viewport().size_changed.connect(_fit)
 

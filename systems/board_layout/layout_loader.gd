@@ -25,7 +25,8 @@ extends Node
 ## reloads the scene, which then loads the saved layout. With
 ## reload_on_switch off (tests), it swaps the layout in place instead; systems
 ## that already found the old layout's nodes (the spawner's homes) aren't
-## refreshed. An action missing from the input map does nothing. Touch
+## refreshed. An action missing from the input map does nothing, and a hold doesn't count
+## while an evening screen shows, whose cursor the same buttons move. Touch
 ## buttons call next_layout() and previous_layout() directly.
 ##
 ## In group "layout_loaders", so the results screen can find it.
@@ -78,6 +79,9 @@ func _ready() -> void:
 	add_to_group(&"layout_loaders")
 	if layouts.is_empty():
 		return
+	# One held since the last board has to be let go first.
+	for action in [ACTION, PREVIOUS_ACTION]:
+		_fired[action] = InputMap.has_action(action) and Input.is_action_pressed(action)
 	_load(_chosen_index())
 
 
@@ -94,11 +98,20 @@ func _hold(action: StringName, delta: float) -> bool:
 		_held[action] = 0.0
 		_fired[action] = false
 		return false
+	if _menu_is_up():
+		# The same buttons move its cursor.
+		_fired[action] = true
 	_held[action] = float(_held.get(action, 0.0)) + delta
 	if _held[action] >= switch_hold and not _fired.get(action, false):
 		_fired[action] = true
 		return true
 	return false
+
+
+## Whether an evening screen shows (CardPick, EveningShop).
+func _menu_is_up() -> bool:
+	return get_tree().get_nodes_in_group(&"evening_screens").any(
+			func(screen: Node) -> bool: return (screen as CanvasLayer).visible)
 
 
 ## The layout on the board, or null.

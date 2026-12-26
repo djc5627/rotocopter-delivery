@@ -47,7 +47,7 @@ The square, the camera and the screen are the same in every layout. What changes
 
 Far side, Winding, Split and Open have been retired (see [decisions](../project/decisions.md)).
 
-**Switching:** hold **N** on the keyboard or **D-pad right** on a controller for a second (1 s), or **B** or **D-pad left**, to restart the run on Wild. With one layout there's no other to switch to, and the phone's map buttons don't show (see [Phone controls](#phone-controls-on-the-board)). The restart starts a new run on Monday with $0 and no boxes, and reloads the board. Holding for less than a second does nothing, so a stray press on the couch doesn't restart the run. The layout switch stays in the code for when there's more than one layout again.
+**Switching:** hold **N** on the keyboard or **D-pad right** on a controller for a second (1 s), or **B** or **D-pad left**, to restart the run on Wild. With one layout there's no other to switch to, and the phone's map buttons don't show (see [Phone controls](#phone-controls-on-the-board)). The restart starts a new run on Monday with $0 and no boxes, and reloads the board. Holding for less than a second does nothing, so a stray press on the couch doesn't restart the run. The layout switch stays in the code for when there's more than one layout again. It doesn't count while the evening's cards or shop show, where the D-pad moves the cursor.
 
 **Pacing:** Wild uses the week in `data/run/layouts/wild_week.tres` (see the table in [The run on the board](#the-run-on-the-board)).
 

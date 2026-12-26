@@ -104,6 +104,9 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 
 ## The team's money in dollars (the shared score): starts at 0, never below 0.
 var score := 0
+## Set by the Run as the day ends, once its money is in the run: what lands after that
+## neither pays nor costs, and shows no popup.
+var closed := false
 ## The most recent popup's text (empty before the first), for tests.
 var last_popup_text := ""
 
@@ -337,6 +340,9 @@ func _pay(result: String, bonus: int) -> int:
 
 
 func _result(result: String, home: Home, position: Vector3, bonus := 0) -> void:
+	if closed:
+		delivered.emit(result, home, position)
+		return
 	_add_points(_pay(result, bonus))
 	if _pay(result, bonus) > 0:
 		Sfx.play(&"delivery_paid")

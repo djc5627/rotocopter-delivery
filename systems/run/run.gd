@@ -270,6 +270,8 @@ func _on_day_ended(passed: bool) -> void:
 	var stars := side_jobs.won().size() if passed and side_jobs else 0
 	RunState.finish_day(RunState.make_record(day_name(), day_score(), day.served,
 			day.day_customers(), day.thieves_stopped, stars, stars * star_bonus))
+	if deliveries:
+		deliveries.closed = true
 	if not passed:
 		_lost = true
 		RunState.running = false

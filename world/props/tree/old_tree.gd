@@ -6,7 +6,7 @@ extends Node3D
 ##
 ## Whacks by any elves add up, each shaking it and tipping it further from whoever
 ## whacked it last. After [member hits] of them it topples away from the last one. Then
-## its logs land round the stump, loose (Gathered.drop), and the star is won. It gives
+## its logs land round the stump, loose (Gathered.drop). The last whack wins the star. It gives
 ## nothing before that, and doesn't grow back.
 ##
 ## In group "old_trees", so the sharp axe can change its hits (RunBoosts). Its face is on
@@ -125,6 +125,8 @@ func whack(away: Vector3) -> void:
 		_fall_age = 0.0
 		_fell_from = _lean
 		_show_state()
+		# Now, not as it lands: the day may be over by then.
+		get_tree().call_group(SideJob.GROUP, &"win", SideJob.OLD_TREE, global_position)
 
 
 ## Standing upright again, with no whacks.
@@ -138,7 +140,7 @@ func reset() -> void:
 	_show_state()
 
 
-## It hits the ground: smoke where its crown is, the logs and the star.
+## It hits the ground: smoke where its crown is, and the logs.
 func _land() -> void:
 	_falling = false
 	_felled = true
@@ -151,7 +153,6 @@ func _land() -> void:
 		var way := away.rotated(Vector3.UP, TAU * (i + 0.5) / logs)
 		Gathered.drop(tree.get_parent(), tree.item, global_position + Vector3.UP * ChoppableTree.LOG_HEIGHT,
 				global_position + way * log_toss)
-	get_tree().call_group(SideJob.GROUP, &"win", SideJob.OLD_TREE, global_position)
 
 
 ## Shows the tree or the stump. The stump is there as it falls too, and always solid.

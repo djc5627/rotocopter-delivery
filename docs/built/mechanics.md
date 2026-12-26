@@ -733,7 +733,7 @@ The three come in an order shuffled by the run's seed, then start again, so no d
 | Raider | Knock him over, by a throw or a whack, while he has a package | The package drops, as now |
 
 - **The big fish** lives in the pond. Its shadow circles it once every 12 s (`round_time`), starting and ending on the far side. If it passes within 0.8 m (`bite_range`) of a bobber that's out and waiting, it bites, and a "!" pops up. The elf then presses Use on each of four "!" (`big_presses`), each open for 0.7 s (`press_window`), half a second apart (`press_gap`). Miss one, or press early, and it gets away and comes back 10 s later (`away_time`). The star comes on the fourth press, not as the fish lands.
-- **The old tree** is one of the five trees, with a grumpy face. It gives no logs until it falls. Its star comes as it hits the ground, and its logs land round the stump.
+- **The old tree** is one of the five trees, with a grumpy face. It gives no logs until it falls. Its star comes with the last whack, and its logs land round the stump as it hits the ground.
 - **The raider** has a gold sack while his job is today's and until its star is won. Knocking him over with nothing in his hands doesn't count (see [Board thief](#board-thief)).
 - **The guard** is beaten, not just gone: that wins its star, and the corner's small beetles leave for the day (see [The guard](#the-guard)).
 - **Seeing it:** the HUD's star row has one star per job, and the count beside it reads "3 / 5" until the minimum (see [The day on the board](#the-day-on-the-board)). On the results, each job has a picture: in colour if its star was won, or a pale flat shape with a hollow star if not, since a dark one was lost on the dark panel.

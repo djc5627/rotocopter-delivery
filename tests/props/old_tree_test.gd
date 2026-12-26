@@ -3,7 +3,7 @@ extends GameTest
 ## by the day's seed and with no other roll moved, and on another day none is; it's still
 ## there, with no whacks, after "Go!". Then in a bare world with an elf or two: it gives
 ## nothing until its last whack, leans further with each, and then topples; its logs lie
-## round the stump, clear of each other, and the star is won once. It never grows back.
+## round the stump, clear of each other, and the star is won once, with the last whack. It never grows back.
 ## Two elves need half the time one does. Tests of the presses use touch_use.
 
 const TREE_SCENE := "res://world/props/tree/choppable_tree.tscn"
@@ -117,13 +117,14 @@ func _test_felling() -> void:
 			and stars.is_empty() and _blocked_at(0.7))
 	tree.chop(Vector3.BACK)
 	check("the last one fells it", not tree.is_choppable() and not old.is_felled() and _logs().is_empty())
+	check("and wins the star at once, so the day can end as it falls", side_jobs.is_won(SideJob.OLD_TREE)
+			and stars == ([tree.global_position] as Array[Vector3]), "%d stars" % stars.size())
 	await wait_seconds(old.fall_time * 0.9)
 	check("it topples away first", model.basis.y.z < -0.6 and model.visible and _logs().is_empty(), str(model.basis.y))
 	tree.chop(Vector3.BACK)
 	await until(old.is_felled, 1.0)
-	check("then all its logs come, and the star", old.logs == 6 and _logs().size() == old.logs
-			and side_jobs.is_won(SideJob.OLD_TREE) and stars == ([tree.global_position] as Array[Vector3]),
-			"%d logs, %d stars" % [_logs().size(), stars.size()])
+	check("then all its logs come, and no second star", old.logs == 6 and _logs().size() == old.logs
+			and stars.size() == 1, "%d logs, %d stars" % [_logs().size(), stars.size()])
 	await wait_seconds(1.0)
 	var spots := _logs().map(func(each: Package) -> Vector3: return flat(each.global_position))
 	check("they lie round the stump, clear of each other", _closest(spots) > Gathered.SPACING - 0.05

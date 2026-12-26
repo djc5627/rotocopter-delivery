@@ -88,9 +88,14 @@ func _physics_process(_delta: float) -> void:
 		return
 	for node in get_tree().get_nodes_in_group(&"players"):
 		var elf := node as Elf
-		if elf and elf.grab_pressed():
+		if elf and elf.grab_pressed() and not _push.is_echo():
 			press()
 			return
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_UNPAUSED:
+		_push.expect_echo()
 
 
 func _input(event: InputEvent) -> void:
@@ -100,6 +105,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if MenuPush.is_accept(event):
 		get_viewport().set_input_as_handled()
+		# The elf whose button it is hears it too.
+		_push.expect_echo()
 		press()
 	elif push.x != 0 and _taken < 0 and _time >= arm_delay:
 		_cursor = clampi(_cursor + push.x, 0, _offers.size() - 1)

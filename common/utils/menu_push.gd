@@ -6,6 +6,10 @@ extends RefCounted
 ## Each menu keeps its own, and gives it every event with read(), also while it's
 ## hidden, so a stick already held as it opens doesn't count.
 
+## For how many physics frames a press read here, or one held since a pause, can still show
+## up as an elf's (Elf.grab_pressed()).
+const ECHO_FRAMES := 3
+
 ## How far a stick must be pushed to count.
 var threshold := 0.5
 ## How far back it must come before it can count again.
@@ -14,6 +18,8 @@ var release := 0.3
 ## How far each controller's left stick is pushed, and the push it counts as, by device.
 var _sticks := {}
 var _pushes := {}
+## The physics frame up to which an elf's press is an echo.
+var _echo_until := -1
 
 
 func _init(stick_threshold := 0.5, stick_release := 0.3) -> void:
@@ -52,6 +58,17 @@ func read(event: InputEvent) -> Vector2i:
 		now = Vector2i.ZERO
 	_pushes[motion.device] = now
 	return now if now != before else Vector2i.ZERO
+
+
+## Call it when a press was read from its event, or the game goes on after a pause: an elf's
+## press right after that is the same one, or was made in the pause menu.
+func expect_echo() -> void:
+	_echo_until = Engine.get_physics_frames() + ECHO_FRAMES
+
+
+## Whether an elf's press now would be such an echo.
+func is_echo() -> bool:
+	return Engine.get_physics_frames() <= _echo_until
 
 
 ## True when [param event] newly presses Enter, Space or any controller's A. Not

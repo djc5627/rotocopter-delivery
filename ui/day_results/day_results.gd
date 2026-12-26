@@ -58,6 +58,8 @@ const BEST_KEY := "best"
 const BEST_COPTER_KEY := "best_copter"
 const BEST_COPTER_STARS_KEY := "best_copter_stars"
 const BEST_COPTER_MONEY_KEY := "best_copter_money"
+## Seconds after a pause in which nothing closes it.
+const UNPAUSE_DELAY := 0.05
 
 @export var day: Day
 ## The board's run; with none the screen is the single day's.
@@ -150,6 +152,12 @@ func _physics_process(delta: float) -> void:
 		if elf and (elf.grab_pressed() or elf.use_pressed()):
 			_play_again_now()
 			return
+
+
+func _notification(what: int) -> void:
+	# A button still held from the pause menu would count as a new press.
+	if what == NOTIFICATION_UNPAUSED:
+		_shown_for = minf(_shown_for, arm_delay - UNPAUSE_DELAY)
 
 
 func is_showing() -> bool:

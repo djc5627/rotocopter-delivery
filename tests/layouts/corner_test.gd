@@ -23,6 +23,7 @@ const WAYS_IN := {
 const THROWS := {
 	"over the side bridge": [Vector3(1.9, 0, -4.9), Vector3.RIGHT],
 	"over the front bridge": [Vector3(6, 0, 0.2), Vector3.FORWARD],
+	"right up against it": [Vector3(8, 0, -2.05), Vector3.FORWARD],
 }
 
 var level: Node

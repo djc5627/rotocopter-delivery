@@ -2,6 +2,40 @@
 
 What playing the game has shown, and what to do about it. Add notes as they come up; move them to "Acted on" once they're dealt with (say how).
 
+## Next playtest: race round 3
+
+About 17 minutes, on `feature/race`. Two players if you can. **F2** (or L3 + R3 together) ends the day at once and starts the next, taking the first card by itself. To play a glade week, set `debug_place` to `firefly_glade` on the `RunDebugSkip` node in the board scene, and don't save the scene.
+
+1. **Monday, all of it (5 min).** Don't look anything up. See whether you find the side job by yourself.
+2. **Monday's evening (1 min).** Pick the place, then buy something.
+3. **Tuesday, all of it (5 min),** and its evening (1 min).
+4. **F2 on Wednesday, F2 on Thursday.**
+5. **Friday, all of it (5 min).**
+
+**The questions that matter most** (the full list is in [the spec](specs/race_round_3.md#out-of-scope--open-questions)):
+1. Were the cards a real choice, or did you know at once which to take?
+2. What did you do once everyone was served? With everyone served as they came, 45 to 111 s were left on Monday to Thursday, and 29 to 101 s on Friday.
+3. Was there anything to choose in the shop? See the money below: a good team can buy everything.
+4. Did you find the side jobs without being told, and were they worth leaving the deliveries for?
+5. Did the week feel like it was growing, from Monday to Friday?
+
+**Measured by script** (2026-12-26, six whole weeks, three in each place, with everyone served and nothing bought. The script hands boxes over without gathering, so times are a best case):
+
+| Day | Money that day | A day's two upgrades |
+|---|---|---|
+| Monday | $124 to $128 | $120 |
+| Tuesday | $148 to $194 | $120 |
+| Wednesday | $206 to $238 | $120 |
+| Thursday | $208 to $276, and $40 to $60 for the trouble | sold out |
+
+- **The shop runs out on Wednesday.** Only six upgrades work in any one week, and two are offered an evening. A team that serves everyone can buy all six by then, so Thursday's trouble money has nothing to buy, and they end with about $375 to $510 unspent.
+- **Rush hour:** all 17 customers came out, never two at one home, the last 227 to 236 s in, which left 29 to 71 s. **Short day:** the last wave still comes at 210 s, which left 32 s in the one week that had it.
+- **Good bait doesn't clearly help or hurt the big fish.** It bites sooner, so a cast put down 2.5 s before the shadow arrives was never the big fish with bait, and 29 times in 33 without. Casting again at once took about as long either way.
+
+**Yours to decide** (works as built, left alone):
+- Behind the cards and the shop, elves can keep working with no clock running. A script made four open boxes there, and all of them were kept for the next morning.
+- Picking a card with Grab can also lift a box the elf is standing by, and holding Use there can seal an open box, which then isn't kept for the morning.
+
 ## To act on
 
 - **Packing playtest** (December 2026, the packing build): three things are built on `feature/packing` and still to test in play, and the fourth is still open.

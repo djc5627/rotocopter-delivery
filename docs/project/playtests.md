@@ -2,6 +2,43 @@
 
 What playing the game has shown, and what to do about it. Add notes as they come up; move them to "Acted on" once they're dealt with (say how).
 
+## Next playtest: urgency, first half
+
+Built on `feature/urgency`, not played yet. What to look for is in [the spec](specs/urgency.md#out-of-scope--open-questions). Also:
+
+- **The nearest two trees fill the wood bin by themselves.** The saw drops its logs on the post office's side, and loose items inside the post office go in their bins. With the saw on the tree nearest the lamp bin all 4 logs end up there, and 3 of 4 from the one in front of it. The other three trees' logs have to be fetched. Is that a nice find, or does it take the job away?
+- **After tipping a box out in the field,** the next Grab scoops it all up again.
+- **A package in the air holds every customer who'd take it,** not only the one it's thrown at.
+- **The saw has no sound of its own,** only a quiet whack for each log.
+
+**Measured by script** (2026-12-28), before anyone has played it.
+
+From scratch, with the real buttons and walking speeds, from the packing table until the customer has it, no beetles:
+
+| What | Nearest customer | Farthest |
+|---|---|---|
+| A fishbowl, the net already full | 17 s | 19 s |
+| A fishbowl, the net still on the jetty | 20 s | 22 s |
+| Firewood, from a tree two rows out | 17 s | |
+| Three fishbowls in one trip, the net already full | served at 23, 35 and 47 s | |
+
+All of them fit well inside Friday's 60 s.
+
+One pair of hands, three beetle weeks at each speed: one order at a time, half as long again for a recipe, always the customer who'd leave first of those there's still time for. No cards, beetles or raiders, so it's a best case. "Waiting" is how many were still there when the clock ran out.
+
+| An order takes | Monday | Tuesday | Wednesday | Thursday | Friday |
+|---|---|---|---|---|---|
+| 14 s: go home | 0 of 4 | 0 of 5 | 0 of 6 | 0 of 6 | 0 of 6 |
+| time left | 62 s | 52 to 82 s | 52 to 82 s | 17 to 47 s | 2 and 4 s, once 1 waiting |
+| 18 s: go home | 0 of 4 | 0 of 5 | 0 of 6 | 0 or 1 of 6 | 1 or 2 of 6 |
+| time left | 54 s | 23 to 58 s | 28 s, twice 1 waiting | 8 s, twice 3 waiting | 2 or 3 waiting |
+| 22 s: go home | 0 of 4 | 2 of 5 | 1 or 2 of 6 | 3 of 6 | 3 or 4 of 6 |
+| time left | 46 s | 4 to 34 s | 17 s, twice 2 waiting | 2 or 3 waiting | 3 or 4 waiting, **lost** |
+
+- "0 of 4" is how many went home, of those the day can lose. Every day not marked lost was passed.
+- At 14 s the week is won, at 22 s only Friday is lost (10 or 11 served, 12 needed). That's what the spec asked for, so no patience was changed.
+- No day ended early for too many going home. Friday at 22 s was lost on the clock.
+
 ## Last playtest: race round 4
 
 Played 2026-12-28 by one player, on `feature/race`. All the changes look good. What was said:

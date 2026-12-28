@@ -1,5 +1,5 @@
 # Spec: urgency
-Status: approved (2026-12-28). Branch: `feature/urgency`.
+Status: approved (2026-12-28). Steps 1 to 14 are built, waiting for the first playtest. Branch: `feature/urgency`.
 
 ## Goal
 
@@ -281,3 +281,4 @@ When all steps are done: Status: built, run the docs-keeper, and stop for the se
 | 12. The saw on the board, and its look | main session | - | The resting block has no collision, like the saw |
 | 13. Bubbles over the net and saw | main session | - | No bubble while the big fish is on, as its "!" is there |
 | 6. The draining bubble and ticket | godot-implementer | 145k / 23 | The colours and their thresholds are in `common/utils/patience_colors.gd`. Turning cross brings the next nag to within 3 s |
+| 14. Measure and tune | main session | - | None tuned. From scratch an order takes 17 to 22 s; one pair of hands wins the week at 14 s an order and loses only Friday at 22 s (tables in [the playtest notes](../playtests.md)) |

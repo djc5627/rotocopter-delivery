@@ -106,8 +106,8 @@ const LILY_GAP := 0.08
 		lily_bank_gap = value
 		_queue_refresh()
 ## The least room between a pad and a creek's mouth, or the line from a fishing
-## spot out to its net (the jetty is 0.64 either side of it, with its posts), in m.
-@export_range(0.0, 2.0, 0.05) var lily_clearance := 0.75:
+## spot out to its net (the net is 0.88 either side of it, with its foam), in m.
+@export_range(0.0, 2.0, 0.05) var lily_clearance := 0.95:
 	set(value):
 		lily_clearance = value
 		_queue_refresh()

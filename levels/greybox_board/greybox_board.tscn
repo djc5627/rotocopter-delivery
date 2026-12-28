@@ -12,11 +12,9 @@
 [ext_resource type="Script" uid="uid://6fl0odccljhd" path="res://systems/day/day.gd" id="13_day"]
 [ext_resource type="Script" uid="uid://dh005mg0yprjr" path="res://ui/day_banner/day_banner.gd" id="14_banner"]
 [ext_resource type="Script" uid="uid://bccigbbaw6e4h" path="res://ui/day_results/day_results.gd" id="15_results"]
-[ext_resource type="Script" path="res://ui/evening/evening.gd" id="40_evening"]
 [ext_resource type="Script" uid="uid://duih5brhbarqg" path="res://world/environment/day_sky.gd" id="16_sky"]
 [ext_resource type="PackedScene" path="res://ui/touch_controls/touch_controls.tscn" id="17_touch"]
 [ext_resource type="Script" uid="uid://dffm4cyryi3na" path="res://systems/run/run.gd" id="18_run"]
-[ext_resource type="Script" path="res://systems/side_jobs/side_jobs.gd" id="44_side_jobs"]
 [ext_resource type="Resource" uid="uid://bhxje6car02tc" path="res://data/run/greybox_week.tres" id="19_week"]
 [ext_resource type="Script" uid="uid://cid4rqnf0m2r6" path="res://systems/run/run_debug_skip.gd" id="20_skip"]
 [ext_resource type="Script" uid="uid://ddiwf2htbfmo" path="res://systems/delivery/lost_packages.gd" id="22_lost"]
@@ -32,10 +30,12 @@
 [ext_resource type="Script" uid="uid://bmfse8k3voeso" path="res://world/neighbourhood/ground_scatter.gd" id="36_scatter"]
 [ext_resource type="Script" uid="uid://btm1krufgf35a" path="res://world/neighbourhood/board_water.gd" id="37_water"]
 [ext_resource type="Script" uid="uid://ced56mq3cpv4q" path="res://ui/hearts/heart_rows.gd" id="38_hearts"]
+[ext_resource type="Script" uid="uid://c4hwxomqtdx6h" path="res://ui/evening/evening.gd" id="40_evening"]
 [ext_resource type="Script" uid="uid://cgc88rp5g6qtd" path="res://systems/copter/part_offers.gd" id="40_offers"]
 [ext_resource type="Script" uid="uid://bws07vlgqgugp" path="res://systems/run/run_boosts.gd" id="41_boosts"]
 [ext_resource type="Script" uid="uid://yhryihbbca66" path="res://ui/part_ticket/part_ticket.gd" id="42_part_ticket"]
 [ext_resource type="Script" uid="uid://pll0lkvdx0ck" path="res://ui/copter_strip/copter_strip.gd" id="43_copter_strip"]
+[ext_resource type="Script" uid="uid://byf7kbtf0okji" path="res://systems/side_jobs/side_jobs.gd" id="44_side_jobs"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -137,7 +137,7 @@ thief_spawner = NodePath("../ThiefSpawner")
 pest_spawner = NodePath("../Characters/PestSpawner")
 deliveries = NodePath("../Deliveries")
 
-[node name="SideJobs" type="Node" parent="." node_paths=PackedStringArray("day", "pest_spawner", "thief_spawner")]
+[node name="SideJobs" type="Node" parent="." unique_id=1160497182 node_paths=PackedStringArray("day", "pest_spawner", "thief_spawner")]
 script = ExtResource("44_side_jobs")
 day = NodePath("../Day")
 pest_spawner = NodePath("../Characters/PestSpawner")
@@ -216,7 +216,7 @@ day = NodePath("../Day")
 run = NodePath("../Run")
 deliveries = NodePath("../Deliveries")
 
-[node name="Evening" type="Node" parent="." node_paths=PackedStringArray("run", "results")]
+[node name="Evening" type="Node" parent="." unique_id=1843543308 node_paths=PackedStringArray("run", "results")]
 script = ExtResource("40_evening")
 run = NodePath("../Run")
 results = NodePath("../DayResults")

@@ -16,8 +16,8 @@ extends Node
 ## Two jobs are seen to here:
 ## - GUARD: the pest spawner's guard is beaten, not merely gone as the day ends. (The
 ##   spawner sends the small ones off itself.)
-## - RAIDER: he's knocked over, by a whack or a throw, with a package in his hands. Until
-##   that's won, every raider of the day has a gold sack.
+## - RAIDER: he's knocked over, by a whack or a throw, whatever he's holding. Until that's
+##   won, every raider of the day has a gold sack. It turns ordinary as the star pops up.
 
 ## A job was won at [param position], and its star has just popped up.
 signal star_won(id: StringName, position: Vector3)
@@ -129,8 +129,8 @@ func _on_thief_came(thief: Thief) -> void:
 		return
 	thief.show_gold_sack()
 	thief.knocked_down.connect(func(at: Vector3, _by_throw: bool) -> void:
-		if thief.had_package():
-			win(SideJob.RAIDER, at))
+		if win(SideJob.RAIDER, at):
+			thief.show_gold_sack(false))
 
 
 ## A gold star over [param position], or as near as the screen has room for it: it pops

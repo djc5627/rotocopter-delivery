@@ -2,7 +2,7 @@ extends GameTest
 ## The raider: the board thief only raids the counter, never a box lying
 ## loose, which it leaves to the pests. Wild
 ## sends it in through the town, away from the danger zone, and its spawner always
-## picks the way in whose gate is farthest from the elves.
+## picks the way in whose gate is farthest from the elves. His sack turns to gold and back.
 
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
 const LAMP := "res://data/items/lamp.tres"
@@ -21,6 +21,7 @@ func run() -> void:
 	await _ignores_loose()
 	_gates_through_the_town()
 	await _farthest_gate()
+	await _gold_sack()
 
 
 func _ignores_loose() -> void:
@@ -100,6 +101,24 @@ func _farthest_gate() -> void:
 	for i in 20:
 		picks.append(spawner.pick_way())
 	check("with no elves, either way", picks.has(0) and picks.has(1), "%s" % [picks])
+
+
+func _gold_sack() -> void:
+	await _build_world()
+	var thief := add_scene(THIEF_SCENE, Vector3.ZERO, world) as Thief
+	var body := thief.get_node(^"Visual/Body")
+	var plain := _sack_color(body)
+	thief.show_gold_sack()
+	check("the sack turns gold", plain == RaiderModel.BURLAP and _sack_color(body) == RaiderModel.GOLD,
+			"%s, then %s" % [plain, _sack_color(body)])
+	thief.show_gold_sack(false)
+	check("and back to burlap, with only one sack on him", _sack_color(body) == RaiderModel.BURLAP
+			and body.find_children("*Sack*", "", false, false).size() == 1, str(_sack_color(body)))
+
+
+## The colour of the cloth of the sack [param body] shows.
+func _sack_color(body: Node) -> Color:
+	return (body.get_node(^"Sack").get_child(0) as ToyPart).color
 
 
 func _build_world() -> void:

@@ -4,8 +4,7 @@ extends GameTest
 ## running, with no other roll moved. SideJobs: a job counts once, only on its day and only while the day runs; the places
 ## hear today's jobs; a star pops up. The guard (or the big moth) beaten wins one and empties
 ## its corner for the day; one that just leaves wins nothing. The raider wins one knocked over
-## by a whack or a throw while he has a package, not without one, and has a gold sack until
-## then. Then the real board: serving everyone earns none, each star pays star_bonus, and a lost
+## by a whack or a throw, with a package or empty hands, and has a gold sack until then. Then the real board: serving everyone earns none, each star pays star_bonus, and a lost
 ## day pays nothing.
 ##
 ## Tests that need a job ask for it with RunState.forced_jobs.
@@ -160,33 +159,32 @@ func _test_guard_leaves() -> void:
 
 
 func _test_raider() -> void:
-	await _build([SideJob.RAIDER], "")
-	await _raider(false, true)
-	check("a whack, with nothing on him: no star", stars.is_empty(), str(stars))
-	await _raider(true, true)
-	check("a throw, with nothing on him: no star", stars.is_empty(), str(stars))
 	for by_throw: bool in [false, true]:
-		var label := "a throw" if by_throw else "a whack"
-		await _build([SideJob.RAIDER], "")
-		await _raider(by_throw, true, true)
-		check("%s, with a package: a star" % label, stars == [SideJob.RAIDER], str(stars))
-		await _raider(by_throw, false, true)
-		check("%s: the next one wins no more, and his sack is plain" % label, stars.size() == 1)
+		for with_package: bool in [false, true]:
+			var label := "%s, %s" % ["a throw" if by_throw else "a whack",
+					"with a package" if with_package else "with empty hands"]
+			await _build([SideJob.RAIDER], "")
+			await _raider(by_throw, true, with_package)
+			check("%s: one star" % label, stars == [SideJob.RAIDER], str(stars))
+			await _raider(by_throw, false, with_package)
+			check("%s: the next raider wins no more" % label, stars.size() == 1, str(stars))
 	for other: StringName in [SideJob.GUARD, SideJob.BIG_FISH, SideJob.OLD_TREE]:
 		for by_throw: bool in [false, true]:
 			await _build([other], "")
-			await _raider(by_throw, false, true)
-			check("on the day of %s: a plain sack and no star, %s" % [other, "thrown at" if by_throw else "whacked"],
+			for with_package: bool in [false, true]:
+				await _raider(by_throw, false, with_package)
+			check("on the day of %s: no star, %s" % [other, "thrown at" if by_throw else "whacked"],
 					stars.is_empty() and side_jobs.won().is_empty(), str(stars))
 
 
 ## Sends a raider, puts a package in his hands [param with_package], and has the elf whack him
-## or throws a package at him. [param gold]: the sack he should have.
-func _raider(by_throw: bool, gold: bool, with_package := false) -> void:
+## or throws a package at him. [param gold]: the sack he should have until then.
+func _raider(by_throw: bool, gold: bool, with_package: bool) -> void:
 	var thief := add_scene(THIEF_SCENE, Vector3.ZERO, world) as Thief
 	thief.start(Vector3(-6, 0, 0), Vector3.ZERO, Rect2(-1, -1, 2, 2))
 	thieves.thief_came.emit(thief)
-	check("setup: his sack", (thief.get_node(^"Visual/Body") as RaiderModel).gold_sack == gold)
+	var body := thief.get_node(^"Visual/Body") as RaiderModel
+	check("his sack is %s as he comes" % ("gold" if gold else "plain"), body.gold_sack == gold)
 	thief.set_physics_process(false)
 	thief._sunk = 0.0
 	thief.global_position = Vector3.ZERO
@@ -194,6 +192,7 @@ func _raider(by_throw: bool, gold: bool, with_package := false) -> void:
 	if with_package:
 		package = add_scene(PACKAGE_SCENE, Vector3(0, 0.3, 0.5), world) as Package
 		thief._take(package)
+		check("setup: he has a package", thief.carried_package() == package)
 	var elf: Elf = null
 	if by_throw:
 		launch_package_at(Vector3(0, 0.6, 0), Vector3(0, 0.8, 3), 5.0, world)
@@ -204,7 +203,11 @@ func _raider(by_throw: bool, gold: bool, with_package := false) -> void:
 		await wait_frames(2)
 		Input.action_release(&"p1_use")
 	var down := await until(func() -> bool: return thief.state() == Thief.State.DOWN, 1.5)
-	check("setup: he's knocked over", down and thief.had_package() == with_package and thief.carried_package() == null)
+	check("setup: he's knocked over", down)
+	check("his sack is plain once he's down", not body.gold_sack)
+	if with_package:
+		check("he drops his package", thief.carried_package() == null and package.get_parent() == world
+				and package.is_in_group(&"packages"))
 	await wait_frames(2)
 	thief.free()
 	if elf:
@@ -229,10 +232,11 @@ func _test_board() -> void:
 	check("beating the board's guard does", side_jobs.is_won(SideJob.GUARD) and hud.stars_shown() == 1)
 	day.thief_spawner._send_thief(0)
 	var thief := day.thief_spawner.current_thief()
-	thief._take(add_scene(PACKAGE_SCENE, thief.global_position, side_jobs.get_parent()) as Package)
+	check("setup: its raider has a gold sack and empty hands", thief.carried_package() == null
+			and (thief.get_node(^"Visual/Body") as RaiderModel).gold_sack)
 	thief.knock_down(Vector3.RIGHT)
 	await wait_frames(2)
-	check("and so does stopping its raider", side_jobs.won().size() == 2 and hud.stars_shown() == 2)
+	check("and so does knocking its raider over", side_jobs.won().size() == 2 and hud.stars_shown() == 2)
 	day.end_day()
 	var run_node := get_first_node_in_group(&"runs") as Run
 	var bonus := 2 * run_node.star_bonus

@@ -36,12 +36,13 @@ extends CharacterBody3D
 ## Holding something, only what's inside that cone counts. A package is handed
 ## over (below) if its customer is there. Otherwise the nearest counts: an item
 ## goes in an open box with room, on the ground or a slot; an open box with room
-## takes in the item on a slot and stands there in its place; and anything can
-## stand on a free slot. With none of those it's set down, loose and upright, set_down_distance ahead,
+## takes in the item on a slot and stands there in its place, or stays in the arms
+## and takes in every loose item in front on the ground that fits, nearest first;
+## and anything can stand on a free slot. With none of those it's set down, loose and upright, set_down_distance ahead,
 ## at least set_down_spacing from anything else lying there.
 ##
 ## Nothing goes into the hands or a box by walking over it: a box only holds what a
-## player put or threw in. What the elf gathers (a harvested spore, a caught fish, a
+## player put, scooped (Grab with the box in the arms) or threw in. What the elf gathers (a harvested spore, a caught fish, a
 ## chopped log, a caught firefly's lamp) always lands on the ground (Gathered).
 ##
 ## Empty-handed, Use (_handle_use) first whacks a hazard (see Whacking below). Else

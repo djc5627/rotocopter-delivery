@@ -270,3 +270,4 @@ When all steps are done: Status: built, run the docs-keeper, and stop for the se
 |---|---|---|---|
 | 1. Free boxes | main session | - | `elf.gd` had one line of code to drop too, not only comments; the table scene needed no change |
 | 2. No boxes overnight | main session | - | The old test is replaced by `tests/run/new_morning_test.gd` |
+| 3. Filling a box in one press | godot-implementer | 116k / 15 | None. After tipping a box out in the field, the next Grab scoops it all up again (for the playtest) |

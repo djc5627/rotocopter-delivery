@@ -4,9 +4,9 @@ extends Node
 ## it would chop, the firefly it would catch, what it would gather by holding (a
 ## harvest bin or a fishing spot), the box it would seal and, with none of
 ## those, the DayBell (use_target). For Grab: what it would take, off the ground, a slot (ItemSlots: the shelf's and
-## the table's) or an ItemBin (grab_target), and what it would put its load in or
-## on (put_spot): an open box, an item on a slot or a free slot. ElfGrab acts on
-## exactly these.
+## the table's) or an ItemBin (grab_target), and, holding something, what it's for
+## (put_spot): an open box, an item on a slot, loose items on the ground
+## (scoop_items) or a free slot. ElfGrab acts on exactly these.
 ##
 ## Every frame it has ElfOutline outline exactly those, except a pest or thief
 ## (update_outline).
@@ -171,8 +171,8 @@ func grab_target() -> Node3D:
 	return _best_in_reach(found, elf.pickup_range)
 
 
-## What Grab would put the carried thing in or on, to outline, or null (it would
-## be set down): put_spot()'s target.
+## What Grab would put the carried thing in or on, or take into the box in the
+## arms first, to outline, or null (it would be set down): put_spot()'s target.
 func put_target() -> Node3D:
 	return put_spot().get("target")
 
@@ -184,6 +184,9 @@ func put_target() -> Node3D:
 ##   box, and slots is null for one on the ground;
 ## - for an open box with room, a loose item on a slot, which goes in the box
 ##   (ItemSlots.plate). target is the item;
+## - for an open box with room, the nearest loose item on the ground, which goes in
+##   with all the others that fit (scoop_items). target is the item, and slots is
+##   null;
 ## - for anything, a free slot. target is only what marks that one
 ##   (ItemSlots.slot_node), never the whole shelf.
 ## For a package it's empty while there's a customer to hand it to (or a wrong
@@ -200,6 +203,8 @@ func put_spot() -> Dictionary:
 		for box in loose_packages():
 			if box.can_take_in(carried.item):
 				spots[box] = {target = box, slots = null, slot = -1}
+	for item in scoop_items():
+		spots[item] = {target = item, slots = null, slot = -1}
 	for slots in _all_slots():
 		var things := slots.things()
 		for i in things.size():
@@ -214,6 +219,24 @@ func put_spot() -> Dictionary:
 			if target:
 				spots[target] = {target = target, slots = slots, slot = i}
 	return spots.get(_best_in_front(spots.keys()), {})
+
+
+## The loose items on the ground that Grab could put in the open box in the arms,
+## nearest first: in front (Elf.faces), within pickup_range (flat), and not being
+## eaten. There may be more than the box has room for. Empty without an open box
+## with room in the arms.
+func scoop_items() -> Array[Package]:
+	var elf := _elf()
+	var box := elf.carried_package()
+	var found: Array[Package] = []
+	if box == null or not box.is_open_box():
+		return found
+	for each in loose_packages():
+		if each.is_item() and box.can_take_in(each.item) and not each.is_being_eaten() \
+				and elf.faces(each.global_position) and _flat_distance(each) <= elf.pickup_range:
+			found.append(each)
+	found.sort_custom(func(a: Package, b: Package) -> bool: return _flat_distance(a) < _flat_distance(b))
+	return found
 
 
 ## Every shelf and table.
@@ -343,8 +366,8 @@ func clear_shown() -> void:
 	_elf().outline().show_on([])
 
 
-## What Grab was for on the last frame: what it would take, or put its load in
-## or on. Null with nothing in reach.
+## What Grab was for on the last frame: what it would take (into a box in the arms
+## too), or put its load in or on. Null with nothing in reach.
 func shown_grab_target() -> Node3D:
 	return _grab_shown if is_instance_valid(_grab_shown) else null
 

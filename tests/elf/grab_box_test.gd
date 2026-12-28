@@ -195,8 +195,8 @@ func _from_the_table() -> void:
 	table.free()
 
 
-## A carried open box with room takes in nothing it's near, standing or walking
-## over it, and nor does one on the ground.
+## A carried open box with room takes in nothing it's near without a press, standing or
+## walking over it, and nor does one that's set down with nothing in front.
 func _nothing_by_itself() -> void:
 	await _reset()
 	var box := _box(LAMP, 1, PARKED)
@@ -214,6 +214,10 @@ func _nothing_by_itself() -> void:
 	elf.touch_move = Vector2.ZERO
 	check("nor walking over it", elf.global_position.x > 0.4 and box.count == 1 and items.all(lying),
 			"at %s, %d in it" % [elf.global_position, box.count])
+	# Clear of them all, or the press would scoop them up (scoop_test).
+	elf.rotation.y = -PI * 0.5
+	await wait_frames(2)
+	check("setup: none is in front in reach", elf.put_target() == null, str(elf.put_target()))
 	await _press()
 	await wait_seconds(0.3)
 	check("nor set down", not elf.is_carrying() and box.loose_time() >= 0.0 and box.count == 1 and items.all(lying),

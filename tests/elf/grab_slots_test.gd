@@ -3,7 +3,8 @@ extends GameTest
 ## table, by button: empty hands take anything off a slot or the ground whole, or
 ## one item from a bin; an item goes in an open box with room, on a slot or the
 ## ground; anything goes on a free slot; an open box with room takes in the item on
-## a slot and stands there; and with none of those it's set down. The nearest in
+## a slot and stands there, or an item on the ground and stays in the arms
+## (scoop_test has the rest); and with none of those it's set down. The nearest in
 ## front counts, a package's customer comes before any slot, and only the one slot
 ## or thing is outlined. With a box or a package on the table Use has nothing
 ## to do there.
@@ -204,7 +205,8 @@ func _taken_slot() -> void:
 					"at %s, %s" % [held.global_position, slots.things()])
 
 
-## Plating is for slots only: a box set down beside an item stays empty.
+## Plating is for slots only: an item on the ground goes in the box, which stays in
+## the arms. The next press sets it down.
 func _beside_an_item() -> void:
 	await _reset()
 	var item := _thing("an item", AHEAD)
@@ -213,11 +215,13 @@ func _beside_an_item() -> void:
 	await wait_frames(2)
 	check("setup: the item is in front, in reach", elf.faces(item.global_position)
 			and flat(item.global_position - elf.global_position).length() < elf.pickup_range and box.can_take_in(LAMP))
-	check("a box isn't for an item on the ground", elf.put_target() == null, str(elf.put_target()))
+	check("a box is for an item on the ground", _grab_outline() == item, str(_grab_outline()))
 	await _press()
-	await wait_seconds(0.5)
-	check("set down beside it, the box stays empty", _on_the_ground(box) and box.count == 0
-			and is_instance_valid(item) and item.is_inside_tree(), "%d in it" % box.count)
+	check("it goes in, and the box stays in the arms", elf.carried_package() == box and box.count == 1
+			and not is_instance_valid(item), "%d in it" % box.count)
+	await _press()
+	check("with nothing more in front, the box is set down", _on_the_ground(box) and box.count == 1,
+			"%d in it" % box.count)
 
 
 ## Boxes, items to plate and free slots are ranked together, nearest first.

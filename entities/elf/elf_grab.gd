@@ -19,9 +19,11 @@ extends Node
 ## - an open box with room, on the ground or a slot: an item goes in it;
 ## - a loose item on a slot: it goes in the open box in the arms, if that has
 ##   room, and the box stands there in its place (plating);
+## - a loose item on the ground: every one in front that fits goes in the open box
+##   in the arms, nearest first, until it's full, and the box stays in the arms
+##   (_scoop);
 ## - a free slot: anything is stood there.
-## With none of those it's set down (_set_down). Nothing on the ground goes in a
-## box that's set down beside it.
+## With none of those it's set down (_set_down).
 
 ## What a set-down thing can't be put inside or behind: the world and fences.
 const SOLID_LAYERS := Elf.WORLD_LAYER | Elf.FENCES_LAYER
@@ -57,6 +59,9 @@ func press() -> void:
 			_remove(elf._let_go())
 		return
 	var slots: ItemSlots = spot.slots
+	if slots == null:
+		_scoop(carried)
+		return
 	elf._let_go()
 	if onto:
 		if slots.plate(carried, spot.slot):
@@ -96,6 +101,19 @@ func _start_hand_over() -> bool:
 	if wrong:
 		wrong.shake_head()
 	return wrong != null
+
+
+## Puts every item in ElfReach.scoop_items that fits in [param box], in the elf's
+## arms, nearest first, with one sound for them all.
+func _scoop(box: Package) -> void:
+	var took := false
+	for item in _elf().reach().scoop_items():
+		if not box.take_in(item.item):
+			break
+		_remove(item)
+		took = true
+	if took:
+		Sfx.play(&"item_moved")
 
 
 ## Frees an item that's now only a count in a box. Out of its group at once, so

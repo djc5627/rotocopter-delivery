@@ -269,9 +269,12 @@ func _counter() -> void:
 	elf.global_position = flat(counter.slot_position(2)) + Vector3.BACK * 0.65
 	elf.rotation.y = 0.0
 	elf._pick_up(extra)
+	# Or it would take another off the counter, on top of this one.
+	elf.stack_size = 1
 	await wait_frames(2)
 	await _press()
 	await wait_seconds(0.5)
+	elf.stack_size = 3
 	var out := flat(extra.global_position - counter.global_position).z
 	check("at a full counter it's set down in front, not inside it", not elf.is_carrying()
 			and out > counter.counter_depth * 0.5 + 0.2 and extra.global_position.y < 0.5,

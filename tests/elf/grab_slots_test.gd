@@ -6,7 +6,7 @@ extends GameTest
 ## a slot and stands there, or an item on the ground and stays in the arms
 ## (scoop_test has the rest); and with none of those it's set down. The nearest in
 ## front counts, a package's customer comes before any slot, and only the one slot
-## or thing is outlined. With a box or a package on the table Use has nothing
+## or thing is outlined. (Packages on packages: stack_test.) With a box or a package on the table Use has nothing
 ## to do there.
 ##
 ## A bare world: the elf at the origin facing -Z, and each part makes its own
@@ -186,7 +186,7 @@ func _taken_slot() -> void:
 	for place in PLACES:
 		for pair: Array in [["a full box", "an item"], ["an item", "an item"], ["an item", "a full box"],
 				["an item", "a package"], ["a package", "an item"], ["a package", "an empty box"],
-				["an empty box", "a package"], ["an empty box", "an empty box"], ["a package", "a package"]]:
+				["an empty box", "a package"], ["an empty box", "an empty box"]]:
 			await _reset(place)
 			for i in slots.things().size():
 				slots.place(_thing(pair[1]), i)

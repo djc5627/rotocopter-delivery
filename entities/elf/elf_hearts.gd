@@ -8,7 +8,8 @@ extends Node
 ## hit() is what an attack calls. One that leaves any hearts pushes the elf
 ## along it (Elf.push_back), stops its gathering, chopping and packing until a new press
 ## (Elf.stop_work), and for invulnerable_time nothing hurts it again while its
-## Visual blinks. It keeps what it carries.
+## Visual blinks. It keeps a single thing it carries, and a stack of two or more
+## scatters (Elf.scatter).
 ##
 ## The one that takes the last heart knocks it out: it drops its load
 ## (Elf.go_down), tips over along the attack with stars round its head, and
@@ -49,7 +50,8 @@ const HEAD_AT := Vector3(0.0, 1.12, 0.0)
 @export_range(0.5, 30.0, 0.5) var blink_rate := 10.0
 
 @export_group("Knocked out")
-## How far away (flat, in m) its load lands, along the attack.
+## How far away (flat, in m) its load lands, along the attack. A stack knocked out of
+## its arms by a hit lands as far.
 @export_range(0.0, 5.0, 0.05) var drop_distance := 1.5
 ## Seconds it lies there before it vanishes.
 @export_range(0.0, 10.0, 0.05) var lie_time := 1.5
@@ -149,6 +151,7 @@ func hit(damage: int, direction: Vector3) -> bool:
 	if _count > 0:
 		_invulnerable_left = invulnerable_time
 		elf.stop_work()
+		elf.scatter(along, drop_distance)
 		elf.push_back(along * knockback_distance, knockback_time)
 		Sfx.play(&"elf_hurt")
 		hurt.emit(_count)

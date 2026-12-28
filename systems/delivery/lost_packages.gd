@@ -45,16 +45,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var in_arms: Array[Package] = []
-	for node in get_tree().get_nodes_in_group(&"players"):
-		var elf := node as Elf
-		if elf and elf.is_carrying():
-			in_arms.append(elf.carried_package())
 	var still := {}
 	for node in get_tree().get_nodes_in_group(&"packages"):
 		var package := node as Package
 		if package == null or package.is_queued_for_deletion() or package.loose_time() < 0.0 \
-				or in_arms.has(package) or not is_out_of_reach(package.global_position):
+				or package.in_arms or not is_out_of_reach(package.global_position):
 			continue
 		var time: float = _lost_for.get(package, 0.0) + delta
 		if time >= return_delay:

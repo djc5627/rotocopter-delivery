@@ -17,6 +17,8 @@ extends Node
 ## Holding something, only what's in front (Elf.faces) counts. A package is first
 ## handed to the customer it's for (ElfHandOver), else a wrong customer shakes
 ## their head. Then the nearest of these (ElfReach.put_spot):
+## - another package, on the ground or a slot: it goes on top of those in the arms, up to
+##   Elf.stack_size;
 ## - an open box with room, on the ground or a slot: an item goes in it;
 ## - a loose item on a slot: it goes in the open box in the arms, if that has
 ##   room, and the box stands there in its place (plating);
@@ -25,8 +27,8 @@ extends Node
 ##   (_scoop);
 ## - a net with fish in it: as many as fit go in the open box in the arms, which stays
 ##   there;
-## - a free slot: anything is stood there.
-## With none of those it's set down (_set_down).
+## - a free slot: anything is stood there, the top one of a stack.
+## With none of those it's set down (_set_down), the top one of a stack.
 
 ## What a set-down thing can't be put inside or behind: the world and fences.
 const SOLID_LAYERS := Elf.WORLD_LAYER | Elf.FENCES_LAYER
@@ -56,6 +58,9 @@ func press() -> void:
 		_set_down()
 		return
 	var onto := spot.target as Package
+	if onto and onto.is_sealed():
+		_take(onto)
+		return
 	if onto and onto.is_open_box():
 		if onto.take_in(carried.item):
 			Sfx.play(&"item_moved")
@@ -75,11 +80,13 @@ func press() -> void:
 			Sfx.play(&"item_moved")
 			return
 	elif slots.place(carried, spot.slot):
+		elf.reach().remember_put_down(carried)
 		return
 	elf._pick_up(carried)
 
 
-## Takes [param target] (from ElfReach.grab_target) into the elf's arms.
+## Takes [param target] (from ElfReach.grab_target, or a package to stack from put_spot)
+## into the elf's arms.
 ## Nothing happens with null, or if it's no longer there to take.
 func _take(target: Node3D) -> void:
 	var elf := _elf()
@@ -93,6 +100,7 @@ func _take(target: Node3D) -> void:
 		var package := target as Package
 		var slots := elf.reach().slots_of(package)
 		if slots:
+			elf.reach().remember_taken(slots, slots.slot_of(package))
 			package = slots.take(package)
 		elf._pick_up(package)
 	if elf.is_carrying():
@@ -151,6 +159,7 @@ func _set_down() -> void:
 	package.release()
 	package.collision_layer = layer
 	package.collision_mask = mask
+	elf.reach().remember_put_down(package)
 	elf.package_set_down.emit(package)
 
 

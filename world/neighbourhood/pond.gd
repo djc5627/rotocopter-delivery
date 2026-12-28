@@ -65,14 +65,9 @@ func contains(point: Vector3, margin := 0.0) -> bool:
 ## has left group "packages" or moved to the counter by the time a creek or
 ## another pond looks, so it's only returned once.
 func _physics_process(_delta: float) -> void:
-	var in_arms: Array[Package] = []
-	for node in get_tree().get_nodes_in_group(&"players"):
-		var elf := node as Elf
-		if elf and elf.is_carrying():
-			in_arms.append(elf.carried_package())
 	for node in get_tree().get_nodes_in_group(&"packages"):
 		var package := node as Package
-		if Creek.is_adrift(package, in_arms) and _has_touched_down(package):
+		if Creek.is_adrift(package) and _has_touched_down(package):
 			Creek.drain_package(package)
 
 

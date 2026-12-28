@@ -305,6 +305,12 @@ func _pack_order(level: Node, p1: Elf, item: DeliveryItem, table: PackingTable,
 	await wait_frames(2)
 	await _press()
 	check("puts it on the counter", not p1.is_carrying() and counter.packages().has(box))
+	# One it just put down isn't for its Grab until it has turned away.
+	var facing := p1.rotation.y
+	p1.rotation.y += PI
+	await wait_frames(2)
+	p1.rotation.y = facing
+	await wait_frames(2)
 	await _press()
 	check("player 1 takes the box off the counter", p1.carried_package() == box
 			and not counter.packages().has(box))

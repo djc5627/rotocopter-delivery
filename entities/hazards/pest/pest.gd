@@ -399,16 +399,10 @@ static func from_collider(collider: Object) -> Pest:
 ## here.
 static func loose_packages(tree: SceneTree) -> Array[Package]:
 	var result: Array[Package] = []
-	# A package in an elf's arms keeps the loose_time it had when picked up.
-	var in_arms: Array[Package] = []
-	for node in tree.get_nodes_in_group(&"players"):
-		var elf := node as Elf
-		if elf and elf.is_carrying():
-			in_arms.append(elf.carried_package())
 	for node in tree.get_nodes_in_group(&"packages"):
 		var package := node as Package
 		if package == null or package.is_queued_for_deletion() or package.loose_time() < 0.0 \
-				or in_arms.has(package) or not package.is_sealed() or package.is_being_eaten():
+				or package.in_arms or not package.is_sealed() or package.is_being_eaten():
 			continue
 		result.append(package)
 	return result

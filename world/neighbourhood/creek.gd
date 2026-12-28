@@ -136,13 +136,10 @@ static func _handle_all(tree: SceneTree) -> void:
 		if bridge and bridge.is_inside_tree():
 			bridges.append(bridge)
 
-	var in_arms: Array[Package] = []
 	for node in tree.get_nodes_in_group(&"players"):
 		var elf := node as Elf
 		if elf == null:
 			continue
-		if elf.is_carrying():
-			in_arms.append(elf.carried_package())
 		var elf_push := _strongest(creeks, elf.global_position)
 		if elf_push != Vector3.ZERO and not _on_bridge(bridges, elf.global_position):
 			elf.add_push(elf_push)
@@ -165,7 +162,7 @@ static func _handle_all(tree: SceneTree) -> void:
 
 	for node in tree.get_nodes_in_group(&"packages"):
 		var package := node as Package
-		if not is_adrift(package, in_arms):
+		if not is_adrift(package):
 			continue
 		if _drains(creeks, package.global_position):
 			drain_package(package)
@@ -178,10 +175,10 @@ static func _handle_all(tree: SceneTree) -> void:
 
 
 ## True if water can move or drain [param package]: it's loose, not frozen (on
-## a counter or table) and not one of [param in_arms], the packages elves carry.
-static func is_adrift(package: Package, in_arms: Array[Package]) -> bool:
+## a counter or table) and not in an elf's arms.
+static func is_adrift(package: Package) -> bool:
 	return package != null and not package.is_queued_for_deletion() \
-			and package.loose_time() >= 0.0 and not package.freeze and not in_arms.has(package)
+			and package.loose_time() >= 0.0 and not package.freeze and not package.in_arms
 
 
 ## Drains [param package]: an unpacked item vanishes; anything else goes back

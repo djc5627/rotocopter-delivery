@@ -30,7 +30,13 @@ extends Node
 ## Customers held over from the last wave come out as homes free, with no
 ## delay. respawn_delay isn't used.
 ##
-## Customers wait until they're served, however long that takes.
+## Customers wait patience seconds from when they land outside, longer for a recipe
+## (recipe_patience) or a copter part (part_patience), then go home: missed goes up,
+## customer_gave_up is emitted and their home is free for the next customer. A package
+## for them that's in the air, or in the arms of an elf close by, holds them for up to
+## door_hold_max more. One who isn't on their feet goes once they are
+## (Character.can_go_home()). With patience 0 they wait until they're served, however
+## long that takes. Character.patience_share says how much each has left.
 ##
 ## With waves, recipe_counts says how many of each wave's customers want a recipe
 ## (from the RecipeBook) instead of one of items. Which wave an order is in comes
@@ -62,8 +68,8 @@ extends Node
 ## With waves, all_done is emitted once when every wave and the part customer have
 ## come out, none is held over and no customer is still waiting. stop() ends it early: no more
 ## customers come out, pending respawns are dropped, and the customers still
-## waiting stay on their doorsteps (they can still be served, and
-## lose_customer() no longer makes them give up); all_done then never fires.
+## waiting stay on their doorsteps (their time stands still, they can still be served,
+## and lose_customer() no longer makes them give up); all_done then never fires.
 ##
 ## lose_customer() makes a waiting customer give up at once (a thief got away
 ## with an addressed package): missed goes up and customer_gave_up is
@@ -72,7 +78,7 @@ extends Node
 
 ## Emitted when a customer comes out on a doorstep.
 signal customer_spawned(customer: Character, home: Home)
-## Emitted when a customer gives up (lose_customer()).
+## Emitted when a customer gives up: their patience ran out, or lose_customer().
 signal customer_gave_up(customer: Character, home: Home)
 ## Emitted once for each customer who gets their package, however it reached them.
 ## Never after stop().
@@ -123,8 +129,24 @@ enum PartState { NONE, COMING, WAITING, WON, GONE }
 ## hand-over is caught. Spawned customers always keep their cap on the balloon.
 @export var catches_throws := false
 
+@export_group("Patience")
+## Seconds a customer waits, from when they land outside, before they go home. 0: until
+## they're served, whatever they want. Run copies DayPlan.patience here.
+@export_range(0.0, 600.0, 1.0) var patience := 0.0
+## Seconds more for one who wants a recipe. Not for a recipe that's one of items, as
+## firewood is: it's ordered like a single item.
+@export_range(0.0, 600.0, 1.0) var recipe_patience := 20.0
+## Seconds more for the part customer, instead of recipe_patience.
+@export_range(0.0, 600.0, 1.0) var part_patience := 40.0
+## How long after their time is up a package on its way can keep them, in seconds in all.
+@export_range(0.0, 60.0, 0.1) var door_hold_max := 5.0
+## How close (flat, in m) an elf with a package for them in its arms must be for it to
+## count as on its way.
+@export_range(0.0, 20.0, 0.1) var door_hold_range := 3.0
+
 @export_group("Giving up")
-## Seconds a customer who gave up stays, complaining, before shrinking away.
+## Seconds a customer who gave up (lose_customer()) stays, complaining, before
+## shrinking away.
 @export_range(0.0, 10.0, 0.1) var give_up_linger := 1.5
 ## Seconds a customer who gave up takes to shrink away.
 @export_range(0.05, 5.0, 0.05) var give_up_shrink_time := 0.4
@@ -138,7 +160,8 @@ var frantic := false:
 			return
 		frantic = value
 		_update_frantic()
-## How many customers gave up waiting (lose_customer()).
+## How many of the day's customers have gone without their package: those whose patience
+## ran out, and those lose_customer() took.
 var missed := 0
 ## How many customers have come out, not counting the part customer.
 var spawned_count := 0
@@ -152,6 +175,8 @@ var _recipe_rng := RandomNumberGenerator.new()
 var _homes: Array[Home] = []
 ## Home → the customer waiting there.
 var _waiting := {}
+## Home → seconds its waiting customer has been outside since they landed.
+var _waited: Dictionary[Home, float] = {}
 ## Home → its last customer, still floating off (until freed).
 var _leaving := {}
 ## Seconds left on each pending respawn (no waves only).
@@ -348,6 +373,17 @@ func customers_left() -> int:
 	return left
 
 
+## How much of their patience [param customer] has left, from 1 (just landed, or still
+## coming out) to 0 (their time is up, though a package on its way may hold them). 1 for
+## one who waits forever, and for someone who isn't waiting here.
+func patience_share(customer: Character) -> float:
+	for home: Home in _waiting:
+		var entry: Variant = _waiting[home]
+		if is_instance_valid(entry) and entry == customer:
+			return clampf(1.0 - _waited.get(home, 0.0) / _patience_of(customer), 0.0, 1.0)
+	return 1.0
+
+
 ## Starts spawning: with waves, any wave due at 0 s comes out at once; with
 ## none, waiting_count come out at once. Does nothing if already started.
 func start() -> void:
@@ -450,6 +486,7 @@ static func _is_post_office(node: Node) -> bool:
 func _physics_process(delta: float) -> void:
 	if not _started:
 		return
+	_update_patience(delta)
 	_check_customers()
 	_update_giving_up(delta)
 	if not _stopped:
@@ -469,6 +506,76 @@ func _physics_process(delta: float) -> void:
 	for home: Home in _leaving.keys():
 		if not is_instance_valid(_leaving[home]):
 			_leaving.erase(home)
+
+
+## Seconds [param customer] waits in all. INF with no patience set: forever.
+func _patience_of(customer: Character) -> float:
+	if patience <= 0.0:
+		return INF
+	if customer.offer:
+		return patience + part_patience
+	return patience + (recipe_patience if _wants_recipe(customer) else 0.0)
+
+
+## Whether [param customer] ordered a recipe, not a single item (firewood is made like a
+## recipe, but it's one of items).
+func _wants_recipe(customer: Character) -> bool:
+	var wanted := customer.wanted_item
+	return wanted != null and not wanted.ingredients.is_empty() \
+			and not items.any(func(item: DeliveryItem) -> bool: return DeliveryRules.same_item(item, wanted))
+
+
+## Moves on the time of everyone waiting, and sends home those who have run out.
+func _update_patience(delta: float) -> void:
+	for home: Home in _waiting.keys():
+		# Somebody leaving can end the day, and then nobody else goes.
+		if _stopped:
+			return
+		var entry: Variant = _waiting.get(home)
+		if not is_instance_valid(home) or not is_instance_valid(entry):
+			continue
+		var customer := entry as Character
+		if not customer.wants_package():
+			continue
+		if not customer.is_coming_out():
+			_waited[home] += delta
+		customer.patience_share = patience_share(customer)
+		var over := _waited[home] - _patience_of(customer)
+		if over < 0.0 or not customer.can_go_home():
+			continue
+		if over < door_hold_max and _is_package_coming(home, customer):
+			continue
+		_send_home(home, customer)
+
+
+## Whether a package that [param customer] at [param home] would take is in the air, or
+## in the arms of an elf within door_hold_range of them.
+func _is_package_coming(home: Home, customer: Character) -> bool:
+	for node in get_tree().get_nodes_in_group(&"packages"):
+		var package := node as Package
+		if package == null or package.is_queued_for_deletion() \
+				or not DeliveryRules.goes_to(package, home, customer):
+			continue
+		if package.is_flying():
+			return true
+		var elf := _carrier_of(package) if package.in_arms else null
+		if elf == null:
+			continue
+		var away := elf.global_position - customer.global_position
+		if Vector2(away.x, away.z).length() <= door_hold_range:
+			return true
+	return false
+
+
+## The elf with [param package] in its arms, or null. Not typed Elf: Elf refers to
+## Package, which refers to this class.
+func _carrier_of(package: Package) -> Node3D:
+	var node := package.get_parent()
+	while node:
+		if node.is_in_group(&"players"):
+			return node as Node3D
+		node = node.get_parent()
+	return null
 
 
 ## Puts the part customer out once they're due and a home is free.
@@ -519,6 +626,7 @@ func _check_customers() -> void:
 		if not gone and not customer.has_package and not customer.gave_up:
 			continue
 		_waiting.erase(home)
+		_waited.erase(home)
 		if is_instance_valid(home):
 			if gone or home.customer == customer or not is_instance_valid(home.customer):
 				home.customer = null
@@ -593,6 +701,7 @@ func _put_out(home: Home, look: Character.Look, order: DeliveryItem, offer: Copt
 	home.open_door()
 	home.customer = customer
 	_waiting[home] = customer
+	_waited[home] = 0.0
 	# Its gap makes it one for a whole wave.
 	Sfx.play(&"new_customers")
 	return customer
@@ -714,13 +823,27 @@ func lose_customer(home: Home) -> bool:
 	return true
 
 
-## [param customer] at [param home] gives up: missed goes up, customer_gave_up
-## is emitted, and they linger, then shrink away (_update_giving_up).
+## [param customer] at [param home] gives up: they complain and linger, then shrink
+## away (_update_giving_up).
 func _give_up(home: Home, customer: Character) -> void:
 	customer.give_up()
+	_giving_up.append([customer, 0.0])
+	_count_missed(home, customer)
+
+
+## [param customer]'s patience has run out: they leave [param home]'s doorstep, which is
+## free once they're freed. For now they vanish at once.
+func _send_home(home: Home, customer: Character) -> void:
+	customer.gave_up = true
+	customer.queue_free()
+	_count_missed(home, customer)
+
+
+## [param customer] at [param home] has gone without their package: missed goes up, a
+## part they offered is lost, and customer_gave_up is emitted.
+func _count_missed(home: Home, customer: Character) -> void:
 	_lose_part(home)
 	missed += 1
-	_giving_up.append([customer, 0.0])
 	customer_gave_up.emit(customer, home)
 
 

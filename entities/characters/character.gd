@@ -274,6 +274,9 @@ var state := State.WALKING
 var has_package := false
 ## True once this customer has stopped waiting without its package (give_up).
 var gave_up := false
+## How much of its patience this customer has left, from 1 down to 0 (the
+## CustomerSpawner sets it every physics frame). 1 for one who waits forever.
+var patience_share := 1.0
 
 var _heading_to_end := true
 var _pause_left := 0.0
@@ -382,6 +385,13 @@ func give_up() -> void:
 	gave_up = true
 	_update_wanted()
 	_shout(MISSED.pick_random())
+
+
+## Whether this customer could go home now: still waiting, landed outside, and on its
+## feet (at its spot or walking back to it), so not knocked down, getting up or
+## shaking its fist.
+func can_go_home() -> bool:
+	return wants_package() and state in [State.WALKING, State.RETURNING] and not is_coming_out()
 
 
 ## Offered a package that isn't for them: while waiting, they drop their hands and

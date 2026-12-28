@@ -4,7 +4,8 @@ extends GameTest
 ## there, with no whacks, after "Go!". Then in a bare world with an elf or two: it gives
 ## nothing until its last whack, leans further with each, and then topples; its logs lie
 ## round the stump, clear of each other, and the star is won once, with the last whack. It never grows back.
-## Two elves need half the time one does. Tests of the presses use touch_use.
+## One hold of Use fells it, a whack every whack_cooldown, and two elves need half the time
+## one does. Use is held with touch_use.
 
 const TREE_SCENE := "res://world/props/tree/choppable_tree.tscn"
 const ELF_SCENE := "res://entities/elf/elf.tscn"
@@ -179,23 +180,27 @@ func _test_turned_off() -> void:
 			and _logs().size() == before + 1, "%d" % _logs().size())
 
 
-## Seconds [param count] elves, pressing Use as fast as it works, take to fell it. Negative
-## if they don't.
+## Seconds [param count] elves, each holding Use once, take to fell it. Negative if they
+## don't.
 func _time_to_fell(count: int) -> float:
 	await _build()
 	var elves: Array[Elf] = []
 	for i in count:
 		elves.append(_add_elf(i))
 	await wait_frames(3)
+	for elf in elves:
+		elf.touch_use = true
 	var frames := 0
 	while tree.is_choppable() and frames < 60 * FPS:
-		for i in count:
-			_stand(elves[i], i)
-			elves[i].touch_use = frames % 2 == 0
 		await physics_frame
 		frames += 1
-	check("%d of them fell it" % count, not tree.is_choppable() and tree.hits() == old.hits, "%d" % tree.hits())
-	return float(frames) / FPS if not tree.is_choppable() else -1.0
+	var took := float(frames) / FPS
+	check("%d of them fell it, with one press each" % count, not tree.is_choppable() and tree.hits() == old.hits
+			and elves.all(func(elf: Elf) -> bool: return elf.use_presses == 1), "%d" % tree.hits())
+	var expected := old.hits * elves[0].whack_cooldown / count
+	check("a whack every whack_cooldown from each of %d" % count, absf(took / expected - 1.0) < 0.1,
+			"%.1f s, for about %.1f" % [took, expected])
+	return took if not tree.is_choppable() else -1.0
 
 
 func _add_elf(index: int) -> Elf:

@@ -1,11 +1,12 @@
 extends GameTest
-## The choppable tree and its logs. Three presses (hits_per_log) drop one log,
+## The choppable tree and its logs, by taps of Use (holding it: tests/elf/hold_chop_test.gd).
+## Three presses (hits_per_log) drop one log,
 ## log_toss beyond the trunk; it's loose and unpacked, and Grab beside it, not
 ## walking over it, puts it in the hands. All a tree's logs, chopped from one
 ## place, lie clear of each other. (By a box: tests/elf/gather_box_test.gd.) After logs_per_tree logs the tree is a
 ## stump, which a press and Use's marker ignore, until regrow_time later.
 ## One past chop_range, though within whack_range, is neither outlined nor chopped.
-## A press within whack_cooldown, or a carrier's, leaves the tree alone, and a
+## A tap within whack_cooldown, or a carrier's press, leaves the tree alone, and a
 ## beetle in reach is whacked first. The day's start makes every tree full. The
 ## pine it shows (PineModel) can be outlined and shares its meshes. Builds its own world: a floor
 ## and an elf (no camera, so up is -Z), with a fresh tree for each part. The
@@ -297,13 +298,13 @@ func _stump_and_regrow() -> void:
 	check("and a press chops it again", tree.hits() == 1, "%d hits" % tree.hits())
 
 
-## A second press within whack_cooldown doesn't count; one after it does.
+## A second tap within whack_cooldown doesn't count; one after it does.
 func _cooldown() -> void:
 	await _reset()
 	await _press()
 	_stand()
 	await _press()
-	check("a press within whack_cooldown leaves the tree alone", tree.hits() == 1
+	check("a tap within whack_cooldown leaves the tree alone", tree.hits() == 1
 			and 8.0 / FPS < elf.whack_cooldown, "%d hits" % tree.hits())
 	await wait_seconds(elf.whack_cooldown)
 	_stand()

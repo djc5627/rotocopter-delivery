@@ -6,7 +6,7 @@ extends Node
 ## board reloads between days, which is what brings them back.
 ##
 ## hit() is what an attack calls. One that leaves any hearts pushes the elf
-## along it (Elf.push_back), stops its gathering and table work until a new press
+## along it (Elf.push_back), stops its gathering, chopping and packing until a new press
 ## (Elf.stop_work), and for invulnerable_time nothing hurts it again while its
 ## Visual blinks. It keeps what it carries.
 ##

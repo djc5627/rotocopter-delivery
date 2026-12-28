@@ -45,6 +45,8 @@ extends CharacterBody3D
 ## holding one, Grab takes another in front, off the ground or a slot, on top. Only the
 ## top one (carried_package()) is stood on a slot or set down. Items, open boxes and
 ## big boxes don't stack. A hit scatters a stack of two or more (scatter()).
+## A stack is held a little lower than one package, each a little crooked on the one
+## under it, and it sways as the elf walks (_arrange_load), for show only.
 ##
 ## Nothing goes into the hands or a box by walking over it: a box only holds what a
 ## player put, scooped (Grab with the box in the arms) or threw in. What the elf gathers (a harvested spore, a caught fish, a
@@ -83,12 +85,14 @@ extends CharacterBody3D
 ## anyone's (see DeliveryRules.goes_to). Grab facing another waiting customer
 ## (or their mailbox) in reach starts nothing: that customer shakes their
 ## head (Character.shake_head). An item or an open box
-## is never handed over or posted.
+## is never handed over or posted. Of a stack, a customer gets the
+## topmost package that's for them, and is a wrong one only if none is (ElfHandOver).
 ##
 ## Carrying an open box with something in it, Use tips everything out on the ground
 ## tip_out_distance ahead, and the empty box stays in its arms. Carrying anything
 ## else, Use throws it straight ahead, wherever the elf stands,
 ## free_throw_distance, where it lands loose (both ElfThrow, the "Throw" child).
+## Of a stack it throws the one for the nearest customer in front, else the top one.
 ## Only a package is graded where it lands. No
 ## carried velocity is added. While carrying, the package sits frozen in its arms
 ## (CarryPoint), touching nothing, and the elf walks at carry_speed_scale of
@@ -216,6 +220,16 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.1, 15.0, 0.1) var free_throw_distance := 3.5
 ## Launch angle above horizontal for throws, in degrees.
 @export_range(5.0, 85.0, 1.0) var throw_angle := 50.0
+## How much lower (m) the bottom package is held for each one on top of it.
+@export_range(0.0, 0.5, 0.01) var stack_dip := 0.08
+## How far each is turned (degrees) and moved to the side (m) from the one under it, one
+## way and then the other.
+@export_range(0.0, 45.0, 0.5) var stack_crooked_degrees := 7.0
+@export_range(0.0, 0.2, 0.005) var stack_crooked_shift := 0.025
+## How far (degrees) each leans on the one under it at most as the elf walks at full
+## speed, and how many times a second a stack sways there and back.
+@export_range(0.0, 20.0, 0.5) var stack_sway_degrees := 3.0
+@export_range(0.0, 10.0, 0.1) var stack_sway_rate := 1.8
 ## Degrees between neighbours when a stack is knocked out of its arms.
 @export_range(0.0, 120.0, 1.0) var scatter_degrees := 40.0
 ## Where its hands go while carrying (m, in the Visual's space): how far outside
@@ -294,6 +308,9 @@ var _arms: Array[Package] = []
 ## The collision layer (x) and mask (y) each had, by its instance id, put back when it's
 ## let go.
 var _own_layers := {}
+## How far through its sway a stack is (radians), and how strongly it sways, 0 to 1.
+var _sway_phase := 0.0
+var _sway := 0.0
 var _lean_tween: Tween
 ## Seconds left before a press can whack or swing again (whack_cooldown).
 var _whack_cooldown_left := 0.0
@@ -362,6 +379,7 @@ func _physics_process(delta: float) -> void:
 	if not controls_off:
 		_reach.update_outline()
 	_move_hands(delta)
+	_sway_load(delta)
 	var dir := Vector3.ZERO if controls_off else move_direction()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	flat = flat.move_toward(dir * top_speed(), acceleration * delta)
@@ -970,22 +988,43 @@ func _let_go() -> Package:
 	return package
 
 
+## One frame of a stack's sway: stronger the faster the elf walks, and dying down as it
+## stands.
+func _sway_load(delta: float) -> void:
+	if _arms.size() < 2:
+		_sway = 0.0
+		return
+	var speed := _flat(velocity).length() / maxf(top_speed(), 0.001)
+	_sway = move_toward(_sway, clampf(speed, 0.0, 1.0), delta * 4.0)
+	_sway_phase = fmod(_sway_phase + TAU * stack_sway_rate * delta, TAU)
+	_arrange_load()
+
+
 ## Puts what's in its arms in place at the CarryPoint, each package on the one under it.
 func _arrange_load() -> void:
-	var height := 0.0
-	var under: Package = null
-	for package in carried_packages():
-		if under:
-			height += (under.box_size().y + package.box_size().y) * 0.5
-		else:
+	var stack := carried_packages()
+	var lean := deg_to_rad(stack_sway_degrees) * _sway * sin(_sway_phase)
+	# The top middle of the one under, and which way is up there.
+	var at := Vector3.DOWN * stack_dip * maxi(stack.size() - 1, 0)
+	var up := Basis.IDENTITY
+	for i in stack.size():
+		var package := stack[i]
+		if i == 0:
 			_load_reach = _width_of(package) * 0.5
-		package.transform = Transform3D(Basis.IDENTITY, Vector3.UP * height)
+			package.transform = Transform3D(Basis.IDENTITY, at)
+			at.y += package.box_size().y * 0.5
+		else:
+			var side := 1.0 if i % 2 == 1 else -1.0
+			up = up * Basis(Vector3.BACK, lean)
+			var half := up.y * package.box_size().y * 0.5
+			package.transform = Transform3D(up * Basis(Vector3.UP, deg_to_rad(stack_crooked_degrees) * side),
+					at + half + up.x * stack_crooked_shift * side)
+			at += half * 2.0
 		if package.is_big():
 			# Held further out and lower, so its back and top sit where a small
 			# box's do: clear of the body and the face.
 			var grown := package.box_size() * (1.0 - 1.0 / package.big_box_scale) * 0.5
 			package.position = Vector3(0.0, -grown.y, -grown.z)
-		under = package
 
 
 ## Moves the hands towards the sides of what it carries, or back to rest.

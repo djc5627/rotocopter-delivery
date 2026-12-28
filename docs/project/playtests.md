@@ -2,14 +2,20 @@
 
 What playing the game has shown, and what to do about it. Add notes as they come up; move them to "Acted on" once they're dealt with (say how).
 
-## Next playtest: urgency, first half
+## Next playtest: urgency
 
-Built on `feature/urgency`, not played yet. What to look for is in [the spec](specs/urgency.md#out-of-scope--open-questions). Also:
+Built on `feature/urgency`, not played yet. The first half (the timers) was to be played before the second (stacks) was built, but the user chose to build both, so one playtest covers them. What to look for is in [the spec](specs/urgency.md#out-of-scope--open-questions). Also:
 
 - **The nearest two trees fill the wood bin by themselves.** The saw drops its logs on the post office's side, and loose items inside the post office go in their bins. With the saw on the tree nearest the lamp bin all 4 logs end up there, and 3 of 4 from the one in front of it. The other three trees' logs have to be fetched. Is that a nice find, or does it take the job away?
 - **After tipping a box out in the field,** the next Grab scoops it all up again.
 - **A package in the air holds every customer who'd take it,** not only the one it's thrown at.
 - **The saw has no sound of its own,** only a quiet whack for each log. It goes on cutting after the day has ended, and the bubble of somebody in their last quarter goes on shaking then.
+
+And with a stack:
+
+- **A package beside the elf goes on top before it's put down.** Grab goes for the nearest of a package and a free slot, so putting a second package down beside the first lifts the first instead. To pile them up you have to walk a step further. Is that annoying?
+- **A package you just put down can't be taken up again until you've turned or stepped away,** with empty hands too. That's what lets three presses put down three. Does Grab ever feel dead because of it?
+- **Use throws the package for the nearest customer anywhere in front** (a 120° cone), who may not be the one you're pointing at, and nothing on screen says which one it will be.
 
 **Measured by script** (2026-12-28), before anyone has played it.
 
@@ -20,12 +26,16 @@ From scratch, with the real buttons and walking speeds, from the packing table u
 | A fishbowl, the net already full | 17 s | 19 s |
 | A fishbowl, the net still on the jetty | 20 s | 22 s |
 | Firewood, from a tree two rows out, chopping while the saw cuts it too | 17 s | |
-| Three fishbowls in one trip, the net already full | served at 23, 35 and 47 s | |
-| Three fishbowls in one trip, the net still on the jetty, hauling it full | served at 33, 45 and 58 s | |
+| Three fishbowls fetched at once, the net already full, taken out one at a time | served at 23, 35 and 47 s | |
+| The same, taken out as a stack | served at 37, 39 and 42 s | 39, 41 and 43 s |
+| Three fishbowls fetched at once, the net still on the jetty, hauling it full, taken out one at a time | served at 33, 45 and 58 s | |
+| The same, taken out as a stack | served at 48, 50 and 52 s | |
 
-**A single order fits well inside Friday's 60 s. The trip for three doesn't:** starting with nothing, its third customer is served 2 s before they'd leave, if all three came out as you set off. With the net already full there are 13 s to spare. So on Friday the net has to be out before the wave comes. A perfect order from scratch takes about as long as the 18 and 22 s rows below, so somebody alone who never stocks up is right where Friday goes from just passed to lost.
+**A stack is quicker for all three, but the first one waits 14 s longer.** That's the choice it was meant to give.
 
-One pair of hands, three beetle weeks at each speed: one order at a time, half as long again for a recipe, always the customer who'd leave first of those there's still time for. No cards, beetles or raiders, so it's a best case. "Waiting" is how many were still there when the clock ran out.
+**A single order fits well inside Friday's 60 s. The trip for three is tight:** starting with nothing, its third customer is served 2 s before they'd leave one at a time, or 8 s before with a stack, if all three came out as you set off. With the net already full there are 13 or 18 s to spare. So on Friday the net has to be out before the wave comes. A perfect order from scratch takes about as long as the 18 and 22 s rows below, so somebody alone who never stocks up is right where Friday goes from just passed to lost.
+
+One pair of hands, with no stacks, three beetle weeks at each speed: one order at a time, half as long again for a recipe, always the customer who'd leave first of those there's still time for. No cards, beetles or raiders, so it's a best case. "Waiting" is how many were still there when the clock ran out.
 
 | An order takes | Monday | Tuesday | Wednesday | Thursday | Friday |
 |---|---|---|---|---|---|

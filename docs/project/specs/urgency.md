@@ -1,5 +1,5 @@
 # Spec: urgency
-Status: approved (2026-12-28). Steps 1 to 14 are built, waiting for the first playtest. Branch: `feature/urgency`.
+Status: built (approved 2026-12-28). Built, all 17 steps, waiting for one playtest of both halves: the user chose to build the second before playing the first. Branch: `feature/urgency`.
 
 ## Goal
 
@@ -284,3 +284,4 @@ When all steps are done: Status: built, run the docs-keeper, and stop for the se
 | 14. Measure and tune | main session | - | None tuned. From scratch an order takes 17 to 22 s, but a cold trip for three fishbowls 58 s, close to Friday's 60; one pair of hands wins the week at 14 s an order and loses only Friday at 22 s (tables in [the playtest notes](../playtests.md)) |
 | 15. Carrying a stack | main session | - | The elf also remembers the slots it just took packages off: a freed slot is the nearest thing, so the second press would have put the package straight back. It passes them over while there's another package in front to stack. Big boxes don't stack. A press on the package it just put down does nothing until the elf has turned or stepped away, with empty hands too |
 | 16. Giving and throwing from a stack | godot-implementer | 119k / 20 | None. The thrown package is for the nearest customer anywhere in the 120° in front, who may not be the one the elf points at most directly, and nothing on screen says which it will be (both for the playtest) |
+| 17. The stack's look and bubble | main session | - | A stack is held 8 cm lower for each package on top, so less of the face is hidden. `heart_rows.gd` needed no change. A trip for three from scratch takes 52 s with a stack, 58 s without |

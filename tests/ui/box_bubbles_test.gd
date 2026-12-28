@@ -55,6 +55,7 @@ func run() -> void:
 	await _nothing_to_show()
 	await _put_into()
 	await _carried()
+	await _stack()
 	await _freed()
 	await _recipe()
 	await _wanted_by_customer()
@@ -193,6 +194,59 @@ func _carried() -> void:
 	box.free()
 	await wait_frames(2)
 	check("freeing the carried box takes its bubble", overlay.bubbles().is_empty())
+
+
+## Three packages in the arms: one bubble with a sticker each, bottom first, clear of the
+## stack and the hat, green when somebody wants only the bottom one. The boxes sway as
+## the elf walks and stand still when it does; one alone never does.
+func _stack() -> void:
+	elf.global_position = Vector3.ZERO
+	await wait_frames(2)
+	elf._pick_up(_package(LAMP, true))
+	await wait_frames(2)
+	var hands := elf.get_node(^"CarryPoint") as Node3D
+	check("one package is held straight, at the hands", elf.carried_package().transform.is_equal_approx(Transform3D.IDENTITY))
+	elf._pick_up(_package(LOG, true))
+	elf._pick_up(_package(BOWL, true))
+	await wait_frames(3)
+	var stack := elf.carried_packages()
+	var bubble := overlay.bubble_for(stack[2])
+	check("a stack has one bubble, over the top one", bubble != null and overlay.bubbles().size() == 1,
+			str(overlay.bubbles().size()))
+	if bubble == null:
+		return
+	check("with a sticker for each, bottom first", _shows(stack[2], [LAMP, LOG, BOWL]), str(bubble.pictures))
+	check("not green with nobody to want them", not bubble.wanted)
+	var top := camera.unproject_position(stack[2].global_position + Vector3.UP * 0.25)
+	check("clear of the stack and the hat", bubble.rect().end.y < top.y and bubble.rect().end.y
+			< _highest(elf.get_node(^"Visual/Hat") as MeshInstance3D, camera).y, "%s, stack top %s" % [bubble.rect(), top])
+	var spawner := CustomerSpawner.new()
+	spawner.waiting_count = 0
+	spawner.order_preview = 1
+	spawner.items = [LAMP] as Array[DeliveryItem]
+	world.add_child(spawner)
+	await wait_frames(3)
+	check("green when only the bottom one is wanted", bubble.wanted and overlay.is_wanted(stack[0])
+			and not overlay.is_wanted(stack[1]) and not overlay.is_wanted(stack[2]))
+	spawner.free()
+
+	var still := stack[2].transform
+	check("they're crooked on each other", absf(stack[1].rotation.y - stack[0].rotation.y) > 0.05
+			and absf(stack[2].rotation.y - stack[1].rotation.y) > 0.05)
+	var swing := 0.0
+	elf.touch_move = Vector2.RIGHT
+	for i in 60:
+		await wait_frames(1)
+		swing = maxf(swing, absf(stack[2].position.x - still.origin.x))
+	elf.touch_move = Vector2.ZERO
+	check("walking, the top one sways", swing > 0.01 and swing < 0.15, "%.3f m" % swing)
+	check("and the bottom one stays in the hands", stack[0].transform.basis.is_equal_approx(Basis.IDENTITY)
+			and stack[0].global_position.distance_to(hands.global_position) < 0.25)
+	await wait_seconds(1.0)
+	check("standing, it's still again", stack[2].transform.is_equal_approx(still))
+	for each in stack:
+		each.free()
+	await wait_frames(2)
 
 
 func _freed() -> void:

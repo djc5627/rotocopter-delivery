@@ -11,10 +11,13 @@ extends CanvasLayer
 ## A bubble holds one sticker per item (ItemPicture) side by side, at most
 ## max_pictures: an open box's items, or a sealed package's one. Once an open box's
 ## items make a recipe (RecipeBook.product_of()), it shows the recipe's sticker
-## instead. A loose item, an empty box and a plain package have no bubble.
+## instead. A loose item, an empty box and a plain package have no bubble. A stack in an
+## elf's arms has one bubble, over the top package, with a sticker for each, the bottom
+## one first.
 ##
 ## When somebody wants what the box makes or the package holds (is_wanted()), its
-## bubble turns wanted_color, with a white tick in a badge at its top right corner.
+## bubble turns wanted_color, with a white tick in a badge at its top right corner (for a
+## stack, when somebody wants any of them).
 ## The part customer's order counts from the countdown on, before they come out. A
 ## "Surprise me!" (DeliveryItem.takes_any) doesn't count: every box would have a tick.
 ##
@@ -98,10 +101,10 @@ func _process(_delta: float) -> void:
 			elves.append(elf)
 	for elf in elves:
 		var held := elf.carried_package()
-		if is_instance_valid(held):
+		if held:
 			_show(held, [held.global_position + Vector3.UP * held_box_height,
 					elf.global_position + Vector3.UP * hat_height,
-					elf.global_transform * hat_tip], camera, shown)
+					elf.global_transform * hat_tip], camera, shown, elf.carried_packages())
 	for elf in elves:
 		var box := elf.shown_grab_target() as Package
 		if box:
@@ -191,12 +194,18 @@ func pictures_for(box: Package) -> Array[Texture2D]:
 
 ## Puts [param box]'s bubble with its tip at the first of [param points] (in the
 ## world), raised on screen to the highest of them, and notes it in
-## [param shown], unless it has one this frame or there's nothing to show.
-func _show(box: Package, points: Array[Vector3], camera: Camera3D, shown: Dictionary) -> void:
+## [param shown], unless it has one this frame or there's nothing to show. For the top of
+## a stack, [param stack] is all of it, bottom first.
+func _show(box: Package, points: Array[Vector3], camera: Camera3D, shown: Dictionary,
+		stack: Array[Package] = []) -> void:
 	var id := box.get_instance_id()
 	if shown.has(id) or box.is_queued_for_deletion():
 		return
-	var pictures := pictures_for(box)
+	if stack.is_empty():
+		stack = [box]
+	var pictures: Array[Texture2D] = []
+	for each in stack:
+		pictures.append_array(pictures_for(each))
 	if pictures.is_empty():
 		return
 	shown[id] = true
@@ -211,7 +220,7 @@ func _show(box: Package, points: Array[Vector3], camera: Camera3D, shown: Dictio
 	if not bubble.visible:
 		return
 	bubble.pictures = pictures
-	bubble.wanted = is_wanted(box)
+	bubble.wanted = stack.any(is_wanted)
 	var tip := camera.unproject_position(points[0])
 	for point in points:
 		tip.y = minf(tip.y, camera.unproject_position(point).y)

@@ -38,6 +38,14 @@ About 17 minutes, on `feature/race`. Two players if you can. **F2** (or L3 + R3 
 
 ## To act on
 
+- **Race round 3 playtest** (2026-12-28, one player). The fixes are in the [round 4 spec](specs/race_round_4.md):
+  - **Too easy:** money for everything in the shop by the second day, the gold customer served every time, the guard no trouble alone, nothing to do between the last delivery and the bell.
+  - **Too much on screen:** the recipe board isn't used, the gold ticket doesn't say it gives a part, the day number isn't needed, and the money is big and awkward.
+  - **Busywork:** chopping should be a hold like other gathering, and the packing table should always have a box on it.
+  - **Fireflies** are too easy to catch, and a firefly week is less fun than a beetle week: one enemy, the big moth. Fine as a placeholder.
+  - **The raider's gold sack** was seen but not understood, nor that he has to be holding a package.
+  - **Good as they are:** the cards are a real choice, Monday is gentle in a good way, three evening screens, the side jobs, the big fish's bite, the old tree.
+  - **Later:** make the map better.
 - **Packing playtest** (December 2026, the packing build): three things are built on `feature/packing` and still to test in play, and the fourth is still open.
   - The post office room was cramped. Built: a wider room, about 9 × 5.3 m, since replaced by the open stand (see [mechanics](../built/mechanics.md#the-post-office)).
   - Picking up from the bin behind while trying to pack. Built: a press takes what's in front first, with a marker over what it would take (see [mechanics](../built/mechanics.md#deliveries-on-the-board)).

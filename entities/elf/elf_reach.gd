@@ -24,7 +24,8 @@ extends Node
 ## Two things it remembers, so that press after press where the elf stands goes on doing
 ## the same (update_memory()), each until it's been out of pickup_range or out of the
 ## cone:
-## - a package this elf put down isn't for its Grab (it would only take it up again);
+## - a package this elf put down, or an item it put on the ground, isn't for its Grab (it
+##   would only take it up again);
 ## - a slot it took a package off isn't one to put a load on while there's another
 ##   package in front to stack, up to the next one it puts down.
 
@@ -38,16 +39,17 @@ const MAX_HEIGHT_APART := 1.5
 ## What each button was for on the last frame (it may have been freed since).
 var _grab_shown: Node3D
 var _use_shown: Node3D
-## The packages this elf put down that aren't for its Grab yet (any may be freed).
+## What this elf put down that isn't for its Grab yet (any may be freed).
 var _put_down: Array[Package] = []
 ## The slots it took a package off, each {slots: ItemSlots, slot: int}.
 var _taken_off: Array[Dictionary] = []
 
 
-## The elf set [param thing] down or stood it on a slot. Only a package is remembered.
+## The elf set [param thing] down or stood it on a slot. A package is remembered, and an item
+## on the ground: one on a slot can be lifted straight back.
 func remember_put_down(thing: Package) -> void:
 	_taken_off.clear()
-	if thing.is_sealed() and not _put_down.has(thing):
+	if (thing.is_sealed() or (thing.is_item() and slots_of(thing) == null)) and not _put_down.has(thing):
 		_put_down.append(thing)
 
 
@@ -85,13 +87,17 @@ func counter_package_in_reach() -> Package:
 ## count: they're gathered by holding Use (gather_target), not taken by Grab.
 ## Nor do bins with hand_out off.
 func bin_in_reach() -> ItemBin:
-	var elf := _elf()
-	var found: Array = []
+	return _best_in_reach(_bins_to_take_from(), _elf().pickup_range) as ItemBin
+
+
+## Every bin Grab could take an item out of, near or far (see bin_in_reach).
+func _bins_to_take_from() -> Array[ItemBin]:
+	var found: Array[ItemBin] = []
 	for node in get_tree().get_nodes_in_group(&"item_bins"):
 		var bin := node as ItemBin
 		if bin and bin.hand_out and not bin.harvest and bin.can_take():
 			found.append(bin)
-	return _best_in_reach(found, elf.pickup_range) as ItemBin
+	return found
 
 
 ## What an empty-handed Use would start gathering from by holding (see
@@ -202,7 +208,7 @@ func slots_of(thing: Package) -> ItemSlots:
 
 ## What Grab would take, or null. Empty-handed: the best (in front first, then
 ## nearest) thing on the ground or on a slot, or item bin, in
-## pickup_range, or net with fish in it (FishingSpot.can_pull_in). Not a package it just
+## pickup_range, or net with fish in it (FishingSpot.can_pull_in). Not what it just
 ## put down (update_memory). Holding anything: nothing.
 func grab_target() -> Node3D:
 	var elf := _elf()
@@ -240,6 +246,9 @@ func put_target() -> Node3D:
 ## - for a package, another one to go on top of it (Elf.can_stack), on the ground or a
 ##   slot, that it didn't just put down. target is that package, and slots is null for one
 ##   on the ground;
+## - for an item, with room for one more in the arms, another on the ground that it didn't
+##   just put down (every one in front that fits goes on top: items_in_front), or a bin to
+##   take one from. target is the item or the ItemBin, and slots is null;
 ## - for anything, a free slot. target is only what marks that one
 ##   (ItemSlots.slot_node), never the whole shelf. Not one it just took a package off
 ##   while there's another to stack.
@@ -264,12 +273,15 @@ func put_spot() -> Dictionary:
 	for package in loose_packages():
 		if _can_stack(package):
 			spots[package] = {target = package, slots = null, slot = -1}
+	if elf.can_stack_item():
+		for bin in _bins_to_take_from():
+			spots[bin] = {target = bin, slots = null, slot = -1}
 	for slots in _all_slots():
 		for package in slots.things():
-			if _can_stack(package):
+			if package and package.is_sealed() and _can_stack(package):
 				spots[package] = {target = package, slots = slots, slot = slots.slot_of(package)}
 	# Before any free slot is in it.
-	var can_go_on := _best_in_front(spots.keys()) is Package and carried.is_sealed()
+	var can_go_on := carried.is_sealed() and _best_in_front(spots.keys()) is Package
 	for slots in _all_slots():
 		var things := slots.things()
 		for i in things.size():
@@ -293,6 +305,18 @@ func _can_stack(package: Package) -> bool:
 
 func _was_taken_off(slots: ItemSlots, slot: int) -> bool:
 	return _taken_off.any(func(each: Dictionary) -> bool: return each.slots == slots and each.slot == slot)
+
+
+## The loose items on the ground that one Grab lifts together, as far as they fit, nearest
+## first: in front (Elf.faces), within pickup_range (flat), not being eaten and not ones the
+## elf just put down.
+func items_in_front() -> Array[Package]:
+	var elf := _elf()
+	var found := loose_packages().filter(func(each: Package) -> bool:
+			return each.is_item() and not each.is_being_eaten() and not _put_down.has(each) \
+					and elf.faces(each.global_position) and _flat_distance(each) <= elf.pickup_range)
+	found.sort_custom(func(a: Package, b: Package) -> bool: return _flat_distance(a) < _flat_distance(b))
+	return found
 
 
 ## The loose items on the ground that Grab could put in the open box in the arms,

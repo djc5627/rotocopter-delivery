@@ -34,6 +34,8 @@ func run() -> void:
 	for node in get_nodes_in_group(&"players"):
 		if (node as Elf).player_index == 1:
 			p1 = node
+	# One jar at a time, into the box (stacks: item_stack_test).
+	p1.stack_size = 1
 	var jar := load(SPORE_JAR) as DeliveryItem
 	# One customer, now, who wants a jar.
 	spawner.wave_times = PackedFloat32Array([0.0])

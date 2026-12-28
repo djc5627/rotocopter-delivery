@@ -11,7 +11,9 @@ extends Node
 ##
 ## Empty-handed, it takes the best thing in reach, always whole: a loose item, an
 ## open box with whatever is in it or a package, off the ground or a slot
-## (ItemSlots: the shelf's and the table's), or an item from an ItemBin. A net with
+## (ItemSlots: the shelf's and the table's), or an item from an ItemBin. With an item on
+## the ground in front come all the others in front, nearest first, up to Elf.stack_size
+## (_take_items). A net with
 ## fish in it is pulled in, and they land on the bank (FishingSpot.pull_in).
 ##
 ## Holding something, only what's in front (Elf.faces) counts. A package is first
@@ -19,6 +21,9 @@ extends Node
 ## their head. Then the nearest of these (ElfReach.put_spot):
 ## - another package, on the ground or a slot: it goes on top of those in the arms, up to
 ##   Elf.stack_size;
+## - loose items on the ground, with items in the arms: every one in front that fits goes
+##   on top;
+## - an ItemBin, with items in the arms: one more goes on top;
 ## - an open box with room, on the ground or a slot: an item goes in it;
 ## - a loose item on a slot: it goes in the open box in the arms, if that has
 ##   room, and the box stands there in its place (plating);
@@ -58,8 +63,8 @@ func press() -> void:
 		_set_down()
 		return
 	var onto := spot.target as Package
-	if onto and onto.is_sealed():
-		_take(onto)
+	if spot.target is ItemBin or (onto and elf.can_stack(onto)):
+		_take(spot.target)
 		return
 	if onto and onto.is_open_box():
 		if onto.take_in(carried.item):
@@ -85,8 +90,8 @@ func press() -> void:
 	elf._pick_up(carried)
 
 
-## Takes [param target] (from ElfReach.grab_target, or a package to stack from put_spot)
-## into the elf's arms.
+## Takes [param target] (from ElfReach.grab_target, or something to stack from put_spot)
+## into the elf's arms, on top of what's there.
 ## Nothing happens with null, or if it's no longer there to take.
 func _take(target: Node3D) -> void:
 	var elf := _elf()
@@ -102,9 +107,28 @@ func _take(target: Node3D) -> void:
 		if slots:
 			elf.reach().remember_taken(slots, slots.slot_of(package))
 			package = slots.take(package)
+		elif package.is_item():
+			_take_items(package)
+			return
 		elf._pick_up(package)
 	if elf.is_carrying():
 		Sfx.play(&"item_moved")
+
+
+## Takes [param item] off the ground, and with one that's in front every other in front too,
+## nearest first, as far as they fit (ElfReach.items_in_front), with one sound for them all.
+func _take_items(item: Package) -> void:
+	var elf := _elf()
+	var others := elf.reach().items_in_front()
+	if not others.has(item):
+		others.clear()
+	others.erase(item)
+	elf._pick_up(item)
+	for each in others:
+		if not elf.can_stack(each):
+			break
+		elf._pick_up(each)
+	Sfx.play(&"item_moved")
 
 
 ## Carrying a package: hands it to its customer if they're in front (or starts

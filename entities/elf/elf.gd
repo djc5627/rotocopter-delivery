@@ -43,9 +43,11 @@ extends CharacterBody3D
 ##
 ## It carries up to stack_size sealed packages, one on another (carried_packages()):
 ## holding one, Grab takes another in front, off the ground or a slot, on top. Only the
-## top one (carried_package()) is stood on a slot or set down. Items, open boxes and
-## big boxes don't stack. A hit scatters a stack of two or more (scatter()).
-## A stack is held a little lower than one package, each a little crooked on the one
+## top one (carried_package()) is stood on a slot or set down. Loose items stack the same
+## way, of any mix, but never with packages, and one Grab lifts every one in front that
+## fits (ElfReach.items_in_front). Open boxes and big boxes don't stack. A hit scatters a
+## stack of two or more (scatter()).
+## A stack is held a little lower than one thing, each a little crooked on the one
 ## under it, and it sways as the elf walks (_arrange_load), for show only.
 ##
 ## Nothing goes into the hands or a box by walking over it: a box only holds what a
@@ -199,7 +201,7 @@ signal package_mailed(package: Package, customer: Character)
 ## to the side), and the nearest wins among each. Outside it only counts when
 ## nothing in it is in reach, and never for Grab while holding something.
 @export_range(0.0, 360.0, 1.0) var facing_cone_degrees := 120.0
-## The most sealed packages it carries, one on another.
+## The most sealed packages, or loose items, it carries, one on another.
 @export_range(1, 5) var stack_size := 3
 ## Share of walk_speed it walks at while carrying a package, or a stack of them.
 @export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.75
@@ -220,7 +222,7 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.1, 15.0, 0.1) var free_throw_distance := 3.5
 ## Launch angle above horizontal for throws, in degrees.
 @export_range(5.0, 85.0, 1.0) var throw_angle := 50.0
-## How much lower (m) the bottom package is held for each one on top of it.
+## How much lower (m) the bottom one is held for each one on top of it.
 @export_range(0.0, 0.5, 0.01) var stack_dip := 0.08
 ## How far each is turned (degrees) and moved to the side (m) from the one under it, one
 ## way and then the other.
@@ -302,7 +304,7 @@ var _use_pressed := false
 ## True from joining until that controller button has been up once.
 var _grab_swallowed := false
 var _use_swallowed := false
-## What's in its arms, the bottom one first: one thing, or a stack of packages. Any may
+## What's in its arms, the bottom one first: one thing, or a stack of packages or items. Any may
 ## have been freed since.
 var _arms: Array[Package] = []
 ## The collision layer (x) and mask (y) each had, by its instance id, put back when it's
@@ -494,12 +496,21 @@ func carried_packages() -> Array[Package]:
 	return _arms.filter(func(each: Variant) -> bool: return is_instance_valid(each))
 
 
-## True if [param package] could go on top of what the elf holds: both are sealed and
-## neither is big, and there's room (stack_size).
+## True if [param package] could go on top of what the elf holds: both are loose items, or
+## both sealed and neither big, and there's room (stack_size).
 func can_stack(package: Package) -> bool:
+	if package == null or not is_carrying():
+		return false
+	if package.is_item():
+		return can_stack_item()
 	var top := carried_package()
-	return top != null and top.is_sealed() and not top.is_big() and package != null \
-			and package.is_sealed() and not package.is_big() and carried_packages().size() < stack_size
+	return top.is_sealed() and not top.is_big() and package.is_sealed() and not package.is_big() \
+			and carried_packages().size() < stack_size
+
+
+## True if one more loose item could go on top of those the elf holds.
+func can_stack_item() -> bool:
+	return is_carrying() and carried_package().is_item() and carried_packages().size() < stack_size
 
 
 ## Moves [param package], one of those in its arms, to the top of the stack.
@@ -1000,7 +1011,7 @@ func _sway_load(delta: float) -> void:
 	_arrange_load()
 
 
-## Puts what's in its arms in place at the CarryPoint, each package on the one under it.
+## Puts what's in its arms in place at the CarryPoint, each on the one under it.
 func _arrange_load() -> void:
 	var stack := carried_packages()
 	var lean := deg_to_rad(stack_sway_degrees) * _sway * sin(_sway_phase)
@@ -1009,17 +1020,17 @@ func _arrange_load() -> void:
 	var up := Basis.IDENTITY
 	for i in stack.size():
 		var package := stack[i]
+		var bounds := package.held_bounds()
 		if i == 0:
-			_load_reach = _width_of(package) * 0.5
+			_load_reach = bounds.size.x * 0.5
 			package.transform = Transform3D(Basis.IDENTITY, at)
-			at.y += package.box_size().y * 0.5
+			at.y += bounds.end.y
 		else:
 			var side := 1.0 if i % 2 == 1 else -1.0
 			up = up * Basis(Vector3.BACK, lean)
-			var half := up.y * package.box_size().y * 0.5
 			package.transform = Transform3D(up * Basis(Vector3.UP, deg_to_rad(stack_crooked_degrees) * side),
-					at + half + up.x * stack_crooked_shift * side)
-			at += half * 2.0
+					at - up.y * bounds.position.y + up.x * stack_crooked_shift * side)
+			at += up.y * bounds.size.y
 		if package.is_big():
 			# Held further out and lower, so its back and top sit where a small
 			# box's do: clear of the body and the face.
@@ -1035,15 +1046,6 @@ func _move_hands(delta: float) -> void:
 			to = hands_carrying
 			to.x = signf(_hands_rest[i].x) * (_load_reach + hands_carrying.x)
 		_hands[i].position = _hands[i].position.move_toward(to, hand_speed * delta)
-
-
-## How wide [param package] is across the elf's arms, in m: its box, or the
-## loose item's model.
-static func _width_of(package: Package) -> float:
-	if package.shows_box():
-		return package.box_size().x
-	var holder := package.get_node(^"Mesh/Item") as Node3D
-	return ItemPicture._bounds(holder, Transform3D.IDENTITY).size.x
 
 
 static func _flat(v: Vector3) -> Vector3:

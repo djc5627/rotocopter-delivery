@@ -289,6 +289,8 @@ var _seal_progress := 0.0
 var _seal_job := 0
 var _seal_ring: ProgressRing
 var _shake_tween: Tween
+## An unpacked item's held_bounds(), once asked for.
+var _item_bounds := AABB()
 
 @onready var _mesh: Node3D = $Mesh
 @onready var _shape: CollisionShape3D = $Shape
@@ -488,6 +490,16 @@ func box_size() -> Vector3:
 	if is_item():
 		return Vector3.ZERO
 	return _box_shape.size * (big_box_scale if is_big() else 1.0)
+
+
+## The room it takes up in an elf's arms, round its own middle: its box, or an unpacked
+## item's model at the size it shows.
+func held_bounds() -> AABB:
+	if shows_box():
+		return AABB(-box_size() * 0.5, box_size())
+	if _item_bounds.size == Vector3.ZERO:
+		_item_bounds = ItemPicture._bounds(_item_holder, Transform3D.IDENTITY)
+	return _item_bounds
 
 
 ## Starts the flight. Call right after adding the package to the tree.
@@ -756,6 +768,7 @@ func _apply_look() -> void:
 	$Mesh/StringB.visible = plain
 	_set_model(_item_holder, item.model if is_item() else null)
 	_item_holder.scale = Vector3.ONE * unpacked_scale
+	_item_bounds = AABB()
 	_apply_open_look()
 
 

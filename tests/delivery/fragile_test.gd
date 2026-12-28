@@ -24,6 +24,7 @@ const BOWL := preload("res://data/items/fishbowl.tres")
 const JAR := preload("res://data/items/spore_jar.tres")
 const LOG := preload("res://data/items/log.tres")
 const FIREWOOD := preload("res://data/items/firewood.tres")
+const FISH_STUMP := preload("res://data/items/fish_stump.tres")
 const POND := preload("res://data/items/mushroom_pond.tres")
 const SURPRISE := preload("res://data/items/surprise.tres")
 const FAR := Vector3(0, 0, 25)
@@ -94,7 +95,7 @@ func _sealing() -> void:
 		var table := add_scene(TABLE_SCENE, Vector3(-20, 0, 5), world) as PackingTable
 		var boxes: Array[Package] = []
 		for i in 3:
-			boxes.append(make_open_box(LOG, 2, Vector3(-20, 0, 10 + i), world))
+			boxes.append(make_open_box(LOG, 1, Vector3(-20, 0, 10 + i), world))
 		counter.place(boxes[1], 0)
 		table.place(boxes[2], 0)
 		await wait_frames(2)
@@ -201,9 +202,13 @@ func _on_hazards() -> void:
 
 
 func _spilling() -> void:
-	for item: DeliveryItem in [FIREWOOD, POND]:
+	for item: DeliveryItem in [FIREWOOD, FISH_STUMP, POND]:
 		await _landed(_throw(item, Vector3.ZERO, Vector3(0, 1, 5)))
 		_check_broken(item.display_name, item.ingredients)
+		# Firewood spills one log, with nothing to lie beside.
+		if item.ingredients.size() < 2:
+			await _clear()
+			continue
 		var apart := INF
 		var lying := _lying()
 		for i in lying.size():

@@ -220,7 +220,7 @@ func _at_the_table() -> void:
 func _takes_anything() -> void:
 	var home := _home(Vector3.ZERO)
 	# What it is, and how many things are in it.
-	for kind: Array in [[BOWL, 1], [LAMP, 1], [FIREWOOD, 2], [FISH_STUMP, 2], [MUSHROOM_POND, 3]]:
+	for kind: Array in [[BOWL, 1], [LAMP, 1], [FIREWOOD, 1], [FISH_STUMP, 2], [MUSHROOM_POND, 3]]:
 		var item: DeliveryItem = kind[0]
 		var extra: int = item.pay_bonus + deliveries.surprise_bonus * int(kind[1])
 		for way: String in ["handed_over", "lawn", "mailbox", "doorstep"]:

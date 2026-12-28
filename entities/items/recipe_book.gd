@@ -21,14 +21,13 @@ static func book() -> RecipeBook:
 
 
 ## What a box holding [param contents] makes: one packable item makes itself,
-## and exactly a recipe's ingredients, in any order, make that recipe. Null for
-## anything else (nothing, a lone log, one item too many).
+## and exactly a recipe's ingredients, in any order, make that recipe (a lone log
+## makes firewood). Null for anything else (nothing, two logs, one item too many).
 static func product_of(contents: Array[DeliveryItem]) -> DeliveryItem:
 	if contents.is_empty():
 		return null
-	if contents.size() == 1:
-		var only := contents[0]
-		return only if only and only.packable else null
+	if contents.size() == 1 and contents[0] and contents[0].packable:
+		return contents[0]
 	for recipe in book().recipes:
 		if _matches(contents, recipe.ingredients):
 			return recipe

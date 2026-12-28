@@ -19,7 +19,7 @@ func run() -> void:
 	var outline := elf.outline()
 	check("nothing in reach: no outline", outline.targets().is_empty() and outline.shown_count() == 0)
 
-	var box := make_open_box(load(LOG) as DeliveryItem, 2, Vector3(0, 0, -0.9), world)
+	var box := make_open_box(load(LOG) as DeliveryItem, 1, Vector3(0, 0, -0.9), world)
 	await wait_frames(3)
 	check("a box in front is outlined", outline.targets() == ([box] as Array[Node3D]))
 	check("with all its showing parts", outline.shown_count() == _parts(box) and _parts(box) > 3,
@@ -41,7 +41,7 @@ func run() -> void:
 	await _enemy(THIEF, elf, tree, box, world)
 	tree.free()
 	await wait_frames(2)
-	check("two logs with no tree by them are firewood to seal", elf.use_target() == box)
+	check("a log with no tree by it is firewood to seal", elf.use_target() == box)
 
 	box.free()
 	await wait_frames(2)

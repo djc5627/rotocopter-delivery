@@ -4,7 +4,7 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## Next playtest: urgency
 
-Built on `feature/urgency`, not played yet. The first half (the timers) was to be played before the second (stacks) was built, but the user chose to build both, so one playtest covers them. What to look for is in [the spec](specs/urgency.md#out-of-scope--open-questions). Also:
+Built on `feature/urgency`. Played once by the user (2026-12-28, see [To act on](#to-act-on)), which changes a lot of it: see [piles and stacks](specs/piles_and_stacks.md). The first half (the timers) was to be played before the second (stacks) was built, but the user chose to build both, so one playtest covers them. What to look for is in [the spec](specs/urgency.md#out-of-scope--open-questions). Also:
 
 - **The nearest two trees fill the wood bin by themselves.** The saw drops its logs on the post office's side, and loose items inside the post office go in their bins. With the saw on the tree nearest the lamp bin all 4 logs end up there, and 3 of 4 from the one in front of it. The other three trees' logs have to be fetched. Is that a nice find, or does it take the job away?
 - **After tipping a box out in the field,** the next Grab scoops it all up again.
@@ -78,6 +78,12 @@ Not tried yet: two new players together.
 
 ## To act on
 
+- **Urgency, first playtest** (`feature/urgency`, the user's play on 2026-12-28). Being acted on in [piles and stacks](specs/piles_and_stacks.md):
+  - **Stacks of packages feel really good,** and stay as they are.
+  - **Carrying things home was cumbersome,** and filling an empty box out there was too much to manage. Wanted: items carried in a stack just like packages, not in a bag, so it's one mechanic.
+  - **No open boxes.** Wanted: items go straight on a shelf slot or the table, several to a slot, and holding the button boxes and seals them at once. To undo a pile, pick it up and drop it on the floor, and it goes back in the bins.
+  - **The first day should be simpler.** Firewood should cost one log. Built (step 1): one log makes firewood, and it pays like a single item.
+  - **The self-filling net and the saw** should be upgrades you choose between.
 - **Race round 4, still a bit easy alone** (2026-12-28, one player): the user's call is to leave it for now.
 - **Race round 3 playtest, still open** (2026-12-28, one player; the rest is in [Acted on](#acted-on)):
   - **A firefly week is less fun than a beetle week:** one enemy, the big moth. Fine as a placeholder.

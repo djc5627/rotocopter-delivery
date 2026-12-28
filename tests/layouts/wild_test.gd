@@ -1,7 +1,7 @@
 extends GameTest
 ## The Wild layout, a board in zones. The town: four open cottages (no yard,
 ## fence or mailbox, customers 1 m out from the doorstep) whose lawns don't
-## overlap. The woods: five choppable trees and one saw, clear of them. The danger zone (the beetle rocks
+## overlap. The woods: five choppable trees and one saw, clear of them, off until it's bought. The danger zone (the beetle rocks
 ## corner, DangerGround's rect): two spore patches between two beetle beats, a third between them, behind a creek with two
 ## bridges, and the only part no safe zone covers, so beetles stay in it. The
 ## guard walks past the far patch, its leash covering that one and leaving the
@@ -115,17 +115,19 @@ func _check_spores() -> void:
 	_check_saw()
 
 
-## One saw, resting in the woods, in nobody's way to a tree.
+## One saw, off, resting in the woods in nobody's way to a tree once it's on.
 func _check_saw() -> void:
 	var saws := get_nodes_in_group(&"tree_saws")
 	check("one saw", saws.size() == 1, "%d" % saws.size())
 	if saws.size() != 1:
 		return
 	var saw := saws[0] as TreeSaw
+	check("it's off, and not to be seen", not saw.active and not saw.is_visible_in_tree())
+	saw.active = true
 	check("it's at rest, and safe", saw.tree() == null and SafeZones.contains(self, saw.global_position),
 			"at %s" % saw.global_position)
 	var model := saw.get_node(^"Model") as SawModel
-	check("it shows, and keeps still", model.saw_place().distance_to(saw.global_position) < 1.0 and not model.is_sliding(),
+	check("on, it shows, and keeps still", model.is_visible_in_tree() and model.saw_place().distance_to(saw.global_position) < 1.0 and not model.is_sliding(),
 			"at %s" % model.saw_place())
 	for tree: Node3D in get_nodes_in_group(&"choppable_trees"):
 		var apart := saw.global_position.distance_to(tree.global_position)

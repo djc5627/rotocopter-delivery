@@ -1,6 +1,10 @@
 class_name TreeSaw
 extends Node3D
-## The team's one saw, that cuts a ChoppableTree down by itself.
+## The team's one saw, that cuts a ChoppableTree down by itself, once they have it.
+##
+## It's off (active) until it's bought: not to be seen, chopping block and all, with no
+## bubble, and never sent to a tree, so a press at one only chops. What follows is how it
+## works switched on, which can happen at any time. Switched off again, it's back at rest.
 ##
 ## It rests where the scene puts it until an empty-handed elf's press of Use at a tree sends
 ## it there (send_to(), from Elf._handle_use). There it does rate whacks' worth of work a
@@ -22,6 +26,13 @@ extends Node3D
 ## At its resting place, on a tree and cutting, or beside the stump it made.
 enum State { RESTING, CUTTING, STOPPED }
 
+## Whether the team has it.
+@export var active := false:
+	set(value):
+		active = value
+		# Before that, _ready() does it, once it knows where it rests.
+		if is_node_ready():
+			_apply_active()
 ## How much it cuts, in whacks' worth a second.
 @export_range(0.0, 20.0, 0.1) var rate := 1.2
 ## Where it is on a tree, from the foot of the trunk, in m (world axes; +Z is towards the
@@ -49,6 +60,7 @@ func _ready() -> void:
 	add_to_group(&"tree_saws")
 	add_to_group(&"stations")
 	_rest_at = global_transform
+	_apply_active()
 
 
 func _physics_process(delta: float) -> void:
@@ -66,7 +78,7 @@ func _physics_process(delta: float) -> void:
 
 
 ## Starts it on [param target], from wherever it is. Returns false, and does nothing, while
-## it's cutting, and for a stump or the old tree.
+## it's off or cutting, and for a stump or the old tree.
 func put_on(target: ChoppableTree) -> bool:
 	if not is_free() or not target.is_choppable() or target.old_tree():
 		return false
@@ -88,14 +100,14 @@ func is_cutting() -> bool:
 	return _state == State.CUTTING and tree() != null and _tree.is_choppable() and not _tree.old_tree()
 
 
-## True when a press at a tree would send it there.
+## True when a press at a tree would send it there: never while it's off (active).
 func is_free() -> bool:
-	return not is_cutting()
+	return active and not is_cutting()
 
 
 ## For its bubble (StationBubbles): the log, how many of its tree's are out and how near the
 ## next one is. Grey once it has stopped, with all of them out, even when the tree has grown
-## back. None at rest.
+## back. None at rest or off.
 func station_item() -> DeliveryItem:
 	return tree().item if tree() else null
 
@@ -124,6 +136,13 @@ func station_at() -> Vector3:
 	if tree() == null:
 		return global_position
 	return _tree.global_position + Vector3.UP * (bubble_height if _tree.is_choppable() else stump_bubble_height)
+
+
+## Shown (with its Model, and the block in it) only while it's on. Off, it leaves its tree.
+func _apply_active() -> void:
+	visible = active
+	if not active and _state != State.RESTING:
+		_rest()
 
 
 ## Back where the scene put it.

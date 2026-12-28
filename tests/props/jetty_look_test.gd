@@ -44,7 +44,7 @@ func _net() -> void:
 	var spot := add_scene(SPOT_SCENE, Vector3.ZERO, world) as FishingSpot
 	# Turned, as on Wild.
 	spot.rotation.y = -PI / 2.0
-	spot.fish_time = 0.5
+	spot.haul_time = 0.5
 	spot.full_time = 2.0
 	spot.thrash_time = 1.0
 	elf.global_position = spot.global_position + Vector3(-0.8, 0, 0)
@@ -53,13 +53,19 @@ func _net() -> void:
 	var rope := spot.get_node(^"Jetty/Rope") as Node3D
 	var model := spot.net().get_node(^"Model") as NetModel
 	check("at first the net is on the jetty only", bundle.visible and not model.visible and not rope.visible)
-	spot.press(elf)
+	elf.touch_use = true
 	var wrong := ""
 	var seen: Array[int] = []
 	var highest := {false: -INF, true: -INF}
-	while spot.state() != FishingSpot.State.IDLE and spot.state() != FishingSpot.State.BIG_BITE:
+	await until(func() -> bool: return spot.state() == FishingSpot.State.OUT, 0.5)
+	var frames := 0
+	while frames < 10 * FPS and spot.state() != FishingSpot.State.IDLE and spot.state() != FishingSpot.State.BIG_BITE:
 		await wait_frames(2)
 		await process_frame
+		frames += 2
+		# Hauled until it's full, then left to go off.
+		if spot.is_full():
+			elf.touch_use = false
 		if bundle.visible == model.visible or rope.visible != model.visible:
 			wrong += "bundle %s, net %s, rope %s; " % [bundle.visible, model.visible, rope.visible]
 		if spot.state() == FishingSpot.State.IDLE:

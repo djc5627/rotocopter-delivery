@@ -6,7 +6,7 @@ extends Node3D
 ## At rest it leans on a chopping block, which stays where it is when the saw goes. On a
 ## tree it lies across the trunk, the bow towards the camera, sliding to and fro with
 ## puffs of sawdust. Stopped, it lies still beside the stump. When its TreeSaw moves, it hops
-## over there.
+## over there. While that's off, none of it shows, the block neither.
 
 const BLADE_COLOR := Color(0.93, 0.94, 0.9)
 const TOOTH_COLOR := Color(0.8, 0.82, 0.8)

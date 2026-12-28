@@ -59,7 +59,7 @@ extends CharacterBody3D
 ## it goes for the best thing in reach, in front first, then nearest
 ## (ElfReach.use_target):
 ## - a tree is chopped, and goes on being chopped while Use is held (see Whacking). The
-##   press also puts the team's TreeSaw on it, if that's free;
+##   press also puts the team's TreeSaw on it, if they have it and it's free;
 ## - a firefly is caught, and drops its lamp (Firefly.catch_by);
 ## - a harvest bin (ItemBin.harvest, the spore patch) or the net at a fishing spot starts
 ##   gathering (ElfGather, the "Gather" child): held, a harvest gives one item per

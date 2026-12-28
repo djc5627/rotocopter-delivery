@@ -2,7 +2,7 @@ extends GameTest
 ## The StationBubbles overlay, over the net and the saw. The net: no bubble on the jetty, a
 ## white one once it's out, with a pip for each fish it holds, filled as they come, and the
 ## ring as far as the next one. Full, the ring drains, and it's red and shakes only while the
-## fish thrash. Pulled in, or with the big fish on, it's gone. The saw: none at rest, white
+## fish thrash. Pulled in, or with the big fish on, it's gone. The saw: none while it's off or at rest, white
 ## over its tree while it cuts, grey with no ring once that's a stump, even when it has grown
 ## back, and white again on the next. Its tail's tip is over the station on screen, and it's
 ## as big as if it stood there. One that's freed takes its bubble along.
@@ -31,6 +31,7 @@ func run() -> void:
 
 func _net() -> void:
 	var spot := add_scene(SPOT, Vector3(5, 0, 2), world) as FishingSpot
+	spot.fills_itself = true
 	spot.fish_time = 0.3
 	spot.full_time = 1.0
 	spot.thrash_time = 0.5
@@ -88,6 +89,11 @@ func _saw() -> void:
 	var saw := add_scene(SAW, Vector3(0, 0, 4), world) as TreeSaw
 	tree.regrow_time = 0.3
 	await wait_frames(3)
+	saw.put_on(tree)
+	await wait_frames(3)
+	check("saw: no bubble while it's off, even sent to a tree", overlay.bubble_for(saw) == null)
+	saw.active = true
+	await wait_frames(3)
 	check("saw: no bubble at rest", overlay.bubble_for(saw) == null)
 	saw.put_on(tree)
 	tree.work(tree.hits_per_log * 1.5, tree.global_position + Vector3.BACK)
@@ -115,6 +121,8 @@ func _saw() -> void:
 	check("saw: white again on the next, no pips filled", bubble.fill() == overlay.fill_color and bubble.count == 0
 			and bubble.has_ring())
 	_check_place("saw on the next", bubble, saw.station_at())
+	saw.active = false
+	check("saw: off, its bubble goes", await _shows(func() -> bool: return overlay.bubble_for(saw) == null))
 
 
 func _check_place(label: String, bubble: StationBubbles.Bubble, at: Vector3) -> void:

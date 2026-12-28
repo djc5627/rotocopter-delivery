@@ -1,14 +1,15 @@
 class_name FishingSpot
 extends Node3D
 ## A fishing spot on the pond's bank: a small rough jetty (JettyModel) with the team's one
-## net, and the Net marker out over the water where it floats. The net is started and left:
-## it catches by itself.
+## net, and the Net marker out over the water where it floats. The net is hauled by hand,
+## until the team has the upgrade that has it fill by itself (fills_itself).
 ##
 ## A press of Use by an empty-handed elf in reach throws it in (ElfGather, throw_in()).
-## Then a fish swims in every fish_time, up to net_size, whether or not anybody is there.
-## Each elf holding Use there hauls (haul()), which adds the same rate again. Full, it keeps
-## for full_time, thrashing for the last thrash_time of it. Then the fish are gone ("Got
-## away!") and the empty net is back on the jetty.
+## Then each elf holding Use there hauls (haul()): a fish every haul_time, up to net_size, and
+## more elves add up. Letting go keeps the fish and the progress. With fills_itself one also
+## swims in every fish_time, whether or not anybody is there. Full, it keeps for
+## full_time, thrashing for the last thrash_time of it. Then the fish are gone ("Got away!")
+## and the empty net is back on the jetty.
 ##
 ## Grab pulls it in with at least one fish in it (ElfGrab, pull_in()): into the elf's arms,
 ## empty or on top of the items in them. What doesn't fit
@@ -28,7 +29,11 @@ enum State { IDLE, OUT, FULL, BIG_BITE }
 @export var item: DeliveryItem
 ## How close (flat, from this node's origin) an elf has to be to use the net, in m.
 @export_range(0.1, 5.0, 0.05) var reach := 1.4
-## Seconds for each fish to swim in, with nobody hauling.
+## Whether fish also swim in with nobody hauling, one every fish_time (an upgrade).
+@export var fills_itself := false
+## Seconds for each fish one elf hauls in. More elves add up.
+@export_range(0.1, 60.0, 0.1) var haul_time := 3.0
+## Seconds for each fish that swims in by itself. Only counts while fills_itself.
 @export_range(0.1, 60.0, 0.1) var fish_time := 6.0
 ## How many fish the net holds.
 @export_range(1, 10) var net_size := 3
@@ -89,7 +94,8 @@ func _physics_process(delta: float) -> void:
 		_show_big_alert()
 	match _state:
 		State.OUT:
-			_swim_in(delta)
+			if fills_itself:
+				_swim_in(delta / fish_time)
 		State.FULL:
 			var was_thrashing := is_thrashing()
 			_full_left -= delta
@@ -223,10 +229,10 @@ func throw_in() -> void:
 	_show_net()
 
 
-## One frame of an elf hauling: as much again as the net does by itself.
+## One frame of an elf hauling, on top of any others and of what swims in by itself.
 func haul(delta: float) -> void:
 	if _state == State.OUT:
-		_swim_in(delta)
+		_swim_in(delta / haul_time)
 
 
 ## True if [param elf]'s Grab would pull the net in: there's a fish in it, and it's in reach,
@@ -252,9 +258,9 @@ func pull_in(elf: Elf) -> void:
 	_show_net()
 
 
-## [param delta] seconds towards the next fish, and maybe that one in.
-func _swim_in(delta: float) -> void:
-	_progress += delta / fish_time
+## [param share] of a fish more towards the next one, and maybe that one in.
+func _swim_in(share: float) -> void:
+	_progress += share
 	if _progress < 1.0:
 		return
 	_progress = 0.0

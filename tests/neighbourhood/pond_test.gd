@@ -196,20 +196,21 @@ func _creek_runs_in(full: bool) -> void:
 				"slots %s" % [counter.packages()])
 
 
-## A spot on the bank, its net over the water: throw in, wait, pull in.
+## A spot on the bank, its net over the water: throw in, haul, pull in.
 func _fishing() -> void:
 	await _build_world()
 	var spot := add_scene(SPOT_SCENE, Vector3(0, 0, pond.radius + 0.5), world) as FishingSpot
-	spot.fish_time = 0.3
+	spot.haul_time = 0.3
 	var elf := add_scene(ELF_SCENE, spot.position + Vector3(0, 0, 0.8), world) as Elf
 	await wait_frames(3)
 	check("setup: the net is over the water, the spot on the bank", pond.contains(spot.net().global_position)
 			and not pond.contains(spot.global_position))
 	elf.touch_use = true
 	await wait_frames(2)
-	elf.touch_use = false
 	check("the net goes in the pond", spot.state() == FishingSpot.State.OUT, "state %d" % spot.state())
 	await until(spot.is_full, 1.5)
+	elf.touch_use = false
+	await wait_frames(2)
 	elf.touch_grab = true
 	await wait_frames(2)
 	elf.touch_grab = false

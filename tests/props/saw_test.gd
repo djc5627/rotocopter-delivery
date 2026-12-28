@@ -1,5 +1,6 @@
 extends GameTest
-## The team's saw (TreeSaw). A press of Use at a tree puts it there, and it cuts all the
+## The team's saw (TreeSaw). Off, as it starts, it isn't there: a press at a tree only
+## chops. The rest is with it switched on. A press of Use at a tree puts it there, and it cuts all the
 ## logs by itself, in the time its rate says, sooner with an elf chopping too. The logs land
 ## on the side facing the post office. While it cuts, a press at another tree only
 ## chops, and once its tree is a stump a new press moves it (a hold that goes on doesn't).
@@ -29,6 +30,10 @@ var other: ChoppableTree
 
 
 func run() -> void:
+	await _off()
+	await _on_from_the_start()
+	await _off_while_cutting()
+	await _off_by_a_stump()
 	await _by_itself()
 	await _with_an_elf()
 	await _where_logs_land()
@@ -47,6 +52,82 @@ func run() -> void:
 	await _no_body()
 	await _look()
 	world.free()
+
+
+## As the scene has it: nothing to see and nothing by itself, until it's switched on.
+func _off() -> void:
+	await _build(false)
+	check("off: that's how it starts", not saw.active)
+	check("off: neither saw nor block can be seen", not _shows_any())
+	await _press()
+	check("off: a press at a tree whacks, and that's all", tree.hits() == 1 and saw.tree() == null
+			and not saw.is_cutting() and not saw.is_free(), "%d hits" % tree.hits())
+	check("off: it can't be put on a tree", not saw.put_on(tree) and saw.tree() == null)
+	await wait_seconds(2.0)
+	check("off: nothing is cut", is_equal_approx(tree.log_progress(), 1.0 / tree.hits_per_log),
+			"%.2f of a log" % tree.log_progress())
+	check("off: it has no bubble", saw.station_mood() == StationBubbles.Mood.HIDDEN)
+	saw.active = true
+	await wait_frames(2)
+	var model := saw.get_node(^"Model") as SawModel
+	var block := model.get_node(^"Block") as Node3D
+	check("on: saw and block are there to see", _shows_all())
+	check("on: at rest, on its block, free", saw.is_free() and saw.tree() == null
+			and saw.global_position.is_equal_approx(REST) and block.global_position.is_equal_approx(REST)
+			and flat(model.saw_place() - REST).length() < 0.8, "at %s" % saw.global_position)
+	await _press()
+	check("on: a press puts it on the tree", saw.is_cutting() and saw.tree() == tree)
+	saw.active = true
+	check("on: switched on again, it cuts on", saw.is_cutting() and saw.tree() == tree)
+
+
+## Switched on before it's in the tree, as a scene can have it.
+func _on_from_the_start() -> void:
+	await _build(false)
+	var early := (load(SAW_SCENE) as PackedScene).instantiate() as TreeSaw
+	early.active = true
+	early.position = -REST
+	world.add_child(early)
+	await wait_frames(3)
+	check("on in the scene: it shows, where that puts it", early.is_visible_in_tree()
+			and early.global_position.is_equal_approx(-REST), "at %s" % early.global_position)
+	early.put_on(tree)
+	early.active = false
+	check("on in the scene: and rests there", early.global_position.is_equal_approx(-REST), "at %s" % early.global_position)
+
+
+func _off_while_cutting() -> void:
+	await _build()
+	saw.put_on(tree)
+	await wait_seconds(1.0)
+	var before := tree.log_progress()
+	check("setup: cutting", saw.is_cutting() and before > 0.0)
+	saw.active = false
+	check("switched off while it cuts, it's back at rest, unseen", saw.tree() == null and not saw.is_cutting()
+			and saw.global_position.is_equal_approx(REST) and not _shows_any(), "at %s" % saw.global_position)
+	await wait_seconds(1.0)
+	check("and cuts no more", tree.log_progress() == before, "%.2f, then %.2f" % [before, tree.log_progress()])
+	tree.reset()
+	await wait_seconds(0.5)
+	check("nor after \"Go!\"", tree.log_progress() == 0.0 and saw.tree() == null)
+	saw.active = true
+	await wait_frames(2)
+	check("on again, it waits on its block", saw.is_free() and saw.tree() == null and _shows_all()
+			and tree.log_progress() == 0.0)
+	await _press()
+	check("for the next press", saw.is_cutting() and saw.tree() == tree)
+
+
+func _off_by_a_stump() -> void:
+	await _build()
+	saw.put_on(tree)
+	while tree.is_choppable():
+		tree.work(1.0, STAND)
+	await wait_frames(2)
+	check("setup: stopped by its stump", saw.is_free() and saw.tree() == tree)
+	saw.active = false
+	check("switched off by a stump, it's back at rest", saw.tree() == null
+			and saw.global_position.is_equal_approx(REST), "at %s" % saw.global_position)
 
 
 ## A press and walking off: every log, at the saw's rate.
@@ -325,14 +406,34 @@ func _look() -> void:
 	check("look: by the stump it's still", not model.is_sliding() and model.saw_place() == before)
 
 
-## A fresh world: a saw at REST, two trees, and an elf at the first one, facing it.
-func _build() -> void:
+## Whether any of its models, the block's too, can be seen.
+func _shows_any() -> bool:
+	return _parts().any(func(part: MeshInstance3D) -> bool: return part.is_visible_in_tree())
+
+
+## Whether the saw and the block can both be seen.
+func _shows_all() -> bool:
+	for part_name: String in ["Saw", "Block"]:
+		if not (saw.get_node("Model/" + part_name) as Node3D).is_visible_in_tree():
+			return false
+	return _shows_any()
+
+
+func _parts() -> Array[Node]:
+	return saw.find_children("*", "MeshInstance3D", true, false)
+
+
+## A fresh world: a saw at REST, switched on or as its scene has it, two trees, and an elf
+## at the first one, facing it.
+func _build(switched_on := true) -> void:
 	if world:
 		world.free()
 	world = make_world()
 	tree = add_scene(TREE_SCENE, Vector3.ZERO, world) as ChoppableTree
 	other = add_scene(TREE_SCENE, OTHER, world) as ChoppableTree
 	saw = add_scene(SAW_SCENE, REST, world) as TreeSaw
+	if switched_on:
+		saw.active = true
 	elf = add_scene(ELF_SCENE, STAND, world) as Elf
 	await wait_frames(3)
 

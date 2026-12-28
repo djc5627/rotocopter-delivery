@@ -9,13 +9,12 @@ extends GameTest
 ## there's no shadow.
 ##
 ## A bare world with the real spot, an elf 1 m from it and a SideJobs, then the board, for
-## how the circle fits its pond. Ordinary fish come after BITE seconds or, when they'd be in
-## the way, never.
+## how the circle fits its pond. Ordinary fish only come while the elf hauls, one every BITE
+## seconds.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const SPOT_SCENE := "res://world/props/fishing_spot/fishing_spot.tscn"
 const BITE := 0.5
-const NEVER := 1000.0
 const FRAME := 1.0 / FPS
 
 var world: Node3D
@@ -317,12 +316,14 @@ func _hook(caught := 0) -> void:
 			"state %d" % spot.state())
 
 
-## Throws the net in and waits for [param caught] fish. No more come after those.
+## Throws the net in and hauls until [param caught] fish are in it. No more come after those.
 func _throw_in(caught := 0) -> void:
-	spot.fish_time = BITE if caught > 0 else NEVER
-	await _press()
+	spot.haul_time = BITE
+	Input.action_press(&"p1_use")
+	await wait_frames(2)
 	await until(func() -> bool: return spot.count() >= caught, BITE * (caught + 1))
-	spot.fish_time = NEVER
+	Input.action_release(&"p1_use")
+	await wait_frames(1)
 	check("setup: the net is out, with %d in it" % caught, spot.state() == FishingSpot.State.OUT
 			and spot.count() == caught, "state %d, %d" % [spot.state(), spot.count()])
 

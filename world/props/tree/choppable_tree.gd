@@ -3,10 +3,10 @@ extends Node3D
 ## A tree elves whack for logs (its pine is a PineModel).
 ##
 ## An empty-handed elf's press whacks it, and holding on goes on (ElfReach.chop_target,
-## then chop() from Elf._handle_use and _update_chop). Each whack shakes it. The TreeSaw
-## cuts it too (work()), and both count towards the same log: every hits_per_log whacks'
-## worth knocks one out, loose on the ground log_toss from the trunk (Gathered), where it
-## never ages.
+## then chop() from Elf._handle_use and _update_chop). Each whack shakes it. The TreeSaw,
+## once the team has it, cuts it too (work()), and both count towards the same log: every
+## hits_per_log whacks' worth knocks one out, loose on the ground log_toss from the trunk
+## (Gathered), where it never ages.
 ## After logs_per_tree logs it's a stump, which
 ## can't be chopped and grows back to a full tree regrow_time later. reset()
 ## (which Day calls on group "choppable_trees" at day_started) makes it full

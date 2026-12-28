@@ -19,7 +19,8 @@ extends Node
 ## (FishingSpot.press). While Use stays held after a press at a net that's out, the elf
 ## hauls (FishingSpot.haul). That stops, and needs a new press, when the elf lets go,
 ## walks out of the spot's reach or picks something up, and when the net is full or the
-## big fish bites. The net fills by itself either way.
+## big fish bites. The net keeps its fish and its progress, but only fills on without an
+## elf with FishingSpot.fills_itself.
 
 ## How high over the bin's origin (m) a harvested item starts its hop.
 const GATHER_HEIGHT := 0.3

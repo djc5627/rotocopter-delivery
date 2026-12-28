@@ -167,17 +167,17 @@ func _packing() -> void:
 func _fishing() -> void:
 	_build()
 	var spot := add_scene(SPOT_SCENE, Vector3(0, 0, -1.0), world) as FishingSpot
-	spot.fish_time = 0.5
+	spot.haul_time = 0.5
 	spot.full_time = 2.0
 	spot.thrash_time = 1.0
 	await wait_frames(3)
 	elf.touch_use = true
 	await wait_frames(2)
-	elf.touch_use = false
 	check("throwing the net in is one fish_cast", spot.state() == FishingSpot.State.OUT
 			and _plays(&"fish_cast") == 1 and _plays(&"fish_bite") == 0,
 			"%d casts, %d bites" % [_plays(&"fish_cast"), _plays(&"fish_bite")])
 	await until(spot.is_full, 2.0)
+	elf.touch_use = false
 	check("each fish is one fish_bite", _plays(&"fish_bite") == spot.net_size, "%d" % _plays(&"fish_bite"))
 	await until(spot.is_thrashing, 1.5)
 	await wait_seconds(0.3)

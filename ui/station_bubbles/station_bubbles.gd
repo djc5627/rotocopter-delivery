@@ -1,6 +1,6 @@
 class_name StationBubbles
 extends CanvasLayer
-## Bubbles over the things that work by themselves (the net, the saw), to see from across
+## Bubbles over the things that take a while (the net, the saw), to see from across
 ## the board how far they are.
 ##
 ## Each frame it shows one over every node in group "stations" whose station_mood() isn't

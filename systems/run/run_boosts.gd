@@ -20,7 +20,7 @@ const EXTRA_HEART := &"extra_heart"
 ## numbers. A ThiefSpawner's go through set_delays(), so the countdown knows.
 const CHANGES: Dictionary[StringName, Array] = {
 	&"sharp_axe": [[&"choppable_trees", &"hits_per_log"], [&"old_trees", &"hits"]],
-	&"good_bait": [[&"fishing_spots", &"fish_time"]],
+	&"good_bait": [[&"fishing_spots", &"haul_time"], [&"fishing_spots", &"fish_time"]],
 	&"tape_gun": [[&"item_slots", &"seal_time"]],
 	&"scarecrow": [[&"thief_spawners", &"first_delay"], [&"thief_spawners", &"interval"]],
 	# Only the spore rocks grow back.

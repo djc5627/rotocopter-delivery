@@ -69,7 +69,7 @@ func _test_board() -> void:
 	board_spawner._upcoming.fill(tank)
 	await wait_frames(3)
 	check("setup: a full row and long texts", row.next_tickets().size() == row.max_tickets
-			and hud.score_text() == "$9999" and hud.day_text().begins_with("Wednesday"),
+			and hud.score_text() == "$9999" and hud.day_text() == "Wed",
 			"%d, %s, %s" % [row.next_tickets().size(), hud.score_text(), hud.day_text()])
 	for shape: Vector2i in SHAPES:
 		root.size = shape
@@ -83,8 +83,7 @@ func _test_board() -> void:
 		check("%s: the copter strip is on screen, above it" % shape, screen.encloses(strip_rect)
 				and strip_rect.end.y <= rect.position.y, "%s, ticket %s" % [strip_rect, rect])
 		var others := {
-			"the money": hud.score_label_rect(), "the day's name": hud.day_label_rect(),
-			"the clock bar": hud.bar_rect().grow(hud.bar_outline), "the time": hud.time_rect(),
+			"the money": hud.score_label_rect(), "the clock": hud.dial_rect(), "the strip": hud.strip_rect(),
 			"the customers left": hud.customers_rect(),
 			"the joystick": _around(touch.joystick_center() if touch._right_edge > 0.0 else
 					Vector2(touch.side_margin + touch.joystick_radius, touch._rest_y()), touch.joystick_radius),

@@ -3,20 +3,20 @@ extends GameTest
 ## "2", ...), "Go!" for the day's go_time, then nothing; when the day ends, until
 ## results_due, "Day done!", customers unserved or not, or "Not enough!" in another
 ## colour if it's lost. Hud with a day
-## wired shows a clock bar whose fill is day_progress(), the time left on it
-## ("m:ss", rounded up: "5:00" in the countdown), and the customers left
-## centred under it ("6 customers left", RING_TEXT at 0, "All done!" once it's over), with no strike
-## marks, no "Bell" label and no "Missed N"; without a day there's no bar
-## and "Missed N" shows as before. On a day with a minimum it reads "0 / 3" under the bar:
-## served, and the minimum, then "2 left" once that's reached. Beside it is a star for each of
-## the day's side jobs, one on the first day and two after, which pops as it's won. Builds its own worlds: a floor, a row of Homes, a
+## wired shows a round clock that's full in the countdown, empties by day_progress() and is
+## red for its last low_time, and the count ("6 customers left" after a customer's head,
+## RING_TEXT at 0 with no head, "All done!" once it's over), with no strike marks, no "Bell"
+## label and no "Missed N"; without a day there's no clock and "Missed N" shows as before. On a
+## day with a minimum it reads "0 / 3": served, and the minimum, then "2 left" once that's
+## reached. Before it is a star for each of the day's side jobs, one on the first day and two
+## after, which pops as it's won. Builds its own worlds: a floor, a row of Homes, a
 ## CustomerSpawner (auto_start off), a Deliveries, a Day, a DayBanner and two
 ## Huds (one with the day, one without).
 ##
 ## With a Run wired (a two-day plan made in code, added after the banner
 ## and scores so their _ready comes first), the banner shows the day's name
 ## above the count and "Go!" and hides it after, and the day-wired Hud
-## shows "<name> · <n>/<count>" left of the day bar. The day's favourite item shows
+## shows its first three letters on the clock. The day's favourite item shows
 ## under the count with it: its sticker and "Lots of lamps today!". With no Run none of
 ## them shows.
 
@@ -45,9 +45,8 @@ var side_jobs: SideJobs
 
 func run() -> void:
 	RunState.reset()
-	_test_clock_text()
 	await _test_countdown_and_clock()
-	await _test_clock_counts_down()
+	await _test_clock_empties()
 	await _test_customers_left()
 	await _test_given_up()
 	await _test_count()
@@ -62,21 +61,12 @@ func run() -> void:
 	RunState.reset()
 
 
-## Hud.clock_text: "m:ss", rounded up to the whole second.
-func _test_clock_text() -> void:
-	check("222 s reads 3:42", Hud.clock_text(222.0) == "3:42", "\"%s\"" % Hud.clock_text(222.0))
-	check("59.5 s reads 1:00 (rounded up)", Hud.clock_text(59.5) == "1:00", "\"%s\"" % Hud.clock_text(59.5))
-	check("300 s reads 5:00", Hud.clock_text(300.0) == "5:00", "\"%s\"" % Hud.clock_text(300.0))
-	check("0 s reads 0:00", Hud.clock_text(0.0) == "0:00", "\"%s\"" % Hud.clock_text(0.0))
-
-
 func _test_countdown_and_clock() -> void:
 	await _build_world()
 	await wait_frames(2)
 	check("the banner reads 3 at the start", banner.banner_text() == "3", "\"%s\"" % banner.banner_text())
-	var full := _clock(day.day_length)
-	check("the bar reads the full day during the countdown", score.time_text() == full,
-			"\"%s\", wanted \"%s\" (day_length %.1f)" % [score.time_text(), full, day.day_length])
+	check("the clock is full during the countdown", score.dial_left() == 1.0 and not score.is_low(),
+			"%.3f" % score.dial_left())
 	var total := spawner.day_customers()
 	var wanted_left := "%d customers left" % total
 	check("every customer is left during the countdown", score.customers_text() == wanted_left,
@@ -85,12 +75,10 @@ func _test_countdown_and_clock() -> void:
 	check("no strike marks", strike_nodes.is_empty(), "%s" % [strike_nodes])
 	var bell_labels := score.find_children("*", "Label", true, false).filter(
 			func(label: Label) -> bool: return label.name == "Bell" or label.text.contains("Bell"))
-	check("no Bell label by the bar", bell_labels.is_empty(), "%s" % [bell_labels])
-	check("the bar is empty during the countdown", score.bar_fill() == 0.0, "%.3f" % score.bar_fill())
-	check("no bar without a day", plain_score.bar_fill() == -1.0, "%.3f" % plain_score.bar_fill())
-	check("no clock or customers left without a day",
-			plain_score.time_text() == "" and plain_score.customers_text() == "",
-			"\"%s\" / \"%s\"" % [plain_score.time_text(), plain_score.customers_text()])
+	check("no Bell label by the clock", bell_labels.is_empty(), "%s" % [bell_labels])
+	check("a customer's head before the count", score.has_head())
+	check("no clock or customers left without a day", plain_score.dial_left() == -1.0
+			and plain_score.customers_text() == "" and not plain_score.has_head(), plain_score.customers_text())
 	_check_no_day_shown("no run, counting down")
 
 	await wait_seconds(1.0)
@@ -105,7 +93,7 @@ func _test_countdown_and_clock() -> void:
 	await wait_seconds(day.go_time + 0.1)
 	check("the banner hides after go_time", banner.banner_text() == "", "\"%s\"" % banner.banner_text())
 
-	# The bar follows the day's clock (day_progress()), not serves.
+	# The clock follows the day's (day_progress()), not serves.
 	var customers := _wanting()
 	check("customers are waiting", customers.size() >= 2, "%d waiting" % customers.size())
 	if customers.size() < 2:
@@ -113,16 +101,9 @@ func _test_countdown_and_clock() -> void:
 	var left_before := day.customers_left()
 	_serve(customers[0])
 	await wait_frames(2)
-	check("the bar's fill is the day's progress", score.bar_fill() > 0.0
-			and absf(score.bar_fill() - day.day_progress()) <= 2.0 / FPS / day.day_length,
-			"%.6f, day_progress %.6f (%d customers)" % [score.bar_fill(), day.day_progress(), total])
-	# Between two whole seconds, so a label stuck at the full day can't pass;
-	# the label may still be a frame behind the physics clock.
-	await wait_seconds(0.5)
-	check("the time left is down from the full day", day.time_left() < day.day_length - 0.5
-			and score.time_text() != _clock(day.day_length)
-			and score.time_text() in [_clock(day.time_left()), _clock(day.time_left() + 1.0 / FPS)],
-			"\"%s\", %.2f s left" % [score.time_text(), day.time_left()])
+	check("the clock empties by the day's progress", score.dial_left() < 1.0
+			and absf(1.0 - score.dial_left() - day.day_progress()) <= 2.0 / FPS / day.day_length,
+			"%.6f, day_progress %.6f (%d customers)" % [score.dial_left(), day.day_progress(), total])
 	wanted_left = "%d customers left" % (left_before - 1)
 	check("serving one counts the customers left down", day.customers_left() == left_before - 1
 			and score.customers_text() == wanted_left,
@@ -176,7 +157,7 @@ func _test_day_lost() -> void:
 
 
 ## With a Run on day 0: the name shows above the count and "Go!", hides
-## once the day runs and at the end; the HUD shows the day left of the bar
+## once the day runs and at the end; the HUD's clock shows it
 ## all day.
 func _test_run_day_name() -> void:
 	RunState.reset()
@@ -204,33 +185,15 @@ func _test_run_day_name() -> void:
 	check("counting down: the banner reads 3", banner.banner_text() == "3", "\"%s\"" % banner.banner_text())
 	check("counting down: the day's name shows above the count", banner.day_name_text() == day_name,
 			"\"%s\"" % banner.day_name_text())
-	var wanted := "%s · %d/%d" % [day_name, board_run.day_number(), board_run.day_count()]
-	check("the HUD reads the day while counting down", score.day_text() == wanted,
-			"\"%s\", wanted \"%s\"" % [score.day_text(), wanted])
-	check("the HUD's day is Firstday · 1/2", score.day_text() == "Firstday · 1/2", "\"%s\"" % score.day_text())
-	var label := score.day_label_rect()
-	var bar := score.bar_rect()
-	check("the day sits left of the bar", label.size.x > 0.0 and label.end.x < bar.position.x,
-			"label %s, bar %s" % [label, bar])
-	check("the day sits level with the bar", absf(label.get_center().y - bar.get_center().y) < 2.0,
-			"label %s, bar %s" % [label, bar])
-	# The middle stays clear: the score is off to the left under the day, the
-	# customers left right under the bar's middle.
-	var score_rect := score.score_label_rect()
-	check("the score sits left of the bar, under the day",
-			score_rect.size.x > 0.0 and score_rect.end.x < bar.position.x
-			and score_rect.position.y >= label.get_center().y,
-			"score %s, day %s, bar %s" % [score_rect, label, bar])
-	var left_rect := score.customers_rect()
-	check("the customers left sit centred right under the bar",
-			left_rect.size.x > 0.0 and absf(left_rect.get_center().x - bar.get_center().x) < 2.0
-			and left_rect.position.y >= bar.end.y - 6.0 and left_rect.position.y < bar.end.y + 20.0,
-			"customers left %s, bar %s" % [left_rect, bar])
-	var clock_rect := score.time_rect()
-	check("the time sits centred on the bar",
-			clock_rect.size.x > 0.0 and clock_rect.get_center().distance_to(bar.get_center()) < 2.0,
-			"time %s, bar %s" % [clock_rect, bar])
-	check("no day without a day bar", plain_score.day_text() == "", "\"%s\"" % plain_score.day_text())
+	check("the clock reads the day's first three letters, with no number", score.day_text() == "Fir",
+			"\"%s\"" % score.day_text())
+	var dial := score.dial_rect()
+	var strip := score.strip_rect()
+	check("the clock is in the middle of the screen, and of the strip",
+			dial.size.x > 0.0 and absf(dial.get_center().x - root.get_visible_rect().get_center().x) < 1.0
+			and dial.get_center().distance_to(strip.get_center()) < 1.0, "%s, strip %s" % [dial, strip])
+	_check_strip("the first day")
+	check("no day without a clock", plain_score.day_text() == "", "\"%s\"" % plain_score.day_text())
 
 	day.start_now()
 	await wait_frames(2)
@@ -241,14 +204,14 @@ func _test_run_day_name() -> void:
 	check("running: the day's name hides after Go!", banner.day_name_text() == "",
 			"\"%s\"" % banner.day_name_text())
 	check("running: so does the favourite", banner.favourite_text() == "" and banner.favourite_picture() == null)
-	check("running: the HUD still shows the day", score.day_text() == wanted, "\"%s\"" % score.day_text())
+	check("running: the HUD still shows the day", score.day_text() == "Fir", "\"%s\"" % score.day_text())
 	day.end_day()
 	await wait_frames(2)
 	check("the day's end: Day done! shows", banner.banner_text() == "Day done!", "\"%s\"" % banner.banner_text())
 	check("the day's end: no day's name", banner.day_name_text() == "", "\"%s\"" % banner.day_name_text())
 
 
-## A run on its second day: the HUD reads "Secondday · 2/2".
+## A run on its second day: the clock reads "Sec".
 func _test_run_second_day() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
@@ -257,24 +220,29 @@ func _test_run_second_day() -> void:
 	await wait_frames(2)
 	check("day 2: the day's name shows", banner.day_name_text() == "Secondday",
 			"\"%s\"" % banner.day_name_text())
-	check("day 2: the HUD reads Secondday · 2/2", score.day_text() == "Secondday · 2/2",
+	check("day 2: the clock reads Sec", score.day_text() == "Sec",
 			"\"%s\"" % score.day_text())
 
 
-## A 222 s day reads 3:42 on the bar while counting down and for its first
-## second (rounded up), then 3:41.
-func _test_clock_counts_down() -> void:
+## The clock is half empty at half time, and red for its last low_time, but not before.
+func _test_clock_empties() -> void:
 	await _build_world()
-	day.day_length = 222.0
-	await wait_frames(2)
-	check("222 s: counting down reads 3:42", score.time_text() == "3:42", "\"%s\"" % score.time_text())
+	day.day_length = 100.0
 	day.start_now()
-	await wait_seconds(0.5)
-	check("222 s: half a second in still reads 3:42", score.time_text() == "3:42",
-			"\"%s\", %.2f s left" % [score.time_text(), day.time_left()])
-	await wait_seconds(1.0)
-	check("222 s: a second and a half in reads 3:41", score.time_text() == "3:41",
-			"\"%s\", %.2f s left" % [score.time_text(), day.time_left()])
+	day._elapsed = 50.0
+	await wait_frames(2)
+	check("half time: the clock is half full", absf(score.dial_left() - 0.5) < 0.002 and not score.is_low(),
+			"%.4f" % score.dial_left())
+	day._elapsed = 100.0 - score.low_time - 1.0
+	await wait_frames(2)
+	check("a second before low_time it isn't red", not score.is_low(), "%.2f s left" % day.time_left())
+	day._elapsed = 100.0 - score.low_time
+	await wait_frames(2)
+	check("at low_time it's red, and still shows what's left", score.is_low() and score.low_time == 30.0
+			and score.dial_left() > 0.29, "%.2f s left" % day.time_left())
+	day.end_day()
+	await wait_frames(2)
+	check("the day over: it's empty", score.dial_left() == 0.0, "%.3f" % score.dial_left())
 
 
 ## One wave of 3: "3 customers left", then 2, 1 ("1 customer left"), and
@@ -285,7 +253,7 @@ func _test_customers_left() -> void:
 	await wait_frames(3)
 	var customers := _wanting()
 	check("one wave of 3 is out", customers.size() == 3, "%d waiting" % customers.size())
-	check("3 customers left", score.customers_text() == "3 customers left", "\"%s\"" % score.customers_text())
+	check("3 customers left", score.customers_text() == "3 customers left" and score.has_head(), "\"%s\"" % score.customers_text())
 	if customers.size() != 3:
 		return
 	_serve(customers[0])
@@ -298,7 +266,7 @@ func _test_customers_left() -> void:
 			"\"%s\"" % score.customers_text())
 	_serve(customers[2])
 	await wait_frames(2)
-	check("serving all 3: ring the bell", score.customers_text() == "Ring the bell when you're done!"
+	check("serving all 3: ring the bell", score.customers_text() == "Ring the bell!" and not score.has_head()
 			and day.customers_left() == 0, "\"%s\", %d left" % [score.customers_text(), day.customers_left()])
 	day.end_day()
 	await wait_frames(2)
@@ -371,18 +339,24 @@ func _test_stars() -> void:
 				and (index == 0 or row.star_scale(1) == 1.0), "%d, %.2f" % [score.stars_shown(), row.star_scale(0)])
 		await wait_seconds(row.pop_time + 0.1)
 		check("%s: and settles" % label, is_equal_approx(row.star_scale(0), 1.0), "%.2f" % row.star_scale(0))
-		var bar := score.bar_rect()
-		var rect := score.customers_rect()
-		check("%s: the stars and the count are centred right under the bar" % label,
-				absf(rect.get_center().x - bar.get_center().x) < 2.0
-				and rect.position.y >= bar.end.y - 6.0 and rect.position.y < bar.end.y + 20.0, "%s, bar %s" % [rect, bar])
+		_check_strip(label)
+		deliveries.score = 9999
+		deliveries.score_changed.emit(9999)
+		await wait_frames(2)
+		_check_strip("%s, $9999" % label)
 	RunState.reset()
 
 
-## [param seconds] as "m:ss", rounded up, worked out here rather than by Hud.
-func _clock(seconds: float) -> String:
-	var whole := int(ceil(seconds))
-	return "%d:%02d" % [whole / 60, whole % 60]
+## The money is on the strip left of the clock, and the stars and count right of it.
+func _check_strip(label: String) -> void:
+	var strip := score.strip_rect()
+	var dial := score.dial_rect()
+	var money := score.score_label_rect()
+	var count := score.customers_rect()
+	check("%s: the money is on the strip, left of the clock" % label, money.size.x > 0.0
+			and money.position.x > strip.position.x and money.end.x < dial.position.x, "%s, %s, %s" % [money, dial, strip])
+	check("%s: the count is on the strip, right of the clock" % label, count.size.x > 0.0
+			and count.position.x > dial.end.x and count.end.x < strip.end.x, "%s, %s, %s" % [count, dial, strip])
 
 
 ## Neither the banner nor either score shows a day (no Run).

@@ -513,6 +513,12 @@ func _board_place(level: Node) -> void:
 			box.free()
 
 
+## Where a full row of order tickets is on [param screen].
+func _full_row(row: OrderTickets, screen: Rect2) -> Rect2:
+	var width := row.max_tickets * (row.ticket_size.x + row.ticket_gap) + row.right_margin
+	return Rect2(screen.end.x - width, 0, width, row.top_margin + row.ticket_size.y)
+
+
 ## The line about the bell with the two stars of a day's side jobs and the longest texts.
 func _board_hud(level: Node) -> void:
 	var hud := level.find_children("*", "Hud", true, false).front() as Hud
@@ -526,7 +532,7 @@ func _board_hud(level: Node) -> void:
 	hud.deliveries.score_changed.emit(9999)
 	# Past the pop.
 	await wait_seconds(0.5)
-	check("the count says to ring the bell", hud.customers_text() == "Ring the bell when you're done!"
+	check("the count says to ring the bell", hud.customers_text() == "Ring the bell!"
 			and hud.stars_in_all() == 2, "\"%s\", %d stars" % [hud.customers_text(), hud.stars_in_all()])
 	var normal := root.size
 	for shape: Vector2i in SHAPES:
@@ -536,10 +542,10 @@ func _board_hud(level: Node) -> void:
 		var rect := hud.customers_rect()
 		check("%s: it's on screen" % shape, screen.size.is_equal_approx(Vector2(shape)) and screen.encloses(rect),
 				"%s in %s" % [rect, screen])
-		var others := {"the money": hud.score_label_rect(), "the day's name": hud.day_label_rect(),
+		var others := {"the money": hud.score_label_rect(), "the clock": hud.dial_rect(),
 				"the gold ticket": ticket.ticket_rect(), "the copter strip": strip.strip_rect(),
-				# Order tickets come there, but none are left now.
-				"everything right of the clock": Rect2(hud.bar_rect().end.x + hud.bar_outline, 0, screen.size.x, 100)}
+				# None are left now, but they're the longest texts.
+				"five order tickets": _full_row(row, screen)}
 		for id: StringName in [TouchControls.SKIP, TouchControls.PAUSE]:
 			others["the %s button" % id] = Rect2(touch.button_center(id), Vector2.ZERO).grow(touch.skip_radius)
 		for label: String in others:

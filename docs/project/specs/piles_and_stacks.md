@@ -196,3 +196,4 @@ After the last step: the docs-keeper, with these decisions to log: open boxes go
 | 6 | main | | A single log blended into the shelf, so logs always point to the front, three of them in one row. The third thing nests closer, so three stay bigger. `pile_room` is 0.8 by 0.8 m |
 | 7 | implementer | 100k / 14 | None in the net. `StationBubbles`' docs said the net works by itself |
 | 8 | implementer | 72k / 9 | None. The block is part of the saw's model, so it's hidden too |
+| 9 | main | | A Monday evening leaves out one already owned, which only a test or a debug skip can cause |

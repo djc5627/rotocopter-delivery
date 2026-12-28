@@ -6,23 +6,30 @@ extends RefCounted
 ## Evenings count like RunState.day_index. The offers come from the run's seed, the day
 ## and what the run owns, with a generator of their own, so no other roll moves.
 
+## What Monday's evening always offers: one or the other to work by itself.
+const FIRST_PAIR: Array[StringName] = [&"patient_net", &"busy_saw"]
 ## Every upgrade there is, in the order they're drawn from.
-const UPGRADES: Array[StringName] = [&"extra_heart", &"sharp_axe", &"good_bait", &"tape_gun",
+const UPGRADES: Array[StringName] = [&"patient_net", &"busy_saw", &"extra_heart", &"sharp_axe", &"good_bait", &"tape_gun",
 		&"scarecrow", &"rich_soil", &"soft_slippers"]
 const UPGRADE_PATH := "res://data/upgrades/%s.tres"
 ## How many an evening offers, while there are that many left.
 const OFFERED := 2
 ## What each of them costs, in dollars, on Monday's to Thursday's evening. The week earns more
 ## as it goes, so these climb with it: about one upgrade an evening.
-const PRICES: Array[int] = [100, 150, 220, 280]
+const PRICES: Array[int] = [80, 150, 220, 280]
 
 
-## What tonight's shop offers: OFFERED upgrades the run doesn't own that do something in
+## What tonight's shop offers: FIRST_PAIR on Monday, and after that OFFERED upgrades the run doesn't own that do something in
 ## its place, fewer if fewer are left. Empty on Friday, and with no run going. Ask once,
 ## after the evening's card is picked, and keep the answer: buying one changes it.
 static func offers() -> Array[Upgrade]:
 	var offered: Array[Upgrade] = []
 	if not RunState.running or RunState.day_index >= CardDeck.EVENINGS:
+		return offered
+	if RunState.day_index == 0:
+		for id in FIRST_PAIR:
+			if not owns(id):
+				offered.append(upgrade(id))
 		return offered
 	var left: Array[Upgrade] = []
 	for id in UPGRADES:

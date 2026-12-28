@@ -37,7 +37,7 @@ func run() -> void:
 
 
 func _test_opening() -> void:
-	check("two upgrades, with the money over them", shop.offers().size() == 2 and "$110" in shop.title_text(),
+	check("two upgrades, with the money over them", shop.offers().size() == 2 and "$90" in shop.title_text(),
 			shop.title_text())
 	check("the cursor starts on the first", shop.cursor() == 0 and not shop.is_on_start())
 	_pad(JOY_BUTTON_A)

@@ -1,5 +1,6 @@
 extends GameTest
-## What the evening's shop sells (Shop, data/upgrades/): two a day from Monday to Thursday
+## What the evening's shop sells (Shop, data/upgrades/): the patient net and the
+## busy saw on Monday, and two a day to Thursday
 ## that the run doesn't own and that do something in its place, one or none when that's all
 ## that's left, the same again for the same seed, and paid for once with the run's money. The price is the
 ## evening's, the same for both, and climbs through the week.
@@ -7,7 +8,7 @@ extends GameTest
 const SEEDS := 50
 const FRIDAY := 4
 ## Monday to Thursday.
-const PRICES := [100, 150, 220, 280]
+const PRICES := [80, 150, 220, 280]
 
 
 func run() -> void:
@@ -35,7 +36,8 @@ func _test_upgrades() -> void:
 
 func _test_offers() -> void:
 	var wrong: Array[String] = []
-	var first: Dictionary[String, bool] = {}
+	var second: Dictionary[String, bool] = {}
+	var saw_later := 0
 	for run_seed in range(1, SEEDS + 1):
 		for place in CardDeck.PLACES:
 			RunState.start_new_run(run_seed)
@@ -50,26 +52,36 @@ func _test_offers() -> void:
 				for each in offers:
 					if Shop.owns(each.id) or each.place not in [&"", place]:
 						wrong.append("seed %d day %d in %s: %s" % [run_seed, day, place, each.id])
-				if day == 0:
-					first[str(ids)] = true
+				if day == 0 and ids != [&"patient_net", &"busy_saw"]:
+					wrong.append("seed %d on Monday: %s" % [run_seed, ids])
+				elif day == 1:
+					second[str(ids)] = true
+				# The net was bought on Monday.
+				if day > 0 and &"busy_saw" in ids:
+					saw_later += 1
 				Shop.buy(offers[0])
 				CardDeck.auto_pick()
 				RunState.day_index += 1
 			if not Shop.offers().is_empty():
 				wrong.append("seed %d: a shop on Friday" % run_seed)
-	check("two every evening, never owned or for the other place, none on Friday",
+	check("the net and the saw on Monday, two every evening, never owned or for the other place, none on Friday",
 			wrong.is_empty(), str(wrong.slice(0, 5)))
-	check("seeds differ", first.size() > 5, "%d first offers" % first.size())
+	check("seeds differ on Tuesday", second.size() > 5, "%d second offers" % second.size())
+	check("the one not bought on Monday turns up later on some", saw_later > 0 and saw_later < SEEDS * CardDeck.PLACES.size(),
+			"%d times" % saw_later)
 
 
 func _test_running_out() -> void:
 	RunState.start_new_run(3)
 	CardDeck.pick(&"beetle_rocks")
-	RunState.upgrades.assign([&"extra_heart", &"sharp_axe", &"good_bait", &"tape_gun", &"scarecrow"])
+	RunState.day_index = 1
+	RunState.upgrades.assign([&"patient_net", &"busy_saw", &"extra_heart", &"sharp_axe", &"good_bait", &"tape_gun", &"scarecrow"])
 	var last := Shop.offers()
 	check("one left: only it", last.size() == 1 and last[0].id == &"rich_soil", str(last.size()))
 	RunState.upgrades.append(&"rich_soil")
 	check("none left: nothing", Shop.offers().is_empty())
+	RunState.day_index = 0
+	check("nor on Monday", Shop.offers().is_empty())
 
 
 func _test_buying() -> void:

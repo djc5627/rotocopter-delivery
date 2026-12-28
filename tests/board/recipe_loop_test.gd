@@ -22,6 +22,7 @@ func run() -> void:
 	var spawner := level.find_children("*", "CustomerSpawner", true, false)[0] as CustomerSpawner
 	var office := get_first_node_in_group(&"post_office") as Node3D
 	var wood := office.get_node(^"WoodBin") as ItemBin
+	wood.deposit(2)
 	var p1: Elf
 	for node in get_nodes_in_group(&"players"):
 		if (node as Elf).player_index == 1:
@@ -61,13 +62,13 @@ func run() -> void:
 	await _tap(KEY_SPACE)
 	check("the fishbowl goes in with it", box.count == 2 and not p1.is_carrying() and table.current() == box)
 	await _hold(KEY_F, table.seal_time + 0.2)
-	check("sealed, it's a Glowing Tank, for no more wood", box.is_sealed() and box.item == tank
+	check("sealed, it's a Glowing Tank, for no wood", box.is_sealed() and box.item == tank
 			and wood.stock() == wood_before, "%s, %d wood" % [box.item, wood.stock()])
 	await _tap(KEY_SPACE)
 	check("player 1 takes it", p1.carried_package() == box)
 	await wait_seconds(table.refill_time + 0.1)
-	check("and a new box is there, for one wood", table.current() != null and table.current().is_open_box()
-			and wood.stock() == wood_before - 1, "%d wood" % wood.stock())
+	check("and a new box is there, for no wood", table.current() != null and table.current().is_open_box()
+			and wood.stock() == wood_before, "%d wood" % wood.stock())
 	var out := flat(customer.global_position - Home.of_customer(customer).global_position).normalized()
 	await _stand(p1, customer.global_position + out * 0.9, customer.global_position)
 	var before := deliveries.score

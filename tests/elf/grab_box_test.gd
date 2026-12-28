@@ -325,7 +325,7 @@ func _solid() -> void:
 
 
 ## An open box, empty or with one lamp, goes on an empty table in front, and so does
-## a loose lamp (wood_table_test covers the rest).
+## a loose lamp (free_box_test covers the rest).
 func _table() -> void:
 	await _reset()
 	var table := add_scene(TABLE_SCENE, AHEAD * 1.1, world) as PackingTable

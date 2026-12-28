@@ -97,7 +97,8 @@ func _test_firewood() -> void:
 	check("and on their ticket, with two logs", tickets.tickets().any(func(ticket: Control) -> bool:
 			return tickets.ticket_ingredients(ticket) == ([wood, wood] as Array[Texture2D])))
 	var bin := _bin("WoodBin")
-	check("setup: the wood bin is open, with two logs", bin.stock() >= 2)
+	bin.deposit(2)
+	check("setup: the wood bin is open, with two logs", bin.stock() == 2, "%d" % bin.stock())
 	var box := make_open_box(null, 0, Vector3(0, 0, 1.5), level)
 	for i in 2:
 		check("with %d logs there's nothing to seal" % i, not box.can_seal())

@@ -309,23 +309,20 @@ func _customer_first() -> void:
 
 
 ## With an empty box or a package on the table Use isn't for it: nothing is outlined and
-## no wood is asked for or spent. With an item, a log too, it asks for the wood it has none of.
+## nothing happens.
 func _nothing_to_do_at_the_table() -> void:
-	for kind: String in ["an item", "a log", "an empty box", "a package"]:
+	for kind: String in ["an empty box", "a package"]:
 		await _reset("the table")
 		var table := slots as PackingTable
 		var thing := _thing(kind)
 		table.place(thing, 0)
 		await wait_seconds(elf.whack_cooldown)
-		var works := thing.is_item()
-		check("%s on the table: Use is %s" % [kind, "for it" if works else "not for it"],
-				elf.use_target() == (table if works else null) and elf.shown_use_target() == elf.use_target(),
-				str(elf.use_target()))
+		check("%s on the table: Use isn't for it" % kind, elf.use_target() == null
+				and elf.shown_use_target() == null, str(elf.use_target()))
 		elf.touch_use = true
 		await wait_seconds(0.3)
-		var popups := table.get_children().filter(func(node: Node) -> bool: return node is Label3D).size()
-		check("%s on the table: %s" % [kind, "it asks for wood" if works else "nothing happens there"],
-				popups == int(works) and table.current() == thing and elf.pack().target() == null, "%d popups" % popups)
+		check("%s on the table: nothing happens there" % kind, table.current() == thing
+				and elf.pack().target() == null, str(table.current()))
 		elf.touch_use = false
 		await wait_frames(2)
 

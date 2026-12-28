@@ -2,8 +2,7 @@ class_name ElfPack
 extends Node
 ## The work an elf does by holding Use at a box or the bell: sealing a box that makes
 ## something, on the ground or on a slot (Package.work_seal), and ringing the bell that ends
-## the day (DayBell.work). A press at a PackingTable with no wood for its next box only has
-## it say so.
+## the day (DayBell.work).
 ##
 ## A child of the Elf (node "Pack"). Elf._handle_use calls start() with
 ## ElfReach.use_target() when that's one of those, and Elf._physics_process
@@ -23,13 +22,9 @@ var _target: Node3D
 var _job := 0
 
 
-## Starts work at [param target], an open box or a DayBell. A PackingTable only says it
-## needs wood, and a bell with customers left only says how many.
+## Starts work at [param target], an open box or a DayBell. A bell with customers
+## left only says how many.
 func start(target: Node3D) -> void:
-	if target is PackingTable:
-		stop()
-		(target as PackingTable).ask_for_wood()
-		return
 	if target is DayBell and not (target as DayBell).can_ring():
 		stop()
 		(target as DayBell).say_left()

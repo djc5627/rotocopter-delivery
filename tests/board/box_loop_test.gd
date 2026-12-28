@@ -3,7 +3,7 @@ extends GameTest
 ## the box off the table, sets it down by the spore patch, harvests 3 jars, puts them in it
 ## one at a time, picks it up with one tap, walks into the post office and tips it out
 ## there with Use, and the jars go in their bin. It takes a jar from the bin, puts it
-## in the new box on the table, for which one more wood is gone, and seals that, takes the package and
+## in the new box on the table and seals that, neither for any wood, takes the package and
 ## hands it to a customer who wants a spore jar, for $12.
 ##
 ## The elf is put at each place in turn, but walks the last bit into the post
@@ -27,6 +27,8 @@ func run() -> void:
 	var zone := (office.get_node(^"DepositZone") as DepositZone).zone
 	var jars := office.get_node(^"SporeJarBin") as ItemBin
 	var wood := office.get_node(^"WoodBin") as ItemBin
+	# Before the table has made its first box.
+	wood.deposit(2)
 	var patch := level.find_children("SporePatch", "ItemBin", true, false)[0] as ItemBin
 	var p1: Elf
 	for node in get_nodes_in_group(&"players"):
@@ -51,7 +53,7 @@ func run() -> void:
 
 	await until(func() -> bool: return not table.is_empty(), 1.0)
 	var box := table.current()
-	check("setup: a box on the table, and the day's 3 wood less one", box != null and box.is_open_box()
+	check("setup: a box on the table, for no wood", box != null and box.is_open_box()
 			and box.count == 0 and wood.stock() == 2, "%d wood" % wood.stock())
 	if box == null:
 		return
@@ -110,12 +112,12 @@ func run() -> void:
 	await _stand(p1, by_table, table.global_position)
 	await _tap(KEY_SPACE)
 	var package := table.current()
-	check("the jar goes in the new box there, which cost one wood", package != null and package.is_open_box()
-			and package.count == 1 and package.item == jar and wood.stock() == 1 and not p1.is_carrying(),
+	check("the jar goes in the new box there, which cost no wood", package != null and package.is_open_box()
+			and package.count == 1 and package.item == jar and wood.stock() == 2 and not p1.is_carrying(),
 			"%d wood" % wood.stock())
 	await _hold(KEY_F, table.seal_time + 0.2)
 	check("held Use seals it, for no wood", package != null and package.is_sealed() and package.item == jar
-			and table.current() == package and wood.stock() == 1, "%d wood" % wood.stock())
+			and table.current() == package and wood.stock() == 2, "%d wood" % wood.stock())
 	if package == null:
 		return
 	await _tap(KEY_SPACE)

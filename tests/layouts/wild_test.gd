@@ -9,8 +9,8 @@ extends GameTest
 ## one from unseen for a while, and none for good. The
 ## pond: one FishingSpot of fishbowls on its bank, the bobber over the water,
 ## and the creek drains into it. The post office stand holds both elf spawns; its
-## bins (lamp, spore jar, fishbowl, wood) are stored, empty but for the wood
-## bin's start_stock of 3. Its week is wild_week.tres: five
+## bins (lamp, spore jar, fishbowl, wood) are stored and start
+## empty. Its week is wild_week.tres: five
 ## days, waves at MONDAY_TIMES and WAVE_TIMES, sizes as in WEEK_SIZES.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
@@ -107,9 +107,8 @@ func _check_spores() -> void:
 			func(bin: Node) -> bool: return not patches.has(bin))
 	check("the only other bins are the post office's four", others.size() == 4 and others.all(
 			func(bin: Node) -> bool: return bin.get_parent() == layout.get_node(^"PostOffice")), "%s" % [others])
-	for bin_name: String in ["LampBin", "SporeJarBin", "FishbowlBin"]:
-		_check_stored(bin_name, 0)
-	_check_stored("WoodBin", 3)
+	for bin_name: String in ["LampBin", "SporeJarBin", "FishbowlBin", "WoodBin"]:
+		_check_stored(bin_name)
 	_check_fishing()
 
 
@@ -132,11 +131,11 @@ func _check_fishing() -> void:
 
 
 ## The post office's [param bin_name] is an active, stored bin that starts the day
-## with [param start], and Grab takes from it.
-func _check_stored(bin_name: String, start: int) -> void:
+## empty, and Grab takes from it.
+func _check_stored(bin_name: String) -> void:
 	var bin := layout.get_node_or_null("PostOffice/" + bin_name) as ItemBin
-	check("%s is active and stored, at %d" % [bin_name, start], bin != null and bin.active and bin.stored
-			and not bin.harvest and bin.hand_out and bin.start_stock == start and bin.stock() == start
+	check("%s is active and stored, and empty" % bin_name, bin != null and bin.active and bin.stored
+			and not bin.harvest and bin.hand_out and bin.start_stock == 0 and bin.stock() == 0
 			and bin.is_in_group(&"item_bins"),
 			"stored %s, hand_out %s, stock %d" % [bin.stored, bin.hand_out, bin.stock()] if bin else "missing")
 

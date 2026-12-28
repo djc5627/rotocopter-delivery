@@ -330,13 +330,14 @@ func _board() -> void:
 			"%d in it, %d in the bin" % [box.count, bin.stock()])
 	check("the spore patch has no more than before", patch.stock() == patch_stock and patch_stock < patch.max_stock,
 			"%d, %d before" % [patch.stock(), patch_stock])
+	var table := office.get_node(^"PackingTable") as PackingTable
+	var has_box := await until(func() -> bool: return not table.is_empty(), 1.0)
+	check("the wood bin starts the day empty", _bin("WoodBin").stock() == 0, "%d" % _bin("WoodBin").stock())
+	check("and there's a box on the table all the same", has_box and table.current().is_open_box())
 	check("setup: that was before \"Go!\"", day.state == Day.State.COUNTDOWN)
 	day.start_now()
 	await wait_frames(3)
 	check("\"Go!\" leaves it in the bin", day.state == Day.State.RUNNING and bin.stock() == 3, "%d" % bin.stock())
-	var table := office.get_node(^"PackingTable") as PackingTable
-	check("the wood bin starts the day with its start_stock, less the table's box", _bin("WoodBin").start_stock > 1
-			and _bin("WoodBin").stock() == _bin("WoodBin").start_stock - int(not table.is_empty()), "%d" % _bin("WoodBin").stock())
 	level.free()
 	RunState.reset()
 

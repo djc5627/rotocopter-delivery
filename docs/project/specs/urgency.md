@@ -268,3 +268,4 @@ When all steps are done: Status: built, run the docs-keeper, and stop for the se
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1. Free boxes | main session | - | `elf.gd` had one line of code to drop too, not only comments; the table scene needed no change |

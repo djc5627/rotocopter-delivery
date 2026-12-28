@@ -195,12 +195,6 @@ func _what_use_is_for() -> void:
 func _lasts() -> void:
 	await _build()
 	var table := add_scene(TABLE_SCENE, Vector3(6, 0, 0), world) as PackingTable
-	var bin := (load("res://entities/post_office/item_bin.tscn") as PackedScene).instantiate() as ItemBin
-	bin.item = load("res://data/items/log.tres")
-	bin.stored = true
-	bin.start_stock = 1
-	bin.position = Vector3(8, 0, 0)
-	world.add_child(bin)
 	await wait_frames(1)
 	await wait_seconds(table.refill_time + 0.1)
 	var box := table.current()

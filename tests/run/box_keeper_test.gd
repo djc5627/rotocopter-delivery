@@ -3,8 +3,8 @@ extends GameTest
 ## where they were left (one in an elf's arms at its feet), but empty; packages,
 ## on the ground, in arms or on the counter, and loose items are gone. A box on a
 ## slot of the shelf or the table comes back on that slot, or on the ground in
-## front of it if it can't. The packing table's own new box costs nothing more when one was
-## kept on it. A new run starts with none.
+## front of it if it can't. The packing table makes no new box when one was kept on it.
+## A new run starts with none.
 
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const LAMP := "res://data/items/lamp.tres"
@@ -34,8 +34,6 @@ func run() -> void:
 
 func _first_day() -> void:
 	check("the first day has no boxes", RunState.boxes.is_empty() and _boxes().is_empty(), "%d boxes" % _boxes().size())
-	var wood := (get_first_node_in_group(&"post_office") as Node3D).get_node(^"WoodBin") as ItemBin
-	check("but wood to make one for each elf", wood.stock() >= get_nodes_in_group(&"players").size(), "%d wood" % wood.stock())
 
 
 ## A filled box left in the woods is there the next day, empty, and no other.
@@ -135,8 +133,7 @@ func _on_slots() -> void:
 			and flat(on_ground.global_position - WOODS).length() < 0.1)
 
 
-## The table keeps its box overnight, and no wood is taken for a new one. With none kept
-## there, one is.
+## The table keeps its box overnight and makes no other. With none kept there, it makes one.
 func _kept_on_the_table() -> void:
 	RunState.start_new_run(SEED)
 	for kept: bool in [true, false]:
@@ -146,10 +143,8 @@ func _kept_on_the_table() -> void:
 		RunState.advance()
 		await _load_board(true)
 		await wait_seconds(_table().refill_time + 0.2)
-		var wood := (get_first_node_in_group(&"post_office") as Node3D).get_node(^"WoodBin") as ItemBin
-		check("a box kept on the table: %s: one there, for %d wood" % [kept, int(not kept)], _boxes().size() == 1
-				and _table().current() != null and wood.stock() == wood.start_stock - int(not kept),
-				"%d boxes, %d wood" % [_boxes().size(), wood.stock()])
+		check("a box kept on the table: %s: one there" % kept, _boxes().size() == 1
+				and _table().current() != null, "%d boxes" % _boxes().size())
 	RunState.start_new_run(SEED)
 	await _load_board()
 

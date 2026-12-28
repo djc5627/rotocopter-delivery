@@ -8,7 +8,6 @@ extends GameTest
 
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
 const TABLE_SCENE := "res://entities/post_office/packing_table.tscn"
-const BIN_SCENE := "res://entities/post_office/item_bin.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const KINDS: Array[String] = ["an item", "a log", "an empty box", "a full box", "a package", "a big package"]
 
@@ -18,7 +17,6 @@ var wood := load("res://data/items/log.tres") as DeliveryItem
 var world: Node3D
 var counter: PackageCounter
 var table: PackingTable
-var bin: ItemBin
 ## The package scene's own collision layer and mask.
 var layer := 0
 var mask := 0
@@ -30,12 +28,6 @@ func run() -> void:
 	table = add_scene(TABLE_SCENE, Vector3(8, 0, 0), world) as PackingTable
 	# Until _table_rules().
 	table.set_physics_process(false)
-	bin = (load(BIN_SCENE) as PackedScene).instantiate() as ItemBin
-	bin.item = wood
-	bin.stored = true
-	bin.start_stock = 5
-	bin.position = Vector3(12, 0, 0)
-	world.add_child(bin)
 	var sample := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
 	layer = sample.collision_layer
 	mask = sample.collision_mask
@@ -182,9 +174,7 @@ func _only_packages() -> void:
 
 
 func _table_rules() -> void:
-	check("setup: there's wood", table.has_wood())
 	table.set_physics_process(true)
-	var stock := bin.stock()
 	for kind in KINDS:
 		var thing := _thing(kind)
 		check("with no slot named the table takes %s" % kind, table.can_place(thing) and table.place(thing)
@@ -192,8 +182,7 @@ func _table_rules() -> void:
 		check("it wants a box: %s" % thing.is_item(), table.wants_box() == thing.is_item())
 		if not thing.is_item():
 			await wait_seconds(table.refill_time + 0.1)
-			check("%s stays, and no box is made" % kind, table.current() == thing and bin.stock() == stock,
-					"%d wood" % bin.stock())
+			check("%s stays, and no box is made" % kind, table.current() == thing, str(table.current()))
 		thing.free()
 
 

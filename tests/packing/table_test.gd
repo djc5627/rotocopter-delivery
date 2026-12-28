@@ -4,18 +4,15 @@ extends GameTest
 ## hands are free. A hold of Use seals it over seal_time; letting go keeps the progress,
 ## and the package stays on the table until Grab lifts it, after which there's a new box.
 ## Two elves holding seal in about half the time. The stump's top is at table_height.
-## (wood_table_test covers the wood and new boxes, seal_test sealing anywhere.) Builds its
-## own world: a floor, a table at the origin facing +Z, a counter well behind it, a bin
-## with plenty of wood off to the side, and two elves at the table's sides (no
-## camera, so their up is -Z). The elves' holds are driven with touch_use.
+## (free_box_test covers new boxes, seal_test sealing anywhere.) Builds its
+## own world: a floor, a table at the origin facing +Z, a counter well behind it,
+## and two elves at the table's sides (no camera, so their up is -Z). The elves' holds are driven with touch_use.
 
 const TABLE_SCENE := "res://entities/post_office/packing_table.tscn"
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-const BIN_SCENE := "res://entities/post_office/item_bin.tscn"
 const LAMP := "res://data/items/lamp.tres"
-const LOG := "res://data/items/log.tres"
 ## Where a new item lies before it goes in an elf's arms.
 const PARKED := Vector3(20, 0, 20)
 const COUNTER_AT := Vector3(0, 0, -5)
@@ -150,12 +147,6 @@ func _build_world() -> Dictionary:
 	var counter: PackageCounter = (load(COUNTER_SCENE) as PackedScene).instantiate()
 	counter.position = COUNTER_AT
 	world.add_child(counter)
-	var wood: ItemBin = (load(BIN_SCENE) as PackedScene).instantiate()
-	wood.item = load(LOG)
-	wood.stored = true
-	wood.start_stock = 20
-	wood.position = Vector3(8, 0, 0)
-	world.add_child(wood)
 	var elf: Elf = (load(ELF_SCENE) as PackedScene).instantiate()
 	elf.position = LEFT_SIDE
 	world.add_child(elf)

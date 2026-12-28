@@ -48,7 +48,6 @@ item = ExtResource("10_log")
 holder = ExtResource("20_rack")
 sign_crooked = 4.0
 stored = true
-start_stock = 3
 
 [node name="PackingTable" parent="." instance=ExtResource("3_table")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.7, 0, 0.1)

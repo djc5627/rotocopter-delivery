@@ -273,9 +273,9 @@ func _pack_order(level: Node, p1: Elf, item: DeliveryItem, table: PackingTable,
 	var held := p1.carried_package()
 	check("player 1 takes it out of its bin", held != null and held.item == item and bin.stock() == 0,
 			"carrying %s, %d in the bin" % [held, bin.stock()])
-	var wood := table.wood()
-	check("the table's wood is the post office's", wood != null and wood.name == &"WoodBin")
-	var wood_before := wood.stock() if wood else 0
+	var wood := table.get_parent().get_node(^"WoodBin") as ItemBin
+	wood.deposit(1)
+	var wood_before := wood.stock()
 
 	# Beside the table (the gap in front of it is the elf's width).
 	var table_shape := table.get_node("Body/Shape") as CollisionShape3D
@@ -295,7 +295,7 @@ func _pack_order(level: Node, p1: Elf, item: DeliveryItem, table: PackingTable,
 	await wait_seconds(table.seal_time + 0.2)
 	_key(KEY_F, false)
 	await wait_frames(2)
-	check("holding Use seals it there, for no more wood", box.is_sealed() and box.item == item and table.current() == box
+	check("holding Use seals it there, for no wood", box.is_sealed() and box.item == item and table.current() == box
 			and wood.stock() == wood_before, "%d wood, was %d" % [wood.stock(), wood_before])
 
 	await _press()

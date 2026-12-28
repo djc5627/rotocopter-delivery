@@ -53,8 +53,7 @@ extends CharacterBody3D
 ##   gathering (ElfGather, the "Gather" child): held, a harvest gives one item per
 ##   harvest_time, and letting go loses the progress;
 ## - an open box that makes something, on the ground or a slot, is sealed (ElfPack, the
-##   "Pack" child) by a hold, and letting go keeps the progress. A press at a
-##   PackingTable with no box and no wood for one pops up "Needs wood!".
+##   "Pack" child) by a hold, and letting go keeps the progress.
 ## With none of those, in front or behind, the bell in front of it (DayBell, also ElfPack)
 ## is rung by a hold, which ends the day; letting go loses the progress. With customers
 ## left a press only shakes it and pops up how many.
@@ -565,7 +564,7 @@ func _handle_use() -> void:
 		if (target as Firefly).catch_by(self):
 			_lean(_way_to(target))
 		return
-	if target is Package or target is PackingTable or target is DayBell:
+	if target is Package or target is DayBell:
 		# Starts the work: the hold is counted in ElfPack.update.
 		_pack.start(target)
 		return

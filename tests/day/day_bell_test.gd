@@ -354,9 +354,8 @@ func _better_things() -> void:
 		world.add_child(bin)
 		return bin
 	var box := func() -> Node3D: return make_open_box(load(LAMP) as DeliveryItem, 1, behind, world)
-	var table := func() -> Node3D: return add_scene(TABLE_SCENE, behind, world)
 	var things := {"a beetle": pest, "a tree": tree, "a firefly": firefly, "a spore patch": patch,
-			"a box to seal": box, "a table": table}
+			"a box to seal": box}
 	for what: String in things:
 		var thing: Node3D = (things[what] as Callable).call()
 		elf.global_position = ELF_AT

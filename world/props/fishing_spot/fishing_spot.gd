@@ -43,6 +43,8 @@ enum State { IDLE, OUT, FULL, BIG_BITE }
 ## Height of the popups over the net, in m, and their font size.
 @export_range(0.0, 5.0, 0.05) var popup_height := 0.9
 @export_range(8, 512) var popup_font_size := 64
+## Height of the tip of its bubble (StationBubbles) over the net, in m.
+@export_range(0.0, 5.0, 0.05) var bubble_height := 0.5
 ## Colour of "Too soon!" and "Got away!".
 @export var miss_color := Color(0.7, 0.7, 0.72)
 
@@ -72,6 +74,7 @@ var _big_time_left := 0.0
 
 func _ready() -> void:
 	add_to_group(&"fishing_spots")
+	add_to_group(&"stations")
 	add_to_group(SideJob.PLACES)
 	_show_net()
 
@@ -144,6 +147,37 @@ func is_full() -> bool:
 ## True while the net is full and its fish are about to be gone.
 func is_thrashing() -> bool:
 	return _state == State.FULL and _full_left <= thrash_time
+
+
+## For its bubble (StationBubbles): what the net gets, how much it has and can hold, how near
+## the next one is or how much of a full net's time is left, and where. None on the jetty,
+## nor with the big fish on, whose "!" is there.
+func station_item() -> DeliveryItem:
+	return item
+
+
+func station_count() -> int:
+	return _count
+
+
+func station_size() -> int:
+	return net_size
+
+
+func station_progress() -> float:
+	return keeps_share() if is_full() else _progress
+
+
+func station_mood() -> StationBubbles.Mood:
+	if _state == State.OUT:
+		return StationBubbles.Mood.WORKING
+	if _state == State.FULL:
+		return StationBubbles.Mood.ALARM if is_thrashing() else StationBubbles.Mood.FULL
+	return StationBubbles.Mood.HIDDEN
+
+
+func station_at() -> Vector3:
+	return _net.global_position + Vector3.UP * bubble_height
 
 
 ## The marker where the net floats.

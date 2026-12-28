@@ -34,6 +34,7 @@
 [ext_resource type="Script" uid="uid://bws07vlgqgugp" path="res://systems/run/run_boosts.gd" id="41_boosts"]
 [ext_resource type="Script" uid="uid://yhryihbbca66" path="res://ui/part_ticket/part_ticket.gd" id="42_part_ticket"]
 [ext_resource type="Script" uid="uid://pll0lkvdx0ck" path="res://ui/copter_strip/copter_strip.gd" id="43_copter_strip"]
+[ext_resource type="Script" path="res://ui/station_bubbles/station_bubbles.gd" id="45_stations"]
 [ext_resource type="Script" uid="uid://byf7kbtf0okji" path="res://systems/side_jobs/side_jobs.gd" id="44_side_jobs"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
@@ -181,6 +182,9 @@ script = ExtResource("31_icons")
 
 [node name="BoxBubbles" type="CanvasLayer" parent="." unique_id=63874558]
 script = ExtResource("34_bubbles")
+
+[node name="StationBubbles" type="CanvasLayer" parent="."]
+script = ExtResource("45_stations")
 
 [node name="HeartRows" type="CanvasLayer" parent="." unique_id=731846205]
 script = ExtResource("38_hearts")

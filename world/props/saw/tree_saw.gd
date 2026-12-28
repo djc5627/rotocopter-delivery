@@ -17,7 +17,7 @@ extends Node3D
 ## in the Model child
 ## (SawModel), which hops over when this moves.
 ##
-## In group "tree_saws".
+## In group "tree_saws", and "stations" for its bubble (StationBubbles).
 
 ## At its resting place, on a tree and cutting, or beside the stump it made.
 enum State { RESTING, CUTTING, STOPPED }
@@ -27,6 +27,9 @@ enum State { RESTING, CUTTING, STOPPED }
 ## Where it is on a tree, from the foot of the trunk, in m (world axes; +Z is towards the
 ## camera).
 @export var cut_offset := Vector3(0.0, 0.2, 0.42)
+## Height of the tip of its bubble over the foot of its tree, and of a stump, in m.
+@export_range(0.0, 5.0, 0.05) var bubble_height := 1.7
+@export_range(0.0, 5.0, 0.05) var stump_bubble_height := 0.6
 
 var _state := State.RESTING
 ## The tree it's on, or stopped beside. It may have been freed since.
@@ -44,6 +47,7 @@ static func send_to(tree: ChoppableTree) -> void:
 
 func _ready() -> void:
 	add_to_group(&"tree_saws")
+	add_to_group(&"stations")
 	_rest_at = global_transform
 
 
@@ -87,6 +91,39 @@ func is_cutting() -> bool:
 ## True when a press at a tree would send it there.
 func is_free() -> bool:
 	return not is_cutting()
+
+
+## For its bubble (StationBubbles): the log, how many of its tree's are out and how near the
+## next one is. Grey once it has stopped, with all of them out, even when the tree has grown
+## back. None at rest.
+func station_item() -> DeliveryItem:
+	return tree().item if tree() else null
+
+
+func station_count() -> int:
+	if tree() == null:
+		return 0
+	return _tree.logs_out() if is_cutting() else _tree.logs_per_tree
+
+
+func station_size() -> int:
+	return _tree.logs_per_tree if tree() else 0
+
+
+func station_progress() -> float:
+	return _tree.log_progress() if is_cutting() else 0.0
+
+
+func station_mood() -> StationBubbles.Mood:
+	if is_cutting():
+		return StationBubbles.Mood.WORKING
+	return StationBubbles.Mood.STOPPED if tree() else StationBubbles.Mood.HIDDEN
+
+
+func station_at() -> Vector3:
+	if tree() == null:
+		return global_position
+	return _tree.global_position + Vector3.UP * (bubble_height if _tree.is_choppable() else stump_bubble_height)
 
 
 ## Back where the scene put it.

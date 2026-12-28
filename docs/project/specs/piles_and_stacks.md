@@ -192,3 +192,5 @@ After the last step: the docs-keeper, with these decisions to log: open boxes go
 | 1 | implementer | 107k / 14 | None |
 | 2 | main | | The first jars test took one at a time by lowering `stack_size`, until step 5 rewrites it |
 | 3 | main | | `Elf.take_new_item()` puts a fish in the arms. Items from a bin that regrows count as gathered: only a stored bin's are `BIN` |
+| 4, 5 | main | | Built and committed together: turning `open` into the pile removes open boxes in one move, and splitting it would have meant converting every test twice. `Package.item` is null for a pile. `ItemSlots` and `ItemBin` load the package scene instead of preloading it, as the scripts now lead back to each other |
+| 6 | main | | A single log blended into the shelf, so logs always point to the front, three of them in one row. The third thing nests closer, so three stay bigger. `pile_room` is 0.8 by 0.8 m |

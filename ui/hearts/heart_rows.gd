@@ -142,13 +142,12 @@ func _place_over_pest(row: Row, pest: Pest, camera: Camera3D) -> void:
 	row.position = Vector2(camera.unproject_position(feet).x, top - gap)
 
 
-## How high on screen [param held] reaches: its box, with an open one's flaps, or
-## the loose item.
+## How high on screen [param held] reaches: its box, or the loose item.
 func _top_of_held(row: Row, held: Package, camera: Camera3D) -> float:
 	var mesh := held.get_node(^"Mesh") as Node3D
 	if held.is_sealed():
 		return _top_on_screen(AABB(-held.box_size() * 0.5, held.box_size()), mesh.global_transform, camera)
-	var part := mesh.get_node(^"Item" if held.is_item() else ^"OpenBox") as Node3D
+	var part := mesh.get_node(^"Item") as Node3D
 	return _top_on_screen(row.bounds_of(part), mesh.global_transform, camera)
 
 

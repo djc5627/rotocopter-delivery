@@ -4,9 +4,8 @@ extends RefCounted
 ## chopped log.
 ##
 ## give() is the one rule for all of them: it lands loose on the ground, on the
-## nearest free spot (drop()), never in a box, however near. It stays there until
-## it's picked up or its lifetime is over. What an elf tips out of a box is dropped
-## by the same rule (ElfThrow.tip_out).
+## nearest free spot (drop()). It stays there until it's picked up or its lifetime is over.
+## What a broken package spills is dropped by the same rule (Package.break_open).
 
 ## How far (flat, in m) from what it came from an item lands, unless the caller
 ## says where: clear of the spore patch's mound.
@@ -80,7 +79,7 @@ static func drop(parent: Node, item: DeliveryItem, from: Vector3, land: Vector3,
 	package.release()
 	package.collision_layer = layer
 	package.collision_mask = mask
-	package.tip_out_from(from)
+	package.hop_from(from)
 	return package
 
 

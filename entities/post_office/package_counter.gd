@@ -7,12 +7,10 @@ extends ItemSlots
 ## centred on the counter, with things resting on top at counter_height. The
 ## shelf and its body (a StaticBody3D on the world layer) are sized from the slots
 ## in _ready.
-## It makes no orders of its own: packages come from the packing table
-## (add_package), from an elf putting one on a slot with Grab (place)
-## and from lost or drained ones coming back (return_package; open boxes come
-## back to the ground in front of it). Those three, and packages(), are only about
-## sealed packages. Items and open boxes stand here through place() and are in
-## things().
+## It makes no orders of its own: packages come from piles boxed up here, from an elf
+## putting one on a slot with Grab (place)
+## and from lost or drained ones coming back (return_package). packages() is only about
+## sealed packages. Piles of items (put_item()) are in things().
 ##
 ## In group "package_counters", so elves can find it: an empty-handed elf takes a
 ## package in reach with its Grab button (ElfGrab), through take().
@@ -25,8 +23,7 @@ extends ItemSlots
 @export_range(0.1, 3.0, 0.05) var counter_height := 0.8
 ## Depth of the shelf, in m.
 @export_range(0.2, 2.0, 0.05) var counter_depth := 0.6
-## Where (local, +Z is the front) an open box that comes back drops, and a package
-## when every slot is full.
+## Where (local, +Z is the front) a package that comes back drops when every slot is full.
 @export var drop_offset := Vector3(0.0, 0.0, 0.9)
 ## How far (flat, in m) that is from anything else lying there: it drops as many
 ## times this far to one side as it takes.
@@ -98,9 +95,8 @@ func add_package_at(package: Package, i: int) -> bool:
 	return is_instance_valid(package) and package.is_sealed() and place(package, i)
 
 
-## Something comes back (lost, or drained by the creek): a package into a free
-## slot. An open box, with what's in it, or a package with none free, drops loose
-## in front of the counter (drop_offset, drop_spacing from anything there).
+## A package comes back (lost, or drained by the creek) into a free slot. With none free it
+## drops loose in front of the counter (drop_offset, drop_spacing from anything there).
 func return_package(package: Package) -> void:
 	if not is_instance_valid(package):
 		return

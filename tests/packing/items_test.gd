@@ -299,7 +299,7 @@ func _check_items(lamp: DeliveryItem, jar: DeliveryItem, bowl: DeliveryItem) -> 
 
 
 ## Each pair's colours, and each model's bounds, measured before it has ever been
-## in the tree (as ItemPicture and the open box do).
+## in the tree (as ItemPicture and a pile do).
 func _check_look(items: Array[DeliveryItem]) -> void:
 	for i in items.size():
 		var item := items[i]

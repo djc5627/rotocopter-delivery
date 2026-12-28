@@ -99,10 +99,8 @@ func _test_firewood() -> void:
 	var bin := _bin("WoodBin")
 	bin.deposit()
 	check("setup: the wood bin is open, with one log", bin.stock() == 1, "%d" % bin.stock())
-	var box := make_open_box(null, 0, Vector3(0, 0, 1.5), level)
-	check("with no log there's nothing to seal", not box.can_seal())
 	var piece := bin.take()
-	box.take_in(piece.item)
+	var box := make_pile([piece.item], Vector3(0, 0, 1.5), level)
 	piece.free()
 	check("one log seals into firewood", box.seal() and box.item == firewood)
 	var before := deliveries.score

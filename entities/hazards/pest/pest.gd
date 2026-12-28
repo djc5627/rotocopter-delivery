@@ -393,8 +393,8 @@ static func from_collider(collider: Object) -> Pest:
 
 ## Every loose package a pest may go for: in group "packages" and lying on the
 ## ground (Package.loose_time() not negative, so not flying, held, spent, or
-## claimed by a customer), not in an elf's arms, sealed (not an item or an
-## open box), not being eaten (one eater per box), and not being freed. Counter
+## claimed by a customer), not in an elf's arms, sealed (not an
+## item), not being eaten (one eater per box), and not being freed. Counter
 ## boxes are out of "packages", so never seen. Safe zones aren't checked
 ## here.
 static func loose_packages(tree: SceneTree) -> Array[Package]:

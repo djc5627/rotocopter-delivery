@@ -1,7 +1,7 @@
 class_name ElfPack
 extends Node
-## The work an elf does by holding Use at a box or the bell: sealing a box that makes
-## something, on the ground or on a slot (Package.work_seal), and ringing the bell that ends
+## The work an elf does by holding Use at a pile or the bell: boxing up a pile that makes
+## something, on its slot (Package.work_seal), and ringing the bell that ends
 ## the day (DayBell.work).
 ##
 ## A child of the Elf (node "Pack"). Elf._handle_use calls start() with
@@ -12,7 +12,7 @@ extends Node
 ## and there's still the same thing to do there (seal_job()), it adds its
 ## share each frame. Two elves at one thing take half as long. Once it's done,
 ## whoever finished it, holding on does nothing: a new press is needed for the next
-## job. Letting go keeps the progress, which belongs to the box. Only the
+## job. Letting go keeps the progress, which belongs to the pile. Only the
 ## bell loses it.
 
 ## What this elf is working at (a Package or a DayBell), or null. It may have
@@ -22,7 +22,7 @@ var _target: Node3D
 var _job := 0
 
 
-## Starts work at [param target], an open box or a DayBell. A bell with customers
+## Starts work at [param target], a pile or a DayBell. A bell with customers
 ## left only says how many.
 func start(target: Node3D) -> void:
 	if target is DayBell and not (target as DayBell).can_ring():
@@ -53,9 +53,8 @@ func update(delta: float) -> void:
 	if at is DayBell:
 		done = (at as DayBell).work(delta)
 	else:
-		var box := at as Package
-		var slots := _elf().reach().slots_of(box)
-		done = box.work_seal(delta, slots.seal_time if slots else box.field_seal_time)
+		var pile := at as Package
+		done = pile.work_seal(delta, _elf().reach().slots_of(pile).seal_time)
 	if done:
 		stop()
 
@@ -65,7 +64,7 @@ func _can_go_on(at: Node3D) -> bool:
 	var offset := at.global_position - elf.global_position
 	return elf.use_held() and not elf.is_carrying() and _job_at(at) == _job \
 			and Vector2(offset.x, offset.z).length() <= elf.pickup_range \
-			and not (at is Package and (at as Package).is_being_eaten())
+			and not (at is Package and elf.reach().slots_of(at as Package) == null)
 
 
 static func _job_at(at: Node3D) -> int:

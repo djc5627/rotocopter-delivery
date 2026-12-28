@@ -73,7 +73,7 @@ func _test_start_over() -> void:
 	run.new_run_seed = RUN_SEED
 	var starts := [0]
 	run.started_over.connect(func() -> void: starts[0] += 1)
-	make_open_box(null, 0, Vector3(1, 0, 1), level)
+	make_pile([load("res://data/items/lamp.tres") as DeliveryItem], Vector3(1, 0, 1), level)
 	await wait_frames(3)
 
 	await _test_fit(level, menu, row)

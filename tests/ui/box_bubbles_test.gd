@@ -1,12 +1,12 @@
 extends GameTest
-## The BoxBubbles overlay: one bubble with a picture per item over the box an
-## elf's Grab is for and over the one it holds, clear of the box and
-## of a carrying elf's hat. None with no elf near, nor over an empty box, a
-## plain package or a loose item; a sealed package shows its one item. Two
-## elves at a box share a bubble, it follows a carried box, and it goes when
-## the elf walks away or the box is freed.
+## The BoxBubbles overlay: one bubble with a picture per item over the pile an
+## elf's Grab is for or it's boxing up, and over the package it holds, clear of it and
+## of a carrying elf's hat. None with no elf near, nor over a
+## plain package, a loose item or a stack of them in the arms; a sealed package shows its one item. Two
+## elves at a pile share a bubble, it follows a carried package, and it goes when
+## the elf walks away or the pile is freed.
 ##
-## A box that makes a recipe shows the recipe's picture alone. The bubble is green
+## A pile that makes a recipe shows the recipe's picture alone. The bubble is green
 ## with a tick while a waiting customer or a NEXT order wants what the box makes or
 ## the package holds, and not once that customer is served. No tick for a box that
 ## makes nothing, for what nobody wants, nor for a package addressed to a home
@@ -54,6 +54,7 @@ func run() -> void:
 	await _sealing()
 	await _nothing_to_show()
 	await _put_into()
+	await _worked_at()
 	await _carried()
 	await _stack()
 	await _freed()
@@ -65,13 +66,13 @@ func run() -> void:
 
 
 func _in_reach() -> void:
-	var box := make_open_box(LAMP, 3, AHEAD, world)
+	var box := make_pile([LAMP, LAMP, LAMP], AHEAD, world)
 	await wait_frames(3)
 	check("no bubble with no elf near", overlay.bubbles().is_empty())
 	elf.global_position = Vector3.ZERO
 	await wait_frames(3)
 	var bubble := overlay.bubble_for(box)
-	check("a box of 3 in Grab reach has a bubble", bubble != null and overlay.bubbles().size() == 1)
+	check("a pile of 3 in Grab reach has a bubble", bubble != null and overlay.bubbles().size() == 1)
 	if bubble:
 		var lamp := ItemPicture.sticker_for(LAMP.model)
 		check("it shows 3 lamps", bubble.pictures.size() == 3
@@ -79,11 +80,11 @@ func _in_reach() -> void:
 		var top := camera.unproject_position(box.global_position + Vector3.UP * 0.4)
 		check("it's straight above the box, clear of it", bubble.rect().end.y < top.y
 				and absf(bubble.position.x - top.x) < 2.0, "tip %s, box top %s" % [bubble.position, top])
-		box.count = 2
+		box.pile_up([LAMP, LAMP])
 		await wait_frames(2)
 		check("taking one out leaves 2 pictures", bubble.pictures.size() == 2, str(bubble.pictures.size()))
 		var log_item := load("res://data/items/log.tres") as DeliveryItem
-		box.take_in(log_item)
+		box.add_to_pile(log_item)
 		await wait_frames(2)
 		check("a log put in with them shows as a log", bubble.pictures
 				== ([lamp, lamp, ItemPicture.sticker_for(log_item.model)] as Array[Texture2D]), str(bubble.pictures))
@@ -102,7 +103,7 @@ func _in_reach() -> void:
 
 ## While a box is part sealed its bubble is higher, clear of the ring round it.
 func _sealing() -> void:
-	var box := make_open_box(LAMP, 1, AHEAD, world)
+	var box := make_pile([LAMP], AHEAD, world)
 	elf.global_position = Vector3.ZERO
 	# It settles on the ground first.
 	await wait_seconds(0.5)
@@ -125,7 +126,6 @@ func _sealing() -> void:
 func _nothing_to_show() -> void:
 	elf.global_position = Vector3.ZERO
 	var things := {
-		"an empty box": make_open_box(null, 0, AHEAD, world),
 		"a plain package": _package(null, true),
 		"a loose item": _package(LAMP, false),
 		"a sealed lamp": _package(LAMP, true),
@@ -145,25 +145,48 @@ func _nothing_to_show() -> void:
 		thing.free()
 
 
-## Holding a lamp, the box it would go in has the bubble (the lamp has none).
+## Holding a lamp, the pile it would go on has the bubble (the lamp has none).
 func _put_into() -> void:
-	var box := make_open_box(LAMP, 1, AHEAD, world)
+	var box := make_pile([LAMP], AHEAD, world)
 	elf._pick_up(_package(LAMP, false))
 	await wait_frames(3)
-	check("setup: Grab would put the lamp in the box", elf.put_target() == box, str(elf.put_target()))
-	check("the box a carried item would go in has the only bubble", overlay.bubble_for(box) != null
+	check("setup: Grab would put the lamp on the pile", elf.put_target() == box, str(elf.put_target()))
+	check("the pile a carried item would go on has the only bubble", overlay.bubble_for(box) != null
 			and overlay.bubbles().size() == 1, str(overlay.bubbles().size()))
-	elf.carried_package().free()
+	elf._pick_up(_package(BOWL, false))
+	elf._pick_up(_package(LOG, false))
+	await wait_frames(3)
+	check("nor has a stack of items", elf.carried_packages().size() == 3 and overlay.bubble_for(box) != null
+			and overlay.bubbles().size() == 1, str(overlay.bubbles().size()))
+	for each in elf.carried_packages():
+		each.free()
+	box.free()
+
+
+## Working at a pile, its bubble shows though Grab is for something nearer.
+func _worked_at() -> void:
+	elf.global_position = Vector3.ZERO
+	var box := make_pile([LAMP], AHEAD, world)
+	await wait_frames(2)
+	elf.touch_use = true
+	await wait_frames(3)
+	var nearer := _package(null, true)
+	nearer.global_position = Vector3(0.3, 0.23, -0.5)
+	await wait_frames(3)
+	check("the pile it's boxing up keeps its bubble", elf.shown_grab_target() == nearer and elf.pack().target() == box
+			and overlay.bubble_for(box) != null, "Grab for %s" % elf.shown_grab_target())
+	elf.touch_use = false
+	nearer.free()
 	box.free()
 
 
 func _carried() -> void:
-	var box := make_open_box(LAMP, 2, AHEAD, world)
+	var box := _package(LAMP, true)
 	await wait_frames(2)
 	elf._pick_up(box)
 	await wait_frames(3)
 	var bubble := overlay.bubble_for(box)
-	check("a carried box has a bubble", bubble != null and bubble.pictures.size() == 2)
+	check("a carried package has a bubble", bubble != null and bubble.pictures.size() == 1)
 	if bubble == null:
 		return
 	var before := bubble.position
@@ -251,7 +274,7 @@ func _stack() -> void:
 
 func _freed() -> void:
 	elf.global_position = Vector3.ZERO
-	var box := make_open_box(LAMP, 1, AHEAD, world)
+	var box := make_pile([LAMP], AHEAD, world)
 	await wait_frames(3)
 	check("setup: the box has a bubble", overlay.bubble_for(box) != null)
 	box.free()
@@ -263,17 +286,16 @@ func _freed() -> void:
 ## Pond; with a spore jar instead of the log it's three items again.
 func _recipe() -> void:
 	elf.global_position = Vector3.ZERO
-	var box := make_open_box(BOWL, 1, AHEAD, world)
+	var box := make_pile([BOWL], AHEAD, world)
 	await wait_frames(3)
 	check("a fishbowl alone shows a fishbowl", _shows(box, [BOWL]))
-	box.take_in(LAMP)
+	box.add_to_pile(LAMP)
 	await wait_frames(2)
 	check("with a lamp it shows only the Glowing Tank", _shows(box, [TANK]))
-	box.take_in(LOG)
+	box.add_to_pile(LOG)
 	await wait_frames(2)
 	check("with a log too it shows only the Moonlit Pond", _shows(box, [POND]))
-	box.count = 2
-	box.take_in(JAR)
+	box.pile_up([BOWL, LAMP, JAR])
 	await wait_frames(2)
 	check("with a spore jar instead it shows the three items", _shows(box, [BOWL, LAMP, JAR]))
 	box.free()
@@ -302,7 +324,7 @@ func _wanted_by_customer() -> void:
 	var theirs := homes[0] if homes[0].customer == customer else homes[1]
 	var other := homes[1] if theirs == homes[0] else homes[0]
 
-	var box := make_open_box(LAMP, 1, AHEAD, world)
+	var box := make_pile([LAMP], AHEAD, world)
 	await wait_frames(3)
 	check("a box of the lamp they want has a tick", _ticked(box))
 	var bubble := overlay.bubble_for(box)
@@ -320,13 +342,13 @@ func _wanted_by_customer() -> void:
 	check("the badge is in the ticked bubble's rect, above and right of it", ticked.encloses(plain)
 			and ticked.position.y < plain.position.y and ticked.end.x > plain.end.x
 			and is_equal_approx(ticked.end.y, plain.end.y), "%s, plain %s" % [ticked, plain])
-	box.take_in(BOWL)
+	box.add_to_pile(BOWL)
 	await wait_frames(2)
 	check("with a fishbowl it's the tank they want: tick", _ticked(box))
 	customer.wanted_item = null
 	await wait_frames(2)
 	check("a tick for a customer who takes anything", _ticked(box))
-	box.take_in(JAR)
+	box.add_to_pile(JAR)
 	await wait_frames(2)
 	check("but none for a box that makes nothing", overlay.bubble_for(box) != null and not _ticked(box))
 	box.free()
@@ -364,13 +386,13 @@ func _wanted_next() -> void:
 	spawner.order_preview = 1
 	spawner.items = [LAMP] as Array[DeliveryItem]
 	world.add_child(spawner)
-	var box := make_open_box(LAMP, 1, AHEAD, world)
+	var box := make_pile([LAMP], AHEAD, world)
 	await wait_frames(3)
 	check("setup: only a next order", spawner.waiting_customers().is_empty()
 			and spawner.upcoming_orders() == ([LAMP] as Array[DeliveryItem]))
 	check("a box of what's next has a tick", _ticked(box))
 	box.free()
-	box = make_open_box(BOWL, 1, AHEAD, world)
+	box = make_pile([BOWL], AHEAD, world)
 	await wait_frames(3)
 	check("one of anything else has none", overlay.bubble_for(box) != null and not _ticked(box))
 	box.free()
@@ -387,8 +409,8 @@ func _wanted_by_part_customer(how: String) -> void:
 	spawner.wave_sizes = PackedInt32Array([0])
 	spawner.items = [LAMP] as Array[DeliveryItem]
 	world.add_child(spawner)
-	var box := make_open_box(BOWL, 1, AHEAD, world)
-	box.take_in(LAMP)
+	var box := make_pile([BOWL], AHEAD, world)
+	box.add_to_pile(LAMP)
 	await wait_frames(3)
 	check("%s: setup: nobody wants a tank" % how, overlay.bubble_for(box) != null and not _ticked(box))
 	spawner.set_part(CopterBook.book().parts[0], TANK, 0.3)

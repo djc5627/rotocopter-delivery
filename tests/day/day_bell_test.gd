@@ -342,9 +342,9 @@ func _better_things() -> void:
 		bin.position = behind
 		world.add_child(bin)
 		return bin
-	var box := func() -> Node3D: return make_open_box(load(LAMP) as DeliveryItem, 1, behind, world)
+	var box := func() -> Node3D: return make_pile([load(LAMP) as DeliveryItem], behind, world)
 	var things := {"a beetle": pest, "a tree": tree, "a firefly": firefly, "a spore patch": patch,
-			"a box to seal": box}
+			"a pile to box up": box}
 	for what: String in things:
 		var thing: Node3D = (things[what] as Callable).call()
 		elf.global_position = ELF_AT
@@ -356,11 +356,10 @@ func _better_things() -> void:
 		thing.free()
 		await wait_frames(2)
 		check("%s gone, it's for the bell again" % what, elf.use_target() == bell, str(elf.use_target()))
-	var useless := make_open_box(load(LAMP) as DeliveryItem, 1, ELF_AT + Vector3(0.7, 0, 0), world)
-	useless.take_in(load(JAR) as DeliveryItem)
+	var useless := make_pile([load(LAMP) as DeliveryItem, load(JAR) as DeliveryItem], behind, world)
 	await wait_frames(2)
-	check("setup: a box that makes nothing", not useless.can_seal() and useless.count == 2)
-	check("a box that makes nothing beside it doesn't stop it", elf.use_target() == bell)
+	check("setup: a pile that makes nothing", not useless.can_seal() and useless.count == 2)
+	check("a pile that makes nothing behind it doesn't stop it", elf.use_target() == bell)
 	elf.rotation.y = PI
 	await wait_frames(2)
 	check("a bell behind the elf isn't rung", elf.use_target() == null, str(elf.use_target()))
@@ -490,14 +489,13 @@ func _board_place(level: Node) -> void:
 				blocked = "the creek at %s" % at
 	check("an elf fits between it and the creek", blocked == "", blocked)
 
-	# Even with a box to seal on every slot.
+	# Even with a pile to box up on every slot.
 	for slots: ItemSlots in get_nodes_in_group(&"item_slots"):
 		for i in slots.things().size():
-			var box := make_open_box(load(LAMP) as DeliveryItem, 1, Vector3.ZERO, level)
-			slots.place(box, i)
+			put_on(slots, i, [load(LAMP) as DeliveryItem])
 	elf.global_position = bell.global_position + Vector3(0.4, 0, 1.1)
 	elf.rotation.y = 0.0
-	check("with a box to seal on every slot it can still be rung", elf.use_target() == bell, str(elf.use_target()))
+	check("with a pile to box up on every slot it can still be rung", elf.use_target() == bell, str(elf.use_target()))
 	for slots: ItemSlots in get_nodes_in_group(&"item_slots"):
 		for box in slots.things():
 			box.free()

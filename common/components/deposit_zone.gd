@@ -4,19 +4,19 @@ extends Node
 ##
 ## Every physics frame, a loose item lying inside its own zone (never another
 ## SafeZone, so not the village's or the pond's) goes in its bin, whether it was set
-## down, thrown or tipped out of a box. An open box always keeps what's in it.
+## down, thrown or spilled out of a broken package.
 ##
 ## So does every item in the arms of an elf standing in the zone that it gathered
 ## (Package.came_from GROUND). One it took out of a bin or off a slot stays there, also when
-## it walks out and back in.
+## it walks out and back in. But an elf can put a whole pile it lifted off a slot back with one
+## Grab at any bin (put_back()).
 ##
 ## The bins are the active, stored ItemBins under this node's parent that aren't shut. An item
-## none of them is for stays as it is, and so do boxes, packages, whatever stands on a slot
+## none of them is for stays as it is, and so do packages, whatever stands on a slot
 ## (ItemSlots), and whatever is flying, spent or being eaten.
 ##
-## The zone is in group "deposit_zones": an item thrown into one never goes in a box
-## there (Package.box_pull_range), and what an elf standing in one tips out stays in
-## it (ElfThrow.tip_out).
+## The zone is in group "deposit_zones": what a package that breaks in one spills stays in
+## it (Package.break_open). This node is in group "depositors".
 ##
 ## The bin counts it at once. A copy of the item then arcs over to the bin, only
 ## for show: it belongs to the bin, so it goes when the bin does.
@@ -27,12 +27,13 @@ extends Node
 @export_range(0.0, 2.0, 0.01) var hop_time := 0.3
 ## How high that arc goes, in m.
 @export_range(0.0, 3.0, 0.05) var hop_height := 0.6
-## Seconds between one item setting off and the next, when several go at once (a box
-## tipped out).
+## Seconds between one item setting off and the next, when several go at once (a stack
+## carried in).
 @export_range(0.0, 1.0, 0.01) var hop_stagger := 0.06
 
 
 func _ready() -> void:
+	add_to_group(&"depositors")
 	if zone:
 		zone.add_to_group(&"deposit_zones")
 
@@ -49,24 +50,44 @@ func _physics_process(_delta: float) -> void:
 			gone += 1
 	for node in get_tree().get_nodes_in_group(&"players"):
 		var elf := node as Elf
-		if elf == null or not zone.contains(elf.global_position):
-			continue
-		var held := elf.carried_packages()
-		# The top one first.
-		held.reverse()
-		for item in held:
-			if item.is_item() and item.came_from == Package.From.GROUND and bin_for(item.item) \
-					and _deposit(elf.give_up(item), gone * hop_stagger):
-				gone += 1
+		if elf and zone.contains(elf.global_position):
+			gone = _take_from(elf, false, gone)
+
+
+## Everything in [param elf]'s arms goes back in the bins, each in its own, wherever it got it.
+## What has no open bin stays there.
+func put_back(elf: Elf) -> void:
+	_take_from(elf, true, 0)
+
+
+## The items in [param elf]'s arms go in their bins, the top one first: those it gathered, or
+## with [param all] every one. [param gone] have set off already. Returns how many have now.
+func _take_from(elf: Elf, all: bool, gone: int) -> int:
+	var held := elf.carried_packages()
+	held.reverse()
+	for item in held:
+		if item.is_item() and (all or item.came_from == Package.From.GROUND) and bin_for(item.item) \
+				and _deposit(elf.give_up(item), gone * hop_stagger):
+			gone += 1
+	return gone
 
 
 ## The stored bin [param item] goes in, or null.
 func bin_for(item: DeliveryItem) -> ItemBin:
-	for node in get_parent().find_children("*", "ItemBin", true, false):
-		var bin := node as ItemBin
-		if bin.stored and bin.active and not bin.shut and DeliveryRules.same_item(bin.item, item):
+	for bin in open_bins():
+		if DeliveryRules.same_item(bin.item, item):
 			return bin
 	return null
+
+
+## Every bin things go in now: stored, active and not shut.
+func open_bins() -> Array[ItemBin]:
+	var found: Array[ItemBin] = []
+	for node in get_parent().find_children("*", "ItemBin", true, false):
+		var bin := node as ItemBin
+		if bin.stored and bin.active and not bin.shut:
+			found.append(bin)
+	return found
 
 
 ## Puts a loose item in its bin, setting off after [param delay] s. False, and
@@ -81,7 +102,7 @@ func _deposit(package: Package, delay: float) -> bool:
 	package.remove_from_group(&"packages")
 	package.queue_free()
 	bin.deposit()
-	# From where it shows: one just tipped out is still at the box.
+	# From where it shows: one just spilled is still at the box.
 	var from := (package.get_node(^"Mesh") as Node3D).global_position
 	_hop(package.item, from, bin, delay, package.unpacked_scale)
 	return true

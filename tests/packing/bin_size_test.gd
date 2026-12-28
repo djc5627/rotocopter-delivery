@@ -183,19 +183,15 @@ func _elf() -> void:
 
 	elf.global_position = START
 	await wait_frames(2)
-	var box := make_open_box(LAMP, 3, START, world)
-	elf._pick_up(box)
+	for i in 3:
+		elf.take_new_item(LAMP, START)
 	await wait_frames(5)
-	check("setup: outside, the box keeps its 3", box.count == 3, "%d" % box.count)
+	check("setup: outside, it holds its 3", elf.carried_packages().size() == 3, "%d" % elf.carried_packages().size())
 	elf.touch_move = Vector2.RIGHT
 	await wait_seconds(1.5)
 	elf.touch_move = Vector2.ZERO
-	check("setup: carried up to it, the box still has its 3", box.count == 3 and zone.contains(elf.global_position),
-			"%d in it, elf at %s" % [box.count, elf.global_position])
-	elf.touch_use = true
-	var landed := await until(func() -> bool: return bin.stock() == 4, 1.0)
-	elf.touch_use = false
-	check("a box tipped out by it goes in", landed and box.count == 0 and elf.carried_package() == box, "%d in it, bin %d" % [box.count, bin.stock()])
+	check("carried in, they go in it", zone.contains(elf.global_position) and bin.stock() == 4
+			and not elf.is_carrying(), "bin %d, elf at %s" % [bin.stock(), elf.global_position])
 
 
 func _bin(size: float, holder: PackedScene = null, parent: Node = world) -> ItemBin:

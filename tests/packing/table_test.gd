@@ -1,10 +1,10 @@
 extends GameTest
-## The packing table with one item, from bare to package. A box is there of itself. An
-## elf carrying a lamp presses Grab facing it: the lamp goes in the box and the elf's
-## hands are free. A hold of Use seals it over seal_time; letting go keeps the progress,
-## and the package stays on the table until Grab lifts it, after which there's a new box.
-## Two elves holding seal in about half the time. The stump's top is at table_height.
-## (free_box_test covers new boxes, seal_test sealing anywhere.) Builds its
+## The packing table with one item, from bare to package. An
+## elf carrying a lamp presses Grab facing it: the lamp goes on it and the elf's
+## hands are free. A hold of Use boxes it up over seal_time; letting go keeps the progress,
+## and the package stays on the table until Grab lifts it, after which the table is empty.
+## Two elves holding take about half the time. The stump's top is at table_height.
+## (seal_test has the rest of boxing up.) Builds its
 ## own world: a floor, a table at the origin facing +Z, a counter well behind it,
 ## and two elves at the table's sides (no camera, so their up is -Z). The elves' holds are driven with touch_use.
 
@@ -36,9 +36,18 @@ func run() -> void:
 
 	_check_stump(table)
 
-	await wait_seconds(table.refill_time + 0.1)
+	await wait_seconds(1.0)
+	check("nothing is on it of itself", table.is_empty())
+
+	# Press facing it (+X) with a lamp: it goes on.
+	elf._pick_up(_loose_item(lamp, w.world))
+	elf.rotation.y = -PI * 0.5
+	helper.rotation.y = PI * 0.5
+	await wait_frames(2)
+	await _tap(elf)
 	var box := table.current()
-	check("a box is there of itself", box != null and box.is_open_box() and box.count == 0)
+	check("Grab puts the lamp on it, and the hands are free", box != null and box.is_pile()
+			and box.contents() == ([lamp] as Array[DeliveryItem]) and not elf.is_carrying(), "carrying %s" % elf.carried_package())
 	if box == null:
 		return
 	check("it's frozen, touching nothing, out of packages", not box.is_in_group(&"packages") and box.freeze
@@ -46,15 +55,6 @@ func run() -> void:
 	check("it rests on the table top",
 			absf(box.global_position.y - _half_height(box) - table.table_height) < 0.02
 			and _flat(box.global_position - table.global_position).length() < 0.05, "at %s" % box.global_position)
-
-	# Press facing it (+X) with a lamp: it goes in.
-	elf._pick_up(_loose_item(lamp, w.world))
-	elf.rotation.y = -PI * 0.5
-	helper.rotation.y = PI * 0.5
-	await wait_frames(2)
-	await _tap(elf)
-	check("Grab puts the lamp in it, and the hands are free", table.current() == box
-			and box.contents() == ([lamp] as Array[DeliveryItem]) and not elf.is_carrying(), "carrying %s" % elf.carried_package())
 
 	# Holding Use for half of seal_time seals about half. Letting go keeps it.
 	elf.touch_use = true
@@ -64,22 +64,22 @@ func run() -> void:
 	var kept := box.seal_progress()
 	await wait_seconds(0.5)
 	check("letting go halfway keeps the progress", absf(kept - 0.5) < 0.06 and is_equal_approx(box.seal_progress(), kept)
-			and box.is_open_box(), "%.2f then %.2f" % [kept, box.seal_progress()])
+			and box.is_pile(), "%.2f then %.2f" % [kept, box.seal_progress()])
 	elf.touch_use = true
 	await wait_seconds(table.seal_time * 0.5 + 0.1)
 	elf.touch_use = false
 	check("holding again seals it: a package of the lamp", box.is_sealed() and box.item == lamp and box.shows_box())
-	await wait_seconds(table.refill_time + 0.2)
+	await wait_seconds(0.6)
 	check("which stays on the table", table.current() == box and box.get_parent() == table and counter.has_room()
 			and counter.packages().all(func(each: Package) -> bool: return each == null))
 	await _tap(elf)
 	check("Grab lifts it", elf.carried_package() == box and table.is_empty())
-	await wait_seconds(table.refill_time + 0.1)
-	check("and a new box is there", table.current() != null and table.current() != box and table.current().is_open_box())
+	await wait_seconds(1.0)
+	check("and nothing takes its place", table.is_empty())
 
 	# Two elves holding take about half the time.
 	box.free()
-	table.current().take_in(lamp)
+	put_on(table, 0, [lamp])
 	await wait_frames(2)
 	elf.touch_use = true
 	helper.touch_use = true

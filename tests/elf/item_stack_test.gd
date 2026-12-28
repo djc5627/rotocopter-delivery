@@ -35,6 +35,23 @@ func run() -> void:
 	for count: int in [3, 2, 1]:
 		await _hit(count)
 	await _knocked_out()
+	await _rests_on_the_one_below()
+
+
+## Each model stands on the one under it, whatever they are.
+func _rests_on_the_one_below() -> void:
+	for kinds: Array in [[LOG, LOG, LOG], [FISHBOWL, LOG, LAMP], [LAMP, FISHBOWL, LOG], [LOG, LAMP, FISHBOWL]]:
+		await _reset()
+		for kind: DeliveryItem in kinds:
+			elf._pick_up(_item(kind))
+		var stack := elf.carried_packages()
+		var worst := 0.0
+		for i in range(1, 3):
+			var under := stack[i - 1].transform * stack[i - 1].held_bounds()
+			var over := stack[i].transform * stack[i].held_bounds()
+			worst = maxf(worst, absf(over.position.y - under.end.y))
+		check("no gap in %s" % [kinds.map(func(kind: DeliveryItem) -> StringName: return kind.id)], worst < 0.05,
+				"%.3f m" % worst)
 
 
 func _off_the_ground() -> void:

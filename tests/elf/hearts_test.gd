@@ -73,16 +73,19 @@ func _invulnerable() -> void:
 			"%d left" % hearts.count())
 
 
-## A hit leaves its box in its arms; the last one drops it, still full.
+## A hit leaves its package in its arms; the last one drops it.
 func _keeps_its_box() -> void:
 	await _new_elf()
 	hearts.invulnerable_time = 0.1
 	var jar := load(SPORE_JAR) as DeliveryItem
-	var box := make_open_box(jar, 2, SPAWN + Vector3(0, 0, -5), world)
+	var box := (load("res://entities/package/package.tscn") as PackedScene).instantiate() as Package
+	box.item = jar
+	box.lifetime = 0.0
+	world.add_child(box)
 	elf._pick_up(box)
 	hearts.hit(1, Vector3.RIGHT)
 	await wait_seconds(0.3)
-	check("a carrier that's hit keeps its box", elf.carried_package() == box and box.count == 2,
+	check("a carrier that's hit keeps its box", elf.carried_package() == box,
 			"holds %s" % elf.carried_package())
 	var at := elf.global_position
 	check("a hit for more than it has knocks it out", hearts.hit(hearts.count() + 1, Vector3.RIGHT)
@@ -93,8 +96,7 @@ func _keeps_its_box() -> void:
 	var away := flat(box.global_position - at)
 	check("which lands about drop_distance along the attack", absf(away.length() - hearts.drop_distance) < 0.4
 			and away.normalized().dot(Vector3.RIGHT) > 0.9, "%s" % away)
-	check("with everything still in it", box.is_open_box() and box.item == jar and box.count == 2,
-			"%d in it" % box.count)
+	check("whole", box.is_sealed() and box.item == jar)
 	box.free()
 
 

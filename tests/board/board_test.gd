@@ -287,15 +287,15 @@ func _pack_order(level: Node, p1: Elf, item: DeliveryItem, table: PackingTable,
 	await wait_frames(2)
 	await _press()
 	var box := table.current()
-	check("player 1 puts it in the box on the packing table", not p1.is_carrying() and box != null and box.is_open_box()
-			and box.count == 1 and box.item == item, "carrying %s" % p1.is_carrying())
+	check("player 1 puts it on the packing table", not p1.is_carrying() and box != null and box.is_pile()
+			and box.contents() == ([item] as Array[DeliveryItem]), "carrying %s" % p1.is_carrying())
 	if box == null:
 		return null
 	_key(KEY_F, true)
 	await wait_seconds(table.seal_time + 0.2)
 	_key(KEY_F, false)
 	await wait_frames(2)
-	check("holding Use seals it there, for no wood", box.is_sealed() and box.item == item and table.current() == box
+	check("holding Use boxes it up there, for no wood", box.is_sealed() and box.item == item and table.current() == box
 			and wood.stock() == wood_before, "%d wood, was %d" % [wood.stock(), wood_before])
 
 	await _press()

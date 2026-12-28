@@ -1,9 +1,7 @@
 extends GameTest
-## Use with an item or an empty box in the arms (ElfThrow). A log and an empty box
-## are each thrown, free_throw_distance, and land loose past their lifetime, a box
-## upright. Each knocks over a beetle or the raider in the way. Holding the button
-## after a throw does nothing more. (A box with something in it is tipped out:
-## tip_out_test.gd.)
+## Use with an item in the arms (ElfThrow). A log is thrown, free_throw_distance, and lands
+## loose past its lifetime. It knocks over a beetle or the raider in the way. Holding the
+## button after a throw does nothing more. (Of a stack: item_stack_test.)
 ##
 ## A bare world: the elf stands at the origin facing -Z, driven by touch_use.
 
@@ -13,8 +11,6 @@ const THIEF_SCENE := "res://entities/hazards/thief/thief.tscn"
 const TREE_SCENE := "res://world/props/tree/choppable_tree.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const LOG := preload("res://data/items/log.tres")
-## What's thrown: how many are in the box, or -1 for a log with no box.
-const LOADS: Array[int] = [-1, 0]
 
 var world: Node3D
 var elf: Elf
@@ -26,17 +22,16 @@ func run() -> void:
 	elf = add_scene(ELF_SCENE, Vector3.ZERO, world) as Elf
 	elf.package_thrown.connect(func(package: Package, _t: Dictionary) -> void: thrown.append(package))
 	await wait_frames(3)
-	for load_of in LOADS:
-		await _throw(load_of)
-		await _hit(load_of, PEST_SCENE)
-		await _hit(load_of, THIEF_SCENE)
-		await _held(load_of)
+	await _throw()
+	await _hit(PEST_SCENE)
+	await _hit(THIEF_SCENE)
+	await _held()
 
 
-func _throw(load_of: int) -> void:
+func _throw() -> void:
 	await _reset()
-	var package := _carry(load_of)
-	var label := _label(load_of)
+	var package := _carry()
+	var label := "a log"
 	var landed_at: Array[Vector3] = []
 	package.landed.connect(func(at: Vector3, _collider: Object) -> void: landed_at.append(at))
 	await _tap()
@@ -46,15 +41,10 @@ func _throw(load_of: int) -> void:
 			and landed_at[0].distance_to(Vector3.FORWARD * elf.free_throw_distance) < 0.15, "%s" % [landed_at])
 	await wait_seconds(1.5)
 	check("%s lies loose past its lifetime" % label, is_instance_valid(package) and package.loose_time() > 1.0)
-	if load_of >= 0 and is_instance_valid(package):
-		check("%s lies upright with its %d" % [label, load_of], package.global_basis.y.y > 0.99
-				and package.is_open_box() and package.count == load_of
-				and get_nodes_in_group(&"packages") == ([package] as Array[Node]),
-				"up %s, %d in it" % [package.global_basis.y, package.count])
 
 
 ## A hazard standing 2.5 m ahead, out of whack reach, is knocked over by the throw.
-func _hit(load_of: int, scene: String) -> void:
+func _hit(scene: String) -> void:
 	await _reset()
 	var hazard := add_scene(scene, Vector3(0, 0, -2.5), world) as Hazard
 	if hazard is Pest:
@@ -66,45 +56,38 @@ func _hit(load_of: int, scene: String) -> void:
 	hazard.set_physics_process(false)
 	var by_throw: Array[bool] = []
 	hazard.knocked_down.connect(func(_at: Vector3, throw: bool) -> void: by_throw.append(throw))
-	var package := _carry(load_of)
+	var package := _carry()
 	await wait_frames(2)
 	check("setup: it's up, and out of whack reach", hazard.is_active() and elf.whack_target() == null)
 	await _tap()
 	await until(func() -> bool: return not package.is_flying(), 3.0)
-	var label := "%s thrown at %s" % [_label(load_of), "a beetle" if hazard is Pest else "the raider"]
+	var label := "%s thrown at %s" % ["a log", "a beetle" if hazard is Pest else "the raider"]
 	check("%s knocks it over" % label, by_throw == [true] and not hazard.is_active(), "%s" % [by_throw])
 	await wait_seconds(1.0)
 	check("%s ends up loose" % label, is_instance_valid(package) and package.loose_time() > 0.5
-			and package.count == maxi(load_of, 0))
+			and package.is_item())
 	hazard.free()
 
 
 ## Throwing with a tree in reach, the button kept down past the cooldown.
-func _held(load_of: int) -> void:
+func _held() -> void:
 	await _reset()
 	var tree := add_scene(TREE_SCENE, Vector3(0, 0, -1.1), world) as ChoppableTree
-	_carry(load_of)
+	_carry()
 	await wait_frames(2)
 	elf.touch_use = true
 	await wait_seconds(elf.whack_cooldown + 0.3)
-	check("holding on after throwing %s does nothing more" % _label(load_of), thrown.size() == 1
+	check("holding on after throwing %s does nothing more" % "a log", thrown.size() == 1
 			and tree.hits() == 0 and elf.use_target() == tree, "%d thrown, %d hits" % [thrown.size(), tree.hits()])
 	elf.touch_use = false
 	await wait_frames(2)
 	tree.free()
 
 
-func _label(load_of: int) -> String:
-	if load_of < 0:
-		return "a log"
-	return "an empty box"
-
-
 ## Puts the load in the elf's arms, with a short lifetime that a
 ## throw has to clear.
-func _carry(load_of: int) -> Package:
-	var package := make_open_box(null, load_of, Vector3.ZERO, world) if load_of >= 0 \
-			else ItemBin.make_item(LOG, load(PACKAGE_SCENE) as PackedScene, 0.0)
+func _carry() -> Package:
+	var package := ItemBin.make_item(LOG, load(PACKAGE_SCENE) as PackedScene, 0.0)
 	package.lifetime = 0.5
 	elf._pick_up(package)
 	return package

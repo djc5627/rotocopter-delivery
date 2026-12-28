@@ -107,7 +107,7 @@ func _test_only_with_hands() -> void:
 		if who == "nobody":
 			elf.global_position = spot.global_position + Vector3(0, 0, spot.reach + 0.2)
 		else:
-			elf._pick_up(make_open_box(null, 0, Vector3(9, 0, 9), world))
+			elf.take_new_item(load("res://data/items/log.tres") as DeliveryItem, Vector3(9, 0, 9))
 		await wait_frames(2)
 		_send(PI)
 		await wait_seconds(0.5)

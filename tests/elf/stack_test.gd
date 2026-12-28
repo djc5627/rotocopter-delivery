@@ -2,8 +2,8 @@ extends GameTest
 ## An elf carrying a stack of packages (Elf.carried_packages): standing still at the shelf,
 ## press after press of Grab lifts them off it one on another, up to stack_size, and puts
 ## them back one at a time; on open ground it sets them down the same way. One it just
-## put down isn't for its Grab until it's been out of the cone or out of reach. Items and
-## open boxes don't stack, a nearer free slot wins over a package further off, and what's
+## put down isn't for its Grab until it's been out of the cone or out of reach. (Items
+## don't go on packages: item_stack_test.) A nearer free slot wins over a package further off, and what's
 ## outlined is what the press is for. A hit scatters two or more, loses none and leaves a
 ## single one in the arms; a knock-out drops them all. Nothing in the arms, at whatever
 ## height, is a beetle's, the water's or lost.
@@ -31,7 +31,6 @@ func run() -> void:
 	await _shelf_there_and_back(5)
 	await _ground()
 	await _turning_away()
-	await _only_packages()
 	await _nearer_first()
 	await _hit(3)
 	await _hit(2)
@@ -105,32 +104,13 @@ func _turning_away() -> void:
 	check("the same after walking away and back", elf.carried_packages() == stack)
 
 
-func _only_packages() -> void:
-	for kind: String in ["an item", "an open box"]:
-		await _reset()
-		await _give(1)
-		var thing := _package(AHEAD) if kind == "an item" else make_open_box(LAMP, 1, AHEAD, world)
-		if kind == "an item":
-			thing.packed = false
-		await wait_frames(2)
-		await _press()
-		check("%s doesn't go on a package" % kind, not elf.is_carrying() and not thing.in_arms)
-		await _reset()
-		elf._pick_up(thing if is_instance_valid(thing) else _thing(kind))
-		_package(AHEAD)
-		await wait_frames(2)
-		await _press()
-		check("a package doesn't go on %s" % kind, elf.carried_packages().size() < 2
-				and not (elf.is_carrying() and elf.carried_package().is_sealed()))
-
-
 ## A free slot and a package on the ground: the nearer is outlined, and wins.
 func _nearer_first() -> void:
 	for near_package: bool in [true, false]:
 		await _reset(true)
 		for i in shelf.slot_count:
 			if i != MIDDLE:
-				shelf.place(make_open_box(null, 0, PARKED, world), i)
+				put_on(shelf, i, [LAMP])
 		await _give(1)
 		var other := _package(Vector3(0.55, 0, -0.45) if near_package else Vector3(0.7, 0, -1.05))
 		await wait_frames(2)
@@ -222,14 +202,6 @@ func _press() -> void:
 	await wait_frames(2)
 	elf.touch_grab = false
 	await wait_frames(2)
-
-
-func _thing(kind: String) -> Package:
-	if kind == "an open box":
-		return make_open_box(LAMP, 1, PARKED, world)
-	var item := _package()
-	item.packed = false
-	return item
 
 
 ## A sealed lamp, lying loose at [param at].

@@ -31,7 +31,7 @@ func run() -> void:
 	_seals("a log and a fishbowl", [wood, bowl], fish_stump)
 	for single: DeliveryItem in [lamp, jar, bowl]:
 		_seals("one %s" % single.display_name, [single], single)
-	_refuses("nothing", [])
+	check("nothing makes nothing", RecipeBook.product_of([]) == null)
 	_refuses("two logs", [wood, wood])
 	_refuses("three logs", [wood, wood, wood])
 	_refuses("a fish and two logs", [bowl, wood, wood])
@@ -71,10 +71,10 @@ func _seals(label: String, items: Array, product: DeliveryItem) -> void:
 	var box := _box_of(items)
 	var made := RecipeBook.product_of(box.contents())
 	check("%s: makes %s" % [label, product.display_name], made == product, _name(made))
-	check("%s: seals into a package" % label, box.seal() and box.is_sealed() and not box.is_open_box()
+	check("%s: seals into a package" % label, box.seal() and box.is_sealed() and not box.is_pile()
 			and box.count == 0 and box.contents().is_empty(), "sealed %s, count %d" % [box.is_sealed(), box.count])
 	check("%s: the package's item is %s" % [label, product.display_name], box.item == product, _name(box.item))
-	check("%s: it looks like one" % label, not (box.get_node("Mesh/OpenBox") as Node3D).visible
+	check("%s: it looks like one" % label, not box.get_node("Mesh/Pile").get_child_count() > 0
 			and (box.get_node("Mesh/Look") as PackageLook).flap_color == product.color)
 	box.free()
 
@@ -86,16 +86,16 @@ func _refuses(label: String, items: Array) -> void:
 	check("setup: the box holds %s" % label, before.size() == items.size(), "%d items" % before.size())
 	var made := RecipeBook.product_of(before)
 	check("%s: makes nothing" % label, made == null, _name(made))
-	check("%s: won't seal" % label, not box.seal() and box.is_open_box() and not box.is_sealed())
+	check("%s: won't seal" % label, not box.seal() and box.is_pile() and not box.is_sealed())
 	check("%s: keeps what's in it" % label, box.contents() == before,
 			"%d items, was %d" % [box.contents().size(), before.size()])
 	box.free()
 
 
 func _box_of(items: Array) -> Package:
-	var box := make_open_box(null, 0, Vector3.ZERO, root)
-	for item: DeliveryItem in items:
-		box.take_in(item)
+	var box := (load("res://entities/package/package.tscn") as PackedScene).instantiate() as Package
+	box.pile_up(Array(items, TYPE_OBJECT, &"Resource", DeliveryItem))
+	root.add_child(box)
 	return box
 
 

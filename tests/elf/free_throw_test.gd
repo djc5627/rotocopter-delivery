@@ -110,7 +110,7 @@ func run() -> void:
 	check("Grab there picks it up", elf.carried_package() == loose)
 
 
-## At one waiting customer who ordered a lamp: a log and an empty box, each on
+## At one waiting customer who ordered a lamp: a log, on
 ## the lawn and right at them, deliver nothing; then a lamp package in the same
 ## spot does.
 func _not_a_package(lawn: Vector3) -> void:
@@ -118,15 +118,12 @@ func _not_a_package(lawn: Vector3) -> void:
 	customer.wanted_item = LAMP
 	await wait_frames(3)
 	for at_customer: bool in [false, true]:
-		for boxed: bool in [false, true]:
-			var label := "%s thrown %s" % ["an empty box" if boxed else "a log",
+		for item: DeliveryItem in [LOG, LAMP]:
+			var label := "a loose %s thrown %s" % [item.id,
 					"at a waiting customer" if at_customer else "on their lawn"]
 			var load_ := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
-			if boxed:
-				load_.open = true
-			else:
-				load_.item = LOG
-				load_.packed = false
+			load_.item = item
+			load_.packed = false
 			load_.lifetime = 0.5
 			results.clear()
 			thrown.clear()

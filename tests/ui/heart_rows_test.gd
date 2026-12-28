@@ -130,16 +130,12 @@ func _carrying() -> void:
 	var bubbles := BoxBubbles.new()
 	world.add_child(bubbles)
 	await wait_frames(2)
-	for label: String in ["a box of lamps", "an empty box", "a lamp", "a plain package"]:
+	for label: String in ["a lamp package", "three lamps", "a lamp", "a plain package"]:
 		var held: Package
-		match label:
-			"a box of lamps":
-				held = make_open_box(LAMP, 3, PEST_AT, world)
-			"an empty box":
-				held = make_open_box(null, 0, PEST_AT, world)
-			_:
-				held = _package(LAMP if label == "a lamp" else null)
-		elf._pick_up(held)
+		for i in 3 if label == "three lamps" else 1:
+			held = _package(LAMP if label.contains("lamp") else null)
+			held.packed = label.ends_with("package")
+			elf._pick_up(held)
 		for way: Vector2 in [Vector2.UP, Vector2.DOWN]:
 			var facing := "%s, facing %s" % [label, "away" if way == Vector2.UP else "the camera"]
 			# Walked, not turned: a frozen box in its arms doesn't follow a jump.
@@ -151,7 +147,7 @@ func _carrying() -> void:
 			check("setup: it holds %s" % facing, elf.carried_package() == held and ahead * way.y > 0.3, "%.2f" % ahead)
 			var row := overlay.row_for(elf)
 			var bubble := bubbles.bubble_for(held)
-			check("setup: a bubble only over the lamps", (bubble != null) == (label == "a box of lamps"))
+			check("setup: a bubble only over the package of a lamp", (bubble != null) == (label == "a lamp package"))
 			if row == null:
 				check("a row over %s" % facing, false)
 				continue
@@ -162,7 +158,8 @@ func _carrying() -> void:
 			var top := minf(_hat_top(), _top_of(held))
 			check("it clears the hat and what's held: %s" % facing, bottom < top and top - bottom < 60.0,
 					"bottom %.1f, top %.1f" % [bottom, top])
-		held.free()
+		for each in elf.carried_packages():
+			each.free()
 	bubbles.free()
 
 

@@ -2,8 +2,8 @@ class_name DeliveryItem
 extends Resource
 ## Something a customer can order: a lamp, a spore jar, a fishbowl. An elf
 ## gathers it, brings it to its bin at the post office, seals one into a package
-## at the packing table and delivers that. A Package with this item shows the model (loose, or standing in
-## an open box) or a paper box banded in [member color] with a small copy of the
+## at the packing table and delivers that. A Package with this item shows the model (loose, or in a
+## pile) or a paper box banded in [member color] with a small copy of the
 ## model on the lid (sealed). A big item seals into a bigger box
 ## (Package.big_box_scale). An item that isn't packable (a log) never seals into a
 ## package of itself, but it can be an ingredient: alone it makes firewood.

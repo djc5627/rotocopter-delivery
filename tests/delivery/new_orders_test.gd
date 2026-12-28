@@ -73,9 +73,7 @@ func _any_order() -> void:
 				and pond.pay_bonus == POND_PAY, "%d, $%d" % [parts.size(), pond.pay_bonus])
 		var wrong := []
 		for ordering: Array in ORDERINGS:
-			var box := make_open_box(null, 0, Vector3.ZERO)
-			for i: int in ordering:
-				box.take_in(parts[i])
+			var box := make_pile([parts[ordering[0]], parts[ordering[1]], parts[ordering[2]]], Vector3.ZERO)
 			if not box.seal() or not box.is_sealed() or box.item != pond:
 				wrong.append(ordering)
 			box.free()
@@ -84,9 +82,7 @@ func _any_order() -> void:
 			if not parts.has(pair[0]) or not parts.has(pair[1]):
 				continue
 			for flip: bool in [false, true]:
-				var box := make_open_box(null, 0, Vector3.ZERO)
-				box.take_in(pair[1 if flip else 0])
-				box.take_in(pair[0 if flip else 1])
+				var box := make_pile([pair[1 if flip else 0], pair[0 if flip else 1]], Vector3.ZERO)
 				var makes: DeliveryItem = pairs[pair]
 				check("%s: only the %s and the %s: %s" % [pond.display_name, pair[0].id, pair[1].id,
 						makes.display_name if makes else "nothing"], RecipeBook.product_of(box.contents()) == makes
@@ -192,12 +188,10 @@ func _run_with(place: StringName, card: StringName, evening: int, day: int, with
 	RunState.day_index = day
 
 
-## An elf puts the three in a box on the table one by one, and seals it there.
+## An elf puts the three on the table one by one, and boxes them up there.
 func _at_the_table() -> void:
 	var table := add_scene(TABLE_SCENE, Vector3(-20, 0, 0), world) as PackingTable
 	for pond in PONDS:
-		var box := make_open_box(null, 0, Vector3(0, 0, 20), world)
-		table.place(box)
 		elf.global_position = table.global_position + Vector3(-1.0, 0, 0)
 		elf.velocity = Vector3.ZERO
 		elf.rotation.y = -PI * 0.5
@@ -206,8 +200,9 @@ func _at_the_table() -> void:
 			elf._pick_up(ItemBin.make_item(item, load(PACKAGE_SCENE), 0.0))
 			await wait_frames(2)
 			await _press(&"p1_grab", 2)
-		check("table: a %s's three things go in one box" % pond.display_name, table.current() == box
-				and box.contents() == pond.ingredients and not elf.is_carrying(), "%d in it" % box.count)
+		var box := table.current()
+		check("table: a %s's three things go on one pile" % pond.display_name, box != null
+				and box.contents() == pond.ingredients and not elf.is_carrying(), str(box))
 		await _press(&"p1_use", ceili((table.seal_time + 0.2) * FPS))
 		check("table: and seal into it", box.is_sealed() and box.item == pond,
 				str(box.item.id if box.item else &"nothing"))
@@ -255,10 +250,10 @@ func _takes_anything() -> void:
 			== int(deliveries.points.lawn) + FISH_STUMP.pay_bonus, "$%d" % deliveries.score)
 	_clear(usual)
 
-	# Not an open box, a loose thing or somebody else's.
+	# Not a pile, a loose thing or somebody else's.
 	var customer := _customer(home, SURPRISE)
 	await _reset()
-	var open := make_open_box(BOWL, 1, Vector3(5, 0, 5), world)
+	var open := make_pile([BOWL], Vector3(5, 0, 5), world)
 	var loose := ItemBin.make_item(BOWL, load(PACKAGE_SCENE), 0.0)
 	var addressed := _package(BOWL, FAR)
 	var other := _home(Vector3(20, 0, 0))
@@ -266,7 +261,7 @@ func _takes_anything() -> void:
 	var plain := _package(null, FAR)
 	check("a surprise takes a plain package, for no extra", DeliveryRules.goes_to(plain, home, customer)
 			and deliveries._bonus(plain, customer) == 0)
-	check("but no open box, loose item or package for another home", not DeliveryRules.goes_to(open, home, customer)
+	check("but no pile, loose item or package for another home", not DeliveryRules.goes_to(open, home, customer)
 			and not DeliveryRules.goes_to(loose, home, customer) and not DeliveryRules.goes_to(addressed, home, customer))
 	loose.free()
 	other.free()
@@ -341,7 +336,7 @@ func _no_tick() -> void:
 	world.add_child(spawner)
 	elf.global_position = Vector3(0, 0, 4)
 	elf.rotation.y = 0.0
-	var box := make_open_box(LAMP, 1, Vector3(0, 0, 3), world)
+	var box := make_pile([LAMP], Vector3(0, 0, 3), world)
 	await wait_seconds(1.5)
 	var waiting := spawner.waiting_customers()
 	check("setup: a surprise waits and one is next", waiting.size() == 1 and waiting[0].wanted_item == SURPRISE

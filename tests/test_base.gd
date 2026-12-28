@@ -159,24 +159,22 @@ func make_big_item(path := "res://data/items/fishbowl.tres") -> DeliveryItem:
 	return item
 
 
-## An open box holding [param count] of [param item] (null and 0: an empty
-## one), lying loose and upright on the ground at [param at], where it stays.
-## Added under [param parent] (the root when null).
-func make_open_box(item: DeliveryItem, count: int, at: Vector3, parent: Node = null) -> Package:
-	var box := (load("res://entities/package/package.tscn") as PackedScene).instantiate() as Package
-	box.lifetime = 0.0
-	box.open = true
-	box.item = item
-	box.count = count
-	box.position = at + Vector3.UP * 0.23
-	(parent if parent else root).add_child(box)
-	# Loose, with its own collisions (release() sets others).
-	var layer := box.collision_layer
-	var mask := box.collision_mask
-	box.release()
-	box.collision_layer = layer
-	box.collision_mask = mask
-	return box
+## A pile of [param items] (Package.is_pile), the first one put down first, on a slot of its own
+## (a bare ItemSlots, with nothing solid) at [param at], added under [param parent] (the root
+## when null). To do without the slot, free the pile's parent.
+func make_pile(items: Array[DeliveryItem], at: Vector3, parent: Node = null) -> Package:
+	var slots := ItemSlots.new()
+	slots.name = "Slot"
+	slots.position = at
+	(parent if parent else root).add_child(slots, true)
+	put_on(slots, 0, items)
+	return slots.thing_at(0)
+
+
+## Puts [param items], one after the other, on slot [param i] of [param slots].
+func put_on(slots: ItemSlots, i: int, items: Array[DeliveryItem]) -> void:
+	for item in items:
+		slots.put_item(ItemBin.make_item(item, slots.package_scene, 0.0), i)
 
 
 ## Throws a fresh package.tscn from [param from] so its arc comes down

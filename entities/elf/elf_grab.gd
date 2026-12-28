@@ -9,12 +9,11 @@ extends Node
 ## set_down_spacing) stays on the Elf and is read from it. The elf calls press()
 ## on the frame Grab goes down. Everything happens on the press.
 ##
-## Empty-handed, it takes the best thing in reach, always whole: a loose item, an
-## open box with whatever is in it or a package, off the ground or a slot
-## (ItemSlots: the shelf's and the table's), or an item from an ItemBin. With an item on
-## the ground in front come all the others in front, nearest first, up to Elf.stack_size
-## (_take_items). A net with
-## fish in it is pulled in, and they come into the arms (FishingSpot.pull_in).
+## Empty-handed, it takes the best thing in reach: a loose item or a package off the ground, a
+## package or a whole pile off a slot (ItemSlots: the shelf's and the table's), or an item from
+## an ItemBin. With an item on the ground in front come all the others in front, nearest first,
+## up to Elf.stack_size (_take_items). A net with fish in it is pulled in, and they come into the
+## arms (FishingSpot.pull_in).
 ##
 ## Holding something, only what's in front (Elf.faces) counts. A package is first
 ## handed to the customer it's for (ElfHandOver), else a wrong customer shakes
@@ -23,17 +22,12 @@ extends Node
 ##   Elf.stack_size;
 ## - loose items on the ground, with items in the arms: every one in front that fits goes
 ##   on top;
-## - an ItemBin, with items in the arms: one more goes on top;
-## - an open box with room, on the ground or a slot: an item goes in it;
-## - a loose item on a slot: it goes in the open box in the arms, if that has
-##   room, and the box stands there in its place (plating);
-## - a loose item on the ground: every one in front that fits goes in the open box
-##   in the arms, nearest first, until it's full, and the box stays in the arms
-##   (_scoop);
-## - a net with fish in it: as many as fit go on top of the items in the arms, or in the
-##   open box there;
-## - a free slot: anything is stood there, the top one of a stack.
-## With none of those it's set down (_set_down), the top one of a stack.
+## - an ItemBin, with items in the arms: one more goes on top. But with any that was lifted off
+##   a slot, they all go back in the bins, each in its own (DepositZone.put_back);
+## - a net with fish in it: as many as fit go on top of the items in the arms;
+## - a slot that's free: the top package or item is put there;
+## - a pile with room on a slot: the top item goes on it.
+## With none of those the top one is set down (_set_down).
 
 ## What a set-down thing can't be put inside or behind: the world and fences.
 const SOLID_LAYERS := Elf.WORLD_LAYER | Elf.FENCES_LAYER
@@ -62,26 +56,17 @@ func press() -> void:
 	if spot.is_empty():
 		_set_down()
 		return
+	if spot.has("put_back"):
+		elf.reach().deposit_zone().put_back(elf)
+		return
 	var onto := spot.target as Package
-	if spot.target is ItemBin or (onto and elf.can_stack(onto)):
+	if spot.target is ItemBin or spot.target is FishingSpot or (onto and elf.can_stack(onto)):
 		_take(spot.target)
 		return
-	if onto and onto.is_open_box():
-		if onto.take_in(carried.item):
-			Sfx.play(&"item_moved")
-			_remove(elf._let_go())
-		return
-	if spot.target is FishingSpot:
-		(spot.target as FishingSpot).pull_in(elf)
-		Sfx.play(&"item_moved")
-		return
 	var slots: ItemSlots = spot.slots
-	if slots == null:
-		_scoop(carried)
-		return
 	elf._let_go()
-	if onto:
-		if slots.plate(carried, spot.slot):
+	if carried.is_item():
+		if slots.put_item(carried, spot.slot):
 			Sfx.play(&"item_moved")
 			return
 	elif slots.place(carried, spot.slot):
@@ -108,10 +93,15 @@ func _take(target: Node3D) -> void:
 	elif target is Package:
 		var package := target as Package
 		var slots := elf.reach().slots_of(package)
+		if slots and package.is_pile():
+			for item in slots.take_pile(slots.slot_of(package)):
+				item.came_from = Package.From.SLOT
+				elf._pick_up(item)
+			Sfx.play(&"item_moved")
+			return
 		if slots:
 			elf.reach().remember_taken(slots, slots.slot_of(package))
 			package = slots.take(package)
-			package.came_from = Package.From.SLOT
 		elif package.is_item():
 			_take_items(package)
 			return
@@ -151,26 +141,6 @@ func _start_hand_over() -> bool:
 	if wrong:
 		wrong.shake_head()
 	return wrong != null
-
-
-## Puts every item in ElfReach.scoop_items that fits in [param box], in the elf's
-## arms, nearest first, with one sound for them all.
-func _scoop(box: Package) -> void:
-	var took := false
-	for item in _elf().reach().scoop_items():
-		if not box.take_in(item.item):
-			break
-		_remove(item)
-		took = true
-	if took:
-		Sfx.play(&"item_moved")
-
-
-## Frees an item that's now only a count in a box. Out of its group at once, so
-## nothing else goes for it this frame.
-func _remove(item: Package) -> void:
-	item.remove_from_group(&"packages")
-	item.queue_free()
 
 
 ## Sets the carried thing down loose and upright on the ground, with no throw,

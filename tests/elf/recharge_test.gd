@@ -147,8 +147,8 @@ func _no_fall_through(path: String) -> void:
 	var what := path.get_file().get_basename()
 	var place := add_scene(path, Vector3(-0.3, 0, -1.0), world) as Node3D
 	if place is PackingTable:
-		# A box to seal.
-		(place as PackingTable).place(make_open_box(load("res://data/items/lamp.tres"), 1, Vector3(9, 0, 9), world))
+		# Something to box up.
+		put_on(place as PackingTable, 0, [load("res://data/items/lamp.tres")])
 	await wait_frames(2)
 	await _press()
 	_stand()

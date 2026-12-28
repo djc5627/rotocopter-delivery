@@ -133,8 +133,8 @@ static func from_collider(collider: Object) -> Thief:
 
 
 ## Every package a thief may take inside [param area] (world x by z): the
-## sealed packages on a PackageCounter (group "package_counters"). Not an
-## unpacked item or an open box, nor anything lying loose, in an elf's arms
+## sealed packages on a PackageCounter (group "package_counters"). Not a
+## pile of items, nor anything lying loose, in an elf's arms
 ## or in the air. Items in a bin or on a packing table are never seen.
 static func stealable(tree: SceneTree, area: Rect2) -> Array[Package]:
 	var result: Array[Package] = []

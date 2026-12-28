@@ -5,8 +5,7 @@ extends Node
 ## board_area for return_delay seconds is sent back:
 ## - an unpacked item (an item with no box yet) just vanishes: elves can
 ##   gather more;
-## - a package goes back on the counter, or loose in front of it when it's full,
-##   and an open box, with what's in it, to the ground in front of it
+## - a package goes back on the counter, or loose in front of it when it's full
 ##   (PackageCounter.return_package);
 ## - with no counter, it just vanishes.
 ##

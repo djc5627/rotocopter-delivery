@@ -5,7 +5,7 @@ extends RefCounted
 
 
 ## True if [param package] may be delivered to [param home]'s customer. Only a
-## sealed package (Package.is_sealed) ever goes, not an item or an open box. An
+## sealed package (Package.is_sealed) ever goes, not an item or a pile. An
 ## addressed one (Package.address) goes only to that home. Otherwise it
 ## goes to a customer who ordered its item
 ## (Character.wanted_item), and any packed package to one who ordered nothing or a

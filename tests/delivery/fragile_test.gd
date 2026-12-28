@@ -95,14 +95,14 @@ func _sealing() -> void:
 		var table := add_scene(TABLE_SCENE, Vector3(-20, 0, 5), world) as PackingTable
 		var boxes: Array[Package] = []
 		for i in 3:
-			boxes.append(make_open_box(LOG, 1, Vector3(-20, 0, 10 + i), world))
-		counter.place(boxes[1], 0)
-		table.place(boxes[2], 0)
+			var slots: ItemSlots = table if i == 0 else counter
+			put_on(slots, maxi(i - 1, 0), [LOG])
+			boxes.append(slots.thing_at(maxi(i - 1, 0)))
 		await wait_frames(2)
-		check("sealing: an open box is never fragile", boxes.all(func(box: Package) -> bool: return not box.fragile))
+		check("sealing: a pile is never fragile", boxes.all(func(box: Package) -> bool: return not box.fragile))
 		for box in boxes:
 			box.work_seal(1.0, 1.0)
-		check("sealing: on the ground, shelf and table: %s" % ("taped" if on else "no tape"),
+		check("sealing: on the shelf and the table: %s" % ("taped" if on else "no tape"),
 				boxes.all(func(box: Package) -> bool: return box.is_sealed() and box.fragile == on))
 		var taped := (boxes[0].get_node(^"Mesh") as MeshInstance3D).mesh
 		var other := _package(FIREWOOD, FAR, not on)
@@ -226,16 +226,13 @@ func _spilling() -> void:
 			return not creek.contains(flat(item.global_position))), str(_places()))
 	creek.free()
 	await _clear()
-	# Items, and boxes that aren't sealed.
+	# A loose item.
 	var loose := ItemBin.make_item(BOWL, load(PACKAGE_SCENE), 0.0)
 	Package.seal_fragile = true
-	var open := make_open_box(BOWL, 1, Vector3(5, 0, 5), world)
 	world.add_child(loose)
-	for thing: Package in [loose, open]:
-		thing.launch(Vector3(0, 1, 5), Vector3(0, 3, -4))
-		await until(func() -> bool: return not thing.is_flying(), 3.0)
-	check("a loose thing and an open box don't break", is_instance_valid(loose) and is_instance_valid(open)
-			and not loose.is_broken() and not open.is_broken() and open.count == 1)
+	loose.launch(Vector3(0, 1, 5), Vector3(0, 3, -4))
+	await until(func() -> bool: return not loose.is_flying(), 3.0)
+	check("a loose thing doesn't break", is_instance_valid(loose) and not loose.is_broken())
 	Package.seal_fragile = false
 	await _clear()
 

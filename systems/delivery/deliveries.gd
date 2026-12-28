@@ -5,8 +5,8 @@ extends Node
 ##
 ## Watches every Elf in group "players" (checked each frame, so ones that
 ## join later too) for package_thrown, package_set_down and package_handed_over,
-## and each thrown package for its landed signal (only sealed ones: an item or
-## open box is never graded). Results (emitted once each through delivered):
+## and each thrown package for its landed signal (only sealed ones: an item
+## is never graded). Results (emitted once each through delivered):
 ## - "handed_over": an elf gave it to a customer, who has caught it already.
 ## - "doorstep": a thrown package was caught by a waiting customer it's for. Only
 ##   customers with catches_throws catch.

@@ -217,8 +217,7 @@ func _make_strip() -> void:
 	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
 	style.bg_color = strip_color
-	@warning_ignore("integer_division")
-	style.set_corner_radius_all(strip_height / 2)
+	style.set_corner_radius_all(roundi(strip_height * 0.5))
 	_strip.add_theme_stylebox_override("panel", style)
 	_strip.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_strip.offset_top = top_margin + (dial_size - strip_height) * 0.5

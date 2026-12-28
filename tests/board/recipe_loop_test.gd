@@ -1,7 +1,7 @@
 extends GameTest
 ## A recipe from bin to doorstep on the board, by player 1's button presses only. It
-## puts a lamp from its bin on the table and makes a box round it, puts a fishbowl
-## from its bin in with it, seals the two into a Glowing Tank for no more wood, and
+## puts a lamp from its bin in the box on the table, puts a fishbowl from its bin in with
+## it, seals the two into a Glowing Tank, lifts it off, which has a new box there, and
 ## hands that to the customer who wants one, for $20.
 
 const GLOWING_TANK := "res://data/items/glowing_tank.tres"
@@ -45,13 +45,13 @@ func run() -> void:
 
 	(office.get_node(^"LampBin") as ItemBin).deposit(1)
 	(office.get_node(^"FishbowlBin") as ItemBin).deposit(1)
+	check("setup: the table has its box", await until(func() -> bool: return not table.is_empty(), 1.0))
 	var wood_before := wood.stock()
 	var shape := (table.get_node("Body/Shape") as CollisionShape3D).shape as BoxShape3D
 	var by_table := table.to_global(Vector3(-shape.size.x * 0.5 - 0.45, 0, 0))
 	await _fetch(p1, office.get_node(^"LampBin") as ItemBin)
 	await _stand(p1, by_table, table.global_position)
 	await _tap(KEY_SPACE)
-	await _hold(KEY_F, table.craft_time + 0.2)
 	var box := table.current()
 	check("a lamp in a box on the table", box != null and box.is_open_box() and box.count == 1)
 	if box == null:
@@ -61,10 +61,13 @@ func run() -> void:
 	await _tap(KEY_SPACE)
 	check("the fishbowl goes in with it", box.count == 2 and not p1.is_carrying() and table.current() == box)
 	await _hold(KEY_F, table.seal_time + 0.2)
-	check("sealed, it's a Glowing Tank, for one wood in all", box.is_sealed() and box.item == tank
-			and wood.stock() == wood_before - 1, "%s, %d wood" % [box.item, wood.stock()])
+	check("sealed, it's a Glowing Tank, for no more wood", box.is_sealed() and box.item == tank
+			and wood.stock() == wood_before, "%s, %d wood" % [box.item, wood.stock()])
 	await _tap(KEY_SPACE)
 	check("player 1 takes it", p1.carried_package() == box)
+	await wait_seconds(table.refill_time + 0.1)
+	check("and a new box is there, for one wood", table.current() != null and table.current().is_open_box()
+			and wood.stock() == wood_before - 1, "%d wood" % wood.stock())
 	var out := flat(customer.global_position - Home.of_customer(customer).global_position).normalized()
 	await _stand(p1, customer.global_position + out * 0.9, customer.global_position)
 	var before := deliveries.score

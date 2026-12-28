@@ -204,6 +204,10 @@ func _item_from_a_bin() -> void:
 func _item_from_the_table() -> void:
 	await _reset()
 	var table := office.get_node(^"PackingTable") as PackingTable
+	# With no box in its way, or one coming.
+	table.set_physics_process(false)
+	if not table.is_empty():
+		table.current().free()
 	check("setup: a jar on the table", table.place(_item(JAR, OUTSIDE)))
 	elf.global_position = table.global_position + Vector3(-1.0, 0, 0)
 	elf.rotation.y = -PI * 0.5
@@ -330,8 +334,9 @@ func _board() -> void:
 	day.start_now()
 	await wait_frames(3)
 	check("\"Go!\" leaves it in the bin", day.state == Day.State.RUNNING and bin.stock() == 3, "%d" % bin.stock())
-	check("the wood bin starts the day with its start_stock", _bin("WoodBin").start_stock > 0
-			and _bin("WoodBin").stock() == _bin("WoodBin").start_stock, "%d" % _bin("WoodBin").stock())
+	var table := office.get_node(^"PackingTable") as PackingTable
+	check("the wood bin starts the day with its start_stock, less the table's box", _bin("WoodBin").start_stock > 1
+			and _bin("WoodBin").stock() == _bin("WoodBin").start_stock - int(not table.is_empty()), "%d" % _bin("WoodBin").stock())
 	level.free()
 	RunState.reset()
 

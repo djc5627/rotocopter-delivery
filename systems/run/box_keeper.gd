@@ -10,7 +10,7 @@ extends Node
 ## arms, set down where the elf stands. They come back empty. What was in them is
 ## gone, and so are packages and loose items, wherever they were.
 ##
-## None are given out: elves make their first ones at the packing table.
+## They're back before the packing table makes a new one, so a box kept on it costs no wood.
 ##
 ## The list itself lives in RunState.boxes; a new run clears it. An entry has
 ## "position" (the box's underside, global) and "turn". One on a slot also has

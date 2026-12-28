@@ -1,29 +1,23 @@
 class_name PackingTable
 extends ItemSlots
-## The post office's packing table (a sawn stump with tools on it), where boxes are
-## made out of the wood in the post office's wood bin (wood()).
+## The post office's packing table (a sawn stump with tools on it), where there's always a
+## box to pack while there's wood in the post office's wood bin (wood()).
 ##
 ## One slot (ItemSlots), where any item, open box or package can stand, put there
 ## and taken off with Grab (ElfGrab). A box standing on it is sealed as on any other
 ## slot (Package.work_seal).
 ##
-## With nothing on it, or a loose item, a box can be made (can_make()). Empty-handed
-## elves in reach holding Use work at it (ElfPack): each one calls work(delta) every
-## physics frame it holds, so one elf fills the ProgressRing over the table in
-## craft_time and each extra elf adds the same rate again. Finishing takes one
-## wood, and the new open box stands on the table, with the item that was there in
-## it.
-##
-## Letting go pauses the ring and keeps the progress, and so does running out of
-## wood; putting something on or taking it off loses it. Either of those, and
-## finishing, also starts a new job(): an elf's hold only counts for the job it
-## was started on, so each needs a new press for the next.
+## With nothing on it, a new open box pops up there after refill_time, for one wood. A loose
+## item left there (there was no box to put it in) gets the box round it instead. With no wood
+## it pops up needs_wood_text, once, and again when an elf presses Use at it
+## (ask_for_wood()); the first wood to reach the bin becomes a box straight away.
 ##
 ## In group "packing_tables", so elves can find it.
 
-## Seconds one elf takes to make a box. Each extra elf holding adds the same rate
-## again.
-@export_range(0.1, 10.0, 0.05) var craft_time := 1.0
+## Seconds the table is without a box before the next one is there.
+@export_range(0.0, 10.0, 0.05) var refill_time := 0.4
+## Seconds a new box takes to pop up to its full size.
+@export_range(0.01, 2.0, 0.01) var pop_time := 0.2
 ## The bin the wood comes from. Null uses the nearest stored one of something that
 ## isn't packable (logs) in the same post office (under this table's parent).
 @export var wood_bin: ItemBin
@@ -34,16 +28,27 @@ extends ItemSlots
 ## How high over the table (m) that starts.
 @export_range(0.0, 4.0, 0.05) var needs_wood_height := 1.5
 
-## Work done so far, 0 to 1.
-var _progress := 0.0
-var _job := 0
-
-@onready var _ring: ProgressRing = $Ring
+## How long it has been without a box or a package (s).
+var _without_box := 0.0
+## Whether it has said it needs wood since something was last taken off it.
+var _has_asked := false
 
 
 func _ready() -> void:
 	super()
 	add_to_group(&"packing_tables")
+
+
+func _physics_process(delta: float) -> void:
+	if not wants_box():
+		return
+	_without_box += delta
+	if _without_box < refill_time:
+		return
+	if has_wood():
+		_make_box()
+	elif not _has_asked and is_empty() and wood():
+		ask_for_wood()
 
 
 ## Where (global) what's on the table stands: the middle of its top.
@@ -64,17 +69,6 @@ func current() -> Package:
 ## True if nothing is on the table.
 func is_empty() -> bool:
 	return current() == null
-
-
-## How far the work on it has got (0 to 1).
-func progress() -> float:
-	return _progress
-
-
-## A number for the box there is to make now: it changes when something goes on or
-## comes off, and when a box is finished.
-func job() -> int:
-	return _job
 
 
 ## The bin the wood comes from (see wood_bin), or null.
@@ -111,22 +105,25 @@ func place(thing: Package, i := 0) -> bool:
 	return super(thing, i)
 
 
-## True if a box can be made here: there's nothing on the table, or a loose item to
-## make it round.
-func can_make() -> bool:
+## True if there's no box here: nothing on the table, or only a loose item.
+func wants_box() -> bool:
 	return is_empty() or current().is_item()
 
 
-## One elf's work for [param delta] seconds on a new box. True on the call that
-## finishes it: it then stands on the table. With no wood nothing happens, and the
-## progress stays. Nor does anything with a box or a package there.
-func work(delta: float) -> bool:
-	if not can_make() or not has_wood():
-		return false
-	_progress += delta / craft_time
-	if _progress < 1.0:
-		_ring.set_progress(_progress, self)
-		return false
+## Pops up needs_wood_text over the table.
+func ask_for_wood() -> void:
+	_has_asked = true
+	FloatingText.spawn(self, needs_wood_text, global_position + Vector3.UP * needs_wood_height,
+			Color.WHITE, 48)
+
+
+func _slots_changed() -> void:
+	_without_box = 0.0
+	_has_asked = false
+
+
+## Stands a new open box on the table for one wood, round the item there if there's one.
+func _make_box() -> void:
 	# It's used up: only its count matters.
 	wood().take().free()
 	var box := package_scene.instantiate() as Package
@@ -135,21 +132,4 @@ func work(delta: float) -> bool:
 		place(box)
 	else:
 		plate(box, 0)
-	return true
-
-
-## Pops up needs_wood_text over the table.
-func ask_for_wood() -> void:
-	FloatingText.spawn(self, needs_wood_text, global_position + Vector3.UP * needs_wood_height,
-			Color.WHITE, 48)
-
-
-func _slots_changed() -> void:
-	_next_job()
-
-
-## There's something else to do now: no progress, and every hold is over.
-func _next_job() -> void:
-	_job += 1
-	_progress = 0.0
-	_ring.set_progress(0.0)
+	box.pop_up(pop_time)

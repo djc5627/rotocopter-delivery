@@ -438,6 +438,13 @@ func is_shaking() -> bool:
 	return _shake_tween != null and _shake_tween.is_running()
 
 
+## Grows from nothing to its full size over [param time] (s), as a new box does.
+func pop_up(time: float) -> void:
+	_mesh.scale = Vector3.ONE * 0.01
+	create_tween().tween_property(_mesh, "scale", Vector3.ONE, time) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 func _show_sealing() -> void:
 	if _seal_ring == null:
 		_seal_ring = ProgressRing.new()

@@ -3,7 +3,7 @@ extends GameTest
 ## real board in the place it works in: only its own numbers, from the board's own, never
 ## piled up, and the same again on a new board. An elf has all its extra hearts as the day
 ## starts, and the raider's longer waits hold after Run has set the day's. Every board has
-## an old tree, for the sharp axe.
+## an old tree, for the sharp axe, and slots, for the tape gun.
 
 const SEED := 77
 ## Each upgrade's group and numbers, and what they become. (Two groups: see _factor().)
@@ -87,7 +87,7 @@ func _test_raider() -> void:
 ## What the number [param key] is multiplied by with the upgrade [param id].
 func _factor(id: StringName, key: String) -> float:
 	if id == &"tape_gun":
-		return 0.5 if key.begins_with("packing_tables") or key.begins_with("item_slots") else 1.0
+		return 0.5 if key.begins_with("item_slots") else 1.0
 	if id == &"sharp_axe" and key.begins_with("old_trees"):
 		return CHANGES[id][2]
 	if id not in CHANGES:
@@ -99,7 +99,7 @@ func _factor(id: StringName, key: String) -> float:
 ## Every number an upgrade could change, by group, place in it and name.
 func _numbers() -> Dictionary[String, float]:
 	var found: Dictionary[String, float] = {}
-	var groups := {&"packing_tables": [&"craft_time"], &"item_slots": [&"seal_time"],
+	var groups := {&"item_slots": [&"seal_time"],
 			&"old_trees": [&"hits"]}
 	for id: StringName in CHANGES:
 		groups[CHANGES[id][0]] = CHANGES[id][1]

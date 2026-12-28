@@ -2,8 +2,8 @@ class_name ElfReach
 extends Node
 ## What the elf can reach. For Use: the pest or thief it would whack, the tree
 ## it would chop, the firefly it would catch, what it would gather by holding (a
-## harvest bin or a fishing spot), the box it would seal, the PackingTable it would make a
-## box at and, with none of those, the DayBell (use_target). For
+## harvest bin or a fishing spot), the box it would seal, the PackingTable it would hear
+## needs wood and, with none of those, the DayBell (use_target). For
 ## Grab: what it would take, off the ground, a slot (ItemSlots: the shelf's and
 ## the table's) or an ItemBin (grab_target), and what it would put its load in or
 ## on (put_spot): an open box, an item on a slot or a free slot. ElfGrab acts on
@@ -87,14 +87,12 @@ func gather_target() -> Node3D:
 	return _best_in_reach(found, INF)
 
 
-## The PackingTable within pickup_range (flat) that the elf would make a box at, or
-## null. Only one where a box can be made counts (PackingTable.can_make), wood or
-## not.
-func work_table_in_reach() -> PackingTable:
+## The PackingTable within pickup_range (flat) that has no box and no wood for one, or null.
+func bare_table_in_reach() -> PackingTable:
 	var found: Array = []
 	for node in get_tree().get_nodes_in_group(&"packing_tables"):
 		var table := node as PackingTable
-		if table and table.can_make():
+		if table and table.wants_box() and not table.has_wood():
 			found.append(table)
 	return _best_in_reach(found, _elf().pickup_range) as PackingTable
 
@@ -242,7 +240,7 @@ func _all_slots() -> Array[ItemSlots]:
 ## (whack_target) before anything else, and while fishing the elf's own spot. Else
 ## the best (in front first, then nearest) of a tree to chop (chop_target), a firefly
 ## to catch (catch_target), something to gather from (gather_target), a box to seal (seal_target) and a
-## table to make a box at (work_table_in_reach). With a tree to chop, a box of nothing
+## table with no wood for its next box (bare_table_in_reach). With a tree to chop, a box of nothing
 ## but logs isn't one to seal: it's being filled. With none of those, in front or behind,
 ## the bell (bell_in_reach). Null while carrying.
 func use_target() -> Node3D:
@@ -260,7 +258,7 @@ func use_target() -> Node3D:
 	if tree and seal and seal.contents().all(func(item: DeliveryItem) -> bool: return not item.packable):
 		seal = null
 	# Each was filtered by its own reach already.
-	var best := _best_in_reach([tree, catch_target(), gather, seal, work_table_in_reach()], INF)
+	var best := _best_in_reach([tree, catch_target(), gather, seal, bare_table_in_reach()], INF)
 	return best if best else bell_in_reach()
 
 

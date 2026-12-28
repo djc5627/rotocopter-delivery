@@ -21,7 +21,7 @@ const EXTRA_HEART := &"extra_heart"
 const CHANGES: Dictionary[StringName, Array] = {
 	&"sharp_axe": [[&"choppable_trees", &"hits_per_log"], [&"old_trees", &"hits"]],
 	&"good_bait": [[&"fishing_spots", &"bite_min"], [&"fishing_spots", &"bite_max"]],
-	&"tape_gun": [[&"packing_tables", &"craft_time"], [&"item_slots", &"seal_time"]],
+	&"tape_gun": [[&"item_slots", &"seal_time"]],
 	&"scarecrow": [[&"thief_spawners", &"first_delay"], [&"thief_spawners", &"interval"]],
 	# Only the spore rocks grow back.
 	&"rich_soil": [[&"item_bins", &"regrow_time"]],

@@ -3,8 +3,8 @@ extends GameTest
 ## table: from code an item, a log, an open box and a package can each stand on any
 ## slot and come off it again, plating puts the item on a slot in the box that
 ## takes its place, and something freed leaves its slot free. The shelf's
-## packages() only lists sealed ones, and a box can't be made at the table with a
-## box or a package on it. Builds its own world.
+## packages() only lists sealed ones, and the table makes no box while a
+## box or a package is on it. Builds its own world.
 
 const COUNTER_SCENE := "res://entities/post_office/package_counter.tscn"
 const TABLE_SCENE := "res://entities/post_office/packing_table.tscn"
@@ -28,6 +28,8 @@ func run() -> void:
 	world = make_world()
 	counter = add_scene(COUNTER_SCENE, Vector3.ZERO, world) as PackageCounter
 	table = add_scene(TABLE_SCENE, Vector3(8, 0, 0), world) as PackingTable
+	# Until _table_rules().
+	table.set_physics_process(false)
 	bin = (load(BIN_SCENE) as PackedScene).instantiate() as ItemBin
 	bin.item = wood
 	bin.stored = true
@@ -48,7 +50,7 @@ func run() -> void:
 		await _freed(slots, "the shelf" if slots == counter else "the table")
 	_nearest_free()
 	_only_packages()
-	_table_rules()
+	await _table_rules()
 	await _slot_nodes()
 	world.free()
 	await wait_frames(1)
@@ -181,27 +183,18 @@ func _only_packages() -> void:
 
 func _table_rules() -> void:
 	check("setup: there's wood", table.has_wood())
+	table.set_physics_process(true)
 	var stock := bin.stock()
 	for kind in KINDS:
 		var thing := _thing(kind)
 		check("with no slot named the table takes %s" % kind, table.can_place(thing) and table.place(thing)
 				and table.current() == thing)
-		check("a box can be made there: %s" % thing.is_item(), table.can_make() == thing.is_item())
-		if thing.is_item():
-			thing.free()
-			continue
-		var done := table.work(table.craft_time * 4.0)
-		check("working at %s does nothing" % kind, not done and table.progress() == 0.0
-				and table.current() == thing and bin.stock() == stock, "progress %.2f, %d wood" % [table.progress(), bin.stock()])
+		check("it wants a box: %s" % thing.is_item(), table.wants_box() == thing.is_item())
+		if not thing.is_item():
+			await wait_seconds(table.refill_time + 0.1)
+			check("%s stays, and no box is made" % kind, table.current() == thing and bin.stock() == stock,
+					"%d wood" % bin.stock())
 		thing.free()
-	var item := _thing("an item")
-	table.place(item, 0)
-	table.work(table.craft_time * 0.5)
-	var job := table.job()
-	check("setup: half made", table.progress() > 0.4)
-	var box := _thing("an empty box")
-	check("plating at the table is a new job", table.plate(box, 0) and table.progress() == 0.0 and table.job() != job)
-	box.free()
 
 
 ## What's outlined for a free slot stands at that slot and has something to outline.

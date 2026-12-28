@@ -523,8 +523,6 @@ func _full_row(row: OrderTickets, screen: Rect2) -> Rect2:
 func _board_hud(level: Node) -> void:
 	var hud := level.find_children("*", "Hud", true, false).front() as Hud
 	var row := level.find_children("*", "OrderTickets", true, false).front() as OrderTickets
-	var ticket := level.find_children("*", "PartTicket", true, false).front() as PartTicket
-	var strip := level.find_children("*", "CopterStrip", true, false).front() as CopterStrip
 	var touch := level.find_children("*", "TouchControls", true, false).front() as TouchControls
 	RunState.day_index = 2
 	SideJobs.find(self).set_jobs([SideJob.GUARD, SideJob.RAIDER])
@@ -543,7 +541,6 @@ func _board_hud(level: Node) -> void:
 		check("%s: it's on screen" % shape, screen.size.is_equal_approx(Vector2(shape)) and screen.encloses(rect),
 				"%s in %s" % [rect, screen])
 		var others := {"the money": hud.score_label_rect(), "the clock": hud.dial_rect(),
-				"the gold ticket": ticket.ticket_rect(), "the copter strip": strip.strip_rect(),
 				# None are left now, but they're the longest texts.
 				"five order tickets": _full_row(row, screen)}
 		for id: StringName in [TouchControls.SKIP, TouchControls.PAUSE]:

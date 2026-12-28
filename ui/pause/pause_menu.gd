@@ -22,6 +22,10 @@ extends CanvasLayer
 ## The menu is in the group
 ## "touch_blockers", so a tap on a row doesn't also act the elf (TouchControls).
 
+## The menu has just come up, or gone. While it's up, PartTicket and CopterStrip show left of
+## its rows, and CameraRig its keys.
+signal paused_changed(paused: bool)
+
 ## Where the volume is saved. On the web that's in the browser.
 @export var sound_path := "user://sound.cfg"
 ## Where the music choice and its volume are saved.
@@ -148,6 +152,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause") and not event.is_echo():
 		toggle()
 		get_viewport().set_input_as_handled()
+
+
+## The menu of the board in [param tree], or null.
+static func find(tree: SceneTree) -> PauseMenu:
+	return tree.get_first_node_in_group(&"pause_menus") as PauseMenu
+
+
+## The middle of the space left of the rows of [param menu] (null: of a menu as made), clear
+## of a phone's notch, in [param viewport]'s pixels.
+static func beside_rows(menu: PauseMenu, viewport: Viewport) -> Vector2:
+	var screen := viewport.get_visible_rect().size
+	var rows := menu.row_size.x if menu else 600.0
+	var notch := TouchControls.safe_insets(screen).x
+	return Vector2((notch + (screen.x - rows) * 0.5) * 0.5, screen.y * 0.5)
 
 
 ## Pauses if running, resumes if paused.
@@ -285,7 +303,10 @@ func _set_track(id: StringName) -> void:
 
 
 func _show(shown: bool) -> void:
+	if _dim.visible == shown:
+		return
 	_dim.visible = shown
+	paused_changed.emit(shown)
 
 
 func _label(label_name: String, text: String, size: int) -> Label:

@@ -1,17 +1,14 @@
 class_name PartTicket
 extends CanvasLayer
-## The gold ticket: today's copter part and the order that wins it, on the left of
-## the screen some way under the HUD's money, from the countdown on. On a
-## 16:9 screen that's over the forest round the board, clear of the wood's trees (but for
-## a leaf or two) and the cottages.
+## The gold ticket in the pause menu, left of its rows and just under the CopterStrip: today's
+## copter part and the order that wins it. Hidden in play (PauseMenu.paused_changed).
 ##
 ## One row without words: the order's ingredients on a paper tab, its sticker on
 ## paper in its colour (as on the OrderTickets), an arrow, and the part's sticker,
 ## all on dark wood with an edge in the copter's gold. It follows a
 ## CustomerSpawner's part_state(): hidden with no part customer today, given a white
-## tick in a green badge (BoxBubbles') once the part is won, and faded once the
-## part customer has gone without being served, or the day has ended. It pops once as
-## they come out, and once when the part is won.
+## tick in a green badge (BoxBubbles') once the part is won, and faint once the
+## part customer has gone without being served, or the day has ended.
 ##
 ## It finds the spawner itself: the spawner export if set, else the first in group
 ## "customer_spawners" with a part today. It's read every frame, as Run may give the
@@ -22,11 +19,8 @@ extends CanvasLayer
 @export var spawner: CustomerSpawner
 
 @export_group("Place")
-## Pixels from the top of the screen: under the money, below the wood's far row and
-## above the yellow cottage.
-@export_range(0.0, 400.0, 1.0) var top_margin := 190.0
-## Pixels from the left edge of the screen (or a phone's notch).
-@export_range(0.0, 200.0, 1.0) var left_margin := 6.0
+## Pixels from the middle of the screen down to its top. The CopterStrip ends as far above.
+@export_range(0.0, 200.0, 1.0) var middle_gap := 7.0
 
 @export_group("Look")
 ## Width and height of the order's paper and the part, in pixels.
@@ -58,17 +52,10 @@ extends CanvasLayer
 @export var badge_color := Color(0.1, 0.45, 0.18)
 @export var tick_color := Color(1.0, 1.0, 1.0)
 @export_range(0.5, 16.0, 0.25) var tick_width := 5.0
-## How solid it is once the part can't be won any more, and how long it takes to
-## fade to that (s).
-@export_range(0.0, 1.0, 0.01) var gone_alpha := 0.25
-@export_range(0.01, 5.0, 0.05) var fade_time := 0.8
+## How solid it is once the part can't be won any more.
+@export_range(0.0, 1.0, 0.01) var gone_alpha := 0.4
 
-@export_group("Juice")
-## Scale it pops to when the part customer comes out and when the part is won, and
-## how long that takes (s).
-@export_range(1.0, 2.0, 0.01) var pop_scale := 1.15
-@export_range(0.05, 2.0, 0.05) var pop_time := 0.35
-
+var _menu: PauseMenu
 ## Fades everything as one, so nothing under a picture shows through it.
 var _group: CanvasGroup
 ## Everything it draws.
@@ -78,27 +65,29 @@ var _order_picture: TextureRect
 var _part_picture: TextureRect
 var _tab: Panel
 var _badge: Control
-var _tween: Tween
 ## What it shows. The order is kept, as the spawner has none once it's won or gone.
 var _part: CopterPart
 var _order: DeliveryItem
-var _state := CustomerSpawner.PartState.NONE
 ## How many ingredients the tab has room for.
 var _slots := 2
 
 
 func _ready() -> void:
+	# Over the menu.
+	layer = 21
+	visible = false
+	_follow_menu.call_deferred()
 	_build()
 	get_viewport().size_changed.connect(_place)
 	_place()
-	_update(0.0)
+	_update()
 
 
-func _process(delta: float) -> void:
-	_update(delta)
+func _process(_delta: float) -> void:
+	_update()
 
 
-## Whether it shows at all, faded or not.
+## Whether there's a part to show while the game's paused, faint or not.
 func is_shown() -> bool:
 	return _card.visible
 
@@ -111,11 +100,6 @@ func has_tick() -> bool:
 ## How solid it is: 1, down to gone_alpha once the part is gone.
 func alpha() -> float:
 	return _group.self_modulate.a
-
-
-## How big it's drawn: 1, or more during a pop.
-func pop() -> float:
-	return _card.scale.x
 
 
 ## The part it shows, or null while it's hidden.
@@ -137,38 +121,26 @@ func pictures() -> Array[Texture2D]:
 	return found
 
 
-## Its screen rect at rest, with room for the tick's badge.
+## Its screen rect, with room for the tick's badge.
 func ticket_rect() -> Rect2:
 	var rect := Rect2(_card.position, _card.size)
 	return rect.merge(Rect2(_card.position + _badge_middle(), Vector2.ZERO).grow(_badge_reach()))
 
 
-func _update(delta: float) -> void:
+func _update() -> void:
 	var from := _find_spawner()
 	var state := from.part_state() if from else CustomerSpawner.PartState.NONE
 	var part := from.part_offer() if from else null
 	if part != _part:
 		_part = part
 		_order = null
-		_state = CustomerSpawner.PartState.NONE
 	if from and from.part_order():
 		_order = from.part_order()
 	_card.visible = state != CustomerSpawner.PartState.NONE
 	if _card.visible:
 		_show_pictures()
 	_badge.visible = state == CustomerSpawner.PartState.WON
-	var gone := state == CustomerSpawner.PartState.GONE
-	if not gone:
-		_group.self_modulate.a = 1.0
-	elif _state != CustomerSpawner.PartState.NONE:
-		_group.self_modulate.a = move_toward(_group.self_modulate.a, gone_alpha, (1.0 - gone_alpha) * delta / fade_time)
-	else:
-		_group.self_modulate.a = gone_alpha
-	# Not the first time it's seen: only as it happens.
-	if state != _state and _state != CustomerSpawner.PartState.NONE \
-			and state in [CustomerSpawner.PartState.WAITING, CustomerSpawner.PartState.WON]:
-		_pop()
-	_state = state
+	_group.self_modulate.a = gone_alpha if state == CustomerSpawner.PartState.GONE else 1.0
 
 
 func _find_spawner() -> CustomerSpawner:
@@ -203,19 +175,23 @@ func _show_pictures() -> void:
 			sticker.texture = ItemPicture.sticker_for(_order.ingredients[i].model)
 
 
-func _pop() -> void:
-	if _tween:
-		_tween.kill()
-	_card.scale = Vector2.ONE
-	_tween = create_tween()
-	_tween.tween_property(_card, "scale", Vector2.ONE * pop_scale, pop_time * 0.3)
-	_tween.tween_property(_card, "scale", Vector2.ONE, pop_time * 0.7).set_trans(Tween.TRANS_BACK)
+## Deferred: the menu may be ready after this.
+func _follow_menu() -> void:
+	_menu = PauseMenu.find(get_tree()) if is_inside_tree() else null
+	if _menu:
+		_menu.paused_changed.connect(_show_paused)
+		_show_paused(_menu.is_paused())
 
 
-## Puts it under the money, clear of a phone's notch.
+func _show_paused(paused: bool) -> void:
+	visible = paused
+	if paused:
+		_place()
+
+
 func _place() -> void:
-	var inset := TouchControls.safe_insets(get_viewport().get_visible_rect().size).x
-	_card.position = Vector2(left_margin + inset, top_margin)
+	var middle := PauseMenu.beside_rows(_menu, get_viewport())
+	_card.position = middle + Vector2(-_card.size.x * 0.5, middle_gap)
 
 
 func _build() -> void:
@@ -226,8 +202,6 @@ func _build() -> void:
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tab_across := tab_width * (_slots - 1)
 	_card.size = Vector2(tab_across + picture_size * 2.0 + arrow_width, picture_size) + Vector2.ONE * inside * 2.0
-	# It pops away from the screen's edge.
-	_card.pivot_offset = Vector2.ZERO
 	_group = CanvasGroup.new()
 	_group.name = "Group"
 	add_child(_group)

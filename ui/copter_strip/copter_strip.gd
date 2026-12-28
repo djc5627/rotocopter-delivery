@@ -1,26 +1,23 @@
 class_name CopterStrip
 extends CanvasLayer
-## The copter's four parts, small, on screen all day: faded until the run has them
-## (RunState.parts). On the left just above the gold PartTicket, over the forest, on the
-## same dark wood with an edge in the copter's gold.
+## The copter's four parts in the pause menu, left of its rows and just above the gold
+## PartTicket: faded until the run has them (RunState.parts). On dark wood with an edge in
+## the copter's gold. Hidden in play (PauseMenu.paused_changed).
 ##
 ## A part is shown as good as it is on the board's Copter (Copter.shown_level()): one won
-## lights up and pops as it lands there, not while it's still flying, and a scrap one keeps
-## its scrap picture until then. With no copter on the board it does as it's won. Those
-## the run already has when the board loads don't pop.
+## lights up as it lands there, not while it's still flying, and a scrap one keeps
+## its scrap picture until then. With no copter on the board it does as it's won.
 ##
 ## Built in code. Sizes are in pixels at the 1152x648 base size. It never catches mouse
 ## or touch input.
 
 @export_group("Place")
-## Pixels from the top of the screen: under the money, above the PartTicket.
-@export_range(0.0, 400.0, 1.0) var top_margin := 142.0
-## Pixels from the left edge of the screen (or a phone's notch).
-@export_range(0.0, 200.0, 1.0) var left_margin := 6.0
+## Pixels from its bottom down to the middle of the screen. The PartTicket starts as far below.
+@export_range(0.0, 200.0, 1.0) var middle_gap := 7.0
 
 @export_group("Look")
 ## Width and height of a part, and pixels between two.
-@export_range(8.0, 128.0, 1.0) var part_size := 30.0
+@export_range(8.0, 128.0, 1.0) var part_size := 42.0
 @export_range(0.0, 32.0, 1.0) var gap := 1.0
 ## Space between the edge and the parts, in pixels.
 @export_range(0.0, 32.0, 1.0) var padding := 2.0
@@ -34,21 +31,19 @@ extends CanvasLayer
 ## What a part the run doesn't have is drawn in.
 @export var missing_color := Color(0.85, 0.83, 0.95, 0.6)
 
-@export_group("Juice")
-## Scale a part pops to as it lands, and how long that takes (s).
-@export_range(1.0, 3.0, 0.05) var pop_scale := 1.9
-@export_range(0.05, 2.0, 0.05) var pop_time := 0.5
-
+var _menu: PauseMenu
 var _card: Control
 ## Each part's id to its picture.
 var _pictures: Dictionary[StringName, TextureRect] = {}
 ## How good each part's picture shows it (RunState.part_level()): over PART_NONE it's lit.
 var _levels: Dictionary[StringName, int] = {}
-## Whether it has looked at the run's parts yet: the first look pops nothing.
-var _looked := false
 
 
 func _ready() -> void:
+	# Over the menu.
+	layer = 21
+	visible = false
+	_follow_menu.call_deferred()
 	_build()
 	get_viewport().size_changed.connect(_place)
 	_place()
@@ -58,15 +53,11 @@ func _process(_delta: float) -> void:
 	var copter := get_tree().get_first_node_in_group(Copter.GROUP) as Copter
 	for id in _pictures:
 		var level := copter.shown_level(id) if copter else RunState.part_level(id)
-		var before := _levels[id]
-		if level == before:
+		if level == _levels[id]:
 			continue
 		_levels[id] = level
 		_pictures[id].texture = _texture(CopterBook.book().part(id), level)
 		_pictures[id].modulate = Color.WHITE if level != RunState.PART_NONE else missing_color
-		if level > before and _looked:
-			_pop(_pictures[id])
-	_looked = true
 
 
 ## The parts lit, in the book's order (for tests).
@@ -83,11 +74,6 @@ func part_picture(id: StringName) -> Texture2D:
 	return _pictures[id].texture
 
 
-## How big the part [param id] is drawn: 1, or more during its pop (for tests).
-func part_scale(id: StringName) -> float:
-	return _pictures[id].scale.x
-
-
 ## Its screen rect (for tests).
 func strip_rect() -> Rect2:
 	return Rect2(_card.position, _card.size)
@@ -97,18 +83,23 @@ func _texture(part: CopterPart, level: int) -> Texture2D:
 	return ItemPicture.sticker_for(part.model_at(level))
 
 
-func _pop(picture: TextureRect) -> void:
-	# Over its neighbours while it's big.
-	picture.move_to_front()
-	var tween := create_tween()
-	tween.tween_property(picture, "scale", Vector2.ONE * pop_scale, pop_time * 0.3)
-	tween.tween_property(picture, "scale", Vector2.ONE, pop_time * 0.7).set_trans(Tween.TRANS_BACK)
+## Deferred: the menu may be ready after this.
+func _follow_menu() -> void:
+	_menu = PauseMenu.find(get_tree()) if is_inside_tree() else null
+	if _menu:
+		_menu.paused_changed.connect(_show_paused)
+		_show_paused(_menu.is_paused())
 
 
-## Clear of a phone's notch, as the PartTicket under it is.
+func _show_paused(paused: bool) -> void:
+	visible = paused
+	if paused:
+		_place()
+
+
 func _place() -> void:
-	var inset := TouchControls.safe_insets(get_viewport().get_visible_rect().size).x
-	_card.position = Vector2(left_margin + inset, top_margin)
+	var middle := PauseMenu.beside_rows(_menu, get_viewport())
+	_card.position = middle - Vector2(_card.size.x * 0.5, _card.size.y + middle_gap)
 
 
 func _build() -> void:
@@ -132,7 +123,6 @@ func _build() -> void:
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		picture.position = Vector2(inside + i * (part_size + gap), inside)
 		picture.size = Vector2.ONE * part_size
-		picture.pivot_offset = picture.size * 0.5
 		picture.modulate = missing_color
 		_card.add_child(picture)
 		_pictures[parts[i].id] = picture

@@ -1,11 +1,12 @@
 extends GameTest
-## The gold PartTicket. On the board it's there from the countdown with today's part,
-## its order and the order's ingredients, even though Run gives the spawner its part
-## later, and overlaps nothing of the HUD, the order tickets or the phone's buttons on
-## three shapes of screen. Nor does the CopterStrip above it. In small worlds: it pops as the part customer comes out,
-## keeps its pictures and gets a tick when the part is won, and fades but stays once
-## they've given up or the day has stopped, with no tick. Nothing on a day with no
-## part.
+## The gold PartTicket, in the pause menu. On the board it's hidden in play, and shows while
+## it's paused with today's part, its order and the order's ingredients, even though Run gives
+## the spawner its part later. It's left of the menu's rows and touches none of them, nor the
+## title, on three shapes of screen, with an order of three ingredients too. Nor does the
+## CopterStrip above it. The camera's keys show only then too, and never on a phone.
+##
+## In small worlds: it keeps its pictures and gets a tick when the part is won, and is faint
+## once they've given up or the day has stopped, with no tick. Nothing on a day with no part.
 
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
@@ -30,7 +31,6 @@ func run() -> void:
 	await _test_given_up()
 	await _test_day_stopped()
 	await _test_no_part()
-	await _test_seen_late()
 	await _test_three_ingredients()
 	world.free()
 	RunState.reset()
@@ -39,71 +39,61 @@ func run() -> void:
 func _test_board() -> void:
 	RunState.reset()
 	var level := load_level()
-	var tickets := level.find_children("*", "PartTicket", true, false)
-	if tickets.is_empty():
-		ticket = PartTicket.new()
-		level.add_child(ticket)
-	else:
-		ticket = tickets.front() as PartTicket
-	await wait_frames(4)
-	var day := level.find_children("*", "Day", true, false).front() as Day
-	var board_spawner := level.find_children("*", "CustomerSpawner", true, false).front() as CustomerSpawner
-	check("setup: the countdown is on", day.state == Day.State.COUNTDOWN)
-	check("board: it shows in the countdown", ticket.is_shown() and ticket.alpha() == 1.0
-			and not ticket.has_tick())
-	check("board: today's part and its order", ticket.shown_part() == board_spawner.part_offer()
-			and ticket.pictures() == _stickers(board_spawner.part_order(), board_spawner.part_offer()),
-			"%s" % ticket.shown_part())
-
+	disable_pests()
+	ticket = level.find_children("*", "PartTicket", true, false).front() as PartTicket
 	var strip := level.find_children("*", "CopterStrip", true, false).front() as CopterStrip
-	var hud := level.find_children("*", "Hud", true, false).front() as Hud
-	var row := level.find_children("*", "OrderTickets", true, false).front() as OrderTickets
-	var touch := level.find_children("*", "TouchControls", true, false).front() as TouchControls
-	# The longest texts and a full row of tickets, each with its tab.
-	RunState.day_index = 2
-	hud.deliveries.score = 9999
-	hud.deliveries.score_changed.emit(9999)
-	board_spawner.wave_times = PackedFloat32Array([60.0])
-	board_spawner.wave_sizes = PackedInt32Array([row.max_tickets])
-	board_spawner.upcoming_orders()
-	board_spawner._upcoming.fill(tank)
-	await wait_frames(3)
-	check("setup: a full row and long texts", row.next_tickets().size() == row.max_tickets
-			and hud.score_text() == "$9999" and hud.day_text() == "Wed",
-			"%d, %s, %s" % [row.next_tickets().size(), hud.score_text(), hud.day_text()])
+	var menu := level.get_node(^"PauseMenu") as PauseMenu
+	var board_spawner := level.find_children("*", "CustomerSpawner", true, false).front() as CustomerSpawner
+	await wait_frames(4)
+	var keys := (level.find_children("*", "CameraRig", true, false).front() as CameraRig).label
+	check("board: hidden in play, with something to show", not ticket.visible and not strip.visible
+			and not keys.is_visible_in_tree() and ticket.is_shown())
+	menu.set_paused(true)
+	await wait_frames(1)
+	check("board: paused, they all show", ticket.visible and strip.visible and keys.is_visible_in_tree())
+	check("board: over the menu's dimming", ticket.layer > menu.layer and strip.layer > menu.layer)
+	check("board: today's part and its order", ticket.shown_part() == board_spawner.part_offer()
+			and ticket.pictures() == _stickers(board_spawner.part_order(), board_spawner.part_offer())
+			and not ticket.has_tick(), "%s" % ticket.shown_part())
+	_check_place("two ingredients", strip, menu)
+	menu.set_paused(false)
+	await wait_frames(1)
+	check("board: hidden again", not ticket.visible and not strip.visible and not keys.is_visible_in_tree())
+
+	board_spawner._part_order = load("res://data/items/mushroom_pond.tres")
+	await wait_frames(2)
+	menu.set_paused(true)
 	for shape: Vector2i in SHAPES:
 		root.size = shape
 		await wait_frames(3)
-		var rect := ticket.ticket_rect()
-		var screen := root.get_visible_rect()
-		check("%s: on screen, on the left" % shape, screen.encloses(rect)
-				and rect.end.x < screen.size.x * 0.25, "%s in %s" % [rect, screen])
-		check("%s: big enough for a TV" % shape, rect.size.y >= 60.0, "%.0f px" % rect.size.y)
-		var strip_rect := strip.strip_rect()
-		check("%s: the copter strip is on screen, above it" % shape, screen.encloses(strip_rect)
-				and strip_rect.end.y <= rect.position.y, "%s, ticket %s" % [strip_rect, rect])
-		var others := {
-			"the money": hud.score_label_rect(), "the clock": hud.dial_rect(), "the strip": hud.strip_rect(),
-			"the customers left": hud.customers_rect(),
-			"the joystick": _around(touch.joystick_center() if touch._right_edge > 0.0 else
-					Vector2(touch.side_margin + touch.joystick_radius, touch._rest_y()), touch.joystick_radius),
-		}
-		for i in row.next_tickets().size():
-			others["order ticket %d" % i] = row.ticket_rect(row.next_tickets()[i])
-		for id: StringName in [TouchControls.SKIP, TouchControls.PAUSE, TouchControls.NEXT_MAP, TouchControls.PREVIOUS_MAP]:
-			others["the %s button" % id] = _around(touch.button_center(id), touch.skip_radius)
-		for each: Label in get_nodes_in_group(&"key_hints"):
-			others["the key hints"] = each.get_global_rect()
-		for label: String in others:
-			var other: Rect2 = others[label]
-			check("%s: clear of %s" % [shape, label], other.has_area() and not rect.intersects(other),
-					"%s, it's at %s" % [rect, other])
-			check("%s: the copter strip is clear of %s" % [shape, label], not strip_rect.intersects(other),
-					"%s, it's at %s" % [strip_rect, other])
+		_check_place("three, %s" % shape, strip, menu)
+	check("setup: three ingredients", ticket.pictures().size() == 5, "%d" % ticket.pictures().size())
+	menu.set_paused(false)
+	var touch := level.find_children("*", "TouchControls", true, false).front() as TouchControls
+	touch._phone = true
+	touch._refresh()
+	menu.set_paused(true)
+	await wait_frames(1)
+	check("on a phone: no keys, but the ticket", not keys.is_visible_in_tree() and ticket.visible)
+	menu.set_paused(false)
 	check("board: it can't catch the mouse", ticket.find_children("*", "Control", true, false).all(
 			func(each: Control) -> bool: return each.mouse_filter == Control.MOUSE_FILTER_IGNORE))
 	level.free()
 	RunState.reset()
+
+
+## Both on screen, the ticket under the strip, and neither touching the menu.
+func _check_place(label: String, strip: CopterStrip, menu: PauseMenu) -> void:
+	var rect := ticket.ticket_rect()
+	var strip_rect := strip.strip_rect()
+	var screen := root.get_visible_rect()
+	check("%s: both on screen, one above the other" % label, screen.encloses(rect) and screen.encloses(strip_rect)
+			and strip_rect.end.y <= rect.position.y and strip_rect.has_area(), "%s, %s" % [strip_rect, rect])
+	var rows := menu.find_children("*", "Button", true, false)
+	check("%s: setup: the menu has rows" % label, rows.size() >= 3, "%d" % rows.size())
+	for row: Button in rows:
+		check("%s: left of the %s row" % [label, row.name], rect.end.x < row.get_global_rect().position.x
+				and strip_rect.end.x < row.get_global_rect().position.x, "%s, %s, %s" % [strip_rect, rect, row.get_global_rect()])
 
 
 func _test_won() -> void:
@@ -112,19 +102,15 @@ func _test_won() -> void:
 	check("before the start: it shows", ticket.is_shown() and shown == _stickers(tank, part)
 			and shown.size() == 4, "%d pictures" % shown.size())
 	spawner.start()
-	await wait_seconds(PART_TIME * 0.5)
-	check("no pop before they come out", ticket.pop() == 1.0, "%.2f" % ticket.pop())
-	var biggest := await _biggest_pop()
-	check("it pops as they come out", spawner.part_customer() != null and biggest > 1.05
-			and biggest <= ticket.pop_scale + 0.05 and ticket.pop() == 1.0, "up to %.2f, then %.2f" % [biggest, ticket.pop()])
+	await until(func() -> bool: return spawner.part_customer() != null, 2.0)
+	await wait_frames(2)
 	check("no tick while they wait", ticket.is_shown() and not ticket.has_tick())
 	_serve(spawner.part_customer())
-	biggest = await _biggest_pop()
+	await wait_frames(2)
 	check("won: a tick", spawner.part_state() == CustomerSpawner.PartState.WON and ticket.has_tick())
-	check("won: it pops again", biggest > 1.05, "up to %.2f" % biggest)
 	check("won: it stays, with the same pictures", ticket.alpha() == 1.0 and ticket.pictures() == shown)
 	spawner.stop()
-	await wait_seconds(ticket.fade_time + 0.2)
+	await wait_frames(2)
 	check("won: still there after the day", ticket.has_tick() and ticket.alpha() == 1.0)
 
 
@@ -134,13 +120,10 @@ func _test_given_up() -> void:
 	spawner.start()
 	await until(func() -> bool: return spawner.part_state() == CustomerSpawner.PartState.WAITING, 2.0)
 	await wait_frames(2)
-	check("they wait: not faded", ticket.alpha() == 1.0)
+	check("they wait: not faint", ticket.alpha() == 1.0)
 	spawner.lose_customer(Home.of_customer(spawner.part_customer()))
-	await wait_seconds(ticket.fade_time * 0.5)
-	check("given up: it's fading", ticket.alpha() < 0.95 and ticket.alpha() > ticket.gone_alpha,
-			"%.2f" % ticket.alpha())
-	await wait_seconds(ticket.fade_time * 0.5 + 0.1)
-	check("given up: then faint, but still there", ticket.is_shown() and ticket.gone_alpha < 0.5
+	await wait_frames(2)
+	check("given up: faint, but still there", ticket.is_shown() and ticket.gone_alpha < 0.5
 			and is_equal_approx(ticket.alpha(), ticket.gone_alpha) and ticket.pictures() == shown,
 			"%.2f" % ticket.alpha())
 	check("given up: no tick", not ticket.has_tick())
@@ -150,7 +133,7 @@ func _test_day_stopped() -> void:
 	await _build(part)
 	spawner.start()
 	spawner.stop()
-	await wait_seconds(ticket.fade_time + 0.1)
+	await wait_frames(2)
 	check("the day over before they came: faint, no tick", ticket.is_shown() and not ticket.has_tick()
 			and is_equal_approx(ticket.alpha(), ticket.gone_alpha), "%.2f" % ticket.alpha())
 
@@ -165,19 +148,6 @@ func _test_no_part() -> void:
 	spawner.set_part(part, tank, 60.0)
 	await wait_frames(2)
 	check("a part set later shows", ticket.is_shown() and ticket.shown_part() == part)
-
-
-## A ticket that comes after the customer has nothing to pop about.
-func _test_seen_late() -> void:
-	await _build(part)
-	ticket.free()
-	spawner.start()
-	await until(func() -> bool: return spawner.part_customer() != null, 2.0)
-	ticket = PartTicket.new()
-	ticket.spawner = spawner
-	world.add_child(ticket)
-	var biggest := await _biggest_pop()
-	check("first seen with them out: shown, no pop", ticket.is_shown() and biggest == 1.0, "%.2f" % biggest)
 
 
 ## An order of three ingredients makes it wider, and it's narrow again for one of two.
@@ -197,15 +167,6 @@ func _test_three_ingredients() -> void:
 	check("two again: as before", ticket.ticket_rect() == narrow and ticket.pictures() == _stickers(tank, part))
 
 
-## The biggest the ticket gets over the next while.
-func _biggest_pop() -> float:
-	var biggest := 0.0
-	for i in ceili((PART_TIME + ticket.pop_time + 0.2) * FPS):
-		await wait_frames(1)
-		biggest = maxf(biggest, ticket.pop())
-	return biggest
-
-
 func _stickers(order: DeliveryItem, offer: CopterPart) -> Array[Texture2D]:
 	var found: Array[Texture2D] = []
 	for each in order.ingredients:
@@ -213,10 +174,6 @@ func _stickers(order: DeliveryItem, offer: CopterPart) -> Array[Texture2D]:
 	found.append(ItemPicture.sticker_for(order.model))
 	found.append(ItemPicture.sticker_for(offer.model))
 	return found
-
-
-func _around(middle: Vector2, radius: float) -> Rect2:
-	return Rect2(middle, Vector2.ZERO).grow(radius)
 
 
 func _serve(customer: Character) -> void:

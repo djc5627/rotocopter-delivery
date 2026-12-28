@@ -62,7 +62,7 @@ var _big_presses_done := 0
 var _big_time_left := 0.0
 
 @onready var _net: Node3D = $Net
-@onready var _ball: Node3D = $Net/Ball
+@onready var _model: NetModel = $Net/Model
 @onready var _alert: Label3D = $Net/Alert
 @onready var _jetty: JettyModel = $Jetty
 @onready var _big_fish: BigFish = $BigFish
@@ -275,7 +275,7 @@ func _show_big_alert() -> void:
 func _land_big_fish(elf: Elf) -> void:
 	var land := Gathered.beside(elf, global_position)
 	land.y = elf.global_position.y
-	_big_fish.land(_ball.global_position, land, _drop_big_catch.bind(elf.get_parent(), land))
+	_big_fish.land(_net.global_position, land, _drop_big_catch.bind(elf.get_parent(), land))
 	get_tree().call_group(SideJob.GROUP, &"win", SideJob.BIG_FISH, _net.global_position)
 	_lose_big_fish()
 
@@ -298,18 +298,19 @@ func _lose_big_fish() -> void:
 ## Shows the net out in the water (bobbing gently, and pulled about by the big fish) or on
 ## the jetty, and the big fish's "!".
 func _show_net() -> void:
-	if _ball == null:
+	if _model == null:
 		return
 	var out := _state != State.IDLE
-	_ball.visible = out
+	_model.visible = out
 	_alert.visible = _big_alert_up
 	_alert.pixel_size = _alert_size * (_big_alert_size() if _big_alert_up else 1.0)
-	_ball.position = _big_fish.pull()
+	_model.position = _big_fish.pull()
 	if _big_alert_up:
-		_ball.position.y = -dip_depth
+		_model.position.y = -dip_depth
 	elif out:
-		_ball.position.y = sin(_bob_time * bob_speed) * bob_height
-	_jetty.show_line(out, _ball.global_position)
+		_model.position.y = sin(_bob_time * bob_speed) * bob_height
+	_model.show_fish(_count, is_thrashing())
+	_jetty.show_net(out, _model.tied_at())
 
 
 ## How big the big fish's "!" is, times the scene's: each pops out past its size and back.

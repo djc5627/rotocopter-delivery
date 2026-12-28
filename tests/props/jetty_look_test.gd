@@ -1,7 +1,7 @@
 extends GameTest
 ## The rough wood by the water: a bridge's posts stand clear of where elves walk,
-## and the fishing rod's line runs to the bobber, which hangs from the rod when
-## there's no line out.
+## and the net is either bundled on the jetty's frame or out in the water, on its rope, with
+## as many fish in it as it has caught, which leap once it thrashes.
 
 const BRIDGE_SCENE := "res://world/neighbourhood/bridge.tscn"
 const SPOT_SCENE := "res://world/props/fishing_spot/fishing_spot.tscn"
@@ -14,7 +14,7 @@ func run() -> void:
 	await wait_frames(1)
 	world = make_world()
 	await _bridge()
-	await _line()
+	await _net()
 
 
 func _bridge() -> void:
@@ -39,30 +39,45 @@ func _bridge() -> void:
 	bridge.free()
 
 
-func _line() -> void:
+func _net() -> void:
 	var elf := add_scene(ELF_SCENE, Vector3(0, 0, 1), world) as Elf
 	var spot := add_scene(SPOT_SCENE, Vector3.ZERO, world) as FishingSpot
 	# Turned, as on Wild.
 	spot.rotation.y = -PI / 2.0
+	spot.fish_time = 0.5
+	spot.full_time = 2.0
+	spot.thrash_time = 1.0
 	elf.global_position = spot.global_position + Vector3(-0.8, 0, 0)
 	await wait_frames(3)
-	var hanging := spot.get_node("Jetty/Hanging") as Node3D
-	var line := spot.get_node("Jetty/Line") as Node3D
-	var ball := spot.net().get_node("Ball") as Node3D
-	check("with no line out, the bobber hangs from the rod", hanging.visible and not ball.visible
-			and _runs(line, spot.get_node("Jetty"), hanging.global_position))
-	check("setup: the elf can throw it in", spot.can_use(elf))
+	var bundle := spot.get_node(^"Jetty/Bundle") as Node3D
+	var rope := spot.get_node(^"Jetty/Rope") as Node3D
+	var model := spot.net().get_node(^"Model") as NetModel
+	check("at first the net is on the jetty only", bundle.visible and not model.visible and not rope.visible)
 	spot.press(elf)
-	await wait_frames(20)
-	check("with it out, the line runs to the bobber on the water", not hanging.visible and ball.visible
-			and _runs(line, spot.get_node("Jetty"), ball.global_position))
-	spot._put_back()
-	await wait_frames(2)
-	check("reeled in, it hangs from the rod again", hanging.visible and not ball.visible
-			and _runs(line, spot.get_node("Jetty"), hanging.global_position))
-
-
-## True if the line runs from the top of the bobber at [param bobber] to the rod's tip.
-func _runs(line: Node3D, jetty: Node3D, bobber: Vector3) -> bool:
-	return line.to_global(Vector3.ZERO).distance_to(bobber + Vector3(0, JettyModel.BOBBER_TOP, 0)) < 0.01 \
-			and line.to_global(Vector3.UP).distance_to(jetty.to_global(JettyModel.ROD_TIP)) < 0.01
+	var wrong := ""
+	var seen: Array[int] = []
+	var highest := {false: -INF, true: -INF}
+	while spot.state() != FishingSpot.State.IDLE and spot.state() != FishingSpot.State.BIG_BITE:
+		await wait_frames(2)
+		await process_frame
+		if bundle.visible == model.visible or rope.visible != model.visible:
+			wrong += "bundle %s, net %s, rope %s; " % [bundle.visible, model.visible, rope.visible]
+		if spot.state() == FishingSpot.State.IDLE:
+			break
+		if model.fish_shown() != spot.count():
+			wrong += "%d fish shown of %d; " % [model.fish_shown(), spot.count()]
+		if not seen.has(model.fish_shown()):
+			seen.append(model.fish_shown())
+		if rope.to_global(Vector3.ZERO).distance_to(model.tied_at()) > 0.05 \
+				or rope.to_global(Vector3.UP).distance_to(rope.get_parent_node_3d().to_global(JettyModel.ROPE_AT)) > 0.01:
+			wrong += "the rope isn't on the net; "
+		for i in model.fish_shown():
+			var fish := model.get_node("Fish%d" % (i + 1)) as Node3D
+			highest[spot.is_thrashing()] = maxf(highest[spot.is_thrashing()], fish.position.y)
+	check("out, it's only in the water, on its rope, with the fish it has", wrong == "", wrong.left(200))
+	check("setup: it showed none to three", seen == ([0, 1, 2, 3] as Array[int]), str(seen))
+	check("the fish leap once it thrashes, and not before", highest[true] > model.leap_height * 0.8
+			and highest[false] < 0.05, str(highest))
+	check("and it's back on the jetty after", bundle.visible and not model.visible and not rope.visible)
+	check("it's clear of the jetty", (spot.to_local(model.global_position).z + NetModel.RING_RADIUS
+			+ NetModel.FLOAT_RADIUS) < JettyModel.FIRST_PLANK.z - JettyModel.PLANK_PITCH * (JettyModel.PLANKS - 1))

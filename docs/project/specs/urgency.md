@@ -274,3 +274,4 @@ When all steps are done: Status: built, run the docs-keeper, and stop for the se
 | 4. Customers lose patience | godot-implementer | 167k / 28 | None. Firewood gets no `recipe_patience`: it is ordered like a single item |
 | 8. The net | main session | - | Built with step 9 in one commit, so no commit has failing tests. The marker `Bobber` is now `Net` |
 | 9. The big fish and the net | main session | - | It can also bite a full net, whose time stands still meanwhile |
+| 10. The net's look | main session | - | Splashes round the ring while thrashing: the leaps don't show from above. `BigFish.bite_range` is 1.1 (was 0.8), as the net floats 0.6 m further out than the bobber did |

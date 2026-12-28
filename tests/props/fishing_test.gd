@@ -275,7 +275,7 @@ func _fill() -> void:
 
 
 func _net_out() -> bool:
-	return (spot.net().get_node(^"Ball") as Node3D).visible
+	return (spot.net().get_node(^"Model") as Node3D).visible
 
 
 func _loose() -> Array[Package]:

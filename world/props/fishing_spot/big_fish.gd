@@ -21,7 +21,7 @@ const SHADER := preload("res://world/props/fishing_spot/fish_shadow.gdshader")
 ## The circle's radius, in m: inside the lily pads and the jetty's end, and past the net.
 @export_range(0.1, 10.0, 0.05) var circle_radius := 1.0
 ## How near (flat, in m) its middle passes the net to bite it.
-@export_range(0.0, 5.0, 0.05) var bite_range := 0.8
+@export_range(0.0, 5.0, 0.05) var bite_range := 1.1
 ## Seconds until it's back after it got away.
 @export_range(0.0, 60.0, 0.5) var away_time := 10.0
 

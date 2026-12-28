@@ -2,13 +2,12 @@
 class_name JettyModel
 extends Node3D
 ## What the fishing spot looks like: a short jetty of crooked planks (RoughWood),
-## a fishing rod propped on a forked stick, and a bucket of water. The water is
-## towards -Z, and the origin is on the bank.
+## a crooked frame at its end with the team's net bundled over it, and a bucket of water.
+## The water is towards -Z, and the origin is on the bank.
 ##
-## show_line() moves the line and the bobber on the rod. Its children are built
+## show_net() takes the net off the frame and runs its rope out to it. Its children are built
 ## when it loads (in the editor too) and have no owner, so they're never saved.
 
-const BOBBER := preload("res://world/props/fishing_spot/bobber.tscn")
 const PLANKS := 7
 ## Each plank: across the jetty, how thick, and along it, and the distance from one
 ## to the next (m).
@@ -21,24 +20,21 @@ const POSTS: Array[Vector3] = [Vector3(-0.52, 0.38, 0.12), Vector3(0.52, 0.34, 0
 	Vector3(0.5, 0.36, -1.34)]
 const POST_RADIUS := 0.115
 
-## The rod, from its grip to its tip.
-const ROD_FOOT := Vector3(-0.36, 0.14, -0.35)
-const ROD_TIP := Vector3(-0.1, 1.12, -1.72)
-const ROD_COLOR := Color(0.47, 0.36, 0.28)
-const GRIP_COLOR := Color(0.55, 0.16, 0.24)
-const LINE_COLOR := Color(0.97, 0.95, 0.88)
-const LINE_RADIUS := 0.014
-## The top of the bobber above its middle, and how far it hangs under the rod's
-## tip when there's no line out (m).
-const BOBBER_TOP := 0.14
-const HANG := 0.36
+## The frame the net hangs over: the feet and tops of its two posts, and the beam's radius.
+const FRAME_FEET: Array[Vector3] = [Vector3(-0.4, 0.08, -1.12), Vector3(0.4, 0.08, -1.16)]
+const FRAME_TOPS: Array[Vector3] = [Vector3(-0.44, 1.0, -1.18), Vector3(0.42, 0.9, -1.1)]
+const FRAME_RADIUS := 0.065
+## Where on the frame the net's rope is tied.
+const ROPE_AT := Vector3(0.41, 0.42, -1.13)
+const ROPE_RADIUS := 0.032
+const NET_COLOR := Color(0.93, 0.83, 0.6)
 const BUCKET_AT := Vector3(0.26, 0.11, -0.12)
 const WATER_COLOR := Color(0.3, 0.72, 0.95)
 
-## 1 m of line, up from this node: show_line() stretches it to the bobber.
-var _line: ToyPart
-## The bobber hanging from the rod.
-var _hanging: Node3D
+## 1 m of rope, up from this node: show_net() stretches it to the net.
+var _rope: ToyPart
+## The net over the beam.
+var _bundle: Node3D
 
 
 func _ready() -> void:
@@ -46,32 +42,36 @@ func _ready() -> void:
 	still.name = "Still"
 	add_child(still)
 	_add_deck(still)
-	_add_rod(still)
+	_add_frame(still)
 	_add_bucket(still)
 
-	_line = ToyPart.tube(Vector3.ZERO, Vector3.UP, LINE_RADIUS, LINE_RADIUS, LINE_COLOR, 0.0, 6)
-	_line.name = "Line"
-	add_child(_line)
-	_hanging = BOBBER.instantiate() as Node3D
-	_hanging.name = "Hanging"
-	_hanging.position = ROD_TIP - Vector3(0, HANG, 0)
-	add_child(_hanging)
+	_rope = ToyPart.tube(Vector3.ZERO, Vector3.UP, ROPE_RADIUS, ROPE_RADIUS, RoughWood.ROPE, 0.0, 8)
+	_rope.name = "Rope"
+	add_child(_rope)
+	_bundle = Node3D.new()
+	_bundle.name = "Bundle"
+	add_child(_bundle)
+	_add_bundle(_bundle)
 	if not Engine.is_editor_hint():
 		ToyJoin.join(still)
-	show_line(false)
+		ToyJoin.join(_bundle)
+	show_net(false)
 
 
-## With the line [param out], runs it from the rod to the bobber at
-## [param bobber] (world). Otherwise the bobber hangs from the rod.
-func show_line(out: bool, bobber := Vector3.ZERO) -> void:
-	_hanging.visible = not out
-	var end := (to_local(bobber) if out else _hanging.position) + Vector3(0, BOBBER_TOP, 0)
-	var along := ROD_TIP - end
+## With the net [param out], its rope runs from the frame to [param tied_at] (world), on the
+## net. Otherwise the net is bundled over the frame.
+func show_net(out: bool, tied_at := Vector3.ZERO) -> void:
+	_bundle.visible = not out
+	_rope.visible = out
+	if not out:
+		return
+	var end := to_local(tied_at)
+	var along := ROPE_AT - end
 	var length := maxf(along.length(), 0.01)
 	var axis := Vector3.UP.cross(along)
 	# Straight up, any level axis will do.
 	axis = Vector3.RIGHT if axis.length_squared() < 0.000001 else axis.normalized()
-	_line.transform = Transform3D(Basis(axis, Vector3.UP.angle_to(along)).scaled_local(Vector3(1, length, 1)), end)
+	_rope.transform = Transform3D(Basis(axis, Vector3.UP.angle_to(along)).scaled_local(Vector3(1, length, 1)), end)
 
 
 func _add_deck(to: Node3D) -> void:
@@ -86,15 +86,30 @@ func _add_deck(to: Node3D) -> void:
 				Vector3(post.z * 3.0, 0, post.x * -2.0), post == POSTS[3])
 
 
-func _add_rod(to: Node3D) -> void:
-	ToyPart.add_curve(to, ROD_FOOT, ROD_FOOT.lerp(ROD_TIP, 0.6) + Vector3(0, 0.12, 0), ROD_TIP, 0.05, 0.024, ROD_COLOR)
-	ToyPart.add_limb(to, [ROD_FOOT + Vector3(0, -0.02, 0.05), ROD_FOOT.lerp(ROD_TIP, 0.2) + Vector3(0, 0.02, 0)],
-			[0.068, 0.062], GRIP_COLOR)
-	var fork := ROD_FOOT.lerp(ROD_TIP, 0.4) + Vector3(0, 0.03, 0)
-	ToyPart.add_limb(to, [Vector3(fork.x, 0.1, fork.z), fork], [0.045, 0.04], RoughWood.BARK)
-	for side: int in [-1, 1]:
-		ToyPart.add_limb(to, [fork - Vector3(0, 0.05, 0), fork + Vector3(side * 0.11, 0.12, 0)], [0.036, 0.03],
-				RoughWood.BARK)
+func _add_frame(to: Node3D) -> void:
+	for i in 2:
+		to.add_child(ToyPart.tube(FRAME_FEET[i], FRAME_TOPS[i], FRAME_RADIUS * 1.15, FRAME_RADIUS, RoughWood.BARK, 0.3))
+	var over := (FRAME_TOPS[1] - FRAME_TOPS[0]).normalized() * 0.16
+	to.add_child(ToyPart.tube(FRAME_TOPS[0] - over, FRAME_TOPS[1] + over, FRAME_RADIUS * 1.1, FRAME_RADIUS * 0.95,
+			RoughWood.PLANK, 0.15))
+	for top in FRAME_TOPS:
+		to.add_child(ToyPart.ring(FRAME_RADIUS * 1.15, ROPE_RADIUS, RoughWood.ROPE, top - Vector3(0, 0.1, 0)))
+
+
+## The net slung over the beam in lumps, with its floats dangling in front and behind.
+func _add_bundle(to: Node3D) -> void:
+	for i in 5:
+		var along := (i + 0.5) / 5.0
+		var at := FRAME_TOPS[0].lerp(FRAME_TOPS[1], along)
+		var crooked := RoughWood.crooked(i, 5)
+		to.add_child(ToyPart.ball(0.13, NET_COLOR.darkened(0.06 * (i % 2)), at + Vector3(0, -0.06 + crooked * 0.02, 0),
+				Vector3(0.95, 1.5 + crooked * 0.2, 1.15)))
+	for i in 8:
+		var row := i % 4
+		var side := -1.0 if i < 4 else 1.0
+		var at := FRAME_TOPS[0].lerp(FRAME_TOPS[1], (row + 0.5) / 4.0)
+		to.add_child(ToyPart.ball(0.11, NetModel.FLOAT_COLORS[(row + int(i / 4.0)) % 2],
+				at + Vector3(0, -0.24 + RoughWood.crooked(i, 6) * 0.06, side * 0.17), Vector3(1.0, 0.95, 0.9)))
 
 
 func _add_bucket(to: Node3D) -> void:

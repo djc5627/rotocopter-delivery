@@ -128,8 +128,8 @@ func _test_catch(label: String) -> void:
 	if fish.state() != BigFish.State.ASLEEP:
 		_send(0.0)
 	await _throw_in(1)
-	var ball := spot.net().get_node(^"Ball") as Node3D
-	check("%s: an ordinary fish, the net in its place" % label, spot.count() == 1 and flat(ball.position).is_zero_approx())
+	var model := spot.net().get_node(^"Model") as Node3D
+	check("%s: an ordinary fish, the net in its place" % label, spot.count() == 1 and flat(model.position).is_zero_approx())
 	Input.action_press(&"p1_grab")
 	await wait_frames(2)
 	Input.action_release(&"p1_grab")
@@ -209,12 +209,12 @@ func _test_lands() -> void:
 	await _reset()
 	var ordinary := _alert().pixel_size
 	await _hook(1)
-	var ball := spot.net().get_node(^"Ball") as Node3D
+	var model := spot.net().get_node(^"Model") as Node3D
 	var pulled := 0.0
 	for i in fish.big_presses:
 		var waited := 0
 		while not _alert().visible and waited < FPS * 2:
-			pulled = maxf(pulled, flat(ball.position).length())
+			pulled = maxf(pulled, flat(model.position).length())
 			await physics_frame
 			waited += 1
 		if i > 0:

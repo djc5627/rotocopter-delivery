@@ -217,7 +217,7 @@ func _pad_trouble(pond: Pond, creeks: Array, spot: FishingSpot) -> String:
 				trouble += "in the creek's mouth at %s; " % at
 		if jetty.grow(size).has_point(Vector3(at.x, jetty.get_center().y, at.z)):
 			trouble += "under the jetty at %s; " % at
-		if at.distance_to(net) < size + 0.2:
+		if at.distance_to(net) < size + NetModel.RING_RADIUS:
 			trouble += "on the net at %s; " % at
 	return trouble
 

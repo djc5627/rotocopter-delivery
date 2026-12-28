@@ -3,7 +3,10 @@ extends Node
 ## What the elf's Use button does with a load in its arms.
 ##
 ## press() is the button: an open box with something in it is tipped out, and
-## anything else (an empty box too) is thrown.
+## anything else (an empty box too) is thrown. Of a stack of packages, it's the one for
+## the nearest waiting customer in front, within free_throw_distance +
+## customer_extra_distance (the topmost one that's for them), or the top one with no such
+## customer. It flies the same either way: straight ahead, not at them.
 ##
 ## tip_out(): everything in the box lands loose on the ground, in a row across
 ## tip_out_distance ahead, each on the nearest free spot (Gathered.drop). The empty
@@ -23,7 +26,7 @@ extends Node
 ## A child of the Elf (node "Throw"). The tuning (throw_angle, tip_out_distance,
 ## big_lob_distance, free_throw_distance) stays on the Elf and is read from
 ## it, and so does the package_thrown signal, which this emits through the elf
-## for every throw (not for tipping out).
+## for every throw (not for tipping out). customer_extra_distance is its own.
 
 ## Physics layer 1 ("world"): walls, homes and the ground, which a throw bounces off.
 const WALLS_LAYER := 1
@@ -33,14 +36,30 @@ const MAILBOX_TARGETS_LAYER := 1 << 3
 ## elf's right: the middle first. More than these start another row further off.
 const TIP_OUT_ROW: Array[int] = [0, 1, -1]
 
+## How much further than free_throw_distance (flat, in m) a customer in front can be for
+## their package to be the one thrown from a stack.
+@export_range(0.0, 10.0, 0.1) var customer_extra_distance := 2.0
+
 
 ## Does what Use does with what the elf carries (see the class docs).
 func press() -> void:
 	var carried := _elf().carried_package()
 	if carried.is_open_box() and carried.count > 0:
 		tip_out()
-	else:
-		lob()
+		return
+	if carried.is_sealed():
+		_bring_up_wanted()
+	lob()
+
+
+## Brings the package for the nearest customer in front to the top of the stack, to be the
+## one thrown (see the class docs). With no such customer the stack stays as it is.
+func _bring_up_wanted() -> void:
+	var elf := _elf()
+	var hand_over := elf.hand_over()
+	var customer := hand_over.customer_within(elf.free_throw_distance + customer_extra_distance)
+	if customer:
+		elf.bring_up(hand_over.package_for(customer, Home.of_customer(customer)))
 
 
 ## Tips everything out of the open box in the elf's arms onto the ground ahead. The
@@ -64,9 +83,9 @@ func tip_out() -> void:
 	Sfx.play(&"item_moved")
 
 
-## Throws what the elf carries so it lands free_throw_distance ahead of the
-## elf on flat ground (big_lob_distance for a big box), with no carried
-## velocity, where it lies loose.
+## Throws what the elf carries (the top one of a stack) so it lands
+## free_throw_distance ahead of the elf on flat ground (big_lob_distance for a
+## big box), with no carried velocity, where it lies loose.
 func lob() -> void:
 	var elf := _elf()
 	var distance := elf.free_throw_distance

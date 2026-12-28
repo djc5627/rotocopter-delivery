@@ -411,7 +411,7 @@
 | The first place is either beetle rocks or a firefly glade with one big moth. Each brings one item to order, and every week has some combat | User's call, 2026-12-24 (race round 3) |
 | Small beetles drop nothing when beaten. Lamps come from fireflies instead | Approved with race round 3, 2026-12-24. The guard's star is the reward for fighting. To check in play: is there any reason to fight the small ones? |
 | Fragile boxes are a card, not a rule of the game: a sealed box that's thrown and lands on the ground breaks and spills what's in it, and one a customer catches is fine. Setting one down or having it knocked away never breaks it | User's call, 2026-12-24 (race round 3); the last part approved with the spec |
-| Stars are for side jobs that are half hidden (the guard, the big fish, the old tree, the raider while he has a package), $20 each, and no longer for serving more | User's call, 2026-12-24 (race round 3): star money shouldn't only help whoever's ahead |
+| Stars are for side jobs that are half hidden (the guard, the big fish, the old tree, the raider while he has a package *(the raider changed 2026-12-28, see below)*), $20 each, and no longer for serving more | User's call, 2026-12-24 (race round 3): star money shouldn't only help whoever's ahead |
 | Meeting the day's minimum earns its copter part as scrap, and the gold customer makes it the fine one | Agreed 2026-12-24 (race round 3): it ties the minimum to the copter, so losing a day means no part |
 | The shop sells upgrades only, Monday to Thursday. Friday's trouble pays its cash on Thursday evening, not on Friday | Approved with race round 3, 2026-12-24. Money earned on Friday has nothing to buy. Replaces the guard's star paying double and the short day paying more per delivery |
 | The Best record is the best copter, then the most stars, then the most money | Approved with race round 3, 2026-12-24 |
@@ -422,7 +422,16 @@
 | Friday's gold ticket shows the fine part on offer, while the copter strip shows the scrap one | Made while building, 2026-12-24 (race round 3, scrap parts) |
 | By hand, a package goes to the nearest customer faced. The "exact order first" rule is for thrown or lying packages | Made while building, 2026-12-24 (race round 3, surprise orders) |
 | Rush hour shares four homes, so its extra customers wait their turn | Made while building, 2026-12-24 (race round 3, step 9) |
-| The short day's last wave still comes at 210 s of its 240 s | Made while building, 2026-12-24 (race round 3, step 9) |
+| The short day's last wave still comes at 210 s of its 240 s | Made while building, 2026-12-24 (race round 3, step 9). *Changed 2026-12-28: the waves come 0.8 times as soon, so the last is at 176 s (see the 2026-12-28 rows)* |
+| Any knockdown of the raider wins his star, whatever he's holding. His gold sack turns ordinary as the star pops out | User's call, 2026-12-28 (race round 4, after its round 3 playtest): the player noticed the gold sack but not that he must hold a package. *Changes the 2026-12-24 rule above* |
+| One price for the evening, the same for both upgrades on offer, climbing $100, $150, $220, $280 from Monday to Thursday. Replaces a price per upgrade ($60) | From the [round 4 spec](specs/race_round_4.md), approved by the user 2026-12-28. Measured: a team serving everyone ends with 5 of the 6 upgrades, so the price has to keep up with what a day earns |
+| Five waves Tuesday to Friday, not four, since there are only four cottages | From the [round 4 spec](specs/race_round_4.md), approved by the user 2026-12-28, who asked for more customers: more than four customers can't be out at once |
+| The clock shows no exact time, only the day's name and a red disc for the last 30 s. The gold ticket and the copter's parts show only in the pause menu, with no pop or fade, and the parts drawn bigger (42 px) | User's pick of three mockups, 2026-12-28 (race round 4; the bigger parts and no pop or fade were chosen while building): the top of the screen is to be small, and the copter's parts are only looked at while paused, so there's room for them to be drawn bigger |
+| A box is always waiting on the packing table, for one wood each. Holding Use to make one is gone | User's call, 2026-12-28 (race round 4): making boxes was busywork |
+| Elves stand still from the results until the next morning | User's call, 2026-12-28 (race round 4) |
+| A loose item left on the packing table with no wood gets the next box round it | Made while building, 2026-12-28 (race round 4, step 5). Not in the spec: so a loose item can't block the table |
+| In a hold at a tree only the press's own whack hops the elf forward. An enemy ends the hold only from inside the whack cone; any hit on the elf ends it | Made while building, 2026-12-28 (race round 4, step 4) |
+| Elves' presses still work the evening's screens while the elves stand still, so a card can be picked with Grab | Made while building, 2026-12-28 (race round 4, step 7) |
 
 ## Open questions
 

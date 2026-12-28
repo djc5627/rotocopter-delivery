@@ -1,5 +1,5 @@
 # Spec: the race, round 4: clearer and harder
-Status: approved (2026-12-28). Branch: `feature/race` (carries on from [round 3](race_round_3.md)).
+Status: built (2026-12-28), waiting for its playtest. Branch: `feature/race` (carries on from [round 3](race_round_3.md)).
 
 ## Goal
 
@@ -168,3 +168,12 @@ When all steps are done: Status: built, run the docs-keeper, and stop for the pl
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1 Round clock | main session | - | - |
+| 2 Pause menu | main session | - | The ticket no longer fades or pops, as it's only seen while paused. The parts are drawn bigger (42 px), as there's room |
+| 3 No recipe board | main session | - | - |
+| 4 Hold to chop | implementer | 117k / 19 | Comments only. Its choices: only the press's whack hops forward, and an enemy ends the hold only from inside the whack cone |
+| 5 A box on the table | main session | - | Added: a loose item left on a table with no wood gets the next box round it, so it can't block the table |
+| 6 The raider's star | implementer | 69k / 13 | None |
+| 7 Still in the evening | implementer | 140k / 22 | A stale comment |
+| 8 Harder fireflies | implementer | 92k / 18 | A bell test that stood a fly 1.25 m off. Measured: 2.46 s alone (1.97 to 3.43), 1.49 s with slippers |
+| 9 Busier days, prices | main session | - | None tuned. Scripted weeks: serving everyone buys 5 of the 6 upgrades (table in [the playtest notes](../playtests.md)) |

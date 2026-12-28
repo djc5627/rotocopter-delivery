@@ -140,7 +140,7 @@ Built on `feature/packing-recipes` (spec: [packing and recipes](specs/packing_an
 
 Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes before steps 5 to 8, since its playtest decides what they should be. It uses the five days there are now. Planned in [the race spec](specs/race.md), in two halves with a playtest after each.
 
-**Built: the first half (steps 1 to 10), played on 2026-12-24.** The copter doesn't fly yet. **[Round 2](specs/race_round_2.md) is built up to step 6 and played the same day** (the list below): the user likes it so far. **[Round 3](specs/race_round_3.md) is built (2026-12-24) and waits for its playtest,** in place of the rest of round 2: a growing week, stars for side jobs, scrap parts, a bell and a shop.
+**Built: the first half (steps 1 to 10), played on 2026-12-24.** The copter doesn't fly yet. **[Round 2](specs/race_round_2.md) is built up to step 6 and played the same day** (the list below): the user likes it so far. **[Round 3](specs/race_round_3.md) is built (2026-12-24) and was played on 2026-12-28,** in place of the rest of round 2: a growing week, stars for side jobs, scrap parts, a bell and a shop. **[Round 4](specs/race_round_4.md) is built (2026-12-28) and waits for its playtest:** clearer and harder, with busier days and climbing shop prices.
 
 **First half, the chase**
 - [x] A customer left unserved no longer ends the run on its own (round 2: a day short of its minimum does)
@@ -158,12 +158,24 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 - [x] Monday's countdown opens with the goal, and the copter strip shows the four parts all day
 - [x] Start over, from the pause menu
 
-**Round 3: the growing week** ([spec](specs/race_round_3.md), built 2026-12-24, waiting for its playtest)
+**Round 3: the growing week** ([spec](specs/race_round_3.md), built 2026-12-24, played 2026-12-28)
 - [x] The map opens up over the week, with a pick between two cards in the evening
 - [x] Stars for side jobs, such as beating the guard, instead of for serving more
 - [x] Meeting the minimum earns the day's part as scrap, and the gold customer makes it the fine one
 - [x] A shop between days that sells upgrades
 - [x] A bell at the post office ends the day once everyone's been served
+
+**Round 4: clearer and harder** ([spec](specs/race_round_4.md), built 2026-12-28, waiting for its playtest)
+- [x] One strip at the top with a round clock, the money, the stars and the count; no day number
+- [x] The gold ticket and the copter's parts show in the pause menu only
+- [x] No recipe board
+- [x] Hold Use at a tree to keep chopping it
+- [x] The packing table always has a box ready, for one wood each
+- [x] More customers from Tuesday to Friday, in five waves; Monday stays gentle
+- [x] Shop prices climb through the week ($100 to $280), so about one upgrade an evening
+- [x] Fireflies are harder to catch
+- [x] Any knockdown of the raider wins his star
+- [x] Elves stand still behind the results, the cards and the shop
 
 **The playtest asks:** do you still hurry when nothing forces you to? Do you think "that one has the part, get them first"? After missing a part, do you want to carry on or start again?
 

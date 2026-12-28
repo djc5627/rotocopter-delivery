@@ -2,49 +2,40 @@
 
 What playing the game has shown, and what to do about it. Add notes as they come up; move them to "Acted on" once they're dealt with (say how).
 
-## Next playtest: race round 3
+## Next playtest: race round 4
 
-About 17 minutes, on `feature/race`. Two players if you can. **F2** (or L3 + R3 together) ends the day at once and starts the next, taking the first card by itself. To play a glade week, set `debug_place` to `firefly_glade` on the `RunDebugSkip` node in the board scene, and don't save the scene.
+About 17 minutes, on `feature/race`. **F2** (or L3 + R3 together) ends the day at once and starts the next, taking the first card by itself. To play a glade week, set `debug_place` to `firefly_glade` on the `RunDebugSkip` node in the board scene, and don't save the scene.
 
-1. **Monday, all of it (5 min).** Don't look anything up. See whether you find the side job by yourself.
-2. **Monday's evening (1 min).** Pick the place, then buy something.
-3. **Tuesday, all of it (5 min),** and its evening (1 min).
-4. **F2 on Wednesday, F2 on Thursday.**
-5. **Friday, all of it (5 min).**
+1. **Monday, all of it (5 min),** and its evening: pick a place and look at the shop.
+2. **Tuesday, all of it (5 min),** and its evening.
+3. **F2 on Wednesday, F2 on Thursday.**
+4. **Friday, all of it (5 min).**
 
-**The questions that matter most** (the full list is in [the spec](specs/race_round_3.md#out-of-scope--open-questions)):
-1. Were the cards a real choice, or did you know at once which to take?
-2. What did you do once everyone was served? With everyone served as they came, 45 to 111 s were left on Monday to Thursday, and 29 to 101 s on Friday.
-3. Was there anything to choose in the shop? See the money below: a good team can buy everything.
-4. Did you find the side jobs without being told, and were they worth leaving the deliveries for?
-5. Did the week feel like it was growing, from Monday to Friday?
+**The questions that matter most** (the full list is in [the spec](specs/race_round_4.md#out-of-scope--open-questions)):
+1. Is it still too easy alone?
+2. Did you have to choose in the shop, or wait for something?
+3. Was there still dead time before the bell?
+4. Without the gold ticket on screen, did you still notice the gold customer in time?
+5. Did you miss the exact time?
+6. In a glade week: are fireflies fun to catch now, or annoying?
 
-**Measured by script** (2026-12-26, six whole weeks, three in each place, with everyone served and nothing bought. The script hands boxes over without gathering, so times are a best case):
+**Measured by script** (2026-12-28, six whole weeks, three in each place, everyone served as they came, both stars won every day, and an upgrade bought whenever there was money. No gathering, so it's a best case):
 
-| Day | Money that day | A day's two upgrades |
-|---|---|---|
-| Monday | $124 to $128 | $120 |
-| Tuesday | $148 to $194 | $120 |
-| Wednesday | $206 to $238 | $120 |
-| Thursday | $208 to $276, and $40 to $60 for the trouble | sold out |
+| Day | Money from deliveries | Stars | An upgrade costs | Bought |
+|---|---|---|---|---|
+| Monday | $128 | $20 | $100 | 1 |
+| Tuesday | $180 to $208 | $40 | $150 | 1 |
+| Wednesday | $236 to $304 | $40 | $220 | 1 or 2 |
+| Thursday | $320 to $348, and $40 to $60 for the trouble | $40 | $280 | 1 or 2 |
+| Friday | $316 to $400 | | no shop | |
 
-- **The shop runs out on Wednesday.** Only six upgrades work in any one week, and two are offered an evening. A team that serves everyone can buy all six by then, so Thursday's trouble money has nothing to buy, and they end with about $375 to $510 unspent.
-- **Rush hour:** all 17 customers came out, never two at one home, the last 227 to 236 s in, which left 29 to 71 s. **Short day:** the last wave still comes at 210 s, which left 32 s in the one week that had it.
-- **Good bait doesn't clearly help or hurt the big fish.** It bites sooner, so a cast put down 2.5 s before the shadow arrives was never the big fish with bait, and 29 times in 33 without. Casting again at once took about as long either way.
-
-**Yours to decide** (works as built, left alone):
-- Behind the cards and the shop, elves can keep working with no clock running. A script made four open boxes there, and all of them were kept for the next morning.
-- Picking a card with Grab can also lift a box the elf is standing by, and holding Use there can seal an open box, which then isn't kept for the morning.
+- **Every one of those weeks ended with five of the six upgrades,** and $394 to $622 unspent after Friday, which has no shop.
+- **One pair of hands** was tried too, in a beetle week (two weeks at each speed): one order at a time, half as long again for a recipe. At 14 s an order, everyone was served up to Thursday, with 13 to 92 s left, and two were missed on Friday. At 18 s, the first ones were missed on Wednesday or Thursday, and Friday was only just passed in one week. At 22 s, one of the two weeks was lost on Friday.
 
 ## To act on
 
-- **Race round 3 playtest** (2026-12-28, one player). The fixes are in the [round 4 spec](specs/race_round_4.md):
-  - **Too easy:** money for everything in the shop by the second day, the gold customer served every time, the guard no trouble alone, nothing to do between the last delivery and the bell.
-  - **Too much on screen:** the recipe board isn't used, the gold ticket doesn't say it gives a part, the day number isn't needed, and the money is big and awkward.
-  - **Busywork:** chopping should be a hold like other gathering, and the packing table should always have a box on it.
-  - **Fireflies** are too easy to catch, and a firefly week is less fun than a beetle week: one enemy, the big moth. Fine as a placeholder.
-  - **The raider's gold sack** was seen but not understood, nor that he has to be holding a package.
-  - **Good as they are:** the cards are a real choice, Monday is gentle in a good way, three evening screens, the side jobs, the big fish's bite, the old tree.
+- **Race round 3 playtest, still open** (2026-12-28, one player; the rest is in [Acted on](#acted-on)):
+  - **A firefly week is less fun than a beetle week:** one enemy, the big moth. Fine as a placeholder.
   - **Later:** make the map better.
 - **Packing playtest** (December 2026, the packing build): three things are built on `feature/packing` and still to test in play, and the fourth is still open.
   - The post office room was cramped. Built: a wider room, about 9 × 5.3 m, since replaced by the open stand (see [mechanics](../built/mechanics.md#the-post-office)).
@@ -59,6 +50,8 @@ About 17 minutes, on `feature/race`. Two players if you can. **F2** (or L3 + R3 
 - **Web hitch** (2026-12-22, `feature/look-test`): once on the dev PC, before the graphics presets, a frame took about 84 ms. The cause isn't known. Watch for it, using the Graphics menu's FPS counter.
 
 ## Acted on
+
+- **Race round 3 playtest** (2026-12-28, one player), acted on in [race round 4](specs/race_round_4.md), built the same day (see [mechanics](../built/mechanics.md#the-copter-race)). Too easy: the shop's prices climb to $280 so about one upgrade is affordable an evening, Tuesday to Friday have five waves with more customers, and any knockdown of the raider wins his star. Too much on screen: the recipe board is gone, the gold ticket and the copter's parts show only in the pause menu, and the top of the screen is a round clock with no day number. Busywork: holding Use keeps chopping a tree, and a box is always ready on the packing table. Fireflies are harder to catch. The cards, Monday, the evening screens, the side jobs, the big fish and the old tree were left as they were.
 
 - **Addressed packages, known gap** (a customer who catches throws would catch one that isn't theirs): acted on in race round 3, step 8. A catching customer now catches only a package for them (see [mechanics](../built/mechanics.md#fragile-boxes-and-surprise-orders)).
 - **Race round 2, steps 1 to 6** (`feature/race`, the user's play on 2026-12-24): "I like it so far", with no notes on single points, so the spec's questions about the minimums and whether days feel alike are still open. The rest of round 2 (steps 7 to 12) isn't built: a brainstorm the same day changed what the evenings and the stars are for (see [ideas](ideas.md#a-growing-map-and-bonus-stars-brainstorm)), and round 3 takes over.

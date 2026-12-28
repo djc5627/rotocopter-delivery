@@ -59,7 +59,7 @@ Claude's suggestions. The user liked the general shape, but hasn't agreed them o
 
 - **Two a day:** the guard's, once that corner is open, and one that moves to a different area each day.
 - **Half hidden:** you can see something's odd, but nothing says what to do. The evening screen shows the stars you found, with a dark outline for any you missed.
-- **To settle:** bonking the raider is already routine, so its star may need something harder, such as a thrown hit while it's running off with a package. The guard may need to be easier for a solo player.
+- **To settle:** bonking the raider was routine, so from 2026-12-28 any knockdown of him wins its star, whatever he holds (see [decisions](decisions.md)). A harder version, such as only a thrown hit while he's running off with a package, is still an option if a playtest finds the star too easy. The guard may need to be easier for a solo player.
 - **Start with** the guard and the big fish, since both build on what's there.
 
 **The minimum and the copter**

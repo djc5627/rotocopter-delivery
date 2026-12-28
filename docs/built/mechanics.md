@@ -11,7 +11,7 @@ The game starts on the greybox board, the first test of the couch co-op game ([d
 - **Two elves:** a big bearded head with a bushy moustache, long ears and wary eyes, under a pointy hat that leans back so the face shows from above, with a flat ring under them. The hat and the ring are the player's colour: player 1 is orange, player 2 blue.
 - **Keyboard:** player 1 uses W, A, S and D to walk; player 2 uses the arrow keys. Two people can share one keyboard. Each elf has two buttons (see [Hands: Grab and Use](#hands-grab-and-use)): player 1 has **Space** (Grab) and **F** (Use); player 2 has **Enter** or numpad Enter (Grab) and **/** or numpad 0 (Use).
 - **Controller:** the left stick walks. **A** is Grab and **X** is Use. Any face button joins (see below).
-- **Pause:** Start on any controller, or Escape on the keyboard, pauses the whole game and shows "Paused" over a dimmed screen, with "Start / Esc to resume" under it. Press it again to carry on. Big text, so it reads from the couch. On a phone, the pause button (see [Phone controls](#phone-controls-on-the-board)) does the same, and the screen says "Tap the play button to resume". Only the board has it (`PauseMenu` in `levels/greybox_board/greybox_board.tscn`). Its Sound and Music rows set the volume and the background music (see [Sound](#sound)). On a board with a run, its last row, Start over, drops the run for a new one (see [The run on the board](#the-run-on-the-board)).
+- **Pause:** Start on any controller, or Escape on the keyboard, pauses the whole game and shows "Paused" over a dimmed screen, with "Start / Esc to resume" under it. Press it again to carry on. Big text, so it reads from the couch. On a phone, the pause button (see [Phone controls](#phone-controls-on-the-board)) does the same, and the screen says "Tap the play button to resume". Only the board has it (`PauseMenu` in `levels/greybox_board/greybox_board.tscn`). Its Sound and Music rows set the volume and the background music (see [Sound](#sound)). On a board with a run, its last row, Start over, drops the run for a new one (see [The run on the board](#the-run-on-the-board)). While it's up, the gold ticket and the copter's parts show left of its rows, and the camera's help label shows top left; in play none of these show (see [The copter race](#the-copter-race) and [The greybox board](#the-greybox-board-main-scene)).
 - **Controllers join by pressing a face button** (A, B, X or Y). A controller no elf has gives it to the lowest-numbered elf without one, and its left stick drives that elf (stick deadzone 0.2). Pressing a button on a free controller after one disconnects claims the freed elf again. The press that joins counts as neither Grab nor Use: each button is ignored until it's been let go once, so joining with X or A doesn't act.
 - **Walking is relative to the screen:** up is away from the camera. An elf walks at up to 3 m/s, speeding up and slowing down at 30 m/s², and turns to face its way at 12 rad/s. It keeps facing the way it last walked when it stops. A half-tilted stick walks at half speed.
 - **Bumping:** elves are blocked by homes, the post office's bins, packing table and shelf, the copter, the board's edge, the walls of the layout (hedges, fence runs and gate posts, the pond's bank, and the trunks of choppable trees and stumps; see [Layouts](#layouts)) and each other, and slide along walls. They don't push characters, and characters block them. Loose boxes and items on the ground don't block elves: they walk through them.
@@ -20,13 +20,12 @@ The game starts on the greybox board, the first test of the couch co-op game ([d
 - **Post office:** an open stand at the back of the board, its bins against the forest, with no walls and no roof. Its packing table and shelf are described in [The post office](#the-post-office). It isn't a home, and it has no mailbox.
 - **Characters:** the only mushroom folk on the map are customers. They aren't placed by hand; they come from the homes (see below).
 - **Shelf:** a brown plank shelf at the front of the post office, to the right of the packing table, with five slots 0.9 m apart, so 4.5 m long (see [The shelf](#the-shelf)). Any item, open box or package can stand on a slot. There's no package pile on the board.
-- **Recipe board:** a crooked plank board on two posts, on the left of the packing table, showing the recipes (see [Recipes](#recipes)).
 - **No corner blocks:** every spot on the ground is reachable, except the pond's water inside its bank, where a box or item that lands drains (see [The pond](#the-pond)). A box or item that still ends up out of reach is returned by the safety net (see [Lost packages](#lost-packages)).
 - **Camera:** a fixed three-quarter view looking down at 60 degrees through a very long lens (8 degree field of view, perspective), so the back of the board looks nearly as big as the front. It always looks at a point 2.3 m up the board (`focus`), from the distance that frames a 28 m by 19 m rectangle round the board's centre with 1 m to spare. It reframes if the window's shape changes. The fog, the sun's shadows and the near plane move with the camera.
   - **Zoom to fit** (the default): it sits at that distance (`zoom` 1) while the elves are well inside the picture. When an elf's feet or head come within 15% of the screen's height of any edge (`edge_out`), it eases out to `zoom` 0.8 (`zoom_out`), over most of a second (`zoom_sharpness` 4). It eases back in once every elf is 20% in from the edges (`edge_in`). Both are measured on the zoomed-in picture, so it doesn't go in and out by itself. It never follows the elves.
   - **Whole board** (Select / Back on a controller, or C, switches between the two): it stays at `zoom` 1.
   - **Tilt-shift** (R3 or T): a blur that keeps a band 6 m either side of the look-at point sharp, fading over 4 m. The blur is 0.12 strength.
-  - A small, faint label in the top-left shows the camera mode and whether tilt-shift is on, with the keys for each.
+  - A small, faint label in the top-left shows the camera mode and whether tilt-shift is on, with the keys for each. It shows only while the pause menu is up, so it's never on the screen in play.
 - **One screen, always:** the camera never pans, scrolls or splits the screen; it only zooms out a little.
 - **Anti-aliasing:** 4x MSAA, for smoother edges (`project.godot`, `msaa_3d`).
 - **Removed:** the aim assist (L, or L3 on a controller), the patience toggle (P, or D-pad up) and the F3 walk-distance view (D-pad down, or the phone's "m" button) are gone, so there's no aim help for throws. Customers have no patience meter, and nobody goes back inside: each one waits until it's served (see [Waiting](#waiting)).
@@ -164,8 +163,8 @@ The week grows. Monday is a small, safe map with two things to order. Each eveni
 | Trouble | Friday | Cash, paid on Thursday evening |
 |---|---|---|
 | More enemies | Two more beetles. In the glade, two small moths | $50 |
-| Rush hour | Three more customers in the last wave, with the same minimum. They share four homes, so the extra ones wait their turn | $40 |
-| Short day | The clock is 60 s shorter, so 240 s. The last wave still comes at 210 s | $60 |
+| Rush hour | Three more customers in the fourth wave, with the same minimum. They share four homes, so the extra ones wait their turn | $40 |
+| Short day | The clock is 60 s shorter, so 240 s. The waves and the part customer's time come 0.8 times as soon, so the last wave comes at 176 s | $60 |
 
 - **Cash:** only troubles pay cash, and a card's cash is paid once, when it's picked.
 - **A skipped evening** takes its first card by itself as the day ends, so the next morning already knows the week (`CardDeck.auto_pick()`).
@@ -192,8 +191,8 @@ What stands behind the creek is one of three, set by the week's place (see [The 
 A deep blue-green patch with tall round ferns and glowing mushroom stumps round the edge, open in the middle (`corners/firefly_glade.tscn`). Its item is the lamp, its recipe the Glowing Tank and its three-part order the Moonlit Pond. There are no small enemies, but Friday's More enemies brings two small moths.
 
 - **Fireflies:** six (`FireflyGlade.count`) drift about inside the glade at 0.8 m/s (`drift_speed`), and never leave it. Each is a fat glowing ball with a face and two tiny wings, lamp yellow.
-- **Shy:** an elf within 1.6 m (`shy_range`) makes one dart away at 2.6 m/s (`dart_speed`) for 1.5 s (`dart_time`). Then it rests for 1 s (`rest_time`), still and brighter, before it can dart again. Elves walk at 3 m/s.
-- **Catching:** an empty-handed press of Use catches the nearest one within 1.4 m (`catch_range`), in the whack cone. A moth in whack reach is whacked first. A caught one drops one lamp on the ground, as harvesting does (see [Gathering](#gathering)).
+- **Shy:** an elf within 2.4 m (`shy_range`) makes one dart away at 3.4 m/s (`dart_speed`, faster than an elf walks at 3 m/s, so it gets away) for 1.2 s (`dart_time`). Then it rests for 0.8 s (`rest_time`), still and brighter, before it can dart again.
+- **Catching:** an empty-handed press of Use catches the nearest one within 1.0 m (`catch_range`), in the whack cone. A moth in whack reach is whacked first. A caught one drops one lamp on the ground, as harvesting does (see [Gathering](#gathering)).
 - **Coming back:** a caught one comes back 8 s later (`return_time`) at a random spot in the glade, away from the elves.
 - **The big moth** is the glade's guard: the guard's numbers and beat, with its own model (`entities/hazards/moth/big_moth.tscn`). Its beat goes through the middle of the glade. It rears up and glows red before a lunge, as the beetle does. Beating it wins the guard's star.
 - **Small moths** are beetles with another model, at beetle size (`entities/hazards/moth/small_moth.tscn`). They come only with Friday's More enemies.
@@ -208,12 +207,12 @@ A run is the week the board plays, one day after another. A new run starts on Mo
 | Day | Usual customers (waves) | Minimum to pass | Thief: first, then every |
 |---|---|---|---|
 | Monday | 8 (2, 2, 2, 2) | 5 | 30 s, then 30 s |
-| Tuesday | 10 (2, 3, 3, 2) | 6 | 25 s, then 25 s |
-| Wednesday | 11 (3, 3, 3, 2) | 7 | 23 s, then 23 s |
-| Thursday | 12 (3, 3, 3, 3) | 8 | 21 s, then 21 s |
-| Friday | 13 (3, 4, 3, 3) | 9 | 20 s, then 19 s |
+| Tuesday | 12 (2, 3, 3, 2, 2) | 8 | 25 s, then 25 s |
+| Wednesday | 14 (3, 3, 3, 3, 2) | 9 | 23 s, then 23 s |
+| Thursday | 16 (3, 3, 3, 4, 3) | 11 | 21 s, then 21 s |
+| Friday | 17 (3, 4, 3, 4, 3) | 12 | 20 s, then 19 s |
 
-The waves come out at 5, 90, 150 and 210 s after "Go!". The part customer comes on top of the usual customers, so Monday has 9 to serve.
+Monday's waves come out at 5, 90, 150 and 210 s after "Go!". From Tuesday there are five, at 5, 70, 120, 170 and 220 s. The part customer comes on top of the usual customers, so Monday has 9 to serve. Monday is gentle; Tuesday to Friday are busier, since there are only four cottages and more than four customers can't be out at once.
 
 - **Between days:** after a passed day that isn't the last comes the evening (see [The evening](#the-evening)): the results, a pick between two cards, then the shop, whose "Start Tuesday" button starts the next day. There's no evening after Friday or a lost day. Boxes carry over to the next morning (see [Boxes overnight](#boxes-overnight)).
 - **Passing and losing:** a day is passed if at least its minimum was served by the end (see [Passing a day](#passing-a-day)). A day below its minimum is lost, and that ends the run: the results read "So close!" (one short) or "Day lost", and the button reads "New run". The next board starts a new run on Monday with $0, an empty copter, no stock and a new seed. A lost run saves no Best.
@@ -251,13 +250,13 @@ A day is one round on the board, and nothing is in play until its countdown ends
 
 - **Countdown:** the board loads with the elves free to walk, but no customers and no thieves. The day's 5-minute clock starts at "Go!", not before. A big banner counts "3", "2", "1", one number a second, then shows "Go!" for 0.8 s, and the day starts. Monday's countdown is 6 s (`countdown_time`, in the week). It opens with "Build the copter by Friday!" and the copter's four parts, then shows the favourite. Every countdown shows the favourite's sticker big, with "Lots of lamps today!", and only its last 3 s tick. A smaller line above the count shows the day's name ("Monday"), during the count and "Go!". The morning prep is this plain countdown for now. An untimed prep is an idea for later (see [ideas](../project/ideas.md)).
 - **Fresh start:** the day's reset happens when "Go!" starts the day, not at load. The spore rocks and every tree are full again (see [Spore patch](#spore-patch) and [Choppable trees and logs](#choppable-trees-and-logs)). Boxes aren't reset by the day: they're the ones left overnight (see [Boxes overnight](#boxes-overnight)).
-- **Waves:** the day has the customers in its row of the [run table](#the-run-on-the-board) (10 on Tuesday, 13 on Friday, plus the part customer). They come out in four waves at 5, 90, 150 and 210 s after "Go!", each wave the size its row gives. Before each wave, the NEXT tickets at the top right of the screen (see [Next orders](#items-and-orders)) let the elves start packing for it. When a wave is due, as many of its customers come out at once as there are free cottages. The rest are held over and join the next wave, coming out at its time; those held over from the last wave come out one at a time as cottages free. They hop out of their own doors (see [Coming out](#coming-out)). Customers wait until they're served. Nobody goes back inside, and there's no patience.
+- **Waves:** the day has the customers in its row of the [run table](#the-run-on-the-board) (12 on Tuesday, 17 on Friday, plus the part customer). They come out in the day's waves (four on Monday, at 5, 90, 150 and 210 s after "Go!"; five from Tuesday, at 5, 70, 120, 170 and 220 s), each wave the size its row gives. Before each wave, the NEXT tickets at the top right of the screen (see [Next orders](#items-and-orders)) let the elves start packing for it. When a wave is due, as many of its customers come out at once as there are free cottages. The rest are held over and join the next wave, coming out at its time; those held over from the last wave come out one at a time as cottages free. They hop out of their own doors (see [Coming out](#coming-out)). Customers wait until they're served. Nobody goes back inside, and there's no patience.
 - **Thieves:** the first is due the day's first delay after "Go!" (30 s on Monday, 20 s on Friday), and the rest come as described under [Board thief](#board-thief).
 - **Everyone served:** once every wave has come out, and every one of the day's customers, the part customer included, has been served, the day doesn't end by itself: the bell ends it (see [The bell](#the-bell)), so it can go on with time left on the clock. The banner reads "Day done!", and the results screen's title is "Monday done!" (the day's name), or "Week won!" on Friday. A thief that gets away with a box doesn't stop this, since the box isn't a customer (see [Board thief](#board-thief)).
 - **The clock:** when it reaches 0 the day ends, whoever is still waiting, held over or yet to come. The banner reads "Day done!" if the minimum was served, or "Not enough!" if not (see [Passing a day](#passing-a-day)). The next day starts, or the run ends if the day was lost (see [The run on the board](#the-run-on-the-board)).
-- **The clock bar:** a wide strip across the top of the screen, above the money, fills from left to right with the time gone, so it's empty during the countdown. The time left shows on it as "3:42", rounded up, and reads "5:00" during the countdown. Left of the bar, the day shows as "Monday · 1/5" (the day's name, then its number out of the run's days). The money sits under the day, on the left (see [Money](#money)).
-- **The count:** centred right under the clock bar, the star row (one star per side job the day has, see [Stars](#stars)) with a count beside it: "3 / 5" is the day's served and the minimum, until the minimum is met; after that it's the customers still to serve ("4 left"). With nobody left it reads "Ring the bell when you're done!", and "All done!" once the day is over. On a day with no minimum it's "4 customers left". There are no strikes and no Missed count on the board.
-- **The sun:** the board's sun follows the day's progress (the clock bar's share of the 5 minutes), not a clock, and swings steadily across the sky over the day. Sunrise and sunset are short: only the first 16% and the last 16% of the day are warm and low. During the countdown it's 25 degrees up and warm. When the countdown ends, the sun goes straight to where 16% of the day would put it (60 degrees, plain daylight), easing there over a few seconds, and stays there until the day's progress passes 16%; so the sunrise is over as the day starts rather than lasting through the first deliveries. From 84% it sinks back to 25 degrees, warm, by the end of the day. Between those, most of the day is plain daylight with the sun high (60 degrees). The sun is at full brightness all day, so it never dims, and its colour warms only at the ends. The sky's horizon warms with it at the ends. The sun eases toward the day's progress with a 3 s time constant, so it never snaps across the sky. It never goes dark: there's no night.
+- **The clock:** one dark strip across the top of the screen, centred, with a round yellow clock in its middle, 62 px across (`DayDial`). The disc empties clockwise from the top as the day goes: full during the countdown, empty when the day ends. Its middle shows the day's name in three letters ("Mon", "Wed"), with no day number and no exact time. For the last 30 s (`low_time`) the disc is red. Left of the clock is the team's money (see [Money](#money)).
+- **The count:** right of the clock, the star row (one star per side job the day has, see [Stars](#stars)), then a small customer's head (a pale face under a red mushroom cap, drawn in code) and the count: "3 / 5" is the day's served and the minimum, until the minimum is met; after that it's the customers still to serve ("4 left"). With nobody left the head goes and it reads "Ring the bell!" in gold, and "All done!" once the day is over. On a day with no minimum it's "4 customers left". There are no strikes and no Missed count on the board.
+- **The sun:** the board's sun follows the day's progress (the clock's share of the 5 minutes), not a clock, and swings steadily across the sky over the day. Sunrise and sunset are short: only the first 16% and the last 16% of the day are warm and low. During the countdown it's 25 degrees up and warm. When the countdown ends, the sun goes straight to where 16% of the day would put it (60 degrees, plain daylight), easing there over a few seconds, and stays there until the day's progress passes 16%; so the sunrise is over as the day starts rather than lasting through the first deliveries. From 84% it sinks back to 25 degrees, warm, by the end of the day. Between those, most of the day is plain daylight with the sun high (60 degrees). The sun is at full brightness all day, so it never dims, and its colour warms only at the ends. The sky's horizon warms with it at the ends. The sun eases toward the day's progress with a 3 s time constant, so it never snaps across the sky. It never goes dark: there's no night.
 - **The day's colour:** the whole picture also takes a warm colour, so the time of day shows even without strong shadows (the web build). It's a light overlay blended over the picture, not a multiply, so the ends of the day are lit a little rather than darkened. In the countdown and at the end it's sunrise (1.0, 0.62, 0.42) in the morning half or sunset (1.0, 0.5, 0.3) in the afternoon half, at 22% opacity. It fades to nothing in the first few seconds after the countdown and comes back from 84% of the day, so midday is untinted. The overlay sits under the HUD, so the text and popups stay their own colours.
 - **Shadows on the web:** the web build (Compatibility) casts sun shadows too. A shadowed sun is drawn far too bright there, so while it casts shadows the sun's energy is multiplied by `compatibility_energy`, 0.04 (`Sun`, `world/environment/sun.gd`). 0.15 looked right at the start of the day but washed out at midday. The day's sun (`DaySky`) multiplies by the same scale every frame, so the dimming holds all day. The desktop is unchanged. When the graphics preset turns the shadows off, the scale is `flat_energy`, 0.3, which keeps the board about as bright (see [Graphics presets](#graphics-presets-web-build)).
 - **One shadow pass:** on every platform the sun draws its shadows once, out to 33 m past the camera's look-at point (the distance moves with the camera), instead of in four distance bands. The board looks the same with about 30% fewer draw calls.
@@ -273,7 +272,7 @@ A bell on a crooked post stands at the post office, brass-coloured, with a rope.
 
 - **Ringing:** an empty-handed elf holds Use at it for 2.0 s (`DayBell.ring_time`), and the bell swings harder and harder. Two elves holding it take half as long. Letting go, or a frame with nobody at it, loses the progress. An elf with anything in hand can't ring it.
 - **Only once everyone's served:** until every customer of the day has been served, the gold one too, a press of Use at the bell, with nothing better in reach, shakes it and pops up how many are left: "3 to go!".
-- **With nobody left,** the count reads "Ring the bell when you're done!". Ringing early pays nothing extra. A day rung with its minimum unmet is lost, as at the clock.
+- **With nobody left,** the count reads "Ring the bell!" (see [The clock](#the-day-on-the-board)). Ringing early pays nothing extra. A day rung with its minimum unmet is lost, as at the clock.
 - **The day never ends by itself:** it's the bell or the clock.
 
 ## The evening
@@ -286,28 +285,30 @@ After a passed day that isn't the last, the evening has three quick screens, in 
 
 There's no evening after Friday or a lost day: the results' own button goes on (see [The run on the board](#the-run-on-the-board)).
 
+- **Elves stand still:** from when the results appear until the next morning loads, no elf walks, Grabs or Uses anything, whatever screen is up, and one that joins in the evening stands still too. What an elf holds stays in its hands. Their presses still work the screens, so an elf's Grab picks a card. Boxes are kept for the morning only when the shop's Start is pressed (see [Boxes overnight](#boxes-overnight)).
+
 ## The shop
 
 The shop sells upgrades for the run's money, which is shared. It's the evening's third screen, Monday to Thursday, after the card (see [The evening](#the-evening)). There's none on Friday or after a lost day.
 
 - **Two a day,** by the run's seed and the day, from the upgrades the run doesn't own and that do something in this week's place. With one left it shows that one, and with none it reads "Sold out!".
-- **Price:** $60 (`Upgrade.price`). Each can be bought once a run, and starts the next morning. A bought one shows a tick, and one you can't afford is greyed out and shakes when picked.
+- **Price:** one price for the evening, the same for both upgrades on offer: $100 on Monday's evening, $150 on Tuesday's, $220 on Wednesday's and $280 on Thursday's (`Shop.PRICES`, by the day). The week earns more as it goes, so the price climbs with it, and a team can afford about one upgrade an evening. Each can be bought once a run, and starts the next morning. A bought one shows a tick, and one you can't afford is greyed out and shakes when picked.
 
 | Upgrade | Changes |
 |---|---|
 | Extra heart | Every elf has one more heart: 4, not 3 (`ElfHearts.max_hearts`) |
 | Sharp axe | A tree gives a log every 2 whacks, not 3 (`ChoppableTree.hits_per_log`). The old tree takes 27 whacks, not 40 |
 | Good bait | The fishing wait is halved: `FishingSpot.bite_min` 2.0 s to 1.0 s, `bite_max` 5.0 s to 2.5 s |
-| Tape gun | Boxes are made and sealed faster: the packing table's `craft_time` and the shelf's `seal_time` (both 1.0 s) are halved. Sealing on the ground isn't faster |
+| Tape gun | Boxes seal faster: `ItemSlots.seal_time` (1.0 s) on the shelf and the packing table is halved. Sealing on the ground isn't faster |
 | Scarecrow | The raider comes less often: his first delay and his interval double (30 s to 60 s on Monday) |
 | Rich soil (beetle rocks only) | The spore rocks grow back in 5 s, not 10 s (`ItemBin.regrow_time`) |
-| Soft slippers (glade only) | Fireflies dart for 0.75 s, not 1.5 s (`Firefly.dart_time`) |
+| Soft slippers (glade only) | Fireflies dart for 0.6 s, not 1.2 s (`Firefly.dart_time`, halved) |
 
 Friday's trouble pays its cash on Thursday evening, so it can be spent here straight after.
 
 ## The copter race
 
-The race is the [race spec](../project/specs/race.md), with [round 2](../project/specs/race_round_2.md) and [round 3](../project/specs/race_round_3.md). Customers wait until they're served. One customer a day offers a copter part, each part helps every elf as soon as it's won, and Friday shows the copter you built. A day that's passed without its gold customer earns its part as scrap. Round 3 (the week's cards, the corner, side jobs, the bell, scrap parts and the shop) is built and waiting for its playtest. The copter doesn't fly yet.
+The race is the [race spec](../project/specs/race.md), with [round 2](../project/specs/race_round_2.md) and [round 3](../project/specs/race_round_3.md). Customers wait until they're served. One customer a day offers a copter part, each part helps every elf as soon as it's won, and Friday shows the copter you built. A day that's passed without its gold customer earns its part as scrap. Round 3 (the week's cards, the corner, side jobs, the bell, scrap parts and the shop) was played on 2026-12-28. [Round 4](../project/specs/race_round_4.md) is built and waits for its playtest: the round clock, the gold ticket and parts in the pause menu, no recipe board, hold to chop, a box always on the packing table, busier days, climbing shop prices, harder fireflies, the raider's star and elves standing still in the evening. The copter doesn't fly yet.
 
 ### Waiting
 
@@ -320,22 +321,22 @@ The race is the [race spec](../project/specs/race.md), with [round 2](../project
 - **One extra customer a day,** on top of the day's waves. They count in "customers left" and in Served, so Monday's Served reads out of 9.
 - **What they offer:** Monday to Thursday, the next copter part in the run's order, whether or not the earlier ones were won. On Friday, the first part you don't have in its fine version. With all four fine, Friday has no part customer. The order is shuffled once per run from the run's seed.
 - **What they want:** the day's recipe (see [The favourite](#the-favourite)). They pay like any recipe: $20 handed over, $18 thrown or posted.
-- **When:** they come out at a random time between 60 s and 85 s after "Go!" (`part_from` and `part_to` on `DayPlan`), before the second wave, at a random free cottage, and wait until they're served. If every cottage is taken when they're due, they take the first one that frees, ahead of anyone held over. The first wave has no recipe in it, so nobody else can want their recipe before they come out.
+- **When:** they come out at a random time between 60 s and 85 s after "Go!" on Monday, and between 45 s and 65 s from Tuesday (`part_from` and `part_to` on `DayPlan`, in `data/run/layouts/wild_week.tres`), before the second wave, at a random free cottage, and wait until they're served. If every cottage is taken when they're due, they take the first one that frees, ahead of anyone held over. The first wave has no recipe in it, so nobody else can want their recipe before they come out.
 - **Their own rolls:** their time, home, look and order come from rolls of their own, so the day's usual customers keep the homes and orders the seed gives them. Only a customer whose home the part customer takes goes to another.
 - **Won on the catch:** serving them by hand or by a throw wins the part, once. A catch on the very frame the day ends still counts; a later one doesn't. A customer still outside when the day ends wins nothing.
 - **Look:** their speech bubble has a gold edge, with a smaller gold bubble beside it holding the part's picture. Their ticket in the order row has a gold edge too (see [Items and orders](#items-and-orders)).
 
 ### The gold ticket
 
-- From the countdown until the day ends, a gold-edged ticket on the left of the screen, below the wood's far row, shows the part customer's order (its two ingredients on a tab), an arrow and the part's picture. It sits on dark wood, clear of the money and of the wood's trees.
-- It pops as the customer comes out and again when the part is won. Once won, it gets a green tick badge. If the day ends before it's won, it fades to a quarter of its solidity. On a day with no part customer it doesn't show at all.
+- While the pause menu is up, a gold-edged ticket sits left of its rows, just under the copter strip, and shows the part customer's order (its two ingredients on a tab), an arrow and the part's picture. It sits on dark wood. In play it isn't shown, so the screen stays clear of it.
+- It doesn't pop or fade. Once the part is won it gets a green tick badge. Once the part can't be won any more (the customer has gone unserved, or the day has ended) it's faint, at 40% solidity (`PartTicket.gone_alpha`). On a day with no part customer it doesn't show at all.
 - The bubble over a box ticks for the part customer's order from the countdown on, as it does for any order (see [Contents bubbles](#contents-bubbles)).
 - **Gold:** one gold (`CopterBook.GOLD`) is used for the ticket's edge, the part customer's bubble and ticket, and the popup over the copter.
 
 ### The copter strip
 
-- **What:** four small part pictures on the left of the screen, just above the gold ticket, on screen all day (`CopterStrip`, `ui/copter_strip/`). Each is faded until its part is won, then shows the part's picture. A part lights up and pops as it lands on the copter.
-- **Where:** on the left, not under the order tickets, because a phone's buttons sit under the tickets. It's 142 px from the top and 6 px from the left at the 1152x648 base size (`top_margin`, `left_margin`), and each picture is 30 px (`part_size`).
+- **What:** four part pictures in the pause menu, just above the gold ticket (`CopterStrip`, `ui/copter_strip/`). Each is faded until its part is won, then shows the part's picture, lit as it lands on the copter. They show only while the pause menu is up.
+- **Where:** centred in the space left of the menu's rows, with its bottom 7 px above the middle of the screen (`middle_gap`). Each picture is 42 px (`part_size`) at the 1152x648 base size.
 
 ### Copter parts and what they do
 
@@ -379,10 +380,10 @@ The race is the [race spec](../project/specs/race.md), with [round 2](../project
 
 Only the open boxes on the board are kept for the next morning (`BoxKeeper` on the board, and `RunState.boxes`, which lives in memory like the rest of the run).
 
-- **Saved when the day is left:** the open boxes are recorded when the results screen's button is pressed, or the debug skip is used, not when the day ends. Elves can still move things behind the results screen.
+- **Saved when the evening ends:** the open boxes are recorded when the shop's Start is pressed, or the debug skip is used, not when the day ends. Elves stand still behind the evening's screens (see [The evening](#the-evening)), so nothing moves once the results are up.
 - **Morning:** every open box comes back **empty**, where it was left: on the ground, or set down where an elf was holding it, at the same spot and turn. One left on a shelf or table slot comes back on that slot, or, if the slot is gone or taken, on the ground in front of it.
 - **Gone:** loose items (on the ground or in an elf's arms), anything else standing on a slot that isn't a box, what was in any box, and every package: an unsold one on the shelf, one on the table, and one the raider was still running off with.
-- **No starting boxes:** a new run, or a map switch, clears the saved boxes, so Monday starts with none, and none are added on later days. A lost run and Start over keep none either. Elves make their first ones at the packing table: the wood bin starts each day with 3 wood (see [Bins](#bins)).
+- **No starting boxes:** a new run, or a map switch, clears the saved boxes, so Monday starts with none kept, and none are added on later days. A lost run and Start over keep none either. A box waits on the packing table instead, made from the wood bin's 3 wood (see [Packing table](#packing-table)): the first one is there 0.4 s into Monday.
 
 ## Cottages
 
@@ -396,10 +397,10 @@ The board's homes are cottages, not the homes' default size (see [Homes](#the-gr
 
 ## The post office
 
-The post office is one stand (`entities/post_office/post_office.tscn`). It's where orders are built: an elf makes a box at the packing table, puts what an order needs into it, and seals it into a package, ready to deliver. The package stays where it was sealed. Packing can happen anywhere, not only at the table (see [Packing table](#packing-table) and [Sealing](#sealing)). It has four bins along the back (lamp, spore jar, fishbowl and wood), the packing table, the shelf and the recipe board. Items come from the [spore patch](#spore-patch), the [fishing spot](#fishing-spot), the [choppable trees](#choppable-trees-and-logs) and [fireflies](#the-firefly-glade), and elves gather them onto the ground (see [Gathering](#gathering)).
+The post office is one stand (`entities/post_office/post_office.tscn`). It's where orders are built: a new box waits on the packing table, an elf puts what an order needs into it, and seals it into a package, ready to deliver. The package stays where it was sealed. Packing can happen anywhere, not only at the table (see [Packing table](#packing-table) and [Sealing](#sealing)). It has four bins along the back (lamp, spore jar, fishbowl and wood), the packing table and the shelf. Items come from the [spore patch](#spore-patch), the [fishing spot](#fishing-spot), the [choppable trees](#choppable-trees-and-logs) and [fireflies](#the-firefly-glade), and elves gather them onto the ground (see [Gathering](#gathering)).
 
 - **Stand:** an open stand at the back of the board, facing the front, with no walls and no roof, so elves can walk in from the front and both sides. Its safe zone is 9.6 by 5.5 m, from the forest behind the bins to just past the counter, so beetles stay out of it (see [Safe zones](#safe-zones)).
-- **Inside:** the four bins stand in a row against the forest, 2.5 m apart (see [Bins](#bins)), too close to the edge for an elf to get behind. The packing table and the shelf, with its five slots, stand side by side 2.4 m in front of the bins, the table on the left, its middle 4.2 m from the shelf's. The recipe board stands left of the table. An elf (0.64 m wide) can walk between the bins and the table and shelf, and between the table and the shelf.
+- **Inside:** the four bins stand in a row against the forest, 2.5 m apart (see [Bins](#bins)), too close to the edge for an elf to get behind. The packing table and the shelf, with its five slots, stand side by side 2.4 m in front of the bins, the table on the left, its middle 4.2 m from the shelf's. An elf (0.64 m wide) can walk between the bins and the table and shelf, and between the table and the shelf.
 - **Group:** `post_office`. It's not a home.
 
 ### Items and orders
@@ -414,7 +415,7 @@ There are four items to order, each a small toy model in its own colour (the woo
 | Firewood | brown |
 
 - **Orders:** each customer who comes out wants one item, dealt from the day's bag: most are the day's favourite, and the rest the day's other open items (see [The favourite](#the-favourite)). While they wait, a flat 2D speech bubble floats over their head (`CustomerIcons`, a screen overlay on the board, so it casts no shadow): a round bubble in the item's colour, 1.3 m across in the world at the customer's head (`world_size`; about 46 px at the 1152x648 base size, and 37 when the camera is zoomed out), with a thin dark edge, a small tail pointing down at the head and the item's sticker inside (see [Stickers](#stickers)). A customer who takes any package has a white bubble with a package's sticker, and a "Surprise me!" one has a big "?" on it. The sticker fills 0.86 of the bubble's inside (`picture_share`). The tail's tip sits just over the head, straight up the screen from the top of the head (`head_gap`; `Character.head_top()`, which for a customer is the top of its headgear: 1.95 m above its feet for the sprouts and the hair, 1.75 m for the bowler, from `CustomerLook`; a bystander's is 1.45 m, `head_top_height`), so the bubble is centred over the head in the camera's view. It pulses smoothly about the tail's tip, 5% bigger and smaller once every 1.4 s (`pulse_amount`, `pulse_period`), each customer out of step with the others. Each bubble draws itself (a Node2D, not a Control, so it isn't snapped to whole pixels). It hides while the head is behind the camera. While a customer jumps to nag, the bubble rises with it (see [Nagging](#nagging)). The bubble doesn't drain: customers wait until they're served, and the part customer's has a gold edge (see [The copter race](#the-copter-race)). The order tickets list it too (see below).
-- **Order tickets:** a row in the top-right corner of the screen, beside the clock bar (`OrderTickets`, `ui/order_tickets/`), so nothing of it stands on the map. One ticket per waiting customer, oldest on the left, up to five in all (`max_tickets`). A ticket is a 54 by 66 px card at the 1152x648 base size, 4 px from the next, in that customer's roof colour, with the item's sticker on a paper square in the item's colour (the same sticker as the speech bubbles; a customer who wants any package gets cream paper). Five just fit between the clock bar and the screen's edge on a 16:9 screen, so bigger tickets would need a narrower bar, fewer tickets or a second row. The row keeps clear of a phone's notch. A ticket goes when its customer is served or goes back inside, and the row closes up. A recipe's ticket has a paper tab hanging under the card, with its two ingredients' stickers side by side. After the waiting customers' tickets come the next orders (see below).
+- **Order tickets:** a row in the top-right corner of the screen (`OrderTickets`, `ui/order_tickets/`), so nothing of it stands on the map. One ticket per waiting customer, oldest on the left, up to five in all (`max_tickets`). A ticket is a 54 by 66 px card at the 1152x648 base size, 4 px from the next, in that customer's roof colour, with the item's sticker on a paper square in the item's colour (the same sticker as the speech bubbles; a customer who wants any package gets cream paper). Five just fit between the clock bar and the screen's edge on a 16:9 screen, so bigger tickets would need a narrower bar, fewer tickets or a second row. The row keeps clear of a phone's notch. A ticket goes when its customer is served or goes back inside, and the row closes up. A recipe's ticket has a paper tab hanging under the card, with its two ingredients' stickers side by side. After the waiting customers' tickets come the next orders (see below).
 - **Next orders:** the spawner picks orders ahead of the customers coming out. In a day of waves the row shows the whole next wave's orders (plus any customers held over), so before each wave every one of its orders is up; with no waves it's `order_preview` on `CustomerSpawner` (1 by default). The row shows them after the waiting tickets, in the slots left over (5 tickets in all), each a grey ticket marked NEXT underneath, its paper the item's colour mixed 60% towards grey, so an elf can start packing that item before its customer comes out. When the customer comes out, the ticket turns into a normal one in their roof colour. There are no NEXT tickets once the day's last customer has come out.
 - **Who takes what:** a customer takes only a sealed package of the item (or recipe) they ordered. A package of any other item is refused (see [Wrong item](#wrong-item)). An open box is never taken: it has to be sealed first. A customer who wants any package (for example, on a spawner with no items) takes any sealed package. A "Surprise me!" customer takes any sealed package too, by hand or by throw, and a package near two customers goes to the one who ordered exactly that first (see [Fragile boxes and surprise orders](#fragile-boxes-and-surprise-orders)).
 
@@ -440,14 +441,14 @@ A recipe is two or three items in one box. Each is a `DeliveryItem` with its ing
 | Day | Usual customers per wave | Recipe orders per wave | Recipe orders that day |
 |---|---|---|---|
 | Monday | 2, 2, 2, 2 | 0, 0, 0, 0 | 0 of 8 |
-| Tuesday | 2, 3, 3, 2 | 0, 0, 1, 0 | 1 of 10 |
-| Wednesday | 3, 3, 3, 2 | 0, 1, 0, 1 | 2 of 11 |
-| Thursday | 3, 3, 3, 3 | 0, 1, 1, 0 | 2 of 12 |
-| Friday | 3, 4, 3, 3 | 0, 1, 1, 1 | 3 of 13 |
+| Tuesday | 2, 3, 3, 2, 2 | 0, 0, 1, 0, 0 | 1 of 12 |
+| Wednesday | 3, 3, 3, 3, 2 | 0, 1, 0, 1, 0 | 2 of 14 |
+| Thursday | 3, 3, 3, 4, 3 | 0, 1, 1, 0, 1 | 3 of 16 |
+| Friday | 3, 4, 3, 4, 3 | 0, 1, 1, 1, 0 | 3 of 17 |
 
 The part customer's recipe comes on top of these counts (see [The copter race](#the-copter-race)).
 
-- **Recipe board:** a crooked plank board on two posts, at the post office to the left of the packing table (`entities/post_office/recipe_board.tscn`), with a row per recipe in the book: its sticker, then "=", then its two ingredients' stickers, each 0.68 m across (`sticker_size`), so they read from the couch. A new recipe in the book adds a row, and the board grows to fit. It lists only the recipes the week has (see [The week](#the-week)).
+- **No recipe board:** the recipes are no longer listed on a board at the post office; the orders show them (see [Items and orders](#items-and-orders)).
 
 ### Bins
 
@@ -456,7 +457,7 @@ Four stored bins stand in a row against the forest, behind the packing table and
 - **Size:** the four post office bins are 1.5 times their old size (`size_scale` 1.5 on each in `post_office.tscn`; the default is 1). Their holder, sign, picture, count and collision box all scale together, so the sticker on the sign is 1.05 m across (0.7 m at 1), and an elf can walk between two bins about 1.15 m apart. The spore rocks stay at 1.
 - **Only what's put in:** a bin holds any number of its item, with no cap and no regrowing. On the sign the count is white, faded at 0, and hidden on a bottomless bin.
 - **Shut bins:** a bin for an item the week doesn't have sits under a lid (`ItemBin.shut`): it takes nothing and gives nothing, and what's in it stays. On Monday the lamp and spore jar bins are shut. From Tuesday the place's bin opens, and the other place's stays shut (see [The week](#the-week)). Firewood has no bin: two logs in a box seal into one.
-- **Start of each day:** the wood bin starts at 3 (`start_stock`), the others at 0. What's put in before "Go!" stays, so the countdown doesn't wipe it.
+- **Start of each day:** the wood bin starts at 3 (`start_stock`), the others at 0. The packing table takes one wood for its first box at once, so Monday starts with 2 in the bin. What's put in before "Go!" stays, so the countdown doesn't wipe it.
 - **Taking:** an empty-handed Grab at a bin takes one item, on the press, the wood bin too: Grab takes a log out of it, one at a time. Making a box takes one wood from it (see [Packing table](#packing-table)).
 
 ### Auto-deposit
@@ -472,18 +473,18 @@ Inside the post office's own rectangle (its safe zone, 9.6 by 5.5 m, `DepositZon
 The packing table is one slot, like a shelf slot (`PackingTable`, `entities/post_office/packing_table.tscn`): any item, open box or package can stand on it, and only one thing at a time. What's on it is frozen and touches nothing, so only an elf works on it.
 
 - **Look:** a wide sawn stump with rings, with a hammer and a saw beside what's on it.
-- **Making a box:** hold **Use** at the table with nothing on it, or with a loose item, for `craft_time` (1.0 s). One wood comes out of the wood bin when it finishes. The new open box stands on the table, and an item that was there is inside it, so a box can be made round a log too.
-- **No wood:** a Use press at the table with none pops "Needs wood!" over it (`needs_wood_text`), and nothing fills. If the wood runs out mid-hold, the progress stays, and more wood carries it on.
-- **Nothing else to do:** a package, or an empty box, on the table gives Use nothing to do, so Use swings. An open box on the table that makes a product is sealed (see [Sealing](#sealing)).
-- **Letting go** pauses the ring and keeps its progress; pressing again carries on. Putting something on the table or taking it off loses the progress.
-- **Two elves:** each extra elf holding Use adds the same rate again, so two elves take 0.5 s.
-- **A new press for each job:** a finished box ends the hold for every elf holding, so holding on does nothing more. Use has to be let go and pressed again for the next one.
+- **A box is always there:** with nothing on the table, or only a loose item, and wood in the bin, a new open box pops up on it 0.4 s later (`refill_time`), growing to full size in 0.2 s (`pop_time`). It takes one wood from the bin, and it works in the countdown too, so Monday starts with a box on the table. Making a box by holding Use is gone, and so is its 1.0 s.
+- **A loose item** left on the table when there's no wood gets the next box round it, so it can't block the table. An item on the table when a box is made goes inside it.
+- **No wood:** the table stays empty and pops "Needs wood!" once (`needs_wood_text`), and again when an elf presses Use at it. The first log to reach the bin becomes a box straight away.
+- **Kept overnight:** a box kept on the table is put back first, so no new box is made and no wood is taken.
+- **Nothing else to do:** a package on the table gives Use nothing to do, so Use swings. An open box on the table that makes a product is sealed (see [Sealing](#sealing)).
+- **Grab** puts an item, box or package on the table, and takes it off, as with any slot.
 
 ### Sealing
 
-Hold **Use** at an open box that makes a product, and it becomes a package of that product where it stands, whether it's on the ground, on a shelf slot or on the table. Sealing is free: the wood goes on making the box.
+Hold **Use** at an open box that makes a product, and it becomes a package of that product where it stands, whether it's on the ground, on a shelf slot or on the table. Sealing takes no wood.
 
-- **Times:** `Package.field_seal_time` (2.5 s) on the ground, in the post office too. `ItemSlots.seal_time` (1.0 s) on a shelf slot or the table.
+- **Times:** `Package.field_seal_time` (2.5 s) on the ground, in the post office too. `ItemSlots.seal_time` (1.0 s) on a shelf slot or the table, or 0.5 s with the tape gun.
 - **Several elves:** each extra elf holding Use adds the same rate again, so two elves take half as long.
 - **Letting go** pauses the ring and keeps its progress. Picking the box up, or changing what's in it, loses the progress.
 - **A finished job needs a new press** from every elf, as with the table. Being hit stops the hold.
@@ -573,7 +574,7 @@ Each elf has two buttons. **Grab** is for hands: taking, putting down, putting i
 | Target | Grab | Use |
 |---|---|---|
 | Beetle or raider in whack reach | - | Whack (see [Whacking](#whacking)) |
-| Choppable tree in chop reach (1.5 m) | - | Chop (the same swing) |
+| Choppable tree in chop reach (1.5 m) | - | Chop: the same swing, then a whack every 0.4 s while Use is held (see [Whacking](#whacking)) |
 | Spore patch, fishing spot | - | Hold to harvest; cast and reel in (see [Gathering](#gathering)) |
 | Item on the ground or on a slot | Pick it up, on the press | - |
 | Box on the ground or on a slot, full or empty | Pick it up, whole, on the press | - |
@@ -581,10 +582,10 @@ Each elf has two buttons. **Grab** is for hands: taking, putting down, putting i
 | Any bin, the wood bin too | Take one item out, on the press | - |
 | Open box that makes something, on the ground or a slot | - | Hold: seal it (2.5 s on the ground, 1.0 s on a slot) |
 | Open box that makes nothing, on the ground or a slot | - | Shakes (0.3 s) |
-| Packing table, with nothing on it or a loose item | - | Hold 1.0 s: make a box, for one wood |
+| Packing table with no box on it and no wood in the bin | - | Pops "Needs wood!" |
 | Nothing | - | Swing (see [Whacking](#whacking)) |
 
-- **Use, empty-handed,** in this order: a whack on a beetle or the raider in reach (see [Whacking](#whacking)). Then the best of what's in reach, in front first, then nearest: a tree to chop, a firefly to catch, something to harvest or fish at, a box that makes something to seal, or a table where a box can be made. If none of those is in reach, an open box in reach that makes nothing shakes (an empty box doesn't count). Otherwise it swings.
+- **Use, empty-handed,** in this order: a whack on a beetle or the raider in reach (see [Whacking](#whacking)). Then the best of what's in reach, in front first, then nearest: a tree to chop, a firefly to catch, something to harvest or fish at, a box that makes something to seal, or a table with no box and no wood for one. If none of those is in reach, an open box in reach that makes nothing shakes (an empty box doesn't count). Otherwise it swings.
 - **Grab** takes the best (in front first, then nearest) of what it could take, in reach.
 - **Empty hands pick nothing up by walking over it.** That takes a Grab.
 - **A box is always lifted whole.** A tap of Grab takes the whole box, full or empty, on the press. Nothing is taken out of a box one item at a time, and there's no hold to lift.
@@ -616,8 +617,8 @@ Only things in the elf's facing cone count here (`facing_cone_degrees`, 120 degr
 What Grab is for and what Use is for each get the same outline in the elf's colour, with a dark edge (`ElfOutline`, drawn round the thing's own shape). The band is 3 px thick and the edge 1 px, at a 1080-high screen (`width` and `edge_width`). It shows through anything standing in front of it. The outline is what a press would act on:
 
 - **Grab:** what it would take, or the box, item or free slot it would put its load in or on. A package held in front of its customer also outlines that customer, the one it would be handed to.
-- **Use:** what it would chop, harvest, fish at, seal or work at (the packing table, with a loose item or nothing on it). A beetle or the raider is never outlined, even when a whack would hit it. While one is in whack reach, nothing else is outlined for Use, since the whack is what Use would do (see [Whacking](#whacking)).
-- **Both on one thing:** one outline, since each thing is drawn once. In practice Grab and Use usually have different targets: at the packing table with a loose item on it, Grab outlines the item and Use outlines the table. Nothing is outlined with no target.
+- **Use:** what it would chop, harvest, fish at or seal, or the packing table when it has no box and no wood for one. A beetle or the raider is never outlined, even when a whack would hit it. While one is in whack reach, nothing else is outlined for Use, since the whack is what Use would do (see [Whacking](#whacking)).
+- **Both on one thing:** one outline, since each thing is drawn once. In practice Grab and Use usually have different targets. Nothing is outlined with no target.
 - **Two elves at one thing:** both colours show, one round the other (the higher player number's goes round the other's).
 
 There are no labels, and no cones or diamonds: the outline alone says what a press will do.
@@ -687,9 +688,9 @@ Handing over, posting and throwing are how a package reaches its customer. Only 
 Beetles and the raider are hit by a deliberate **Use** press, not by walking into them. A beetle takes three hits to beat (see [Combat](#combat)); the raider goes over in one.
 
 - **Target:** an empty-handed Use press whacks the nearest active beetle or raider within 2 m (`whack_range`, flat) and inside a 140 degree cone (`whack_cone_degrees`) round the way the elf faces. Walking into one does nothing. A beetle that's down or leaving isn't active, so it can't be whacked. Grab's reach is 1.4 m (`pickup_range`), so the whack reaches further.
-- **Priority:** a whack target beats anything Grab or table work would take, so a beetle in front wins over a box in reach. It isn't outlined (see [Outlines](#outlines)). A tree in reach comes after a whack target and before harvesting, fishing, sealing and table work.
+- **Priority:** a whack target beats anything Grab would take, so a beetle in front wins over a box in reach. It isn't outlined (see [Outlines](#outlines)). A tree in reach comes after a whack target and before harvesting, fishing and sealing.
 - **Knock:** the target takes the hit away from the elf, and the elf leans into it for a quarter of a second (`knock_lean_time`). A thief is knocked over. A beetle takes a hit and is knocked over only by the hit that beats it (see [Combat](#combat)). The money is the same as for a knock-over: none (see [Money](#money)).
-- **Swing:** every whack, and every empty-handed Use press with nothing to whack, chop, gather, seal or work at, and no box to shake, is a swing, over 0.1 s. A whack leans the elf into its target and hops it up to 0.7 m (`whack_step`) towards it, stopping 1 m short. A swing at nothing or at a tree leans and hops 0.3 m (`whack_hop`) the way the elf faces. A hop stops at walls. A press in reach of a spore patch or fishing spot isn't a swing: it starts harvesting or fishing (see [Harvesting](#harvesting) and [Fishing spot](#fishing-spot)). A press in reach of a box that makes something, or of the packing table, isn't a swing either: it seals the box or works at the table, or pops "Needs wood!" with none.
+- **Swing:** every whack, and every empty-handed Use press with nothing to whack, chop, gather or seal, and no box to shake, is a swing, over 0.1 s. A whack leans the elf into its target and hops it up to 0.7 m (`whack_step`) towards it, stopping 1 m short. A swing at nothing, or a press at a tree, leans and hops 0.3 m (`whack_hop`) the way the elf faces. A hop stops at walls. A press in reach of a spore patch or fishing spot isn't a swing: it starts harvesting or fishing (see [Harvesting](#harvesting) and [Fishing spot](#fishing-spot)). A press in reach of a box that makes something isn't a swing either: it seals the box. A press at the packing table with no wood pops "Needs wood!" and isn't a swing either.
 - **Cooldown:** for 0.4 s after a swing (`whack_cooldown`), a Use press can't whack, chop or swing. Grab still works. With a beetle or the raider in reach, a Use press during the cooldown does nothing at all: it doesn't fall through to a tree, a harvest or the table.
 - **Recharge:** a whack that hurts a beetle or stops the raider starts that elf's recharge (see [Recharge](#recharge)). Until it's full, a press with a beetle or the raider in reach is only a swing, and the ring at the elf's feet pulses to show why: the enemy takes nothing, and a blocked-punch sound plays (see [Sound](#sound)). Misses, trees, gathering and throws neither start the recharge nor wait for it.
 - **Carrying:** an elf holding anything never whacks or chops. Use tips out a box with something in it, and throws anything else it holds, and Grab sets it down or stands it on a slot. A beetle's lunge takes a heart and leaves the load in the elf's arms, unless the elf is knocked out (see [Combat](#combat)).
@@ -699,6 +700,7 @@ Beetles and the raider are hit by a deliberate **Use** press, not by walking int
 Wild's woods have five choppable trees (`world/props/tree/choppable_tree.tscn`): slim, yellow-green pines (see [The toy look](#the-toy-look)), moved to the left of their patch. Each has a flared brown trunk, leaning 3°, and a rounded, lumpy crown of four tiers starting 0.82 m up, with a pale axe cut low on the trunk. It's 2.57 m tall and 1.12 m across at its widest (the crown's radius is 0.56 m), and solid for elves to walk round; the trunk's collision is 0.35 m in radius.
 
 - **Chopping:** an empty-handed Use press chops the nearest tree within 1.5 m (`chop_range`) and the same 140 degree cone as a whack, and it uses the whack's swing, hop and cooldown. A tree can be chopped while a recharge is filling. A beetle or the raider in reach still comes first. A carrier never chops.
+- **Holding on:** holding Use keeps chopping the same tree, one whack every 0.4 s (`whack_cooldown`), from where the elf stands, with no hop after the first press's. A whack is never struck at an enemy. The hold ends when Use is let go, the tree is a stump or out of reach, the elf picks something up or is knocked out, or a beetle, moth or the raider is in the whack cone within reach. Any hit on the elf ends it too. Going on takes a new press. A hold that starts on nothing doesn't start chopping when the elf walks up to a tree.
 - **Logs:** every third whack (`hits_per_log` 3, or 2 with the [sharp axe](#the-shop)) gives a log. It lands on the ground 1.1 m from the trunk (`log_toss`) on the far side from the elf (see [Gathering](#gathering)). Each whack shakes the tree for 0.2 s (`shake_time`), tipping it up to 6 degrees (`shake_degrees`).
 - **Stump:** after two logs (`logs_per_tree` 2) it's a stump: short, still solid, not a target and not outlined. It grows back to a full tree 20 s later (`regrow_time`). Every tree is full again at the start of each day.
 - **Outline:** a tree a press would chop is outlined (see [Outlines](#outlines)).
@@ -710,7 +712,7 @@ A log is an item (`data/items/log.tres`, a short brown cylinder lying on its sid
 - **Carrying:** Grab picks up a loose log like any other item. It's carried at 0.75 of walk speed, in the arms.
 - **Setting down:** Grab puts it into an open box in front that has room, stands it on a free slot in front, or sets it down 0.6 m ahead (see [Holding something](#holding-something)).
 - **Throwing:** Use throws it 3.5 m, where it lands loose and never ages.
-- **Wood bin:** a log lying loose in the post office goes into the wood bin (see [Auto-deposit](#auto-deposit)), and Grab takes one back out. The bin starts each day with 3. Making a box takes one wood (see [Packing table](#packing-table)); sealing is free, and a Mushroom Log's log goes into its box.
+- **Wood bin:** a log lying loose in the post office goes into the wood bin (see [Auto-deposit](#auto-deposit)), and Grab takes one back out. The bin starts each day with 3. A new box takes one wood (see [Packing table](#packing-table)); sealing takes none, and a Mushroom Log's log goes into its box.
 - **Gathering:** a chopped log lands on the ground (see [Gathering](#gathering)).
 - **Never ages:** a log stays where it lands until someone picks it up. If it's lost or lands in the pond, it vanishes (see [Lost packages](#lost-packages) and [The pond](#the-pond)).
 
@@ -729,12 +731,12 @@ The three come in an order shuffled by the run's seed, then start again, so no d
 |---|---|---|
 | Guard | Beat the guard (or the big moth) | The corner's small enemies leave, and none come back that day |
 | Big fish | Catch it (see below) | Three fishbowls land on the bank |
-| Old tree | 40 whacks by any elves, or 27 with the [sharp axe](#the-shop) | Six logs. It's a stump for the rest of the day |
-| Raider | Knock him over, by a throw or a whack, while he has a package | The package drops, as now |
+| Old tree | 40 whacks by any elves (about 16 s of holding for one elf), or 27 with the [sharp axe](#the-shop) | Six logs. It's a stump for the rest of the day |
+| Raider | Knock him over, by a throw or a whack, whatever he's holding | A package he's holding drops, as now |
 
 - **The big fish** lives in the pond. Its shadow circles it once every 12 s (`round_time`), starting and ending on the far side. If it passes within 0.8 m (`bite_range`) of a bobber that's out and waiting, it bites, and a "!" pops up. The elf then presses Use on each of four "!" (`big_presses`), each open for 0.7 s (`press_window`), half a second apart (`press_gap`). Miss one, or press early, and it gets away and comes back 10 s later (`away_time`). The star comes on the fourth press, not as the fish lands.
 - **The old tree** is one of the five trees, with a grumpy face. It gives no logs until it falls. Its star comes with the last whack, and its logs land round the stump as it hits the ground.
-- **The raider** has a gold sack while his job is today's and until its star is won. Knocking him over with nothing in his hands doesn't count (see [Board thief](#board-thief)).
+- **The raider** has a gold sack while his job is today's and until its star is won. Any knockdown wins it, empty-handed or not, and the sack turns ordinary as the star pops out (see [Board thief](#board-thief)).
 - **The guard** is beaten, not just gone: that wins its star, and the corner's small beetles leave for the day (see [The guard](#the-guard)).
 - **Seeing it:** the HUD's star row has one star per job, and the count beside it reads "3 / 5" until the minimum (see [The day on the board](#the-day-on-the-board)). On the results, each job has a picture: in colour if its star was won, or a pale flat shape with a hollow star if not, since a dark one was lost on the dark panel.
 
@@ -753,7 +755,7 @@ The team shares one purse, shown at the top of the screen as "$120". It starts a
 - Bonk (any other hit): $0.
 - Thieves and pests are $0 each, and pop nothing. Whacking a beetle to death pops nothing either. Gotcha!, Nice shot! and Bonk! are gone, and so is Stolen!: a thief stopped by a whack or a throw still counts as stopped (see [Board thief](#board-thief) and [Pests](#pests)). A stolen box costs only the work of packing it again. Eaten! is gone too; beetles don't eat boxes now (see [Pests](#pests)).
 
-A delivery pops up its money in gold ("+$12"; red when lost), large, over where it landed. A result worth $0 pops nothing: there are no words on the board. On the board, the money sits under the day, on the left, so the middle of the screen (the post office shelf) stays clear. The clock bar, customers left and day are described under [The day on the board](#the-day-on-the-board).
+A delivery pops up its money in gold ("+$12"; red when lost), large, over where it landed. A result worth $0 pops nothing: there are no words on the board. On the board, the money sits on the top strip, left of the clock, so the middle of the screen (the post office shelf) stays clear. The clock, stars and count are described under [The day on the board](#the-day-on-the-board).
 
 ### Addressed packages
 
@@ -799,7 +801,7 @@ A hooded thief, the raider, sneaks in at the board's edge, steals a sealed packa
 - **Throw:** an item, a box or a package that hits the thief knocks it over the same way, and a package bounces off, still loose, so it can be picked up and delivered. This works point blank too.
 - **Gold sack:** on a day with the raider's job, his sack is gold until that day's star is won (see [Side jobs and stars](#side-jobs-and-stars)).
 - **Knocked over:** it tips over in 0.2 s and lies there for 4 s (its `down_time`, set in `thief.tscn`). As it tips it's lifted up to 0.42 m (`down_lift`), so it lies on the ground, not half in it. A package it's carrying drops loose where it stood, and is picked up with Grab. Then it gets up and runs off the way it came, empty-handed. It can't be hit or steal again.
-- **Money:** knocking it over, by a whack or a thrown package, is $0 and counts as a thief stopped. With a package in his hands it's also the raider's star (see [Side jobs and stars](#side-jobs-and-stars)). Getting away with a package is $0 too, and pops nothing (see [Money](#money)).
+- **Money:** knocking it over, by a whack or a thrown package, is $0 and counts as a thief stopped. While his job is open, it's also the raider's star, whatever he's holding (see [Side jobs and stars](#side-jobs-and-stars)). Getting away with a package is $0 too, and pops nothing (see [Money](#money)).
 
 ## Combat
 
@@ -809,7 +811,7 @@ Built on `feature/combat`: the [combat spec](../project/specs/combat.md), then [
 
 - **Three hearts** (`max_hearts` 3, on the `Hearts` node in `entities/elf/elf.tscn`), full when the board loads. Nothing heals during a day: the board reloads between days, which brings them back.
 - **Only a lunge hurts.** A beetle's touch is harmless, and so are teammates' whacks and throws. The raider hurts nobody. A lunge takes 1 heart (the guard's takes 2).
-- **After a hit that leaves hearts:** the elf is pushed 1.2 m (`knockback_distance`) along the hit, over 0.15 s, through its normal walking, so a wall stops it. It can't be hurt again for 1 s (`invulnerable_time`), and it blinks meanwhile. Its gathering, harvesting and table work stop, and need a new press. It keeps what it carries, and can still walk, whack and throw.
+- **After a hit that leaves hearts:** the elf is pushed 1.2 m (`knockback_distance`) along the hit, over 0.15 s, through its normal walking, so a wall stops it. It can't be hurt again for 1 s (`invulnerable_time`), and it blinks meanwhile. Its gathering, chopping and packing stop, and need a new press. It keeps what it carries, and can still walk, whack and throw.
 - **Showing:** a row of red hearts, 18 px across with a thin dark edge, sits over the elf's hat, or over its box's speech bubble if it has one. Lost hearts are dark and hollow. The row shows while the elf is outside every safe zone, and for 3 s after a hit or after coming back, so inside a safe zone it only shows after a hit (see [Safe zones](#safe-zones)).
 
 ### Recharge
@@ -827,7 +829,7 @@ A whack on an enemy has to wait for the elf's recharge, so mashing Use doesn't b
 - **At 0 hearts** the elf drops what it carries about 1.5 m (`drop_distance`) away, along the hit. A box keeps what's in it.
 - **It falls over** and three small yellow stars circle its head for 1.5 s (`lie_time`). The fall is a plain tip-over for now, not a ragdoll: a placeholder. Then it vanishes, and its hidden body waits at its spawn, so gates, the creek and the camera don't react to it.
 - **Coming back:** a ring in its colour fills over its spawn spot on the post office stand, and 8 s (`respawn_time`) after the hit it stands up there with **1 heart** (`respawn_hearts`). If another elf is on that spot, it comes back 0.8 m (`beside_distance`) to one side.
-- **While it's out** it can't move, act, be hit or be targeted, and it has no collision. Any hand-over, gathering or table work is cancelled. Its buttons still update, so that player can press through the results screen.
+- **While it's out** it can't move, act, be hit or be targeted, and it has no collision. Any hand-over, gathering, chopping or packing is cancelled. Its buttons still update, so that player can press through the results screen.
 - **Never out for the day:** knocked out again, it comes back with 1 heart again. A knock-out never ends the run: a day can't be lost (see [The run on the board](#the-run-on-the-board)).
 
 ### Beetle health

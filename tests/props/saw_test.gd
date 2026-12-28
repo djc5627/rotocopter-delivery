@@ -45,6 +45,7 @@ func run() -> void:
 	await _tree_gone()
 	await _no_saw()
 	await _no_body()
+	await _look()
 	world.free()
 
 
@@ -294,6 +295,34 @@ func _no_body() -> void:
 	check("nothing can bump into it", saw.find_children("*", "CollisionObject3D", true, false).is_empty()
 			and saw.find_children("*", "CSGShape3D", true, false).is_empty())
 	check("it can be seen", saw.get_node("Model").find_children("*", "MeshInstance3D", true, false).size() > 0)
+
+
+## The SawModel leans on its block, hops to a tree and slides there, and lies still by the
+## stump. The block stays behind.
+func _look() -> void:
+	await _build()
+	var model := saw.get_node(^"Model") as SawModel
+	var block := model.get_node(^"Block") as Node3D
+	var leaning := model.saw_place()
+	check("look: at rest it leans on the block", flat(leaning - REST).length() < 0.8 and not model.is_sliding())
+	saw.put_on(tree)
+	await wait_seconds(model.hop_time * 0.5)
+	var there := tree.global_position + saw.cut_offset
+	check("look: half way it's in the air between", model.saw_place().y > 0.8
+			and flat(model.saw_place() - there).length() > 0.1 and not model.is_sliding(), "at %s" % model.saw_place())
+	await wait_seconds(model.hop_time * 0.5 + 0.1)
+	check("look: then on the tree, sliding", model.is_sliding() and flat(model.saw_place() - there).length() < 0.5,
+			"at %s" % model.saw_place())
+	var before := model.saw_place()
+	await wait_frames(5)
+	check("look: to and fro", absf(model.saw_place().x - before.x) > 0.01)
+	check("look: the block stays", block.global_position.is_equal_approx(REST), "at %s" % block.global_position)
+	while tree.is_choppable():
+		tree.chop(STAND)
+	await wait_frames(3)
+	before = model.saw_place()
+	await wait_frames(5)
+	check("look: by the stump it's still", not model.is_sliding() and model.saw_place() == before)
 
 
 ## A fresh world: a saw at REST, two trees, and an elf at the first one, facing it.

@@ -278,3 +278,4 @@ When all steps are done: Status: built, run the docs-keeper, and stop for the se
 | 5. Going home | godot-implementer | 189k / 29 | None. The three hops take 0.68 s of the 0.9; the drawn face has no cross version, so the fists and the lean show it |
 | 7. How many you can still lose | godot-implementer | 176k / 34 | The heads are under the count, not centred, where they covered the bins' signs. "Too many went home!" is 92 px: at 120 it was wider than the screen. The bell can no longer end a day as lost, as such a day has already ended |
 | 11. The saw | godot-implementer | 122k / 23 | A new `saw_log` sound: the whack, quieter. A tree that was already a stump in the countdown is cut again after "Go!". A press too soon after the last whack still sends the saw |
+| 12. The saw on the board, and its look | main session | - | The resting block has no collision, like the saw |

@@ -14,7 +14,8 @@ extends Node3D
 ##
 ## The old tree can't be sawn: the saw is never sent to it, and is back at its resting place
 ## if its tree becomes it. It has no body, so nothing bumps into it. Its look is all
-## in the Model child.
+## in the Model child
+## (SawModel), which hops over when this moves.
 ##
 ## In group "tree_saws".
 

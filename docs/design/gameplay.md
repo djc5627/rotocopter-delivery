@@ -47,7 +47,7 @@ Several jobs run at once, spread around the board and linked to each other, so s
 
 | Job | What it is |
 |---|---|
-| **Gathering** | Bring back what orders need: fish at the pond, harvest spores in the danger zone, and chop trees in the woods for wood (to make boxes with). |
+| **Gathering** | Bring back what orders need: fish at the pond, harvest spores in the danger zone, and chop trees in the woods for logs (for firewood and recipes; boxes cost no wood). |
 | **Packing** | Make a box at the table, put what the order needs in it and seal it, at the table or out where the items are. A calm, low-skill home-base job. |
 | **Delivering** | Get a packed box to a customer who ordered what's in it. The core fun. |
 | **Passing** | Throw a package to a teammate, so someone at the post office can feed someone out on the street. The most co-op verb. Not built yet. |
@@ -117,7 +117,7 @@ Partly built: the board plays a run of five days, with a 3-2-1 countdown standin
 ### A customer's life
 
 - **Before they come out:** their order shows as a NEXT ticket.
-- **Waiting:** they come out and stand a step from their door, with what they want in a **speech bubble**. They wait until they're served: there's no patience and no giving up.
+- **Waiting:** they come out and stand a step from their door, with what they want in a **speech bubble**. They wait until they're served, or until their patience runs out and they go home.
 - **Served:** by one of the delivery tiers, and away on a balloon.
 
 An idea to try later is in [ideas.md](../project/ideas.md): customers waiting indoors and coming out to collect, so how you deliver decides how long a package sits exposed to the thief.
@@ -140,7 +140,7 @@ An idea to try later is in [ideas.md](../project/ideas.md): customers waiting in
 | **Packages** | Slow to carry, and the raider is after them |
 | **Hearts** | Beetles take them, and they only come back the next day. At none, an elf drops its load and is out for a few seconds, then comes back at the post office with one |
 
-**Losing is gentle: a day short of its minimum is the only way to lose.** There are no strikes, and no single mistake ends a run. A stolen or eaten box costs the work of making it again, and its customer keeps waiting. Each day has a minimum number of customers to serve. If fewer were served when the clock runs out, the run ends and the next one starts on Monday. Serving more earns stars, which pay a bonus.
+**Losing is gentle: a day that can't reach its minimum is the only way to lose.** There are no strikes, and no single mistake ends a run. A stolen or eaten box costs the work of making it again, and its customer keeps waiting. Each day has a minimum number of customers to serve. If fewer were served when the clock runs out, the run ends and the next one starts on Monday. Serving more earns stars, which pay a bonus.
 
 ## The neighbourhood
 

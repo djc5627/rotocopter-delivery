@@ -27,7 +27,7 @@ See [World and Story](world-and-story.md#delivery-balloons) for what it means.
 
 | Kind | What they do | Bonking them |
 |---|---|---|
-| **Customers** | Come out at their homes and wait until they're served, with what they ordered in a speech bubble | They don't catch throws for now: a package that hits them drops at their feet. Served by hand-over or a throw (see [gameplay.md](gameplay.md#delivery-tiers)), then away on a balloon |
+| **Customers** | Come out at their homes and wait until they're served or their patience runs out and they go home, with what they ordered in a speech bubble | They don't catch throws for now: a package that hits them drops at their feet. Served by hand-over or a throw (see [gameplay.md](gameplay.md#delivery-tiers)), then away on a balloon |
 | **Bystanders** (not on the map, removed 2026-12-22) | Go about their routine around the square | **Mischief:** a funny reaction, nothing else |
 | **Troublemakers** | Go after the packages or the elves, or guard something worth having | **Stops them.** A whack up close or a thrown package; enemies in the danger zone take more than one |
 | **Obstacles** | Logs, mud, things in the way | Slow you down or block a path; some can be cleared |

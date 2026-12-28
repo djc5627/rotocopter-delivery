@@ -10,7 +10,7 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 - [x] Two elves on one keyboard or controllers (press a button to join), a stick and one action button
 - [x] A post office packing loop: customers order a lamp, a spore jar or a fishbowl; elves fetch the item from its bin (the bins came back in step 2 of the plan ahead), pack it at a table, and the box waits at the counter for any customer who ordered that item
 - [x] Delivery tiers: hand it over (one press of Grab, within 2 m), the mailbox (a walk-up hold), the lawn (a throw, or a set-down, within 2 m of the customer it's for); the customer shakes its head at the wrong item; one shared team money ($12 a hand-over, $10 for the doorstep, mailbox or lawn)
-- [x] Customers come out at random homes and wait until served, with no patience (nobody goes back inside since round 2 of the race; see Day flow and money, and [the race](#next-the-race-prototype))
+- [x] Customers come out at random homes and wait until served, or until their patience runs out and they go home (patience came back with [urgency](../built/mechanics.md#patience-and-going-home), after round 2 of the race had taken it out)
 - [x] The board thief (now the raider): steals from the post office counter only, and comes in through the town (since the new map, from the board's left and front edges); whack it or throw at it
 - [x] Slow, deliberate movement: carrying slows you (to 0.75 of walk speed)
 - [x] A day: a 3-2-1 countdown as the morning prep (an untimed prep waits for a reason to prep, see [ideas](ideas.md)), customers in four waves at set times on a 5-minute clock, a bell (rung early once everyone is served, since race round 3), and a results screen with "play again"
@@ -66,6 +66,20 @@ The direction agreed on 2026-12-19, built and playtested before the plan ahead b
 Built on `feature/roomier-map` from the 2026-12-22 playtest (see [playtests](playtests.md#acted-on)). Its [spec](specs/roomier_map.md) is built. The user played it on 2026-12-23 and said "looks good".
 
 - [x] **A roomier map, livelier customers and a new camera angle:** a 28 x 16.5 m board with the homes spread out and the bins bigger and further apart, a longer-lens camera that eases out at the edges, and customers who hop out of their own door and nag until they're served.
+
+## Urgency (built on `feature/urgency`, not yet played)
+
+Its [spec](specs/urgency.md) turns the peaceful game into several short timers that overlap, and gives delivery more to decide. It's built in two halves, but the user chose to build the second before playtesting the first, so one playtest covers both. Nothing has been played yet. The questions for it are in [the spec](specs/urgency.md#out-of-scope--open-questions) and [playtests](playtests.md#next-playtest-urgency).
+
+- [x] Free boxes: a new open box pops up on the packing table for no wood, the wood bin starts each day at 0, and no boxes are kept overnight
+- [x] One press of Grab fills an open box from the loose items in front of it
+- [x] Customers have patience again (90 s on Monday down to 60 s on Friday, longer for a recipe or the copter part customer), and go home when it runs out. Their bubble and ticket drain
+- [x] A day that can't be passed ends at once, with "Too many went home!"
+- [x] The net replaces the rod: thrown in once, it fills with fish for the team to haul in, and the big fish can bite it
+- [x] The saw cuts a tree by itself. Trees take more whacks and hold more logs
+- [x] Station bubbles show how full the net is and whether the saw has stopped
+- [x] Carrying a stack of up to three packages, given and thrown from the stack, and scattered by a hit (see step 5 above)
+- [ ] Proper sounds: leaving uses `customer_nag`, the net uses `fish_cast` and `fish_bite`, and the saw uses a quieter `whack` (`saw_log`). They're placeholders, to be chosen with `/pick-sounds` after the playtest
 
 ## The plan ahead
 
@@ -183,7 +197,7 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 
 ### 5. Carrying a stack and passing
 
-- [ ] Carry a stack of up to 3 packages, so a trip can serve several customers
+- [x] Carry a stack of up to 3 packages, so a trip can serve several customers (built on `feature/urgency`, not yet played)
 - [ ] Throw a package or a crate to a teammate (across the creek, from the gatherer to the packer)
 
 **The playtest asks:** is delivering more than walking now, and do players pass without being told?

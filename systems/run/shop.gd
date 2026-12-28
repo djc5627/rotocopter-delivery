@@ -12,6 +12,9 @@ const UPGRADES: Array[StringName] = [&"extra_heart", &"sharp_axe", &"good_bait",
 const UPGRADE_PATH := "res://data/upgrades/%s.tres"
 ## How many an evening offers, while there are that many left.
 const OFFERED := 2
+## What each of them costs, in dollars, on Monday's to Thursday's evening. The week earns more
+## as it goes, so these climb with it: about one upgrade an evening.
+const PRICES: Array[int] = [100, 150, 220, 280]
 
 
 ## What tonight's shop offers: OFFERED upgrades the run doesn't own that do something in
@@ -42,15 +45,21 @@ static func owns(id: StringName) -> bool:
 	return id in RunState.upgrades
 
 
-static func can_afford(wanted: Upgrade) -> bool:
-	return RunState.run_total >= wanted.price
+## What each of tonight's upgrades costs, in dollars.
+static func price() -> int:
+	return PRICES[clampi(RunState.day_index, 0, PRICES.size() - 1)]
+
+
+## Whether there's money for one of tonight's.
+static func can_afford() -> bool:
+	return RunState.run_total >= price()
 
 
 ## Buys [param wanted] with the run's money, for the rest of the run. Returns false, and
-## does nothing, if it's owned already or costs more than there is.
+## does nothing, if it's owned already or tonight's price is more than there is.
 static func buy(wanted: Upgrade) -> bool:
-	if owns(wanted.id) or not can_afford(wanted):
+	if owns(wanted.id) or not can_afford():
 		return false
-	RunState.run_total -= wanted.price
+	RunState.run_total -= price()
 	RunState.upgrades.append(wanted.id)
 	return true

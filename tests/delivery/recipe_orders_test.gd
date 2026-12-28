@@ -17,8 +17,11 @@ const FISHBOWL := "res://data/items/fishbowl.tres"
 const TANK := "res://data/items/glowing_tank.tres"
 ## The weeks with the spec's recipes.
 const WEEKS := ["res://data/run/greybox_week.tres", "res://data/run/layouts/wild_week.tres"]
-## The spec's recipes per wave, Monday to Friday.
-const COUNTS := [[0, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 1], [0, 1, 1, 0], [0, 1, 1, 1]]
+## The spec's recipes per wave in each, Monday to Friday.
+const COUNTS := [
+	[[0, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 1], [0, 1, 1, 0], [0, 1, 1, 1]],
+	[[0, 0, 0, 0], [0, 0, 1, 0, 0], [0, 1, 0, 1, 0], [0, 1, 1, 0, 1], [0, 1, 1, 1, 0]],
+]
 ## The spec's pay for a recipe, handed over and thrown.
 const SPEC_HANDED := 20
 const SPEC_THROWN := 18
@@ -54,15 +57,16 @@ func run() -> void:
 ## orders as they'd be without recipes.
 func _week(path: String) -> void:
 	var week := load(path) as RunPlan
-	check("%s has the spec's days" % path.get_file(), week.days.size() == COUNTS.size(), "%d" % week.days.size())
-	for i in mini(week.days.size(), COUNTS.size()):
+	var counts: Array = COUNTS[WEEKS.find(path)]
+	check("%s has the spec's days" % path.get_file(), week.days.size() == counts.size(), "%d" % week.days.size())
+	for i in mini(week.days.size(), counts.size()):
 		var day := week.days[i]
 		var sizes := day.wave_sizes
 		var with := _orders(sizes, day.recipe_counts, SEED + i)
 		var without := _orders(sizes, PackedInt32Array(), SEED + i)
-		check("%s: recipes per wave" % day.day_name, _per_wave(with, sizes) == COUNTS[i],
-				"%s, wanted %s" % [_per_wave(with, sizes), COUNTS[i]])
-		check("%s: no recipes without counts" % day.day_name, _per_wave(without, sizes) == [0, 0, 0, 0])
+		check("%s: recipes per wave" % day.day_name, _per_wave(with, sizes) == counts[i],
+				"%s, wanted %s" % [_per_wave(with, sizes), counts[i]])
+		check("%s: no recipes without counts" % day.day_name, _per_wave(without, sizes).all(func(count: int) -> bool: return count == 0))
 		check("%s: the other orders don't change" % day.day_name, _same_but_recipes(with, without),
 				"%s vs %s" % [_ids(with), _ids(without)])
 		check("%s: the same seed gives the same orders" % day.day_name,
@@ -139,7 +143,7 @@ func _run_passes_them_on() -> void:
 	RunState.reset()
 	# Friday: Monday has no recipes.
 	RunState.start_new_run(SEED)
-	RunState.day_index = COUNTS.size() - 1
+	RunState.day_index = COUNTS[0].size() - 1
 	var w := Node.new()
 	root.add_child(w)
 	var spawner := CustomerSpawner.new()
@@ -150,7 +154,7 @@ func _run_passes_them_on() -> void:
 	board_run.spawner = spawner
 	w.add_child(board_run)
 	await wait_frames(1)
-	check("Run gives the spawner the day's counts", Array(spawner.recipe_counts) == COUNTS[-1],
+	check("Run gives the spawner the day's counts", Array(spawner.recipe_counts) == COUNTS[0][-1],
 			str(spawner.recipe_counts))
 	w.queue_free()
 	RunState.reset()

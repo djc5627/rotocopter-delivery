@@ -1,13 +1,13 @@
 class_name EveningShop
 extends CanvasLayer
-## The evening's shop: up to two upgrades (Shop.offers()) as paper cards with a price, the
+## The evening's shop: up to two upgrades (Shop.offers()) as paper cards with tonight's price, the
 ## run's money over them, and under them what tomorrow brings and the Start button.
 ##
 ## All players share one cursor (MenuPush): left and right between the cards, down to
 ## Start and up again. Grab, Enter or A, or a tap, buys the card it's on (Shop.buy()),
 ## which gets a tick, or shakes it if there isn't enough money. Only Start starts the day
 ## (started), so nobody skips the shop by accident, and nothing is heard for the first
-## arm_delay. The cursor starts on the first card there's money for, or on Start.
+## arm_delay. The cursor starts on the first card, or on Start with no money for one.
 ##
 ## Built in code and scaled down (never up) to fit the screen, as CardPick is. It's in the
 ## group "touch_blockers", so a tap here doesn't also act an elf.
@@ -139,10 +139,8 @@ func open(offers: Array[Upgrade], favourite: DeliveryItem, day_name: String) -> 
 	_sold_out.visible = offers.is_empty()
 	_cursor = offers.size()
 	_last_card = 0
-	for i in range(offers.size() - 1, -1, -1):
-		if Shop.can_afford(offers[i]):
-			_cursor = i
-			_last_card = i
+	if Shop.can_afford() and not offers.is_empty():
+		_cursor = 0
 	_tomorrow_row.visible = favourite != null
 	if favourite:
 		_tomorrow.text = "Tomorrow: lots of %s!" % favourite.plural()
@@ -271,7 +269,7 @@ func _show_money() -> void:
 		if owned:
 			_cards[i].set_money("Yours!", price_color)
 		else:
-			_cards[i].set_money("$%d" % _offers[i].price, price_color if Shop.can_afford(_offers[i]) else dear_color)
+			_cards[i].set_money("$%d" % Shop.price(), price_color if Shop.can_afford() else dear_color)
 
 
 func _update_look(delta: float) -> void:
@@ -284,7 +282,7 @@ func _update_look(delta: float) -> void:
 		_cards[i].position = Vector2((_sheet.size.x - row) * 0.5 + i * (card_size.x + card_gap) + shake, TITLE_HEIGHT)
 		_cards[i].scale = _cards[i].scale.lerp(Vector2.ONE * (cursor_scale if on else 1.0), step)
 		var shade := 1.0 if on else other_shade
-		if not Shop.owns(_offers[i].id) and not Shop.can_afford(_offers[i]):
+		if not Shop.owns(_offers[i].id) and not Shop.can_afford():
 			shade *= dear_shade
 			if on:
 				shade = lerpf(dear_shade, 1.0, 0.4)

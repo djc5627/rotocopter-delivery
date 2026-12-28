@@ -283,7 +283,9 @@ func _test_run_sets_it() -> void:
 	for path: String in WEEKS:
 		var week := load(path) as RunPlan
 		check("%s: the spec's times every day" % path.get_file(), week.days.all(func(day: DayPlan) -> bool:
-			return day.part_from == 60.0 and day.part_to == 85.0 and day.part_to < day.wave_times[1]))
+			var five := day.wave_times.size() == 5
+			return day.part_from == (45.0 if five else 60.0) and day.part_to == (65.0 if five else 85.0) \
+					and day.part_to < day.wave_times[1]))
 	var plan := load(WEEKS[0]) as RunPlan
 	var today: DayPlan = plan.days[0]
 	await _start_run(plan)

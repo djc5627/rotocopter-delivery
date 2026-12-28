@@ -16,8 +16,8 @@ extends Node
 ## The run's cards change today's from the morning after they're picked. With the fragile
 ## card every package sealed today is fragile (Package.seal_fragile) and customers reach for
 ## a throw (CustomerSpawner.catches_throws). Friday's trouble, picked on Thursday evening, is
-## more pests (PestSpawner.extra), more customers in the last wave with the same minimum, or a
-## shorter day (_todays_plan()).
+## more pests (PestSpawner.extra), more customers in one wave with the same minimum, or a
+## shorter day whose waves come sooner by the same share (_todays_plan()).
 ##
 ## The board's SideJobs are told today's jobs (RunState.todays_jobs()).
 ##
@@ -60,8 +60,10 @@ signal started_over
 @export_group("Friday's trouble")
 ## "More enemies": how many more small enemies are out at once (PestSpawner.extra).
 @export_range(0, 20) var more_enemies := 2
-## "Rush hour": how many more customers come in the last wave.
+## "Rush hour": how many more customers come, and in which wave (from 1), early enough to
+## serve them. The last wave on a day with fewer.
 @export_range(0, 20) var rush_customers := 3
+@export_range(1, 20) var rush_wave := 4
 ## "Short day": how many seconds shorter the day is.
 @export_range(0.0, 600.0, 1.0) var short_day_seconds := 60.0
 @export_group("")
@@ -193,12 +195,20 @@ func _todays_plan() -> DayPlan:
 		return null
 	if RunState.has_card_on(&"rush_hour", RunState.day_index) and not today.wave_sizes.is_empty():
 		var sizes := today.wave_sizes.duplicate()
-		sizes[-1] += rush_customers
+		sizes[mini(rush_wave, sizes.size()) - 1] += rush_customers
 		today = today.duplicate() as DayPlan
 		today.wave_sizes = sizes
 	if RunState.has_card_on(&"short_day", RunState.day_index):
 		today = today.duplicate() as DayPlan
-		today.day_length = maxf(today.day_length - short_day_seconds, 1.0)
+		var length := maxf(today.day_length - short_day_seconds, 1.0)
+		var share := length / today.day_length
+		var times := today.wave_times.duplicate()
+		for i in times.size():
+			times[i] *= share
+		today.wave_times = times
+		today.part_from *= share
+		today.part_to *= share
+		today.day_length = length
 	return today
 
 

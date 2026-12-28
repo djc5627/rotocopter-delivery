@@ -1,10 +1,13 @@
 extends GameTest
 ## What the evening's shop sells (Shop, data/upgrades/): two a day from Monday to Thursday
 ## that the run doesn't own and that do something in its place, one or none when that's all
-## that's left, the same again for the same seed, and paid for once with the run's money.
+## that's left, the same again for the same seed, and paid for once with the run's money. The price is the
+## evening's, the same for both, and climbs through the week.
 
 const SEEDS := 50
 const FRIDAY := 4
+## Monday to Thursday.
+const PRICES := [100, 150, 220, 280]
 
 
 func run() -> void:
@@ -15,6 +18,7 @@ func run() -> void:
 	_test_offers()
 	_test_running_out()
 	_test_buying()
+	_test_prices()
 	_test_forgetting()
 	RunState.reset()
 
@@ -22,8 +26,8 @@ func run() -> void:
 func _test_upgrades() -> void:
 	for id in Shop.UPGRADES:
 		var each := Shop.upgrade(id)
-		check("%s has a title, a text, a price and a picture" % id, each != null and each.id == id
-				and each.title != "" and each.text != "" and each.price > 0 and each.picture != null)
+		check("%s has a title, a text and a picture" % id, each != null and each.id == id
+				and each.title != "" and each.text != "" and each.picture != null)
 	var placed := Shop.UPGRADES.filter(func(id: StringName) -> bool: return Shop.upgrade(id).place != &"")
 	check("one upgrade for each place", placed.map(func(id: StringName) -> StringName:
 			return Shop.upgrade(id).place) == CardDeck.PLACES, str(placed))
@@ -72,14 +76,26 @@ func _test_buying() -> void:
 	RunState.start_new_run(3)
 	CardDeck.pick(&"beetle_rocks")
 	var offers := Shop.offers()
-	RunState.run_total = offers[0].price - 1
-	check("a dollar short: not sold", not Shop.can_afford(offers[0]) and not Shop.buy(offers[0])
-			and RunState.upgrades.is_empty() and RunState.run_total == offers[0].price - 1)
-	RunState.run_total = offers[0].price + offers[1].price
+	RunState.run_total = Shop.price() - 1
+	check("a dollar short: not sold", not Shop.can_afford() and not Shop.buy(offers[0])
+			and RunState.upgrades.is_empty() and RunState.run_total == Shop.price() - 1)
+	RunState.run_total = Shop.price() * 2
 	check("sold, and paid for", Shop.buy(offers[0]) and Shop.owns(offers[0].id)
-			and RunState.run_total == offers[1].price, "$%d" % RunState.run_total)
-	check("not sold twice", not Shop.buy(offers[0]) and RunState.run_total == offers[1].price)
+			and RunState.run_total == Shop.price(), "$%d" % RunState.run_total)
+	check("not sold twice", not Shop.buy(offers[0]) and RunState.run_total == Shop.price())
 	check("the other one as well, down to nothing", Shop.buy(offers[1]) and RunState.run_total == 0)
+
+
+## The spec's, each evening, for either card.
+func _test_prices() -> void:
+	for evening in PRICES.size():
+		for i in 2:
+			RunState.start_new_run(3)
+			CardDeck.pick(&"beetle_rocks")
+			RunState.day_index = evening
+			RunState.run_total = 1000
+			check("evening %d: card %d costs $%d" % [evening + 1, i + 1, PRICES[evening]], Shop.price() == PRICES[evening]
+					and Shop.buy(Shop.offers()[i]) and RunState.run_total == 1000 - PRICES[evening], "$%d" % RunState.run_total)
 
 
 func _test_forgetting() -> void:

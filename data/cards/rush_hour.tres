@@ -8,6 +8,6 @@ script = ExtResource("1_card")
 id = &"rush_hour"
 kind = 3
 title = "Rush hour"
-text = "Three more customers at the end of Friday."
+text = "Three more customers come on Friday."
 picture = ExtResource("2_picture")
 cash = 40

@@ -1,6 +1,6 @@
 extends GameTest
 ## The evening's shop on the real board (Evening, EveningShop), after Monday's card. The
-## cursor starts on the first card there's money for, or on Start; a press in the first
+## cursor starts on the first card if there's money for one, or on Start; a press in the first
 ## 0.8 s does nothing; buying one ticks it, takes the money once and doesn't start the day;
 ## one too dear shakes and stays; "Sold out!" with none left. "Tomorrow: lots of ...!" is
 ## the favourite that then comes, and only Start starts the day. Thursday's trouble pays in
@@ -24,7 +24,7 @@ func run() -> void:
 	RunState.forced_place = &""
 	RunState.start_new_run(SEED)
 	await _load()
-	await _to_shop(60 + 10)
+	await _to_shop(Shop.PRICES[0] + 10)
 	await _test_opening()
 	await _test_buying()
 	await _test_start()
@@ -37,7 +37,7 @@ func run() -> void:
 
 
 func _test_opening() -> void:
-	check("two upgrades, with the money over them", shop.offers().size() == 2 and "$70" in shop.title_text(),
+	check("two upgrades, with the money over them", shop.offers().size() == 2 and "$110" in shop.title_text(),
 			shop.title_text())
 	check("the cursor starts on the first", shop.cursor() == 0 and not shop.is_on_start())
 	_pad(JOY_BUTTON_A)
@@ -113,7 +113,7 @@ func _test_broke() -> void:
 func _test_sold_out() -> void:
 	await _load()
 	RunState.upgrades.assign(Shop.UPGRADES)
-	await _to_shop(500)
+	await _to_shop(1000)
 	check("everything owned: sold out", shop.is_sold_out() and shop.offers().is_empty() and shop.is_on_start())
 	await wait_seconds(shop.arm_delay)
 	_key(KEY_W)
@@ -129,9 +129,11 @@ func _test_thursday() -> void:
 		CardDeck.auto_pick()
 		RunState.advance()
 	await _load()
-	await _to_shop(20)
+	# Short of it until the card has paid.
+	var before := Shop.PRICES[THURSDAY] - 20
+	await _to_shop(before)
 	var card := CardDeck.card(RunState.cards[-1])
-	check("Thursday's trouble pays in time to spend", card.cash >= 40 and RunState.run_total == 20 + card.cash
+	check("Thursday's trouble pays in time to spend", card.cash >= 40 and RunState.run_total == before + card.cash
 			and shop.cursor() == 0 and shop.start_text() == "Start Friday", "$%d" % RunState.run_total)
 
 

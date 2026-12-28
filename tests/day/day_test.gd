@@ -24,8 +24,8 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const HOME_COUNT := 6
 const SEED := 1357
 const WEEKS := ["res://data/run/greybox_week.tres", "res://data/run/layouts/wild_week.tres"]
-## The spec's minimums, Monday to Friday.
-const MINIMUMS := [5, 6, 7, 8, 9]
+## The spec's minimums in each, Monday to Friday.
+const MINIMUMS := [[5, 6, 7, 8, 9], [5, 8, 9, 11, 12]]
 const RESPAWN := 1.0
 ## A short day for the tests (s).
 const DAY_LENGTH := 3.0
@@ -283,8 +283,9 @@ func _test_last_frame() -> void:
 func _test_week_minimums() -> void:
 	for path: String in WEEKS:
 		var week := load(path) as RunPlan
-		check("%s: five days" % path.get_file(), week.days.size() == MINIMUMS.size())
-		for i in mini(week.days.size(), MINIMUMS.size()):
+		var minimums: Array = MINIMUMS[WEEKS.find(path)]
+		check("%s: five days" % path.get_file(), week.days.size() == minimums.size())
+		for i in mini(week.days.size(), minimums.size()):
 			for with_part: bool in [true, false]:
 				var alone := _day_alone(week.days[i].wave_sizes, week.days[i].min_served, with_part)
 				var passed_with: Array[int] = []
@@ -293,8 +294,8 @@ func _test_week_minimums() -> void:
 					if alone.passed():
 						passed_with.append(count)
 				check("%s %s, %s gold: passed from %d on" % [path.get_file(), week.days[i].day_name,
-						"with" if with_part else "no", MINIMUMS[i]],
-						passed_with == Array(range(MINIMUMS[i], alone.day_customers() + 1), TYPE_INT, &"", null), str(passed_with))
+						"with" if with_part else "no", minimums[i]],
+						passed_with == Array(range(minimums[i], alone.day_customers() + 1), TYPE_INT, &"", null), str(passed_with))
 				alone.spawner.free()
 				alone.free()
 

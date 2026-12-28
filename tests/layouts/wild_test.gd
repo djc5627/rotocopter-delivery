@@ -11,7 +11,7 @@ extends GameTest
 ## and the creek drains into it. The post office stand holds both elf spawns; its
 ## bins (lamp, spore jar, fishbowl, wood) are stored, empty but for the wood
 ## bin's start_stock of 3. Its week is wild_week.tres: five
-## days, waves at WAVE_TIMES, sizes as in WEEK_SIZES.
+## days, waves at MONDAY_TIMES and WAVE_TIMES, sizes as in WEEK_SIZES.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
@@ -19,9 +19,11 @@ const GUARD_SCENE := "res://entities/hazards/pest/guard.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const SPORE_JAR := "res://data/items/spore_jar.tres"
 const WEEK := "res://data/run/layouts/wild_week.tres"
-const WAVE_TIMES := [5.0, 90.0, 150.0, 210.0]
+## Monday's waves, and the other days'.
+const MONDAY_TIMES := [5.0, 90.0, 150.0, 210.0]
+const WAVE_TIMES := [5.0, 70.0, 120.0, 170.0, 220.0]
 ## Each day's wave sizes, Monday to Friday.
-const WEEK_SIZES := [[2, 2, 2, 2], [2, 3, 3, 2], [3, 3, 3, 2], [3, 3, 3, 3], [3, 4, 3, 3]]
+const WEEK_SIZES := [[2, 2, 2, 2], [2, 3, 3, 2, 2], [3, 3, 3, 3, 2], [3, 3, 3, 4, 3], [3, 4, 3, 4, 3]]
 ## How far beat points and edges keep from the safe zones (m).
 const MARGIN := 0.5
 ## The board's ground (x by z).
@@ -85,8 +87,8 @@ func _check_week() -> void:
 	check("five days", plan.days.size() == 5, "%d" % plan.days.size())
 	for i in mini(plan.days.size(), WEEK_SIZES.size()):
 		var day := plan.days[i]
-		check("%s's waves at 30, 90, 150, 210 s" % day.day_name,
-				Array(day.wave_times) == WAVE_TIMES, "%s" % day.wave_times)
+		check("%s's wave times" % day.day_name,
+				Array(day.wave_times) == (MONDAY_TIMES if i == 0 else WAVE_TIMES), "%s" % day.wave_times)
 		check("%s's wave sizes" % day.day_name,
 				Array(day.wave_sizes) == WEEK_SIZES[i], "%s" % day.wave_sizes)
 		check("%s is 5 minutes" % day.day_name, is_equal_approx(day.day_length, 300.0),

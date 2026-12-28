@@ -90,12 +90,6 @@ Not tried yet: two new players together.
 
 ## To act on
 
-- **Urgency, first playtest** (`feature/urgency`, the user's play on 2026-12-28). Being acted on in [piles and stacks](specs/piles_and_stacks.md):
-  - **Stacks of packages feel really good,** and stay as they are.
-  - **Carrying things home was cumbersome,** and filling an empty box out there was too much to manage. Wanted: items carried in a stack just like packages, not in a bag, so it's one mechanic.
-  - **No open boxes.** Wanted: items go straight on a shelf slot or the table, several to a slot, and holding the button boxes and seals them at once. To undo a pile, pick it up and drop it on the floor, and it goes back in the bins.
-  - **The first day should be simpler.** Firewood should cost one log. Built (step 1): one log makes firewood, and it pays like a single item.
-  - **The self-filling net and the saw** should be upgrades you choose between.
 - **Race round 4, still a bit easy alone** (2026-12-28, one player): the user's call is to leave it for now.
 - **Race round 3 playtest, still open** (2026-12-28, one player; the rest is in [Acted on](#acted-on)):
   - **A firefly week is less fun than a beetle week:** one enemy, the big moth. Fine as a placeholder.
@@ -114,6 +108,7 @@ Not tried yet: two new players together.
 
 ## Acted on
 
+- **Urgency, first playtest** (`feature/urgency`, the user's play on 2026-12-28), acted on in [piles and stacks](specs/piles_and_stacks.md) and built on the same branch, not yet played (see [mechanics](../built/mechanics.md#piles-and-packages)). Stacks of packages stay as they were. Items are carried in stacks and bank by walking in, go on a shelf slot or the table as piles that one hold of Use boxes up, and there are no open boxes. Firewood is one log, and the net and the saw are upgrades in Monday's shop.
 - **Race round 3 playtest** (2026-12-28, one player), acted on in [race round 4](specs/race_round_4.md), built the same day (see [mechanics](../built/mechanics.md#the-copter-race)). Too easy: the shop's prices climb to $280 so about one upgrade is affordable an evening, Tuesday to Friday have five waves with more customers, and any knockdown of the raider wins his star. Too much on screen: the recipe board is gone, the gold ticket and the copter's parts show only in the pause menu, and the top of the screen is a round clock with no day number. Busywork: holding Use keeps chopping a tree, and a box is always ready on the packing table. Fireflies are harder to catch. The cards, Monday, the evening screens, the side jobs, the big fish and the old tree were left as they were.
 
 - **Addressed packages, known gap** (a customer who catches throws would catch one that isn't theirs): acted on in race round 3, step 8. A catching customer now catches only a package for them (see [mechanics](../built/mechanics.md#fragile-boxes-and-surprise-orders)).

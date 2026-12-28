@@ -48,7 +48,7 @@ Agreed in the same chat, from Claude's suggestions: a stack is all items or all 
   With none of those, the top one is set down. With three in the arms, only putting a lifted pile back, 4 and setting down are left.
 - **Put down:** an item this elf set down isn't for its Grab until it's been out of reach or out of the facing cone once (the rule packages have, `ElfReach.remember_put_down`).
 - **Use, holding items,** throws the top one, as it throws a single item now.
-- **A hit** scatters a stack of two or three, and one stays in the arms. A knock-out drops them all. Both as with packages.
+- **A hit** scatters a stack of two or three. An item carried alone stays in the arms. A knock-out drops them all. Both as with packages.
 - Chopping, harvesting, hauling, catching fireflies, whacking and the bell still need empty hands.
 
 ### Banking

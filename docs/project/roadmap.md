@@ -69,16 +69,17 @@ Built on `feature/roomier-map` from the 2026-12-22 playtest (see [playtests](pla
 
 ## Urgency (built on `feature/urgency`, not yet played)
 
-Its [spec](specs/urgency.md) turns the peaceful game into several short timers that overlap, and gives delivery more to decide. It's built in two halves, but the user chose to build the second before playtesting the first, so one playtest covers both. Nothing has been played yet. The questions for it are in [the spec](specs/urgency.md#out-of-scope--open-questions) and [playtests](playtests.md#next-playtest-urgency).
+Its [spec](specs/urgency.md) turns the peaceful game into several short timers that overlap, and gives delivery more to decide. It's built in two halves, but the user chose to build the second before playtesting the first, so one playtest covers both. Nothing has been played yet. The first playtest's changes are in [piles and stacks](specs/piles_and_stacks.md), built on the same branch and not yet played. The questions for it are in [the spec](specs/urgency.md#out-of-scope--open-questions) and [playtests](playtests.md#next-playtest-urgency).
 
-- [x] Free boxes: a new open box pops up on the packing table for no wood, the wood bin starts each day at 0, and no boxes are kept overnight
-- [x] One press of Grab fills an open box from the loose items in front of it
+- [x] Free boxes, then replaced: a new open box popped up on the packing table for no wood; piles and stacks removed open boxes (no box waits on the table now, and the wood bin still starts each day at 0)
+- [x] One press of Grab fills an open box from the loose items in front of it (replaced by piles and stacks: one press takes the loose items in front into the arms, and a pile on a slot is boxed up by one hold of Use)
 - [x] Customers have patience again (90 s on Monday down to 60 s on Friday, longer for a recipe or the copter part customer), and go home when it runs out. Their bubble and ticket drain
 - [x] A day that can't be passed ends at once, with "Too many went home!"
-- [x] The net replaces the rod: thrown in once, it fills with fish for the team to haul in, and the big fish can bite it
-- [x] The saw cuts a tree by itself. Trees take more whacks and hold more logs
+- [x] The net replaces the rod: thrown in once, it fills with fish while someone holds Use at it (by itself once the patient net is bought), and the big fish can bite it
+- [x] The saw cuts a tree by itself once the busy saw is bought in Monday's shop. Trees take more whacks and hold more logs
 - [x] Station bubbles show how full the net is and whether the saw has stopped
-- [x] Carrying a stack of up to three packages, given and thrown from the stack, and scattered by a hit (see step 5 above)
+- [x] Carrying a stack of up to three packages (or items, from piles and stacks), given and thrown from the stack, and scattered by a hit (see step 5 above)
+- [x] Piles and stacks ([spec](specs/piles_and_stacks.md)): items are carried in stacks of up to three and banked by walking into the post office; a shelf slot or the table takes a pile of up to three items, boxed up by one hold of Use; no open boxes; firewood is one log; the patient net and the busy saw are the upgrades in Monday's shop. Built, not yet played
 - [ ] Proper sounds: leaving uses `customer_nag`, the net uses `fish_cast` and `fish_bite`, and the saw uses a quieter `whack` (`saw_log`). They're placeholders, to be chosen with `/pick-sounds` after the playtest
 
 ## The plan ahead
@@ -103,10 +104,10 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 
 - [x] **Hands hold one thing:** an item, a crate or a package. The bag goes
 - [x] **Two buttons:** Grab (pick up, put down, put into) and Use (empty-handed: whack, chop, harvest, make and seal at the table; holding something: throw)
-- [x] **A box holds up to 3 items, in any mix** (one kind only until 2026-12-22). What's inside reads from the items poking out of it and the bubble over it, with a stamp on its side when they're all the same
+- [x] **A box holds up to 3 items, in any mix** (one kind only until 2026-12-22; replaced by piles and stacks, where a pile of up to three items stands on a slot). What's inside reads from the items poking out of it and the bubble over it, with a stamp on its side when they're all the same
 - [x] **Bins behind the packing table** (lamp, spore jar, fishbowl, wood): what elves carry into the post office goes in by itself, and a tap of Grab takes one item out. Boxes are for gathering only (until step 4: now only loose items lying in the post office go in, and the wood bin hands out logs)
 - [x] **Whole, not one at a time:** a tap of Grab lifts a box whole, and Use throws it whole. Dumping is gone (until step 4: Use tips out a box with something in it, and throws only an empty one)
-- [x] **A carried box fills by itself** from loose items lying near it (until step 4: nothing goes in a box unless a player puts it in)
+- [x] **A carried box fills by itself** from loose items lying near it (replaced by piles and stacks: nothing fills a box in the field any more; until step 4: nothing goes in a box unless a player puts it in)
 - [x] Boxes are made at the packing table from one wood (a log from the wood bin). There are none to start with (until step 4: the table makes a box round an item on it too, and sealing happens anywhere)
 - [x] A speech bubble shows a box's contents over the box an elf is carrying or its Grab is for
 - [x] Thrown boxes knock enemies over (hurting them comes in step 3)
@@ -145,7 +146,7 @@ Built on `feature/packing-recipes` (spec: [packing and recipes](specs/packing_an
 
 - [x] Orders with two ingredients: the Glowing Tank (fishbowl + lamp) and the Mushroom Log (spore jar + log), with recipe orders ramping up over the week (the day counts changed in race round 2, see [mechanics](../built/mechanics.md#recipes))
 - [ ] Orders with three ingredients, and the best ones, which need combat drops (later)
-- [x] Packing PlateUp!-style: ingredients go into an open box one at a time, on the table, a shelf slot or the ground, and the box's bubble gets a tick when it matches an order (the order ticket doesn't tick)
+- [x] Packing PlateUp!-style: ingredients go into an open box one at a time, on the table, a shelf slot or the ground, and the box's bubble gets a tick when it matches an order (the order ticket doesn't tick). Replaced by piles and stacks: items stand on a slot as a pile, boxed up by one hold of Use
 - [ ] **Box choice is the player's:** a fancy box pays more but breaks if it's dropped, so it has to be packed again
 
 **The playtest asks:** is packing a real job now, and do players take the fancy box?
@@ -184,9 +185,9 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 - [x] The gold ticket and the copter's parts show in the pause menu only
 - [x] No recipe board
 - [x] Hold Use at a tree to keep chopping it
-- [x] The packing table always has a box ready, for one wood each
+- [x] The packing table always has a box ready, for one wood each (replaced: the table makes no box now, see piles and stacks)
 - [x] More customers from Tuesday to Friday, in five waves; Monday stays gentle
-- [x] Shop prices climb through the week ($100 to $280), so about one upgrade an evening
+- [x] Shop prices climb through the week ($80 to $280; Monday's pair is $80), so about one upgrade an evening
 - [x] Fireflies are harder to catch
 - [x] Any knockdown of the raider wins his star
 - [x] Elves stand still behind the results, the cards and the shop
@@ -197,7 +198,7 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 
 ### 5. Carrying a stack and passing
 
-- [x] Carry a stack of up to 3 packages, so a trip can serve several customers (built on `feature/urgency`, not yet played)
+- [x] Carry a stack of up to 3 packages (and, from piles and stacks, up to 3 items), so a trip can serve several customers (built on `feature/urgency`, not yet played)
 - [ ] Throw a package or a crate to a teammate (across the creek, from the gatherer to the packer)
 
 **The playtest asks:** is delivering more than walking now, and do players pass without being told?
@@ -207,7 +208,7 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 - [ ] Money from deliveries buys blueprints between days; materials build them
 - [ ] **Building is a delivery:** a blueprint is an order from the Hollow Post itself, built by delivering a box of materials to its site (a box of 3 wood for a bridge)
 - [ ] Things that make jobs easier: more counter space, a second table, a bigger crate, tool tiers
-- [ ] Light automation: machines you load and leave, Stardew-style (a sawmill turns logs into boxes over time), each with one slot so the post office stays small
+- [ ] Light automation: machines you load and leave, Stardew-style (its sawmill that turns logs into boxes is overtaken: there are no open boxes now, see piles and stacks), each with one slot so the post office stays small
 
 **The playtest asks:** does building make a job easier in a way you can feel, and does the week feel like progress?
 

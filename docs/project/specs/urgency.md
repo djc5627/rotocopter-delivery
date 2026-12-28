@@ -38,9 +38,13 @@ It's built in two halves on one branch, with a playtest after each. It follows [
 
 ## Rules
 
+*The box and net rules below were replaced in part by [piles and stacks](piles_and_stacks.md) on 2026-12-28. Each section says what changed.*
+
 # First half: the timers
 
 ### Free boxes
+
+*Replaced by [piles and stacks](piles_and_stacks.md): there are no open boxes now, so nothing pops up on the packing table, and the table holds a pile or a package.*
 - When nothing is on the packing table, a new open box pops up on it after `refill_time = 0.4` (s), in the countdown too. It costs nothing.
 - A loose item left on the table gets the next box round it, as now.
 - "Needs wood!" and Use at a bare table are gone. Sealing is unchanged.
@@ -48,6 +52,8 @@ It's built in two halves on one branch, with a playtest after each. It follows [
 - No boxes are kept overnight, wherever they were.
 
 ### Filling a box in one press
+
+*Replaced by [piles and stacks](piles_and_stacks.md): Grab takes loose items into the arms, up to three, and a pile on a slot is boxed up by one hold of Use. No open box is filled.*
 - An elf holding an open box with room presses Grab with loose items in front, on the ground, within `pickup_range` (1.4 m): every one that fits goes in, nearest first, until the box is full. The box stays in the arms.
 - It competes with what Grab does already (an item on a slot, a free slot), and the nearest in front wins. The nearest item is outlined.
 - With nothing in front that fits, Grab sets the box down, as now.
@@ -86,6 +92,8 @@ It's built in two halves on one branch, with a playtest after each. It follows [
 - A row of small customer heads under the strip shows them, one for each. Each time somebody leaves, one turns grey with a red cross and pops. The row goes once the minimum is met.
 
 ### The net
+
+*Partly replaced by [piles and stacks](piles_and_stacks.md): by hand the net fills only while someone holds Use at it, its fish go into the arms, and it fills by itself only once the patient net is bought.*
 It replaces the rod, on the same jetty. One net, for the whole team.
 - **Start:** an empty-handed press of **Use** within `reach` (1.4 m) throws it in. Then you can leave.
 - **Fish** swim in one at a time, one every `fish_time = 6.0` (s), up to `net_size = 3`.
@@ -100,6 +108,8 @@ It replaces the rod, on the same jetty. One net, for the whole team.
 - The net can be thrown in during the countdown. Each day starts with it on the jetty.
 
 ### The saw
+
+*Partly replaced by [piles and stacks](piles_and_stacks.md): the saw is off, and not on the board, until the busy saw is bought in Monday's shop.*
 One saw, for the whole team. When the board loads it's leaning on a block in the woods. One put on a tree in the countdown is still there, cutting, after "Go!", when the trees are filled up again.
 - **Start:** a press of **Use** at a tree, with the saw free, puts the saw on it from wherever it was. The press still whacks, as now.
 - **It cuts by itself:** `TreeSaw.rate = 1.2` whacks' worth a second, so a log every 5 s and a whole tree in 20 s. It stops when the tree is a stump, and is free again. It stays by the stump, and doesn't start by itself when the tree grows back: that takes a press.
@@ -118,6 +128,8 @@ One saw, for the whole team. When the board loads it's leaning on a block in the
 # Second half: stacks
 
 ### Carrying a stack
+
+*Extended by [piles and stacks](piles_and_stacks.md): items stack too, up to three, never with packages. Open boxes don't stack, since there are none.*
 - An elf carries up to `stack_size = 3` sealed packages, one on another. Items and open boxes don't stack.
 - Walking speed is the same as with one. The customers' timers are the cost of waiting for a third.
 

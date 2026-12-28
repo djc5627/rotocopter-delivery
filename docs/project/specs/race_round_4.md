@@ -1,5 +1,5 @@
 # Spec: the race, round 4: clearer and harder
-Status: built (2026-12-28), waiting for its playtest. Branch: `feature/race` (carries on from [round 3](race_round_3.md)).
+Status: built and played (2026-12-28; see [the playtest notes](../playtests.md)). Branch: `feature/race` (carries on from [round 3](race_round_3.md)).
 
 ## Goal
 

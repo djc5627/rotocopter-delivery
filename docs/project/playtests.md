@@ -2,22 +2,18 @@
 
 What playing the game has shown, and what to do about it. Add notes as they come up; move them to "Acted on" once they're dealt with (say how).
 
-## Next playtest: race round 4
+## Last playtest: race round 4
 
-About 17 minutes, on `feature/race`. **F2** (or L3 + R3 together) ends the day at once and starts the next, taking the first card by itself. To play a glade week, set `debug_place` to `firefly_glade` on the `RunDebugSkip` node in the board scene, and don't save the scene.
+Played 2026-12-28 by one player, on `feature/race`. All the changes look good. What was said:
 
-1. **Monday, all of it (5 min),** and its evening: pick a place and look at the shop.
-2. **Tuesday, all of it (5 min),** and its evening.
-3. **F2 on Wednesday, F2 on Thursday.**
-4. **Friday, all of it (5 min).**
+- **Difficulty:** still a bit easy alone. Left for now (see [To act on](#to-act-on)).
+- **Shop:** there was a choice to make, and the money is balanced better.
+- **Dead time before the bell:** less of it, and fine now.
+- **The gold customer** was noticed in time without the gold ticket on screen.
+- **The round clock:** the exact time wasn't missed. The circle is quicker to read.
+- **Fireflies** are better.
 
-**The questions that matter most** (the full list is in [the spec](specs/race_round_4.md#out-of-scope--open-questions)):
-1. Is it still too easy alone?
-2. Did you have to choose in the shop, or wait for something?
-3. Was there still dead time before the bell?
-4. Without the gold ticket on screen, did you still notice the gold customer in time?
-5. Did you miss the exact time?
-6. In a glade week: are fireflies fun to catch now, or annoying?
+Not tried yet: two new players together.
 
 **Measured by script** (2026-12-28, six whole weeks, three in each place, everyone served as they came, both stars won every day, and an upgrade bought whenever there was money. No gathering, so it's a best case):
 
@@ -34,6 +30,7 @@ About 17 minutes, on `feature/race`. **F2** (or L3 + R3 together) ends the day a
 
 ## To act on
 
+- **Race round 4, still a bit easy alone** (2026-12-28, one player): the user's call is to leave it for now.
 - **Race round 3 playtest, still open** (2026-12-28, one player; the rest is in [Acted on](#acted-on)):
   - **A firefly week is less fun than a beetle week:** one enemy, the big moth. Fine as a placeholder.
   - **Later:** make the map better.

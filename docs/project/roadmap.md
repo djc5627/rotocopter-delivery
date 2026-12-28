@@ -140,7 +140,7 @@ Built on `feature/packing-recipes` (spec: [packing and recipes](specs/packing_an
 
 Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes before steps 5 to 8, since its playtest decides what they should be. It uses the five days there are now. Planned in [the race spec](specs/race.md), in two halves with a playtest after each.
 
-**Built: the first half (steps 1 to 10), played on 2026-12-24.** The copter doesn't fly yet. **[Round 2](specs/race_round_2.md) is built up to step 6 and played the same day** (the list below): the user likes it so far. **[Round 3](specs/race_round_3.md) is built (2026-12-24) and was played on 2026-12-28,** in place of the rest of round 2: a growing week, stars for side jobs, scrap parts, a bell and a shop. **[Round 4](specs/race_round_4.md) is built (2026-12-28) and waits for its playtest:** clearer and harder, with busier days and climbing shop prices.
+**Built: the first half (steps 1 to 10), played on 2026-12-24.** The copter doesn't fly yet. **[Round 2](specs/race_round_2.md) is built up to step 6 and played the same day** (the list below): the user likes it so far. **[Round 3](specs/race_round_3.md) is built (2026-12-24) and was played on 2026-12-28,** in place of the rest of round 2: a growing week, stars for side jobs, scrap parts, a bell and a shop. **[Round 4](specs/race_round_4.md) is built and was played the same day (2026-12-28), and the user likes the changes:** clearer and harder, with busier days and climbing shop prices.
 
 **First half, the chase**
 - [x] A customer left unserved no longer ends the run on its own (round 2: a day short of its minimum does)
@@ -165,7 +165,7 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 - [x] A shop between days that sells upgrades
 - [x] A bell at the post office ends the day once everyone's been served
 
-**Round 4: clearer and harder** ([spec](specs/race_round_4.md), built 2026-12-28, waiting for its playtest)
+**Round 4: clearer and harder** ([spec](specs/race_round_4.md), built and played 2026-12-28)
 - [x] One strip at the top with a round clock, the money, the stars and the count; no day number
 - [x] The gold ticket and the copter's parts show in the pause menu only
 - [x] No recipe board

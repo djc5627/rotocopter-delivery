@@ -9,7 +9,7 @@ Built on `feature/urgency`, not played yet. What to look for is in [the spec](sp
 - **The nearest two trees fill the wood bin by themselves.** The saw drops its logs on the post office's side, and loose items inside the post office go in their bins. With the saw on the tree nearest the lamp bin all 4 logs end up there, and 3 of 4 from the one in front of it. The other three trees' logs have to be fetched. Is that a nice find, or does it take the job away?
 - **After tipping a box out in the field,** the next Grab scoops it all up again.
 - **A package in the air holds every customer who'd take it,** not only the one it's thrown at.
-- **The saw has no sound of its own,** only a quiet whack for each log.
+- **The saw has no sound of its own,** only a quiet whack for each log. It goes on cutting after the day has ended, and the bubble of somebody in their last quarter goes on shaking then.
 
 **Measured by script** (2026-12-28), before anyone has played it.
 
@@ -19,10 +19,11 @@ From scratch, with the real buttons and walking speeds, from the packing table u
 |---|---|---|
 | A fishbowl, the net already full | 17 s | 19 s |
 | A fishbowl, the net still on the jetty | 20 s | 22 s |
-| Firewood, from a tree two rows out | 17 s | |
+| Firewood, from a tree two rows out, chopping while the saw cuts it too | 17 s | |
 | Three fishbowls in one trip, the net already full | served at 23, 35 and 47 s | |
+| Three fishbowls in one trip, the net still on the jetty, hauling it full | served at 33, 45 and 58 s | |
 
-All of them fit well inside Friday's 60 s.
+**A single order fits well inside Friday's 60 s. The trip for three doesn't:** starting with nothing, its third customer is served 2 s before they'd leave, if all three came out as you set off. With the net already full there are 13 s to spare. So on Friday the net has to be out before the wave comes. A perfect order from scratch takes about as long as the 18 and 22 s rows below, so somebody alone who never stocks up is right where Friday goes from just passed to lost.
 
 One pair of hands, three beetle weeks at each speed: one order at a time, half as long again for a recipe, always the customer who'd leave first of those there's still time for. No cards, beetles or raiders, so it's a best case. "Waiting" is how many were still there when the clock ran out.
 

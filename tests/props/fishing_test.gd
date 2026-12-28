@@ -3,8 +3,8 @@ extends GameTest
 ## in, and it fills by itself: a fish every fish_time, up to net_size. An elf holding Use
 ## there makes it twice as fast, and two three times. Full, it keeps for full_time, thrashing
 ## at the end, and then it's empty and back on the jetty. Grab pulls it in with a fish in it:
-## into an open box, as many as fit, or onto the bank. With a package or an item in the arms
-## the net is left alone. None of it touches the global random rolls.
+## into the arms, as many as fit on what's there, or into an open box. With a package in the
+## arms the net is left alone. None of it touches the global random rolls.
 ##
 ## A bare world (no camera): the elf faces -Z with the real spot 1 m in front, inside its
 ## reach, and quicker than the game's. The buttons are touch_grab and touch_use.
@@ -38,7 +38,8 @@ func run() -> void:
 	await _hauled()
 	await _goes_off()
 	await _just_in_time()
-	await _one_on_the_bank()
+	await _one_in_the_arms()
+	await _on_top()
 	await _into_a_box()
 	await _box_with_little_room()
 	await _arms_full()
@@ -136,12 +137,29 @@ func _just_in_time() -> void:
 	await _fill()
 	await wait_seconds(spot.full_time - 1.0)
 	await _tap_grab()
-	check("a second before that, Grab gets them all", _loose().size() == spot.net_size
-			and spot.state() == FishingSpot.State.IDLE, "%d" % _loose().size())
+	check("a second before that, Grab gets them all, in the arms", elf.carried_packages().size() == spot.net_size
+			and elf.carried_packages().all(func(each: Package) -> bool: return each.is_item() and each.item == BOWL)
+			and spot.state() == FishingSpot.State.IDLE and _loose().is_empty(), "%d" % elf.carried_packages().size())
 
 
-## Grab with one fish gives one, on the bank, and the net has to be thrown in again.
-func _one_on_the_bank() -> void:
+## Two items in the arms: one fish goes on top, and two stay in the net, which stays out.
+func _on_top() -> void:
+	await _reset()
+	await _fill()
+	for i in 2:
+		_hold(JAR, false)
+	await wait_frames(2)
+	check("with items in the arms Grab is for the net", elf.shown_grab_target() == spot, str(elf.shown_grab_target()))
+	await _tap_grab()
+	check("one fish goes on top, two stay in the net", elf.carried_packages().size() == 3
+			and elf.carried_package().item == BOWL and spot.count() == 2 and spot.state() == FishingSpot.State.OUT,
+			"%d in the arms, %d in the net" % [elf.carried_packages().size(), spot.count()])
+	await _tap_grab()
+	check("with three it isn't for the net", elf.carried_packages().size() == 2 and spot.count() == 2)
+
+
+## Grab with one fish gives one, and the net has to be thrown in again.
+func _one_in_the_arms() -> void:
 	await _reset()
 	await _tap_use()
 	await _tap_grab()
@@ -150,9 +168,8 @@ func _one_on_the_bank() -> void:
 	await wait_frames(2)
 	check("with one, Grab is for it", elf.shown_grab_target() == spot and elf.outline().targets().has(spot))
 	await _tap_grab()
-	var bowls := _loose()
-	check("one fish on the bank", bowls.size() == 1 and not elf.is_carrying(), "%d" % bowls.size())
-	check("on the land side", bowls[0].global_position.z > spot.global_position.z, "at %s" % bowls[0].global_position)
+	check("one fish in the arms, and none on the bank", elf.carried_packages().size() == 1
+			and elf.carried_package().item == BOWL and _loose().is_empty(), "%d" % elf.carried_packages().size())
 	check("and the net is on the jetty", spot.state() == FishingSpot.State.IDLE and not _net_out())
 
 
@@ -190,9 +207,9 @@ func _box_with_little_room() -> void:
 	check("for its whole time", spot.count() == spot.net_size)
 
 
-## A package or an item in the arms: neither button is for the net.
+## A package in the arms, or three items: neither button is for the net.
 func _arms_full() -> void:
-	for kind: String in ["a package", "an item"]:
+	for kind: String in ["a package", "three items"]:
 		for thrown: bool in [false, true]:
 			await _reset()
 			if thrown:
@@ -200,19 +217,19 @@ func _arms_full() -> void:
 			var label := "%s, the net %s" % [kind, "full" if thrown else "on the jetty"]
 			var state := spot.state()
 			for button: String in ["Grab", "Use"]:
-				var thing := ItemBin.make_item(JAR, load(PACKAGE_SCENE) as PackedScene, 0.0)
-				thing.packed = kind == "a package"
-				world.add_child(thing)
-				elf._pick_up(thing)
+				var count := 1 if kind == "a package" else 3
+				for i in count:
+					_hold(JAR, kind == "a package")
 				await wait_frames(2)
 				check("%s: nothing is for it" % label, elf.shown_grab_target() != spot and elf.shown_use_target() != spot)
 				if button == "Grab":
 					await _tap_grab()
 				else:
 					await _tap_use()
-				check("%s: %s leaves it alone" % [label, button], not elf.is_carrying() and spot.state() == state
-						and spot.count() == (spot.net_size if thrown else 0))
-				thing.free()
+				check("%s: %s leaves it alone" % [label, button], elf.carried_packages().size() == count - 1
+						and spot.state() == state and spot.count() == (spot.net_size if thrown else 0))
+				for node in get_nodes_in_group(&"packages"):
+					node.free()
 				elf.global_position = Vector3.ZERO
 
 
@@ -248,8 +265,8 @@ func _reset() -> void:
 	for each: Elf in [elf, elf2]:
 		each.touch_use = false
 		each.touch_grab = false
-		if each.is_carrying():
-			each.carried_package().free()
+		for held in each.carried_packages():
+			held.free()
 		each.velocity = Vector3.ZERO
 		each.rotation.y = 0.0
 	for node in get_nodes_in_group(&"packages"):
@@ -272,6 +289,14 @@ func _fill() -> void:
 	await _tap_use()
 	await until(spot.is_full, spot.fish_time * spot.net_size + 1.0)
 	check("setup: it's full", spot.is_full())
+
+
+## Puts a loose [param item], or a package of it, in the elf's arms.
+func _hold(item: DeliveryItem, sealed: bool) -> void:
+	var thing := ItemBin.make_item(item, load(PACKAGE_SCENE) as PackedScene, 0.0)
+	thing.packed = sealed
+	world.add_child(thing)
+	elf._pick_up(thing)
 
 
 func _net_out() -> bool:

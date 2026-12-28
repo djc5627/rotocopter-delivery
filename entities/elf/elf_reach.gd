@@ -241,7 +241,8 @@ func put_target() -> Node3D:
 ## - for an open box with room, the nearest loose item on the ground, which goes in
 ##   with all the others that fit (scoop_items). target is the item, and slots is
 ##   null;
-## - for an open box with room, a net with fish in it (FishingSpot.can_pull_in). target is
+## - for an open box or a stack of items with room, a net with fish in it
+##   (FishingSpot.can_pull_in). target is
 ##   the FishingSpot, and slots is null;
 ## - for a package, another one to go on top of it (Elf.can_stack), on the ground or a
 ##   slot, that it didn't just put down. target is that package, and slots is null for one

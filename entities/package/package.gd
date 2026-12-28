@@ -68,6 +68,9 @@ extends RigidBody3D
 ## hurts it (Pest.take_hit), knocking it over if that beats it, and bounces off
 ## either way, still loose.
 
+## See came_from.
+enum From { GROUND, BIN, SLOT }
+
 ## Emitted once, where the package first hits something.
 signal landed(position: Vector3, collider: Object)
 ## Emitted when a pest has finished eating it, just before it vanishes.
@@ -238,6 +241,10 @@ const SPILL_STEP := 0.1
 var seeks_box := false
 ## True while an elf carries it (set by the Elf).
 var in_arms := false
+## Where an elf last got a loose item: off the ground or out of the net (gathered), out of
+## a bin, or off a shelf or table slot. In the post office only a gathered one goes to its bin
+## out of an elf's arms (DepositZone).
+var came_from := From.GROUND
 ## Set after launch() when it was knocked out of an elf's arms rather than
 ## thrown (Elf.knock_carried_loose): its next flight then doesn't hit a pest or
 ## board thief it starts inside of (the one that knocked it loose). Cleared on
@@ -1174,7 +1181,8 @@ func _get_caught(point: Vector3, collider: Object, character: Character) -> void
 
 
 ## Shows it hopping from [param from] (world: what it was
-## gathered from or tipped out of) to where it is. Only the mesh hops: the body already lies there, loose.
+## gathered from or tipped out of) to where it is. Only the mesh hops: the body is already
+## there, loose or in an elf's arms.
 func tip_out_from(from: Vector3) -> void:
 	if tip_out_time <= 0.0:
 		return

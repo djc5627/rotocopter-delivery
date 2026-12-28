@@ -2,7 +2,7 @@ extends GameTest
 ## Where gathered things go (Gathered): loose on the ground, clear of each other,
 ## and never into an open box, however near it is to the elf, to what it came from
 ## or to where it lands, nor one in someone's arms. That's so whether they're
-## harvested, fished or chopped.
+## harvested or chopped. (The net's fish go in the arms: fishing_test.)
 ##
 ## A bare world: the elf at the origin facing -Z, with what it gathers from in
 ## front (the spore patch, its regrow out of the way and harvest_time
@@ -10,7 +10,6 @@ extends GameTest
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PATCH_SCENE := "res://world/props/spore_patch/spore_patch.tscn"
-const SPOT_SCENE := "res://world/props/fishing_spot/fishing_spot.tscn"
 const TREE_SCENE := "res://world/props/tree/choppable_tree.tscn"
 const CREEK_SCENE := "res://world/neighbourhood/creek.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
@@ -29,7 +28,6 @@ func run() -> void:
 	await _harvested(true)
 	await _harvested(false)
 	await _harvested_by_a_carrier()
-	await _caught()
 	await _chopped()
 	await _by_a_creek()
 
@@ -78,26 +76,6 @@ func _harvested_by_a_carrier() -> void:
 	var jars := _loose(JAR)
 	check("a box in another elf's arms stays empty by a jar", box.count == 0 and jars.size() == 1
 			and flat(jars[0].global_position - box.global_position).length() < 1.5, "%d in it" % box.count)
-
-
-func _caught() -> void:
-	await _build(false)
-	var spot := add_scene(SPOT_SCENE, Vector3(0, 0, -1.0), world) as FishingSpot
-	spot.fish_time = 0.2
-	await wait_frames(2)
-	await _tap()
-	await until(spot.is_full, 1.0)
-	elf.touch_grab = true
-	await wait_frames(2)
-	elf.touch_grab = false
-	# Once it's pulled in: Grab would take a box.
-	var bowls := _loose(spot.item)
-	var closest := INF
-	for i in bowls.size():
-		for k in i:
-			closest = minf(closest, flat(bowls[i].global_position - bowls[k].global_position).length())
-	check("a full net's catch lands on the bank, clear of each other", bowls.size() == spot.net_size
-			and closest >= Gathered.SPACING - 0.05, "%d loose, %.2f m apart" % [bowls.size(), closest])
 
 
 func _chopped() -> void:

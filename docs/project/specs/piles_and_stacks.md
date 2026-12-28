@@ -189,3 +189,6 @@ After the last step: the docs-keeper, with these decisions to log: open boxes go
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1 | implementer | 107k / 14 | None |
+| 2 | main | | The first jars test took one at a time by lowering `stack_size`, until step 5 rewrites it |
+| 3 | main | | `Elf.take_new_item()` puts a fish in the arms. Items from a bin that regrows count as gathered: only a stored bin's are `BIN` |

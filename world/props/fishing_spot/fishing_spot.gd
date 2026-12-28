@@ -10,9 +10,9 @@ extends Node3D
 ## for full_time, thrashing for the last thrash_time of it. Then the fish are gone ("Got
 ## away!") and the empty net is back on the jetty.
 ##
-## Grab pulls it in with at least one fish in it (ElfGrab, pull_in()): into the open box in
-## the elf's arms, or onto the bank (Gathered.give) with empty hands. What doesn't fit in the
-## box stays in the net, which stays out. Empty, it's back on the jetty.
+## Grab pulls it in with at least one fish in it (ElfGrab, pull_in()): into the elf's arms,
+## empty or on top of the items in them, or into the open box there. What doesn't fit
+## stays in the net, which stays out. Empty, it's back on the jetty.
 ##
 ## On the day of the BIG_FISH side job (set_todays_jobs()) the BigFish circles the pond, and
 ## bites the net as it passes, but only with an empty-handed elf in reach. Then a "!" pops up
@@ -230,24 +230,22 @@ func haul(delta: float) -> void:
 
 
 ## True if [param elf]'s Grab would pull the net in: there's a fish in it, and it's in reach,
-## empty-handed or with an open box with room for one.
+## empty-handed, or with items or an open box with room for one more.
 func can_pull_in(elf: Elf) -> bool:
 	if _count == 0 or (_state != State.OUT and _state != State.FULL) or not in_reach(elf):
 		return false
-	return not elf.is_carrying() or elf.carried_package().can_take_in(item)
+	return not elf.is_carrying() or elf.can_stack_item() or elf.carried_package().can_take_in(item)
 
 
-## Pulls the net in for [param elf] (see can_pull_in): the fish go in the box in its arms, as
-## many as fit, or onto the bank beside it. Any left stay in the net, which stays out.
+## Pulls the net in for [param elf] (see can_pull_in): as many fish as fit go in its arms, or
+## in the open box there. Any left stay in the net, which stays out.
 func pull_in(elf: Elf) -> void:
 	if not can_pull_in(elf):
 		return
 	var box := elf.carried_package()
+	var boxed := box != null and box.is_open_box()
 	while _count > 0:
-		if box == null:
-			# Out of the water at the net. Each finds a free spot beside the ones before it.
-			Gathered.give(elf, item, _net.global_position, 0.0, Gathered.beside(elf, global_position))
-		elif not box.take_in(item):
+		if not (box.take_in(item) if boxed else elf.take_new_item(item, _net.global_position)):
 			break
 		_count -= 1
 	if _count == 0:

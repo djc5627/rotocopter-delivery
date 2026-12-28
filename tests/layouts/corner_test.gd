@@ -125,6 +125,8 @@ func _throws_come_back() -> void:
 		var toward: Vector3 = THROWS[way][1]
 		elf.rotation.y = atan2(-toward.x, -toward.z)
 		var item := ItemBin.make_item(load(FISHBOWL) as DeliveryItem, load(PACKAGE) as PackedScene, 0.0)
+		# Or it would go to its bin where the elf stands in the post office's zone.
+		item.came_from = Package.From.BIN
 		level.add_child(item)
 		elf._pick_up(item)
 		await wait_frames(2)

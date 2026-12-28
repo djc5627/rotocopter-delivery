@@ -215,10 +215,9 @@ func _fishing() -> void:
 	elf.touch_grab = false
 	# Long enough for the pond to drain it if it had come down in the water.
 	await wait_seconds(0.5)
-	var caught := get_nodes_in_group(&"packages").filter(func(package: Package) -> bool:
-			return package.item == spot.item and package.loose_time() > 0.0)
-	check("and the catch lies on the bank", caught.size() == spot.net_size and caught.all(
-			func(package: Package) -> bool: return not pond.contains(package.global_position)), "%d caught" % caught.size())
+	check("and the catch is in the elf's arms", elf.carried_packages().size() == spot.net_size
+			and elf.carried_packages().all(func(each: Package) -> bool: return each.item == spot.item),
+			"%d caught" % elf.carried_packages().size())
 	var dropped := Gathered.drop(world, spot.item, spot.global_position,
 			pond.global_position + Vector3(0, 0, pond.radius - 0.3))
 	check("what would land in the water lands on the bank", not pond.contains(dropped.global_position),

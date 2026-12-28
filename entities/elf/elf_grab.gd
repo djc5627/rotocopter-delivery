@@ -14,7 +14,7 @@ extends Node
 ## (ItemSlots: the shelf's and the table's), or an item from an ItemBin. With an item on
 ## the ground in front come all the others in front, nearest first, up to Elf.stack_size
 ## (_take_items). A net with
-## fish in it is pulled in, and they land on the bank (FishingSpot.pull_in).
+## fish in it is pulled in, and they come into the arms (FishingSpot.pull_in).
 ##
 ## Holding something, only what's in front (Elf.faces) counts. A package is first
 ## handed to the customer it's for (ElfHandOver), else a wrong customer shakes
@@ -30,8 +30,8 @@ extends Node
 ## - a loose item on the ground: every one in front that fits goes in the open box
 ##   in the arms, nearest first, until it's full, and the box stays in the arms
 ##   (_scoop);
-## - a net with fish in it: as many as fit go in the open box in the arms, which stays
-##   there;
+## - a net with fish in it: as many as fit go on top of the items in the arms, or in the
+##   open box there;
 ## - a free slot: anything is stood there, the top one of a stack.
 ## With none of those it's set down (_set_down), the top one of a stack.
 
@@ -100,13 +100,18 @@ func _take(target: Node3D) -> void:
 		Sfx.play(&"item_moved")
 		return
 	if target is ItemBin:
-		elf._pick_up((target as ItemBin).take())
+		var bin := target as ItemBin
+		var item := bin.take()
+		if item and bin.stored:
+			item.came_from = Package.From.BIN
+		elf._pick_up(item)
 	elif target is Package:
 		var package := target as Package
 		var slots := elf.reach().slots_of(package)
 		if slots:
 			elf.reach().remember_taken(slots, slots.slot_of(package))
 			package = slots.take(package)
+			package.came_from = Package.From.SLOT
 		elif package.is_item():
 			_take_items(package)
 			return
@@ -123,10 +128,12 @@ func _take_items(item: Package) -> void:
 	if not others.has(item):
 		others.clear()
 	others.erase(item)
+	item.came_from = Package.From.GROUND
 	elf._pick_up(item)
 	for each in others:
 		if not elf.can_stack(each):
 			break
+		each.came_from = Package.From.GROUND
 		elf._pick_up(each)
 	Sfx.play(&"item_moved")
 

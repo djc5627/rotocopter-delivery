@@ -1,15 +1,18 @@
 class_name DepositZone
 extends Node
-## Puts the loose items lying in the post office in its bins by itself.
+## Puts the items lying in the post office, and those elves bring in, in its bins by itself.
 ##
 ## Every physics frame, a loose item lying inside its own zone (never another
 ## SafeZone, so not the village's or the pond's) goes in its bin, whether it was set
 ## down, thrown or tipped out of a box. An open box always keeps what's in it.
 ##
+## So does every item in the arms of an elf standing in the zone that it gathered
+## (Package.came_from GROUND). One it took out of a bin or off a slot stays there, also when
+## it walks out and back in.
+##
 ## The bins are the active, stored ItemBins under this node's parent that aren't shut. An item
-## none of them is for stays as it is, and so do boxes, packages, whatever is in an
-## elf's arms or stands on a slot (ItemSlots), and whatever is flying, spent or being
-## eaten.
+## none of them is for stays as it is, and so do boxes, packages, whatever stands on a slot
+## (ItemSlots), and whatever is flying, spent or being eaten.
 ##
 ## The zone is in group "deposit_zones": an item thrown into one never goes in a box
 ## there (Package.box_pull_range), and what an elf standing in one tips out stays in
@@ -44,6 +47,17 @@ func _physics_process(_delta: float) -> void:
 		if package and package.loose_time() >= 0.0 and not package.in_arms \
 				and zone.contains(package.global_position) and _deposit(package, gone * hop_stagger):
 			gone += 1
+	for node in get_tree().get_nodes_in_group(&"players"):
+		var elf := node as Elf
+		if elf == null or not zone.contains(elf.global_position):
+			continue
+		var held := elf.carried_packages()
+		# The top one first.
+		held.reverse()
+		for item in held:
+			if item.is_item() and item.came_from == Package.From.GROUND and bin_for(item.item) \
+					and _deposit(elf.give_up(item), gone * hop_stagger):
+				gone += 1
 
 
 ## The stored bin [param item] goes in, or null.

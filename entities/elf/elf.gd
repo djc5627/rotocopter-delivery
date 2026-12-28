@@ -50,9 +50,13 @@ extends CharacterBody3D
 ## A stack is held a little lower than one thing, each a little crooked on the one
 ## under it, and it sways as the elf walks (_arrange_load), for show only.
 ##
+## In the post office's zone, items it gathered (Package.came_from) go to their bins out of
+## its arms by themselves (DepositZone); those from a bin or a slot stay.
+##
 ## Nothing goes into the hands or a box by walking over it: a box only holds what a
-## player put, scooped (Grab with the box in the arms) or threw in. What the elf gathers (a harvested spore, a caught fish, a
-## chopped log, a caught firefly's lamp) always lands on the ground (Gathered).
+## player put, scooped (Grab with the box in the arms) or threw in. What the elf gathers (a harvested spore, a
+## chopped log, a caught firefly's lamp) always lands on the ground (Gathered). Only the
+## net's fish come straight into the arms, with Grab (FishingSpot.pull_in).
 ##
 ## Empty-handed, Use (_handle_use) first whacks a hazard (see Whacking below). Else
 ## it goes for the best thing in reach, in front first, then nearest
@@ -521,6 +525,23 @@ func bring_up(package: Package) -> void:
 		_arrange_load()
 
 
+## Lets go of [param package], wherever it is among what the elf holds, for whoever takes it
+## over (the post office's DepositZone), and returns it. Null if the elf doesn't hold it.
+func give_up(package: Package) -> Package:
+	return _let_go(package) if carried_packages().has(package) else null
+
+
+## Puts a new loose [param item] in the elf's arms, hopping there from [param from] (world).
+## False, and nothing happens, if there's no room for it.
+func take_new_item(item: DeliveryItem, from: Vector3) -> bool:
+	if item == null or (is_carrying() and not can_stack_item()):
+		return false
+	var package := ItemBin.make_item(item, load(Gathered.PACKAGE_SCENE) as PackedScene, 0.0)
+	_pick_up(package)
+	package.tip_out_from(from)
+	return true
+
+
 ## The move input: the keyboard vector plus the controller's stick (if it has
 ## one) and touch_move, clamped to length 1. Up is negative y.
 func move_input() -> Vector2:
@@ -982,10 +1003,9 @@ func _pick_up(package: Package) -> void:
 	_arrange_load()
 
 
-## Lets go of the carried package (the top one) into the world, ready to fly, and
+## Lets go of [param package] (the top one, left out) into the world, ready to fly, and
 ## returns it.
-func _let_go() -> Package:
-	var package := carried_package()
+func _let_go(package := carried_package()) -> Package:
 	_arms.erase(package)
 	_arms = carried_packages()
 	package.in_arms = false

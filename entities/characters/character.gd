@@ -300,6 +300,9 @@ var gave_up := false
 ## How much of its patience this customer has left, from 1 down to 0 (the
 ## CustomerSpawner sets it every physics frame). 1 for one who waits forever.
 var patience_share := 1.0
+## Whether its patience can run out at all (set by the CustomerSpawner too): if not, there's
+## no time to show.
+var has_patience := false
 
 var _heading_to_end := true
 var _pause_left := 0.0

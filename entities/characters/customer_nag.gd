@@ -7,8 +7,15 @@ extends Node
 ## it stands waiting it calls advance(), then adds offset(), size() and arms_up()
 ## to its pose.
 ##
-## Urgency runs from 0 to 1 over full_after seconds of waiting, and is 1 at once
-## when frantic (the day's last minute). The first nag comes first_wait after the
+## Urgency is the share of its patience that's gone (Character.patience_share). In the last
+## quarter (PatienceColors.is_cross()) it nags every interval_cross.
+##
+## For one who waits forever (no Character.has_patience) urgency runs from 0 to 1 over
+## full_after seconds of waiting instead, and is 1 at once when frantic (the day's last
+## minute). Frantic does nothing to one with a patience, or nobody could tell who's about
+## to leave.
+##
+## The first nag comes first_wait after the
 ## customer has come out, or later with others already waiting (start()), so
 ## neighbours don't jump together. Nothing here is random: it would shift the
 ## level's seeded rolls.
@@ -19,10 +26,12 @@ signal nagged
 ## Seconds from one nag to the next, at urgency 0 and at 1.
 @export_range(0.1, 60.0, 0.1) var interval := 20.0
 @export_range(0.1, 60.0, 0.1) var interval_min := 8.0
+## Seconds from one nag to the next in the last quarter of its patience.
+@export_range(0.1, 60.0, 0.1) var interval_cross := 3.0
 ## Height of the jump in metres, at urgency 0 and at 1.
 @export_range(0.0, 3.0, 0.05) var jump := 0.6
 @export_range(0.0, 3.0, 0.05) var jump_max := 1.0
-## Seconds of waiting until urgency is 1.
+## Seconds of waiting until urgency is 1, for one who waits forever.
 @export_range(1.0, 600.0, 1.0) var full_after := 90.0
 ## Seconds before the first nag, and how much later it is for each customer
 ## already waiting.
@@ -42,7 +51,7 @@ signal nagged
 
 ## Seconds this customer has waited.
 var waited := 0.0
-## The day is nearly over: urgency is 1 however long it has waited.
+## The day is nearly over: urgency is 1 however long it has waited, unless it has a patience.
 var frantic := false
 
 ## Seconds until the next nag.
@@ -72,15 +81,24 @@ func stop() -> void:
 	_stopped = true
 
 
-## Turns frantic, with the next nag in [param next_in] seconds.
+## Turns frantic, with the next nag in [param next_in] seconds. With a patience its nags
+## go on as they were.
 func go_frantic(next_in: float) -> void:
 	frantic = true
-	_left = next_in
+	if not _has_patience():
+		_left = next_in
 
 
 ## How badly it wants its package, 0 to 1.
 func urgency() -> float:
+	if _has_patience():
+		return clampf(1.0 - (get_parent() as Character).patience_share, 0.0, 1.0)
 	return 1.0 if frantic else clampf(waited / full_after, 0.0, 1.0)
+
+
+## Whether it's in the last quarter of its patience.
+func is_cross() -> bool:
+	return _has_patience() and PatienceColors.is_cross((get_parent() as Character).patience_share)
 
 
 ## Seconds until the next nag (while nothing holds it up).
@@ -101,10 +119,15 @@ func advance(delta: float, held: bool) -> void:
 			_jump_elapsed = -1.0
 	if held or _stopped:
 		return
+	var cross := is_cross()
+	if cross and _left > interval_cross:
+		# Just turned cross. Not simply interval_cross: a wave turns on the same frame, and
+		# would jump together from then on.
+		_left = fmod(_left, interval_cross)
 	_left -= delta
 	if _left > 0.0 or is_jumping():
 		return
-	_left = lerpf(interval, interval_min, urgency())
+	_left = interval_cross if cross else lerpf(interval, interval_min, urgency())
 	_jump_height = lerpf(jump, jump_max, urgency())
 	_jump_elapsed = 0.0
 	Sfx.play(&"customer_nag")
@@ -141,6 +164,12 @@ func size() -> Vector3:
 ## How far the right hand is from where it waves.
 func arms_up() -> Vector3:
 	return arm_fling * minf(3.0 * sin(_air_share() * PI), 1.0)
+
+
+## Whether it's a customer whose patience can run out.
+func _has_patience() -> bool:
+	var customer := get_parent() as Character
+	return customer != null and customer.has_patience
 
 
 ## How far through the air it is, 0 to 1 (0 or 1 on the ground).

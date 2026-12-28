@@ -280,3 +280,4 @@ When all steps are done: Status: built, run the docs-keeper, and stop for the se
 | 11. The saw | godot-implementer | 122k / 23 | A new `saw_log` sound: the whack, quieter. A tree that was already a stump in the countdown is cut again after "Go!". A press too soon after the last whack still sends the saw |
 | 12. The saw on the board, and its look | main session | - | The resting block has no collision, like the saw |
 | 13. Bubbles over the net and saw | main session | - | No bubble while the big fish is on, as its "!" is there |
+| 6. The draining bubble and ticket | godot-implementer | 145k / 23 | The colours and their thresholds are in `common/utils/patience_colors.gd`. Turning cross brings the next nag to within 3 s |

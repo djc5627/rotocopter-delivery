@@ -10,7 +10,10 @@ extends GameTest
 ## comes on when one goes. A recipe's ticket has a tab under its card with its
 ## ingredients' stickers, above NEXT if it has that; a ticket gains and loses it
 ## as its order changes. Only the ticket of a customer who offers a copter part has a gold
-## edge, on a card as big and as coloured as the others. Builds its own worlds: homes with distinct roof
+## edge, on a card as big and as coloured as the others. With a patience each waiting ticket has a
+## bar above its paper, clear of the gold edge, as long as the share its customer has left
+## and in the colour of their bubble's ring; NEXT tickets have none, and nobody has with
+## patience 0. Builds its own worlds: homes with distinct roof
 ## colours, a spawner with the three items and a long respawn
 ## delay so no new customer comes out mid-check.
 
@@ -34,6 +37,7 @@ func run() -> void:
 	await _too_many()
 	await _recipe_tabs()
 	await _gold_edge()
+	await _patience()
 
 
 ## Three waiting customers: three tickets in spawn order, with roof colours
@@ -179,6 +183,66 @@ func _gold_edge() -> void:
 				board.has_gold_edge(ticket) == offers)
 		check("gold: ticket %d is an ordinary card otherwise" % i, ticket.size == board.ticket_size
 				and board.ticket_color(ticket) == _home_of(spawner, customers[i]).address_color())
+	w.world.queue_free()
+	await wait_frames(3)
+
+
+## Two waiting customers, one of them the part customer, and a NEXT ticket, with a
+## patience and then without.
+func _patience() -> void:
+	var w := _world(4, 0)
+	var board: OrderTickets = w.board
+	var spawner: CustomerSpawner = w.spawner
+	# So long that hardly any goes while checking.
+	spawner.patience = 10000.0
+	spawner.wave_times = PackedFloat32Array([0.0, 60.0])
+	spawner.wave_sizes = PackedInt32Array([1, 1])
+	spawner.set_part(CopterBook.book().parts[0], load(TANK) as DeliveryItem, 0.0)
+	await until(func() -> bool: return board.tickets().size() == 2, 2.0)
+	check("bar: setup: two tickets and one next", board.tickets().size() == 2
+			and board.next_tickets().size() == 1, "%d, %d next" % [board.tickets().size(), board.next_tickets().size()])
+	if board.tickets().size() != 2 or board.next_tickets().size() != 1:
+		w.world.queue_free()
+		return
+	var customers := board.ticket_customers()
+	check("bar: full while they hop out", customers.all(func(c: Character) -> bool: return c.is_coming_out())
+			and board.tickets().all(func(t: Control) -> bool:
+				return board.has_patience_bar(t) and board.patience_shown(t) == 1.0))
+	# The tail of the row has more left than the front, so the two can't be mixed up.
+	for share: float in [1.0, 0.51, 0.49, 0.26, 0.24, 0.1]:
+		for i in 2:
+			var left := share if i == 0 else 1.0
+			spawner._waited[_home_of(spawner, customers[i])] = spawner._patience_of(customers[i]) * (1.0 - left)
+		await wait_frames(3)
+		var ticket := board.tickets()[0]
+		check("bar: %.2f left: as long" % share, absf(board.patience_shown(ticket) - share) < 0.005,
+				"%.3f" % board.patience_shown(ticket))
+		var color := PatienceColors.GREEN
+		if share < 0.25:
+			color = PatienceColors.RED
+		elif share < 0.5:
+			color = PatienceColors.YELLOW
+		check("bar: %.2f left: its colour" % share, board.patience_color(ticket).is_equal_approx(color),
+				str(board.patience_color(ticket)))
+		check("bar: %.2f left: the other's is still full" % share, board.patience_shown(board.tickets()[1]) > 0.99
+				and board.patience_color(board.tickets()[1]).is_equal_approx(PatienceColors.GREEN),
+				"%.3f" % board.patience_shown(board.tickets()[1]))
+	for ticket in board.tickets():
+		var bar := board.patience_bar_rect(ticket)
+		var gold := board.has_gold_edge(ticket)
+		var clear := board.offer_edge_width + board.offer_line_width if gold else float(board.outline_width)
+		var paper := (ticket.get_node(^"Paper") as Control).get_global_rect()
+		check("bar: above the paper, inside the %s edge" % ("gold" if gold else "dark"),
+				ticket.get_global_rect().grow(-clear).encloses(bar) and bar.end.y <= paper.position.y
+				and bar.size.x >= paper.size.x, "%s, paper %s" % [bar, paper])
+	check("bar: one of them had the gold edge", board.tickets().any(board.has_gold_edge)
+			and not board.tickets().all(board.has_gold_edge))
+	check("bar: none on a NEXT ticket", not board.has_patience_bar(board.next_tickets()[0])
+			and not board.patience_bar_rect(board.next_tickets()[0]).has_area())
+	spawner.patience = 0.0
+	await wait_frames(3)
+	check("bar: none with patience 0", board.tickets().size() == 2
+			and not board.tickets().any(board.has_patience_bar))
 	w.world.queue_free()
 	await wait_frames(3)
 

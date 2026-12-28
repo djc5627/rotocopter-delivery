@@ -164,7 +164,7 @@ class Bubble:
 			draw_circle(at, overlay.pip_size * 0.5, overlay.pip_color if i < count else overlay.pip_empty_color,
 					true, -1.0, true)
 
-	## Clockwise from the top.
+	## From the top, clockwise.
 	func _draw_ring(middle: Vector2, radius: float) -> void:
 		var color := overlay.ring_color
 		if mood == Mood.FULL:
@@ -174,4 +174,6 @@ class Bubble:
 		draw_arc(middle, radius, 0.0, TAU, 48, Color(0, 0, 0, 0.25) if mood == Mood.ALARM else overlay.ring_back_color,
 				overlay.ring_width, true)
 		if progress > 0.0:
-			draw_arc(middle, radius, -PI * 0.5, -PI * 0.5 + TAU * progress, 48, color, overlay.ring_width, true)
+			# Draining, it empties clockwise, as the customers' rings do.
+			var from := -PI * 0.5 + (0.0 if mood == Mood.WORKING else TAU * (1.0 - progress))
+			draw_arc(middle, radius, from, from + TAU * progress, 48, color, overlay.ring_width, true)

@@ -545,6 +545,7 @@ func _update_patience(delta: float) -> void:
 			continue
 		if not customer.is_coming_out():
 			_waited[home] += delta
+		customer.has_patience = _patience_of(customer) < INF
 		customer.patience_share = patience_share(customer)
 		var over := _waited[home] - _patience_of(customer)
 		if over < 0.0 or not customer.can_go_home():
@@ -699,6 +700,7 @@ func _put_out(home: Home, look: Character.Look, order: DeliveryItem, offer: Copt
 	customer.look = look
 	customer.wanted_item = order
 	customer.offer = offer
+	customer.has_patience = _patience_of(customer) < INF
 	var already_waiting := _nags().size()
 	var parent := get_parent()
 	parent.add_child(customer)

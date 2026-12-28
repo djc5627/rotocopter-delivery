@@ -10,7 +10,10 @@ extends CanvasLayer
 ## with a package's sticker. The part
 ## customer (Character.offer) has a gold edge with a thin dark line round it instead of the
 ## border, and a smaller gold bubble at its side with the part's sticker: on the right,
-## or on the left where that would be off the screen. The tail's
+## or on the left where that would be off the screen. A customer whose patience can run out
+## (Character.has_patience) has a ring round all of that, on a dark track: it empties
+## clockwise from the top as their time goes, in PatienceColors' colours, and in the last
+## quarter the whole bubble shakes about the tail's tip. The tail's
 ## tip stands head_gap straight up on screen from the top of the
 ## customer's head (Character.head_top() through the current Camera3D), and
 ## the bubble pulses gently about that tip (pulse_amount, pulse_period, each
@@ -56,6 +59,18 @@ extends CanvasLayer
 @export_range(0.1, 10.0, 0.05) var pulse_period := 1.4
 ## How far it swings with a head shake, as a share of how far the customer turns.
 @export_range(0.0, 2.0, 0.05) var shake_share := 0.8
+
+@export_group("Patience")
+## Width of the ring round the bubble of a customer whose patience can run out, and of the
+## dark line round it, in pixels.
+@export_range(0.0, 20.0, 0.5) var ring_width := 5.0
+@export_range(0.0, 20.0, 0.5) var ring_line_width := 1.5
+## The emptied part of the ring, and the line.
+@export var ring_track_color := Color(0.12, 0.1, 0.14)
+## How far the bubble shakes to each side in the last quarter, in degrees, and how many
+## times a second.
+@export_range(0.0, 45.0, 0.5) var cross_shake_degrees := 4.0
+@export_range(0.0, 30.0, 0.5) var cross_shake_rate := 8.0
 
 @export_group("Copter part")
 ## The part customer's edge and the bubble with their part.
@@ -172,6 +187,12 @@ func pulse_scale(time: float, phase: float) -> float:
 	return 1.0 + pulse_amount * sin(TAU * (time / pulse_period + phase))
 
 
+## How far the bubble of somebody about to leave is turned at [param time] seconds, in
+## radians, for a phase [param phase] (in turns).
+func cross_shake(time: float, phase: float) -> float:
+	return deg_to_rad(cross_shake_degrees) * sin(TAU * (time * cross_shake_rate + phase))
+
+
 func _make_bubble(customer: Character) -> Bubble:
 	var bubble := Bubble.new()
 	bubble.name = "Bubble"
@@ -192,12 +213,16 @@ func _place(bubble: Bubble, customer: Character, camera: Camera3D) -> void:
 	bubble.texture = ItemPicture.sticker_for(item.model if item else null)
 	bubble.fill = item.color if item else fill_color
 	bubble.offer = ItemPicture.sticker_for(customer.offer.model) if customer.offer else null
+	bubble.has_ring = customer.has_patience
+	bubble.share = customer.patience_share
 	var size := size_at(head, camera)
 	bubble.scale = Vector2.ONE * size
 	bubble.position = tip_for(camera.unproject_position(head), size)
 	bubble.pick_side(get_viewport().get_visible_rect())
 	bubble.pulse = pulse_scale(_time, bubble.phase)
 	bubble.rotation = customer.head_shake_turn() * shake_share
+	if bubble.has_ring and PatienceColors.is_cross(bubble.share):
+		bubble.rotation += cross_shake(_time, bubble.phase)
 	# Picks up the pulse, and colours and sizes tuned in the inspector.
 	bubble.queue_redraw()
 
@@ -217,6 +242,10 @@ class Bubble:
 	var offer: Texture2D
 	## Which side the part's bubble is on: 1 right, -1 left.
 	var offer_side := 1
+	## Whether it has the ring, and how much of that is left, 1 to 0 (set each frame by the
+	## overlay).
+	var has_ring := false
+	var share := 1.0
 	## Where in its pulse this bubble is (turns), so they don't pulse together.
 	var phase := 0.0
 	## The scale to draw at (set each frame by the overlay).
@@ -233,25 +262,50 @@ class Bubble:
 		drawn_scale = pulse
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * pulse)
 		var radius := overlay.bubble_size * 0.5
-		var border := overlay.border_width
 		var centre := _centre()
-		if edge_width() > 0.0:
-			var outside := overlay.offer_line_color if offer else overlay.border_color
-			draw_circle(centre, radius + edge_width(), outside, true, -1.0, true)
-			draw_colored_polygon(_outer_tail(), outside)
+		# The bubble from the outside in: how far each colour reaches past the round part.
+		var layers: Dictionary[float, Color] = {}
+		if inner_edge_width() > 0.0:
+			layers[inner_edge_width()] = overlay.offer_line_color if offer else overlay.border_color
 		if offer:
-			var gold := overlay.offer_edge_width
-			draw_circle(centre, radius + gold, overlay.offer_color, true, -1.0, true)
-			draw_colored_polygon(_edge_tail(gold), overlay.offer_color)
-		draw_circle(centre, radius, fill, true, -1.0, true)
-		draw_colored_polygon(_tail(centre, radius, overlay.tail_length, overlay.tail_width * 0.5),
-				fill)
+			layers[overlay.offer_edge_width] = overlay.offer_color
+		layers[0.0] = fill
+		if has_ring:
+			# The whole tail first, so the ring goes on unbroken over its root.
+			for width: float in layers:
+				draw_colored_polygon(_edge_tail(width), layers[width])
+			_draw_ring(centre)
+		for width: float in layers:
+			draw_circle(centre, radius + width, layers[width], true, -1.0, true)
+			if not has_ring:
+				draw_colored_polygon(_edge_tail(width), layers[width])
 		if texture:
-			var inner := maxf(overlay.bubble_size - border * 2.0, 1.0) * overlay.picture_share
+			var inner := maxf(overlay.bubble_size - overlay.border_width * 2.0, 1.0) * overlay.picture_share
 			draw_texture_rect(texture, Rect2(centre - Vector2.ONE * inner * 0.5, Vector2.ONE * inner), false)
 		if offer:
 			_draw_offer()
 		draw_set_transform(Vector2.ZERO)
+
+	## The ring on its dark track, whose middle the rest of the bubble covers.
+	func _draw_ring(centre: Vector2) -> void:
+		draw_circle(centre, overlay.bubble_size * 0.5 + edge_width(), overlay.ring_track_color, true, -1.0, true)
+		var arc := ring_arc()
+		if arc.y - arc.x > 0.001:
+			draw_arc(centre, ring_radius(), arc.x, arc.y, 64, ring_color(), overlay.ring_width, true)
+
+	## Where the part of the ring that's left starts and ends, in radians clockwise from the
+	## right: it ends at the top, and starts further round the more is gone.
+	func ring_arc() -> Vector2:
+		var top := -PI * 0.5
+		return Vector2(top + TAU * (1.0 - clampf(share, 0.0, 1.0)), top + TAU)
+
+	## The colour of what's left of the ring.
+	func ring_color() -> Color:
+		return PatienceColors.color_for(share)
+
+	## From the bubble's centre to the middle of the ring's width, unscaled.
+	func ring_radius() -> float:
+		return overlay.bubble_size * 0.5 + inner_edge_width() + overlay.ring_width * 0.5
 
 	## The part's bubble, over the big one's edge.
 	func _draw_offer() -> void:
@@ -262,9 +316,18 @@ class Bubble:
 		var side := radius * 2.0 * overlay.offer_picture_share
 		draw_texture_rect(offer, Rect2(middle - Vector2.ONE * side * 0.5, Vector2.ONE * side), false)
 
-	## How wide the edge round the bubble is, unscaled: its border, or the gold and its
-	## dark line.
+	## How wide the edge round the bubble is, unscaled, with the ring and its line if it has
+	## them.
 	func edge_width() -> float:
+		return inner_edge_width() + _ring_edge_width()
+
+	## How much of the edge the ring and its line are, unscaled.
+	func _ring_edge_width() -> float:
+		return overlay.ring_width + overlay.ring_line_width if has_ring else 0.0
+
+	## How wide the edge inside the ring is, unscaled: the border, or the gold and its dark
+	## line.
+	func inner_edge_width() -> float:
 		if offer:
 			return overlay.offer_edge_width + overlay.offer_line_width
 		return overlay.border_width
@@ -305,15 +368,17 @@ class Bubble:
 
 	## The round part's centre, unscaled, from the tip.
 	func _centre() -> Vector2:
-		return Vector2.UP * (overlay.bubble_size * 0.5 + overlay.tail_length + edge_width() * 1.5)
+		return Vector2.UP * (overlay.bubble_size * 0.5 + overlay.tail_length + _ring_edge_width()
+				+ inner_edge_width() * 1.5)
 
 	## The outermost tail: the edge's if there is one, else the fill's.
 	func _outer_tail() -> PackedVector2Array:
-		return _edge_tail(edge_width())
+		return _edge_tail(inner_edge_width())
 
-	## The tail with an edge [param width] wide round it.
+	## The tail with an edge [param width] wide round it. It hangs from the ring if there
+	## is one, and is no bigger for it.
 	func _edge_tail(width: float) -> PackedVector2Array:
-		return _tail(_centre(), overlay.bubble_size * 0.5, overlay.tail_length + width * 1.5,
+		return _tail(_centre(), overlay.bubble_size * 0.5 + _ring_edge_width(), overlay.tail_length + width * 1.5,
 				overlay.tail_width * 0.5 + width)
 
 	## A triangle from inside the round part's bottom down to a point

@@ -13,8 +13,8 @@ extends GameTest
 ##
 ## With a minimum: one short when the clock runs out loses the day (day_lost instead of
 ## day_won), exactly the minimum passes it, and so does a package handed over in the
-## clock's last frame, whichever node ticks first. A lost customer can lose the day, but
-## doesn't end it. The minimum is never more than the day has. Each day of both weeks is
+## clock's last frame, whichever node ticks first. Losing one too many
+## ends the day at once (can_lose_test). The minimum is never more than the day has. Each day of both weeks is
 ## passed with exactly the spec's number served. Builds its own worlds: a floor, a row of
 ## Homes, a CustomerSpawner (auto_start off), a ThiefSpawner, a Deliveries and
 ## a Day wired to them, with a short day_length.
@@ -243,11 +243,9 @@ func _test_customers_lost() -> void:
 	_serve(customers[0])
 	spawner.lose_customer(_home_of(customers[1]))
 	await wait_frames(5)
-	check("a customer lost: nobody is left, and the day goes on", day.customers_left() == 0
-			and day.state == Day.State.RUNNING, "%d left, state %d" % [day.customers_left(), day.state])
-	await until(func() -> bool: return day.state == Day.State.OVER, DAY_LENGTH + 0.5)
-	check("a customer lost: below the minimum, so it's lost", day.served == 1 and _count("day_ended") == 1
-			and not _passed(), "%d served of %d" % [day.served, day.minimum()])
+	check("a customer lost that was needed: the day ends at once, as lost", day.state == Day.State.OVER
+			and day.time_left() > 0.0 and day.served == 1 and _count("day_ended") == 1 and not _passed(),
+			"state %d, %.1f s left, %d served of %d" % [day.state, day.time_left(), day.served, day.minimum()])
 
 
 ## The package that makes the minimum is handed over in the very frame the clock runs

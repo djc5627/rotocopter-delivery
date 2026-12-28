@@ -276,3 +276,4 @@ When all steps are done: Status: built, run the docs-keeper, and stop for the se
 | 9. The big fish and the net | main session | - | It can also bite a full net, whose time stands still meanwhile |
 | 10. The net's look | main session | - | Splashes round the ring while thrashing: the leaps don't show from above. `BigFish.bite_range` is 1.1 (was 0.8), as the net floats 0.6 m further out than the bobber did |
 | 5. Going home | godot-implementer | 189k / 29 | None. The three hops take 0.68 s of the 0.9; the drawn face has no cross version, so the fists and the lean show it |
+| 7. How many you can still lose | godot-implementer | 176k / 34 | The heads are under the count, not centred, where they covered the bins' signs. "Too many went home!" is 92 px: at 120 it was wider than the screen. The bell can no longer end a day as lost, as such a day has already ended |

@@ -4,8 +4,9 @@ extends Node
 ## day_length seconds while the day's customers come out in waves. The day
 ## ends when the clock runs out, or early when an elf rings the bell (DayBell), which
 ## only works once every wave is out and every customer has been served or has given up.
-## It never ends by itself before that. Either way it's passed if at least minimum()
-## customers were served, and lost if not.
+## Either way it's passed if at least minimum() customers were served, and lost if not.
+## It also ends, at once and lost, when more customers have gone without their package than
+## can_lose(), as the minimum can't be reached any more (too_many_missed()).
 ##
 ## While counting down (COUNTDOWN) the elves can walk but no customer or
 ## thief comes: in _ready it turns the thief spawner off (its first_delay then
@@ -21,8 +22,8 @@ extends Node
 ## may set it after this node's _ready, and winning the horn makes the day longer
 ## there and then: RunBoosts). The day ends when it reaches 0, or
 ## early on a bell's rung. Every frame it tells the bells in group "day_bells" how many
-## customers are left (_update_bells()). Customers giving up
-## (spawner.customer_gave_up) don't count. Deliveries' results count as
+## customers are left (_update_bells()). Those gone without their package are counted by
+## the spawner (CustomerSpawner.missed). Deliveries' results count as
 ## served ("handed_over", "doorstep", "mailbox", "lawn") or thieves stopped
 ## ("thief", walked into, or "thief_bonk", a throw). It ticks after everything else
 ## in a frame, so a package handed over in the clock's very last one still counts.
@@ -39,7 +40,8 @@ extends Node
 
 ## The countdown is over and the customers start coming.
 signal day_started
-## The day is over: the clock ran out, or the bell was rung. [param passed]:
+## The day is over: the clock ran out, the bell was rung, or too many customers were
+## missed. [param passed]:
 ## enough customers were served (passed()).
 signal day_ended(passed: bool)
 ## results_delay after the end: time for the results screen.
@@ -107,6 +109,8 @@ func _ready() -> void:
 		pest_spawner.enabled = false
 	if deliveries:
 		deliveries.delivered.connect(_on_delivered)
+	if spawner:
+		spawner.customer_gave_up.connect(_on_customer_gave_up)
 	day_started.connect(_on_day_started)
 
 
@@ -192,6 +196,24 @@ func passed() -> bool:
 	return _passed if state == State.OVER else served >= minimum()
 
 
+## How many of the day's customers can go without their package with the minimum still
+## in reach, counted from the whole day. Everyone, with no minimum.
+func can_lose() -> int:
+	return day_customers() - minimum()
+
+
+## can_lose() less those missed so far: 0 when nobody else may leave, and below 0 once
+## too many have.
+func can_still_lose() -> int:
+	return can_lose() - (spawner.missed if spawner else 0)
+
+
+## Whether so many customers have been missed that the minimum can't be reached. Never
+## with no minimum.
+func too_many_missed() -> bool:
+	return minimum() > 0 and can_still_lose() < 0
+
+
 ## The day's customers in all (0 with no spawner or no waves).
 func day_customers() -> int:
 	return spawner.day_customers() if spawner else 0
@@ -257,6 +279,12 @@ func _update_bells() -> void:
 
 func _on_bell_rung() -> void:
 	if state == State.RUNNING and customers_left() <= 0:
+		end_day()
+
+
+## missed has gone up already.
+func _on_customer_gave_up(_customer: Character, _home: Home) -> void:
+	if state == State.RUNNING and too_many_missed():
 		end_day()
 
 

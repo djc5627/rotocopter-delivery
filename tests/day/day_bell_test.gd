@@ -2,9 +2,9 @@ extends GameTest
 ## The bell that ends the day (DayBell, ElfPack, ElfReach.bell_in_reach, Day). With
 ## customers left (one waiting, one of a later wave, or the gold one, out or still to come)
 ## a press only shakes it and pops up how many: "1 to go!". Once everyone's served, or gone
-## without their package, holding Use for ring_time ends the day, as passed, or as lost below
-## the minimum. It swings harder and harder. Letting go loses the progress, unless another
-## elf is still at it, and two take half as long. Not with full hands, nor without a day or
+## without their package, holding Use for ring_time ends the day, as passed. It
+## swings harder and harder. Letting go loses the progress, unless another elf is still at
+## it, and two take half as long. Not with full hands, nor without a day or
 ## after it. Everything else Use does wins over it, and an elf at a table or a shelf never
 ## works it. Then the board: where it stands, no slot or table works it, a real press ends the
 ## day with its results, and the HUD's line about it is clear of everything else.
@@ -44,7 +44,6 @@ func run() -> void:
 	await _customers_left()
 	await _gold_customer()
 	await _rings()
-	await _lost()
 	await _letting_go()
 	await _two_elves()
 	await _served_meanwhile()
@@ -152,12 +151,12 @@ func _check_wont_ring(label: String, text: String) -> void:
 	await wait_frames(2)
 
 
-func _check_rings(label: String, passed := true) -> void:
+func _check_rings(label: String) -> void:
 	elf.touch_use = true
 	await wait_seconds(bell.ring_time + 0.1)
 	elf.touch_use = false
-	check("%s: holding Use ends the day, once, %s" % [label, "passed" if passed else "lost"],
-			day.state == Day.State.OVER and ended == ([passed] as Array[bool]), str(ended))
+	check("%s: holding Use ends the day, once, passed" % label,
+			day.state == Day.State.OVER and ended == ([true] as Array[bool]), str(ended))
 
 
 func _customers_left() -> void:
@@ -228,16 +227,6 @@ func _rings() -> void:
 	await wait_seconds(bell.ring_time + 0.5)
 	check("holding on ends nothing twice, and the results follow", ended.size() == 1 and results == 1,
 			"%d ends, %d results" % [ended.size(), results])
-
-
-func _lost() -> void:
-	await _build([0.0], [2])
-	day.min_served = 2
-	spawner.lose_customer(customer_home(spawner.waiting_customers()[0]))
-	_serve(spawner.waiting_customers().filter(func(each: Character) -> bool: return each.wants_package())[0])
-	await wait_frames(2)
-	check("setup: one short, with nobody left", day.served == 1 and day.customers_left() == 0)
-	await _check_rings("below the minimum", false)
 
 
 func _letting_go() -> void:

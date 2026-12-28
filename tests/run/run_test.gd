@@ -253,7 +253,6 @@ func _test_lost(index: int) -> void:
 	RunState.day_index = index
 	RunState.run_total = 100
 	RunState.stars.assign([3])
-	RunState.boxes.append({"position": Vector3.ZERO, "turn": 0.0})
 	RunState.win_part(&"horn")
 	await _build_world()
 	check("%s: still the same run before it" % label, RunState.run_seed == SEED + 1)
@@ -274,7 +273,7 @@ func _test_lost(index: int) -> void:
 	await _build_world()
 	check("%s: the next board starts a new run" % label, RunState.running and RunState.day_index == 0
 			and RunState.run_seed == board_run.new_run_seed and RunState.run_total == 0
-			and deliveries.score == 0 and RunState.stars.is_empty() and RunState.boxes.is_empty()
+			and deliveries.score == 0 and RunState.stars.is_empty()
 			and RunState.parts.is_empty() and RunState.records.is_empty(),
 			"day %d, $%d, %s, %s" % [RunState.day_index, RunState.run_total, RunState.stars, RunState.parts])
 

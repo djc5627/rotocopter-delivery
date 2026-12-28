@@ -9,7 +9,7 @@ extends GameTest
 ##
 ## A lost day reads "So close!" (one short) or "Day lost", Served is against the minimum
 ## and the only row, with no stars,
-## and "New run" starts a fresh first day, keeping nothing, boxes included. On the last
+## and "New run" starts a fresh first day, keeping nothing. On the last
 ## day too: a copter that would be the best isn't saved. With the stars' bonus, Run money
 ## and the best's money have it and Money today doesn't.
 ##
@@ -310,16 +310,11 @@ func _test_lost(index: int, served: int, title: String) -> void:
 	RunState.run_total = 200
 	RunState.stars.assign([2])
 	RunState.win_part(&"wheels")
-	RunState.boxes.append({"position": Vector3.ZERO, "turn": 0.0})
 	RunState.day_index = index
 	RunState.forced_jobs = [SideJob.RAIDER]
 	await _build_world()
 	RunState.forced_jobs = []
 	board_run.spawner.items = items
-	var keeper := BoxKeeper.new()
-	world.add_child(keeper)
-	await wait_frames(3)
-	check("%s: setup: there's a box to keep" % label, not get_nodes_in_group(&"packages").is_empty())
 	_win(1)
 	day.min_served = 3
 	day.served = served
@@ -347,7 +342,6 @@ func _test_lost(index: int, served: int, title: String) -> void:
 			and RunState.records.is_empty() and RunState.stars.is_empty() and RunState.parts.is_empty(),
 			"%d presses, day index %d, seed %d, $%d, %s, %s" % [play_again_count, RunState.day_index,
 			RunState.run_seed, RunState.run_total, RunState.stars, RunState.parts])
-	check("%s: no boxes are kept" % label, RunState.boxes.is_empty(), str(RunState.boxes))
 
 
 ## The panel is scaled to fit whatever the screen; on a phone held sideways (the game's

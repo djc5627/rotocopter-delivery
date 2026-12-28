@@ -246,19 +246,18 @@ func _dirty_run() -> void:
 	RunState.day_index = 2
 	RunState.finish_day(RunState.make_record("Tuesday", 90, 6, 8, 1, 2, 20))
 	RunState.stars.append(2)
-	RunState.boxes.append({"position": Vector3.ZERO, "turn": 0.0})
 	RunState.win_part(RunState.part_order[0])
 
 
 func _is_fresh() -> bool:
 	return RunState.running and RunState.day_index == 0 and RunState.run_total == 0 and RunState.run_seed == RUN_SEED \
-			and RunState.records.is_empty() and RunState.stars.is_empty() and RunState.boxes.is_empty() \
+			and RunState.records.is_empty() and RunState.stars.is_empty() \
 			and RunState.parts.is_empty()
 
 
 func _run_text() -> String:
-	return "day %d, $%d, seed %d, %d records, stars %s, %d boxes, parts %s" % [RunState.day_index, RunState.run_total,
-			RunState.run_seed, RunState.records.size(), RunState.stars, RunState.boxes.size(), RunState.parts]
+	return "day %d, $%d, seed %d, %d records, stars %s, parts %s" % [RunState.day_index, RunState.run_total,
+			RunState.run_seed, RunState.records.size(), RunState.stars, RunState.parts]
 
 
 ## Opens [param menu] afresh and goes down to its last row, Start over.

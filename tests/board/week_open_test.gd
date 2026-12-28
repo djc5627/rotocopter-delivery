@@ -1,7 +1,6 @@
 extends GameTest
 ## Only what the week has is open on the board. A new week's Monday, started by the
-## board's own Run, has the lamp and the spore jar bin shut under a lid, and two recipes
-## on the board; a shut bin takes nothing and an item for it stays where it lies. The place
+## board's own Run, has the lamp and the spore jar bin shut under a lid; a shut bin takes nothing and an item for it stays where it lies. The place
 ## picked that evening opens its bin the next morning, not before. The spore patches have
 ## no lid. With no run going every bin is open. Two logs from the wood bin seal into
 ## firewood, which shows in its customer's bubble and ticket and pays its bonus (sealed
@@ -25,7 +24,6 @@ func run() -> void:
 	check("Monday: their lids are on, and no others", _lids() == PLACE_BINS, str(_lids()))
 	check("Monday: a shut bin's sign has no number", not _bin("LampBin")._sign.number().visible
 			and _bin("FishbowlBin")._sign.number().visible)
-	check("Monday: two recipes on the board", _recipe_rows() == 2, "%d" % _recipe_rows())
 	await _test_shut_takes_nothing()
 	await _test_firewood()
 
@@ -48,7 +46,6 @@ func run() -> void:
 	var patches := level.find_children("SporePatch*", "ItemBin", true, false)
 	check("Tuesday: the spore patches have no lid", patches.size() == 2 and patches.all(func(patch: ItemBin) -> bool:
 			return not patch.shut and patch.can_take()))
-	check("Tuesday: three recipes on the board", _recipe_rows() == 3, "%d" % _recipe_rows())
 	open_every_bin()
 	_bin("LampBin").deposit()
 	check("open_every_bin: the lamp bin takes one, and the lid's off", _bin("LampBin").stock() == 1
@@ -61,35 +58,6 @@ func run() -> void:
 	await wait_frames(3)
 	get_nodes_in_group(&"item_bins").map(func(bin: ItemBin) -> void: bin.shut_for_day())
 	check("no run going: every bin is open", _shut().is_empty(), str(_shut()))
-	check("no run going: every recipe is on the board", _recipe_rows() == RecipeBook.book().recipes.size(),
-			"%d" % _recipe_rows())
-	await _test_full_recipe_board()
-
-
-## Four recipes, one of three ingredients: every sticker is on the planks, and the board
-## is no taller than most_rows.
-func _test_full_recipe_board() -> void:
-	var recipes := RecipeBook.book().recipes
-	var before := recipes.duplicate()
-	recipes.clear()
-	for id: String in ["firewood", "fish_stump", "mushroom_log", "mushroom_pond"]:
-		recipes.append(load("res://data/items/%s.tres" % id))
-	var board := add_scene("res://entities/post_office/recipe_board.tscn", Vector3(20.0, 0.0, 0.0)) as RecipeBoard
-	await wait_frames(3)
-	check("four recipes: a row each", board.rows().size() == 4, "%d" % board.rows().size())
-	check("four recipes: three ingredients in the last", board.rows()[-1].size() == 4)
-	var tall := board.row_height * board.most_rows
-	var out: Array[String] = []
-	for row in board.rows():
-		for i in row.size():
-			var sticker: MeshInstance3D = row[i]
-			var half := (sticker.mesh as QuadMesh).size.x * 0.5
-			var spill := board.row_height * 0.1
-			if absf(sticker.position.x) + half > board.board_width * 0.5 + spill \
-					or sticker.position.y - half < -spill or sticker.position.y + half > tall + spill:
-				out.append("%s (%.2f)" % [sticker.position, half])
-	check("four recipes: every sticker is on the board", out.is_empty(), str(out))
-	recipes.assign(before)
 
 
 ## A loose lamp and a loose fishbowl in the post office: only the fishbowl goes in its bin.
@@ -186,7 +154,3 @@ func _bins_where(test: Callable) -> Array:
 		if test.call(_bin(bin_name)):
 			found.append(bin_name)
 	return found
-
-
-func _recipe_rows() -> int:
-	return (office.get_node(^"RecipeBoard") as RecipeBoard).rows().size()

@@ -48,7 +48,8 @@ extends CharacterBody3D
 ## Empty-handed, Use (_handle_use) first whacks a hazard (see Whacking below). Else
 ## it goes for the best thing in reach, in front first, then nearest
 ## (ElfReach.use_target):
-## - a tree is chopped, and goes on being chopped while Use is held (see Whacking);
+## - a tree is chopped, and goes on being chopped while Use is held (see Whacking). The
+##   press also puts the team's TreeSaw on it, if that's free;
 ## - a firefly is caught, and drops its lamp (Firefly.catch_by);
 ## - a harvest bin (ItemBin.harvest, the spore patch) or the net at a fishing spot starts
 ##   gathering (ElfGather, the "Gather" child): held, a harvest gives one item per
@@ -560,6 +561,8 @@ func _handle_use() -> void:
 		_chopping = target as ChoppableTree
 		if _whack_cooldown_left <= 0.0:
 			_chop(_hop_ahead())
+		# After the whack, which may have felled it.
+		TreeSaw.send_to(_chopping)
 		return
 	if target is Firefly:
 		if (target as Firefly).catch_by(self):

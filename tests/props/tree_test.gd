@@ -1,6 +1,6 @@
 extends GameTest
 ## The choppable tree and its logs, by taps of Use (holding it: tests/elf/hold_chop_test.gd).
-## Three presses (hits_per_log) drop one log,
+## hits_per_log presses drop one log,
 ## log_toss beyond the trunk; it's loose and unpacked, and Grab beside it, not
 ## walking over it, puts it in the hands. All a tree's logs, chopped from one
 ## place, lie clear of each other. (By a box: tests/elf/gather_box_test.gd.) After logs_per_tree logs the tree is a
@@ -43,6 +43,7 @@ func run() -> void:
 	await _beetle_first()
 	await _carrier()
 	await _day_start()
+	await _work()
 
 
 ## The pine's trunk, crown and notch are parts an outline finds, share their meshes with
@@ -198,7 +199,7 @@ func _pine_parts(pine: PineModel) -> Array[MeshInstance3D]:
 	return parts
 
 
-## Two presses drop nothing, the third one log, beyond the trunk; walking over
+## The presses before hits_per_log drop nothing, that one a log, beyond the trunk; walking over
 ## it does nothing and Grab carries it.
 func _first_log() -> void:
 	await _reset()
@@ -378,6 +379,36 @@ func _day_start() -> void:
 			"%d whacks to a stump" % given)
 	day.free()
 	stump.free()
+
+
+## Work in small bits adds up with whacks to the same log, what's over counts towards the
+## next one, and only a whack shakes the tree or sounds. Only reset() emits refilled.
+func _work() -> void:
+	await _reset()
+	Sfx.reset()
+	var refills := [0]
+	tree.refilled.connect(func() -> void: refills[0] += 1)
+	for i in 10:
+		tree.work(0.1, STAND)
+	check("ten tenths are one whack's worth", tree.hits() == 1 and tree.logs_out() == 0, "%d hits" % tree.hits())
+	check("work doesn't shake the tree or sound", tree._shake_left == 0.0 and Sfx.play_count(&"whack") == 0)
+	tree.work(0.5, STAND)
+	check("log_progress is the share of a log", is_equal_approx(tree.log_progress(), 1.5 / tree.hits_per_log),
+			"%.3f" % tree.log_progress())
+	for i in tree.hits_per_log - 2:
+		check("no log before whack %d on top" % (i + 1), tree.chop(STAND) == null)
+	check("the last whack on top of it gives the log", tree.chop(STAND) != null and tree.logs_out() == 1)
+	check("and what's over stays for the next", is_equal_approx(tree.log_progress(), 0.5 / tree.hits_per_log),
+			"%.3f" % tree.log_progress())
+	tree.regrow_time = 0.2
+	while tree.is_choppable():
+		tree.work(1.0, STAND)
+	check("a stump has given all its logs and takes no work", tree.logs_out() == tree.logs_per_tree
+			and tree.work(100.0, STAND) == null and tree.log_progress() == 0.0)
+	await wait_seconds(0.4)
+	check("growing back isn't a refill", tree.is_choppable() and refills[0] == 0, "%d" % refills[0])
+	tree.reset()
+	check("reset() is", refills[0] == 1, "%d" % refills[0])
 
 
 ## A fresh tree at the origin, no packages, and the elf empty-handed at STAND

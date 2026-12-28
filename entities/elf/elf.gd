@@ -131,6 +131,9 @@ extends CharacterBody3D
 ## (go_down), then comes back at its spawn (stand_up). Until then only its
 ## buttons and its hearts update.
 ##
+## With controls_off (the evening's screens are up) it ignores walking, Grab and Use, and
+## outlines nothing. Its presses are still read, for the screens.
+##
 ## Sits on the "players" physics layer (7) and collides with the world,
 ## fences (layer 8), characters and other elves. Characters don't collide with it, so they block
 ## it without being pushed.
@@ -259,6 +262,14 @@ var touch_move := Vector2.ZERO
 ## True while a finger holds the on-screen Grab or Use button (TouchControls).
 var touch_grab := false
 var touch_use := false
+## While true the elf only stands there: it coasts to a stop, whatever it was doing ends, and
+## its buttons do nothing to the world. It keeps what it holds, still gets up when it's
+## knocked out, and grab_pressed() and the rest still tell what its buttons do.
+var controls_off := false:
+	set(value):
+		if value and not controls_off and is_node_ready():
+			_stop_acting()
+		controls_off = value
 
 var _grab_held := false
 var _grab_pressed := false
@@ -325,7 +336,9 @@ func _physics_process(delta: float) -> void:
 	_hearts.update(delta)
 	_whack_cooldown_left = maxf(_whack_cooldown_left - delta, 0.0)
 	_hand_over.find_target()
-	if _grab_pressed:
+	if controls_off:
+		pass
+	elif _grab_pressed:
 		_grab.press()
 	elif _use_pressed:
 		_handle_use()
@@ -333,9 +346,10 @@ func _physics_process(delta: float) -> void:
 	_hand_over.update(delta)
 	_pack.update(delta)
 	_gather.update(delta)
-	_reach.update_outline()
+	if not controls_off:
+		_reach.update_outline()
 	_move_hands(delta)
-	var dir := move_direction()
+	var dir := Vector3.ZERO if controls_off else move_direction()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	flat = flat.move_toward(dir * top_speed(), acceleration * delta)
 	velocity.x = flat.x
@@ -729,6 +743,14 @@ func stop_work() -> void:
 	_chopping = null
 	_gather.stop()
 	_pack.stop()
+
+
+## Ends every hold, the fishing and a hop, and outlines nothing (controls_off).
+func _stop_acting() -> void:
+	_hand_over.cancel()
+	stop_work()
+	_hop_left = 0.0
+	_reach.clear_shown()
 
 
 ## Knocked out: drops its load [param drop_distance] (m) along

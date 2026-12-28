@@ -44,6 +44,9 @@ extends CanvasLayer
 ## ("4 / 5"), and no best is saved. With a Run that's the only row, over the parts the
 ## copter got. The button reads "New run" and starts one on its first day; nothing is
 ## kept, boxes included.
+##
+## From when it appears until the board reloads, whatever screen is up, every elf stands
+## still (Elf.controls_off), one that joins later too. Their presses still work the screens.
 
 ## Play again (or New run) was pressed (once), just before the reload.
 signal play_again
@@ -160,6 +163,11 @@ func _notification(what: int) -> void:
 		_shown_for = minf(_shown_for, arm_delay - UNPAUSE_DELAY)
 
 
+func _exit_tree() -> void:
+	if get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.disconnect(_on_node_added)
+
+
 func is_showing() -> bool:
 	return visible
 
@@ -271,7 +279,23 @@ func _on_day_ended(_passed: bool) -> void:
 	_final_score = deliveries.score if deliveries else 0
 
 
+## Has every elf stand still from now on, also behind the evening's other screens.
+func _hold_elves() -> void:
+	for node in get_tree().get_nodes_in_group(&"players"):
+		if node is Elf:
+			(node as Elf).controls_off = true
+	if not get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.connect(_on_node_added)
+
+
+## An elf that joins during the evening, before its first frame.
+func _on_node_added(node: Node) -> void:
+	if node is Elf:
+		(node as Elf).controls_off = true
+
+
 func _show() -> void:
+	_hold_elves()
 	var score := _final_score
 	if score < 0:
 		score = deliveries.score if deliveries else 0

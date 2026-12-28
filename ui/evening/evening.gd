@@ -88,7 +88,7 @@ func _start_next_day() -> void:
 	if _done:
 		return
 	_done = true
-	# Now, not as the day ended: elves can still move things behind these screens.
+	# Now, not as the day ended: a thrown box may have landed since.
 	get_tree().call_group(&"box_keepers", &"save_boxes")
 	# For an evening whose cards were never picked from.
 	CardDeck.auto_pick()

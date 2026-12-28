@@ -2,10 +2,28 @@
 
 ## In one sentence
 
-*PlateUp!* meets *Paperboy*: a small team of postal elves runs the deliveries for one cosy forest neighbourhood on one shared screen, bonking the locals with packages, with something quietly wrong at the forest's heart.
+**Deliver packages to build a copter and reach the Old Clock before it strikes.**
+
+How it plays: *PlateUp!* meets *Paperboy*: a small team of postal elves runs the deliveries for one cosy forest neighbourhood on one shared screen, bonking the locals with packages, with something quietly wrong at the forest's heart.
+
+## The race
+
+Agreed on 2026-12-23, and still to be tested (see [the roadmap](../project/roadmap.md#next-the-race-prototype)). Until then [gameplay.md](gameplay.md) and [progression.md](progression.md) describe the older plan.
+
+- **Deliveries are the upgrade tree.** Other games have you hunt for the next ore. Here, more and harder deliveries get you the next part, tool or area.
+- **It's a race, not a survival game.** The pressure is a date: the Old Clock strikes at the end of the run. Each day has a minimum of customers to serve, and missing it ends the run. Nothing attacks the post office to end it.
+- **You want to deliver, you don't owe it.** The daily minimum leaves room to pick who to go for, and going past it is up to you.
+- **Mistakes cost time.** A knock-out or a stolen box uses up the day, and nothing else.
+- **You fly with what you've got.** Missing parts make the last flight riskier and clumsier, not impossible.
+- **Lost runs end quickly.** A bad run ends at the day's minimum and starts again, not on a mediocre Friday. A run that's still going must feel winnable, and no single miss decides it.
+- **No two weeks alike.** Several routes to a good copter work, no opening is always the best one, and chance events are fair.
+- **Short sittings.** Days are short, with a natural break between them.
+
+**The test for a new idea:** does it end in a delivery? If not, it probably belongs in another game.
 
 ## Inspirations
 
+- **Pikmin (the first one):** a set number of days to find your ship's parts, with no target for any one day. You hurry because you want the parts.
 - **PlateUp!:** couch co-op on one shared screen, simple controls anyone can pick up, many short days that start slow and ramp up, jobs that players split between them without fixed roles, and good progression both within a run and between runs. Playing it on a Steam Deck docked to the TV with a casual player is what this game wants to feel like.
 - **Paperboy 64:** nailing characters with what you deliver, the goofy tone. Aiming at houses was the least interesting part, so the fun is in the characters, not the targets.
 - **Overcooked, Animal Crossing, Untitled Goose Game:** a small world built as a diorama, not to scale, so everything reads on one screen.

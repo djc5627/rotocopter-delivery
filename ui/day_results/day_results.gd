@@ -1,7 +1,7 @@
 class_name DayResults
 extends CanvasLayer
 ## The results screen at the end of a Day, shown on results_due: the
-## title ("Day done!" warm, or "Out of time!" red), then big rows: Money
+## title ("Day done!"), then big rows: Money
 ## today ("$120"), Served ("11 / 14"), Thieves stopped and Best (the best
 ## day's money on this device), with "New best!" when this day's money beats
 ## it, and a big "Play again" button. Built in code, big and outlined so it
@@ -9,13 +9,13 @@ extends CanvasLayer
 ##
 ## Play again with the button (mouse or touch), ui_accept, or any elf's action
 ## button (an Elf in group "players" whose grab_pressed() or use_pressed() is true), but only
-## arm_delay after the screen appears, so a press in flight at the bell
+## arm_delay after the screen appears, so a press in flight as the day ends
 ## doesn't skip it. It emits play_again once, then (with
 ## reload_on_play_again) reloads the scene.
 ##
 ## The best is kept in a ConfigFile at best_path (section "board"). With no
 ## run: key "best", the day's money, saved when the screen shows if it beats
-## it. $0 is never a new best.
+## it. $0 is never a new best, and neither is a lost day.
 ##
 ## The panel is scaled down (never up) to fit within fit_margin of the
 ## visible width and height, after it's laid out and whenever the viewport
@@ -23,28 +23,46 @@ extends CanvasLayer
 ## rect by hand (no CenterContainer), so the whole scaled panel stays on
 ## screen at any size.
 ##
-## With a Run (run) the screen follows the run instead: the title is
-## "Monday done!" (a pass, not the last day), "Week done!" (a pass on the
-## last day) or "Out of time!" (run lost); the rows are Money today ("$70"),
-## Served, Thieves stopped and Run money ("$270"), plus Days ("3 / 5", days
-## finished) and Best ("3 / 5 days") when the run ends. The best is the
-## furthest day: the most days finished in one run, with the run's money as
-## the tiebreak. It's kept under best_days_key() and best_money_key()
-## ("best_days" / "best_money", plus "_<id>" when a LayoutLoader has a layout
-## on) and saved only when the run ends. The button reads "Start Tuesday"
-## between days and "Play again" when the run is over; its press calls
-## RunState.advance() or RunState.start_new_run() before the reload.
+## With a Run (run) the screen follows the run instead: the title is "Monday done!", or
+## "Week won!" once the last day is passed, with the day's side jobs under it
+## (JobRow, SideJobs), in colour if they were won; the rows are Served, Money today ("$70",
+## from deliveries), Star bonus ("$20", if there is one) and Run money ("$290", RunState.run_total, which has the bonus too). Between
+## days the copter's four parts show small under them, with the one the day earned as scrap
+## (Run.scrap_earned()) popping and named: "Wheels! You walk faster." When the week is won the copter itself
+## stands beside them with its verdict (CopterCard), with three more rows: Stars, the
+## whole week's ("6 / 9", of RunState.week_jobs()), Copter ("6 / 8" points, RunState.copter_points())
+## and Best, the best copter on this device: the most points, then the most stars in the
+## week, then the most money. It's kept under best_copter_key(), best_copter_stars_key() and
+## best_copter_money_key() ("best_copter" / "best_copter_stars" / "best_copter_money", plus
+## "_<id>" when a LayoutLoader has a layout on). The button
+## reads "Next" between days: its press only hides the screen and emits next_pressed, and
+## the Evening goes on from there. When the week is won it reads "Play again", and calls
+## RunState.start_new_run() before the reload.
+##
+## After a lost day (Day.passed() is false), any day of the week, the title is "So
+## close!" (one customer short) or "Day lost", Served is against the minimum
+## ("4 / 5"), and no best is saved. With a Run that's the only row, over the parts the
+## copter got. The button reads "New run" and starts one on its first day; nothing is
+## kept, boxes included.
+##
+## From when it appears until the board reloads, whatever screen is up, every elf stands
+## still (Elf.controls_off), one that joins later too. Their presses still work the screens.
 
-## Play again (or Start <day>) was pressed (once), just before the reload.
+## Play again (or New run) was pressed (once), just before the reload.
 signal play_again
+## Next was pressed (once), after a passed day that isn't the last.
+signal next_pressed
 
 const BEST_SECTION := "board"
 ## The best day's money (no Run).
 const BEST_KEY := "best"
-## With a Run: the most days finished in one run, and that run's money (the
-## tiebreak). A layout's id is added ("best_days_wild").
-const BEST_DAYS_KEY := "best_days"
-const BEST_MONEY_KEY := "best_money"
+## With a Run: the best copter's points, and that run's stars and money (the tiebreaks, in
+## that order). A layout's id is added ("best_copter_wild").
+const BEST_COPTER_KEY := "best_copter"
+const BEST_COPTER_STARS_KEY := "best_copter_stars"
+const BEST_COPTER_MONEY_KEY := "best_copter_money"
+## Seconds after a pause in which nothing closes it.
+const UNPAUSE_DELAY := 0.05
 
 @export var day: Day
 ## The board's run; with none the screen is the single day's.
@@ -67,8 +85,8 @@ const BEST_MONEY_KEY := "best_money"
 @export var text_color := Color(1.0, 0.97, 0.9)
 @export var label_color := Color(0.85, 0.8, 0.75)
 @export var done_color := Color(1.0, 0.85, 0.3)
-## "Out of time!" (the name is kept so scene overrides still apply).
-@export var strikes_color := Color(1.0, 0.35, 0.3)
+## The title of a lost day.
+@export var lost_color := Color(0.62, 0.7, 0.82)
 @export var new_best_color := Color(0.55, 1.0, 0.5)
 @export var outline_color := Color(0.15, 0.12, 0.18)
 @export var button_color := Color(1.0, 0.75, 0.25)
@@ -77,15 +95,24 @@ const BEST_MONEY_KEY := "best_money"
 @export_range(8, 128, 1) var stat_font_size := 52
 @export_range(8, 128, 1) var new_best_font_size := 56
 @export_range(8, 128, 1) var button_font_size := 64
+## Width of each side job's picture under the title, in pixels.
+@export_range(16.0, 512.0, 1.0) var job_size := 150.0
 @export_range(0, 64, 1) var outline_size := 16
 ## Pixels between a row's label and its value.
 @export_range(0, 400, 1) var column_gap := 80
+## Pixels between the rows and the copter.
+@export_range(0, 200, 1) var copter_gap := 32
 ## Seconds the panel takes to pop in.
 @export_range(0.01, 1.0, 0.01) var pop_time := 0.4
 
 var _panel: PanelContainer
 var _title: Label
+var _jobs: JobRow
 var _stats: GridContainer
+## Holds the rows and the copter: under each other between days, side by side at the
+## end of the week.
+var _middle: BoxContainer
+var _copter: CopterCard
 var _new_best_label: Label
 var _button: Button
 ## Seconds the screen has shown (negative: hidden).
@@ -98,8 +125,10 @@ var _final_score := -1
 var _fit_scale := 1.0
 ## The pop-in's share of the fit scale (0.6 to 1).
 var _pop := 1.0
-## With a run: whether this day ended it (week done or out of time).
+## With a run: whether this day won it (the last day, passed).
 var _run_ending := false
+## Whether the day was lost, and with it the run.
+var _lost := false
 
 
 func _ready() -> void:
@@ -126,6 +155,17 @@ func _physics_process(delta: float) -> void:
 		if elf and (elf.grab_pressed() or elf.use_pressed()):
 			_play_again_now()
 			return
+
+
+func _notification(what: int) -> void:
+	# A button still held from the pause menu would count as a new press.
+	if what == NOTIFICATION_UNPAUSED:
+		_shown_for = minf(_shown_for, arm_delay - UNPAUSE_DELAY)
+
+
+func _exit_tree() -> void:
+	if get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.disconnect(_on_node_added)
 
 
 func is_showing() -> bool:
@@ -155,8 +195,8 @@ func panel() -> Control:
 	return _panel
 
 
-## Whether this beat the best on this device ("New best!"): the day's money
-## with no run, else the run's days and money (only when the run ends).
+## Whether this beat the best on this device ("New best!"): the day's money with no
+## run, else the run's copter (only at the end of the week).
 func is_new_best() -> bool:
 	return _new_best
 
@@ -166,15 +206,35 @@ func saved_best() -> int:
 	return _saved(BEST_KEY)
 
 
-## With a run: the most days finished in one run saved at best_path (0 with
-## none).
-func saved_best_days() -> int:
-	return _saved(best_days_key())
+## With a run: the best copter's points saved at best_path (0 with none).
+func saved_best_copter() -> int:
+	return _saved(best_copter_key())
 
 
-## With a run: the money of the best run saved at best_path (0 with none).
-func saved_best_money() -> int:
-	return _saved(best_money_key())
+## With a run: the stars of the run with the best copter (0 with none, or for a best saved
+## before stars counted).
+func saved_best_copter_stars() -> int:
+	return _saved(best_copter_stars_key())
+
+
+## With a run: the money of the run with the best copter (0 with none).
+func saved_best_copter_money() -> int:
+	return _saved(best_copter_money_key())
+
+
+## The copter on the screen (for tests).
+func copter_card() -> CopterCard:
+	return _copter
+
+
+## The side jobs shown as won under the title, or -1 with none to win (for tests).
+func stars_shown() -> int:
+	return _jobs.won_count() if visible and _jobs.visible else -1
+
+
+## How many side jobs there are under the title, won or not (for tests).
+func stars_in_all() -> int:
+	return _jobs.count() if visible and _jobs.visible else 0
 
 
 ## The button's text while showing, else "" (for tests).
@@ -182,15 +242,22 @@ func button_text() -> String:
 	return _button.text if visible else ""
 
 
-## The best days' key: "best_days", or "best_days_<id>" with a layout on (a
+## The best copter's key: "best_copter", or "best_copter_<id>" with a layout on (a
 ## LayoutLoader in group "layout_loaders"), so each layout keeps its own.
-func best_days_key() -> String:
-	return BEST_DAYS_KEY + _layout_suffix()
+func best_copter_key() -> String:
+	return BEST_COPTER_KEY + _layout_suffix()
 
 
-## The best run money's key: "best_money", or "best_money_<id>" with a layout on.
-func best_money_key() -> String:
-	return BEST_MONEY_KEY + _layout_suffix()
+## The key of that run's stars: "best_copter_stars", or "best_copter_stars_<id>" with
+## a layout on.
+func best_copter_stars_key() -> String:
+	return BEST_COPTER_STARS_KEY + _layout_suffix()
+
+
+## The key of that run's money: "best_copter_money", or "best_copter_money_<id>" with
+## a layout on.
+func best_copter_money_key() -> String:
+	return BEST_COPTER_MONEY_KEY + _layout_suffix()
 
 
 func _layout_suffix() -> String:
@@ -208,81 +275,134 @@ func _saved(key: String) -> int:
 	return int(config.get_value(BEST_SECTION, key, 0))
 
 
-func _on_day_ended(_out_of_time: bool) -> void:
+func _on_day_ended(_passed: bool) -> void:
 	_final_score = deliveries.score if deliveries else 0
 
 
+## Has every elf stand still from now on, also behind the evening's other screens.
+func _hold_elves() -> void:
+	for node in get_tree().get_nodes_in_group(&"players"):
+		if node is Elf:
+			(node as Elf).controls_off = true
+	if not get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.connect(_on_node_added)
+
+
+## An elf that joins during the evening, before its first frame.
+func _on_node_added(node: Node) -> void:
+	if node is Elf:
+		(node as Elf).controls_off = true
+
+
 func _show() -> void:
+	_hold_elves()
 	var score := _final_score
 	if score < 0:
 		score = deliveries.score if deliveries else 0
-	var out := day != null and day.out_of_time
-	# With a run, score is the run's money; the best is the furthest day,
-	# kept only when the run ends.
-	_run_ending = run != null and (out or run.is_last_day())
-	# Days before today were all passed; today counts unless it ran out.
-	var days_done := RunState.day_index + (0 if out else 1)
+	# What the deliveries made today, without the stars' bonus.
+	var today := score - (run.day_start_score() if run else 0)
+	if run:
+		score = RunState.run_total
+	_lost = day != null and not day.passed()
+	_run_ending = run != null and run.is_last_day() and not _lost
 	var best_text := ""
 	_new_best = false
 	if run == null:
 		var old_best := saved_best()
-		_new_best = score > 0 and score > old_best
+		_new_best = not _lost and score > 0 and score > old_best
 		if _new_best:
 			_save_best({BEST_KEY: score})
-		best_text = "$%d" % maxi(old_best, score)
+		best_text = "$%d" % (score if _new_best else old_best)
 	elif _run_ending:
-		var old_days := saved_best_days()
-		var old_money := saved_best_money()
-		_new_best = days_done > old_days or (days_done == old_days and score > old_money)
+		var points := RunState.copter_points()
+		var stars := RunState.star_count()
+		var old_points := saved_best_copter()
+		# Arrays compare by their first difference.
+		_new_best = [points, stars, score] > [old_points, saved_best_copter_stars(), saved_best_copter_money()]
 		if _new_best:
-			_save_best({best_days_key(): days_done, best_money_key(): score})
-		best_text = "%d / %d days" % [maxi(old_days, days_done), run.day_count()]
+			_save_best({best_copter_key(): points, best_copter_stars_key(): stars, best_copter_money_key(): score})
+		best_text = _points_text(maxi(old_points, points))
 	var title := "Day done!"
-	if out:
-		title = "Out of time!"
-	elif run and run.is_last_day():
-		title = "Week done!"
+	if _lost:
+		title = "So close!" if day.served == day.minimum() - 1 else "Day lost"
+	elif _run_ending:
+		title = "Week won!"
 	elif run:
 		title = "%s done!" % run.day_name()
 	_title.text = title
-	_title.add_theme_color_override("font_color", strikes_color if out else done_color)
+	_title.add_theme_color_override("font_color", lost_color if _lost else done_color)
+	var side_jobs := SideJobs.find(get_tree()) if run else null
+	_jobs.visible = side_jobs != null and not side_jobs.jobs().is_empty() and not _lost
+	if _jobs.visible:
+		_jobs.show_jobs(side_jobs.jobs(), side_jobs.won())
 	for child in _stats.get_children():
 		_stats.remove_child(child)
 		child.queue_free()
+	var served := ["Served", "%d / %d" % [day.served, day.minimum() if _lost else day.day_customers()]] \
+			if day else []
 	var rows: Array = []
-	rows.append(["Money today", "$%d" % (score - (run.day_start_score() if run else 0))])
-	if day:
-		rows.append(["Served", "%d / %d" % [day.served, day.day_customers()]])
-		rows.append(["Thieves stopped", str(day.thieves_stopped)])
-	if run:
-		rows.append(["Run money", "$%d" % score])
-		if _run_ending:
-			rows.append(["Days", "%d / %d" % [days_done, run.day_count()]])
+	if run == null:
+		rows.append(["Money today", "$%d" % today])
+		if day:
+			rows.append(served)
+			rows.append(["Thieves stopped", str(day.thieves_stopped)])
+	else:
+		if day:
+			rows.append(served)
+		if not _lost:
+			rows.append(["Money today", "$%d" % today])
+			var bonus: int = RunState.records[-1]["star_bonus"]
+			if bonus > 0:
+				rows.append(["Star bonus", "$%d" % bonus])
+			rows.append(["Run money", "$%d" % score])
+	if _run_ending:
+		rows.append(["Stars", "%d / %d" % [RunState.star_count(), RunState.week_jobs(run.plan)]])
+		rows.append(["Copter", _points_text(RunState.copter_points())])
 	if best_text != "":
 		rows.append(["Best", best_text])
 	for row: Array in rows:
 		_add_stat(row[0], row[1])
+	_show_copter()
 	_new_best_label.visible = _new_best
 	_button.text = "Play again"
-	if run and not _run_ending:
-		_button.text = "Start %s" % run.next_day_name()
+	if run and _lost:
+		_button.text = "New run"
+	elif run and not _run_ending:
+		_button.text = "Next"
 	visible = true
 	_shown_for = 0.0
 	_pop_in()
 	_button.grab_focus.call_deferred()
 
 
+## The run's copter: small under the rows between days, big beside them at the end of
+## the week. None with no run.
+func _show_copter() -> void:
+	_copter.visible = run != null
+	if run == null:
+		return
+	_middle.vertical = not _run_ending
+	_middle.move_child(_copter, 0 if _run_ending else 1)
+	if _run_ending:
+		_copter.show_picture(RunState.parts, RunState.copter_points())
+	else:
+		_copter.show_row(RunState.parts, run.scrap_earned())
+
+
+func _points_text(points: int) -> String:
+	return "%d / %d" % [points, CopterBook.book().parts.size() * RunState.PART_FINE]
+
+
 func _play_again_now() -> void:
 	if _restarting or not visible or _shown_for < arm_delay:
 		return
 	_restarting = true
+	if run and not _run_ending and not _lost:
+		visible = false
+		next_pressed.emit()
+		return
 	if run:
-		if _run_ending:
-			RunState.start_new_run(run.new_run_seed)
-		else:
-			# Now, not at the bell: elves can still move things behind this screen.
-			get_tree().call_group(&"box_keepers", &"save_boxes")
-			RunState.advance()
+		RunState.start_new_run(run.new_run_seed)
 	play_again.emit()
 	if reload_on_play_again:
 		get_tree().reload_current_scene()
@@ -321,13 +441,31 @@ func _build() -> void:
 	_panel.add_child(box)
 	_title = _make_label("Title", title_font_size, done_color)
 	box.add_child(_title)
+	_jobs = JobRow.new()
+	_jobs.name = "Jobs"
+	_jobs.picture_size = job_size
+	_jobs.outline_color = outline_color
+	_jobs.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(_jobs)
 	_stats = GridContainer.new()
 	_stats.name = "Stats"
 	_stats.columns = 2
 	_stats.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_stats.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_stats.add_theme_constant_override("h_separation", column_gap)
 	_stats.add_theme_constant_override("v_separation", 4)
-	box.add_child(_stats)
+	_middle = BoxContainer.new()
+	_middle.name = "Middle"
+	_middle.vertical = true
+	_middle.alignment = BoxContainer.ALIGNMENT_CENTER
+	_middle.add_theme_constant_override("separation", copter_gap)
+	_middle.add_child(_stats)
+	_copter = CopterCard.new()
+	_copter.name = "CopterCard"
+	_copter.outline_color = outline_color
+	_copter.visible = false
+	_middle.add_child(_copter)
+	box.add_child(_middle)
 	_new_best_label = _make_label("NewBest", new_best_font_size, new_best_color)
 	_new_best_label.text = "New best!"
 	_new_best_label.visible = false

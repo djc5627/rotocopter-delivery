@@ -28,7 +28,8 @@ extends Hazard
 ## once, lurking or not: the package it was carrying drops loose, it lies there
 ## for down_time, then runs off empty-handed and can't be hit or steal again.
 ## knocked_down says which it was (Deliveries scores a throw as
-## "thief_bonk", an elf's knock-over as "thief").
+## "thief_bonk", an elf's knock-over as "thief"). show_gold_sack() is for a day when
+## knocking it over is a side job (SideJobs).
 ##
 ## It moves in straight lines by setting global_position (no collisions, flat,
 ## at the edge's height), steering sideways round Characters and hopping over
@@ -196,6 +197,11 @@ func carried_package() -> Package:
 	if not is_instance_valid(_carried) or _carried.is_queued_for_deletion() or _carried.is_spent():
 		return null
 	return _carried
+
+
+## Turns the sack on its back to gold, or back to burlap with [param on] false.
+func show_gold_sack(on := true) -> void:
+	($Visual/Body as RaiderModel).gold_sack = on
 
 
 ## Knocks it over, tipping towards [param direction] (world; flattened). What

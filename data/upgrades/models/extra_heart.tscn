@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="1_part"]
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="2_model"]
+
+[node name="ExtraHeart" type="Node3D"]
+script = ExtResource("2_model")
+
+[node name="LobeL" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.766, -0.9642, 0, 0.6428, 1.1491, 0, 0, 0, 0.8, -0.1, 0.32, 0)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.17
+segments = 22
+color = Color(0.92, 0.22, 0.3, 1)
+shade = 0.15
+
+[node name="LobeR" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.766, 0.9642, 0, -0.6428, 1.1491, 0, 0, 0, 0.8, 0.1, 0.32, 0)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.17
+segments = 22
+color = Color(0.92, 0.22, 0.3, 1)
+shade = 0.15
+
+[node name="Point" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, -0.7071, 0, 0.7071, 0.7071, 0, 0, 0, 0.72, 0, 0.2, 0)
+script = ExtResource("1_part")
+shape = 1
+size = Vector3(0.24, 0.24, 0.3)
+radius = 0.05
+color = Color(0.92, 0.22, 0.3, 1)
+shade = 0.15
+
+[node name="Shine" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.2, 0, 0, 0, 0.8, 0, 0, 0, 0.5, -0.14, 0.44, 0.12)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.045
+segments = 10
+color = Color(1, 0.8, 0.82, 1)
+shade = 0
+
+[node name="PlusA" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.31, 0.14)
+script = ExtResource("1_part")
+shape = 1
+size = Vector3(0.17, 0.055, 0.05)
+radius = 0.015
+color = Color(1, 0.97, 0.9, 1)
+shade = 0
+
+[node name="PlusB" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.31, 0.14)
+script = ExtResource("1_part")
+shape = 1
+size = Vector3(0.055, 0.17, 0.05)
+radius = 0.015
+color = Color(1, 0.97, 0.9, 1)
+shade = 0

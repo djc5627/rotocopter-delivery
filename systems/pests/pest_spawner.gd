@@ -9,8 +9,7 @@ extends Node3D
 ## start at opposite ends. After that, one more comes every spawn_interval
 ## seconds while fewer than max_for_day() are out, popping out at an edge.
 ## Pests leaving (Pest.State.LEAVING) don't count. One that's beaten bursts into
-## smoke after dropping its item (Pest.drop_item), and is replaced spawn_interval
-## after that.
+## smoke, and is replaced spawn_interval after that.
 ##
 ## Without start_day() (a setup with no Day) it waits for the day's first
 ## customer (customer_spawner's customer_spawned) instead: the first pest
@@ -20,9 +19,8 @@ extends Node3D
 ## With a guard_route, start_day() also puts out one guard (guard_scene, a Pest
 ## too) after the day's pests, already standing on the route's first point. It isn't counted in
 ## max_for_day(), has no route_of(), and is never replaced: beaten, it's gone
-## until the first start_day() after a clear().
-##
-## Each pest it sends, the guard too, gets its drop_item (null: they drop nothing).
+## until the first start_day() after a clear(). So are the others: they leave as it's
+## beaten, and no more come.
 ##
 ## Each new pest takes the route (routes) with the fewest pests on it, ties
 ## picked by the spawner's own RandomNumberGenerator (seeded from spawn_seed,
@@ -48,6 +46,8 @@ signal pest_came(pest: Pest)
 ## Most pests out at once, one per day (Monday first); past the end, the last.
 ## The guard isn't counted.
 @export var max_by_day := PackedInt32Array([2, 2, 3, 3, 4])
+## How many more than that are out at once today. Run sets it when the run has that trouble.
+@export_range(0, 20) var extra := 0
 ## Seconds after the day's first customer before the first pest comes, when
 ## start_day() wasn't called (it puts the day's pests out at once).
 @export_range(0.0, 600.0, 0.1) var first_delay := 5.0
@@ -55,9 +55,6 @@ signal pest_came(pest: Pest)
 @export_range(0.0, 600.0, 0.1) var spawn_interval := 15.0
 ## Seed for picking routes; 0 picks a random one.
 @export var spawn_seed := 0
-## What each pest it sends drops when knocked over (Pest.drop_item); null
-## for none. LayoutLoader sets it from the layout's pest_drop.
-@export var drop_item: DeliveryItem
 ## Its customers: without start_day(), the first one out starts the countdown.
 @export var customer_spawner: CustomerSpawner:
 	set(value):
@@ -87,6 +84,8 @@ var _route_of := {}
 var _guard: Pest
 ## Whether the day's guard has been sent since _ready or clear().
 var _guard_sent := false
+## Whether that guard has been beaten, and the others sent off for the day.
+var _guard_beaten := false
 
 
 func _ready() -> void:
@@ -109,12 +108,12 @@ func set_seed(new_seed: int) -> void:
 		_rng.randomize()
 
 
-## Most pests out at once today: max_by_day for the day, the last value past
-## its end, 0 if it's empty.
+## Most pests out at once today: max_by_day for the day (the last value past
+## its end) and extra. 0 if max_by_day is empty.
 func max_for_day() -> int:
 	if max_by_day.is_empty():
 		return 0
-	return max_by_day[clampi(_day, 0, max_by_day.size() - 1)]
+	return max_by_day[clampi(_day, 0, max_by_day.size() - 1)] + extra
 
 
 ## Every pest of this spawner still about, leaving ones and the guard too.
@@ -159,6 +158,8 @@ func heard_customer() -> bool:
 ## guard, unless that has been sent already since the last clear().
 func start_day() -> void:
 	_heard = true
+	if _guard_beaten:
+		return
 	var out := _out_per_route()
 	var total := 0
 	for count in out:
@@ -179,11 +180,12 @@ func clear() -> void:
 		pest.leave()
 	_heard = false
 	_guard_sent = false
+	_guard_beaten = false
 	_wait = first_delay
 
 
 func _physics_process(delta: float) -> void:
-	if not enabled or not _heard:
+	if not enabled or not _heard or _guard_beaten:
 		return
 	var out := _out_per_route()
 	var total := 0
@@ -266,12 +268,20 @@ func _send_guard() -> void:
 		return
 	_guard_sent = true
 	_guard = pest
+	pest.knocked_down.connect(_on_guard_beaten)
 	pest.start(guard_route, edges, true)
 	pest_came.emit(pest)
 
 
-## A new pest from [param scene] with the drop_item, added as a child but not
-## started. Null if [param scene] is null or isn't a Pest.
+## Its corner is safe for the rest of the day: the others leave.
+func _on_guard_beaten(_at: Vector3, _by_throw: bool) -> void:
+	_guard_beaten = true
+	for pest in pests():
+		if pest != _guard:
+			pest.leave()
+
+
+## A new pest from [param scene], added as a child but not started. Null if [param scene] is null or isn't a Pest.
 func _add_pest(scene: PackedScene) -> Pest:
 	if scene == null:
 		return null
@@ -280,6 +290,5 @@ func _add_pest(scene: PackedScene) -> Pest:
 	if pest == null:
 		node.free()
 		return null
-	pest.drop_item = drop_item
 	add_child(pest)
 	return pest

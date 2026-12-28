@@ -131,7 +131,7 @@ func _escape() -> void:
 	check("%s: worth nothing" % tag, deliveries.score == score and int(deliveries.points.stolen) == 0,
 			"%d from %d" % [deliveries.score, score])
 	check("%s: with no words" % tag, _last_popup() == null)
-	# A's customer lingers and goes inside; nothing for A turns up meanwhile.
+	# A's customer lingers and shrinks away; nothing for A turns up meanwhile.
 	await wait_seconds(spawner.give_up_linger + spawner.give_up_shrink_time + 0.5)
 	check("%s: A's customer is gone" % tag, not is_instance_valid(customer_a))
 	check("%s: nothing addressed to A is left" % tag, _addressed_to(home_a) == 0,

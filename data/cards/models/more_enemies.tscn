@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/hazards/pest/beetle_model.gd" id="1_model"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_eye"]
+albedo_color = Color(0.86, 0.98, 0.3, 1)
+roughness = 1.0
+metallic_specular = 0.0
+emission_enabled = true
+emission = Color(0.86, 0.98, 0.3, 1)
+emission_energy_multiplier = 0.25
+
+[sub_resource type="BoxMesh" id="Mesh_frame"]
+size = Vector3(2.1, 0.6, 1.5)
+
+[sub_resource type="SphereMesh" id="Mesh_eye_115"]
+material = SubResource("Mat_eye")
+radius = 0.115
+height = 0.23
+radial_segments = 16
+rings = 8
+
+[node name="MoreEnemies" type="Node3D"]
+
+[node name="BeetleA" type="Node3D" parent="."]
+transform = Transform3D(-0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, -0.9397, -0.5, 0, 0.3)
+
+[node name="Model" type="Node3D" parent="BeetleA"]
+script = ExtResource("1_model")
+
+[node name="EyeLeft" type="MeshInstance3D" parent="BeetleA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.165, 0.6, -0.52)
+mesh = SubResource("Mesh_eye_115")
+
+[node name="EyeRight" type="MeshInstance3D" parent="BeetleA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.165, 0.6, -0.52)
+mesh = SubResource("Mesh_eye_115")
+
+[node name="BeetleB" type="Node3D" parent="."]
+transform = Transform3D(-0.8192, 0, -0.5736, 0, 1, 0, 0.5736, 0, -0.8192, 0.6, 0, -0.55)
+
+[node name="Model" type="Node3D" parent="BeetleB"]
+script = ExtResource("1_model")
+
+[node name="EyeLeft" type="MeshInstance3D" parent="BeetleB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.165, 0.6, -0.52)
+mesh = SubResource("Mesh_eye_115")
+
+[node name="EyeRight" type="MeshInstance3D" parent="BeetleB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.165, 0.6, -0.52)
+mesh = SubResource("Mesh_eye_115")
+
+[node name="FrameForTheSticker" type="MeshInstance3D" parent="."]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 0.42, -0.1)
+mesh = SubResource("Mesh_frame")

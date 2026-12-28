@@ -142,7 +142,7 @@ func _beetle_first() -> void:
 	var pest: Pest = (load(PEST_SCENE) as PackedScene).instantiate()
 	# One hit beats it: how many it takes is pest_health_test.gd's.
 	pest.max_health = 1
-	pest.drop_item = null
+	pest.gets_up = true
 	world.add_child(pest)
 	pest.start(PackedVector3Array([at]), PackedVector3Array())
 	await wait_frames(2)

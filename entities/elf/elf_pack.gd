@@ -1,33 +1,41 @@
 class_name ElfPack
 extends Node
-## The work an elf does by holding Use at a box or the packing table: sealing a box
-## that makes something, on the ground or on a slot (Package.work_seal), and making
-## a box at a table (PackingTable.work).
+## The work an elf does by holding Use at a box or the bell: sealing a box that makes
+## something, on the ground or on a slot (Package.work_seal), and ringing the bell that ends
+## the day (DayBell.work). A press at a PackingTable with no wood for its next box only has
+## it say so.
 ##
 ## A child of the Elf (node "Pack"). Elf._handle_use calls start() with
-## ElfReach.use_target() when that's a box or a table, and Elf._physics_process
+## ElfReach.use_target() when that's one of those, and Elf._physics_process
 ## calls update() each frame after it, so the press frame already counts.
 ##
 ## While Use stays held, the elf stays empty-handed and within pickup_range (flat),
-## and there's still the same thing to do there (seal_job(), job()), it adds its
+## and there's still the same thing to do there (seal_job()), it adds its
 ## share each frame. Two elves at one thing take half as long. Once it's done,
 ## whoever finished it, holding on does nothing: a new press is needed for the next
-## job. Letting go keeps the progress, which belongs to the box or the table.
+## job. Letting go keeps the progress, which belongs to the box. Only the
+## bell loses it.
 
-## What this elf is working at (a Package or a PackingTable), or null. It may have
+## What this elf is working at (a Package or a DayBell), or null. It may have
 ## been freed since.
 var _target: Node3D
 ## The job there that the hold was started on.
 var _job := 0
 
 
-## Starts work at [param target], an open box or a PackingTable. A table with no
-## wood for it says so.
+## Starts work at [param target], an open box or a DayBell. A PackingTable only says it
+## needs wood, and a bell with customers left only says how many.
 func start(target: Node3D) -> void:
+	if target is PackingTable:
+		stop()
+		(target as PackingTable).ask_for_wood()
+		return
+	if target is DayBell and not (target as DayBell).can_ring():
+		stop()
+		(target as DayBell).say_left()
+		return
 	_target = target
 	_job = _job_at(target)
-	if target is PackingTable and not (target as PackingTable).has_wood():
-		(target as PackingTable).ask_for_wood()
 
 
 ## Stops working: a new press is needed to go on.
@@ -47,8 +55,8 @@ func update(delta: float) -> void:
 		stop()
 		return
 	var done := false
-	if at is PackingTable:
-		done = (at as PackingTable).work(delta)
+	if at is DayBell:
+		done = (at as DayBell).work(delta)
 	else:
 		var box := at as Package
 		var slots := _elf().reach().slots_of(box)
@@ -66,7 +74,10 @@ func _can_go_on(at: Node3D) -> bool:
 
 
 static func _job_at(at: Node3D) -> int:
-	return (at as PackingTable).job() if at is PackingTable else (at as Package).seal_job()
+	if at is DayBell:
+		# Out of use or not to be rung any more: another job.
+		return int((at as DayBell).can_ring())
+	return (at as Package).seal_job()
 
 
 func _elf() -> Elf:

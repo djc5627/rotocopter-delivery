@@ -6,45 +6,59 @@
 [sub_resource type="Resource" id="Resource_monday"]
 script = ExtResource("2_day_plan")
 day_name = "Monday"
+countdown_time = 6.0
+min_served = 5
 wave_times = PackedFloat32Array(5, 90, 150, 210)
-wave_sizes = PackedInt32Array(2, 3, 3, 2)
-recipe_counts = PackedInt32Array(0, 0, 1, 1)
+wave_sizes = PackedInt32Array(2, 2, 2, 2)
+recipe_counts = PackedInt32Array(0, 0, 0, 0)
 thief_first_delay = 30.0
 thief_interval = 30.0
 
 [sub_resource type="Resource" id="Resource_tuesday"]
 script = ExtResource("2_day_plan")
 day_name = "Tuesday"
-wave_times = PackedFloat32Array(5, 90, 150, 210)
-wave_sizes = PackedInt32Array(2, 3, 3, 3)
-recipe_counts = PackedInt32Array(0, 1, 1, 1)
+min_served = 8
+wave_times = PackedFloat32Array(5, 70, 120, 170, 220)
+wave_sizes = PackedInt32Array(2, 3, 3, 2, 2)
+recipe_counts = PackedInt32Array(0, 0, 1, 0, 0)
+part_from = 45.0
+part_to = 65.0
 thief_first_delay = 25.0
 thief_interval = 25.0
 
 [sub_resource type="Resource" id="Resource_wednesday"]
 script = ExtResource("2_day_plan")
 day_name = "Wednesday"
-wave_times = PackedFloat32Array(5, 90, 150, 210)
-wave_sizes = PackedInt32Array(3, 3, 3, 3)
-recipe_counts = PackedInt32Array(0, 1, 2, 1)
+min_served = 9
+wave_times = PackedFloat32Array(5, 70, 120, 170, 220)
+wave_sizes = PackedInt32Array(3, 3, 3, 3, 2)
+recipe_counts = PackedInt32Array(0, 1, 0, 1, 0)
+part_from = 45.0
+part_to = 65.0
 thief_first_delay = 23.0
 thief_interval = 23.0
 
 [sub_resource type="Resource" id="Resource_thursday"]
 script = ExtResource("2_day_plan")
 day_name = "Thursday"
-wave_times = PackedFloat32Array(5, 90, 150, 210)
-wave_sizes = PackedInt32Array(3, 4, 3, 3)
-recipe_counts = PackedInt32Array(1, 1, 2, 1)
+min_served = 11
+wave_times = PackedFloat32Array(5, 70, 120, 170, 220)
+wave_sizes = PackedInt32Array(3, 3, 3, 4, 3)
+recipe_counts = PackedInt32Array(0, 1, 1, 0, 1)
+part_from = 45.0
+part_to = 65.0
 thief_first_delay = 21.0
 thief_interval = 21.0
 
 [sub_resource type="Resource" id="Resource_friday"]
 script = ExtResource("2_day_plan")
 day_name = "Friday"
-wave_times = PackedFloat32Array(5, 90, 150, 210)
-wave_sizes = PackedInt32Array(3, 4, 4, 3)
-recipe_counts = PackedInt32Array(1, 2, 2, 2)
+min_served = 12
+wave_times = PackedFloat32Array(5, 70, 120, 170, 220)
+wave_sizes = PackedInt32Array(3, 4, 3, 4, 3)
+recipe_counts = PackedInt32Array(0, 1, 1, 1, 0)
+part_from = 45.0
+part_to = 65.0
 thief_interval = 19.0
 
 [resource]

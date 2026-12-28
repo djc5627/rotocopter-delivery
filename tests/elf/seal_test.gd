@@ -202,7 +202,7 @@ func _lasts() -> void:
 	bin.position = Vector3(8, 0, 0)
 	world.add_child(bin)
 	await wait_frames(1)
-	table.work(table.craft_time)
+	await wait_seconds(table.refill_time + 0.1)
 	var box := table.current()
 	check("setup: the table made a box", box != null and box.is_open_box())
 	elf._pick_up(table.take(box))

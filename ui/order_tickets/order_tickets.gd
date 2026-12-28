@@ -20,8 +20,11 @@ extends CanvasLayer
 ## normal ticket in their roof colour.
 ##
 ## A ticket for a recipe (an item with ingredients) has a paper tab hanging from
-## under its card, with its two ingredients' stickers side by side. On a "next"
+## under its card, with its ingredients' stickers side by side, a third under the first two. On a "next"
 ## ticket the tab is grey too, and NEXT goes under it.
+##
+## The part customer's ticket (Character.offer) has a gold edge between two thin dark lines
+## in place of the dark one.
 ##
 ## It finds its customers itself: the spawner export if set, else every
 ## CustomerSpawner in group "customer_spawners". Built in code. Sizes are in
@@ -56,13 +59,19 @@ extends CanvasLayer
 @export_group("Recipe tab")
 ## Width and height of each ingredient's sticker, in pixels.
 @export_range(4.0, 64.0, 1.0) var ingredient_size := 22.0
-## Space between the two stickers, in pixels.
+## Space between the stickers, in pixels.
 @export_range(0.0, 20.0, 0.5) var ingredient_gap := 1.0
 ## Space above and below the stickers, in pixels.
 @export_range(0.0, 20.0, 0.5) var tab_padding := 1.0
 ## How much narrower than the card the tab is on each side, in pixels.
 @export_range(0.0, 20.0, 0.5) var tab_inset := 2.0
 @export_range(0, 16, 1) var tab_outline_width := 2
+@export_group("Copter part")
+## The edge of the part customer's ticket.
+@export var offer_color := CopterBook.GOLD
+## Width of the gold edge, and of the dark lines outside and inside it, in pixels.
+@export_range(0.0, 16.0, 1.0) var offer_edge_width := 4.0
+@export_range(0.0, 8.0, 1.0) var offer_line_width := 1.0
 @export_group("Next tickets")
 ## Card colour of a "next" ticket (an order whose customer hasn't come out).
 @export var next_color := Color(0.62, 0.62, 0.66)
@@ -127,6 +136,11 @@ func ticket_paper(ticket: Control) -> Color:
 	return _paper_style(ticket).bg_color
 
 
+## Whether [param ticket] has the gold edge of the part customer's.
+func has_gold_edge(ticket: Control) -> bool:
+	return ticket.has_node(^"GoldEdge")
+
+
 ## The sticker shown on [param ticket] (ItemPicture's texture), or null.
 func ticket_picture(ticket: Control) -> Texture2D:
 	return (ticket.get_node(^"Picture") as TextureRect).texture
@@ -138,7 +152,8 @@ func ticket_ingredients(ticket: Control) -> Array[Texture2D]:
 	var shown: Array[Texture2D] = []
 	if _tab(ticket).visible:
 		for sticker: TextureRect in _tab(ticket).get_children():
-			shown.append(sticker.texture)
+			if sticker.visible:
+				shown.append(sticker.texture)
 	return shown
 
 
@@ -230,6 +245,8 @@ func _update_tickets() -> void:
 		if ticket == null:
 			var home := _entries[i][1] as Home
 			ticket = _make_ticket(home.address_color() if is_instance_valid(home) else Color.WHITE)
+			if customer.offer:
+				_add_gold_edge(ticket)
 			_tickets[customer] = ticket
 			_row.add_child(ticket)
 		var item := customer.wanted_item
@@ -300,6 +317,33 @@ func _make_ticket(color: Color) -> Panel:
 	return ticket
 
 
+## Draws [param ticket]'s edge in gold, between two thin dark lines so it shows on
+## any roof colour. The outer line is just outside the card.
+func _add_gold_edge(ticket: Control) -> void:
+	var whole := Rect2(Vector2.ZERO, ticket_size)
+	var line := offer_line_width
+	_add_frame(ticket, "OuterLine", whole.grow(line), outline_color, line, corner_radius + line)
+	_add_frame(ticket, "GoldEdge", whole, offer_color, offer_edge_width, corner_radius)
+	_add_frame(ticket, "InnerLine", whole.grow(-offer_edge_width), outline_color, line,
+			corner_radius - offer_edge_width)
+
+
+## An empty frame on [param ticket], [param width] wide inside [param rect].
+func _add_frame(ticket: Control, frame_name: String, rect: Rect2, color: Color, width: float, radius: float) -> void:
+	var frame := Panel.new()
+	frame.name = frame_name
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.position = rect.position
+	frame.size = rect.size
+	var style := StyleBoxFlat.new()
+	style.draw_center = false
+	style.border_color = color
+	style.set_border_width_all(roundi(width))
+	style.set_corner_radius_all(maxi(roundi(radius), 0))
+	frame.add_theme_stylebox_override(&"panel", style)
+	ticket.add_child(frame)
+
+
 ## A recipe's tab, hidden until _show_item has ingredients for it. It's drawn
 ## behind the card, with its top tucked under the card's round corners.
 func _make_tab() -> Panel:
@@ -310,20 +354,19 @@ func _make_tab() -> Panel:
 	tab.show_behind_parent = true
 	tab.visible = false
 	tab.position = Vector2(tab_inset, ticket_size.y - tuck)
-	tab.size = Vector2(ticket_size.x - tab_inset * 2.0,
-			tuck + ingredient_size + tab_padding * 2.0 + tab_outline_width)
+	tab.size.x = ticket_size.x - tab_inset * 2.0
 	var style := StyleBoxFlat.new()
 	style.bg_color = paper_color
 	style.border_color = outline_color
 	style.set_border_width_all(tab_outline_width)
 	style.set_corner_radius_all(corner_radius)
 	tab.add_theme_stylebox_override(&"panel", style)
-	var left := (tab.size.x - ingredient_size * 2.0 - ingredient_gap) * 0.5
-	for i in 2:
+	var step := ingredient_size + ingredient_gap
+	var left := (tab.size.x - ingredient_size - step) * 0.5
+	for place: Vector2 in [Vector2.ZERO, Vector2(step, 0.0), Vector2(step * 0.5, step)]:
 		var sticker := TextureRect.new()
-		sticker.name = "Ingredient%d" % (i + 1)
-		_set_up_picture(sticker, Rect2(left + i * (ingredient_size + ingredient_gap), tuck + tab_padding,
-				ingredient_size, ingredient_size))
+		sticker.name = "Ingredient%d" % (tab.get_child_count() + 1)
+		_set_up_picture(sticker, Rect2(Vector2(left, tuck + tab_padding) + place, Vector2.ONE * ingredient_size))
 		tab.add_child(sticker)
 	return tab
 
@@ -372,10 +415,14 @@ func _show_item(ticket: Control, item: DeliveryItem, paper: Color) -> void:
 	var tab := _tab(ticket)
 	tab.visible = item != null and not item.ingredients.is_empty()
 	if tab.visible:
+		var bottom := 0.0
 		for i in tab.get_child_count():
-			var ingredient := item.ingredients[i] if i < item.ingredients.size() else null
-			(tab.get_child(i) as TextureRect).texture = \
-					ItemPicture.sticker_for(ingredient.model) if ingredient else null
+			var sticker := tab.get_child(i) as TextureRect
+			sticker.visible = i < item.ingredients.size()
+			if sticker.visible:
+				sticker.texture = ItemPicture.sticker_for(item.ingredients[i].model)
+				bottom = sticker.position.y + sticker.size.y
+		tab.size.y = bottom + tab_padding + tab_outline_width
 	var label := ticket.get_node_or_null(^"Next") as Label
 	if label:
 		label.position.y = tab.position.y + tab.size.y if tab.visible else ticket_size.y - 2.0

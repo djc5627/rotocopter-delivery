@@ -3,7 +3,8 @@ extends GameTest
 ## where they were left (one in an elf's arms at its feet), but empty; packages,
 ## on the ground, in arms or on the counter, and loose items are gone. A box on a
 ## slot of the shelf or the table comes back on that slot, or on the ground in
-## front of it if it can't. No box is added, and a new run starts with none.
+## front of it if it can't. The packing table's own new box costs nothing more when one was
+## kept on it. A new run starts with none.
 
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const LAMP := "res://data/items/lamp.tres"
@@ -25,6 +26,7 @@ func run() -> void:
 	await _in_the_arms()
 	await _five()
 	await _on_slots()
+	await _kept_on_the_table()
 	await _slot_gone_or_taken()
 	await _new_run()
 	RunState.reset()
@@ -55,12 +57,10 @@ func _one_left_in_the_woods() -> void:
 	await wait_frames(20)
 	var was_at := left.global_position
 
-	# The results screen's button, as the next day starts.
-	var results := level.get_node("DayResults") as DayResults
-	results.reload_on_play_again = false
-	results.visible = true
-	results._shown_for = results.arm_delay + 1.0
-	results._play_again_now()
+	# As the evening's last screen starts the next day.
+	var evening := level.get_node("Evening") as Evening
+	evening.reload_on_next_day = false
+	evening._start_next_day()
 	check("it's the next day", RunState.day_index == 1, "%d" % RunState.day_index)
 	check("only the box is saved", RunState.boxes.size() == 1, str(RunState.boxes))
 	await _load_board()
@@ -135,6 +135,25 @@ func _on_slots() -> void:
 			and flat(on_ground.global_position - WOODS).length() < 0.1)
 
 
+## The table keeps its box overnight, and no wood is taken for a new one. With none kept
+## there, one is.
+func _kept_on_the_table() -> void:
+	RunState.start_new_run(SEED)
+	for kept: bool in [true, false]:
+		_free_boxes()
+		check("setup: a box on the table", _table().place(_filled_box(), 0) if kept else _table().is_empty())
+		_keeper().save_boxes()
+		RunState.advance()
+		await _load_board(true)
+		await wait_seconds(_table().refill_time + 0.2)
+		var wood := (get_first_node_in_group(&"post_office") as Node3D).get_node(^"WoodBin") as ItemBin
+		check("a box kept on the table: %s: one there, for %d wood" % [kept, int(not kept)], _boxes().size() == 1
+				and _table().current() != null and wood.stock() == wood.start_stock - int(not kept),
+				"%d boxes, %d wood" % [_boxes().size(), wood.stock()])
+	RunState.start_new_run(SEED)
+	await _load_board()
+
+
 ## Saved from a slot that's taken, or isn't there, the next day: on the ground in
 ## front of where it was.
 func _slot_gone_or_taken() -> void:
@@ -180,12 +199,15 @@ func _next_day() -> void:
 	await _load_board()
 
 
-## A fresh board in place of the last one, as the reload between days does.
-func _load_board() -> void:
+## A fresh board in place of the last one, as the reload between days does. The table makes
+## no boxes there unless [param refilling].
+func _load_board(refilling := false) -> void:
 	if is_instance_valid(level):
 		level.free()
 	level = load_level()
 	disable_pests()
+	await process_frame
+	_table().set_physics_process(refilling)
 	await wait_frames(20)
 
 

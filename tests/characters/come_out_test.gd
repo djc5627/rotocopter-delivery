@@ -148,7 +148,8 @@ func _test_catch() -> void:
 	await _start(true)
 	customer.catches_throws = true
 	var target := customer.global_position + Vector3.UP
-	launch_package_at(target, target + home.global_basis.z * 5.0, 30.0, world)
+	# They only catch what they ordered.
+	launch_package_at(target, target + home.global_basis.z * 5.0, 30.0, world).item = customer.wanted_item
 	await wait_frames(5)
 	var balloon_off := [INF]
 	customer.caught.connect(func(_p: Package, _at: Vector3) -> void:

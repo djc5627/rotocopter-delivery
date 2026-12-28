@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DeliveryItem" format=3]
+
+[ext_resource type="Script" path="res://entities/items/delivery_item.gd" id="1_item"]
+[ext_resource type="PackedScene" path="res://entities/items/models/moonlit_pond.tscn" id="2_model"]
+[ext_resource type="Resource" path="res://data/items/fishbowl.tres" id="3_fishbowl"]
+[ext_resource type="Resource" path="res://data/items/log.tres" id="4_log"]
+[ext_resource type="Resource" path="res://data/items/lamp.tres" id="5_lamp"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"moonlit_pond"
+display_name = "Moonlit Pond"
+color = Color(0.12, 0.16, 0.42, 1)
+model = ExtResource("2_model")
+ingredients = Array[ExtResource("1_item")]([ExtResource("3_fishbowl"), ExtResource("4_log"), ExtResource("5_lamp")])
+pay_bonus = 20

@@ -140,6 +140,9 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 ## picture instead of a package's, even with show_wanted_icon off. The post
 ## office's order tickets list it too.
 var wanted_item: DeliveryItem
+## The copter part this customer gives for their package (set by the CustomerSpawner,
+## on the day's part customer only), or null.
+var offer: CopterPart
 
 ## A waiting customer catches a package thrown at them. Off (the greybox
 ## board), it drops at their feet instead and they pick it up (Package and
@@ -269,7 +272,7 @@ var beat_end := Vector3.ZERO
 var state := State.WALKING
 ## True once this customer has been given its package.
 var has_package := false
-## True once this customer has stopped waiting (the shift ended first).
+## True once this customer has stopped waiting without its package (give_up).
 var gave_up := false
 
 var _heading_to_end := true

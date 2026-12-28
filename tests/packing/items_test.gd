@@ -1,6 +1,6 @@
 extends GameTest
 ## Items and boxes: the three packable DeliveryItems load with distinct ids and
-## none of them is big. The four items' and the two recipes' colours are easy to tell apart, and
+## none of them is big. The items' and the recipes' colours are easy to tell apart, and
 ## their models stand on y = 0 at a readable size. A Package with an unpacked item shows
 ## the item's model and no box; packed, it's a cardboard box (the address's
 ## colour if it has one) with flaps in the item's colour and its sticker on top,
@@ -18,6 +18,8 @@ const SPORE_JAR := "res://data/items/spore_jar.tres"
 const FISHBOWL := "res://data/items/fishbowl.tres"
 const LOG := "res://data/items/log.tres"
 const GLOWING_TANK := "res://data/items/glowing_tank.tres"
+const FIREWOOD := "res://data/items/firewood.tres"
+const FISH_STUMP := "res://data/items/fish_stump.tres"
 const MUSHROOM_LOG := "res://data/items/mushroom_log.tres"
 ## The least two items' colours may differ, as a distance in RGB.
 const COLOR_GAP := 0.25
@@ -38,7 +40,7 @@ func run() -> void:
 		return
 	var tank := load(GLOWING_TANK) as DeliveryItem
 	var mushroom_log := load(MUSHROOM_LOG) as DeliveryItem
-	_check_look([lamp, jar, bowl, wood, tank, mushroom_log])
+	_check_look([lamp, jar, bowl, wood, tank, mushroom_log, load(FIREWOOD), load(FISH_STUMP)])
 
 	var plain := _add_package(Vector3(0, 1, 0))
 	var lamp_box := _add_package(Vector3(2, 1, 0))

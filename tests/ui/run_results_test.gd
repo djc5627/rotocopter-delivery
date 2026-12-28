@@ -1,19 +1,27 @@
 extends GameTest
-## The results screen with a Run (DayResults.run): the bell on a day
-## that isn't the last reads "<day> done!" with Money today and Run money rows,
-## no Strikes, Days or Best row, saves no best, and its "Start <next day>"
-## button advances RunState without starting a new run. The bell on the last
-## day reads "Week done!" with Days "3 / 3", Best "3 / 3 days" and "New best!",
-## saves the days and money, and "Play again" starts a new run. Out of time
-## on the second day reads "Out of time!" with Days "1 / 3".
-## The best is the furthest day, with money as the tiebreak: 3 days beats a
-## saved 2 with more money; the same days with more money beats it, with less
-## doesn't; fewer days never does, whatever the money.
+## The results screen with a Run (DayResults.run): the end of a day
+## that isn't the last reads "<day> done!" with a star for each of the day's side jobs, Served,
+## Money today, Star bonus (if one was won) and Run money rows,
+## no Strikes, Days or Best row, saves no best, and its "Next"
+## button only hides it and says so (next_pressed), for the Evening to go on. The end of the
+## last day reads "Week won!", and "Play again" starts a new run. A clock that
+## runs out with customers unserved changes none of that when the day has no minimum.
+##
+## A lost day reads "So close!" (one short) or "Day lost", Served is against the minimum
+## and the only row, with no stars,
+## and "New run" starts a fresh first day, keeping nothing, boxes included. On the last
+## day too: a copter that would be the best isn't saved. With the stars' bonus, Run money
+## and the best's money have it and Money today doesn't.
+##
+## Between days the copter's parts show in a row. At the end of the week the copter
+## is there with its verdict, and Best is the best copter, here against one saved before
+## its stars were: by points, then money (copter_parts_test has the stars and the verdicts). An
+## old best_days in the file isn't mixed up with it. The panel fits a phone held
+## sideways.
 ## Builds its own worlds like tests/ui/day_results_test.gd (a floor, an Elf,
 ## a CustomerSpawner never started, Deliveries, Day) plus a
 ## Run with a three-day plan made in code, added before the DayResults.
-## The best is kept in a test-only file, deleted at the start and end. With
-## no LayoutLoader the keys are plain "best_days" and "best_money".
+## best_path is a test-only file, deleted at the start and end.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const BEST_PATH := "user://run_results_test_best.cfg"
@@ -23,23 +31,34 @@ const NEW_RUN_SEED := 9753
 ## Seconds from the day's end to the results here (short, to keep it quick).
 const RESULTS_DELAY := 0.2
 
+var items: Array[DeliveryItem] = [load("res://data/items/lamp.tres"), load("res://data/items/spore_jar.tres"),
+		load("res://data/items/fishbowl.tres")]
 var world: Node3D
 var day: Day
 var deliveries: Deliveries
 var board_run: Run
+var side_jobs: SideJobs
 var results: DayResults
 var elf: Elf
 var plan: RunPlan
 var play_again_count := 0
+var next_count := 0
 
 
 func run() -> void:
 	_delete_best()
 	plan = _make_plan()
-	await _test_bell_between_days()
+	await _test_between_days()
 	await _test_week_done()
-	await _test_out_of_time()
-	await _test_best_order()
+	await _test_unserved_between_days()
+	await _test_unserved_last_day()
+	await _test_best_copter()
+	await _test_bonus()
+	await _test_evening(0)
+	await _test_evening(1)
+	await _test_lost(1, 2, "So close!")
+	await _test_lost(1, 1, "Day lost")
+	await _test_lost(2, 2, "So close!")
 	Input.action_release("p1_grab")
 	if is_instance_valid(world):
 		world.queue_free()
@@ -48,20 +67,22 @@ func run() -> void:
 	_delete_best()
 
 
-## The bell on day 1 of 3, with 200 from earlier in the run (as if a skipped
+## The end of day 1 of 3, with 200 from earlier in the run (as if a skipped
 ## day had scored it): the day's own score and the run total differ.
-func _test_bell_between_days() -> void:
+func _test_between_days() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
 	RunState.run_total = 200
+	RunState.part_order.assign([&"wheels", &"engine", &"propeller", &"horn"])
+	RunState.win_part(&"engine")
 	await _build_world()
 	await wait_frames(3)
 	check("the score starts at the run total", deliveries.score == 200, "%d" % deliveries.score)
 	deliveries.score = 270
-	day.end_day(false)
+	day.end_day()
 	await wait_seconds(day.results_delay + 0.1)
-	check("shown after the bell", results.is_showing())
-	check("the bell on day 1 of 3: Firstday done!", results.title_text() == "Firstday done!",
+	check("shown after the day's end", results.is_showing())
+	check("day 1 of 3: Firstday done!", results.title_text() == "Firstday done!",
 			"\"%s\"" % results.title_text())
 	check("Money today row is today's money", results.stat_text("Money today") == "$70",
 			"\"%s\"" % results.stat_text("Money today"))
@@ -69,46 +90,64 @@ func _test_bell_between_days() -> void:
 	check("no Score row with a run", results.stat_text("Score") == "", "\"%s\"" % results.stat_text("Score"))
 	check("Served row", results.stat_text("Served") == "0 / %d" % day.day_customers(),
 			"\"%s\"" % results.stat_text("Served"))
+	check("no side job won: its star is hollow, with no Star bonus row", results.stars_shown() == 0
+			and results.stars_in_all() == 1 and results.stat_text("Star bonus") == "", "%d stars" % results.stars_shown())
+	check("no Thieves stopped row with a run", results.stat_text("Thieves stopped") == "")
 	check("no Strikes row", results.stat_text("Strikes") == "", "\"%s\"" % results.stat_text("Strikes"))
 	check("no Days row mid-run", results.stat_text("Days") == "", "\"%s\"" % results.stat_text("Days"))
 	check("no Best row mid-run", results.stat_text("Best") == "", "\"%s\"" % results.stat_text("Best"))
 	check("mid-run 270 isn't a new best", not results.is_new_best())
 	check("mid-run no best is saved", not FileAccess.file_exists(BEST_PATH))
-	check("the button reads Start Secondday", results.button_text() == "Start Secondday",
+	check("mid-run: the parts in a row, one won and today's as scrap", results.copter_card().is_visible_in_tree()
+			and results.copter_card().row_parts() == ([&"wheels", &"engine"] as Array[StringName])
+			and results.copter_card().copter() == null, str(results.copter_card().row_parts()))
+	check("mid-run: no Copter row or verdict", results.stat_text("Copter") == ""
+			and results.copter_card().verdict_text() == "")
+	check("the button reads Next", results.button_text() == "Next",
 			"\"%s\"" % results.button_text())
 	await _press_after_arm()
-	check("the press plays on once", play_again_count == 1, "%d" % play_again_count)
-	check("the press advances to day 2", RunState.day_index == 1, "day index %d" % RunState.day_index)
+	check("the press says so once, and hides it", next_count == 1 and play_again_count == 0
+			and not results.is_showing(), "%d next, %d again" % [next_count, play_again_count])
+	check("the day is the Evening's to move on", RunState.day_index == 0, "day index %d" % RunState.day_index)
 	check("the press doesn't start a new run", RunState.running and RunState.run_seed == SEED
 			and RunState.run_total == 270 and RunState.records.size() == 1,
 			"seed %d, total %d, %d records" % [RunState.run_seed, RunState.run_total, RunState.records.size()])
 
 
-## The bell on the last day: the run is won.
+## The end of the last day: the week is done, and the copter is shown.
 func _test_week_done() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
 	RunState.run_total = 300
+	RunState.win_part(&"wheels")
+	RunState.win_part(&"horn")
 	RunState.advance()
 	RunState.advance()
 	await _build_world()
 	await wait_frames(3)
 	deliveries.score = 350
-	day.end_day(false)
+	day.end_day()
 	await wait_seconds(day.results_delay + 0.1)
-	check("the bell on the last day: Week done!", results.title_text() == "Week done!",
+	check("the last day: Week won!", results.title_text() == "Week won!",
 			"\"%s\"" % results.title_text())
 	check("week done: Money today row", results.stat_text("Money today") == "$50",
 			"\"%s\"" % results.stat_text("Money today"))
 	check("week done: Run money row", results.stat_text("Run money") == "$350",
 			"\"%s\"" % results.stat_text("Run money"))
-	check("week done: Days 3 / 3", results.stat_text("Days") == "3 / 3", "\"%s\"" % results.stat_text("Days"))
-	check("week done: Best shows the days", results.stat_text("Best") == "3 / 3 days",
-			"\"%s\"" % results.stat_text("Best"))
-	check("week done: New best!", results.is_new_best())
-	check("week done: best days and money saved", _file_best("best_days") == 3
-			and _file_best("best_money") == 350,
-			"%d days, $%d" % [_file_best("best_days"), _file_best("best_money")])
+	var card := results.copter_card()
+	check("week done: the copter has the parts won", card.is_visible_in_tree() and card.copter() != null
+			and card.copter().has_part(&"wheels") and card.copter().has_part(&"horn")
+			and not card.copter().has_part(&"engine") and not card.copter().has_part(&"propeller"))
+	check("week done: the copter's verdict", card.verdict_text() == CopterCard.verdict(4),
+			"\"%s\"" % card.verdict_text())
+	check("week done: the picture's copter isn't taken for the board's",
+			get_nodes_in_group(Copter.GROUP).is_empty())
+	check("week done: Copter row", results.stat_text("Copter") == "4 / 8",
+			"\"%s\"" % results.stat_text("Copter"))
+	check("week done: the first best is saved", results.is_new_best()
+			and _file_best("best_copter") == 4 and _file_best("best_copter_money") == 350,
+			"%d points, $%d" % [_file_best("best_copter"), _file_best("best_copter_money")])
+	_check_phone_fit()
 	check("week done: the button reads Play again", results.button_text() == "Play again",
 			"\"%s\"" % results.button_text())
 	await _press_after_arm()
@@ -119,67 +158,232 @@ func _test_week_done() -> void:
 			RunState.records.size(), RunState.run_seed])
 
 
-## Out of time on day 2 of 3: the run is lost with 1 day done.
-func _test_out_of_time() -> void:
+## The clock runs out on day 2 of 3 with customers unserved: day 3 follows.
+func _test_unserved_between_days() -> void:
+	await _run_clock_out(1, 120)
+	check("day 2 unserved: Secondday done!", results.title_text() == "Secondday done!",
+			"\"%s\"" % results.title_text())
+	check("day 2 unserved: Run money row", results.stat_text("Run money") == "$120",
+			"\"%s\"" % results.stat_text("Run money"))
+	_check_no_best("day 2 unserved")
+	check("day 2 unserved: the button reads Next", results.button_text() == "Next",
+			"\"%s\"" % results.button_text())
+	await _press_after_arm()
+	check("day 2 unserved: the press goes on with the same run", next_count == 1 and RunState.day_index == 1
+			and RunState.run_seed == SEED and RunState.run_total == 120,
+			"day index %d, seed %d, total %d" % [RunState.day_index, RunState.run_seed, RunState.run_total])
+
+
+## The clock runs out on the last day with customers unserved: the week is
+## still done. An old best from before the copter is ignored, and stays as it was.
+func _test_unserved_last_day() -> void:
+	_delete_best()
+	_save_file_best({"best_days": 5, "best_money": 9999})
+	await _run_clock_out(2, 400)
+	check("last day unserved: Week won!", results.title_text() == "Week won!",
+			"\"%s\"" % results.title_text())
+	check("last day unserved: the button reads Play again", results.button_text() == "Play again",
+			"\"%s\"" % results.button_text())
+	check("last day unserved: no parts, $400 is the first best", results.is_new_best()
+			and results.stat_text("Best") == "0 / 8" and _file_best("best_copter_money") == 400,
+			"\"%s\", $%d" % [results.stat_text("Best"), _file_best("best_copter_money")])
+	check("last day unserved: the old best is untouched", _file_best("best_days") == 5
+			and _file_best("best_money") == 9999,
+			"%d days, $%d" % [_file_best("best_days"), _file_best("best_money")])
+
+
+## The best copter wins on points, then on money, against a best with no stars saved.
+func _test_best_copter() -> void:
+	var ids: Array[StringName] = [&"wheels", &"horn"]
+	for case: Array in [
+		["more points, less money", 2, 900, 400, true],
+		["the same points, more money", 4, 300, 400, true],
+		["the same points and money", 4, 400, 400, false],
+		["the same points, less money", 4, 500, 400, false],
+		["fewer points, more money", 6, 10, 400, false],
+	]:
+		_delete_best()
+		_save_file_best({"best_copter": case[1], "best_copter_money": case[2]})
+		RunState.reset()
+		RunState.start_new_run(SEED)
+		for id in ids:
+			RunState.win_part(id)
+		RunState.advance()
+		RunState.advance()
+		await _build_world()
+		await wait_frames(3)
+		deliveries.score = case[3]
+		day.end_day()
+		await until(results.is_showing, 1.0)
+		var beaten: bool = case[4]
+		check("%s: %s" % [case[0], "a new best" if beaten else "no new best"], results.is_showing()
+				and results.is_new_best() == beaten)
+		check("%s: the best kept" % case[0], _file_best("best_copter") == (4 if beaten else case[1])
+				and _file_best("best_copter_money") == (case[3] if beaten else case[2]),
+				"%d points, $%d" % [_file_best("best_copter"), _file_best("best_copter_money")])
+		check("%s: the Best row" % case[0], results.stat_text("Best") == "%d / 8" % maxi(case[1], 4),
+				"\"%s\"" % results.stat_text("Best"))
+
+
+## A last day with both side jobs won.
+func _test_bonus() -> void:
 	_delete_best()
 	RunState.reset()
 	RunState.start_new_run(SEED)
+	RunState.run_total = 100
+	RunState.stars.assign([0, 2])
+	RunState.forced_jobs = [SideJob.GUARD, SideJob.RAIDER]
+	RunState.advance()
 	RunState.advance()
 	await _build_world()
+	board_run.spawner.items = items
 	await wait_frames(3)
-	deliveries.score = 120
-	day.end_day(true)
-	await wait_seconds(day.results_delay + 0.1)
-	check("out of time: Out of time!", results.title_text() == "Out of time!", "\"%s\"" % results.title_text())
-	check("out of time: Days 1 / 3", results.stat_text("Days") == "1 / 3", "\"%s\"" % results.stat_text("Days"))
-	check("out of time: Run money row", results.stat_text("Run money") == "$120",
-			"\"%s\"" % results.stat_text("Run money"))
-	check("out of time: Best shows the days", results.stat_text("Best") == "1 / 3 days",
-			"\"%s\"" % results.stat_text("Best"))
-	check("out of time with no best: New best!", results.is_new_best())
-	check("out of time: the button reads Play again", results.button_text() == "Play again",
-			"\"%s\"" % results.button_text())
+	_win(2)
+	deliveries.score = 150
+	day.end_day()
+	await until(results.is_showing, 1.0)
+	var wanted := 150 + 2 * board_run.star_bonus
+	check("two stars: Money today is the deliveries'", results.stat_text("Money today") == "$50",
+			results.stat_text("Money today"))
+	check("two stars: Run money has the bonus", board_run.star_bonus > 0
+			and results.stat_text("Run money") == "$%d" % wanted, results.stat_text("Run money"))
+	check("two stars: the stars, and a row for their bonus", results.stars_shown() == 2 and results.stars_in_all() == 2
+			and results.stat_text("Star bonus") == "$%d" % (2 * board_run.star_bonus),
+			"%d, %s" % [results.stars_shown(), results.stat_text("Star bonus")])
+	check("the week's stars, today's with them", results.stat_text("Stars") == "4 / 5", results.stat_text("Stars"))
+	_check_phone_fit()
+	check("two stars: so has the best's money", _file_best("best_copter_money") == wanted,
+			"$%d" % _file_best("best_copter_money"))
+	RunState.forced_jobs = []
 
 
-## The best is the most days, with money as the tiebreak.
-func _test_best_order() -> void:
+## The first evening of 3 with [param stars] of two side jobs won.
+func _test_evening(stars: int) -> void:
+	var label := "evening, %d won" % stars
+	RunState.forced_jobs = [SideJob.GUARD, SideJob.RAIDER]
 	_delete_best()
-	_save_file_best(2, 500)
-	await _end_run(3, 100)
-	check("3 days beats a saved 2 with more money", results.is_new_best()
-			and _file_best("best_days") == 3 and _file_best("best_money") == 100,
-			"new best %s, file %d days $%d" % [results.is_new_best(), _file_best("best_days"),
-			_file_best("best_money")])
-	await _end_run(3, 150)
-	check("the same days with more money beats it", results.is_new_best()
-			and _file_best("best_days") == 3 and _file_best("best_money") == 150,
-			"new best %s, file %d days $%d" % [results.is_new_best(), _file_best("best_days"),
-			_file_best("best_money")])
-	await _end_run(3, 120)
-	check("the same days with less money doesn't", not results.is_new_best()
-			and _file_best("best_money") == 150,
-			"new best %s, file $%d" % [results.is_new_best(), _file_best("best_money")])
-	await _end_run(1, 9999)
-	check("fewer days never does, whatever the money", not results.is_new_best()
-			and _file_best("best_days") == 3 and _file_best("best_money") == 150,
-			"new best %s, file %d days $%d" % [results.is_new_best(), _file_best("best_days"),
-			_file_best("best_money")])
-	check("Best shows the saved days", results.stat_text("Best") == "3 / 3 days",
-			"\"%s\"" % results.stat_text("Best"))
-
-
-## Ends a run with [param days] days done and [param money]: the week done
-## (all 3 days), or out of time on day days + 1.
-func _end_run(days: int, money: int) -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
-	var last_day := mini(days, plan.days.size() - 1)
-	for i in last_day:
+	# The longest line under the parts.
+	RunState.part_order.assign([&"engine", &"wheels", &"propeller", &"horn"])
+	await _build_world()
+	board_run.spawner.items = items
+	await wait_frames(3)
+	_win(stars)
+	deliveries.score = 50
+	day.end_day()
+	await until(results.is_showing, 1.0)
+	check("%s: that many of two stars, and their bonus, if any" % label, results.stars_shown() == stars
+			and results.stars_in_all() == 2
+			and results.stat_text("Star bonus") == ("$%d" % (stars * board_run.star_bonus) if stars > 0 else "")
+			and results.stat_text("Run money") == "$%d" % (50 + stars * board_run.star_bonus),
+			"%d, %s, %s" % [results.stars_shown(), results.stat_text("Star bonus"), results.stat_text("Run money")])
+	for i in 2:
+		var id: StringName = [SideJob.GUARD, SideJob.RAIDER][i]
+		var cell := results.find_child("Job_%s" % id, true, false)
+		check("%s: %s is %s" % [label, id, "in colour" if i < stars else "a dark shape"], cell != null
+				and ((cell.get_node(^"Picture") as TextureRect).material == null) == (i < stars)
+				and (cell.get_node(^"Star") as StarRow).won() == (1 if i < stars else 0))
+	check("%s: the day's part as scrap" % label, results.copter_card().earned_text()
+			== "Engine! Boxes don't slow you down.", results.copter_card().earned_text())
+	check("%s: no Stars row for the week yet" % label, results.stat_text("Stars") == "")
+	_check_phone_fit()
+	RunState.forced_jobs = []
+
+
+## Starts the day and wins the first [param count] of its side jobs.
+func _win(count: int) -> void:
+	day.start_now()
+	for id: StringName in side_jobs.jobs().slice(0, count):
+		side_jobs.win(id, Vector3.ZERO)
+	check("setup: %d won" % count, side_jobs.won().size() == count)
+
+
+## Day [param index] (from 0) of 3 lost with [param served] of 3, by a run with a copter
+## better than the best.
+func _test_lost(index: int, served: int, title: String) -> void:
+	var label := "day %d lost with %d" % [index + 1, served]
+	_delete_best()
+	_save_file_best({"best_copter": 1, "best_copter_money": 10})
+	RunState.reset()
+	RunState.start_new_run(SEED)
+	RunState.run_total = 200
+	RunState.stars.assign([2])
+	RunState.win_part(&"wheels")
+	RunState.boxes.append({"position": Vector3.ZERO, "turn": 0.0})
+	RunState.day_index = index
+	RunState.forced_jobs = [SideJob.RAIDER]
+	await _build_world()
+	RunState.forced_jobs = []
+	board_run.spawner.items = items
+	var keeper := BoxKeeper.new()
+	world.add_child(keeper)
+	await wait_frames(3)
+	check("%s: setup: there's a box to keep" % label, not get_nodes_in_group(&"packages").is_empty())
+	_win(1)
+	day.min_served = 3
+	day.served = served
+	deliveries.score = 270
+	day.end_day()
+	await until(results.is_showing, 1.0)
+	check("%s: %s" % [label, title], results.title_text() == title, "\"%s\"" % results.title_text())
+	check("%s: Served is against the minimum" % label, results.stat_text("Served") == "%d / 3" % served,
+			"\"%s\"" % results.stat_text("Served"))
+	check("%s: no money, stars or tomorrow" % label, results.stat_text("Money today") == ""
+			and results.stat_text("Run money") == "" and results.stat_text("Star bonus") == ""
+			and results.stars_shown() == -1,
+			"%s, %d" % [results.stat_text("Run money"), results.stars_shown()])
+	check("%s: the parts it had" % label, results.copter_card().row_parts() == ([&"wheels"] as Array[StringName]),
+			str(results.copter_card().row_parts()))
+	_check_no_best(label)
+	check("%s: the best is untouched" % label, _file_best("best_copter") == 1
+			and _file_best("best_copter_money") == 10,
+			"%d points, $%d" % [_file_best("best_copter"), _file_best("best_copter_money")])
+	check("%s: the button reads New run" % label, results.button_text() == "New run",
+			"\"%s\"" % results.button_text())
+	await _press_after_arm()
+	check("%s: the press starts a fresh first day" % label, play_again_count == 1 and RunState.running
+			and RunState.day_index == 0 and RunState.run_seed == NEW_RUN_SEED and RunState.run_total == 0
+			and RunState.records.is_empty() and RunState.stars.is_empty() and RunState.parts.is_empty(),
+			"%d presses, day index %d, seed %d, $%d, %s, %s" % [play_again_count, RunState.day_index,
+			RunState.run_seed, RunState.run_total, RunState.stars, RunState.parts])
+	check("%s: no boxes are kept" % label, RunState.boxes.is_empty(), str(RunState.boxes))
+
+
+## The panel is scaled to fit whatever the screen; on a phone held sideways (the game's
+## height of 648 at 20:9) its text must still be big enough to read.
+func _check_phone_fit() -> void:
+	var phone := Vector2(648.0 * 20.0 / 9.0, 648.0) * results.fit_margin
+	var size := results.panel().size
+	var scale := minf(1.0, minf(phone.x / size.x, phone.y / size.y))
+	check("the panel fits a phone at a readable size", scale * results.stat_font_size >= 26.0,
+			"%.0f x %.0f, rows %.0f px" % [size.x, size.y, scale * results.stat_font_size])
+
+
+func _check_no_best(label: String) -> void:
+	check("%s: no Days or Best row, no new best" % label, results.is_showing()
+			and results.stat_text("Days") == "" and results.stat_text("Best") == ""
+			and not results.is_new_best(),
+			"\"%s\" / \"%s\", new best %s" % [results.stat_text("Days"), results.stat_text("Best"),
+			results.is_new_best()])
+
+
+## Plays day [param index] (0-based) of a run with a short clock until it runs
+## out with nobody served and [param money] made, and waits for the results.
+func _run_clock_out(index: int, money: int) -> void:
+	RunState.reset()
+	RunState.start_new_run(SEED)
+	for i in index:
 		RunState.advance()
 	await _build_world()
 	await wait_frames(3)
 	deliveries.score = money
-	day.end_day(days < plan.days.size())
+	day.day_length = 1.0
+	day.start_now()
+	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length + 0.5)
+	check("day %d: the clock ran out with customers unserved" % (index + 1),
+			day.state == Day.State.OVER and day.time_left() == 0.0 and day.customers_left() > 0,
+			"state %d, %d left" % [day.state, day.customers_left()])
 	await wait_seconds(day.results_delay + 0.1)
 
 
@@ -215,6 +419,7 @@ func _build_world() -> void:
 		world.queue_free()
 		await wait_frames(2)
 	play_again_count = 0
+	next_count = 0
 	world = Node3D.new()
 	root.add_child(world)
 	var ground := StaticBody3D.new()
@@ -237,6 +442,9 @@ func _build_world() -> void:
 	day.deliveries = deliveries
 	day.results_delay = RESULTS_DELAY
 	world.add_child(day)
+	side_jobs = SideJobs.new()
+	side_jobs.day = day
+	world.add_child(side_jobs)
 	board_run = Run.new()
 	board_run.plan = plan
 	board_run.day = day
@@ -251,6 +459,7 @@ func _build_world() -> void:
 	results.best_path = BEST_PATH
 	results.reload_on_play_again = false
 	results.play_again.connect(_on_play_again)
+	results.next_pressed.connect(func() -> void: next_count += 1)
 	world.add_child(results)
 
 
@@ -262,10 +471,10 @@ func _file_best(key: String) -> int:
 	return int(config.get_value("board", key, -1))
 
 
-func _save_file_best(days: int, money: int) -> void:
+func _save_file_best(values: Dictionary) -> void:
 	var config := ConfigFile.new()
-	config.set_value("board", "best_days", days)
-	config.set_value("board", "best_money", money)
+	for key: String in values:
+		config.set_value("board", key, values[key])
 	config.save(BEST_PATH)
 
 

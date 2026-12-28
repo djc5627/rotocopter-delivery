@@ -1,17 +1,16 @@
 extends GameTest
 ## The day's guard: PestSpawner.start_day() puts one on guard_route besides the
-## day's beetles, with the drop_item. It isn't counted in
+## day's beetles. It isn't counted in
 ## max_for_day() or replaced once beaten (a beaten beetle is), start_day() twice
 ## sends only one, clear() sends it off and the next start_day() brings a new
 ## one, the beetles come on the same routes with it as without, and none comes
 ## without a guard_route or from a first customer. Then where the route comes
-## from: BoardLayout.guard_route(), passed on by LayoutLoader.
+## from: BoardCorner.guard_route(), passed on by LayoutLoader.
 ##
 ## Each part has its own spawner in one bare world, away from the origin (routes
 ## are world space), with its timings shortened and read back in the checks.
 
 const GUARD_SCENE := "res://entities/hazards/pest/guard.tscn"
-const LAMP := "res://data/items/lamp.tres"
 const LAYOUT_A := "res://tests/layouts/test_layout_a.tscn"
 const SAVE_PATH := "user://guard_spawn_test_layout.cfg"
 const SPAWNER_AT := Vector3(20, 0, 10)
@@ -23,7 +22,6 @@ const GUARD_ROUTE := [Vector3(0, 0, 4), Vector3(0, 0, 4.6)]
 const EDGES := [Vector3(-9, 0, -2), Vector3(9, 0, -2), Vector3(0, 0, 7)]
 
 var world: Node3D
-var lamp: DeliveryItem
 var spawner: PestSpawner
 ## Guards and beetles that spawner has sent (pest_came).
 var guards_came := 0
@@ -31,7 +29,6 @@ var beetles_came := 0
 
 
 func run() -> void:
-	lamp = load(LAMP) as DeliveryItem
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 	await wait_frames(1)
 	world = make_world()
@@ -40,7 +37,7 @@ func run() -> void:
 	await _next_day()
 	await _none()
 	await _same_beetles()
-	_reads_layout()
+	_reads_corner()
 	_loader_passes_it_on()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 
@@ -61,7 +58,6 @@ func _day_starts() -> void:
 	check("it's already on its beat, patrolling", guard.state() == Pest.State.PATROLLING and guard.visible
 			and flat(guard.global_position - GUARD_ROUTE[0]).length() < 0.01,
 			"state %d at %s" % [guard.state(), guard.global_position])
-	check("it has the drop_item", guard.drop_item == lamp)
 	check("it has none of the beetles' routes", spawner.route_of(guard) == -1, "%d" % spawner.route_of(guard))
 	spawner.start_day()
 	check("start_day() again sends no second guard", guards_came == 1 and spawner.guard() == guard,
@@ -147,16 +143,16 @@ func _same_beetles() -> void:
 
 
 ## guard_route() in board space, from a GuardRoute that's moved and turned.
-func _reads_layout() -> void:
+func _reads_corner() -> void:
 	var layout := _layout()
-	var route := layout.guard_route()
+	var route := layout.corner().guard_route()
 	# A quarter turn left takes +X to -Z, and +Z to +X.
 	check("guard_route() has the markers in board space, in order", route.size() == 2
 			and route[0].is_equal_approx(Vector3(10, 0, -5)) and route[1].is_equal_approx(Vector3(12, 0, -8)),
 			str(route))
-	check("GuardRoute isn't one of the pest_routes()", layout.pest_routes().is_empty())
+	check("GuardRoute isn't one of the pest_routes()", layout.corner().pest_routes().is_empty())
 	layout.free()
-	var bare := BoardLayout.new()
+	var bare := BoardCorner.new()
 	check("with no GuardRoute, no route", bare.guard_route().is_empty())
 	bare.free()
 
@@ -182,22 +178,27 @@ func _loader_passes_it_on() -> void:
 	board.add_child(loader)
 	board.add_child(target)
 	world.add_child(board)
-	check("the layout's guard route reaches the spawner", target.guard_route.size() == 2
-			and target.guard_route == loader.current().guard_route(), "%s" % target.guard_route)
+	check("the corner's guard route and scene reach the spawner", target.guard_route.size() == 2
+			and target.guard_scene == load(GUARD_SCENE)
+			and target.guard_route == loader.current().corner().guard_route(), "%s" % target.guard_route)
 	loader.next_layout()
-	check("a layout without a GuardRoute clears it", loader.current_index() == 1
+	check("a layout with no corner clears it", loader.current_index() == 1
 			and target.guard_route.is_empty(), "%s" % target.guard_route)
 
 
-## A layout with only a GuardRoute, a quarter turn left at (10, 0, -4).
+## A layout whose corner has only a GuardRoute, a quarter turn left at (10, 0, -4).
 func _layout() -> BoardLayout:
 	var layout := BoardLayout.new()
 	layout.id = "guard_spawn_test"
+	var corner := BoardCorner.new()
+	layout.add_child(corner)
+	corner.owner = layout
+	corner.guard_scene = load(GUARD_SCENE)
 	var route := Node3D.new()
 	route.name = "GuardRoute"
 	route.position = Vector3(10, 0, -4)
 	route.rotation_degrees.y = 90.0
-	layout.add_child(route)
+	corner.add_child(route)
 	route.owner = layout
 	for at: Vector3 in [Vector3(1, 0, 0), Vector3(4, 0, 2)]:
 		var marker := Marker3D.new()
@@ -217,7 +218,6 @@ func _add_spawner(with_guard := true) -> void:
 	spawner.spawn_seed = 4321
 	spawner.first_delay = 0.2
 	spawner.spawn_interval = 0.5
-	spawner.drop_item = lamp
 	spawner.position = SPAWNER_AT
 	for route: Array in ROUTES:
 		spawner.routes.append(PackedVector3Array(route))

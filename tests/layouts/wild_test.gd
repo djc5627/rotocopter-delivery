@@ -1,8 +1,8 @@
 extends GameTest
 ## The Wild layout, a board in zones. The town: four open cottages (no yard,
 ## fence or mailbox, customers 1 m out from the doorstep) whose lawns don't
-## overlap. The woods: five choppable trees. The danger zone (DangerGround's
-## rect): two spore patches between two beetle beats, a third between them, behind a creek with two
+## overlap. The woods: five choppable trees. The danger zone (the beetle rocks
+## corner, DangerGround's rect): two spore patches between two beetle beats, a third between them, behind a creek with two
 ## bridges, and the only part no safe zone covers, so beetles stay in it. The
 ## guard walks past the far patch, its leash covering that one and leaving the
 ## near one's bridge side free; its walk leaves some of the spots to harvest the far
@@ -10,19 +10,20 @@ extends GameTest
 ## pond: one FishingSpot of fishbowls on its bank, the bobber over the water,
 ## and the creek drains into it. The post office stand holds both elf spawns; its
 ## bins (lamp, spore jar, fishbowl, wood) are stored, empty but for the wood
-## bin's start_stock of 3. Beetles drop lamps. Its week is wild_week.tres: five
-## days, waves at WAVE_TIMES, sizes as in WEEK_SIZES.
+## bin's start_stock of 3. Its week is wild_week.tres: five
+## days, waves at MONDAY_TIMES and WAVE_TIMES, sizes as in WEEK_SIZES.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
 const GUARD_SCENE := "res://entities/hazards/pest/guard.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const SPORE_JAR := "res://data/items/spore_jar.tres"
-const LAMP := "res://data/items/lamp.tres"
 const WEEK := "res://data/run/layouts/wild_week.tres"
-const WAVE_TIMES := [5.0, 90.0, 150.0, 210.0]
+## Monday's waves, and the other days'.
+const MONDAY_TIMES := [5.0, 90.0, 150.0, 210.0]
+const WAVE_TIMES := [5.0, 70.0, 120.0, 170.0, 220.0]
 ## Each day's wave sizes, Monday to Friday.
-const WEEK_SIZES := [[2, 3, 3, 2], [2, 3, 3, 3], [3, 3, 3, 3], [3, 4, 3, 3], [3, 4, 4, 3]]
+const WEEK_SIZES := [[2, 2, 2, 2], [2, 3, 3, 2, 2], [3, 3, 3, 3, 2], [3, 3, 3, 4, 3], [3, 4, 3, 4, 3]]
 ## How far beat points and edges keep from the safe zones (m).
 const MARGIN := 0.5
 ## The board's ground (x by z).
@@ -73,7 +74,6 @@ func run() -> void:
 	_check_woods()
 	_check_creek()
 	_check_spawns()
-	_check_lamps(loader)
 	await _check_creek_carries()
 	await _check_beetle_stays_out()
 
@@ -87,8 +87,8 @@ func _check_week() -> void:
 	check("five days", plan.days.size() == 5, "%d" % plan.days.size())
 	for i in mini(plan.days.size(), WEEK_SIZES.size()):
 		var day := plan.days[i]
-		check("%s's waves at 30, 90, 150, 210 s" % day.day_name,
-				Array(day.wave_times) == WAVE_TIMES, "%s" % day.wave_times)
+		check("%s's wave times" % day.day_name,
+				Array(day.wave_times) == (MONDAY_TIMES if i == 0 else WAVE_TIMES), "%s" % day.wave_times)
 		check("%s's wave sizes" % day.day_name,
 				Array(day.wave_sizes) == WEEK_SIZES[i], "%s" % day.wave_sizes)
 		check("%s is 5 minutes" % day.day_name, is_equal_approx(day.day_length, 300.0),
@@ -157,7 +157,7 @@ func _check_zones(loader: LayoutLoader) -> void:
 			unsafe.append(p)
 	check("everywhere else is", unsafe.is_empty(), "unsafe %s" % [unsafe.slice(0, 5)])
 	var outside: Array[Vector3] = []
-	for route in layout.pest_routes():
+	for route in layout.corner().pest_routes():
 		for point in route:
 			if SafeZones.contains(self, point, MARGIN) or not _in_danger(point):
 				outside.append(point)
@@ -166,7 +166,7 @@ func _check_zones(loader: LayoutLoader) -> void:
 			outside.append(edge)
 	check("every beat point and pest edge keeps to the danger zone's side", outside.is_empty()
 			and layout.pest_edges.size() > 0, "%s" % [outside])
-	var routes := layout.pest_routes()
+	var routes := layout.corner().pest_routes()
 	check("three beats", routes.size() == 3, "%d" % routes.size())
 	for patch in _patches():
 		var cylinder := (patch.get_node(^"Body/Shape") as CollisionShape3D).shape as CylinderShape3D
@@ -184,7 +184,7 @@ func _check_zones(loader: LayoutLoader) -> void:
 ## the near patch's bridge side it's outside.
 func _check_guard(loader: LayoutLoader) -> void:
 	var spawner := loader.pest_spawner
-	var beat := layout.guard_route()
+	var beat := layout.corner().guard_route()
 	check("a guard's beat of two points reaches the spawner", beat.size() == 2 and spawner.guard_route == beat, "%s" % beat)
 	var patches := _patches()
 	if beat.size() != 2 or patches.size() != 2:
@@ -229,8 +229,8 @@ func _check_guard(loader: LayoutLoader) -> void:
 ## it could beat a pest that can't touch it.
 func _check_beats_out_of_safe_reach() -> void:
 	var elf := get_first_node_in_group(&"players") as Elf
-	var beats := layout.pest_routes()
-	beats.append(layout.guard_route())
+	var beats := layout.corner().pest_routes()
+	beats.append(layout.corner().guard_route())
 	var bad: Array[Vector3] = []
 	var nearest := INF
 	for spot in _walkable(elf):
@@ -288,9 +288,9 @@ func _check_guard_walk() -> void:
 	var spots := _harvest_spots(elf, far)
 	var guard := (load(GUARD_SCENE) as PackedScene).instantiate() as Pest
 	level.add_child(guard)
-	guard.start(layout.guard_route(), PackedVector3Array(), true)
+	guard.start(layout.corner().guard_route(), PackedVector3Array(), true)
 	guard.set_physics_process(false)
-	var walk := _walk_of(guard, layout.guard_route())
+	var walk := _walk_of(guard, layout.corner().guard_route())
 	var long_enough := 0
 	var always: Array[Vector3] = []
 	var best := 0.0
@@ -323,7 +323,7 @@ func _check_guard_walk() -> void:
 func _check_sneaking() -> void:
 	var elf := get_first_node_in_group(&"players") as Elf
 	var home := elf.global_position
-	var routes := layout.pest_routes()
+	var routes := layout.corner().pest_routes()
 	if routes.size() < 3:
 		return
 	var pest := (load(PEST_SCENE) as PackedScene).instantiate() as Pest
@@ -512,7 +512,7 @@ func _check_creek_carries() -> void:
 	var top := layout.get_node(^"Obstacles/CreekSide1") as Creek
 	var counter := layout.get_node(^"PostOffice/PackageCounter") as PackageCounter
 	var box: Package = (load(PACKAGE_SCENE) as PackedScene).instantiate()
-	box.item = load(LAMP) as DeliveryItem
+	box.item = load(SPORE_JAR) as DeliveryItem
 	box.lifetime = 0.0
 	level.add_child(box)
 	box.global_position = top.to_global(Vector3(0, 0.3, top.length * 0.5 - 0.6))
@@ -538,11 +538,11 @@ func _check_spawns() -> void:
 			and spawns.all(func(spawn: Marker3D) -> bool: return zone.contains(spawn.global_position)))
 
 
-## The layout's own bins, not the post office's: the spore patches.
+## The corner's bins, not the post office's: the spore patches.
 func _patches() -> Array[ItemBin]:
 	var found: Array[ItemBin] = []
 	for bin: ItemBin in layout.find_children("*", "ItemBin", true, false):
-		if bin.get_parent() == layout:
+		if bin.get_parent() == layout.corner():
 			found.append(bin)
 	return found
 
@@ -559,7 +559,7 @@ func _in_creek(point: Vector3) -> bool:
 
 ## The danger zone: its ground patch's rect (x by z).
 func _danger_rect() -> Rect2:
-	var ground := layout.get_node_or_null(^"Ground/DangerGround") as GroundPatch
+	var ground := layout.corner().get_node_or_null(^"DangerGround") as GroundPatch
 	if ground == null:
 		return Rect2()
 	return Rect2(Vector2(ground.global_position.x, ground.global_position.z) - ground.size * 0.5, ground.size)
@@ -576,13 +576,6 @@ func _grid(rect: Rect2, step := STEP) -> Array[Vector3]:
 		for row in int(rect.size.y / step) + 1:
 			points.append(Vector3(rect.position.x + col * step, 0, rect.position.y + row * step))
 	return points
-
-
-func _check_lamps(loader: LayoutLoader) -> void:
-	var lamp := load(LAMP) as DeliveryItem
-	var spawner_drop: DeliveryItem = loader.pest_spawner.drop_item if loader.pest_spawner else null
-	check("Wild's beetles drop lamps", layout.pest_drop == lamp and spawner_drop == lamp,
-			"pest_drop %s, spawner %s" % [layout.pest_drop, spawner_drop])
 
 
 ## A carrier on the front bridge's post office end, a beetle near it at the

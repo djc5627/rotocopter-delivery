@@ -83,6 +83,7 @@ var _warning_time := 0.0
 
 
 func _ready() -> void:
+	add_to_group(&"thief_spawners")
 	set_seed(spawn_seed)
 	_wait = first_delay
 

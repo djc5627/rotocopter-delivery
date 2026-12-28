@@ -187,6 +187,7 @@ func _setup(path: String, route := PackedVector3Array([Vector3.ZERO])) -> void:
 
 func _new_pest(path: String, at: Vector3, route := PackedVector3Array()) -> Pest:
 	var made := add_scene(path, at, world) as Pest
+	made.gets_up = true
 	made.start(route if not route.is_empty() else PackedVector3Array([at]), PackedVector3Array(), true)
 	return made
 

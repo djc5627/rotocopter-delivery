@@ -4,6 +4,8 @@
 
 ## The pitch
 
+**Deliver packages to build a copter and reach the Old Clock before it strikes.**
+
 A couch co-op delivery game for 1–4 players on one shared screen, inspired by *PlateUp!* and *Paperboy*. A small team of postal elves runs the deliveries for one cosy, slightly eerie forest neighbourhood for **The Hollow Post**, bonking customers, bystanders and troublemakers with packages along the way. Every run saves toward the hero's real dream: building a rotocopter and becoming a pilot. Underneath the cheery surface, a corrupted ancient machine called **the Old Clock** controls elf society, and only flight can reach it.
 
 - **Engine:** Godot 4.7 (3D)

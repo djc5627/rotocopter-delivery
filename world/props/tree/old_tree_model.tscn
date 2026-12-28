@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/props/tree/pine_model.gd" id="1_pine"]
+[ext_resource type="PackedScene" path="res://world/props/tree/old_tree_face.tscn" id="2_face"]
+
+[node name="OldTreeModel" type="Node3D"]
+
+[node name="Pine" type="Node3D" parent="."]
+script = ExtResource("1_pine")
+height = 3.35
+radius = 1.0
+crown_base = 0.85
+trunk_width = 0.42
+notch = true
+crown_color = Color(0.42, 0.5, 0.2, 1)
+trunk_color = Color(0.42, 0.29, 0.22, 1)
+
+[node name="Face" parent="." instance=ExtResource("2_face")]

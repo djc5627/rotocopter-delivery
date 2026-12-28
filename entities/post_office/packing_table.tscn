@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://entities/post_office/packing_table.gd" id="1_table"]
-[ext_resource type="Script" path="res://common/components/progress_ring.gd" id="2_ring"]
 [ext_resource type="Script" path="res://common/utils/toy_part.gd" id="3_part"]
 [ext_resource type="Script" path="res://common/utils/toy_model.gd" id="4_model"]
 
@@ -131,7 +130,3 @@ size = Vector3(0.19, 0.07, 0.17)
 radius = 0.03
 color = Color(0.44, 0.3, 0.2, 1)
 shade = 0.2
-
-[node name="Ring" type="Node3D" parent="."]
-script = ExtResource("2_ring")
-height = 1.6

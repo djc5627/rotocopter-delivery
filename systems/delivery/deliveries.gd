@@ -8,11 +8,12 @@ extends Node
 ## and each thrown package for its landed signal (only sealed ones: an item or
 ## open box is never graded). Results (emitted once each through delivered):
 ## - "handed_over": an elf gave it to a customer, who has caught it already.
-## - "doorstep": a thrown package was caught by a waiting customer. Only
+## - "doorstep": a thrown package was caught by a waiting customer it's for. Only
 ##   customers with catches_throws catch.
 ## - "lawn": it landed, or was set down, within drop_range of a waiting customer
 ##   it's for, or hit one who doesn't catch throws: they walk over and pick it up
-##   (claim). The range is the same circle round every customer.
+##   (claim). The range is the same circle round every customer. One who ordered a
+##   surprise only gets it if nobody in range ordered exactly that, even if it hit them.
 ## - "mailbox": an elf held at a waiting customer's mailbox and posted it.
 ##   The posted package is gone, so the customer is given a fresh one of the
 ##   same item (serve_by_mailbox). A big box (Package.is_big) landing in one's
@@ -39,12 +40,16 @@ extends Node
 ##   (Neither pest result counts as a thief stopped: Day only counts
 ##   "thief" and "thief_bonk".)
 ## Only deliveries earn money: thieves and pests are worth $0.
+## A fragile package that broke as it landed (Package.is_broken) is never a delivery, however
+## near its customer. Anyone it hit or landed by that it isn't for does as above.
 ## A landing with no waiting customer in range isn't a delivery: no signal.
 ## A served customer's home gets its windows repaired.
 ## Each result adds its money (the points table, in dollars) to the team's
-## money (score, never below 0), and pops just that up in gold ("+$12"). A
-## delivered recipe adds its DeliveryItem.pay_bonus to both ("+$20"). There are
-## no words: a result worth $0 pops nothing, as what happened shows it.
+## money (score, never below 0), and pops just that up in gold ("+$12"). What's in a
+## delivered package adds its DeliveryItem.pay_bonus to both: a recipe the most, and some
+## single items a little. A customer who ordered a surprise (DeliveryItem.takes_any) pays
+## surprise_bonus more for each thing in it, and a fragile package fragile_bonus more. There are no words: a result worth $0 pops
+## nothing, as what happened shows it.
 
 ## A package was delivered (or bonked someone): [param result] is one of the
 ## names above, [param home] the Home (null for a bonk), [param position]
@@ -76,6 +81,11 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 ## counts as theirs. The same all round every customer, whichever way their home
 ## faces.
 @export_range(0.1, 5.0, 0.05) var drop_range := 2.0
+## Extra money ($) a customer who ordered a surprise pays for each thing in the package:
+## 1 for a single item, else each of the recipe's ingredients.
+@export_range(0, 50) var surprise_bonus := 4
+## Extra money ($) for delivering a fragile package (Package.fragile), however it's made.
+@export_range(0, 50) var fragile_bonus := 4
 
 @export_group("Popup")
 ## Font size of the money (Label3D pixels), and its outline's thickness.
@@ -94,6 +104,9 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 
 ## The team's money in dollars (the shared score): starts at 0, never below 0.
 var score := 0
+## Set by the Run as the day ends, once its money is in the run: what lands after that
+## neither pays nor costs, and shows no popup.
+var closed := false
 ## The most recent popup's text (empty before the first), for tests.
 var last_popup_text := ""
 
@@ -193,7 +206,7 @@ func _on_package_set_down(package: Package) -> void:
 func _on_package_handed_over(package: Package, customer: Character) -> void:
 	var home := Home.of_customer(customer)
 	_serve(home)
-	_result("handed_over", home, customer.global_position, _bonus(package))
+	_result("handed_over", home, customer.global_position, _bonus(package, customer))
 
 
 func _on_package_mailed(package: Package, customer: Character) -> void:
@@ -204,7 +217,7 @@ func _on_package_mailed(package: Package, customer: Character) -> void:
 	_serve(home)
 	var mailbox := home.get_mailbox() if home else null
 	_result("mailbox", home, mailbox.global_position if mailbox else customer.global_position,
-			_bonus(package))
+			_bonus(package, customer))
 
 
 func _on_landed(position: Vector3, collider: Object, package: Package, _target: Dictionary) -> void:
@@ -217,10 +230,11 @@ func _on_landed(position: Vector3, collider: Object, package: Package, _target: 
 		if is_instance_valid(package) and character.carried_package() == package:
 			var home := Home.of_customer(character)
 			_serve(home)
-			_result("doorstep", home, position, _bonus(package))
-		elif is_instance_valid(package) and character.wants_package() and not character.catches_throws:
+			_result("doorstep", home, position, _bonus(package, character))
+		elif is_instance_valid(package) and character.wants_package():
 			if DeliveryRules.goes_to(package, Home.of_customer(character), character):
-				_leave_with(package, character, position)
+				var exact := _customer_near(position, package) if DeliveryRules.wants_surprise(character) else null
+				_leave_with(package, exact if exact else character, position)
 			else:
 				_wrong(package, character, position)
 		else:
@@ -236,11 +250,12 @@ func _on_landed(position: Vector3, collider: Object, package: Package, _target: 
 				and DeliveryRules.goes_to(package, home, owner_customer):
 			owner_customer.serve_by_mailbox(_fresh_package(package))
 			_serve(home)
-			_result("mailbox", home, position, _bonus(package))
+			_result("mailbox", home, position, _bonus(package, owner_customer))
 			return
 	var customer := _customer_near(position, package)
 	if customer:
-		_leave_with(package, customer, position)
+		if not package.is_broken():
+			_leave_with(package, customer, position)
 		return
 	customer = _customer_near(position, package, true)
 	if customer:
@@ -248,21 +263,27 @@ func _on_landed(position: Vector3, collider: Object, package: Package, _target: 
 
 
 ## The nearest waiting customer within drop_range of [param position] (flat) that
-## [param package] is for, or null. With [param wrong], the nearest it isn't for
-## instead.
+## [param package] is for, or null: one who ordered a surprise only if it's for nobody else
+## there. With [param wrong], the nearest it isn't for instead.
 func _customer_near(position: Vector3, package: Package, wrong := false) -> Character:
 	var best: Character = null
 	var best_distance := drop_range
+	var best_surprise := false
 	for node in get_tree().get_nodes_in_group(&"characters"):
 		var customer := node as Character
 		if customer == null or not customer.wants_package():
 			continue
 		var away := customer.global_position - position
 		var distance := Vector2(away.x, away.z).length()
-		if distance <= best_distance \
-				and DeliveryRules.goes_to(package, Home.of_customer(customer), customer) != wrong:
+		if distance > drop_range \
+				or DeliveryRules.goes_to(package, Home.of_customer(customer), customer) == wrong:
+			continue
+		var surprise := DeliveryRules.wants_surprise(customer)
+		if best == null or (best_surprise and not surprise) \
+				or (best_surprise == surprise and distance <= best_distance):
 			best = customer
 			best_distance = distance
+			best_surprise = surprise
 	return best
 
 
@@ -271,7 +292,7 @@ func _leave_with(package: Package, customer: Character, position: Vector3) -> vo
 	var home := Home.of_customer(customer)
 	customer.claim(package)
 	_serve(home)
-	_result("lawn", home, position, _bonus(package))
+	_result("lawn", home, position, _bonus(package, customer))
 
 
 ## A package not for [param customer] landed by them: they shake their head and
@@ -289,6 +310,7 @@ func _fresh_package(like: Package) -> Package:
 	if is_instance_valid(like) and like.item != null:
 		fresh.item = like.item
 		fresh.packed = true
+		fresh.fragile = like.fragile
 	return fresh
 
 
@@ -298,9 +320,18 @@ func _serve(home: Home) -> void:
 		home.repair_windows()
 
 
-## What delivering [param package] pays on top of points (DeliveryItem.pay_bonus).
-func _bonus(package: Package) -> int:
-	return package.item.pay_bonus if is_instance_valid(package) and package.item else 0
+## What delivering [param package] to [param customer] pays on top of points: its item's
+## DeliveryItem.pay_bonus, surprise_bonus for each thing in it if they ordered a surprise, and
+## fragile_bonus if it's fragile.
+func _bonus(package: Package, customer: Character) -> int:
+	if not is_instance_valid(package) or package.item == null:
+		return 0
+	var bonus := package.item.pay_bonus
+	if DeliveryRules.wants_surprise(customer):
+		bonus += surprise_bonus * maxi(package.item.ingredients.size(), 1)
+	if package.fragile:
+		bonus += fragile_bonus
+	return bonus
 
 
 ## The money [param result] adds, with [param bonus] on top.
@@ -309,6 +340,9 @@ func _pay(result: String, bonus: int) -> int:
 
 
 func _result(result: String, home: Home, position: Vector3, bonus := 0) -> void:
+	if closed:
+		delivered.emit(result, home, position)
+		return
 	_add_points(_pay(result, bonus))
 	if _pay(result, bonus) > 0:
 		Sfx.play(&"delivery_paid")

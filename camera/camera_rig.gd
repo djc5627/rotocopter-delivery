@@ -13,7 +13,8 @@ extends Node3D
 ##
 ## The tilt_shift action toggles a depth-of-field blur (a
 ## CameraAttributesPractical on the Camera3D) that keeps a band either side of
-## the look-at point sharp. A label in the top-left shows the settings.
+## the look-at point sharp. A label in the top-left shows the settings
+## while the game is paused (PauseMenu).
 ##
 ## A long lens sits far away, so whatever is measured from the camera moves with
 ## it: the world's fog, the suns' shadow distance and the near plane. Group "camera_rigs".
@@ -84,7 +85,7 @@ const ELF_HEIGHT := 1.2
 @export var shadow_past_look := 33.0
 
 @export_group("")
-## Shows the settings label in the top-left corner.
+## Shows the settings label in the top-left corner while the game is paused.
 @export var show_label := true:
 	set(value):
 		show_label = value
@@ -108,6 +109,7 @@ var _sticks_held := {}
 
 @onready var camera: Camera3D = $Camera3D
 @onready var label: Label = $Overlay/Label
+@onready var _overlay: CanvasLayer = $Overlay
 ## The camera's own attributes, holding the tilt-shift blur. Replaces any
 ## WorldEnvironment camera attributes for this camera.
 var attributes: CameraAttributesPractical
@@ -124,12 +126,23 @@ func _ready() -> void:
 		attributes = CameraAttributesPractical.new()
 	camera.attributes = attributes
 	label.visible = show_label
+	# Not the label itself: TouchControls hides that on a phone.
+	_overlay.visible = false
+	_follow_menu.call_deferred()
 	_update(0.0)
 	_refresh_label()
 
 
 func _process(delta: float) -> void:
 	_update(delta)
+
+
+## Deferred: the menu may be ready after this.
+func _follow_menu() -> void:
+	var menu := PauseMenu.find(get_tree()) if is_inside_tree() else null
+	if menu:
+		menu.paused_changed.connect(func(paused: bool) -> void: _overlay.visible = paused)
+		_overlay.visible = menu.is_paused()
 
 
 func _unhandled_input(event: InputEvent) -> void:

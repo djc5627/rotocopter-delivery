@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="1_part"]
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="2_model"]
+
+[node name="EngineScrap" type="Node3D"]
+script = ExtResource("2_model")
+
+[node name="Kettle" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0, -0.3, 0.27, -0.3, 0.34, -0.18, 0.32, 0.02, 0.22, 0.17, 0, 0.19)
+segments = 28
+color = Color(0.93, 0.55, 0.2, 1)
+shade = 0.2
+
+[node name="Lid" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.19, 0.15, 0.19, 0.19, 0.1, 0.25, 0, 0.26)
+segments = 22
+color = Color(0.98, 0.7, 0.36, 1)
+shade = 0.1
+
+[node name="LidKnob" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.06
+segments = 14
+color = Color(0.12, 0.09, 0.12, 1)
+shade = 0.1
+
+[node name="Spout" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+shape = 4
+path = PackedVector3Array(-0.24, -0.14, 0.02, -0.2747, -0.128, 0.0218, -0.325, -0.1113, 0.0244, -0.3778, -0.0889, 0.0273, -0.42, -0.06, 0.03, -0.4466, -0.0197, 0.0327, -0.465, 0.03, 0.0356, -0.4809, 0.0797, 0.0382, -0.5, 0.12, 0.04, -0.5259, 0.1489, 0.0407, -0.555, 0.1713, 0.0406, -0.5816, 0.188, 0.0402, -0.6, 0.2, 0.04)
+path_radii = PackedFloat32Array(0.11, 0.1038, 0.0975, 0.0912, 0.085, 0.08, 0.075, 0.07, 0.065, 0.0638, 0.0625, 0.0612, 0.06)
+segments = 12
+color = Color(0.93, 0.55, 0.2, 1)
+shade = 0.1
+
+[node name="Handle" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+shape = 4
+path = PackedVector3Array(-0.17, 0.16, 0, -0.1808, 0.21, 0, -0.1975, 0.2825, 0, -0.208, 0.3588, 0, -0.2, 0.42, 0, -0.1662, 0.4655, 0, -0.1144, 0.5038, 0, -0.0554, 0.5302, 0, 0, 0.54, 0, 0.0538, 0.5316, 0, 0.11, 0.5075, 0, 0.1613, 0.4697, 0, 0.2, 0.42, 0, 0.2222, 0.3466, 0, 0.2325, 0.2525, 0, 0.2366, 0.1622, 0, 0.24, 0.1, 0)
+path_radii = PackedFloat32Array(0.04, 0.0413, 0.0425, 0.0437, 0.045, 0.0462, 0.0475, 0.0488, 0.05, 0.0488, 0.0475, 0.0462, 0.045, 0.0437, 0.0425, 0.0413, 0.04)
+segments = 12
+color = Color(0.44, 0.3, 0.2, 1)
+shade = 0.1
+
+[node name="Patch" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9727, -0.1863, 0.1384, 0.1727, 0.9794, 0.1045, -0.155, -0.0778, 0.9848, 0.06, -0.08, 0.325)
+script = ExtResource("1_part")
+shape = 1
+size = Vector3(0.2, 0.16, 0.04)
+radius = 0.02
+color = Color(0.72, 0.74, 0.78, 1)
+shade = 0.1
+
+[node name="Rivet0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.01, -0.13, 0.35)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.018
+segments = 8
+color = Color(0.12, 0.09, 0.12, 1)
+shade = 0.1
+
+[node name="Rivet1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, -0.105, 0.35)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.018
+segments = 8
+color = Color(0.12, 0.09, 0.12, 1)
+shade = 0.1
+
+[node name="Rivet2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.02, -0.03, 0.35)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.018
+segments = 8
+color = Color(0.12, 0.09, 0.12, 1)
+shade = 0.1
+
+[node name="Rivet3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13, -0.01, 0.35)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.018
+segments = 8
+color = Color(0.12, 0.09, 0.12, 1)
+shade = 0.1

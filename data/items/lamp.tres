@@ -9,3 +9,4 @@ id = &"lamp"
 display_name = "Lamp"
 color = Color(0.93, 0.66, 0.2, 1)
 model = ExtResource("2_model")
+pay_bonus = 4

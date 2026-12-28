@@ -9,7 +9,10 @@ extends GameTest
 ## on a fill in the item's colour (white for anything), pulses smoothly within 1 +- pulse_amount and draws at the scale
 ## it reports, can't catch the mouse (a Node2D, not a Control), and goes once
 ## its customer is served or freed. It's world_size metres wide as the camera
-## sees it, so it shrinks when the camera moves away.
+## sees it, so it shrinks when the camera moves away. A customer
+## who offers a copter part has a wider, gold edge, its tail's tip in the same place, and a
+## smaller bubble with the part's sticker that overlaps theirs, pulses with it, and stays
+## on the screen at either side of it.
 
 const CHARACTER := "res://entities/characters/character.tscn"
 const LAMP := "res://data/items/lamp.tres"
@@ -122,6 +125,8 @@ func run() -> void:
 		check("then stands straight again", is_zero_approx(bubble_any.rotation)
 				and bubble_any.tail_tip().distance_to(tip) < 2.0, "%.2f" % bubble_any.rotation)
 
+	await _part_customer(world, icons, camera, anything)
+
 	var near := _metres_wide(icons, camera, anything)
 	var near_px := icons.bubble_for(anything).scale.x
 	camera.global_position += camera.global_basis.z * 15.0
@@ -141,6 +146,60 @@ func run() -> void:
 			or bubble_b.is_queued_for_deletion())
 	check("the others keep theirs", icons.bubbles().size() == 1 and icons.bubble_for(anything) != null,
 			"%d bubbles" % icons.bubbles().size())
+
+
+## [param customer] offers a part, in the middle and at both sides of the screen, then
+## none again.
+func _part_customer(world: Node3D, icons: CustomerIcons, camera: Camera3D, customer: Character) -> void:
+	var bubble := icons.bubble_for(customer)
+	check("no part: no second bubble", bubble.offer == null and not bubble.offer_rect().has_area()
+			and bubble.edge_width() == icons.border_width)
+	var part := CopterBook.book().parts[0]
+	customer.offer = part
+	await wait_frames(2)
+	check("a part: its sticker, in the same bubble node", bubble.offer == ItemPicture.sticker_for(part.model)
+			and icons.bubble_for(customer) == bubble and bubble.texture == ItemPicture.sticker_for(null))
+	check("a part: a wider edge", bubble.edge_width() > icons.border_width, "%.1f" % bubble.edge_width())
+	var head := camera.unproject_position(customer.head_top())
+	var tip := bubble.tail_tip()
+	check("a part: the tail still ends just above the head", absf(tip.x - head.x) < 2.0 and tip.y < head.y
+			and head.y - tip.y <= icons.head_gap * bubble.scale.y + 1.0, "tip %s, head %s" % [tip, head])
+	var radius := (icons.bubble_size * 0.5 + bubble.edge_width()) * bubble.drawn_scale * bubble.scale.x
+	var rect := bubble.offer_rect()
+	var apart := rect.get_center().distance_to(bubble.centre())
+	check("a part: the second bubble is smaller, and overlaps the big one's edge a bit",
+			rect.size.x < radius * 2.0 and apart < radius + rect.size.x * 0.5 and apart > radius,
+			"%.1f apart, %.1f and %.1f" % [apart, radius, rect.size.x * 0.5])
+	var widths: Array[float] = []
+	for i in ceili(icons.pulse_period * FPS):
+		await wait_frames(1)
+		widths.append(bubble.offer_rect().size.x / bubble.drawn_scale)
+	check("a part: both pulse together", widths.max() - widths.min() < 0.01,
+			"%.2f to %.2f" % [widths.min(), widths.max()])
+
+	var was := customer.position
+	var screen := root.get_visible_rect()
+	var level := camera.global_position.distance_to(customer.head_top())
+	for side: int in [-1, 1]:
+		# Near enough to the side that the second bubble can't be there.
+		var x := radius + 2.0 if side < 0 else screen.size.x - radius - 2.0
+		customer.set_physics_process(false)
+		for i in 6:
+			var now := camera.unproject_position(customer.head_top())
+			customer.global_position += camera.project_position(Vector2(x, now.y), level) \
+					- camera.project_position(now, level)
+		await wait_frames(3)
+		rect = bubble.offer_rect()
+		check("a part, by the %s side: its bubble is on the screen" % ("left" if side < 0 else "right"),
+				absf(bubble.position.x - x) < 10.0 and bubble.offer_side == -side
+				and rect.position.x >= 0.0 and rect.end.x <= screen.size.x,
+				"%s, bubble at %.0f" % [rect, bubble.position.x])
+	customer.position = was
+	customer.set_physics_process(true)
+	customer.offer = null
+	await wait_frames(2)
+	check("no part again: back to one bubble", not bubble.offer_rect().has_area()
+			and bubble.edge_width() == icons.border_width)
 
 
 ## How wide [param customer]'s bubble looks in the world, in metres, unpulsed: its

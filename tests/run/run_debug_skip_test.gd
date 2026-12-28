@@ -1,9 +1,12 @@
 extends GameTest
 ## RunDebugSkip: F2 during a day that isn't the last records the day with
-## its numbers so far (as a pass) and advances RunState, with no
+## its numbers so far, whoever is unserved, and advances RunState, with no
 ## results screen, while running or counting down; on the last day it ends
-## the day by the bell ("Week done!"); on the results screen it presses the
-## button. L3 held then R3 (joypad events, device 0) fires the skip and
+## the day ("Week won!"); on the results screen it presses the
+## button, after a lost day too, and on the evening's cards it takes the one under the
+## cursor, then goes on to the next day. A skipped day is a pass with the stars won so far and
+## its part as scrap (but for the last day's), though
+## every day here asks for more than was served. L3 held then R3 (joypad events, device 0) fires the skip and
 ## leaves tilt-shift as it was; R3 alone still toggles it, and L3 alone
 ## changes nothing. With enabled off nothing happens. The ?day=N parse is
 ## tested directly. Builds its own worlds like tests/run/board_run_test.gd
@@ -23,8 +26,10 @@ var day: Day
 var spawner: CustomerSpawner
 var deliveries: Deliveries
 var results: DayResults
+var side_jobs: SideJobs
 var camera: CameraRig
 var skip: RunDebugSkip
+var evening: Evening
 var plan: RunPlan
 var skipped_count := 0
 var play_again_count := 0
@@ -32,11 +37,15 @@ var play_again_count := 0
 
 func run() -> void:
 	_delete_best()
+	RunState.forced_jobs = [SideJob.RAIDER]
 	plan = _make_plan()
 	_test_parse()
 	await _test_skip_running()
 	await _test_skip_countdown()
+	await _test_skip_stars()
+	await _test_evening()
 	await _test_last_day()
+	await _test_after_loss()
 	await _test_chord(JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK)
 	await _test_chord(JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_STICK)
 	await _test_single_sticks()
@@ -44,6 +53,7 @@ func run() -> void:
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
+	RunState.forced_jobs = []
 	RunState.reset()
 	_delete_best()
 
@@ -55,6 +65,7 @@ func _make_plan() -> RunPlan:
 		today.day_name = day_name
 		today.wave_times = PackedFloat32Array([0.0, 60.0])
 		today.wave_sizes = PackedInt32Array([2, 2])
+		today.min_served = 3
 		today.thief_first_delay = 60.0
 		today.thief_interval = 60.0
 		result.days.append(today)
@@ -84,6 +95,10 @@ func _test_skip_running() -> void:
 	_serve(customers[0])
 	var points := int(deliveries.points.get("mailbox", 0))
 	await _press_key(KEY_F2)
+	check("F2 while running: customers were left unserved", day.customers_left() > 0,
+			"%d left" % day.customers_left())
+	_check_passed("F2 while running")
+	_check_scrap("F2 while running", 0)
 	check("F2 while running: skipped fires once", skipped_count == 1, "%d" % skipped_count)
 	check("F2 while running: RunState moves to day 2", RunState.day_index == 1, "day %d" % RunState.day_index)
 	check("F2 while running: day 1 is recorded", RunState.records.size() == 1, str(RunState.records))
@@ -110,11 +125,84 @@ func _test_skip_countdown() -> void:
 	check("F2 in the countdown: RunState moves to day 3", RunState.day_index == 2, "day %d" % RunState.day_index)
 	check("F2 in the countdown: the day is recorded", RunState.records.size() == 1
 			and RunState.records[0].get("name") == "Secondday", str(RunState.records))
+	_check_passed("F2 in the countdown")
+	_check_scrap("F2 in the countdown", 1)
 	await wait_seconds(0.5)
 	check("F2 in the countdown: no results screen", not results.is_showing(), results.title_text())
 
 
-## F2 on the last day ends it by the bell ("Week done!"); F2 on the results
+## Skipped with a side job won: it counts, and pays.
+func _test_skip_stars() -> void:
+	RunState.reset()
+	RunState.start_new_run(SEED)
+	await _build_world()
+	day.start_now()
+	await wait_frames(2)
+	check("setup: a side job is won", side_jobs.win(SideJob.RAIDER, Vector3.ZERO))
+	await _press_key(KEY_F2)
+	check("F2 with a side job won: its star and its bonus", RunState.stars == ([1] as Array[int])
+			and RunState.run_total == board_run.star_bonus and RunState.run_total > 0
+			and RunState.records[-1].get("stars") == 1, "%s, $%d" % [RunState.stars, RunState.run_total])
+
+
+## The day was below the minimum, and still passed, with no star as no side job was won.
+func _check_passed(label: String) -> void:
+	check("%s: passed with no star, though too few were served" % label, day.served < day.minimum()
+			and day.passed() and not board_run.is_lost() and RunState.running
+			and RunState.stars == ([0] as Array[int]) and RunState.records[-1].get("star_bonus") == 0,
+			"%d of %d served, stars %s" % [day.served, day.minimum(), RunState.stars])
+
+
+## The run has the part of day [param index] as scrap, and no other.
+func _check_scrap(label: String, index: int) -> void:
+	check("%s: its part as scrap" % label, RunState.parts == ({RunState.part_order[index]: RunState.PART_SCRAP}
+			as Dictionary[StringName, int]), str(RunState.parts))
+
+
+## F2 on the results screen of a lost day starts a new run.
+func _test_after_loss() -> void:
+	RunState.reset()
+	RunState.start_new_run(SEED)
+	RunState.advance()
+	await _build_world()
+	day.start_now()
+	await wait_frames(2)
+	day.end_day()
+	await wait_frames(2)
+	check("lost: the results show it", board_run.is_lost() and results.button_text() == "New run",
+			results.button_text())
+	await wait_seconds(results.arm_delay + 0.1)
+	await _press_key(KEY_F2)
+	check("lost: F2 presses New run", play_again_count == 1 and RunState.running and RunState.day_index == 0
+			and RunState.records.is_empty(), "%d presses, day %d" % [play_again_count, RunState.day_index])
+
+
+## F2 on each of an evening's screens: the results, the cards and the shop.
+func _test_evening() -> void:
+	RunState.reset()
+	RunState.start_new_run(SEED)
+	await _build_world()
+	day.end_day(true)
+	await wait_seconds(results.arm_delay + 0.1)
+	await _press_key(KEY_F2)
+	var cards := evening.card_pick()
+	check("F2 on the evening's results: the cards", cards.is_showing() and not results.is_showing()
+			and skipped_count == 0)
+	await _press_key(KEY_F2)
+	check("F2 too soon on the cards does nothing", RunState.cards.is_empty())
+	await wait_seconds(cards.arm_delay + 0.1)
+	await _press_key(KEY_F2)
+	check("F2 on the cards takes the first", RunState.cards == ([CardDeck.offers(0)[0].id] as Array[StringName]),
+			str(RunState.cards))
+	var shop := evening.shop()
+	await until(shop.is_showing, 3.0)
+	await wait_seconds(shop.arm_delay + 0.1)
+	await _press_key(KEY_F2)
+	check("F2 in the shop starts the next day, once, and buys nothing", RunState.upgrades.is_empty() and RunState.day_index == 1 and RunState.cards.size() == 1,
+			"day %d, %s" % [RunState.day_index, RunState.cards])
+
+
+## F2 on the last day ends it with customers unserved ("Week won!"); F2 on the results
 ## screen presses its button (a new run).
 func _test_last_day() -> void:
 	RunState.reset()
@@ -125,13 +213,15 @@ func _test_last_day() -> void:
 	day.start_now()
 	await wait_frames(2)
 	await _press_key(KEY_F2)
-	check("F2 on the last day: the day ends by the bell", day.state == Day.State.OVER
-			and not day.out_of_time, "state %d" % day.state)
+	check("F2 on the last day: the day ends with customers unserved", day.state == Day.State.OVER
+			and day.customers_left() > 0, "state %d, %d left" % [day.state, day.customers_left()])
 	check("F2 on the last day: week done", board_run.is_week_done())
+	_check_passed("F2 on the last day")
+	check("F2 on the last day: no scrap part", RunState.parts.is_empty(), str(RunState.parts))
 	check("F2 on the last day: RunState stays on the last day", RunState.day_index == 2,
 			"day %d" % RunState.day_index)
 	await wait_frames(2)
-	check("F2 on the last day: \"Week done!\"", results.title_text() == "Week done!", results.title_text())
+	check("F2 on the last day: \"Week won!\"", results.title_text() == "Week won!", results.title_text())
 	await wait_seconds(results.arm_delay + 0.1)
 	await _press_key(KEY_F2)
 	check("F2 on the results screen: play_again", play_again_count == 1, "%d" % play_again_count)
@@ -176,6 +266,17 @@ func _test_single_sticks() -> void:
 	check("R3 alone toggles tilt-shift", camera.tilt_shift_on != tilt_before, "%s" % camera.tilt_shift_on)
 	check("single sticks don't skip", skipped_count == 0 and RunState.day_index == 0,
 			"%d skips, day %d" % [skipped_count, RunState.day_index])
+	# Let go while the game is paused, L3 isn't held any more.
+	await _joy(JOY_BUTTON_LEFT_STICK, true)
+	paused = true
+	await wait_frames(2)
+	await _joy(JOY_BUTTON_LEFT_STICK, false)
+	paused = false
+	await wait_frames(2)
+	await _joy(JOY_BUTTON_RIGHT_STICK, true)
+	await _joy(JOY_BUTTON_RIGHT_STICK, false)
+	check("nor with an L3 let go during a pause", skipped_count == 0 and RunState.day_index == 0,
+			"%d skips, day %d" % [skipped_count, RunState.day_index])
 
 
 ## With enabled off, F2 and the chord do nothing (while running and on the
@@ -196,7 +297,7 @@ func _test_disabled() -> void:
 			and RunState.records.is_empty() and day.state == Day.State.RUNNING,
 			"%d skips, day %d, %d records, state %d" % [skipped_count, RunState.day_index,
 			RunState.records.size(), day.state])
-	day.end_day(false)
+	day.end_day()
 	await wait_frames(2)
 	check("enabled off: the results screen shows", results.is_showing())
 	await wait_seconds(results.arm_delay + 0.1)
@@ -282,6 +383,9 @@ func _build_world() -> void:
 	day.deliveries = deliveries
 	day.results_delay = 0.0
 	world.add_child(day)
+	side_jobs = SideJobs.new()
+	side_jobs.day = day
+	world.add_child(side_jobs)
 	board_run = Run.new()
 	board_run.plan = plan
 	board_run.day = day
@@ -302,6 +406,12 @@ func _build_world() -> void:
 	skip = RunDebugSkip.new()
 	skip.run = board_run
 	skip.results = results
+	evening = Evening.new()
+	evening.run = board_run
+	evening.results = results
+	evening.reload_on_next_day = false
+	world.add_child(evening)
+	skip.evening = evening
 	skip.reload_on_skip = false
 	skip.skipped.connect(func() -> void: skipped_count += 1)
 	world.add_child(skip)

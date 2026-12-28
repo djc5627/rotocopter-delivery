@@ -1,6 +1,7 @@
 extends GameTest
 ## What the beetle and the raider look like: each draws in a few meshes, the
-## beetle's flashing eyes sit in its head, and the raider's arms go up only with a
+## beetle's and the moths' flashing eyes sit in their heads, the moths throw their wings
+## up as they rear, and the raider's arms go up only with a
 ## package, which clears its hood.
 
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
@@ -15,6 +16,8 @@ func run() -> void:
 	await wait_frames(1)
 	world = make_world()
 	await _beetle()
+	await _moth("big_moth", 1.0)
+	await _moth("small_moth", 0.65)
 	await _raider()
 
 
@@ -36,6 +39,31 @@ func _beetle() -> void:
 	pest.free()
 
 
+func _moth(id: String, size: float) -> void:
+	var pest := add_scene("res://entities/hazards/moth/%s.tscn" % id, Vector3.ZERO, world) as Pest
+	pest.visible = true
+	await wait_frames(2)
+	var visual := pest.get_node("Visual")
+	var model := pest.get_node("Visual/Model") as MothModel
+	check("%s: its own size" % id, model != null and is_equal_approx(model.moth_size, size))
+	var meshes := _drawn(visual)
+	check("%s: its body, its face, two wings and two eyes" % id, meshes.size() == 6, "%d meshes" % meshes.size())
+	for side: String in ["EyeLeft", "EyeRight"]:
+		var eye := visual.get_node(side) as MeshInstance3D
+		var at := MothModel.EYE_AT * Vector3(-1.0 if side == "EyeLeft" else 1.0, 1, 1) * size
+		check("%s: %s is where the model has its lid and pupil" % [id, side], eye.position.is_equal_approx(at)
+				and is_equal_approx((eye.mesh as SphereMesh).radius, MothModel.EYE_RADIUS * size), "at %s" % eye.position)
+	var flat := _bounds(visual)
+	check("%s: it stands on the ground" % id, absf(flat.position.y) < 0.03, "%s" % flat)
+	pest.set_physics_process(false)
+	model.open_jaws(1.0)
+	await wait_frames(1)
+	var up := _bounds(visual)
+	check("%s: its wings go up" % id, up.end.y > flat.end.y + 0.1 * size and up.size.x < flat.size.x,
+			"%s, was %s" % [up, flat])
+	pest.free()
+
+
 func _raider() -> void:
 	var thief := (load(THIEF_SCENE) as PackedScene).instantiate() as Thief
 	world.add_child(thief)
@@ -44,7 +72,7 @@ func _raider() -> void:
 	var down: Array[Node3D] = [thief.get_node("Visual/HandLeft"), thief.get_node("Visual/HandRight")]
 	var held := thief.get_node("Visual/HeldPackage") as Node3D
 	check("with nothing, its arms are down", down[0].visible and down[1].visible and not held.visible)
-	check("the raider is its body, its face and two arms", _drawn(thief.get_node("Visual")).size() == 4,
+	check("the raider is its body, its face, its sack and two arms", _drawn(thief.get_node("Visual")).size() == 5,
 			"%d meshes" % _drawn(thief.get_node("Visual")).size())
 	thief._show_held(true)
 	check("holding one, only the raised arms show", not down[0].visible and not down[1].visible and held.visible)

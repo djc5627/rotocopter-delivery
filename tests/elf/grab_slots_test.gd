@@ -5,7 +5,7 @@ extends GameTest
 ## ground; anything goes on a free slot; an open box with room takes in the item on
 ## a slot and stands there; and with none of those it's set down. The nearest in
 ## front counts, a package's customer comes before any slot, and only the one slot
-## or thing is outlined. With a log, a box or a package on the table Use has nothing
+## or thing is outlined. With a box or a package on the table Use has nothing
 ## to do there.
 ##
 ## A bare world: the elf at the origin facing -Z, and each part makes its own
@@ -308,42 +308,26 @@ func _customer_first() -> void:
 	other_home.free()
 
 
-## With an empty box or a package on the table Use isn't for it: nothing is
-## outlined, no wood is asked for or spent, and nothing fills. With an item, a log
-## too, it is.
+## With an empty box or a package on the table Use isn't for it: nothing is outlined and
+## no wood is asked for or spent. With an item, a log too, it asks for the wood it has none of.
 func _nothing_to_do_at_the_table() -> void:
-	for wood: int in [0, 3]:
-		for kind: String in ["an item", "a log", "an empty box", "a package"]:
-			await _reset("the table")
-			var table := slots as PackingTable
-			var bin := (load(BIN_SCENE) as PackedScene).instantiate() as ItemBin
-			bin.item = LOG
-			bin.stored = true
-			bin.start_stock = wood
-			bin.position = Vector3(8, 0, 0)
-			world.add_child(bin)
-			var thing := _thing(kind)
-			table.place(thing, 0)
-			await wait_seconds(elf.whack_cooldown)
-			var works := thing.is_item()
-			var label := "%s on the table, %d wood" % [kind, wood]
-			check("%s: Use is %s" % [label, "for it" if works else "not for it"],
-					elf.use_target() == (table if works else null) and elf.shown_use_target() == elf.use_target(),
-					str(elf.use_target()))
-			elf.touch_use = true
-			await wait_seconds(0.3)
-			var popups := table.get_children().filter(func(node: Node) -> bool: return node is Label3D).size()
-			check("%s: %s" % [label, "it works, or asks for wood" if works else "nothing happens there"],
-					popups == int(works and wood == 0) and (table.progress() > 0.0) == (works and wood > 0)
-					and table.current() == thing and (elf.pack().target() == table) == works,
-					"%d popups, progress %.2f" % [popups, table.progress()])
-			await wait_seconds(table.craft_time)
-			if not works:
-				check("%s: nor after a long hold" % label, table.current() == thing and bin.stock() == wood
-						and table.progress() == 0.0)
-			elf.touch_use = false
-			await wait_frames(2)
-			bin.free()
+	for kind: String in ["an item", "a log", "an empty box", "a package"]:
+		await _reset("the table")
+		var table := slots as PackingTable
+		var thing := _thing(kind)
+		table.place(thing, 0)
+		await wait_seconds(elf.whack_cooldown)
+		var works := thing.is_item()
+		check("%s on the table: Use is %s" % [kind, "for it" if works else "not for it"],
+				elf.use_target() == (table if works else null) and elf.shown_use_target() == elf.use_target(),
+				str(elf.use_target()))
+		elf.touch_use = true
+		await wait_seconds(0.3)
+		var popups := table.get_children().filter(func(node: Node) -> bool: return node is Label3D).size()
+		check("%s on the table: %s" % [kind, "it asks for wood" if works else "nothing happens there"],
+				popups == int(works) and table.current() == thing and elf.pack().target() == null, "%d popups" % popups)
+		elf.touch_use = false
+		await wait_frames(2)
 
 
 ## The bubble over a box shows for one on a slot too, and a free slot has none.

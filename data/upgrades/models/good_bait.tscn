@@ -1,0 +1,98 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="1_part"]
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="2_model"]
+
+[node name="GoodBait" type="Node3D"]
+script = ExtResource("2_model")
+
+[node name="Tin" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0, 0, 0.2, 0, 0.2, 0.3, 0.18, 0.3, 0.18, 0.26, 0, 0.26)
+segments = 24
+color = Color(0.62, 0.68, 0.74, 1)
+shade = 0.2
+
+[node name="Label" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.206, 0.06, 0.206, 0.22)
+segments = 24
+color = Color(0.3, 0.6, 0.78, 1)
+shade = 0.1
+
+[node name="Rim" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+script = ExtResource("1_part")
+shape = 3
+radius = 0.195
+tube_radius = 0.018
+segments = 24
+color = Color(0.8, 0.84, 0.88, 1)
+shade = 0.15
+
+[node name="Soil" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0.18, 0.24, 0.12, 0.31, 0, 0.33)
+segments = 18
+lump = 0.05
+color = Color(0.32, 0.21, 0.16, 1)
+shade = 0.2
+
+[node name="Worm" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+shape = 4
+path = PackedVector3Array(-0.05, 0.26, 0.02, -0.0675, 0.3064, 0.0238, -0.0938, 0.3738, 0.0294, -0.1156, 0.4442, 0.0352, -0.12, 0.5, 0.04, -0.0986, 0.5395, 0.0427, -0.06, 0.5712, 0.0444, -0.0164, 0.5923, 0.0463, 0.02, 0.6, 0.05, 0.046, 0.5855, 0.0563, 0.0681, 0.5531, 0.0644, 0.0887, 0.5191, 0.0727, 0.11, 0.5, 0.08, 0.1346, 0.5031, 0.0862, 0.1606, 0.5188, 0.0919, 0.1838, 0.5375, 0.0966, 0.2, 0.55, 0.1)
+path_radii = PackedFloat32Array(0.045, 0.0462, 0.0475, 0.0488, 0.05, 0.0505, 0.051, 0.0515, 0.052, 0.0515, 0.051, 0.0505, 0.05, 0.0488, 0.0475, 0.0462, 0.045)
+segments = 12
+color = Color(0.95, 0.5, 0.52, 1)
+shade = 0.1
+
+[node name="Eye0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.17, 0.6, 0.12)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.026
+segments = 10
+color = Color(1, 1, 0.96, 1)
+shade = 0
+
+[node name="Pupil0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.175, 0.6, 0.144)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.012
+segments = 8
+color = Color(0.12, 0.09, 0.12, 1)
+shade = 0
+
+[node name="Eye1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 0.59, 0.12)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.026
+segments = 10
+color = Color(1, 1, 0.96, 1)
+shade = 0
+
+[node name="Pupil1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.245, 0.59, 0.144)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.012
+segments = 8
+color = Color(0.12, 0.09, 0.12, 1)
+shade = 0
+
+[node name="Worm2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+shape = 4
+path = PackedVector3Array(0.08, 0.27, -0.04, 0.0817, 0.2928, -0.0427, 0.0837, 0.3262, -0.0469, 0.0889, 0.3591, -0.0501, 0.1, 0.38, -0.05, 0.1208, 0.3865, -0.0455, 0.1488, 0.3844, -0.0381, 0.1773, 0.3751, -0.0291, 0.2, 0.36, -0.02, 0.2152, 0.3342, -0.0098, 0.2263, 0.2987, 0.0019, 0.2342, 0.2639, 0.0126, 0.24, 0.24, 0.02)
+path_radii = PackedFloat32Array(0.035, 0.0358, 0.0365, 0.0372, 0.038, 0.0375, 0.037, 0.0365, 0.036, 0.0345, 0.033, 0.0315, 0.03)
+segments = 12
+color = Color(0.86, 0.42, 0.46, 1)
+shade = 0.1

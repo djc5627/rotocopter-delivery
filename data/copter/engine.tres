@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CopterPart" format=3]
+
+[ext_resource type="Script" path="res://systems/copter/copter_part.gd" id="1_part"]
+[ext_resource type="PackedScene" path="res://entities/copter/parts/engine.tscn" id="2_model"]
+[ext_resource type="PackedScene" path="res://entities/copter/parts/engine_scrap.tscn" id="3_scrap"]
+
+[resource]
+script = ExtResource("1_part")
+id = &"engine"
+display_name = "Engine"
+effect_text = "Boxes don't slow you down."
+color = Color(0.16, 0.6, 0.58, 1)
+model = ExtResource("2_model")
+scrap_model = ExtResource("3_scrap")
+boost = 1
+fine_amount = 1.0
+scrap_amount = 0.88

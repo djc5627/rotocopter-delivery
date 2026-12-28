@@ -156,6 +156,7 @@ func _setup(path: String) -> void:
 
 func _new_pest(path: String, at: Vector3) -> Pest:
 	var made := add_scene(path, at, world) as Pest
+	made.gets_up = true
 	made.start(PackedVector3Array([at]), PackedVector3Array(), true)
 	return made
 

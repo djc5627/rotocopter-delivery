@@ -6,7 +6,7 @@ extends Node
 ## board reloads between days, which is what brings them back.
 ##
 ## hit() is what an attack calls. One that leaves any hearts pushes the elf
-## along it (Elf.push_back), stops its gathering and table work until a new press
+## along it (Elf.push_back), stops its gathering, chopping and packing until a new press
 ## (Elf.stop_work), and for invulnerable_time nothing hurts it again while its
 ## Visual blinks. It keeps what it carries.
 ##
@@ -104,6 +104,14 @@ func _ready() -> void:
 ## How many hearts it has left.
 func count() -> int:
 	return _count
+
+
+## Gives it [param hearts] hearts at most (max_hearts), full ones for those it gains.
+func set_max_hearts(hearts: int) -> void:
+	var more := hearts - max_hearts
+	max_hearts = hearts
+	if not _out:
+		_count = clampi(_count + maxi(more, 0), 1, max_hearts)
 
 
 ## True while a hit would hurt it.

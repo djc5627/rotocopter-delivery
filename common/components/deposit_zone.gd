@@ -6,7 +6,7 @@ extends Node
 ## SafeZone, so not the village's or the pond's) goes in its bin, whether it was set
 ## down, thrown or tipped out of a box. An open box always keeps what's in it.
 ##
-## The bins are the active, stored ItemBins under this node's parent. An item
+## The bins are the active, stored ItemBins under this node's parent that aren't shut. An item
 ## none of them is for stays as it is, and so do boxes, packages, whatever is in an
 ## elf's arms or stands on a slot (ItemSlots), and whatever is flying, spent or being
 ## eaten.
@@ -50,7 +50,7 @@ func _physics_process(_delta: float) -> void:
 func bin_for(item: DeliveryItem) -> ItemBin:
 	for node in get_parent().find_children("*", "ItemBin", true, false):
 		var bin := node as ItemBin
-		if bin.stored and bin.active and DeliveryRules.same_item(bin.item, item):
+		if bin.stored and bin.active and not bin.shut and DeliveryRules.same_item(bin.item, item):
 			return bin
 	return null
 

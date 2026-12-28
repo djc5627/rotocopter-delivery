@@ -6,43 +6,49 @@
 [sub_resource type="Resource" id="Resource_monday"]
 script = ExtResource("2_day_plan")
 day_name = "Monday"
+countdown_time = 6.0
+min_served = 5
 wave_times = PackedFloat32Array(5, 90, 150, 210)
-wave_sizes = PackedInt32Array(2, 3, 3, 2)
-recipe_counts = PackedInt32Array(0, 0, 1, 1)
+wave_sizes = PackedInt32Array(2, 2, 2, 2)
+recipe_counts = PackedInt32Array(0, 0, 0, 0)
 thief_first_delay = 25.0
 thief_interval = 25.0
 
 [sub_resource type="Resource" id="Resource_tuesday"]
 script = ExtResource("2_day_plan")
 day_name = "Tuesday"
+min_served = 6
 wave_times = PackedFloat32Array(5, 90, 150, 210)
-wave_sizes = PackedInt32Array(2, 3, 3, 3)
-recipe_counts = PackedInt32Array(0, 1, 1, 1)
+wave_sizes = PackedInt32Array(2, 3, 3, 2)
+recipe_counts = PackedInt32Array(0, 0, 1, 0)
 
 [sub_resource type="Resource" id="Resource_wednesday"]
 script = ExtResource("2_day_plan")
 day_name = "Wednesday"
+min_served = 7
 wave_times = PackedFloat32Array(5, 90, 150, 210)
-wave_sizes = PackedInt32Array(3, 3, 3, 3)
-recipe_counts = PackedInt32Array(0, 1, 2, 1)
+wave_sizes = PackedInt32Array(3, 3, 3, 2)
+recipe_counts = PackedInt32Array(0, 1, 0, 1)
 thief_first_delay = 18.0
 thief_interval = 18.0
 
 [sub_resource type="Resource" id="Resource_thursday"]
 script = ExtResource("2_day_plan")
 day_name = "Thursday"
+min_served = 8
 wave_times = PackedFloat32Array(5, 90, 150, 210)
-wave_sizes = PackedInt32Array(3, 4, 3, 3)
-recipe_counts = PackedInt32Array(1, 1, 2, 1)
+wave_sizes = PackedInt32Array(3, 3, 3, 3)
+recipe_counts = PackedInt32Array(0, 1, 1, 0)
 thief_first_delay = 16.0
 thief_interval = 16.0
 
 [sub_resource type="Resource" id="Resource_friday"]
 script = ExtResource("2_day_plan")
 day_name = "Friday"
+min_served = 9
 wave_times = PackedFloat32Array(5, 90, 150, 210)
-wave_sizes = PackedInt32Array(3, 4, 4, 3)
-recipe_counts = PackedInt32Array(1, 2, 2, 2)
+wave_sizes = PackedInt32Array(3, 4, 3, 3)
+recipe_counts = PackedInt32Array(0, 1, 1, 1)
 thief_first_delay = 15.0
 thief_interval = 14.0
 

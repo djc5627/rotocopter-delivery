@@ -9,7 +9,8 @@ extends GameTest
 ## max_tickets waiting, only the oldest max_tickets show, and the next one
 ## comes on when one goes. A recipe's ticket has a tab under its card with its
 ## ingredients' stickers, above NEXT if it has that; a ticket gains and loses it
-## as its order changes. Builds its own worlds: homes with distinct roof
+## as its order changes. Only the ticket of a customer who offers a copter part has a gold
+## edge, on a card as big and as coloured as the others. Builds its own worlds: homes with distinct roof
 ## colours, a spawner with the three items and a long respawn
 ## delay so no new customer comes out mid-check.
 
@@ -32,6 +33,7 @@ func run() -> void:
 	await _three()
 	await _too_many()
 	await _recipe_tabs()
+	await _gold_edge()
 
 
 ## Three waiting customers: three tickets in spawn order, with roof colours
@@ -157,6 +159,30 @@ func _too_many() -> void:
 	await wait_frames(3)
 
 
+## Two waiting customers, and then the part customer.
+func _gold_edge() -> void:
+	var w := _world(4, 0)
+	var board: OrderTickets = w.board
+	var spawner: CustomerSpawner = w.spawner
+	spawner.wave_times = PackedFloat32Array([0.0])
+	spawner.wave_sizes = PackedInt32Array([2])
+	spawner.set_part(CopterBook.book().parts[0], load(TANK) as DeliveryItem, 0.2)
+	await until(func() -> bool: return spawner.part_customer() != null, 2.0)
+	await wait_frames(3)
+	var customers := board.ticket_customers()
+	check("gold: setup: three tickets, one the part customer's", customers.size() == 3
+			and customers.has(spawner.part_customer()), "%d" % customers.size())
+	for i in customers.size():
+		var offers := customers[i] == spawner.part_customer()
+		var ticket := board.tickets()[i]
+		check("gold: ticket %d %s" % [i, "has the edge" if offers else "has none"],
+				board.has_gold_edge(ticket) == offers)
+		check("gold: ticket %d is an ordinary card otherwise" % i, ticket.size == board.ticket_size
+				and board.ticket_color(ticket) == _home_of(spawner, customers[i]).address_color())
+	w.world.queue_free()
+	await wait_frames(3)
+
+
 ## A waiting ticket and two NEXT ones, their orders changed to a recipe and back.
 func _recipe_tabs() -> void:
 	var tank := load(TANK) as DeliveryItem
@@ -203,6 +229,8 @@ func _recipe_tabs() -> void:
 				"%s, tab %s" % [board.ticket_rect(each), tab])
 		var last_end := tab.position.x
 		for sticker: Control in each.get_node(^"Tab").get_children():
+			if not sticker.visible:
+				continue
 			var rect := sticker.get_global_rect()
 			check("tab: %s in the tab, side by side: %s" % [sticker.name, label], tab.encloses(rect)
 					and rect.position.x >= last_end, "%s in %s" % [rect, tab])
@@ -213,6 +241,24 @@ func _recipe_tabs() -> void:
 	check("tab: NEXT is in the ticket's rect", board.ticket_rect(nexts[0]).encloses(word))
 	check("tab: the single one beside it has none", board.ticket_ingredients(nexts[1]).is_empty()
 			and board.ticket_rect(nexts[1]).size == plain_next.size, str(board.ticket_rect(nexts[1])))
+
+	var pond := load("res://data/items/mushroom_pond.tres") as DeliveryItem
+	customer.wanted_item = pond
+	spawner._upcoming[0] = pond
+	await wait_frames(2)
+	for each: Control in [ticket, nexts[0]]:
+		var tab := board.ticket_tab_rect(each)
+		var rects: Array[Rect2] = []
+		for sticker: Control in each.get_node(^"Tab").get_children():
+			rects.append(sticker.get_global_rect())
+		check("tab: three ingredients, in order", board.ticket_ingredients(each) == pond.ingredients.map(
+				func(item: DeliveryItem) -> Texture2D: return ItemPicture.sticker_for(item.model)))
+		check("tab: all three in it, none over another", rects.size() == 3
+				and rects.all(func(rect: Rect2) -> bool: return tab.encloses(rect))
+				and not rects[0].intersects(rects[1]) and not rects[0].intersects(rects[2])
+				and not rects[1].intersects(rects[2]), "%s in %s" % [rects, tab])
+	check("tab: NEXT is under the taller tab", (nexts[0].get_node(^"Next") as Label).get_global_rect().position.y
+			>= board.ticket_tab_rect(nexts[0]).end.y)
 
 	customer.wanted_item = single
 	spawner._upcoming[0] = single_next

@@ -10,7 +10,7 @@ current = true
 fov = 12.0
 
 [node name="Overlay" type="CanvasLayer" parent="."]
-layer = 5
+layer = 21
 
 [node name="Label" type="Label" parent="Overlay" groups=["key_hints"]]
 modulate = Color(1, 1, 1, 0.6)

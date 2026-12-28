@@ -1,0 +1,386 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/copter/copter.gd" id="1_d5je8"]
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="2_34sfi"]
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="3_occln"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tk86q"]
+size = Vector3(2.2, 1, 1)
+
+[node name="Copter" type="Node3D" unique_id=396422747]
+script = ExtResource("1_d5je8")
+
+[node name="Body" type="StaticBody3D" parent="." unique_id=538019276]
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Body" unique_id=279845328]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("BoxShape3D_tk86q")
+
+[node name="Frame" type="Node3D" parent="." unique_id=1617565833]
+script = ExtResource("2_34sfi")
+
+[node name="TrestleFront" type="MeshInstance3D" parent="Frame" unique_id=1985678507]
+transform = Transform3D(0.9986295, 0, -0.05233596, 0, 1, 0, 0.05233596, 0, 0.9986295, -0.62, 0.37, 0)
+script = ExtResource("3_occln")
+shape = 1
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+size = Vector3(0.14, 0.12, 0.96)
+radius = 0.035
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.64, 0.45, 0.29, 1)
+shade = 0.2
+
+[node name="LegFront-1-1" type="MeshInstance3D" parent="Frame" unique_id=1357241402]
+transform = Transform3D(0.90934294, 0.4155002, -0.021331066, -0.4155002, 0.9043239, -0.09776472, -0.021331066, 0.09776472, 0.99498093, -0.79, 0, -0.4)
+script = ExtResource("3_occln")
+profile = PackedVector2Array(0.05, 0, 0.045, 0.40914544)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 12
+color = Color(0.42, 0.28, 0.19, 1)
+shade = 0.2
+
+[node name="LegFront-11" type="MeshInstance3D" parent="Frame" unique_id=624879136]
+transform = Transform3D(0.90934294, -0.4155002, 0.021331066, 0.4155002, 0.9043239, -0.09776472, 0.021331066, 0.09776472, 0.99498093, -0.45, 0, -0.4)
+script = ExtResource("3_occln")
+profile = PackedVector2Array(0.05, 0, 0.045, 0.40914544)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 12
+color = Color(0.42, 0.28, 0.19, 1)
+shade = 0.2
+
+[node name="LegFront1-1" type="MeshInstance3D" parent="Frame" unique_id=419409580]
+transform = Transform3D(0.90934294, 0.4155002, 0.021331066, -0.4155002, 0.9043239, 0.09776472, 0.021331066, -0.09776472, 0.99498093, -0.79, 0, 0.4)
+script = ExtResource("3_occln")
+profile = PackedVector2Array(0.05, 0, 0.045, 0.40914544)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 12
+color = Color(0.42, 0.28, 0.19, 1)
+shade = 0.2
+
+[node name="LegFront11" type="MeshInstance3D" parent="Frame" unique_id=1374295813]
+transform = Transform3D(0.90934294, -0.4155002, -0.021331066, 0.4155002, 0.9043239, 0.09776472, -0.021331066, -0.09776472, 0.99498093, -0.45, 0, 0.4)
+script = ExtResource("3_occln")
+profile = PackedVector2Array(0.05, 0, 0.045, 0.40914544)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 12
+color = Color(0.42, 0.28, 0.19, 1)
+shade = 0.2
+
+[node name="TrestleBack" type="MeshInstance3D" parent="Frame" unique_id=1560023489]
+transform = Transform3D(0.9986295, 0, 0.05233596, 0, 1, 0, -0.05233596, 0, 0.9986295, 0.66, 0.37, 0)
+script = ExtResource("3_occln")
+shape = 1
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+size = Vector3(0.14, 0.12, 0.96)
+radius = 0.035
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.64, 0.45, 0.29, 1)
+shade = 0.2
+
+[node name="LegBack-1-1" type="MeshInstance3D" parent="Frame" unique_id=835596220]
+transform = Transform3D(0.90934294, 0.4155002, -0.021331066, -0.4155002, 0.9043239, -0.09776472, -0.021331066, 0.09776472, 0.99498093, 0.49, 0, -0.4)
+script = ExtResource("3_occln")
+profile = PackedVector2Array(0.05, 0, 0.045, 0.40914544)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 12
+color = Color(0.42, 0.28, 0.19, 1)
+shade = 0.2
+
+[node name="LegBack-11" type="MeshInstance3D" parent="Frame" unique_id=1729916336]
+transform = Transform3D(0.909343, -0.41550004, 0.021331059, 0.41550004, 0.90432394, -0.09776472, 0.021331059, 0.09776472, 0.99498093, 0.83, 0, -0.4)
+script = ExtResource("3_occln")
+profile = PackedVector2Array(0.05, 0, 0.045, 0.40914544)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 12
+color = Color(0.42, 0.28, 0.19, 1)
+shade = 0.2
+
+[node name="LegBack1-1" type="MeshInstance3D" parent="Frame" unique_id=1496360292]
+transform = Transform3D(0.90934294, 0.4155002, 0.021331066, -0.4155002, 0.9043239, 0.09776472, 0.021331066, -0.09776472, 0.99498093, 0.49, 0, 0.4)
+script = ExtResource("3_occln")
+profile = PackedVector2Array(0.05, 0, 0.045, 0.40914544)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 12
+color = Color(0.42, 0.28, 0.19, 1)
+shade = 0.2
+
+[node name="LegBack11" type="MeshInstance3D" parent="Frame" unique_id=687944316]
+transform = Transform3D(0.909343, -0.41550004, -0.021331059, 0.41550004, 0.90432394, 0.09776472, -0.021331059, -0.09776472, 0.99498093, 0.83, 0, 0.4)
+script = ExtResource("3_occln")
+profile = PackedVector2Array(0.05, 0, 0.045, 0.40914544)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 12
+color = Color(0.42, 0.28, 0.19, 1)
+shade = 0.2
+
+[node name="Beam-1" type="MeshInstance3D" parent="Frame" unique_id=1491291148]
+transform = Transform3D(0.99965733, 0, -0.02617695, 0, 1, 0, 0.02617695, 0, 0.99965733, -0.05, 0.5, -0.31)
+script = ExtResource("3_occln")
+shape = 1
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+size = Vector3(1.75, 0.15, 0.12)
+radius = 0.04
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.42, 0.28, 0.19, 1)
+shade = 0.2
+
+[node name="Beam1" type="MeshInstance3D" parent="Frame" unique_id=1241813335]
+transform = Transform3D(0.99965733, 0, 0.02617695, 0, 1, 0, -0.02617695, 0, 0.99965733, -0.05, 0.5, 0.31)
+script = ExtResource("3_occln")
+shape = 1
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+size = Vector3(1.75, 0.15, 0.12)
+radius = 0.04
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.42, 0.28, 0.19, 1)
+shade = 0.2
+
+[node name="Plank0" type="MeshInstance3D" parent="Frame" unique_id=223503870]
+transform = Transform3D(0.9978403, 0, -0.06568675, 0, 1, 0, 0.06568675, 0, 0.9978403, -0.78, 0.595, 0)
+script = ExtResource("3_occln")
+shape = 1
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+size = Vector3(0.27, 0.07, 0.74)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.88, 0.73, 0.51, 1)
+shade = 0.1
+
+[node name="Plank1" type="MeshInstance3D" parent="Frame" unique_id=1322290770]
+transform = Transform3D(0.99873686, 0, -0.050245944, 0, 1, 0, 0.050245944, 0, 0.99873686, -0.48, 0.595, 0)
+script = ExtResource("3_occln")
+shape = 1
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+size = Vector3(0.27, 0.07, 0.74)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.8096, 0.67160004, 0.4692, 1)
+shade = 0.1
+
+[node name="Plank2" type="MeshInstance3D" parent="Frame" unique_id=1527457049]
+transform = Transform3D(0.99966407, 0, -0.02591859, 0, 1, 0, 0.02591859, 0, 0.99966407, -0.18, 0.595, 0)
+script = ExtResource("3_occln")
+shape = 1
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+size = Vector3(0.27, 0.07, 0.74)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.88, 0.73, 0.51, 1)
+shade = 0.1
+
+[node name="Plank3" type="MeshInstance3D" parent="Frame" unique_id=1636142964]
+transform = Transform3D(0.99999547, 0, 0.003002627, 0, 1, 0, -0.003002627, 0, 0.99999547, 0.12, 0.595, 0)
+script = ExtResource("3_occln")
+shape = 1
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+size = Vector3(0.27, 0.07, 0.74)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.8096, 0.67160004, 0.4692, 1)
+shade = 0.1
+
+[node name="Plank4" type="MeshInstance3D" parent="Frame" unique_id=1340689444]
+transform = Transform3D(0.9995072, 0, 0.03139124, 0, 1, 0, -0.03139124, 0, 0.9995072, 0.42, 0.595, 0)
+script = ExtResource("3_occln")
+shape = 1
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+size = Vector3(0.27, 0.07, 0.74)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.88, 0.73, 0.51, 1)
+shade = 0.1
+
+[node name="Seat" type="MeshInstance3D" parent="Frame" unique_id=1529183028]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.32, 0.71, 0)
+script = ExtResource("3_occln")
+shape = 1
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+size = Vector3(0.36, 0.12, 0.44)
+radius = 0.045
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.64, 0.45, 0.29, 1)
+shade = 0.2
+
+[node name="SeatBack" type="MeshInstance3D" parent="Frame" unique_id=1108608771]
+transform = Transform3D(0.99026805, 0.1391731, 0, -0.1391731, 0.99026805, 0, 0, 0, 1, -0.11, 0.91, 0)
+script = ExtResource("3_occln")
+shape = 1
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+size = Vector3(0.1, 0.46, 0.44)
+radius = 0.045
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.64, 0.45, 0.29, 1)
+shade = 0.2
+
+[node name="Mast" type="MeshInstance3D" parent="Frame" unique_id=1745333091]
+transform = Transform3D(0.99886817, -0.04756515, 0, 0.04756515, 0.99886817, 0, 0, 0, 1, 0.04, 0.58, 0)
+script = ExtResource("3_occln")
+profile = PackedVector2Array(0.085, 0, 0.06, 0.84095186)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 12
+color = Color(0.42, 0.28, 0.19, 1)
+shade = 0.2
+
+[node name="Tail" type="MeshInstance3D" parent="Frame" unique_id=1535358975]
+transform = Transform3D(0.42288554, 0.9061831, 0, -0.9061831, 0.42288554, 0, 0, 0, 1, 0.72, 0.58, 0)
+script = ExtResource("3_occln")
+profile = PackedVector2Array(0.1, 0, 0.06, 0.66211784)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 12
+color = Color(0.42, 0.28, 0.19, 1)
+shade = 0.2
+
+[node name="Fin" type="MeshInstance3D" parent="Frame" unique_id=2089351914]
+transform = Transform3D(0.9702957, 0.2419219, 0, -0.2419219, 0.9702957, 0, 0, 0, 1, 1.32, 1, 0)
+script = ExtResource("3_occln")
+shape = 1
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+size = Vector3(0.24, 0.4, 0.07)
+radius = 0.032
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.95, 0.87, 0.7, 1)
+shade = 0.2
+
+[node name="NosePost" type="MeshInstance3D" parent="Frame" unique_id=86129511]
+transform = Transform3D(0.9676173, -0.25242195, 0, 0.25242195, 0.9676173, 0, 0, 0, 1, -0.92, 0.55, 0)
+script = ExtResource("3_occln")
+profile = PackedVector2Array(0.07, 0, 0.06, 0.23769726)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 12
+color = Color(0.42, 0.28, 0.19, 1)
+shade = 0.2
+
+[node name="Spots" type="Node3D" parent="." unique_id=1144379468]
+
+[node name="Wheels" type="Marker3D" parent="Spots" unique_id=1838339722]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.4, 0)
+
+[node name="CutOut" type="Node3D" parent="Spots/Wheels" unique_id=899768159]
+script = ExtResource("2_34sfi")
+
+[node name="Disc-1" type="MeshInstance3D" parent="Spots/Wheels/CutOut" unique_id=1331953173]
+transform = Transform3D(1, 0, 0, 0, 0.4694716, 0.88294756, 0, -0.88294756, 0.4694716, 0, 0, -0.64)
+script = ExtResource("3_occln")
+profile = PackedVector2Array(0, -0.02, 0.34, -0.02, 0.34, 0.02, 0, 0.02)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 28
+color = Color(0.9, 0.84, 0.72, 1)
+shade = 0.05
+
+[node name="Disc1" type="MeshInstance3D" parent="Spots/Wheels/CutOut" unique_id=59869325]
+transform = Transform3D(1, 0, 0, 0, 0.4694716, -0.88294756, 0, 0.88294756, 0.4694716, 0, 0, 0.64)
+script = ExtResource("3_occln")
+profile = PackedVector2Array(0, -0.02, 0.34, -0.02, 0.34, 0.02, 0, 0.02)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 28
+color = Color(0.9, 0.84, 0.72, 1)
+shade = 0.05
+
+[node name="Engine" type="Marker3D" parent="Spots" unique_id=518908817]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.46, 0.93, 0)
+
+[node name="CutOut" type="Node3D" parent="Spots/Engine" unique_id=1112422163]
+script = ExtResource("2_34sfi")
+
+[node name="Barrel" type="MeshInstance3D" parent="Spots/Engine/CutOut" unique_id=1182443628]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0)
+script = ExtResource("3_occln")
+shape = 1
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+size = Vector3(0.62, 0.5, 0.045)
+radius = 0.02
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.9, 0.84, 0.72, 1)
+shade = 0.05
+
+[node name="Pipe" type="MeshInstance3D" parent="Spots/Engine/CutOut" unique_id=772084774]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 0.34, 0)
+script = ExtResource("3_occln")
+shape = 1
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+size = Vector3(0.12, 0.34, 0.045)
+radius = 0.02
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.9, 0.84, 0.72, 1)
+shade = 0.0
+
+[node name="PipeTop" type="MeshInstance3D" parent="Spots/Engine/CutOut" unique_id=1035253504]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.52, 0)
+script = ExtResource("3_occln")
+shape = 1
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+size = Vector3(0.3, 0.12, 0.045)
+radius = 0.02
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.9, 0.84, 0.72, 1)
+shade = 0.0
+
+[node name="Propeller" type="Marker3D" parent="Spots" unique_id=1291122292]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+
+[node name="CutOut" type="Node3D" parent="Spots/Propeller" unique_id=1686044806]
+transform = Transform3D(0.9612617, 0, 0.27563736, 0, 1, 0, -0.27563736, 0, 0.9612617, 0, 0, 0)
+script = ExtResource("2_34sfi")
+
+[node name="Blades" type="MeshInstance3D" parent="Spots/Propeller/CutOut" unique_id=1757906115]
+script = ExtResource("3_occln")
+shape = 1
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+size = Vector3(1.76, 0.045, 0.38)
+radius = 0.02
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.9, 0.84, 0.72, 1)
+shade = 0.05
+
+[node name="Horn" type="Marker3D" parent="Spots" unique_id=686264256]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.98, 0)
+
+[node name="CutOut" type="Node3D" parent="Spots/Horn" unique_id=2133976466]
+script = ExtResource("2_34sfi")
+
+[node name="Cone" type="MeshInstance3D" parent="Spots/Horn/CutOut" unique_id=1982741719]
+transform = Transform3D(0.52991927, -0.8480481, 0, 0.8480481, 0.52991927, 0, 0, 0, 0.09, 0.08, -0.08, 0)
+script = ExtResource("3_occln")
+profile = PackedVector2Array(0, 0, 0.06, 0, 0.09, 0.2, 0.27, 0.42, 0, 0.42)
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+color = Color(0.9, 0.84, 0.72, 1)
+shade = 0.05
+
+[node name="Coil" type="MeshInstance3D" parent="Spots/Horn/CutOut" unique_id=726717504]
+transform = Transform3D(1, 0, 0, 0, -2.1855694e-08, -1, 0, 0.5, -4.371139e-08, 0.06, 0, 0)
+script = ExtResource("3_occln")
+shape = 3
+profile = PackedVector2Array(0.25, 0, 0.25, 0.5)
+radius = 0.16
+tube_radius = 0.045
+path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
+path_radii = PackedFloat32Array(0.05, 0.05)
+segments = 32
+color = Color(0.9, 0.84, 0.72, 1)
+shade = 0.15

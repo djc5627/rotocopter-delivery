@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeekCard" format=3]
+
+[ext_resource type="Script" path="res://systems/run/week_card.gd" id="1_card"]
+[ext_resource type="PackedScene" path="res://data/cards/models/more_enemies.tscn" id="2_picture"]
+[ext_resource type="PackedScene" path="res://data/cards/models/more_moths.tscn" id="3_moths"]
+
+[resource]
+script = ExtResource("1_card")
+id = &"more_enemies"
+kind = 3
+title = "More enemies"
+text = "Two more of them on Friday."
+picture = ExtResource("2_picture")
+cash = 50
+place_pictures = Dictionary[StringName, PackedScene]({
+&"firefly_glade": ExtResource("3_moths")
+})

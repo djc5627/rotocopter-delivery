@@ -2,8 +2,38 @@
 
 What playing the game has shown, and what to do about it. Add notes as they come up; move them to "Acted on" once they're dealt with (say how).
 
+## Last playtest: race round 4
+
+Played 2026-12-28 by one player, on `feature/race`. All the changes look good. What was said:
+
+- **Difficulty:** still a bit easy alone. Left for now (see [To act on](#to-act-on)).
+- **Shop:** there was a choice to make, and the money is balanced better.
+- **Dead time before the bell:** less of it, and fine now.
+- **The gold customer** was noticed in time without the gold ticket on screen.
+- **The round clock:** the exact time wasn't missed. The circle is quicker to read.
+- **Fireflies** are better.
+
+Not tried yet: two new players together.
+
+**Measured by script** (2026-12-28, six whole weeks, three in each place, everyone served as they came, both stars won every day, and an upgrade bought whenever there was money. No gathering, so it's a best case):
+
+| Day | Money from deliveries | Stars | An upgrade costs | Bought |
+|---|---|---|---|---|
+| Monday | $128 | $20 | $100 | 1 |
+| Tuesday | $180 to $208 | $40 | $150 | 1 |
+| Wednesday | $236 to $304 | $40 | $220 | 1 or 2 |
+| Thursday | $320 to $348, and $40 to $60 for the trouble | $40 | $280 | 1 or 2 |
+| Friday | $316 to $400 | | no shop | |
+
+- **Every one of those weeks ended with five of the six upgrades,** and $394 to $622 unspent after Friday, which has no shop.
+- **One pair of hands** was tried too, in a beetle week (two weeks at each speed): one order at a time, half as long again for a recipe. At 14 s an order, everyone was served up to Thursday, with 13 to 92 s left, and two were missed on Friday. At 18 s, the first ones were missed on Wednesday or Thursday, and Friday was only just passed in one week. At 22 s, one of the two weeks was lost on Friday.
+
 ## To act on
 
+- **Race round 4, still a bit easy alone** (2026-12-28, one player): the user's call is to leave it for now.
+- **Race round 3 playtest, still open** (2026-12-28, one player; the rest is in [Acted on](#acted-on)):
+  - **A firefly week is less fun than a beetle week:** one enemy, the big moth. Fine as a placeholder.
+  - **Later:** make the map better.
 - **Packing playtest** (December 2026, the packing build): three things are built on `feature/packing` and still to test in play, and the fourth is still open.
   - The post office room was cramped. Built: a wider room, about 9 × 5.3 m, since replaced by the open stand (see [mechanics](../built/mechanics.md#the-post-office)).
   - Picking up from the bin behind while trying to pack. Built: a press takes what's in front first, with a marker over what it would take (see [mechanics](../built/mechanics.md#deliveries-on-the-board)).
@@ -11,13 +41,25 @@ What playing the game has shown, and what to do about it. Add notes as they come
   - The walk from the post office to the customer is the least interesting part. A big box was the worst: too slow, and too heavy to throw ahead. Stopgap built: carrying is faster (0.75 of walk speed, half with a big box). Acted on 2026-12-22 for the fishbowl: it packs into a normal box, so no item is big now (see [decisions](decisions.md)). The real fix is to be specced separately: customer waves with carried stacks next, then customers who move about (see [ideas](ideas.md)).
 
 - **"Not mine!" isn't really tested yet** (addressed-packages playtest): the board isn't hectic enough to bring a package to the wrong house by accident, and homes are close enough that a customer never gave up mid-carry. Check whether either feels unfair once the game is busier.
-- **Addressed packages, known gap:** a customer who catches throws would catch a package that isn't theirs (off for the board's customers, so only for customers set up to catch).
 
 - **Trees hide things ahead.** Keep trees back from where characters stand, and check the camera height.
 - **Toy board** (`feature/look-test`, 2026-12-22, built; tried on a phone, but these questions not answered yet): Is 6 spores too many (two spore rocks of three)? Is the first spore rock, 1.1 m from a beetle's beat (now 1.3 m, on the roomier map), too close? Can people tell packages apart from across the room? Are the customers eerie without being off-putting? The user's first look on a phone (web build, 2026-12-22) said it "looks really good on mobile"; the questions above are still open.
 - **Web hitch** (2026-12-22, `feature/look-test`): once on the dev PC, before the graphics presets, a frame took about 84 ms. The cause isn't known. Watch for it, using the Graphics menu's FPS counter.
 
 ## Acted on
+
+- **Race round 3 playtest** (2026-12-28, one player), acted on in [race round 4](specs/race_round_4.md), built the same day (see [mechanics](../built/mechanics.md#the-copter-race)). Too easy: the shop's prices climb to $280 so about one upgrade is affordable an evening, Tuesday to Friday have five waves with more customers, and any knockdown of the raider wins his star. Too much on screen: the recipe board is gone, the gold ticket and the copter's parts show only in the pause menu, and the top of the screen is a round clock with no day number. Busywork: holding Use keeps chopping a tree, and a box is always ready on the packing table. Fireflies are harder to catch. The cards, Monday, the evening screens, the side jobs, the big fish and the old tree were left as they were.
+
+- **Addressed packages, known gap** (a customer who catches throws would catch one that isn't theirs): acted on in race round 3, step 8. A catching customer now catches only a package for them (see [mechanics](../built/mechanics.md#fragile-boxes-and-surprise-orders)).
+- **Race round 2, steps 1 to 6** (`feature/race`, the user's play on 2026-12-24): "I like it so far", with no notes on single points, so the spec's questions about the minimums and whether days feel alike are still open. The rest of round 2 (steps 7 to 12) isn't built: a brainstorm the same day changed what the evenings and the stars are for (see [ideas](ideas.md#a-growing-map-and-bonus-stars-brainstorm)), and round 3 takes over.
+
+- **The race, first playtest** (`feature/race`, first half, the user's play on 2026-12-24). Acted on in [race round 2](specs/race_round_2.md), steps 1 to 6, played the same day (see the entry above):
+  - The copter upgrades are liked so far, walking speed most.
+  - Too hard early: recipes already come on Monday (one ordinary order in each of the last two waves, and the part customer's). Built in round 2 (step 2): no recipe on Monday.
+  - Too many resources needed at once, and an even number of each. Wanted: a run, a day or even part of a day that leans on one thing, then changes. Every single item is equally likely to be ordered, and the two recipes share no ingredient, so between them they need all four. Built in round 2 (step 2): a favourite a day.
+  - An ordinary customer wanted the same recipe as the gold ticket, before the part customer came. It was handed over expecting the part, and only paid money. Built in round 2 (step 2): the gold customer comes out before the second wave.
+  - Hard to tell how well a run is going, more so for a first-time player who doesn't know the copter is the goal. Built in round 2 (steps 4 and 5): stars, the count and the copter strip.
+  - The required customer count is missed. A bad run should end so you can restart, not play on to a mediocre Friday. Wanted: a minimum to pass each day, with how far you beat it up to you. This goes against the "no quota" decision of 2026-12-23 (see [decisions](decisions.md)). Built in round 2 (step 3): a daily minimum.
 
 - **Recipes build, live playtest** (`feature/packing-recipes`, the user's play on 2026-12-23; four notes, all built the same day, not yet re-checked in play): the beetles' sight circle is hidden, with `Pest.show_sight_circle` (off by default) left as a debug switch. Handing over is one press of Grab from 2.0 m (`Elf.hand_over_range`), with no hold, ring or greeting; the mailbox hold stays at 1 s. A thrown or set-down box counts within one 2.0 m circle round every waiting customer (`Deliveries.drop_range`), whichever way the cottage faces, and goes to the customer it's for; the lawn and porch zones are gone. Popup words are gone: a delivery pops only its money, and a $0 result pops nothing. Customers say nothing when served or when they pick a package up, a wrong package makes the customer shake its head, and the raider says nothing (see [mechanics](../built/mechanics.md#deliveries-on-the-board)). The 2.0 m ranges are guesses to check in play.
 - **Roomier map, play check** (`feature/roomier-map`, the user's play on 2026-12-23, said "looks good"; five changes, all built the same day): a paid delivery now plays the day-won woohoo along with the coins. Customers nagged too often, so the nag is every 20 s, down to every 8 s, with the first after 8 s (the numbers are Claude's, to check in play). Customers' bubbles are sized in the world, so they shrink when the camera zooms out. The space behind the bins was wasted, so the post office moved back against the forest, with the packing table and the counter side by side in front of the bins (design C from the mocks), the side bridge at z -4.9 and the left thief gate at (-8, 1.4) (see [mechanics](../built/mechanics.md#the-post-office)). The nag's sound is a cartoon voice or a finger whistle at random (see [mechanics](../built/mechanics.md#sound)). Not judged by the user, so still open: whether the beetle by the back bridge is unfair, whether the two thief entrances feel too alike, and whether four beetles plus the guard on Friday is too many.

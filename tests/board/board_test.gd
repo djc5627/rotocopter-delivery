@@ -255,7 +255,7 @@ func run() -> void:
 
 
 ## Player 1 takes one [param item] from its bin (the test puts it there), puts it
-## on [param table], holds Use until it's sealed and takes
+## in the box on [param table], holds Use until it's sealed and takes
 ## the package off [param counter]. Returns the
 ## box in its arms (null if a step failed; each step is checked).
 func _pack_order(level: Node, p1: Elf, item: DeliveryItem, table: PackingTable,
@@ -286,26 +286,17 @@ func _pack_order(level: Node, p1: Elf, item: DeliveryItem, table: PackingTable,
 	p1.look_at(Vector3(table.global_position.x, at_table.y, table.global_position.z))
 	await wait_frames(2)
 	await _press()
-	check("player 1 puts it on the packing table", not p1.is_carrying() and table.current() == held,
-			"carrying %s" % p1.is_carrying())
-
-	_key(KEY_F, true)
-	await wait_seconds(table.craft_time * 0.5)
-	check("holding Use works on it", table.progress() > 0.3, "progress %.2f" % table.progress())
-	await wait_seconds(table.craft_time * 0.5 + 0.2)
-	_key(KEY_F, false)
-	await wait_frames(2)
 	var box := table.current()
-	check("it's in a box on the table, for one wood", box != null and box.is_open_box() and box.count == 1
-			and box.item == item and wood != null and wood.stock() == wood_before - 1)
+	check("player 1 puts it in the box on the packing table", not p1.is_carrying() and box != null and box.is_open_box()
+			and box.count == 1 and box.item == item, "carrying %s" % p1.is_carrying())
 	if box == null:
 		return null
 	_key(KEY_F, true)
 	await wait_seconds(table.seal_time + 0.2)
 	_key(KEY_F, false)
 	await wait_frames(2)
-	check("and a new hold seals it there", box.is_sealed() and box.item == item and table.current() == box
-			and wood.stock() == wood_before - 1)
+	check("holding Use seals it there, for no more wood", box.is_sealed() and box.item == item and table.current() == box
+			and wood.stock() == wood_before, "%d wood, was %d" % [wood.stock(), wood_before])
 
 	await _press()
 	check("player 1 takes the package off the table", p1.carried_package() == box and table.is_empty())

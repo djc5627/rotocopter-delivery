@@ -2,7 +2,7 @@ extends GameTest
 ## Where gathered things go (Gathered): loose on the ground, clear of each other,
 ## and never into an open box, however near it is to the elf, to what it came from
 ## or to where it lands, nor one in someone's arms. That's so whether they're
-## harvested, fished, chopped or whacked out of a beetle.
+## harvested, fished or chopped.
 ##
 ## A bare world: the elf at the origin facing -Z, with what it gathers from in
 ## front (the spore patch, its regrow out of the way and harvest_time
@@ -12,11 +12,9 @@ const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PATCH_SCENE := "res://world/props/spore_patch/spore_patch.tscn"
 const SPOT_SCENE := "res://world/props/fishing_spot/fishing_spot.tscn"
 const TREE_SCENE := "res://world/props/tree/choppable_tree.tscn"
-const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
 const CREEK_SCENE := "res://world/neighbourhood/creek.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const JAR := preload("res://data/items/spore_jar.tres")
-const LAMP := preload("res://data/items/lamp.tres")
 const LOG := preload("res://data/items/log.tres")
 
 ## Where the open boxes stand: by the elf, and by what it gathers from.
@@ -31,9 +29,6 @@ func run() -> void:
 	await _harvested(true)
 	await _harvested(false)
 	await _harvested_by_a_carrier()
-	await _whacked()
-	await _whacked_no_box()
-	await _thrown_at()
 	await _caught()
 	await _chopped()
 	await _by_a_creek()
@@ -83,49 +78,6 @@ func _harvested_by_a_carrier() -> void:
 	var jars := _loose(JAR)
 	check("a box in another elf's arms stays empty by a jar", box.count == 0 and jars.size() == 1
 			and flat(jars[0].global_position - box.global_position).length() < 1.5, "%d in it" % box.count)
-
-
-## A whacked beetle's lamp.
-func _whacked() -> void:
-	await _build(false)
-	var pest := _add_pest(Vector3(0, 0, -1.2))
-	var boxes := _boxes()
-	await wait_frames(2)
-	await _tap()
-	check("a whacked beetle's lamp lands on the ground", pest.state() == Pest.State.DOWN and _loose(LAMP).size() == 1,
-			"%d loose" % _loose(LAMP).size())
-	await wait_seconds(0.5)
-	_check_empty("whacked out of a beetle", boxes)
-
-
-## With no box it lies past the beetle, and goes after drop_lifetime.
-func _whacked_no_box() -> void:
-	await _build(false)
-	var pest := _add_pest(Vector3(0, 0, -1.2))
-	await wait_frames(2)
-	var from := pest.global_position
-	var lifetime := pest.drop_lifetime
-	await _tap()
-	var lamps := _loose(LAMP)
-	check("with no box the lamp lands past the beetle", lamps.size() == 1
-			and lamps[0].global_position.z < from.z - 0.5, "%d loose" % lamps.size())
-	await wait_seconds(lifetime + 0.2)
-	check("and is gone after drop_lifetime", _loose(LAMP).is_empty(), "%d loose" % _loose(LAMP).size())
-
-
-## A package thrown at a beetle, with open boxes about.
-func _thrown_at() -> void:
-	await _build(false)
-	var pest := _add_pest(Vector3(0, 0, -1.6))
-	var boxes := _boxes()
-	elf._pick_up(add_scene(PACKAGE_SCENE, Vector3.ZERO, world) as Package)
-	await wait_frames(2)
-	await _tap()
-	await until(func() -> bool: return pest.state() == Pest.State.DOWN, 1.0)
-	await wait_frames(2)
-	check("a beetle knocked over by a throw drops its lamp on the ground", pest.state() == Pest.State.DOWN
-			and _loose(LAMP).size() == 1, "state %d, %d loose" % [pest.state(), _loose(LAMP).size()])
-	_check_empty("thrown out of a beetle", boxes)
 
 
 func _caught() -> void:
@@ -209,22 +161,6 @@ func _tap() -> void:
 	await wait_frames(2)
 
 
-## A beetle with a lamp to drop, standing still at [param at] facing away from
-## the elf, its drop_lifetime shortened.
-func _add_pest(at: Vector3) -> Pest:
-	var pest := (load(PEST_SCENE) as PackedScene).instantiate() as Pest
-	# One hit beats it: how many it takes is pest_health_test.gd's.
-	pest.max_health = 1
-	pest.drop_item = LAMP
-	pest.drop_lifetime = 1.0
-	# It stays down, so where it is can be read.
-	pest.fall_time = 5.0
-	world.add_child(pest)
-	pest.start(PackedVector3Array([at, at + Vector3(0, 0, -20)]), PackedVector3Array([at]), true)
-	pest.patrol_speed = 0.0
-	return pest
-
-
 ## An empty open box at each of BOXES.
 func _boxes() -> Array[Package]:
 	var made: Array[Package] = []
@@ -236,7 +172,7 @@ func _boxes() -> Array[Package]:
 func _check_empty(what: String, boxes: Array[Package]) -> void:
 	var counts := boxes.map(func(box: Package) -> int: return box.count)
 	check("%s, nothing goes in a box nearby" % what, counts.all(func(count: int) -> bool: return count == 0)
-			and boxes.all(func(box: Package) -> bool: return box.can_take_in(LAMP)), str(counts))
+			and boxes.all(func(box: Package) -> bool: return box.can_take_in(JAR)), str(counts))
 
 
 ## The loose [param item]s on the ground.

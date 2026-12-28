@@ -4,7 +4,7 @@ extends GameTest
 ## point on the board and every stretch of every loop (and the walk in from
 ## each edge to each route's first point) clear of the safe zones. As the
 ## day starts the day's pests (max_for_day(), and a guard) are already out, patrolling
-## their routes; the bell sends every pest off, and switching layouts clears
+## their routes; the day's end sends every pest off, and switching layouts clears
 ## them too.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
@@ -58,7 +58,7 @@ func _load_board() -> void:
 func _check_routes(layout: BoardLayout) -> void:
 	var name := layout.name
 	var routes := spawner.routes
-	check("%s: 2+ routes reach the spawner" % name, routes.size() >= 2 and routes == layout.pest_routes(),
+	check("%s: 2+ routes reach the spawner" % name, routes.size() >= 2 and routes == layout.corner().pest_routes(),
 			"%d routes" % routes.size())
 	check("%s: 2+ pest edges" % name, spawner.edges.size() >= 2, "%d edges" % spawner.edges.size())
 	# Each route is a beat: two points, 4 to 7 m apart, walked back and forth.
@@ -128,8 +128,8 @@ func _comes_and_goes() -> void:
 	var pest: Pest = pests[0]
 	check("it's out and active (patrolling, chasing or the like)", is_instance_valid(pest) and pest.is_active(),
 			"state %s" % (pest.state() if is_instance_valid(pest) else -1))
-	day.end_day(false)
-	check("the bell switches the spawner off", not spawner.enabled)
+	day.end_day()
+	check("the day's end switches the spawner off", not spawner.enabled)
 	var leaving := spawner.pests().all(func(p: Pest) -> bool: return p.state() == Pest.State.LEAVING)
 	check("and sends every pest off", leaving, "%d pests" % spawner.pests().size())
 	for i in 10 * FPS:
@@ -152,5 +152,5 @@ func _switch_clears() -> void:
 	await wait_frames(2)
 	check("switching layouts sends it off", not is_instance_valid(pest) or pest.state() == Pest.State.LEAVING,
 			"state %s" % (pest.state() if is_instance_valid(pest) else -1))
-	check("and the new layout's routes are in place", spawner.routes == loader.current().pest_routes())
+	check("and the new layout's routes are in place", spawner.routes == loader.current().corner().pest_routes())
 

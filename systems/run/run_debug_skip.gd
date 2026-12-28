@@ -9,23 +9,29 @@ extends Node
 ## tilt-shift as it was.) Read in _input, as CameraRig marks stick presses
 ## handled.
 ##
-## What it does:
+## What it does (a skipped day is always passed, whatever was served, with the stars of the
+## side jobs won so far, and its part as scrap if its customer wasn't served):
 ## - during a day (countdown or running) that isn't the last: the day ends
-##   as an early bell, a pass (Day.end_day(false), so Run records it
-##   with the numbers so far), its results screen is
-##   dropped, RunState.advance() moves to the next day, skipped is emitted
-##   and (with reload_on_skip) the scene reloads;
-## - during the last day: the day ends as an early bell, so "Week done!"
+##   early (Day.end_day(true), so Run records it with the numbers so far), its
+##   results screen is dropped, the evening's first card is picked
+##   (CardDeck.auto_pick()), RunState.advance() moves to the next day,
+##   skipped is emitted and (with reload_on_skip) the scene reloads;
+## - during the last day: the day ends early, so "Week won!"
 ##   shows;
-## - on the results screen: what its button does (DayResults' own press,
-##   after its arm_delay);
+## - on the results screen, after a lost day too: what its button does (DayResults'
+##   own press, after its arm_delay);
+## - on one of the evening's screens: on to the next, taking the card under the cursor
+##   (Evening.skip());
 ## - between the day's end and the results screen: nothing.
 ##
 ## Group "run_debug_skips", so on-screen controls (TouchControls' hold
 ## button) can find it and call skip().
 ##
 ## On web, `?day=N` in the page's address starts a new run on day N
-## (1-based, clamped to the plan) when the board loads with no run going.
+## (1-based, clamped to the plan) when the board loads with no run going. Each evening it
+## passes has its card picked (CardDeck.auto_pick()), and each day gives its part as scrap,
+## as a passed one does (RunState.earn_scrap()). `?place=firefly_glade`, with or
+## without a day, picks the week's place, as debug_place does.
 
 ## A day was skipped or ended by the skip, just before any reload. (On the
 ## results screen, DayResults' play_again fires instead.)
@@ -35,10 +41,15 @@ signal skipped
 @export var run: Run
 ## The board's results screen.
 @export var results: DayResults
+## The board's evening screens.
+@export var evening: Evening
 ## Whether the skip works at all. On in every build while playtesting.
 @export var enabled := true
 ## Off in tests: a skipped day only emits skipped.
 @export var reload_on_skip := true
+## The place (CardDeck.PLACES) that's Monday's first card, so the one picked by itself:
+## firefly_glade, say. Empty: the usual one.
+@export var debug_place: StringName = &""
 
 ## Sticks held per controller: device -> {button index: true}.
 var _sticks_held := {}
@@ -48,11 +59,20 @@ var _skipped := false
 
 func _enter_tree() -> void:
 	add_to_group(&"run_debug_skips")
+	# Left alone when empty: the page's address may have set it before a reload.
+	if enabled and debug_place != &"":
+		CardDeck.debug_place = debug_place
 	# Before Run's _ready starts a run on day 0.
 	if enabled and OS.has_feature("web") and not RunState.running:
 		var query = JavaScriptBridge.eval("window.location.search", true)
 		if query is String:
 			apply_day_query(query)
+
+
+func _notification(what: int) -> void:
+	# It doesn't hear a stick let go during a pause.
+	if what == NOTIFICATION_UNPAUSED:
+		_sticks_held.clear()
 
 
 func _input(event: InputEvent) -> void:
@@ -82,21 +102,25 @@ func skip() -> void:
 		return
 	var day := run.day
 	if results and results.is_showing():
-		# DayResults emits play_again and reloads by itself.
+		# DayResults goes on, or reloads, by itself.
 		results._play_again_now()
+		return
+	if evening and evening.is_showing():
+		evening.skip()
 		return
 	if day == null or day.state == Day.State.OVER or _skipped:
 		return
 	_skipped = true
 	if run.is_last_day():
-		day.end_day(false)
+		day.end_day(true)
 		skipped.emit()
 		return
 	# No results screen: drop the day's results_due before ending it.
 	for connection in day.results_due.get_connections():
 		day.results_due.disconnect(connection["callable"])
-	day.end_day(false)
+	day.end_day(true)
 	get_tree().call_group(&"box_keepers", &"save_boxes")
+	CardDeck.auto_pick()
 	RunState.advance()
 	skipped.emit()
 	if reload_on_skip:
@@ -105,8 +129,11 @@ func skip() -> void:
 
 ## Starts a new run on the day [param query] (a page address's search
 ## string, like "?day=3") asks for, if it asks for one. Returns whether it
-## did.
+## did. A place it asks for ("?place=firefly_glade") is kept either way.
 func apply_day_query(query: String) -> bool:
+	var place := _query_value(query, "place")
+	if place != "":
+		CardDeck.debug_place = place
 	if run == null or run.plan == null:
 		return false
 	var index := day_from_query(query, run.plan.days.size())
@@ -114,6 +141,8 @@ func apply_day_query(query: String) -> bool:
 		return false
 	RunState.start_new_run(run.new_run_seed)
 	for i in index:
+		RunState.earn_scrap(RunState.todays_offer(run.plan))
+		CardDeck.auto_pick()
 		RunState.advance()
 	return true
 
@@ -124,14 +153,16 @@ func apply_day_query(query: String) -> bool:
 static func day_from_query(query: String, day_count: int) -> int:
 	if day_count <= 0:
 		return -1
+	var value := _query_value(query, "day")
+	if not value.is_valid_int() or value.to_int() < 1:
+		return -1
+	return mini(value.to_int(), day_count) - 1
+
+
+## What [param query] gives [param key] ("3" for "day" in "?day=3&x=1"), or "".
+static func _query_value(query: String, key: String) -> String:
 	for part in query.trim_prefix("?").split("&", false):
 		var pair := part.split("=", true, 1)
-		if pair.size() != 2 or pair[0] != "day":
-			continue
-		if not pair[1].is_valid_int():
-			return -1
-		var number := pair[1].to_int()
-		if number < 1:
-			return -1
-		return mini(number, day_count) - 1
-	return -1
+		if pair.size() == 2 and pair[0] == key:
+			return pair[1]
+	return ""

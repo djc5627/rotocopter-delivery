@@ -4,12 +4,18 @@ extends GameTest
 ## starts, the thief spawner is on and day_started fires. The clock counts
 ## down (time_left()), day_progress() is the time gone over day_length (0.5
 ## at half time), and customers giving up don't end the day. When the clock
-## runs out with a customer still waiting, or still to come, the day ends out
-## of time (day_ended(true)): the spawner stops, the thief spawner turns off
-## and the waiting customer stays. Serving everyone ends it early by the bell
-## (day_ended(false)), with progress 1. Deliveries' results count as served or
+## runs out with a customer still waiting, or still to come, on a day with no
+## minimum, the day ends as a pass (day_ended, day_won, then results_due): the spawner stops,
+## the thief spawner turns off and the waiting customer stays. Serving everyone
+## doesn't end it: with nobody at the bell (day_bell_test) it runs to the clock. Deliveries' results count as served or
 ## thieves stopped, only while the day runs. results_due fires once,
-## results_delay after the end. Builds its own worlds: a floor, a row of
+## results_delay after the end.
+##
+## With a minimum: one short when the clock runs out loses the day (day_lost instead of
+## day_won), exactly the minimum passes it, and so does a package handed over in the
+## clock's last frame, whichever node ticks first. A lost customer can lose the day, but
+## doesn't end it. The minimum is never more than the day has. Each day of both weeks is
+## passed with exactly the spec's number served. Builds its own worlds: a floor, a row of
 ## Homes, a CustomerSpawner (auto_start off), a ThiefSpawner, a Deliveries and
 ## a Day wired to them, with a short day_length.
 
@@ -17,6 +23,9 @@ const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const HOME_COUNT := 6
 const SEED := 1357
+const WEEKS := ["res://data/run/greybox_week.tres", "res://data/run/layouts/wild_week.tres"]
+## The spec's minimums in each, Monday to Friday.
+const MINIMUMS := [[5, 6, 7, 8, 9], [5, 8, 9, 11, 12]]
 const RESPAWN := 1.0
 ## A short day for the tests (s).
 const DAY_LENGTH := 3.0
@@ -31,15 +40,21 @@ var seen := {}
 
 
 func run() -> void:
-	await _test_out_of_time()
+	await _test_clock_runs_out()
 	await _test_still_to_come()
-	await _test_bell()
+	await _test_everyone_served()
+	await _test_one_short()
+	await _test_exactly_enough()
+	await _test_customers_lost()
+	await _test_last_frame()
+	_test_week_minimums()
+	_test_odd_minimums()
 
 
 ## Two waves (3 at 0 s, 1 at 1 s) in a 3 s day: the countdown, the clock,
 ## three give-ups that don't end it, and the clock running out on the last
 ## customer.
-func _test_out_of_time() -> void:
+func _test_clock_runs_out() -> void:
 	await _build_world([0.0, 1.0], [3, 1], DAY_LENGTH)
 	var countdown := day.countdown_time
 	await wait_seconds(countdown - 0.2)
@@ -88,15 +103,18 @@ func _test_out_of_time() -> void:
 	var waiting := _wanting()
 	check("still running before time out", day.state == Day.State.RUNNING, "state %d" % day.state)
 
-	# Time out with one customer waiting: out of time.
+	# Time out with one customer waiting: the day still ends as a pass.
 	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length)
 	var ended_frame := Engine.get_physics_frames()
 	var ended_after := float(ended_frame - started_frame) / FPS
 	check("the day ends when the clock runs out", absf(ended_after - day.day_length) <= 3.0 / FPS,
 			"%.3f s after Go!, day_length %.2f" % [ended_after, day.day_length])
-	check("time out with one waiting: day_ended(true)", seen.get("day_ended", []) == [[true]],
-			"%s" % [seen.get("day_ended")])
-	check("time out: out_of_time", day.out_of_time)
+	check("time out: one is still unserved", day.customers_left() == 1, "%d left" % day.customers_left())
+	check("time out with one waiting: day_ended once", _count("day_ended") == 1,
+			"%d times" % _count("day_ended"))
+	check("time out with one waiting: it ends as a pass", _passed() and Sfx.play_count(&"day_won") == 1
+			and Sfx.play_count(&"day_lost") == 0,
+			"%d won, %d lost" % [Sfx.play_count(&"day_won"), Sfx.play_count(&"day_lost")])
 	check("time out: no time left, progress 1", day.time_left() == 0.0 and day.day_progress() == 1.0,
 			"%.2f s, %.2f" % [day.time_left(), day.day_progress()])
 	check("time out: spawner stopped", spawner.is_stopped())
@@ -122,8 +140,8 @@ func _test_out_of_time() -> void:
 	check("results_due fires only once", _count("results_due") == 1, "%d times" % _count("results_due"))
 
 
-## One served, one still to come (its wave is after the clock runs out):
-## out of time too.
+## One served, one still to come (its wave is after the clock runs out): a pass
+## too, and the results follow.
 func _test_still_to_come() -> void:
 	await _build_world([0.0, 50.0], [1, 1], 1.0)
 	day.start_now()
@@ -133,12 +151,19 @@ func _test_still_to_come() -> void:
 	if customers.size() == 1:
 		_serve(customers[0])
 	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length + 0.5)
-	check("time out with one still to come: day_ended(true)", seen.get("day_ended", []) == [[true]]
-			and day.served == 1, "%s, %d served" % [seen.get("day_ended"), day.served])
+	check("time out with one still to come: day_ended once", _count("day_ended") == 1
+			and day.served == 1 and day.customers_left() == 1,
+			"%d times, %d served, %d left" % [_count("day_ended"), day.served, day.customers_left()])
+	check("time out with one still to come: it ends as a pass", _passed() and Sfx.play_count(&"day_won") == 1
+			and Sfx.play_count(&"day_lost") == 0,
+			"%d won, %d lost" % [Sfx.play_count(&"day_won"), Sfx.play_count(&"day_lost")])
+	await wait_seconds(day.results_delay + 0.1)
+	check("time out with one still to come: the results follow", _count("results_due") == 1,
+			"%d times" % _count("results_due"))
 
 
-## One wave of 3 customers in a 3 s day: all served early rings the bell.
-func _test_bell() -> void:
+## One wave of 3 customers in a 3 s day: with all served it still runs to the clock.
+func _test_everyone_served() -> void:
 	await _build_world([0.0], [3], DAY_LENGTH)
 	day.start_now()
 	await wait_frames(2)
@@ -151,17 +176,173 @@ func _test_bell() -> void:
 	await wait_frames(5)
 	check("not over with one still waiting", day.state == Day.State.RUNNING and _count("day_ended") == 0)
 	_serve(customers[2])
-	await wait_frames(5)
-	check("serving everyone early: day_ended(false)", seen.get("day_ended", []) == [[false]],
-			"%s" % [seen.get("day_ended")])
-	check("the bell: not out of time", not day.out_of_time)
-	check("the bell: state OVER, spawner stopped", day.state == Day.State.OVER and spawner.is_stopped())
-	check("the bell rang early: time was left", day.time_left() > day.day_length * 0.5,
-			"%.2f s left" % day.time_left())
-	check("at the bell: progress 1", day.day_progress() == 1.0, "%.2f" % day.day_progress())
+	await wait_seconds(DAY_LENGTH * 0.5)
+	check("everyone served: the day goes on", day.customers_left() == 0 and day.state == Day.State.RUNNING
+			and _count("day_ended") == 0 and day.time_left() > 0.5, "%d left, %.2f s to go" % [
+			day.customers_left(), day.time_left()])
+	await until(func() -> bool: return day.state == Day.State.OVER, DAY_LENGTH)
+	check("everyone served: it ends with the clock, passed, once", _count("day_ended") == 1 and _passed()
+			and day.time_left() == 0.0, "%d times, %.2f s left" % [_count("day_ended"), day.time_left()])
+	check("everyone served: spawner stopped", spawner.is_stopped())
+	check("everyone served: progress 1", day.day_progress() == 1.0, "%.2f" % day.day_progress())
 	# A serve after the end doesn't count.
 	deliveries.delivered.emit("handed_over", null, Vector3.ZERO)
 	check("a serve after the end isn't counted", day.served == 3, "%d served" % day.served)
+
+
+## 2 of 4 served, and 3 needed, as the clock runs out: lost.
+func _test_one_short() -> void:
+	await _play_minimum(2)
+	check("one short: the clock ran out", day.time_left() == 0.0 and day.served == 2 and day.minimum() == 3,
+			"%d served of %d" % [day.served, day.minimum()])
+	check("one short: the day is lost, once", _count("day_ended") == 1 and not _passed() and not day.passed(),
+			"%d times" % _count("day_ended"))
+	check("one short: day_lost and no day_won", Sfx.play_count(&"day_won") == 0
+			and Sfx.play_count(&"day_lost") == 1,
+			"%d won, %d lost" % [Sfx.play_count(&"day_won"), Sfx.play_count(&"day_lost")])
+	deliveries.delivered.emit("mailbox", null, Vector3.ZERO)
+	check("one short: a package after the end changes nothing", day.served == 2 and not day.passed())
+	await wait_seconds(day.results_delay + 0.1)
+	check("one short: the results follow", _count("results_due") == 1, "%d times" % _count("results_due"))
+
+
+## 3 of 4 served, and 3 needed: passed.
+func _test_exactly_enough() -> void:
+	await _play_minimum(3)
+	check("exactly the minimum: the clock ran out", day.time_left() == 0.0 and day.served == 3)
+	check("exactly the minimum: passed, once", _count("day_ended") == 1 and _passed() and day.passed())
+	check("exactly the minimum: day_won and no day_lost", Sfx.play_count(&"day_won") == 1
+			and Sfx.play_count(&"day_lost") == 0,
+			"%d won, %d lost" % [Sfx.play_count(&"day_won"), Sfx.play_count(&"day_lost")])
+
+
+## Plays a day of 3 customers and one who never comes, 3 of whom must be served, until
+## the clock runs out with [param count] served.
+func _play_minimum(count: int) -> void:
+	await _build_world([0.0, 50.0], [3, 1], 1.0)
+	day.min_served = 3
+	day.start_now()
+	await wait_frames(2)
+	var customers := _wanting()
+	check("minimum: three wait", customers.size() == 3, "%d waiting" % customers.size())
+	for i in mini(count, customers.size()):
+		check("minimum: not enough before the third", not day.passed())
+		_serve(customers[i])
+	check("minimum: passed() follows the count", day.passed() == (count >= 3))
+	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length + 0.5)
+
+
+## Both customers must be served, but one's package is stolen: the day goes on to the
+## clock, and is lost.
+func _test_customers_lost() -> void:
+	await _build_world([0.0], [2], DAY_LENGTH)
+	day.min_served = 2
+	day.start_now()
+	await wait_frames(2)
+	var customers := _wanting()
+	_serve(customers[0])
+	spawner.lose_customer(_home_of(customers[1]))
+	await wait_frames(5)
+	check("a customer lost: nobody is left, and the day goes on", day.customers_left() == 0
+			and day.state == Day.State.RUNNING, "%d left, state %d" % [day.customers_left(), day.state])
+	await until(func() -> bool: return day.state == Day.State.OVER, DAY_LENGTH + 0.5)
+	check("a customer lost: below the minimum, so it's lost", day.served == 1 and _count("day_ended") == 1
+			and not _passed(), "%d served of %d" % [day.served, day.minimum()])
+
+
+## The package that makes the minimum is handed over in the very frame the clock runs
+## out, by a node that ticks before the spawner and the Day, or after both.
+func _test_last_frame() -> void:
+	for first: bool in [true, false]:
+		var label := "last frame, %s" % ("before the Day" if first else "after it")
+		await _build_world([0.0, 50.0], [1, 1], DAY_LENGTH)
+		day.min_served = 1
+		var won: Array[Character] = []
+		spawner.customer_served.connect(func(customer: Character, _home: Home) -> void: won.append(customer))
+		var ended_in := [-1]
+		day.day_ended.connect(func(_was_passed: bool) -> void: ended_in[0] = Engine.get_physics_frames())
+		day.start_now()
+		await wait_frames(2)
+		var server := LastFrameServer.new()
+		server.serve = _serve.bind(_wanting()[0])
+		world.add_child(server)
+		if first:
+			world.move_child(server, 0)
+		day._elapsed = day.day_length
+		await wait_frames(1)
+		await until(func() -> bool: return day.state == Day.State.OVER, 0.1)
+		check("%s: the clock ran out as it was handed over" % label, day.state == Day.State.OVER
+				and day.time_left() == 0.0 and server.frame == ended_in[0],
+				"handed over in frame %d, ended in %d" % [server.frame, ended_in[0]])
+		check("%s: the Day and the spawner both count it" % label, day.served == 1 and won.size() == 1,
+				"%d served, %d for the spawner" % [day.served, won.size()])
+		check("%s: so the day is passed" % label, _count("day_ended") == 1 and _passed())
+
+
+## Each day of both weeks is passed from its minimum on, with a gold customer or without.
+func _test_week_minimums() -> void:
+	for path: String in WEEKS:
+		var week := load(path) as RunPlan
+		var minimums: Array = MINIMUMS[WEEKS.find(path)]
+		check("%s: five days" % path.get_file(), week.days.size() == minimums.size())
+		for i in mini(week.days.size(), minimums.size()):
+			for with_part: bool in [true, false]:
+				var alone := _day_alone(week.days[i].wave_sizes, week.days[i].min_served, with_part)
+				var passed_with: Array[int] = []
+				for count in alone.day_customers() + 1:
+					alone.served = count
+					if alone.passed():
+						passed_with.append(count)
+				check("%s %s, %s gold: passed from %d on" % [path.get_file(), week.days[i].day_name,
+						"with" if with_part else "no", minimums[i]],
+						passed_with == Array(range(minimums[i], alone.day_customers() + 1), TYPE_INT, &"", null), str(passed_with))
+				alone.spawner.free()
+				alone.free()
+
+
+## Minimums that don't fit the day.
+func _test_odd_minimums() -> void:
+	var small := _day_alone(PackedInt32Array([2]), 5, false)
+	small.served = 1
+	check("a minimum above the day's customers: not passed with one missing", small.minimum() == 2
+			and not small.passed(), "minimum %d" % small.minimum())
+	small.served = 2
+	check("a minimum above the day's customers: everyone passes it", small.passed())
+	small.min_served = 0
+	small.served = 0
+	check("no minimum: passed with nobody served", small.passed())
+	small.spawner.free()
+	small.free()
+
+
+## A Day that isn't in the tree, with waves of [param sizes] and maybe a part customer.
+func _day_alone(sizes: PackedInt32Array, minimum: int, with_part: bool) -> Day:
+	var alone := Day.new()
+	alone.min_served = minimum
+	alone.spawner = CustomerSpawner.new()
+	alone.spawner.wave_sizes = sizes
+	for i in sizes.size():
+		alone.spawner.wave_times.append(i * 10.0)
+	if with_part:
+		alone.spawner.set_part(CopterBook.book().parts[0], null, 1.0)
+	return alone
+
+
+## What the last day_ended said.
+func _passed() -> bool:
+	return _count("day_ended") > 0 and seen["day_ended"][-1][0]
+
+
+## Calls serve in its first physics frame, as an elf handing over would.
+class LastFrameServer extends Node:
+	var serve: Callable
+	## The physics frame it did (-1 before).
+	var frame := -1
+
+	func _physics_process(_delta: float) -> void:
+		if frame < 0:
+			frame = Engine.get_physics_frames()
+			serve.call()
 
 
 ## Serves [param customer] by mailbox and reports it through Deliveries,
@@ -198,6 +379,7 @@ func _build_world(times: Array, sizes: Array, length: float) -> void:
 		world.queue_free()
 		await wait_frames(2)
 	seen = {}
+	Sfx.reset()
 	world = Node3D.new()
 	root.add_child(world)
 	var ground := StaticBody3D.new()
@@ -232,7 +414,7 @@ func _build_world(times: Array, sizes: Array, length: float) -> void:
 	day.deliveries = deliveries
 	day.day_length = length
 	day.day_started.connect(func() -> void: _record("day_started", []))
-	day.day_ended.connect(func(out: bool) -> void: _record("day_ended", [out]))
+	day.day_ended.connect(func(passed: bool) -> void: _record("day_ended", [passed]))
 	day.results_due.connect(func() -> void: _record("results_due", [Engine.get_physics_frames()]))
 	world.add_child(day)
 

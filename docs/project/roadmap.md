@@ -10,10 +10,10 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 - [x] Two elves on one keyboard or controllers (press a button to join), a stick and one action button
 - [x] A post office packing loop: customers order a lamp, a spore jar or a fishbowl; elves fetch the item from its bin (the bins came back in step 2 of the plan ahead), pack it at a table, and the box waits at the counter for any customer who ordered that item
 - [x] Delivery tiers: hand it over (one press of Grab, within 2 m), the mailbox (a walk-up hold), the lawn (a throw, or a set-down, within 2 m of the customer it's for); the customer shakes its head at the wrong item; one shared team money ($12 a hand-over, $10 for the doorstep, mailbox or lawn)
-- [x] Customers come out at random homes and wait until served (no patience; see Day flow and money)
+- [x] Customers come out at random homes and wait until served, with no patience (nobody goes back inside since round 2 of the race; see Day flow and money, and [the race](#next-the-race-prototype))
 - [x] The board thief (now the raider): steals from the post office counter only, and comes in through the town (since the new map, from the board's left and front edges); whack it or throw at it
 - [x] Slow, deliberate movement: carrying slows you (to 0.75 of walk speed)
-- [x] A day: a 3-2-1 countdown as the morning prep (an untimed prep waits for a reason to prep, see [ideas](ideas.md)), customers in four waves at set times on a 5-minute clock, a bell (early once everyone is served), and a results screen with "play again"
+- [x] A day: a 3-2-1 countdown as the morning prep (an untimed prep waits for a reason to prep, see [ideas](ideas.md)), customers in four waves at set times on a 5-minute clock, a bell (rung early once everyone is served, since race round 3), and a results screen with "play again"
 - [x] Time: a day is a 5-minute clock with customers in waves, and the day ends early when all are served (strikes went with the patience, see Day flow and money)
 - [x] Simple art only: the toy look on the ground, trees and homes (done, see the [look test](specs/look_test.md)), and the post office, items, boxes, spore rocks, water, elves, customers, beetles, the raider, bridges, the jetty and the fishing spot (done, see the [toy board spec](specs/toy_board.md))
 
@@ -44,7 +44,7 @@ Playtest notes to act on are in [playtests.md](playtests.md); ideas for later ar
 | Too easy, nothing to do | More customers, waves closer together, thieves more often |
 | Frustrating | More warning on threats, gentler costs |
 
-**Juice to add:** a bonk thunk with a little freeze and a camera nudge, flying hats, happy hops and angry stomps, sounds for the key events (the 21 feedback sounds are built, see [mechanics](../built/mechanics.md#sound), and three tracks of background music are being tried out from the pause menu).
+**Juice to add:** a bonk thunk with a little freeze and a camera nudge, flying hats, happy hops and angry stomps, sounds for the key events (the feedback sounds are built, 20 of them in play, see [mechanics](../built/mechanics.md#sound), and three tracks of background music are being tried out from the pause menu).
 
 **Questions version 1 should answer**
 - Does the work divide between players, or does everyone do the same thing?
@@ -59,7 +59,7 @@ The direction agreed on 2026-12-19, built and playtested before the plan ahead b
 - [x] Gather part 2, the whack: an empty-handed press whacks a beetle or the raider in front, and a beetle knocked over drops a lamp and, since 2026-12-22, bursts into smoke rather than fleeing.
 - [x] Bag and stored bins (the bag went in step 2 of the plan ahead, and the stored bins came back in its round 2): elves gather into a 3-slot bag of their own, not their hands, and walking into the post office empties it into the bins. The post office's bins are stored on Wild: they hold only what was deposited, and start each day at 0, so packing uses stock that was gathered. Spores come from holding at the spore patch, and fishbowls from a fishing spot on the creek bank (on the new map, the pond's bank). Split and Open are deleted.
 - [x] Open cottages (replaces "roaming customers", which was dropped on 2026-12-19): Wild's four cottages lose their fences, gates and mailboxes and stand open. Customers wait a step (1 m) out from the door, and a throw that hits them or lands on the open ground in front of the cottage pays $10 (a hand-over $12). Beetles could reach the two cottages across the creek (on the new map the town is a safe zone, so they can't). Liked in play (see [spec](specs/open_cottages.md)).
-- [x] Day flow and money: patience, strikes and the aim assist are gone. A day is 5 minutes with customers in four waves, and every customer must be served before the clock runs out (or the run is lost). Money ($12 a hand-over, $10 a doorstep, mailbox or lawn delivery) replaces the score, carries within a run, and the best is the furthest day. There's no money target per day, and no spending yet (see [spec](specs/day_flow_and_money.md)).
+- [x] Day flow and money: patience, strikes and the aim assist are gone. A day is 5 minutes with customers in four waves, and every customer must be served before the clock runs out (or the run is lost; the race changed this, see below). Money ($12 a hand-over, $10 a doorstep, mailbox or lawn delivery) replaces the score, carries within a run, and the best is the furthest day. There's no money target per day, and no spending yet (see [spec](specs/day_flow_and_money.md)).
 
 ## Roomier map (built and played)
 
@@ -129,12 +129,57 @@ Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was 
 
 Built on `feature/packing-recipes` (spec: [packing and recipes](specs/packing_and_recipes.md)), on 2026-12-23. Played once by the user the same day: four notes, built that day (see [playtests](playtests.md)), and the playtest asks below are still open.
 
-- [x] Orders with two ingredients: the Glowing Tank (fishbowl + lamp) and the Mushroom Log (spore jar + log), with recipe orders ramping from 2 of 10 on Monday to 7 of 14 on Friday
+- [x] Orders with two ingredients: the Glowing Tank (fishbowl + lamp) and the Mushroom Log (spore jar + log), with recipe orders ramping up over the week (the day counts changed in race round 2, see [mechanics](../built/mechanics.md#recipes))
 - [ ] Orders with three ingredients, and the best ones, which need combat drops (later)
 - [x] Packing PlateUp!-style: ingredients go into an open box one at a time, on the table, a shelf slot or the ground, and the box's bubble gets a tick when it matches an order (the order ticket doesn't tick)
 - [ ] **Box choice is the player's:** a fancy box pays more but breaks if it's dropped, so it has to be packed again
 
 **The playtest asks:** is packing a real job now, and do players take the fancy box?
+
+### Next: the race (prototype)
+
+Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes before steps 5 to 8, since its playtest decides what they should be. It uses the five days there are now. Planned in [the race spec](specs/race.md), in two halves with a playtest after each.
+
+**Built: the first half (steps 1 to 10), played on 2026-12-24.** The copter doesn't fly yet. **[Round 2](specs/race_round_2.md) is built up to step 6 and played the same day** (the list below): the user likes it so far. **[Round 3](specs/race_round_3.md) is built (2026-12-24) and was played on 2026-12-28,** in place of the rest of round 2: a growing week, stars for side jobs, scrap parts, a bell and a shop. **[Round 4](specs/race_round_4.md) is built and was played the same day (2026-12-28), and the user likes the changes:** clearer and harder, with busier days and climbing shop prices.
+
+**First half, the chase**
+- [x] A customer left unserved no longer ends the run on its own (round 2: a day short of its minimum does)
+- [x] Customers go back inside after a while, and what they offered goes with them (round 2 changed this: they wait until served)
+- [x] One customer a day offers a copter part, for a recipe
+- [x] Each part helps the whole team as soon as it's won, and fits onto a half-built copter on the map
+- [x] Friday shows the copter you built. The flight comes later
+
+**Round 2: the day** (built on `feature/race` and played, 2026-12-24)
+- [x] A daily minimum: a day short of it loses the run, and a new one starts from Monday
+- [x] Stars for serving more (up to three a day), and each star past the first pays $20
+- [x] Customers, the part customer too, wait until they're served; the horn makes the day longer instead
+- [x] The gold customer comes out before the second wave, and nobody else wants its recipe before then
+- [x] One favourite item a day, with the day's recipe made from it; tomorrow's shows on the results
+- [x] Monday's countdown opens with the goal, and the copter strip shows the four parts all day
+- [x] Start over, from the pause menu
+
+**Round 3: the growing week** ([spec](specs/race_round_3.md), built 2026-12-24, played 2026-12-28)
+- [x] The map opens up over the week, with a pick between two cards in the evening
+- [x] Stars for side jobs, such as beating the guard, instead of for serving more
+- [x] Meeting the minimum earns the day's part as scrap, and the gold customer makes it the fine one
+- [x] A shop between days that sells upgrades
+- [x] A bell at the post office ends the day once everyone's been served
+
+**Round 4: clearer and harder** ([spec](specs/race_round_4.md), built and played 2026-12-28)
+- [x] One strip at the top with a round clock, the money, the stars and the count; no day number
+- [x] The gold ticket and the copter's parts show in the pause menu only
+- [x] No recipe board
+- [x] Hold Use at a tree to keep chopping it
+- [x] The packing table always has a box ready, for one wood each
+- [x] More customers from Tuesday to Friday, in five waves; Monday stays gentle
+- [x] Shop prices climb through the week ($100 to $280), so about one upgrade an evening
+- [x] Fireflies are harder to catch
+- [x] Any knockdown of the raider wins his star
+- [x] Elves stand still behind the results, the cards and the shop
+
+**The playtest asks:** do you still hurry when nothing forces you to? Do you think "that one has the part, get them first"? After missing a part, do you want to carry on or start again?
+
+**If it works, a suggested order for the rest** (not agreed yet): the flight, then passing and stacks (step 5), building (step 6, with the shop already there), the deeper wild (step 7, as new addresses with better parts), then longer runs with saving, which replaces most of step 8. Three-ingredient recipes and the fancy box from step 4 become harder orders for better parts. If it doesn't work, the order below stands.
 
 ### 5. Carrying a stack and passing
 

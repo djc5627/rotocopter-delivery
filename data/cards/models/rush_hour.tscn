@@ -1,0 +1,338 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="1_part"]
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="2_model"]
+
+[ext_resource type="Shader" path="res://common/shaders/toy_face.gdshader" id="3_face"]
+
+[sub_resource type="ShaderMaterial" id="Mat_face"]
+shader = ExtResource("3_face")
+shader_parameter/base_color = Color(0.7, 0.81, 0.93, 1)
+shader_parameter/crown = Color(0.36, 0.45, 0.68, 1)
+shader_parameter/radius = 0.27
+shader_parameter/tilt = 30.0
+shader_parameter/kind = 1
+shader_parameter/look = Vector2(-0.2, 0.3)
+
+[sub_resource type="SphereMesh" id="Mesh_head"]
+material = SubResource("Mat_face")
+radius = 0.27
+height = 0.54
+radial_segments = 28
+rings = 14
+
+[node name="RushHour" type="Node3D"]
+script = ExtResource("2_model")
+
+[node name="Robe0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 0, 0.14)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0, 0, 0.27, 0, 0.216, 0.27, 0.108, 0.414, 0, 0.432)
+segments = 18
+lump = 0.04
+color = Color(0.36, 0.45, 0.68, 1)
+shade = 0.25
+
+[node name="Frill0_0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.285, 0.423, 0.14)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0765
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill0_1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3245, 0.423, 0.2355)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0765
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill0_2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 0.423, 0.275)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0765
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill0_3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5155, 0.423, 0.2355)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0765
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill0_4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.555, 0.423, 0.14)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0765
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill0_5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5155, 0.423, 0.0445)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0765
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill0_6" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 0.423, 0.005)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0765
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill0_7" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3245, 0.423, 0.0445)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0765
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Bobble0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 0.954, 0.14)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.054
+segments = 10
+color = Color(0.93, 0.66, 0.16, 1)
+shade = 0.1
+
+[node name="Stalk0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+shape = 4
+path = PackedVector3Array(-0.42, 0.855, 0.14, -0.42, 0.936, 0.14)
+path_radii = PackedFloat32Array(0.025, 0.02)
+segments = 8
+color = Color(0.36, 0.45, 0.68, 1)
+shade = 0.1
+
+[node name="Robe1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0, 0.08)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0, 0, 0.285, 0, 0.228, 0.285, 0.114, 0.437, 0, 0.456)
+segments = 18
+lump = 0.04
+color = Color(0.5, 0.36, 0.6, 1)
+shade = 0.25
+
+[node name="Frill1_0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5425, 0.4465, 0.08)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0808
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill1_1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5008, 0.4465, 0.1808)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0808
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill1_2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.4465, 0.2225)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0808
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill1_3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2992, 0.4465, 0.1808)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0808
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill1_4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2575, 0.4465, 0.08)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0808
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill1_5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2992, 0.4465, -0.0208)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0808
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill1_6" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.4465, -0.0625)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0808
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill1_7" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5008, 0.4465, -0.0208)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0808
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Bobble1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 1.007, 0.08)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.057
+segments = 10
+color = Color(0.93, 0.66, 0.16, 1)
+shade = 0.1
+
+[node name="Stalk1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+shape = 4
+path = PackedVector3Array(0.4, 0.9025, 0.08, 0.4, 0.988, 0.08)
+path_radii = PackedFloat32Array(0.025, 0.02)
+segments = 8
+color = Color(0.5, 0.36, 0.6, 1)
+shade = 0.1
+
+[node name="Robe2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.28)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0, 0, 0.336, 0, 0.2688, 0.336, 0.1344, 0.5152, 0, 0.5376)
+segments = 18
+lump = 0.04
+color = Color(0.3, 0.52, 0.6, 1)
+shade = 0.25
+
+[node name="Frill2_0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.168, 0.5264, -0.28)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0952
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill2_1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1188, 0.5264, -0.1612)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0952
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill2_2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5264, -0.112)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0952
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill2_3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1188, 0.5264, -0.1612)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0952
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill2_4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.168, 0.5264, -0.28)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0952
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill2_5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1188, 0.5264, -0.3988)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0952
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill2_6" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0, 0.5264, -0.448)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0952
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Frill2_7" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1188, 0.5264, -0.3988)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0952
+segments = 10
+color = Color(0.93, 0.9, 0.84, 1)
+shade = 0.1
+
+[node name="Bobble2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1872, -0.28)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0672
+segments = 10
+color = Color(0.93, 0.66, 0.16, 1)
+shade = 0.1
+
+[node name="Stalk2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_part")
+shape = 4
+path = PackedVector3Array(0, 1.064, -0.28, 0, 1.1648, -0.28)
+path_radii = PackedFloat32Array(0.025, 0.02)
+segments = 8
+color = Color(0.3, 0.52, 0.6, 1)
+shade = 0.1
+
+[node name="Head0" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.8733, 0, 0.2068, 0, 0.9, 0, -0.2177, 0, -0.8296, -0.42, 0.648, 0.14)
+mesh = SubResource("Mesh_head")
+
+[node name="Head1" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.9132, 0, -0.2488, 0, 0.95, 0, 0.2619, 0, -0.8675, 0.4, 0.684, 0.08)
+mesh = SubResource("Mesh_head")
+
+[node name="Head2" type="MeshInstance3D" parent="."]
+transform = Transform3D(-1.12, 0, 0, 0, 1.12, 0, -0, 0, -1.064, 0, 0.8064, -0.28)
+mesh = SubResource("Mesh_head")
+

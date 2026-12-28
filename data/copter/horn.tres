@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CopterPart" format=3]
+
+[ext_resource type="Script" path="res://systems/copter/copter_part.gd" id="1_part"]
+[ext_resource type="PackedScene" path="res://entities/copter/parts/horn.tscn" id="2_model"]
+[ext_resource type="PackedScene" path="res://entities/copter/parts/horn_scrap.tscn" id="3_scrap"]
+
+[resource]
+script = ExtResource("1_part")
+id = &"horn"
+display_name = "Horn"
+effect_text = "Longer days."
+color = Color(0.93, 0.68, 0.24, 1)
+model = ExtResource("2_model")
+scrap_model = ExtResource("3_scrap")
+boost = 3
+fine_amount = 30.0
+scrap_amount = 15.0

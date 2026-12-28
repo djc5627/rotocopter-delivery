@@ -1,0 +1,259 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="1_part"]
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="2_model"]
+
+[node name="SoftSlippers" type="Node3D"]
+script = ExtResource("2_model")
+
+[node name="SoleL" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.6154, 0, -0.1645, 0, 0.16, 0, 0.0756, 0, 1.3399, -0.17, 0.04, 0)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.24
+segments = 18
+color = Color(0.44, 0.3, 0.36, 1)
+shade = 0
+
+[node name="ToeL" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7146, 0, -0.1036, 0, 0.62, 0, 0.0877, 0, 0.8437, -0.17, 0.12, 0.12)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.21
+segments = 20
+color = Color(0.96, 0.66, 0.74, 1)
+shade = 0.2
+
+[node name="HeelL" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.6749, 0, -0.067, 0, 0.42, 0, 0.0829, 0, 0.5459, -0.17, 0.09, -0.2)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.2
+segments = 18
+color = Color(0.96, 0.66, 0.74, 1)
+shade = 0.2
+
+[node name="FluffL0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.04, 0.1, -0.03)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.055
+segments = 10
+color = Color(1, 0.95, 0.9, 1)
+shade = 0.1
+
+[node name="FluffL1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0574, 0.165, -0.03)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.055
+segments = 10
+color = Color(1, 0.95, 0.9, 1)
+shade = 0.1
+
+[node name="FluffL2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.105, 0.2126, -0.03)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.055
+segments = 10
+color = Color(1, 0.95, 0.9, 1)
+shade = 0.1
+
+[node name="FluffL3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.17, 0.23, -0.03)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.055
+segments = 10
+color = Color(1, 0.95, 0.9, 1)
+shade = 0.1
+
+[node name="FluffL4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.235, 0.2126, -0.03)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.055
+segments = 10
+color = Color(1, 0.95, 0.9, 1)
+shade = 0.1
+
+[node name="FluffL5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2826, 0.165, -0.03)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.055
+segments = 10
+color = Color(1, 0.95, 0.9, 1)
+shade = 0.1
+
+[node name="FluffL6" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.1, -0.03)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.055
+segments = 10
+color = Color(1, 0.95, 0.9, 1)
+shade = 0.1
+
+[node name="EarL-1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.6, 0, 0, 0, 1.6, 0, 0, 0, 0.5, -0.24, 0.27, 0.12)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.05
+segments = 10
+color = Color(0.96, 0.66, 0.74, 1)
+shade = 0.1
+
+[node name="EarL1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.6, 0, 0, 0, 1.6, 0, 0, 0, 0.5, -0.1, 0.27, 0.12)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.05
+segments = 10
+color = Color(0.96, 0.66, 0.74, 1)
+shade = 0.1
+
+[node name="EyeL-1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 0.17, 0.285)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.018
+segments = 8
+color = Color(0.12, 0.09, 0.12, 1)
+shade = 0
+
+[node name="EyeL1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.17, 0.285)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.018
+segments = 8
+color = Color(0.12, 0.09, 0.12, 1)
+shade = 0
+
+[node name="SoleR" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.6154, 0, 0.1645, 0, 0.16, 0, -0.0756, 0, 1.3399, 0.17, 0.04, 0)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.24
+segments = 18
+color = Color(0.44, 0.3, 0.36, 1)
+shade = 0
+
+[node name="ToeR" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7146, 0, 0.1036, 0, 0.62, 0, -0.0877, 0, 0.8437, 0.17, 0.12, 0.12)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.21
+segments = 20
+color = Color(0.96, 0.66, 0.74, 1)
+shade = 0.2
+
+[node name="HeelR" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.6749, 0, 0.067, 0, 0.42, 0, -0.0829, 0, 0.5459, 0.17, 0.09, -0.2)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.2
+segments = 18
+color = Color(0.96, 0.66, 0.74, 1)
+shade = 0.2
+
+[node name="FluffR0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.1, -0.03)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.055
+segments = 10
+color = Color(1, 0.95, 0.9, 1)
+shade = 0.1
+
+[node name="FluffR1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2826, 0.165, -0.03)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.055
+segments = 10
+color = Color(1, 0.95, 0.9, 1)
+shade = 0.1
+
+[node name="FluffR2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.235, 0.2126, -0.03)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.055
+segments = 10
+color = Color(1, 0.95, 0.9, 1)
+shade = 0.1
+
+[node name="FluffR3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.17, 0.23, -0.03)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.055
+segments = 10
+color = Color(1, 0.95, 0.9, 1)
+shade = 0.1
+
+[node name="FluffR4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.105, 0.2126, -0.03)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.055
+segments = 10
+color = Color(1, 0.95, 0.9, 1)
+shade = 0.1
+
+[node name="FluffR5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0574, 0.165, -0.03)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.055
+segments = 10
+color = Color(1, 0.95, 0.9, 1)
+shade = 0.1
+
+[node name="FluffR6" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.04, 0.1, -0.03)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.055
+segments = 10
+color = Color(1, 0.95, 0.9, 1)
+shade = 0.1
+
+[node name="EarR-1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.6, 0, 0, 0, 1.6, 0, 0, 0, 0.5, 0.1, 0.27, 0.12)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.05
+segments = 10
+color = Color(0.96, 0.66, 0.74, 1)
+shade = 0.1
+
+[node name="EarR1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.6, 0, 0, 0, 1.6, 0, 0, 0, 0.5, 0.24, 0.27, 0.12)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.05
+segments = 10
+color = Color(0.96, 0.66, 0.74, 1)
+shade = 0.1
+
+[node name="EyeR-1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.17, 0.285)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.018
+segments = 8
+color = Color(0.12, 0.09, 0.12, 1)
+shade = 0
+
+[node name="EyeR1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, 0.17, 0.285)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.018
+segments = 8
+color = Color(0.12, 0.09, 0.12, 1)
+shade = 0

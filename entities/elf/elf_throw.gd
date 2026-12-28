@@ -18,11 +18,15 @@ extends Node
 ## thrown item or open box never ages away: it lies there until someone picks it
 ## up.
 ##
+## Thrown right up against a wall it starts on the elf's side of it, so it bounces off.
+##
 ## A child of the Elf (node "Throw"). The tuning (throw_angle, tip_out_distance,
 ## big_lob_distance, free_throw_distance) stays on the Elf and is read from
 ## it, and so does the package_thrown signal, which this emits through the elf
 ## for every throw (not for tipping out).
 
+## Physics layer 1 ("world"): walls, homes and the ground, which a throw bounces off.
+const WALLS_LAYER := 1
 ## Physics layer 4 ("targets"), where mailbox zones catch packages.
 const MAILBOX_TARGETS_LAYER := 1 << 3
 ## Where in its row each tipped-out item goes, in steps of Gathered.SPACING to the
@@ -82,8 +86,20 @@ func lob() -> void:
 	# Mailboxes don't catch it: posting is a hold at the mailbox.
 	package.landing_mask &= ~MAILBOX_TARGETS_LAYER
 	package.seeks_box = package.is_item()
-	package.launch(origin, velocity)
+	package.launch(_clear_of_walls(origin), velocity)
 	elf.package_thrown.emit(package, {aim = aim})
+
+
+## [param origin], or just this side of a wall it's in: right up against one the arms poke
+## into it, and a throw from there would go through.
+func _clear_of_walls(origin: Vector3) -> Vector3:
+	var elf := _elf()
+	var from := Vector3(elf.global_position.x, origin.y, elf.global_position.z)
+	var query := PhysicsRayQueryParameters3D.create(from, origin, WALLS_LAYER, [elf.get_rid()])
+	var hit := elf.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty() or not hit.collider is StaticBody3D:
+		return origin
+	return hit.position.move_toward(from, 0.05)
 
 
 func _elf() -> Elf:

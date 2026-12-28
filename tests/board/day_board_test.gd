@@ -3,9 +3,9 @@ extends GameTest
 ## just after it (the first wave comes wave_times[0] into the day), the day's
 ## beetles and a guard already out patrolling right after it, and the
 ## order board shows that wave's orders as NEXT tickets; then the first wave
-## (pulled forward here rather than waited for) comes out; the clock (shortened here) runs out with customers still
-## waiting and ends the day with "Out of time!", then the results screen
-## shows the same title. Points DayResults at a test
+## (pulled forward here rather than waited for) comes out; the clock (shortened here) runs out with the minimum served and customers still
+## waiting and ends the day with "Day done!", then the results screen shows
+## "Monday done!" and its button goes on to the evening's cards. Points DayResults at a test
 ## file so the real best score isn't touched, and doesn't reload on Play again.
 ## The board plays a run: a Run with the week plan starts it on Monday.
 
@@ -66,6 +66,8 @@ func run() -> void:
 				"%s / %s" % [spawner.wave_times, spawner.wave_sizes])
 		check("the day has Monday's length", day.day_length == monday.day_length,
 				"%.1f, wanted %.1f" % [day.day_length, monday.day_length])
+		check("the day has Monday's minimum", day.min_served == monday.min_served and day.minimum() == 5,
+				"%d, wanted %d" % [day.min_served, monday.min_served])
 		check("the thief spawner has Monday's delays",
 				is_equal_approx(thieves.first_delay, monday.thief_first_delay)
 				and is_equal_approx(thieves.interval, monday.thief_interval))
@@ -90,10 +92,12 @@ func run() -> void:
 	check("no customers during the countdown", spawner.waiting_customers().is_empty(),
 			"%d waiting" % spawner.waiting_customers().size())
 	check("no thieves during the countdown", not thieves.enabled)
+	# Monday opens with what the run is about.
+	await until(func() -> bool: return day.countdown_left() < Day.COUNT_FROM - 0.1, day.countdown_time)
 	check("the banner counts down", banner.banner_text() == str(ceili(day.countdown_left())),
 			"'%s' with %.2f s left" % [banner.banner_text(), day.countdown_left()])
 
-	await wait_seconds(day.countdown_time + 0.2)
+	await wait_seconds(day.countdown_left() + 0.2)
 	check("the day runs after the countdown", day.state == Day.State.RUNNING, "state %d" % day.state)
 	check("the first wave comes later in the day", spawner.wave_times[0] > 0.5, str(spawner.wave_times))
 	check("no customer out right after the countdown", spawner.waiting_customers().is_empty(),
@@ -120,19 +124,29 @@ func run() -> void:
 	check("thieves may come once the day runs", thieves.enabled)
 	# No thief during the rest.
 	thieves.enabled = false
+	day.served = day.minimum()
 	await until(func() -> bool: return day.state == Day.State.OVER, day.day_length + 0.5)
-	check("the clock runs out with customers waiting: out of time",
-			day.state == Day.State.OVER and day.out_of_time,
-			"state %d, out_of_time %s" % [day.state, day.out_of_time])
-	check("the banner says out of time", banner.banner_text() == "Out of time!",
+	check("the clock runs out with customers waiting",
+			day.state == Day.State.OVER and day.time_left() == 0.0 and day.customers_left() > 0
+			and not spawner.waiting_customers().is_empty(),
+			"state %d, %d customers left" % [day.state, day.customers_left()])
+	check("the banner says the day is done", banner.banner_text() == "Day done!",
 			"'%s'" % banner.banner_text())
 	check("no results yet", not results.is_showing())
 	await wait_seconds(day.results_delay + 0.2)
 	check("the results show", results.is_showing())
-	check("the results say out of time", results.title_text() == "Out of time!",
+	check("the results say Monday is done", results.title_text() == "Monday done!",
 			"'%s'" % results.title_text())
-	check("the run is over, so the button plays again", results.button_text() == "Play again",
+	check("the run goes on, so the button reads Next", results.button_text() == "Next",
 			"'%s'" % results.button_text())
+	await wait_seconds(results.arm_delay + 0.1)
+	Input.action_press("ui_accept")
+	await wait_frames(3)
+	Input.action_release("ui_accept")
+	var evening := level.get_node_or_null(^"Evening") as Evening
+	check("the press goes on to the evening's cards", evening != null and evening.is_showing()
+			and not results.is_showing() and RunState.running and RunState.records.size() == 1,
+			"day index %d, %d records" % [RunState.day_index, RunState.records.size()])
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(BEST_PATH))
 	RunState.reset()

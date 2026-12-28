@@ -15,6 +15,8 @@ extends CanvasLayer
 ##
 ## When somebody wants what the box makes or the package holds (is_wanted()), its
 ## bubble turns wanted_color, with a white tick in a badge at its top right corner.
+## The part customer's order counts from the countdown on, before they come out. A
+## "Surprise me!" (DeliveryItem.takes_any) doesn't count: every box would have a tick.
 ##
 ## The tail's tip floats over the box: box_height above it on the ground or a
 ## counter, higher (sealing_box_height) while the ring of its sealing shows. Over one in an elf's arms it's held_box_height above the box, or
@@ -71,7 +73,8 @@ extends CanvasLayer
 
 ## Bubbles by their box's instance id.
 var _bubbles := {}
-## What waiting customers and the next orders want this frame (null: anything).
+## What waiting customers, the next orders and a part customer still to come want this
+## frame (null: anything).
 var _wanted: Array[DeliveryItem] = []
 
 
@@ -136,8 +139,8 @@ static func product_in(box: Package) -> DeliveryItem:
 	return box.item if box.is_sealed() else null
 
 
-## Whether a waiting customer or one of the next orders wants what's in
-## [param box] (product_in()). An addressed one only counts for the customer
+## Whether a waiting customer, one of the next orders or a part customer still to come
+## wants what's in [param box] (product_in()). An addressed one only counts for the customer
 ## waiting at its own home.
 func is_wanted(box: Package) -> bool:
 	var product := product_in(box)
@@ -149,7 +152,8 @@ func is_wanted(box: Package) -> bool:
 		return wanted == null or DeliveryRules.same_item(product, wanted))
 
 
-## The orders of every spawner's waiting customers and of the next ones to come.
+## The orders of every spawner's waiting customers and of the next ones to come, the
+## part customer too, but no surprise.
 func _find_wanted() -> Array[DeliveryItem]:
 	var found: Array[DeliveryItem] = []
 	for node in get_tree().get_nodes_in_group(&"customer_spawners"):
@@ -161,7 +165,12 @@ func _find_wanted() -> Array[DeliveryItem]:
 			if customer.wants_package():
 				found.append(customer.wanted_item)
 		found.append_array(spawner.upcoming_orders())
-	return found
+		# Once they're out they're one of the waiting customers. Never a null, which
+		# would mean anything.
+		var part_order := spawner.part_order()
+		if part_order and spawner.part_customer() == null:
+			found.append(part_order)
+	return found.filter(func(wanted: DeliveryItem) -> bool: return wanted == null or not wanted.takes_any)
 
 
 ## The pictures for what's in [param box]: its recipe's if it makes one, else one
@@ -216,9 +225,6 @@ func _show(box: Package, points: Array[Vector3], camera: Camera3D, shown: Dictio
 class Bubble:
 	extends Node2D
 
-	## The tick's corners, as shares of the badge's radius from its middle.
-	const TICK: Array[Vector2] = [Vector2(-0.52, 0.04), Vector2(-0.14, 0.42), Vector2(0.54, -0.38)]
-
 	var overlay: BoxBubbles
 	## The pictures drawn, left to right.
 	var pictures: Array[Texture2D] = []
@@ -259,15 +265,8 @@ class Bubble:
 			_draw_badge()
 
 	func _draw_badge() -> void:
-		var middle := _badge_middle()
-		var radius := _badge_radius()
-		if overlay.border_width > 0.0:
-			draw_circle(middle, radius + overlay.border_width, overlay.border_color, true, -1.0, true)
-		draw_circle(middle, radius, overlay.badge_color, true, -1.0, true)
-		var tick := PackedVector2Array()
-		for point: Vector2 in TICK:
-			tick.append(middle + point * radius)
-		draw_polyline(tick, overlay.tick_color, overlay.tick_width, true)
+		TickBadge.draw(self, _badge_middle(), _badge_radius(), overlay.badge_color,
+				overlay.tick_color, overlay.tick_width, overlay.border_width, overlay.border_color)
 
 	func _badge_radius() -> float:
 		return overlay.badge_size * 0.5

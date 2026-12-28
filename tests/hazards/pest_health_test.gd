@@ -1,6 +1,6 @@
 extends GameTest
-## A beetle's health: three hits, whacks or throws, beat it, and only the last
-## drops its lamp. The others shove it back stagger_distance, but never into a safe
+## A beetle's health: three hits, whacks or throws, beat it, and it drops
+## nothing. The others shove it back stagger_distance, but never into a safe
 ## zone, and then it chases the elf that whacked it at once, or after a throw the
 ## nearest one, within lose_range and even past its sight; with none there it goes
 ## back to its route. Winding up or lunging it's committed: a hit takes health, but
@@ -15,7 +15,6 @@ const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
 const THIEF_SCENE := "res://entities/hazards/thief/thief.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-const LAMP: DeliveryItem = preload("res://data/items/lamp.tres")
 ## How far apart the elf and the pest start: inside whack_range.
 const GAP := 1.2
 
@@ -52,7 +51,7 @@ func run() -> void:
 func _beaten(throws: Array[bool]) -> void:
 	var what := " then ".join(throws.map(func(throw: bool) -> String: return "a throw" if throw else "a whack"))
 	await _setup()
-	pest.drop_item = LAMP
+	pest.gets_up = false
 	var visual := pest.get_node("Visual") as Node3D
 	check("setup (%s): one hit for each of its health" % what, throws.size() == pest.max_health, "%d" % pest.max_health)
 	var expected: Array[int] = []
@@ -62,8 +61,7 @@ func _beaten(throws: Array[bool]) -> void:
 		expected.append(pest.max_health - 1 - i)
 		check("%s: it's still active, with one health less" % each, pest.is_active() and pest.health() == expected[-1]
 				and hurts == expected, "state %d, health %d, hurts %s" % [pest.state(), pest.health(), hurts])
-		check("%s: with no lamp and no knocked_down" % each, knocks.is_empty() and _lamps() == 0,
-				"knocks %s, %d lamps" % [knocks, _lamps()])
+		check("%s: with no knocked_down" % each, knocks.is_empty(), "knocks %s" % [knocks])
 		check("%s: it's staggered and squashed" % each, pest.state() == Pest.State.STAGGERED
 				and visual.scale.y < 0.95, "state %d, scale %s" % [pest.state(), visual.scale])
 		if box:
@@ -82,8 +80,8 @@ func _beaten(throws: Array[bool]) -> void:
 	if last:
 		check("%s: that throw knocked it down" % what, last.knocked_someone_down())
 	await wait_seconds(pest.fall_time + Pest.BURST_DELAY + 0.1)
-	check("%s: it drops one lamp and is gone" % what, _lamps() == 1 and not is_instance_valid(pest),
-			"%d lamps" % _lamps())
+	check("%s: it's gone, and dropped nothing" % what, not is_instance_valid(pest) and _items() == 0,
+			"%d items" % _items())
 
 
 ## A pest whacked halfway through its wind-up, watched for longer than the rest of
@@ -248,7 +246,7 @@ func _staggers_off() -> void:
 			"health %d, hurts %s" % [pest.health(), hurts])
 
 
-## Beaten with nothing to drop, it gets up again with full health.
+## Beaten with gets_up on, it gets up again with full health.
 func _gets_up() -> void:
 	await _setup()
 	pest.down_time = 0.5
@@ -289,6 +287,7 @@ func _setup(facing := Vector3.BACK, route := PackedVector3Array(), blind := fals
 	elf = add_scene(ELF_SCENE, Vector3.BACK * gap, world) as Elf
 	elf.whack().recharge_time = 0.0
 	pest = add_scene(PEST_SCENE, Vector3.ZERO, world) as Pest
+	pest.gets_up = true
 	if blind:
 		pest.spot_range = 0.0
 	pest.hurt.connect(func(left: int) -> void: hurts.append(left))
@@ -330,10 +329,9 @@ func _press() -> void:
 	await wait_frames(1)
 
 
-## Unpacked lamps lying about.
-func _lamps() -> int:
-	return get_nodes_in_group(&"packages").filter(
-			func(node: Node) -> bool: return (node as Package).is_item() and (node as Package).item == LAMP).size()
+## Unpacked items lying about.
+func _items() -> int:
+	return get_nodes_in_group(&"packages").filter(func(node: Node) -> bool: return (node as Package).is_item()).size()
 
 
 func _lost() -> int:

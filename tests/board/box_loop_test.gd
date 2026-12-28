@@ -1,9 +1,9 @@
 extends GameTest
-## The whole loop on the board, by player 1's button presses only. It makes a
-## box at the table, sets it down by the spore patch, harvests 3 jars, puts them in it
+## The whole loop on the board, by player 1's button presses only. It takes
+## the box off the table, sets it down by the spore patch, harvests 3 jars, puts them in it
 ## one at a time, picks it up with one tap, walks into the post office and tips it out
 ## there with Use, and the jars go in their bin. It takes a jar from the bin, puts it
-## on the table, makes a box round it with one more wood and seals that, takes the package and
+## in the new box on the table, for which one more wood is gone, and seals that, takes the package and
 ## hands it to a customer who wants a spore jar, for $12.
 ##
 ## The elf is put at each place in turn, but walks the last bit into the post
@@ -49,17 +49,15 @@ func run() -> void:
 		return
 	var customer: Character = waiting[0]
 
-	# There are no boxes to start with, only the day's wood.
-	check("setup: the day's 3 wood", wood.stock() == 3, "%d" % wood.stock())
+	await until(func() -> bool: return not table.is_empty(), 1.0)
+	var box := table.current()
+	check("setup: a box on the table, and the day's 3 wood less one", box != null and box.is_open_box()
+			and box.count == 0 and wood.stock() == 2, "%d wood" % wood.stock())
+	if box == null:
+		return
 	var shape := (table.get_node("Body/Shape") as CollisionShape3D).shape as BoxShape3D
 	var by_table := table.to_global(Vector3(-shape.size.x * 0.5 - 0.45, 0, 0))
 	await _stand(p1, by_table, table.global_position)
-	await _hold(KEY_F, table.craft_time + 0.2)
-	var box := table.current()
-	check("held Use at the empty table makes a box on it from one wood", box != null and box.is_open_box()
-			and box.count == 0 and wood.stock() == 2 and not p1.is_carrying(), "%d wood" % wood.stock())
-	if box == null:
-		return
 	await _tap(KEY_SPACE)
 	check("a tap takes it", p1.carried_package() == box and table.is_empty())
 
@@ -111,13 +109,12 @@ func run() -> void:
 			and p1.carried_package().item == jar and jars.stock() == 2, "%d in the bin" % jars.stock())
 	await _stand(p1, by_table, table.global_position)
 	await _tap(KEY_SPACE)
-	check("the jar goes on the table", table.current() != null and not p1.is_carrying())
-	await _hold(KEY_F, table.craft_time + 0.2)
 	var package := table.current()
-	check("held Use makes a box round it, for one wood", package != null and package.is_open_box()
-			and package.count == 1 and package.item == jar and wood.stock() == 1, "%d wood" % wood.stock())
+	check("the jar goes in the new box there, which cost one wood", package != null and package.is_open_box()
+			and package.count == 1 and package.item == jar and wood.stock() == 1 and not p1.is_carrying(),
+			"%d wood" % wood.stock())
 	await _hold(KEY_F, table.seal_time + 0.2)
-	check("and a new hold seals it, for no wood", package != null and package.is_sealed() and package.item == jar
+	check("held Use seals it, for no wood", package != null and package.is_sealed() and package.item == jar
 			and table.current() == package and wood.stock() == 1, "%d wood" % wood.stock())
 	if package == null:
 		return

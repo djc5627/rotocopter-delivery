@@ -1,122 +1,108 @@
 class_name FishingSpot
 extends Node3D
-## A fishing spot on the pond's bank: a small rough jetty (JettyModel) with a rod
-## propped up on it, and a Bobber marker out over the water. One elf at a time fishes here with a
-## one-button timing game, and a catch lands on the bank
-## (Gathered.give).
+## A fishing spot on the pond's bank: a small rough jetty (JettyModel) with the team's one
+## net, and the Net marker out over the water where it floats. The net is started and left:
+## it catches by itself.
 ##
-## The elf's side (ElfGather) starts a round and feeds it: an empty-handed
-## elf within reach (flat, from this node's origin)
-## holds the button for cast_time (a ProgressRing over the spot fills), then
-## the bobber lands at Bobber. After a random wait between bite_min and
-## bite_max it dips and a "!" pops over it: the elf has bite_window to press.
-## A press in the window catches one item ("Caught!"); a press before it reels
-## in empty ("Too soon!"); no press lets it go ("Got away!"). Letting go
-## mid-cast, walking out of reach or picking something up
-## cancels it with no popup (ElfGather calls cancel()).
+## A press of Use by an empty-handed elf in reach throws it in (ElfGather, throw_in()).
+## Then a fish swims in every fish_time, up to net_size, whether or not anybody is there.
+## Each elf holding Use there hauls (haul()), which adds the same rate again. Full, it keeps
+## for full_time, thrashing for the last thrash_time of it. Then the fish are gone ("Got
+## away!") and the empty net is back on the jetty.
 ##
-## The spot is busy (fisher() not null) from the start of the cast until the
-## round ends. With no line out, the bobber hangs from the tip of the rod. The wait comes from the spot's own RandomNumberGenerator, so
-## fishing never shifts the level's other random rolls.
+## Grab pulls it in with at least one fish in it (ElfGrab, pull_in()): into the open box in
+## the elf's arms, or onto the bank (Gathered.give) with empty hands. What doesn't fit in the
+## box stays in the net, which stays out. Empty, it's back on the jetty.
 ##
 ## On the day of the BIG_FISH side job (set_todays_jobs()) the BigFish circles the pond, and
-## bites a waiting bobber it passes. Then the "!" pops up BigFish.big_presses times, bigger,
-## with the bobber pulled about. Each has to be pressed while it's up: a press between two is
-## "Too soon!", and none is "Got away!". The round ending in any other way loses it too, until
-## it comes back. Landed, it leaps onto the bank and turns into BigFish.catch_count items.
+## bites the net as it passes, but only with an empty-handed elf in reach. Then a "!" pops up
+## BigFish.big_presses times, with the net pulled about. Any elf there presses Use while it's
+## up (press()): a press between two is "Too soon!", and none, or nobody left there, is "Got
+## away!". No fish swim in meanwhile, and those in the net stay. Landed, it leaps onto the
+## bank and turns into BigFish.catch_count items. Nothing here is random.
 
-## Where a round is. BIG_BITE: the big fish is on, with its "!" up or about to be.
-enum Phase { IDLE, CASTING, WAITING, BITE, BIG_BITE }
+## Where the net is: on the jetty, out in the water, out and full, or out with the big fish on.
+enum State { IDLE, OUT, FULL, BIG_BITE }
 
-## The item a catch gives (the fishbowl).
+## What each fish in the net is (the fishbowl).
 @export var item: DeliveryItem
-## How close (flat, from this node's origin) an elf has to be to fish, in m.
+## How close (flat, from this node's origin) an elf has to be to use the net, in m.
 @export_range(0.1, 5.0, 0.05) var reach := 1.4
-## Seconds of holding the button to cast.
-@export_range(0.05, 5.0, 0.05) var cast_time := 0.5
-## Shortest and longest wait for a bite after the bobber lands, in s.
-@export_range(0.0, 30.0, 0.1) var bite_min := 2.0
-@export_range(0.0, 30.0, 0.1) var bite_max := 5.0
-## Seconds the elf has to press once the bobber dips.
-@export_range(0.05, 5.0, 0.05) var bite_window := 0.6
-## Height of the cast ring over the spot's origin, in m.
-@export_range(0.0, 5.0, 0.05) var cast_ring_height := 1.2
-## How far the bobber bobs up and down while waiting, in m, and how fast
-## (radians per s).
+## Seconds for each fish to swim in, with nobody hauling.
+@export_range(0.1, 60.0, 0.1) var fish_time := 6.0
+## How many fish the net holds.
+@export_range(1, 10) var net_size := 3
+## Seconds a full net keeps, and how many of those, at the end, it thrashes.
+@export_range(0.1, 120.0, 0.5) var full_time := 14.0
+@export_range(0.0, 120.0, 0.5) var thrash_time := 6.0
+## How far the net bobs up and down, in m, and how fast (radians per s).
 @export_range(0.0, 0.5, 0.01) var bob_height := 0.03
 @export_range(0.0, 20.0, 0.1) var bob_speed := 3.0
-## How far the bobber dips under at a bite, in m.
+## How far it dips under at the big fish's "!", in m.
 @export_range(0.0, 0.5, 0.01) var dip_depth := 0.08
-## Height of the popups over the bobber, in m, and their font size.
+## Height of the popups over the net, in m, and their font size.
 @export_range(0.0, 5.0, 0.05) var popup_height := 0.9
 @export_range(8, 512) var popup_font_size := 64
 ## Colour of "Too soon!" and "Got away!".
 @export var miss_color := Color(0.7, 0.7, 0.72)
 
-var _phase := Phase.IDLE
-var _fisher: Elf
-## Cast progress, 0 to 1.
+var _state := State.IDLE
+## The fish in the net.
+var _count := 0
+## How near the next one is, 0 to 1.
 var _progress := 0.0
-## Seconds left of the wait (WAITING), of the bite window (BITE), or until the big fish's
-## "!" goes or the next comes (BIG_BITE).
-var _time_left := 0.0
-## Seconds since the bobber landed, for the bob.
+## Seconds left before a full net's fish are gone.
+var _full_left := 0.0
+## Seconds since the net was thrown in, for the bob.
 var _bob_time := 0.0
-var _rng := RandomNumberGenerator.new()
-var _ring: ProgressRing
-## The big fish's "!" is up, and how many have been pressed.
+## The big fish's "!" is up, how many have been pressed, and seconds until it goes or the
+## next comes.
 var _big_alert_up := false
 var _big_presses_done := 0
+var _big_time_left := 0.0
 
-@onready var _bobber: Node3D = $Bobber
-@onready var _ball: Node3D = $Bobber/Ball
-@onready var _alert: Label3D = $Bobber/Alert
+@onready var _net: Node3D = $Net
+@onready var _ball: Node3D = $Net/Ball
+@onready var _alert: Label3D = $Net/Alert
 @onready var _jetty: JettyModel = $Jetty
 @onready var _big_fish: BigFish = $BigFish
-## The "!" as the scene has it, for an ordinary bite.
+## The "!" as the scene has it.
 @onready var _alert_size: float = _alert.pixel_size
 
 
 func _ready() -> void:
 	add_to_group(&"fishing_spots")
 	add_to_group(SideJob.PLACES)
-	# Its own generator, seeded from the OS: the global one is never touched.
-	_rng.randomize()
-	_ring = ProgressRing.new()
-	_ring.name = "CastRing"
-	_ring.height = cast_ring_height
-	add_child(_ring)
-	_show_bobber()
+	_show_net()
 
 
 func _physics_process(delta: float) -> void:
-	match _phase:
-		Phase.WAITING:
-			_bob_time += delta
-			_time_left -= delta
-			if _big_fish.can_bite(_bobber.global_position):
-				_phase = Phase.BIG_BITE
-				_big_presses_done = 0
-				_big_fish.hook()
-				_show_big_alert()
-			elif _time_left <= 0.0:
-				_phase = Phase.BITE
-				Sfx.play(&"fish_bite")
-				_time_left = bite_window
-		Phase.BITE:
-			_time_left -= delta
-			if _time_left <= 0.0:
+	if _state != State.IDLE:
+		_bob_time += delta
+	if (_state == State.OUT or _state == State.FULL) and _big_fish.can_bite(_net.global_position) and _has_hands():
+		_state = State.BIG_BITE
+		_big_presses_done = 0
+		_big_fish.hook()
+		_show_big_alert()
+	match _state:
+		State.OUT:
+			_swim_in(delta)
+		State.FULL:
+			var was_thrashing := is_thrashing()
+			_full_left -= delta
+			if _full_left <= 0.0:
 				_popup("Got away!", miss_color)
-				_end()
-		Phase.BIG_BITE:
-			_time_left -= delta
-			if _time_left <= 0.0:
-				if _big_alert_up:
-					_popup("Got away!", miss_color)
-					_end()
-				else:
-					_show_big_alert()
-	_show_bobber()
+				_put_back()
+			elif is_thrashing() and not was_thrashing:
+				Sfx.play(&"fish_bite")
+		State.BIG_BITE:
+			_big_time_left -= delta
+			if not _has_hands() or (_big_time_left <= 0.0 and _big_alert_up):
+				_popup("Got away!", miss_color)
+				_lose_big_fish()
+			elif _big_time_left <= 0.0:
+				_show_big_alert()
+	_show_net()
 
 
 ## The day's side jobs (see SideJob.PLACES): the big fish is only here if it's one.
@@ -132,34 +118,37 @@ func big_fish() -> BigFish:
 	return _big_fish
 
 
-## Where the round is now.
-func phase() -> Phase:
-	return _phase
+func state() -> State:
+	return _state
 
 
-## The elf fishing here now, or null when the spot is free.
-func fisher() -> Elf:
-	return _fisher if is_instance_valid(_fisher) else null
+## How many fish are in the net.
+func count() -> int:
+	return _count
 
 
-## True while an elf is fishing here (from the start of the cast to the end).
-func is_busy() -> bool:
-	return fisher() != null
+## How near the next fish is, 0 to 1. 0 with the net full or on the jetty.
+func progress() -> float:
+	return _progress
 
 
-## Cast progress, 0 to 1 (0 when not casting).
-func cast_progress() -> float:
-	return _progress if _phase == Phase.CASTING else 0.0
+## How much of a full net's time is left, 1 to 0. 0 while it isn't full.
+func keeps_share() -> float:
+	return _full_left / full_time if is_full() else 0.0
 
 
-## The cast ring over the spot.
-func cast_ring() -> ProgressRing:
-	return _ring
+func is_full() -> bool:
+	return _state != State.IDLE and _count >= net_size
 
 
-## The Bobber marker the bobber lands at.
-func bobber() -> Node3D:
-	return _bobber
+## True while the net is full and its fish are about to be gone.
+func is_thrashing() -> bool:
+	return _state == State.FULL and _full_left <= thrash_time
+
+
+## The marker where the net floats.
+func net() -> Node3D:
+	return _net
 
 
 ## True if [param elf] is within reach (flat).
@@ -168,85 +157,127 @@ func in_reach(elf: Node3D) -> bool:
 	return Vector2(offset.x, offset.z).length() <= reach
 
 
-## True if [param elf] could start a cast here: the spot has an item and is
-## free, and the elf is empty-handed and in reach.
-func can_cast(elf: Elf) -> bool:
-	return item != null and not is_busy() and not elf.is_carrying() \
-			and in_reach(elf)
+## True if Use does something here for [param elf], empty-handed and in reach: there's a net
+## to throw in, to haul or with the big fish on.
+func can_use(elf: Elf) -> bool:
+	return item != null and _state != State.FULL and not elf.is_carrying() and in_reach(elf)
 
 
-## Starts [param elf]'s cast (see can_cast). Returns whether it started.
-func begin(elf: Elf) -> bool:
-	if not can_cast(elf):
-		return false
-	_fisher = elf
-	_phase = Phase.CASTING
-	_progress = 0.0
-	return true
+## True while the big fish is on and [param elf]'s presses are for it.
+func can_fight(elf: Elf) -> bool:
+	return _state == State.BIG_BITE and can_use(elf)
 
 
-## One frame of the cast hold: fills the ring over cast_time, then lands the
-## bobber and starts the wait.
-func cast_tick(delta: float) -> void:
-	if _phase != Phase.CASTING:
+## A press of Use by [param elf] (see can_use): throws the net in, or is one for the big
+## fish. With the net out it does nothing by itself: holding on hauls (haul()).
+func press(elf: Elf) -> void:
+	if not can_use(elf):
 		return
-	_progress += delta / cast_time
-	if _progress < 1.0:
-		_ring.set_progress(_progress, self)
+	if _state == State.IDLE:
+		throw_in()
+	elif _state == State.BIG_BITE:
+		_press_big_fish(elf)
+
+
+## Throws the net in, if it's on the jetty.
+func throw_in() -> void:
+	if _state != State.IDLE:
 		return
-	_progress = 0.0
-	_ring.set_progress(0.0)
-	_phase = Phase.WAITING
-	# Rolled even when bite_min == bite_max, always from the spot's own RNG.
-	_time_left = _rng.randf_range(bite_min, maxf(bite_min, bite_max))
+	_state = State.OUT
 	_bob_time = 0.0
-	_show_bobber()
 	Sfx.play(&"fish_cast")
+	_show_net()
 
 
-## The fisher's press after the cast: in the bite window it catches one item
-## ("Caught!"); during the wait it reels in empty ("Too soon!"). Either way
-## the spot is free again. With the big fish on, a press on its "!" goes on to the next, and
-## the last lands it; a press between two loses it.
-func reel_in() -> void:
-	if _phase == Phase.BITE:
-		if is_instance_valid(_fisher):
-			# Out of the water at the bobber, but onto the bank beside the spot.
-			Gathered.give(_fisher, item, _bobber.global_position, 0.0,
-					Gathered.beside(_fisher, global_position))
-			_popup("Caught!", item.color)
-		_end()
-	elif _phase == Phase.BIG_BITE and _big_alert_up:
-		_big_presses_done += 1
-		_big_alert_up = false
-		_time_left = _big_fish.press_gap
-		if _big_presses_done >= _big_fish.big_presses:
-			_land_big_fish()
-	elif _phase == Phase.WAITING or _phase == Phase.BIG_BITE:
+## One frame of an elf hauling: as much again as the net does by itself.
+func haul(delta: float) -> void:
+	if _state == State.OUT:
+		_swim_in(delta)
+
+
+## True if [param elf]'s Grab would pull the net in: there's a fish in it, and it's in reach,
+## empty-handed or with an open box with room for one.
+func can_pull_in(elf: Elf) -> bool:
+	if _count == 0 or (_state != State.OUT and _state != State.FULL) or not in_reach(elf):
+		return false
+	return not elf.is_carrying() or elf.carried_package().can_take_in(item)
+
+
+## Pulls the net in for [param elf] (see can_pull_in): the fish go in the box in its arms, as
+## many as fit, or onto the bank beside it. Any left stay in the net, which stays out.
+func pull_in(elf: Elf) -> void:
+	if not can_pull_in(elf):
+		return
+	var box := elf.carried_package()
+	while _count > 0:
+		if box == null:
+			# Out of the water at the net. Each finds a free spot beside the ones before it.
+			Gathered.give(elf, item, _net.global_position, 0.0, Gathered.beside(elf, global_position))
+		elif not box.take_in(item):
+			break
+		_count -= 1
+	if _count == 0:
+		_put_back()
+	else:
+		_state = State.OUT
+		_full_left = 0.0
+	_show_net()
+
+
+## [param delta] seconds towards the next fish, and maybe that one in.
+func _swim_in(delta: float) -> void:
+	_progress += delta / fish_time
+	if _progress < 1.0:
+		return
+	_progress = 0.0
+	_count += 1
+	Sfx.play(&"fish_bite")
+	if _count >= net_size:
+		_state = State.FULL
+		_full_left = full_time
+
+
+## The net, empty, is back on the jetty.
+func _put_back() -> void:
+	_state = State.IDLE
+	_count = 0
+	_progress = 0.0
+	_full_left = 0.0
+
+
+## True if there's an empty-handed elf in reach, on its feet.
+func _has_hands() -> bool:
+	return get_tree().get_nodes_in_group(&"players").any(func(node: Node) -> bool:
+			var elf := node as Elf
+			return elf != null and not elf.is_carrying() and not elf.hearts().is_knocked_out() and in_reach(elf))
+
+
+func _press_big_fish(elf: Elf) -> void:
+	if not _big_alert_up:
 		_popup("Too soon!", miss_color)
-		_end()
-
-
-## Ends the round with no popup.
-func cancel() -> void:
-	_end()
+		_lose_big_fish()
+		return
+	_big_presses_done += 1
+	_big_alert_up = false
+	_big_time_left = _big_fish.press_gap
+	if _big_presses_done >= _big_fish.big_presses:
+		_land_big_fish(elf)
 
 
 func _show_big_alert() -> void:
 	_big_alert_up = true
-	_time_left = _big_fish.press_window
+	_big_time_left = _big_fish.press_window
 	Sfx.play(&"fish_bite")
 
 
 ## The big fish leaps to where an ordinary catch lands, and its items drop there. The star
 ## is won now, as the day may end while it's in the air.
-func _land_big_fish() -> void:
-	if is_instance_valid(_fisher):
-		var land := Gathered.beside(_fisher, global_position)
-		land.y = _fisher.global_position.y
-		_big_fish.land(_ball.global_position, land, _drop_big_catch.bind(_fisher.get_parent(), land))
-		get_tree().call_group(SideJob.GROUP, &"win", SideJob.BIG_FISH, _bobber.global_position)
-	_end()
+func _land_big_fish(elf: Elf) -> void:
+	var land := Gathered.beside(elf, global_position)
+	land.y = elf.global_position.y
+	_big_fish.land(_ball.global_position, land, _drop_big_catch.bind(elf.get_parent(), land))
+	get_tree().call_group(SideJob.GROUP, &"win", SideJob.BIG_FISH, _net.global_position)
+	_lose_big_fish()
 
 
 func _drop_big_catch(parent: Node, land: Vector3) -> void:
@@ -256,43 +287,38 @@ func _drop_big_catch(parent: Node, land: Vector3) -> void:
 		Gathered.drop(parent, item, land + Vector3.UP * 0.4, land)
 
 
-func _end() -> void:
+## The fight is over: the net goes on as it was before it.
+func _lose_big_fish() -> void:
 	# Still on the line: it's off.
 	_big_fish.get_away()
-	_phase = Phase.IDLE
-	_fisher = null
-	_progress = 0.0
-	_time_left = 0.0
 	_big_alert_up = false
-	if _ring:
-		_ring.set_progress(0.0)
-	_show_bobber()
+	_state = State.FULL if _count >= net_size else State.OUT
 
 
-## Shows the ball while the bobber is out (bobbing gently, dipped during a
-## bite, and pulled about by the big fish) and the "!" during a bite, with the rod's line to wherever it is.
-func _show_bobber() -> void:
+## Shows the net out in the water (bobbing gently, and pulled about by the big fish) or on
+## the jetty, and the big fish's "!".
+func _show_net() -> void:
 	if _ball == null:
 		return
-	var out := _phase == Phase.WAITING or _phase == Phase.BITE or _phase == Phase.BIG_BITE
+	var out := _state != State.IDLE
 	_ball.visible = out
-	_alert.visible = _phase == Phase.BITE or _big_alert_up
+	_alert.visible = _big_alert_up
 	_alert.pixel_size = _alert_size * (_big_alert_size() if _big_alert_up else 1.0)
 	_ball.position = _big_fish.pull()
-	if _phase == Phase.BITE or _big_alert_up:
+	if _big_alert_up:
 		_ball.position.y = -dip_depth
 	elif out:
 		_ball.position.y = sin(_bob_time * bob_speed) * bob_height
 	_jetty.show_line(out, _ball.global_position)
 
 
-## How big the big fish's "!" is, times an ordinary one: each pops out past its size and back.
+## How big the big fish's "!" is, times the scene's: each pops out past its size and back.
 func _big_alert_size() -> float:
-	var age := _big_fish.press_window - _time_left
+	var age := _big_fish.press_window - _big_time_left
 	return _big_fish.alert_scale * (1.0 + 0.4 * sin(PI * clampf(age / 0.18, 0.0, 1.0)))
 
 
-## Over the bobber, or over [param at] (world) if it's given.
+## Over the net, or over [param at] (world) if it's given.
 func _popup(text: String, color: Color, at := Vector3.INF) -> void:
-	var over := at if at.is_finite() else _bobber.global_position
+	var over := at if at.is_finite() else _net.global_position
 	FloatingText.spawn(self, text, over + Vector3.UP * popup_height, color, popup_font_size)

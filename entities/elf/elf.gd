@@ -50,7 +50,7 @@ extends CharacterBody3D
 ## (ElfReach.use_target):
 ## - a tree is chopped, and goes on being chopped while Use is held (see Whacking);
 ## - a firefly is caught, and drops its lamp (Firefly.catch_by);
-## - a harvest bin (ItemBin.harvest, the spore patch) or a fishing spot starts
+## - a harvest bin (ItemBin.harvest, the spore patch) or the net at a fishing spot starts
 ##   gathering (ElfGather, the "Gather" child): held, a harvest gives one item per
 ##   harvest_time, and letting go loses the progress;
 ## - an open box that makes something, on the ground or a slot, is sealed (ElfPack, the
@@ -530,7 +530,7 @@ func _update_buttons() -> void:
 ## (ElfReach.whack_target), or only swing at it and pulse the ring while the
 ## recharge isn't full (ElfWhack); else what ElfReach.use_target picks: chop a tree
 ## (_update_chop goes on with it while Use is held), catch a firefly, start a harvest
-## hold, cast or reel in (ElfGather), or start sealing a box
+## hold, throw in or haul the net (ElfGather), or start sealing a box
 ## or ringing the bell (ElfPack); else shake an open box that makes nothing; else swing at
 ## nothing. During whack_cooldown the whack, the chop and the swing do nothing
 ## (catching, gathering and packing still work, unless there's a pest or thief in reach).
@@ -745,7 +745,7 @@ func stop_work() -> void:
 	_pack.stop()
 
 
-## Ends every hold, the fishing and a hop, and outlines nothing (controls_off).
+## Ends every hold and a hop, and outlines nothing (controls_off).
 func _stop_acting() -> void:
 	_hand_over.cancel()
 	stop_work()

@@ -3,10 +3,10 @@ extends Node
 ## What the elf can reach. For Use: the pest or thief it would whack, the tree
 ## it would chop, the firefly it would catch, what it would gather by holding (a
 ## harvest bin or a fishing spot), the box it would seal and, with none of
-## those, the DayBell (use_target). For Grab: what it would take, off the ground, a slot (ItemSlots: the shelf's and
-## the table's) or an ItemBin (grab_target), and, holding something, what it's for
-## (put_spot): an open box, an item on a slot, loose items on the ground
-## (scoop_items) or a free slot. ElfGrab acts on exactly these.
+## those, the DayBell (use_target). For Grab: what it would take, off the ground, a slot
+## (ItemSlots: the shelf's and the table's), an ItemBin or a net with fish in it
+## (grab_target), and, holding something, what it's for (put_spot): an open box, an item on a slot, loose items on the ground
+## (scoop_items), a net with fish in it or a free slot. ElfGrab acts on exactly these.
 ##
 ## Every frame it has ElfOutline outline exactly those, except a pest or thief
 ## (update_outline).
@@ -61,16 +61,11 @@ func bin_in_reach() -> ItemBin:
 
 ## What an empty-handed Use would start gathering from by holding (see
 ## ElfGather), or null: a harvest bin (ItemBin.harvest) that can_take(),
-## within pickup_range (flat), or a free FishingSpot the elf could cast at
-## (FishingSpot.can_cast, within the spot's own reach), picked like
+## within pickup_range (flat), or a FishingSpot with a net to throw in or haul
+## (FishingSpot.can_use, within the spot's own reach), picked like
 ## grab_target (in front first, then nearest). Null while carrying.
-## While the elf is fishing, it's always the elf's own spot, so
-## Use reels in (ElfGather.start).
 func gather_target() -> Node3D:
 	var elf := _elf()
-	var own_spot: FishingSpot = elf.gather().fishing_spot() if elf.gather() else null
-	if own_spot:
-		return own_spot
 	if elf.is_carrying():
 		return null
 	var found: Array = []
@@ -80,10 +75,30 @@ func gather_target() -> Node3D:
 			found.append(bin)
 	for node in get_tree().get_nodes_in_group(&"fishing_spots"):
 		var spot := node as FishingSpot
-		if spot and spot.can_cast(elf):
+		if spot and spot.can_use(elf):
 			found.append(spot)
 	# Each kind was filtered by its own reach above.
 	return _best_in_reach(found, INF)
+
+
+## The FishingSpot whose big fish this elf is fighting (FishingSpot.can_fight), or null.
+## Use is for it before anything else.
+func fight_spot() -> FishingSpot:
+	for node in get_tree().get_nodes_in_group(&"fishing_spots"):
+		var spot := node as FishingSpot
+		if spot and spot.can_fight(_elf()):
+			return spot
+	return null
+
+
+## The nets Grab would pull in (FishingSpot.can_pull_in, within the spot's own reach).
+func _nets_to_pull_in() -> Array[FishingSpot]:
+	var found: Array[FishingSpot] = []
+	for node in get_tree().get_nodes_in_group(&"fishing_spots"):
+		var spot := node as FishingSpot
+		if spot and spot.can_pull_in(_elf()):
+			found.append(spot)
+	return found
 
 
 ## The open box within pickup_range (flat), on the ground or a slot, that the elf
@@ -158,7 +173,7 @@ func slots_of(thing: Package) -> ItemSlots:
 
 ## What Grab would take, or null. Empty-handed: the best (in front first, then
 ## nearest) thing on the ground or on a slot, or item bin, in
-## pickup_range. Holding anything: nothing.
+## pickup_range, or net with fish in it (FishingSpot.can_pull_in). Holding anything: nothing.
 func grab_target() -> Node3D:
 	var elf := _elf()
 	if elf.is_carrying():
@@ -168,7 +183,9 @@ func grab_target() -> Node3D:
 	for slots in _all_slots():
 		found.append_array(slots.things())
 	found.append(bin_in_reach())
-	return _best_in_reach(found, elf.pickup_range)
+	# A net was filtered by its spot's own reach.
+	var nets: Array = _nets_to_pull_in()
+	return _best_in_reach([_best_in_reach(found, elf.pickup_range)] + nets, INF)
 
 
 ## What Grab would put the carried thing in or on, or take into the box in the
@@ -187,6 +204,8 @@ func put_target() -> Node3D:
 ## - for an open box with room, the nearest loose item on the ground, which goes in
 ##   with all the others that fit (scoop_items). target is the item, and slots is
 ##   null;
+## - for an open box with room, a net with fish in it (FishingSpot.can_pull_in). target is
+##   the FishingSpot, and slots is null;
 ## - for anything, a free slot. target is only what marks that one
 ##   (ItemSlots.slot_node), never the whole shelf.
 ## For a package it's empty while there's a customer to hand it to (or a wrong
@@ -205,6 +224,8 @@ func put_spot() -> Dictionary:
 				spots[box] = {target = box, slots = null, slot = -1}
 	for item in scoop_items():
 		spots[item] = {target = item, slots = null, slot = -1}
+	for spot in _nets_to_pull_in():
+		spots[spot] = {target = spot, slots = null, slot = -1}
 	for slots in _all_slots():
 		var things := slots.things()
 		for i in things.size():
@@ -248,8 +269,8 @@ func _all_slots() -> Array[ItemSlots]:
 	return found
 
 
-## What an empty-handed Use would act on, or null: a pest or thief to whack
-## (whack_target) before anything else, and while fishing the elf's own spot. Else
+## What an empty-handed Use would act on, or null: the big fish it's fighting
+## (fight_spot) or a pest or thief to whack (whack_target) before anything else. Else
 ## the best (in front first, then nearest) of a tree to chop (chop_target), a firefly
 ## to catch (catch_target), something to gather from (gather_target) and a box to
 ## seal (seal_target). With a tree to chop, a box of nothing but logs isn't one to seal: it's
@@ -259,29 +280,29 @@ func use_target() -> Node3D:
 	var elf := _elf()
 	if elf.is_carrying():
 		return null
+	var fight := fight_spot()
+	if fight:
+		return fight
 	var hazard := whack_target()
 	if hazard:
 		return hazard
-	var gather := gather_target()
-	if elf.gather() and elf.gather().fishing_spot():
-		return gather
 	var tree := chop_target()
 	var seal := seal_target()
 	if tree and seal and seal.contents().all(func(item: DeliveryItem) -> bool: return not item.packable):
 		seal = null
 	# Each was filtered by its own reach already.
-	var best := _best_in_reach([tree, catch_target(), gather, seal], INF)
+	var best := _best_in_reach([tree, catch_target(), gather_target(), seal], INF)
 	return best if best else bell_in_reach()
 
 
 ## The pest or thief an empty-handed Use would whack: the nearest active
 ## Hazard (groups "pests" and "thieves") within whack_range (flat) and inside
 ## whack_cone_degrees around the way the elf faces. One right under the elf
-## counts as in front. Null if none, and null while the elf is fishing
-## (ElfGather.fishing_spot): Use then goes to the fishing.
+## counts as in front. Null if none, and null while the elf fights the big fish
+## (fight_spot): Use is then for that.
 func whack_target() -> Hazard:
 	var elf := _elf()
-	if elf.gather() and elf.gather().fishing_spot():
+	if fight_spot():
 		return null
 	var found: Array[Node3D] = []
 	for group: StringName in [&"pests", &"thieves"]:
@@ -294,10 +315,10 @@ func whack_target() -> Hazard:
 
 ## The tree an empty-handed Use would chop: the nearest ChoppableTree (group
 ## "choppable_trees") that is_choppable(), so not a stump, within chop_range
-## (flat) and in the same cone as whack_target. Null if none, while carrying, and while fishing.
+## (flat) and in the same cone as whack_target. Null if none, and while carrying.
 func chop_target() -> ChoppableTree:
 	var elf := _elf()
-	if elf.is_carrying() or (elf.gather() and elf.gather().fishing_spot()):
+	if elf.is_carrying():
 		return null
 	var found: Array[Node3D] = []
 	for node in get_tree().get_nodes_in_group(&"choppable_trees"):
@@ -309,10 +330,10 @@ func chop_target() -> ChoppableTree:
 
 ## The firefly an empty-handed Use would catch: the nearest Firefly (group "fireflies")
 ## that's out (is_catchable), within its own catch_range (flat) and in the same cone as
-## whack_target. Null if none, while carrying, and while fishing.
+## whack_target. Null if none, and while carrying.
 func catch_target() -> Firefly:
 	var elf := _elf()
-	if elf.is_carrying() or (elf.gather() and elf.gather().fishing_spot()):
+	if elf.is_carrying():
 		return null
 	var found: Array[Node3D] = []
 	for node in get_tree().get_nodes_in_group(&"fireflies"):

@@ -18,9 +18,9 @@ const SHADER := preload("res://world/props/fishing_spot/fish_shadow.gdshader")
 @export_group("Swimming")
 ## Seconds for once round.
 @export_range(1.0, 60.0, 0.5) var round_time := 12.0
-## The circle's radius, in m: inside the lily pads and the jetty's end, and past the bobber.
+## The circle's radius, in m: inside the lily pads and the jetty's end, and past the net.
 @export_range(0.1, 10.0, 0.05) var circle_radius := 1.0
-## How near (flat, in m) its middle passes a waiting bobber to bite it.
+## How near (flat, in m) its middle passes the net to bite it.
 @export_range(0.0, 5.0, 0.05) var bite_range := 0.8
 ## Seconds until it's back after it got away.
 @export_range(0.0, 60.0, 0.5) var away_time := 10.0
@@ -35,7 +35,7 @@ const SHADER := preload("res://world/props/fishing_spot/fish_shadow.gdshader")
 @export_range(1, 10) var catch_count := 3
 ## How big its "!" is, times an ordinary bite's.
 @export_range(0.5, 5.0, 0.05) var alert_scale := 1.5
-## How far it pulls the bobber about, in m.
+## How far it pulls the net about, in m.
 @export_range(0.0, 1.0, 0.01) var pull_distance := 0.2
 
 @export_group("The shadow")
@@ -125,7 +125,7 @@ func swims_at() -> Vector3:
 	return _shadow.global_position if _shadow else global_position
 
 
-## True if it's circling and near enough to bite a bobber at [param at] (world).
+## True if it's circling and near enough to bite a net at [param at] (world).
 func can_bite(at: Vector3) -> bool:
 	if _state != State.CIRCLING:
 		return false
@@ -139,7 +139,7 @@ func hook() -> void:
 	_fight_time = 0.0
 
 
-## How far off its place the bobber is pulled now (m).
+## How far off its place the net is pulled now (m).
 func pull() -> Vector3:
 	if _state != State.HOOKED:
 		return Vector3.ZERO
@@ -216,14 +216,14 @@ func _swim() -> void:
 	_material.set_shader_parameter(&"curve", 1.0 / circle_radius)
 
 
-## Its nose at the bobber, tail out over the pond, thrashing from side to side.
+## Its nose at the net, tail out over the pond, thrashing from side to side.
 func _fight(delta: float) -> void:
 	_material.set_shader_parameter(&"curve", 0.0)
 	_turn_to(PI + sin(_fight_time * 5.0) * 0.45, delta * 10.0)
 	var spot := get_parent() as FishingSpot
 	if spot == null:
 		return
-	var nose := to_local(spot.bobber().to_global(pull()))
+	var nose := to_local(spot.net().to_global(pull()))
 	var middle := nose + _shadow.basis.z * fish_length * 0.45
 	middle.y = 0.0
 	_shadow.position = _shadow.position.lerp(middle, minf(delta * 10.0, 1.0))

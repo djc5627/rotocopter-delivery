@@ -178,8 +178,8 @@ func _what_use_is_for() -> void:
 		elf.touch_use = true
 		await wait_seconds(0.3)
 		check("facing %s, Use is for it" % facing, (box.seal_progress() > 0.05) == (facing == "the box")
-				and (spot.phase() != FishingSpot.Phase.IDLE) == (facing == "the water"),
-				"sealed %.2f, spot %s" % [box.seal_progress(), spot.phase()])
+				and (spot.state() != FishingSpot.State.IDLE) == (facing == "the water"),
+				"sealed %.2f, spot %s" % [box.seal_progress(), spot.state()])
 	# Both in front: the nearer one.
 	for nearer: String in ["the tree", "the box"]:
 		await _build()

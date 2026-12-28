@@ -1,290 +1,305 @@
 extends GameTest
-## Fishing (FishingSpot, ElfGather): holding the button for cast_time at a
-## free spot lands the bobber; after the wait it dips with a "!", and a press
-## inside bite_window catches the spot's item (onto the ground). A press before the bite reels in
-## empty, no press lets it get away, and walking out of reach (or picking
-## something up) cancels it; each time the spot is free again. One elf at a
-## time: a second can't cast while the first fishes. Carrying a box,
-## holding doesn't cast. Once fishing, a press reels in even with
-## a beetle in whack reach. Fishing never touches the global random rolls.
+## The net at the fishing spot (FishingSpot, ElfGather, ElfGrab). A press of Use throws it
+## in, and it fills by itself: a fish every fish_time, up to net_size. An elf holding Use
+## there makes it twice as fast, and two three times. Full, it keeps for full_time, thrashing
+## at the end, and then it's empty and back on the jetty. Grab pulls it in with a fish in it:
+## into an open box, as many as fit, or onto the bank. With a package or an item in the arms
+## the net is left alone. None of it touches the global random rolls.
 ##
-## A bare world (no camera): the elf faces -Z with the real fishing spot
-## scene 1 m in front (inside its reach). bite_min = bite_max = 1.0, so the
-## bite comes 1.0 s after the bobber lands; cast_time and bite_window are
-## read from the spot.
+## A bare world (no camera): the elf faces -Z with the real spot 1 m in front, inside its
+## reach, and quicker than the game's. The buttons are touch_grab and touch_use.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const SPOT_SCENE := "res://world/props/fishing_spot/fishing_spot.tscn"
 const PEST_SCENE := "res://entities/hazards/pest/pest.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
-const FISHBOWL := "res://data/items/fishbowl.tres"
-const BITE := 1.0
-## Where the second elf waits when it isn't needed.
-const PARKED := Vector3(8, 0, 8)
+const BOWL := preload("res://data/items/fishbowl.tres")
+const JAR := preload("res://data/items/spore_jar.tres")
+const AT_SPOT := Vector3(0, 0, -1)
+const AWAY := Vector3(8, 0, 8)
+const PARKED := Vector3(20, 0, 20)
 const RNG_SEED := 4242
 
 var world: Node3D
 var elf: Elf
 var elf2: Elf
 var spot: FishingSpot
-var fishbowl: DeliveryItem
-## Where the elf stands for every check.
-var stand := Vector3.ZERO
 
 
 func run() -> void:
-	fishbowl = load(FISHBOWL) as DeliveryItem
-	await wait_frames(1)
 	world = make_world()
-	elf = add_scene(ELF_SCENE, stand, world) as Elf
+	elf = add_scene(ELF_SCENE, Vector3.ZERO, world) as Elf
 	elf2 = (load(ELF_SCENE) as PackedScene).instantiate() as Elf
 	elf2.player_index = 2
-	elf2.position = PARKED
+	elf2.position = AWAY
 	world.add_child(elf2)
-	await wait_frames(3)
-
-	# The global rolls with no spot in the world, for _global_rng.
-	seed(RNG_SEED)
-	await wait_frames(_round_frames())
-	var without_spot := randf()
-
-	spot = add_scene(SPOT_SCENE, stand + Vector3(0, 0, -1.0), world) as FishingSpot
-	await wait_frames(3)
-	check("the spot is in group fishing_spots", spot.is_in_group(&"fishing_spots"))
-	check("the spot's item is the fishbowl", spot.item == fishbowl, "item %s" % spot.item)
-	check("setup: the elf is within the spot's reach", spot.in_reach(elf),
-			"%.2f m, reach %.2f" % [flat(spot.global_position - elf.global_position).length(), spot.reach])
-	spot.bite_min = BITE
-	spot.bite_max = BITE
-
-	await _catch()
-	await _too_soon()
-	await _got_away()
-	await _walk_away()
-	await _pick_up_cancels()
-	await _one_at_a_time()
-	await _carrying()
-	await _beetle()
-	await _global_rng(without_spot)
+	await _throw_in()
+	await _fills_alone()
+	await _hauled()
+	await _goes_off()
+	await _just_in_time()
+	await _one_on_the_bank()
+	await _into_a_box()
+	await _box_with_little_room()
+	await _arms_full()
+	await _beetle_first()
+	await _global_rng()
 
 
-## Hold for cast_time, then press in the middle of the bite window: the
-## fishbowl lands loose on the elf's side and the spot is free. The ring fills while casting, the
-## bobber shows while waiting, and the "!" during the bite.
-func _catch() -> void:
+## One press, out of reach none.
+func _throw_in() -> void:
 	await _reset()
-	check("the marker is on the spot", elf.shown_use_target() == spot,
-			"marker over %s" % elf.shown_use_target())
-	Input.action_press("p1_use")
-	await wait_seconds(spot.cast_time * 0.5)
-	check("the cast ring fills while held", spot.cast_ring().visible and spot.phase() == FishingSpot.Phase.CASTING,
-			"visible %s, phase %d" % [spot.cast_ring().visible, spot.phase()])
-	check("the spot is busy while casting", spot.fisher() == elf, "fisher %s" % spot.fisher())
-	await wait_seconds(spot.cast_time * 0.5)
-	await wait_frames(3)
-	Input.action_release("p1_use")
-	var ball := spot.bobber().get_node("Ball") as Node3D
-	var alert := spot.bobber().get_node("Alert") as Label3D
-	check("after cast_time the bobber is out", spot.phase() == FishingSpot.Phase.WAITING and ball.visible
-			and not alert.visible, "phase %d, ball %s, alert %s" % [spot.phase(), ball.visible, alert.visible])
-	await wait_seconds(BITE + spot.bite_window * 0.5)
-	check("at the bite it dips and shows a \"!\"", spot.phase() == FishingSpot.Phase.BITE and alert.visible,
-			"phase %d, alert %s" % [spot.phase(), alert.visible])
-	await _press()
-	check("a press in the window lands the fishbowl", _is_one_fish(), "%d fish" % _fish().size())
-	check("and the hands stay empty", not elf.is_carrying(), "carrying %s" % elf.carried_package())
-	check("and the spot is free, the bobber in", not spot.is_busy() and not ball.visible,
-			"fisher %s, ball %s" % [spot.fisher(), ball.visible])
+	check("on the jetty: Use is for it, Grab isn't", elf.shown_use_target() == spot and elf.grab_target() == null)
+	elf.global_position = AT_SPOT + Vector3(0, 0, spot.reach + 0.1)
+	await _tap_use()
+	check("out of reach a press leaves it", spot.state() == FishingSpot.State.IDLE and not _net_out())
+	# That was a swing: let its hop end.
+	await wait_seconds(elf.whack_cooldown)
+	elf.global_position = Vector3.ZERO
+	await _tap_use()
+	check("a press throws it in", spot.state() == FishingSpot.State.OUT and spot.count() == 0 and _net_out())
+	check("and isn't a swing", elf.global_position.length() < 0.02, "moved %s" % elf.global_position)
 
 
-## A press 0.5 s into the wait reels in empty, and the spot is free.
-func _too_soon() -> void:
+## With nobody there: three in three times fish_time, and no more.
+func _fills_alone() -> void:
 	await _reset()
-	await _cast()
+	await _tap_use()
+	elf.global_position = AWAY
+	await wait_seconds(spot.fish_time - 0.2)
+	check("alone: none just before fish_time", spot.count() == 0 and spot.progress() > 0.9, "%d" % spot.count())
+	await wait_seconds(0.4)
+	check("alone: one after it", spot.count() == 1, "%d" % spot.count())
+	await wait_seconds(spot.fish_time * 2.0 - 0.4)
+	check("alone: two just before the third", spot.count() == 2 and not spot.is_full(), "%d" % spot.count())
+	await wait_seconds(0.4)
+	check("alone: full after three times fish_time", spot.count() == spot.net_size and spot.is_full()
+			and spot.net_size == 3, "%d" % spot.count())
+	await wait_seconds(spot.fish_time + 0.2)
+	check("alone: and no more", spot.count() == spot.net_size, "%d" % spot.count())
+
+
+## Each elf holding Use adds the same rate again. Letting go, or walking off, ends that.
+func _hauled() -> void:
+	for haulers: int in [1, 2]:
+		await _reset()
+		if haulers == 2:
+			elf2.global_position = AT_SPOT + Vector3(0.9, 0, 0)
+		await wait_frames(2)
+		elf.touch_use = true
+		await wait_frames(2)
+		elf2.touch_use = haulers == 2
+		var frames := 0
+		while not spot.is_full() and frames < 60 * FPS:
+			await wait_frames(1)
+			frames += 1
+		var wanted := spot.fish_time * spot.net_size / (haulers + 1.0)
+		check("%d hauling: full in 1/%d of the time" % [haulers, haulers + 1], absf(frames / float(FPS) - wanted) < 0.12,
+				"%.2f s, wanted %.2f" % [frames / float(FPS), wanted])
+		elf.touch_use = false
+		elf2.touch_use = false
+	await _reset()
+	elf.touch_use = true
+	await wait_seconds(0.4)
+	elf.global_position = AWAY
+	await wait_frames(2)
+	var before := spot.progress()
+	await wait_seconds(0.4)
+	check("walking off, still holding, it's back to the net's own rate",
+			absf(spot.progress() - before - 0.4 / spot.fish_time) < 0.02, "%.3f" % (spot.progress() - before))
+	elf.global_position = Vector3.ZERO
+	await wait_seconds(0.2)
+	check("and coming back takes a new press", elf.gather().hauling_spot() == null)
+
+
+## Full for full_time: it thrashes at the end, then it's empty on the jetty.
+func _goes_off() -> void:
+	await _reset()
+	await _fill()
+	elf.global_position = AWAY
+	await wait_seconds(spot.full_time - spot.thrash_time - 0.3)
+	check("full, it isn't thrashing yet", not spot.is_thrashing() and spot.is_full())
 	await wait_seconds(0.5)
-	check("setup: still waiting at 0.5 s", spot.phase() == FishingSpot.Phase.WAITING, "phase %d" % spot.phase())
-	await _press()
-	check("a press before the bite frees the spot", not spot.is_busy(), "fisher %s" % spot.fisher())
-	await wait_seconds(BITE + spot.bite_window)
-	check("and catches nothing", _fish().is_empty(), "%d fish" % _fish().size())
+	check("for the last thrash_time it is", spot.is_thrashing())
+	await wait_seconds(spot.thrash_time - 0.4)
+	check("just before full_time all are still there", spot.count() == spot.net_size)
+	await wait_seconds(0.4)
+	check("after it they're gone, and the net is on the jetty", spot.count() == 0
+			and spot.state() == FishingSpot.State.IDLE and not _net_out() and _loose().is_empty())
+	check("and it says so", _popups() == ["Got away!"], str(_popups()))
+	await wait_seconds(spot.fish_time + 0.5)
+	check("nothing swims into a net on the jetty", spot.count() == 0)
 
 
-## No press: the bite window passes, nothing is caught and the spot is free.
-func _got_away() -> void:
+func _just_in_time() -> void:
 	await _reset()
-	await _cast()
-	await wait_seconds(BITE + spot.bite_window * 0.5)
-	check("setup: in the bite window", spot.phase() == FishingSpot.Phase.BITE and spot.is_busy(),
-			"phase %d" % spot.phase())
-	await wait_seconds(spot.bite_window)
-	check("after bite_window the spot is free", not spot.is_busy() and spot.phase() == FishingSpot.Phase.IDLE,
-			"phase %d, fisher %s" % [spot.phase(), spot.fisher()])
-	check("and nothing was caught", _fish().is_empty(), "%d fish" % _fish().size())
+	await _fill()
+	await wait_seconds(spot.full_time - 1.0)
+	await _tap_grab()
+	check("a second before that, Grab gets them all", _loose().size() == spot.net_size
+			and spot.state() == FishingSpot.State.IDLE, "%d" % _loose().size())
 
 
-## Walking out of reach mid-wait cancels it: the spot is free at once and
-## nothing bites.
-func _walk_away() -> void:
+## Grab with one fish gives one, on the bank, and the net has to be thrown in again.
+func _one_on_the_bank() -> void:
 	await _reset()
-	await _cast()
-	await wait_seconds(0.3)
-	elf.global_position = stand + Vector3(0, 0, spot.reach * 2.0)
-	await wait_frames(3)
-	check("walking out of reach frees the spot", not spot.is_busy() and spot.phase() == FishingSpot.Phase.IDLE,
-			"phase %d, fisher %s" % [spot.phase(), spot.fisher()])
-	elf.global_position = stand
-	await wait_seconds(BITE)
-	await _press()
-	await wait_frames(3)
-	check("and nothing is caught", _fish().is_empty(), "%d fish" % _fish().size())
-	Input.action_release("p1_use")
-
-
-## Picking a box up mid-wait cancels the fishing.
-func _pick_up_cancels() -> void:
-	await _reset()
-	await _cast()
-	var box := add_scene(PACKAGE_SCENE, stand, world) as Package
-	elf._pick_up(box)
-	await wait_frames(3)
-	check("picking something up mid-wait frees the spot", not spot.is_busy(), "fisher %s" % spot.fisher())
-	_empty_hands()
-
-
-## While the first elf fishes, the second can't cast here.
-func _one_at_a_time() -> void:
-	await _reset()
-	elf2.global_position = stand + Vector3(0.7, 0, 0)
-	elf2.rotation.y = 0.0
-	await wait_frames(3)
-	check("setup: the second elf is in reach", spot.in_reach(elf2))
-	await _cast()
-	Input.action_press("p2_use")
-	await wait_seconds(spot.cast_time * 1.5)
-	check("the second elf can't cast while the first fishes", spot.fisher() == elf
-			and elf2.gather().fishing_spot() == null, "fisher %s" % spot.fisher())
-	Input.action_release("p2_use")
+	await _tap_use()
+	await _tap_grab()
+	check("with none in it Grab leaves it out", spot.state() == FishingSpot.State.OUT and not elf.is_carrying())
+	await until(func() -> bool: return spot.count() == 1, spot.fish_time + 1.0)
 	await wait_frames(2)
-	elf2.global_position = PARKED
-	spot.cancel()
-	await wait_frames(2)
+	check("with one, Grab is for it", elf.shown_grab_target() == spot and elf.outline().targets().has(spot))
+	await _tap_grab()
+	var bowls := _loose()
+	check("one fish on the bank", bowls.size() == 1 and not elf.is_carrying(), "%d" % bowls.size())
+	check("on the land side", bowls[0].global_position.z > spot.global_position.z, "at %s" % bowls[0].global_position)
+	check("and the net is on the jetty", spot.state() == FishingSpot.State.IDLE and not _net_out())
 
 
-## Carrying a box, holding doesn't cast (the press lobs the box instead).
-func _carrying() -> void:
+## Three into an empty box in the arms, with one press.
+func _into_a_box() -> void:
 	await _reset()
-	var box := add_scene(PACKAGE_SCENE, stand, world) as Package
+	await _fill()
+	var box := make_open_box(null, 0, PARKED, world)
 	elf._pick_up(box)
 	await wait_frames(2)
-	Input.action_press("p1_use")
-	await wait_seconds(spot.cast_time * 1.5)
-	check("carrying, holding doesn't cast", not spot.is_busy() and spot.phase() == FishingSpot.Phase.IDLE,
-			"phase %d, fisher %s" % [spot.phase(), spot.fisher()])
-	Input.action_release("p1_use")
-	await wait_frames(2)
-	_empty_hands()
-	if is_instance_valid(box):
-		box.queue_free()
+	check("with a box, Grab is for the net and Use isn't", elf.shown_grab_target() == spot and elf.use_target() == null)
+	await _tap_grab()
+	check("one press fills the box, still in the arms", elf.carried_package() == box and box.count == 3
+			and box.contents().all(func(item: DeliveryItem) -> bool: return item == BOWL), "%d in it" % box.count)
+	check("and nothing is left over", _loose().is_empty() and spot.state() == FishingSpot.State.IDLE)
+	await _tap_grab()
+	check("a full box is set down there instead", not elf.is_carrying() and box.count == 3)
 
 
-## Once the bobber is out, a press in the bite window reels in even with a
-## beetle in whack reach in front: it doesn't whack it.
-func _beetle() -> void:
+## Room for two: one stays in the net, which stays out and fills up again.
+func _box_with_little_room() -> void:
 	await _reset()
-	await _cast()
-	var at := stand + Vector3(0.4, 0, -elf.whack_range * 0.5)
-	var pest: Pest = (load(PEST_SCENE) as PackedScene).instantiate()
-	pest.gets_up = true
-	pest.max_health = 1
-	# It only stands there to be whacked.
-	pest.spot_range = 0.0
-	world.add_child(pest)
-	pest.start(PackedVector3Array([at]), PackedVector3Array())
+	await _fill()
+	await wait_seconds(spot.full_time - 1.0)
+	var box := make_open_box(JAR, 1, PARKED, world)
+	elf._pick_up(box)
 	await wait_frames(2)
-	pest.global_position = at
-	var knocks := [0]
-	pest.knocked_down.connect(func(_p: Vector3, _t: bool) -> void: knocks[0] += 1)
-	await wait_seconds(BITE + spot.bite_window * 0.5 - 0.05)
-	check("setup: in the bite window with a beetle in front", spot.phase() == FishingSpot.Phase.BITE
-			and flat(pest.global_position - elf.global_position).length() <= elf.whack_range,
-			"phase %d, beetle %.2f m" % [spot.phase(), flat(pest.global_position - elf.global_position).length()])
-	await _press()
-	check("fishing, the press reels in", _is_one_fish(), "%d fish" % _fish().size())
-	check("and doesn't whack the beetle", knocks[0] == 0, "%d knocks" % knocks[0])
-	pest.queue_free()
-	await wait_frames(2)
+	await _tap_grab()
+	check("room for two: two go in, one stays", box.count == 3 and spot.count() == 1
+			and spot.state() == FishingSpot.State.OUT and _net_out(), "%d in it, %d left" % [box.count, spot.count()])
+	elf.global_position = AWAY
+	await wait_seconds(spot.fish_time * 2.0 + 0.3)
+	check("and it fills up again", spot.is_full(), "%d" % spot.count())
+	await wait_seconds(spot.full_time - 1.0)
+	check("for its whole time", spot.count() == spot.net_size)
 
 
-## The same global roll after a whole round (cast, wait, catch) as after as
-## many frames with no spot in the world.
-func _global_rng(without_spot: float) -> void:
+## A package or an item in the arms: neither button is for the net.
+func _arms_full() -> void:
+	for kind: String in ["a package", "an item"]:
+		for thrown: bool in [false, true]:
+			await _reset()
+			if thrown:
+				await _fill()
+			var label := "%s, the net %s" % [kind, "full" if thrown else "on the jetty"]
+			var state := spot.state()
+			for button: String in ["Grab", "Use"]:
+				var thing := ItemBin.make_item(JAR, load(PACKAGE_SCENE) as PackedScene, 0.0)
+				thing.packed = kind == "a package"
+				world.add_child(thing)
+				elf._pick_up(thing)
+				await wait_frames(2)
+				check("%s: nothing is for it" % label, elf.shown_grab_target() != spot and elf.shown_use_target() != spot)
+				if button == "Grab":
+					await _tap_grab()
+				else:
+					await _tap_use()
+				check("%s: %s leaves it alone" % [label, button], not elf.is_carrying() and spot.state() == state
+						and spot.count() == (spot.net_size if thrown else 0))
+				thing.free()
+				elf.global_position = Vector3.ZERO
+
+
+## A beetle in whack reach comes first, for a press.
+func _beetle_first() -> void:
 	await _reset()
-	seed(RNG_SEED)
-	var cast_frames := ceili(spot.cast_time * FPS) + 3
-	Input.action_press("p1_use")
-	await wait_frames(cast_frames)
-	Input.action_release("p1_use")
-	await wait_frames(_round_frames() - cast_frames - 2)
-	Input.action_press("p1_use")
+	var pest := add_scene(PEST_SCENE, Vector3(0.6, 0, -1.0), world) as Pest
+	pest.start(PackedVector3Array([pest.position]), PackedVector3Array())
+	pest.set_physics_process(false)
 	await wait_frames(2)
-	Input.action_release("p1_use")
-	var with_spot := randf()
-	check("setup: the round caught a fish", _is_one_fish(), "%d fish" % _fish().size())
-	check("fishing doesn't change the global random rolls", with_spot == without_spot,
-			"%f with a round, %f without a spot" % [with_spot, without_spot])
+	await _tap_use()
+	check("with a beetle in reach a press isn't for the net", spot.state() == FishingSpot.State.IDLE
+			and pest.health() < pest.max_health)
+	pest.free()
 
 
-## Frames in _global_rng's round: the cast, the wait and half the window.
-func _round_frames() -> int:
-	return ceili(0.5 * FPS) + 3 + ceili((BITE + 0.3) * FPS)
+func _global_rng() -> void:
+	await _reset()
+	var rolls: Array[float] = []
+	for fishing: bool in [false, true]:
+		elf.global_position = Vector3.ZERO if fishing else AWAY
+		await wait_frames(2)
+		seed(RNG_SEED)
+		await _tap_use() if fishing else await wait_frames(4)
+		await wait_seconds(spot.fish_time + 0.5)
+		rolls.append(randf())
+	check("setup: it fished", spot.count() == 1)
+	check("fishing doesn't shift the global rolls", rolls[0] == rolls[1], str(rolls))
 
 
-## Holds for cast_time (and a few frames), then lets go: the bobber is out.
-func _cast() -> void:
-	Input.action_press("p1_use")
-	await wait_seconds(spot.cast_time)
-	await wait_frames(3)
-	Input.action_release("p1_use")
-	await wait_frames(1)
-	check("setup: the cast landed", spot.phase() == FishingSpot.Phase.WAITING and spot.fisher() == elf,
-			"phase %d, fisher %s" % [spot.phase(), spot.fisher()])
-
-
-## A press and release of the elf's button.
-func _press() -> void:
-	Input.action_press("p1_use")
-	await wait_frames(2)
-	Input.action_release("p1_use")
-	await wait_frames(1)
-
-
-func _empty_hands() -> void:
-	if elf.is_carrying():
-		elf._let_go().queue_free()
-
-
-## Empty hands, nothing lying about, the spot free, the elf on its stand facing it, the
-## buttons up.
+## A net on the jetty, nothing lying about, and the first elf at it with empty hands.
 func _reset() -> void:
-	Input.action_release("p1_use")
-	Input.action_release("p2_use")
-	await wait_frames(2)
-	_empty_hands()
-	for package in get_nodes_in_group(&"packages"):
-		package.free()
-	spot.cancel()
-	elf.global_position = stand
-	elf.rotation.y = 0.0
-	elf.velocity = Vector3.ZERO
+	for each: Elf in [elf, elf2]:
+		each.touch_use = false
+		each.touch_grab = false
+		if each.is_carrying():
+			each.carried_package().free()
+		each.velocity = Vector3.ZERO
+		each.rotation.y = 0.0
+	for node in get_nodes_in_group(&"packages"):
+		node.free()
+	if spot:
+		spot.free()
+	elf.global_position = Vector3.ZERO
+	elf2.global_position = AWAY
+	await wait_seconds(elf.whack_cooldown)
+	elf.global_position = Vector3.ZERO
+	spot = add_scene(SPOT_SCENE, AT_SPOT, world) as FishingSpot
+	spot.fish_time = 1.5
+	spot.full_time = 4.0
+	spot.thrash_time = 2.0
 	await wait_frames(3)
 
 
-## The fishbowls lying loose.
-func _fish() -> Array[Node]:
-	return get_nodes_in_group(&"packages").filter(func(package: Package) -> bool:
-			return package.is_item() and package.item == fishbowl and package.loose_time() >= 0.0)
+## Throws the net in and waits for it to be full.
+func _fill() -> void:
+	await _tap_use()
+	await until(spot.is_full, spot.fish_time * spot.net_size + 1.0)
+	check("setup: it's full", spot.is_full())
 
 
-## True if there's exactly one, on the bank: nearer the elf than the spot is.
-func _is_one_fish() -> bool:
-	return _fish().size() == 1 and (_fish()[0] as Node3D).global_position.z > spot.global_position.z + 0.5
+func _net_out() -> bool:
+	return (spot.net().get_node(^"Ball") as Node3D).visible
+
+
+func _loose() -> Array[Package]:
+	var found: Array[Package] = []
+	for node in get_nodes_in_group(&"packages"):
+		if (node as Package).is_item() and (node as Package).item == BOWL and not (node as Package).in_arms:
+			found.append(node)
+	return found
+
+
+func _popups() -> Array:
+	return spot.get_children().filter(func(node: Node) -> bool: return node is Label3D).map(
+			func(node: Node) -> String: return (node as Label3D).text)
+
+
+func _tap_use() -> void:
+	elf.touch_use = true
+	await wait_frames(2)
+	elf.touch_use = false
+	await wait_frames(2)
+
+
+func _tap_grab() -> void:
+	elf.touch_grab = true
+	await wait_frames(2)
+	elf.touch_grab = false
+	await wait_frames(2)

@@ -9,7 +9,7 @@ const SEED := 77
 ## Each upgrade's group and numbers, and what they become. (Two groups: see _factor().)
 const CHANGES := {
 	&"sharp_axe": [&"choppable_trees", [&"hits_per_log"], 2.0 / 3.0],
-	&"good_bait": [&"fishing_spots", [&"bite_min", &"bite_max"], 0.5],
+	&"good_bait": [&"fishing_spots", [&"fish_time"], 0.5],
 	&"scarecrow": [&"thief_spawners", [&"first_delay", &"interval"], 2.0],
 	&"rich_soil": [&"item_bins", [&"regrow_time"], 0.5],
 	&"soft_slippers": [&"fireflies", [&"dart_time"], 0.5],

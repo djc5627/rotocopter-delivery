@@ -14,13 +14,13 @@ item = ExtResource("2_fish")
 [node name="Jetty" type="Node3D" parent="."]
 script = ExtResource("3_jetty")
 
-[node name="Bobber" type="Marker3D" parent="."]
+[node name="Net" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.8)
 
-[node name="Ball" parent="Bobber" instance=ExtResource("4_bobber")]
+[node name="Ball" parent="Net" instance=ExtResource("4_bobber")]
 visible = false
 
-[node name="Ripple" type="MeshInstance3D" parent="Bobber/Ball"]
+[node name="Ripple" type="MeshInstance3D" parent="Net/Ball"]
 transform = Transform3D(1, 0, 0, 0, 0.3, 0, 0, 0, 1, 0, 0.03, 0)
 script = ExtResource("5_part")
 shape = 3
@@ -30,7 +30,7 @@ segments = 32
 color = Color(1, 1, 1, 1)
 shade = 0.0
 
-[node name="Alert" type="Label3D" parent="Bobber"]
+[node name="Alert" type="Label3D" parent="Net"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 visible = false
 pixel_size = 0.01

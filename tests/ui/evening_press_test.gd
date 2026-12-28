@@ -224,11 +224,11 @@ func _all_stops() -> void:
 	var spot := add_scene("res://world/props/fishing_spot/fishing_spot.tscn", Vector3(0, 0, -1), world) as FishingSpot
 	await wait_frames(2)
 	elf.touch_use = true
-	await wait_seconds(spot.cast_time + 0.1)
-	var fished := elf.gather().is_fishing()
+	await wait_seconds(0.5)
+	var hauled := elf.gather().hauling_spot() == spot
 	elf.controls_off = true
 	await wait_frames(2)
-	check("fishing stops", fished and not spot.is_busy())
+	check("hauling the net stops", hauled and elf.gather().hauling_spot() == null)
 	spot.free()
 	await _free_again(elf)
 

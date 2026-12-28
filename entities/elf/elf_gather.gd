@@ -1,8 +1,8 @@
 class_name ElfGather
 extends Node
 ## Gathering by holding Use: harvesting a harvest bin
-## (ItemBin.harvest, the spore patch) and fishing at a FishingSpot. What it
-## gathers lands on the ground (Gathered.give).
+## (ItemBin.harvest, the spore patch) and hauling the net at a FishingSpot. What it
+## harvests lands on the ground (Gathered.give).
 ##
 ## A child of the Elf (node "Gather"). Elf._handle_use calls start() with
 ## ElfReach.gather_target() when a press has nothing to whack (it then
@@ -15,14 +15,11 @@ extends Node
 ## again. It stops (and a new press is needed) when any of those fails: the
 ## ring empties, since unlike packing the progress isn't kept.
 ##
-## Fishing (FishingSpot): a press at a free spot in reach starts the cast,
-## which fills while Use stays held (FishingSpot.cast_tick); letting
-## go mid-cast cancels it. Once the bobber is out, the elf's Use presses go to
-## the spot (FishingSpot.reel_in): ElfReach.whack_target is null and
-## gather_target is the elf's own spot while it fishes, so Elf._handle_use
-## sends the press here (start() with the spot already being fished) instead
-## of whacking, swinging or packing. Walking out of the spot's reach
-## or picking something up cancels it with no popup.
+## Fishing (FishingSpot): a press throws the net in, or is one for the big fish
+## (FishingSpot.press). While Use stays held after a press at a net that's out, the elf
+## hauls (FishingSpot.haul). That stops, and needs a new press, when the elf lets go,
+## walks out of the spot's reach or picks something up, and when the net is full or the
+## big fish bites. The net fills by itself either way.
 
 ## How high over the bin's origin (m) a harvested item starts its hop.
 const GATHER_HEIGHT := 0.3
@@ -31,34 +28,35 @@ const GATHER_HEIGHT := 0.3
 var _bin: ItemBin
 ## Harvest progress towards the next item, 0 to 1.
 var _progress := 0.0
-## The fishing spot this elf is fishing at, or null.
+## The fishing spot whose net this elf is hauling, or null.
 var _spot: FishingSpot
 
 
 ## Starts gathering from [param target] (from ElfReach.gather_target): a
-## harvest ItemBin starts a harvest hold at 0, and a FishingSpot starts a
-## cast. A press on the spot this elf is already fishing at reels in
-## (FishingSpot.reel_in). Anything else is ignored.
+## harvest ItemBin starts a harvest hold at 0, and a FishingSpot gets a press
+## (FishingSpot.press) and starts hauling. Anything else is ignored.
 func start(target: Node3D) -> void:
-	if target is FishingSpot and target == fishing_spot():
-		_spot.reel_in()
-		if _spot.fisher() != _elf():
-			_spot = null
-		return
 	stop()
 	if target is ItemBin and (target as ItemBin).harvest:
 		_bin = target as ItemBin
 		_progress = 0.0
-	elif target is FishingSpot and (target as FishingSpot).begin(_elf()):
-		_spot = target as FishingSpot
+	elif target is FishingSpot:
+		var spot := target as FishingSpot
+		var fighting := spot.can_fight(_elf())
+		spot.press(_elf())
+		# A press at the big fish isn't the start of a haul, even the one that lands it.
+		if not fighting:
+			_spot = spot
 
 
 ## One frame of gathering: adds delta / harvest_time while the hold still
-## counts, gathering an item each time it fills; otherwise stops. Fishing:
-## feeds the cast hold, or cancels the round if the elf can't go on.
+## counts, gathering an item each time it fills; otherwise stops. With the net
+## it hauls, or stops if the elf can't go on.
 func update(delta: float) -> void:
-	if _spot != null:
-		_update_fishing(delta)
+	if hauling_spot():
+		_spot.haul(delta)
+	else:
+		_spot = null
 	if _bin == null:
 		return
 	if not _can_harvest():
@@ -78,48 +76,21 @@ func update(delta: float) -> void:
 	_bin.harvest_ring().set_progress(_progress, _bin)
 
 
-## Stops any gathering: the ring empties and the progress is dropped, and a
-## fishing round is cancelled (no popup).
+## Stops any gathering: the ring empties and the progress is dropped. The net stays out.
 func stop() -> void:
 	if is_instance_valid(_bin):
 		_bin.harvest_ring().set_progress(0.0)
 	_bin = null
 	_progress = 0.0
-	if fishing_spot():
-		_spot.cancel()
 	_spot = null
 
 
-## The fishing spot this elf is fishing at now (from the start of its cast to
-## the end of the round), or null.
-func fishing_spot() -> FishingSpot:
-	if is_instance_valid(_spot) and _spot.fisher() == _elf():
+## The fishing spot whose net this elf is hauling now, or null.
+func hauling_spot() -> FishingSpot:
+	if is_instance_valid(_spot) and _spot.state() == FishingSpot.State.OUT and _elf().use_held() \
+			and _spot.can_use(_elf()):
 		return _spot
 	return null
-
-
-## True once this elf's bobber is out (waiting or in the bite window): its
-## presses then reel in rather than whack or swing.
-func is_fishing() -> bool:
-	var spot := fishing_spot()
-	return spot != null and spot.phase() != FishingSpot.Phase.CASTING
-
-
-## One frame of fishing: lets go of a spot whose round ended; cancels it when
-## the elf is out of reach or carrying, or lets go mid-cast; otherwise feeds the
-## cast hold.
-func _update_fishing(delta: float) -> void:
-	if fishing_spot() == null:
-		_spot = null
-		return
-	var elf := _elf()
-	var casting := _spot.phase() == FishingSpot.Phase.CASTING
-	if not _spot.in_reach(elf) or elf.is_carrying() or (casting and not elf.use_held()):
-		_spot.cancel()
-		_spot = null
-		return
-	if casting:
-		_spot.cast_tick(delta)
 
 
 ## The harvest bin being harvested now, or null.

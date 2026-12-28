@@ -272,3 +272,5 @@ When all steps are done: Status: built, run the docs-keeper, and stop for the se
 | 2. No boxes overnight | main session | - | The old test is replaced by `tests/run/new_morning_test.gd` |
 | 3. Filling a box in one press | godot-implementer | 116k / 15 | None. After tipping a box out in the field, the next Grab scoops it all up again (for the playtest) |
 | 4. Customers lose patience | godot-implementer | 167k / 28 | None. Firewood gets no `recipe_patience`: it is ordered like a single item |
+| 8. The net | main session | - | Built with step 9 in one commit, so no commit has failing tests. The marker `Bobber` is now `Net` |
+| 9. The big fish and the net | main session | - | It can also bite a full net, whose time stands still meanwhile |

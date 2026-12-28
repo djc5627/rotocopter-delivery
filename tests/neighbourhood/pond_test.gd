@@ -196,31 +196,29 @@ func _creek_runs_in(full: bool) -> void:
 				"slots %s" % [counter.packages()])
 
 
-## A spot on the bank, its bobber over the water: cast, wait, catch.
+## A spot on the bank, its net over the water: throw in, wait, pull in.
 func _fishing() -> void:
 	await _build_world()
 	var spot := add_scene(SPOT_SCENE, Vector3(0, 0, pond.radius + 0.5), world) as FishingSpot
-	spot.bite_min = 1.0
-	spot.bite_max = 1.0
+	spot.fish_time = 0.3
 	var elf := add_scene(ELF_SCENE, spot.position + Vector3(0, 0, 0.8), world) as Elf
 	await wait_frames(3)
-	check("setup: the bobber is over the water, the spot on the bank", pond.contains(spot.bobber().global_position)
+	check("setup: the net is over the water, the spot on the bank", pond.contains(spot.net().global_position)
 			and not pond.contains(spot.global_position))
-	Input.action_press("p1_use")
-	await wait_seconds(spot.cast_time)
-	await wait_frames(3)
-	Input.action_release("p1_use")
-	check("the elf casts into the pond", spot.phase() == FishingSpot.Phase.WAITING, "phase %d" % spot.phase())
-	await wait_seconds(spot.bite_min + spot.bite_window * 0.5)
-	Input.action_press("p1_use")
-	await wait_frames(3)
-	Input.action_release("p1_use")
+	elf.touch_use = true
+	await wait_frames(2)
+	elf.touch_use = false
+	check("the net goes in the pond", spot.state() == FishingSpot.State.OUT, "state %d" % spot.state())
+	await until(spot.is_full, 1.5)
+	elf.touch_grab = true
+	await wait_frames(2)
+	elf.touch_grab = false
 	# Long enough for the pond to drain it if it had come down in the water.
 	await wait_seconds(0.5)
 	var caught := get_nodes_in_group(&"packages").filter(func(package: Package) -> bool:
 			return package.item == spot.item and package.loose_time() > 0.0)
-	check("and the catch lies on the bank", caught.size() == 1
-			and not pond.contains((caught[0] as Package).global_position), "%d caught" % caught.size())
+	check("and the catch lies on the bank", caught.size() == spot.net_size and caught.all(
+			func(package: Package) -> bool: return not pond.contains(package.global_position)), "%d caught" % caught.size())
 	var dropped := Gathered.drop(world, spot.item, spot.global_position,
 			pond.global_position + Vector3(0, 0, pond.radius - 0.3))
 	check("what would land in the water lands on the bank", not pond.contains(dropped.global_position),

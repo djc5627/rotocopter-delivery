@@ -187,23 +187,22 @@ func _packing() -> void:
 func _fishing() -> void:
 	_build()
 	var spot := add_scene(SPOT_SCENE, Vector3(0, 0, -1.0), world) as FishingSpot
-	spot.bite_min = 0.5
-	spot.bite_max = 0.5
+	spot.fish_time = 0.5
+	spot.full_time = 2.0
+	spot.thrash_time = 1.0
 	await wait_frames(3)
 	elf.touch_use = true
-	await wait_seconds(spot.cast_time * 0.5)
-	check("silent while casting", spot.phase() == FishingSpot.Phase.CASTING and _plays(&"fish_cast") == 0)
-	await until(func() -> bool: return spot.phase() == FishingSpot.Phase.WAITING, 1.0)
+	await wait_frames(2)
 	elf.touch_use = false
-	await wait_seconds(0.2)
-	check("the bobber landing is one fish_cast", spot.phase() == FishingSpot.Phase.WAITING
+	check("throwing the net in is one fish_cast", spot.state() == FishingSpot.State.OUT
 			and _plays(&"fish_cast") == 1 and _plays(&"fish_bite") == 0,
 			"%d casts, %d bites" % [_plays(&"fish_cast"), _plays(&"fish_bite")])
-	await until(func() -> bool: return spot.phase() == FishingSpot.Phase.BITE, 1.0)
-	await wait_seconds(spot.bite_window * 0.5)
-	check("a bite is one fish_bite", spot.phase() == FishingSpot.Phase.BITE
-			and _plays(&"fish_cast") == 1 and _plays(&"fish_bite") == 1,
-			"%d casts, %d bites" % [_plays(&"fish_cast"), _plays(&"fish_bite")])
+	await until(spot.is_full, 2.0)
+	check("each fish is one fish_bite", _plays(&"fish_bite") == spot.net_size, "%d" % _plays(&"fish_bite"))
+	await until(spot.is_thrashing, 1.5)
+	await wait_seconds(0.3)
+	check("and so is starting to thrash", spot.is_thrashing() and _plays(&"fish_bite") == spot.net_size + 1
+			and _plays(&"fish_cast") == 1, "%d" % _plays(&"fish_bite"))
 
 
 ## Clears the last world and builds a new one: a floor and an elf at [param at],

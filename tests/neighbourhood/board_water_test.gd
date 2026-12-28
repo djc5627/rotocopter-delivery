@@ -146,9 +146,9 @@ func _lilies_keep_off() -> void:
 	var pond := _add(POND_SCENE, Vector3(3, 0, -2)) as Pond
 	var creek := _add(CREEK_SCENE, pond.position + Vector3(0, 0, -pond.radius - 1.0), 180.0) as Creek
 	var spot := _add(SPOT_SCENE, pond.position + Vector3(-pond.radius - 0.5, 0, 0), -90.0) as FishingSpot
-	check("setup: the creek runs in and the bobber is over the pond",
+	check("setup: the creek runs in and the net is over the pond",
 			pond.contains(creek.to_global(Vector3(0, 0, -creek.length * 0.5)))
-			and pond.contains(spot.bobber().global_position))
+			and pond.contains(spot.net().global_position))
 	var fewest := water.lily_count
 	var trouble := ""
 	for lily_seed in 30:
@@ -157,7 +157,7 @@ func _lilies_keep_off() -> void:
 		fewest = mini(fewest, water.lily_pads().size())
 		trouble += _pad_trouble(pond, [creek], spot)
 	check("every seed finds room for all the pads", fewest == water.lily_count and fewest > 0, "%d" % fewest)
-	check("no pad touches the bank, the creek's mouth, the jetty or the bobber", trouble == "", trouble)
+	check("no pad touches the bank, the creek's mouth, the jetty or the net", trouble == "", trouble)
 	var before := water.lily_pads()
 	water.refresh()
 	check("the same seed gives the same places", water.lily_pads() == before)
@@ -204,7 +204,7 @@ func _pad_trouble(pond: Pond, creeks: Array, spot: FishingSpot) -> String:
 	# The deck, its posts and the bucket.
 	var wood := spot.get_node("Jetty/Still/Joined") as MeshInstance3D
 	var jetty := wood.global_transform * wood.get_aabb()
-	var bobber := flat(spot.bobber().global_position)
+	var net := flat(spot.net().global_position)
 	var trouble := ""
 	for pad in water.lily_pads():
 		var at := flat(pad.origin)
@@ -217,8 +217,8 @@ func _pad_trouble(pond: Pond, creeks: Array, spot: FishingSpot) -> String:
 				trouble += "in the creek's mouth at %s; " % at
 		if jetty.grow(size).has_point(Vector3(at.x, jetty.get_center().y, at.z)):
 			trouble += "under the jetty at %s; " % at
-		if at.distance_to(bobber) < size + 0.2:
-			trouble += "on the bobber at %s; " % at
+		if at.distance_to(net) < size + 0.2:
+			trouble += "on the net at %s; " % at
 	return trouble
 
 

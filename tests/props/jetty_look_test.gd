@@ -48,15 +48,16 @@ func _line() -> void:
 	await wait_frames(3)
 	var hanging := spot.get_node("Jetty/Hanging") as Node3D
 	var line := spot.get_node("Jetty/Line") as Node3D
-	var ball := spot.bobber().get_node("Ball") as Node3D
+	var ball := spot.net().get_node("Ball") as Node3D
 	check("with no line out, the bobber hangs from the rod", hanging.visible and not ball.visible
 			and _runs(line, spot.get_node("Jetty"), hanging.global_position))
-	check("setup: the elf can cast", spot.begin(elf))
-	spot.cast_tick(spot.cast_time + 0.01)
+	check("setup: the elf can throw it in", spot.can_use(elf))
+	spot.press(elf)
 	await wait_frames(20)
 	check("with it out, the line runs to the bobber on the water", not hanging.visible and ball.visible
 			and _runs(line, spot.get_node("Jetty"), ball.global_position))
-	spot.cancel()
+	spot._put_back()
+	await wait_frames(2)
 	check("reeled in, it hangs from the rod again", hanging.visible and not ball.visible
 			and _runs(line, spot.get_node("Jetty"), hanging.global_position))
 

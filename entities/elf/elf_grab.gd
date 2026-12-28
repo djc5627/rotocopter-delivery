@@ -11,7 +11,8 @@ extends Node
 ##
 ## Empty-handed, it takes the best thing in reach, always whole: a loose item, an
 ## open box with whatever is in it or a package, off the ground or a slot
-## (ItemSlots: the shelf's and the table's), or an item from an ItemBin.
+## (ItemSlots: the shelf's and the table's), or an item from an ItemBin. A net with
+## fish in it is pulled in, and they land on the bank (FishingSpot.pull_in).
 ##
 ## Holding something, only what's in front (Elf.faces) counts. A package is first
 ## handed to the customer it's for (ElfHandOver), else a wrong customer shakes
@@ -22,6 +23,8 @@ extends Node
 ## - a loose item on the ground: every one in front that fits goes in the open box
 ##   in the arms, nearest first, until it's full, and the box stays in the arms
 ##   (_scoop);
+## - a net with fish in it: as many as fit go in the open box in the arms, which stays
+##   there;
 ## - a free slot: anything is stood there.
 ## With none of those it's set down (_set_down).
 
@@ -58,6 +61,10 @@ func press() -> void:
 			Sfx.play(&"item_moved")
 			_remove(elf._let_go())
 		return
+	if spot.target is FishingSpot:
+		(spot.target as FishingSpot).pull_in(elf)
+		Sfx.play(&"item_moved")
+		return
 	var slots: ItemSlots = spot.slots
 	if slots == null:
 		_scoop(carried)
@@ -76,6 +83,10 @@ func press() -> void:
 ## Nothing happens with null, or if it's no longer there to take.
 func _take(target: Node3D) -> void:
 	var elf := _elf()
+	if target is FishingSpot:
+		(target as FishingSpot).pull_in(elf)
+		Sfx.play(&"item_moved")
+		return
 	if target is ItemBin:
 		elf._pick_up((target as ItemBin).take())
 	elif target is Package:

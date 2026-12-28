@@ -83,18 +83,21 @@ func _harvested_by_a_carrier() -> void:
 func _caught() -> void:
 	await _build(false)
 	var spot := add_scene(SPOT_SCENE, Vector3(0, 0, -1.0), world) as FishingSpot
-	spot.bite_min = 0.2
-	spot.bite_max = 0.2
-	var boxes := _boxes()
+	spot.fish_time = 0.2
 	await wait_frames(2)
-	elf.touch_use = true
-	await until(func() -> bool: return spot.phase() == FishingSpot.Phase.WAITING, spot.cast_time + 0.5)
-	elf.touch_use = false
-	await until(func() -> bool: return spot.phase() == FishingSpot.Phase.BITE, 1.0)
 	await _tap()
-	check("a catch lands on the bank", _loose(spot.item).size() == 1, "%d loose" % _loose(spot.item).size())
-	await wait_seconds(0.5)
-	_check_empty("caught", boxes)
+	await until(spot.is_full, 1.0)
+	elf.touch_grab = true
+	await wait_frames(2)
+	elf.touch_grab = false
+	# Once it's pulled in: Grab would take a box.
+	var bowls := _loose(spot.item)
+	var closest := INF
+	for i in bowls.size():
+		for k in i:
+			closest = minf(closest, flat(bowls[i].global_position - bowls[k].global_position).length())
+	check("a full net's catch lands on the bank, clear of each other", bowls.size() == spot.net_size
+			and closest >= Gathered.SPACING - 0.05, "%d loose, %.2f m apart" % [bowls.size(), closest])
 
 
 func _chopped() -> void:

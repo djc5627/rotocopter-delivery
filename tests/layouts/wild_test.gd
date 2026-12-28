@@ -7,7 +7,7 @@ extends GameTest
 ## guard walks past the far patch, its leash covering that one and leaving the
 ## near one's bridge side free; its walk leaves some of the spots to harvest the far
 ## one from unseen for a while, and none for good. The
-## pond: one FishingSpot of fishbowls on its bank, the bobber over the water,
+## pond: one FishingSpot of fishbowls on its bank, the net over the water,
 ## and the creek drains into it. The post office stand holds both elf spawns; its
 ## bins (lamp, spore jar, fishbowl, wood) are stored and start
 ## empty. Its week is wild_week.tres: five
@@ -112,7 +112,7 @@ func _check_spores() -> void:
 	_check_fishing()
 
 
-## One FishingSpot of fishbowls, in a safe zone on the pond's bank, its bobber
+## One FishingSpot of fishbowls, in a safe zone on the pond's bank, its net
 ## over the water.
 func _check_fishing() -> void:
 	var spots := get_nodes_in_group(&"fishing_spots")
@@ -126,8 +126,8 @@ func _check_fishing() -> void:
 			str(spot.item.id) if spot.item else "none")
 	check("the spot is safe, on the bank", SafeZones.contains(self, spot.global_position)
 			and not pond.contains(spot.global_position), "at %s" % spot.global_position)
-	var bobber := (spot.get_node(^"Bobber") as Node3D).global_position
-	check("its bobber is over the pond", pond.contains(bobber), "bobber at %s" % bobber)
+	var net := spot.net().global_position
+	check("its net is over the pond", pond.contains(net), "net at %s" % net)
 
 
 ## The post office's [param bin_name] is an active, stored bin that starts the day

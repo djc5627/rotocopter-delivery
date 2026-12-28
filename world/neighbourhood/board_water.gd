@@ -106,7 +106,7 @@ const LILY_GAP := 0.08
 		lily_bank_gap = value
 		_queue_refresh()
 ## The least room between a pad and a creek's mouth, or the line from a fishing
-## spot out to its bobber (the jetty is 0.64 either side of it, with its posts), in m.
+## spot out to its net (the jetty is 0.64 either side of it, with its posts), in m.
 @export_range(0.0, 2.0, 0.05) var lily_clearance := 0.75:
 	set(value):
 		lily_clearance = value
@@ -333,15 +333,15 @@ func _lily_fits(at: Vector2, size: float, lines: Array[PackedVector2Array]) -> b
 	return true
 
 
-## The line on the ground from each fishing spot under [param node] to its bobber.
+## The line on the ground from each fishing spot under [param node] to its net.
 static func _find_fishing_lines(node: Node, found: Array[PackedVector2Array]) -> void:
 	if node.is_queued_for_deletion():
 		return
 	if node is FishingSpot:
 		var spot := node as FishingSpot
-		var bobber := spot.bobber().global_position
+		var net := spot.net().global_position
 		found.append(PackedVector2Array([Vector2(spot.global_position.x, spot.global_position.z),
-				Vector2(bobber.x, bobber.z)]))
+				Vector2(net.x, net.z)]))
 		return
 	for child in node.get_children():
 		_find_fishing_lines(child, found)

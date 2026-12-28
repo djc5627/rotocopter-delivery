@@ -14,7 +14,7 @@ extends Node
 ## roof colour on its cap
 ## (Home.address_color(), the colour of its ticket on the OrderTickets). A free
 ## home has no customer waiting, and no earlier customer still floating off
-## from it. Homes are picked with the spawner's
+## from it or going back in. Homes are picked with the spawner's
 ## own RandomNumberGenerator, seeded from spawn_seed (0 = random).
 ##
 ## With no waves (wave_times empty) it's endless: it keeps waiting_count
@@ -32,7 +32,8 @@ extends Node
 ##
 ## Customers wait patience seconds from when they land outside, longer for a recipe
 ## (recipe_patience) or a copter part (part_patience), then go home: missed goes up,
-## customer_gave_up is emitted and their home is free for the next customer. A package
+## customer_gave_up is emitted, and they stomp back in (Character.go_home(), Home.let_in()).
+## Their home is free for the next customer once they're in and freed. A package
 ## for them that's in the air, or in the arms of an elf close by, holds them for up to
 ## door_hold_max more. One who isn't on their feet goes once they are
 ## (Character.can_go_home()). With patience 0 they wait until they're served, however
@@ -177,7 +178,7 @@ var _homes: Array[Home] = []
 var _waiting := {}
 ## Home → seconds its waiting customer has been outside since they landed.
 var _waited: Dictionary[Home, float] = {}
-## Home → its last customer, still floating off (until freed).
+## Home → its last customer, still floating off or going back in (until freed).
 var _leaving := {}
 ## Seconds left on each pending respawn (no waves only).
 var _pending: Array[float] = []
@@ -503,9 +504,14 @@ func _physics_process(delta: float) -> void:
 				if _pending[i] <= 0.0 and _spawn() != null:
 					_pending.remove_at(i)
 		_check_all_done()
-	for home: Home in _leaving.keys():
-		if not is_instance_valid(_leaving[home]):
-			_leaving.erase(home)
+	# Not typed: a home can be freed while its customer is leaving.
+	for home: Variant in _leaving.keys():
+		if is_instance_valid(_leaving[home]):
+			continue
+		_leaving.erase(home)
+		# Whoever went back in was its customer until now.
+		if is_instance_valid(home) and not is_instance_valid(home.customer):
+			home.customer = null
 
 
 ## Seconds [param customer] waits in all. INF with no patience set: forever.
@@ -628,7 +634,10 @@ func _check_customers() -> void:
 		_waiting.erase(home)
 		_waited.erase(home)
 		if is_instance_valid(home):
-			if gone or home.customer == customer or not is_instance_valid(home.customer):
+			# One going back in keeps it until they're freed.
+			if not gone and customer.is_going_home():
+				pass
+			elif gone or home.customer == customer or not is_instance_valid(home.customer):
 				home.customer = null
 			if not gone and customer.has_package:
 				home.repair_windows()
@@ -796,8 +805,9 @@ func _free_homes() -> Array[Home]:
 ## when there isn't one. Never fewer than there are really free.
 func _seed_homes() -> Array[Home]:
 	var taken := {}
-	for home: Home in _waiting.keys() + _leaving.keys():
-		if home != _part_home:
+	# Not typed: a home can be freed while its customer is leaving.
+	for home: Variant in _waiting.keys() + _leaving.keys():
+		if is_instance_valid(home) and home != _part_home:
 			taken[_meant_homes.get(home, home)] = true
 	var free: Array[Home] = []
 	for home in _homes:
@@ -831,11 +841,11 @@ func _give_up(home: Home, customer: Character) -> void:
 	_count_missed(home, customer)
 
 
-## [param customer]'s patience has run out: they leave [param home]'s doorstep, which is
-## free once they're freed. For now they vanish at once.
+## [param customer]'s patience has run out: they stomp back in at [param home]'s door,
+## which slams behind them. The home is free once they're freed.
 func _send_home(home: Home, customer: Character) -> void:
-	customer.gave_up = true
-	customer.queue_free()
+	customer.go_home(home.door_position())
+	home.let_in(customer.go_home_time)
 	_count_missed(home, customer)
 
 

@@ -1,7 +1,7 @@
 extends GameTest
 ## Customers lose patience (CustomerSpawner.patience). One nobody serves goes home that
 ## long after landing outside, counted once in missed and customer_gave_up, and the next
-## customer gets their home. A recipe and the part customer wait longer, firewood
+## customer gets their home once they're in (Character.go_home_time). A recipe and the part customer wait longer, firewood
 ## doesn't. A package for them in the air, or in the arms of an elf close by, holds them
 ## for door_hold_max at most; the wrong package, one further off and empty arms don't. One
 ## who's knocked down goes once up again. Nobody goes once the day has stopped, even if
@@ -72,6 +72,8 @@ func _test_leaves() -> void:
 			"%d missed, %d gave up" % [spawner.missed, gave_up])
 	check("nobody left, and all_done fired once", spawner.customers_left() == 0 and done == 1,
 			"%d left, all_done %d times" % [spawner.customers_left(), done])
+	check("their home is taken while they go in", is_instance_valid(customer) and spawner._free_homes().is_empty())
+	await _go_in()
 	check("their home is free", not is_instance_valid(customer) and spawner._free_homes().size() == 1
 			and spawner.get_homes()[0].customer == null, "%d free" % spawner._free_homes().size())
 
@@ -107,6 +109,8 @@ func _test_home_used_again() -> void:
 	await wait_seconds(PATIENCE - SLACK)
 	check("the second is held over while the first waits", spawner.held_over() == 1 and _is_waiting())
 	await wait_seconds(SLACK * 2.0)
+	check("and while the first goes in", spawner.held_over() == 1 and spawner.missed == 1)
+	await _go_in()
 	var out := spawner.waiting_customers()
 	check("the second comes out at the same home", not is_instance_valid(first) and out.size() == 1
 			and spawner.spawned_count == 2 and spawner.held_over() == 0 and done == 0,
@@ -325,6 +329,11 @@ func _check_time(label: String, seconds: float) -> void:
 ## Waits until the customer has landed outside.
 func _land() -> void:
 	await until(func() -> bool: return not is_instance_valid(customer) or not customer.is_coming_out(), 5.0)
+
+
+## Waits until the customer, who is on their way in, is in and their home is free.
+func _go_in() -> void:
+	await wait_seconds(customer.go_home_time + SLACK)
 
 
 ## Waits until the customer has gone, at most [param timeout] seconds, and returns how

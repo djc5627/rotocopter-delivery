@@ -1,5 +1,5 @@
 # Spec: piles and stacks
-Status: approved (2026-12-28). Branch: `feature/urgency` (not merged or released yet, and this replaces parts of it).
+Status: built (approved 2026-12-28). Branch: `feature/urgency` (not merged or released yet, and this replaces parts of it).
 
 ## Goal
 
@@ -197,3 +197,4 @@ After the last step: the docs-keeper, with these decisions to log: open boxes go
 | 7 | implementer | 100k / 14 | None in the net. `StationBubbles`' docs said the net works by itself |
 | 8 | implementer | 72k / 9 | None. The block is part of the saw's model, so it's hidden too |
 | 9 | main | | A Monday evening leaves out one already owned, which only a test or a debug skip can cause |
+| 10 | main | | One fishbowl by hand takes 23 s, not under the old 20, so by the rule patience stays. Three in one trip are 11 to 13 s quicker. The times are in [the playtest notes](../playtests.md) |

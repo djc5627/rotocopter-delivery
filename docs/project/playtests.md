@@ -2,38 +2,50 @@
 
 What playing the game has shown, and what to do about it. Add notes as they come up; move them to "Acted on" once they're dealt with (say how).
 
-## Next playtest: urgency
+## Next playtest: urgency, with piles and stacks
 
-Built on `feature/urgency`. Played once by the user (2026-12-28, see [To act on](#to-act-on)), which changes a lot of it: see [piles and stacks](specs/piles_and_stacks.md). The first half (the timers) was to be played before the second (stacks) was built, but the user chose to build both, so one playtest covers them. What to look for is in [the spec](specs/urgency.md#out-of-scope--open-questions). Also:
+Built on `feature/urgency`. One playtest covers all of it: the customers' timers, the stacks, and what the user's first play (2026-12-28, see [To act on](#to-act-on)) changed since, [piles and stacks](specs/piles_and_stacks.md).
 
-- **The nearest two trees fill the wood bin by themselves.** The saw drops its logs on the post office's side, and loose items inside the post office go in their bins. With the saw on the tree nearest the lamp bin all 4 logs end up there, and 3 of 4 from the one in front of it. The other three trees' logs have to be fetched. Is that a nice find, or does it take the job away?
-- **After tipping a box out in the field,** the next Grab scoops it all up again.
+**Fetching and packing**
+- Does it feel light now: items in a stack, banked by walking in, then piled on a slot and boxed up in one hold?
+- **Grab does a lot at the post office.** It takes one more from a bin with items in your arms, puts one on a slot, or puts a pile you lifted back. Does it ever do the one you didn't mean?
+- **Undoing a pile:** lift it, then one press at any bin puts all of it back. Dropping it on the floor in front of the shelf works too. Is either one found?
+- Does anybody seal a log by mistake, on its way to being half a Fish Stump? A log on its own is firewood now.
+- **Use with items in your arms throws the top one.** So with one left in your arms, holding Use at the shelf throws it instead of boxing up. Does that happen?
+
+**By hand first, then by itself**
+- Is Monday busy enough with nothing running by itself?
+- Does hauling the net for 9 s feel like work, or like waiting?
+- **A net left out with nobody hauling** keeps its bubble, with the ring standing still. Does it look stuck?
+- **Monday's shop, the net or the saw:** is one always the one to take? Is $80 right?
+- **With the saw, the nearest two trees nearly fill the wood bin by themselves.** It drops its logs on the post office's side, and loose items inside go in their bins. Is that a nice find, or does it take the job away?
+- The saw has no sound of its own, only a quiet whack for each log. It goes on cutting after the day has ended.
+
+**Timers**
+- Do customers leaving feel fair, and do you see it coming? The rest is in [the urgency spec](specs/urgency.md#out-of-scope--open-questions).
 - **A package in the air holds every customer who'd take it,** not only the one it's thrown at.
-- **The saw has no sound of its own,** only a quiet whack for each log. It goes on cutting after the day has ended, and the bubble of somebody in their last quarter goes on shaking then.
+- The bubble of somebody in their last quarter goes on shaking after the day has ended.
 
-And with a stack:
-
+**Stacks of packages**
 - **A package beside the elf goes on top before it's put down.** Grab goes for the nearest of a package and a free slot, so putting a second package down beside the first lifts the first instead. To pile them up you have to walk a step further. Is that annoying?
-- **A package you just put down can't be taken up again until you've turned or stepped away,** with empty hands too. That's what lets three presses put down three. Does Grab ever feel dead because of it?
+- **Something you just put down can't be taken up again until you've turned or stepped away,** with empty hands too. That's what lets three presses put down three. Does Grab ever feel dead because of it?
 - **Use throws the package for the nearest customer anywhere in front** (a 120° cone), who may not be the one you're pointing at, and nothing on screen says which one it will be.
 
-**Measured by script** (2026-12-28), before anyone has played it.
+**Measured by script** (2026-12-28), before anyone has played this version.
 
-From scratch, with the real buttons and walking speeds, from the packing table until the customer has it, no beetles:
+From scratch, with the real buttons and walking speeds, from the packing table until the customer has it, no beetles. "Before" is with open boxes and the net and saw working by themselves:
 
-| What | Nearest customer | Farthest |
-|---|---|---|
-| A fishbowl, the net already full | 17 s | 19 s |
-| A fishbowl, the net still on the jetty | 20 s | 22 s |
-| Firewood, from a tree two rows out, chopping while the saw cuts it too | 17 s | |
-| Three fishbowls fetched at once, the net already full, taken out one at a time | served at 23, 35 and 47 s | |
-| The same, taken out as a stack | served at 37, 39 and 42 s | 39, 41 and 43 s |
-| Three fishbowls fetched at once, the net still on the jetty, hauling it full, taken out one at a time | served at 33, 45 and 58 s | |
-| The same, taken out as a stack | served at 48, 50 and 52 s | |
+| What | By hand | With its upgrade | Before |
+|---|---|---|---|
+| A fishbowl, nearest customer | 23 s | 20 s (net full) | 20 s, 17 s with the net full |
+| A fishbowl, farthest customer | 25 s | 22 s (net full) | 22 s, 19 s with the net full |
+| Firewood, nearest customer, from a tree two rows out | 20 s | 18 s (chopping while the saw cuts) | 17 s with the saw, for two logs |
+| A Fish Stump, its log and fishbowl already in the bins | 11 s | | not measured |
+| Three fishbowls in one trip, out as a stack | served at 35, 37 and 40 s | 26, 28 and 31 s (net full) | 48, 50 and 52 s, or 37, 39 and 42 s with the net full |
 
-**A stack is quicker for all three, but the first one waits 14 s longer.** That's the choice it was meant to give.
-
-**A single order fits well inside Friday's 60 s. The trip for three is tight:** starting with nothing, its third customer is served 2 s before they'd leave one at a time, or 8 s before with a stack, if all three came out as you set off. With the net already full there are 13 or 18 s to spare. So on Friday the net has to be out before the wave comes. A perfect order from scratch takes about as long as the 18 and 22 s rows below, so somebody alone who never stocks up is right where Friday goes from just passed to lost.
+- **Fetching one thing is about 3 s slower than before,** as it goes in its bin on the way in and has to be taken out again. **Fetching three is 11 to 13 s quicker,** so it now pays to stock up.
+- **Patience stays as it was.** The spec's rule was to cut it only if one fishbowl by hand got quicker than the old 20 s, and it didn't.
+- **Three from scratch now fit well inside Friday's 60 s,** with 20 s to spare, where the last one had 8 s before.
 
 One pair of hands, with no stacks, three beetle weeks at each speed: one order at a time, half as long again for a recipe, always the customer who'd leave first of those there's still time for. No cards, beetles or raiders, so it's a best case. "Waiting" is how many were still there when the clock ran out.
 
@@ -47,8 +59,8 @@ One pair of hands, with no stacks, three beetle weeks at each speed: one order a
 | time left | 46 s | 4 to 34 s | 17 s, twice 2 waiting | 2 or 3 waiting | 3 or 4 waiting, **lost** |
 
 - "0 of 4" is how many went home, of those the day can lose. Every day not marked lost was passed.
-- At 14 s the week is won, at 22 s only Friday is lost (10 or 11 served, 12 needed). That's what the spec asked for, so no patience was changed.
-- No day ended early for too many going home. Friday at 22 s was lost on the clock.
+- Run again after piles and stacks, with other seeds: the same picture. 14 s an order wins the week, and 22 s passes up to Thursday and loses two Fridays of three. The day's plan hasn't changed, and the script only takes the seconds an order as given.
+- By hand, one order at a time from scratch is about the 22 s row. So somebody alone who never stocks up is where Friday goes from just passed to lost, as before.
 
 ## Last playtest: race round 4
 

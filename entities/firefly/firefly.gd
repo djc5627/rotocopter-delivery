@@ -38,15 +38,15 @@ signal caught(elf: Elf)
 ## How fast it drifts about, in m/s.
 @export_range(0.0, 10.0, 0.05) var drift_speed := 0.8
 ## A standing elf this near (flat, in m) makes it dart away.
-@export_range(0.0, 10.0, 0.05) var shy_range := 1.6
-## How fast it darts, in m/s.
-@export_range(0.0, 10.0, 0.05) var dart_speed := 2.6
+@export_range(0.0, 10.0, 0.05) var shy_range := 2.4
+## How fast it darts, in m/s. Faster than an elf walks (Elf.walk_speed), so it gets away.
+@export_range(0.0, 10.0, 0.05) var dart_speed := 3.4
 ## Seconds a dart takes.
-@export_range(0.0, 10.0, 0.05) var dart_time := 1.5
+@export_range(0.0, 10.0, 0.05) var dart_time := 1.2
 ## Seconds it rests after a dart before it can dart again.
-@export_range(0.0, 10.0, 0.05) var rest_time := 1.0
+@export_range(0.0, 10.0, 0.05) var rest_time := 0.8
 ## How near (flat, in m) an elf must be to catch it.
-@export_range(0.0, 5.0, 0.05) var catch_range := 1.4
+@export_range(0.0, 5.0, 0.05) var catch_range := 1.0
 
 @export_group("Look")
 ## How high over the ground its middle hovers, in m.

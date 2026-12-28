@@ -341,6 +341,8 @@ func _better_things() -> void:
 		world.add_child(glade)
 		for each in glade.fireflies():
 			each.set_physics_process(false)
+			# Farther off than the bell, but in reach.
+			each.catch_range = 1.4
 		# After it has put them out, at the end of this frame.
 		(func() -> void: glade.fireflies()[0].global_position = ELF_AT + Vector3(0.5, 0, -1.15)).call_deferred()
 		return glade

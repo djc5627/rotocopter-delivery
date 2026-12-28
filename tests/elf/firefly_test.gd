@@ -3,8 +3,9 @@ extends GameTest
 ## of Use catches one inside its catch_range and the elf's whack cone, not outside either,
 ## while carrying or knocked out, nor with a beetle in whack reach, which is whacked. It
 ## drops one lamp, and is back return_time later, away from the elf. One darts away from a
-## standing elf, then rests, and minds no knocked-out one. Chased, they never leave the glade,
-## and one elf alone catches them. None of it moves the global random numbers. Then the
+## standing elf, then rests, and minds no knocked-out one. It outruns an elf straight behind
+## it, which can catch it as it rests. Chased, they never leave the glade or get stuck, and
+## one elf alone catches them. None of it moves the global random numbers. Then the
 ## board with the glade as its place.
 ##
 ## A bare world, with the glade away from the origin and each part's elf beside or in it.
@@ -36,6 +37,7 @@ func run() -> void:
 	await _knocked_out()
 	await _beetle_first()
 	await _darts_and_rests()
+	await _outruns()
 	await _one_lamp_and_back()
 	await _chases()
 	await _own_rolls()
@@ -203,6 +205,7 @@ func _darts_and_rests() -> void:
 	await _glade(7)
 	var firefly := _hold(Vector3.FORWARD)
 	firefly.global_position = GLADE_AT + Vector3(-2.5, 0, 0)
+	_put_elf(FAR)
 	firefly.set_physics_process(true)
 	var before := firefly.position
 	await wait_seconds(0.5)
@@ -239,6 +242,35 @@ func _darts_and_rests() -> void:
 			"%.2f s" % resting)
 	await wait_frames(2)
 	check("and then it darts again", firefly.state() == Firefly.State.DARTING)
+
+
+## An elf already walking comes straight up behind one with room for its whole dart, and
+## goes on after it, with no press before it rests.
+func _outruns() -> void:
+	await _glade(7)
+	var firefly := _hold(Vector3.LEFT * 3.5)
+	_put_elf(firefly.global_position + Vector3.LEFT * (firefly.shy_range + 1.0))
+	elf.touch_move = Vector2.RIGHT
+	await until(func() -> bool: return firefly.flat_distance(elf) <= firefly.shy_range, 2.0)
+	var gap := firefly.flat_distance(elf)
+	var speed := flat(elf.velocity).length()
+	firefly.set_physics_process(true)
+	await wait_frames(2)
+	check("setup: it darts from an elf at full speed", firefly.state() == Firefly.State.DARTING
+			and speed > elf.walk_speed * 0.95, "%.2f m/s, state %d" % [speed, firefly.state()])
+	await until(func() -> bool: return firefly.state() != Firefly.State.DARTING, 5.0)
+	var after := firefly.flat_distance(elf)
+	check("it outruns an elf straight behind it", after > gap + 0.1, "%.2f m ahead, then %.2f m" % [gap, after])
+	var rested := 0.0
+	while firefly.state() == Firefly.State.RESTING:
+		elf.touch_use = elf.use_target() == firefly and not elf.touch_use
+		rested += 1.0 / FPS
+		await physics_frame
+	elf.touch_use = false
+	elf.touch_move = Vector2.ZERO
+	await wait_frames(2)
+	check("and that elf catches it before its rest is over", not firefly.is_catchable() and _lamps() == 1,
+			"%.2f s into it" % rested)
 
 
 func _one_lamp_and_back() -> void:
@@ -312,6 +344,18 @@ func _chases() -> void:
 	elf.touch_move = Vector2.ZERO
 	check("setup: they darted, and were driven to the edge", scared and at_edge)
 	check("none ever left the glade", left == "", left)
+	# Left alone, each ends its dart and its rest and drifts off again, edge or not.
+	_put_elf(FAR)
+	var tuned := glade.fireflies()[0]
+	await wait_seconds(tuned.dart_time + tuned.rest_time + 0.1)
+	var before := _places()
+	await wait_seconds(0.5)
+	var stuck := 0
+	for i in before.size():
+		var firefly := glade.fireflies()[i]
+		if firefly.state() != Firefly.State.DRIFTING or firefly.position.distance_to(before[i]) < 0.05:
+			stuck += 1
+	check("and none got stuck", stuck == 0, "%d stuck" % stuck)
 
 
 ## Walks the elf at the nearest firefly (no camera: up is -Z).

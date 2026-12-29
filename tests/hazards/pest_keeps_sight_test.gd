@@ -2,7 +2,8 @@ extends GameTest
 ## After a lunge a pest still has its elf: if the elf is within spot_range when the
 ## rest ends, it goes straight for it again with no alert, whether the lunge hit or
 ## missed, and its next lunge can hurt. An elf out of spot_range by then is lost, and
-## has to be spotted again, alert and all. The same goes for the guard.
+## has to be spotted again, alert and all. The same goes for the guard, but it keeps after
+## one as far as lose_range (keeps_after).
 ##
 ## A bare world with a fresh elf and pest for each part: the pest at the origin
 ## facing east, the elf that far east of it.
@@ -54,17 +55,26 @@ func _still_in_sight(kind: String, hit: bool) -> void:
 	check("%s, and that lunge hurts" % what, elf.hearts().count() < left, "%d hearts, had %d" % [elf.hearts().count(), left])
 
 
-## Past spot_range (but not lose_range) when the rest ends, the elf is lost. Back in
-## sight, it's alerted on first.
+## Past spot_range (but not lose_range) when the rest ends, the elf is lost, but not by the
+## guard, which loses it past lose_range. Back in sight, it's alerted on first.
 func _out_of_sight(kind: String) -> void:
+	if kind == "guard":
+		await _setup(kind)
+		await _reaches(Pest.State.LUNGING)
+		elf.global_position = Vector3(0, 0, 20)
+		await _reaches(Pest.State.RECOVERING)
+		elf.global_position = pest.global_position + Vector3(0, 0, pest.lose_range - 0.3)
+		await wait_seconds(pest.lunge_recover_time + 0.1)
+		check("the guard goes on after one out of its sight, inside lose_range", pest.lose_range - 0.3 > pest.spot_range
+				and pest.target() == elf and pest.state() == Pest.State.CHASING, "state %d" % pest.state())
 	await _setup(kind)
+	var keeps := pest.lose_range if pest.keeps_after else pest.spot_range
 	await _reaches(Pest.State.LUNGING)
 	elf.global_position = Vector3(0, 0, 20)
 	await _reaches(Pest.State.RECOVERING)
-	elf.global_position = pest.global_position + Vector3(0, 0, pest.spot_range + 0.3)
-	check("setup (%s): out of sight, inside lose_range" % kind, pest.spot_range + 0.3 < pest.lose_range)
+	elf.global_position = pest.global_position + Vector3(0, 0, keeps + 0.3)
 	await wait_seconds(pest.lunge_recover_time + 0.1)
-	check("%s, an elf out of its sight after a lunge is lost" % kind, pest.target() == null
+	check("%s, an elf too far off after a lunge is lost" % kind, pest.target() == null
 			and pest.state() == Pest.State.PATROLLING, "state %d" % pest.state())
 	elf.global_position = pest.global_position + Vector3(0, 0, pest.spot_range - 0.3)
 	await wait_frames(2)

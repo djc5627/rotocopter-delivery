@@ -465,6 +465,7 @@
 | The "Go!" hand bell plays when a bell hold finishes, for both calling customers and ending the day | User's call, 2026-12-29 |
 | Beetles and the guard walk round a spore rock to reach an elf, and wind up only once the lunge is clear of rocks. An elf that ducks behind a rock after the wind-up is still safe | Bug fix, commit fc0985e, 2026-12-29: beetles lunged into a rock over and over, so an elf harvesting behind one was safe. Found in the playtest |
 | Beating the guard doesn't send the corner's small beetles off. They stay out all day, and beaten ones are still replaced after 40 s | User's playtest note, 2026-12-29 (commit d30c788): too calm without them |
+| Once the guard is after an elf, or has been hit, its leash doesn't count: it gives up only when the elf is 6 m from it (was 4), leaves the corner or is knocked out. The leash still decides who it notices | User's playtest note, 2026-12-29: hit, it lunged once and then walked off with the elf in plain sight. The 6 m and dropping the leash are Claude's choice |
 
 ## Open questions
 

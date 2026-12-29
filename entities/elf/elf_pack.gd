@@ -1,14 +1,14 @@
 class_name ElfPack
 extends Node
 ## The work an elf does by holding Use at a pile or the bell: boxing up a pile that makes
-## something, on its slot (Package.work_seal), and ringing the bell that ends
-## the day (DayBell.work).
+## something, on its slot (Package.work_seal), and ringing the bell that calls the next
+## customers or ends the day (DayBell.work).
 ##
 ## A child of the Elf (node "Pack"). Elf._handle_use calls start() with
 ## ElfReach.use_target() when that's one of those, and Elf._physics_process
 ## calls update() each frame after it, so the press frame already counts.
 ##
-## While Use stays held, the elf stays empty-handed and within pickup_range (flat),
+## While Use stays held, the elf stays within pickup_range (flat), whatever is in its arms,
 ## and there's still the same thing to do there (seal_job()), it adds its
 ## share each frame. Two elves at one thing take half as long. Once it's done,
 ## whoever finished it, holding on does nothing: a new press is needed for the next
@@ -22,8 +22,8 @@ var _target: Node3D
 var _job := 0
 
 
-## Starts work at [param target], a pile or a DayBell. A bell with customers
-## left only says how many.
+## Starts work at [param target], a pile or a DayBell. A bell that can't
+## be rung only says how many customers are left.
 func start(target: Node3D) -> void:
 	if target is DayBell and not (target as DayBell).can_ring():
 		stop()
@@ -62,15 +62,15 @@ func update(delta: float) -> void:
 func _can_go_on(at: Node3D) -> bool:
 	var elf := _elf()
 	var offset := at.global_position - elf.global_position
-	return elf.use_held() and not elf.is_carrying() and _job_at(at) == _job \
+	return elf.use_held() and _job_at(at) == _job \
 			and Vector2(offset.x, offset.z).length() <= elf.pickup_range \
 			and not (at is Package and elf.reach().slots_of(at as Package) == null)
 
 
 static func _job_at(at: Node3D) -> int:
 	if at is DayBell:
-		# Out of use or not to be rung any more: another job.
-		return int((at as DayBell).can_ring())
+		# Out of use, or no longer for what the hold was started on: another job.
+		return int((at as DayBell).job())
 	return (at as Package).seal_job()
 
 

@@ -166,7 +166,7 @@ func useless_pile_in_reach() -> Package:
 			_elf().pickup_range) as Package
 
 
-## The DayBell an empty-handed Use would ring, or null: the nearest in use, in front
+## The DayBell Use would ring, or null: the nearest in use, in front
 ## (Elf.faces) and within pickup_range (flat). Never with a slot of a shelf or a table
 ## nearer than it, so an elf working there doesn't ring it by accident.
 func bell_in_reach() -> DayBell:
@@ -325,12 +325,12 @@ func _all_slots() -> Array[ItemSlots]:
 ## (fight_spot) or a pest or thief to whack (whack_target) before anything else. Else
 ## the best (in front first, then nearest) of a tree to chop (chop_target), a firefly
 ## to catch (catch_target), something to gather from (gather_target) and a pile to box
-## up (seal_target). With none of those, in front or behind, the bell (bell_in_reach). Null while
-## carrying.
+## up (seal_target). With none of those, in front or behind, the bell (bell_in_reach). While
+## carrying only what full hands can do (_full_handed_target), or null: Use then throws.
 func use_target() -> Node3D:
 	var elf := _elf()
 	if elf.is_carrying():
-		return null
+		return _full_handed_target()
 	var fight := fight_spot()
 	if fight:
 		return fight
@@ -340,6 +340,13 @@ func use_target() -> Node3D:
 	# Each was filtered by its own reach already.
 	var best := _best_in_reach([chop_target(), catch_target(), gather_target(), seal_target()], INF)
 	return best if best else bell_in_reach()
+
+
+## What Use does in front of the elf with something in its arms, instead of throwing it: the
+## bell, while it can be rung. Null for none.
+func _full_handed_target() -> Node3D:
+	var bell := bell_in_reach()
+	return bell if bell and bell.can_ring() else null
 
 
 ## The pest or thief an empty-handed Use would whack: the nearest active

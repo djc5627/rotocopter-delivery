@@ -264,7 +264,7 @@ func _on_day_started() -> void:
 	get_tree().call_group(&"choppable_trees", &"reset")
 
 
-## Tells every bell how many customers are left, and listens for it being rung. Looked
+## Tells every bell how many customers are left and whether the next can be called, and listens for it being rung. Looked
 ## up each time, since the post office comes with the layout. Out of use once the day is
 ## over, and on a day without waves, which has no last customer.
 func _update_bells() -> void:
@@ -273,13 +273,23 @@ func _update_bells() -> void:
 		if bell == null:
 			continue
 		if not bell.rung.is_connected(_on_bell_rung):
-			bell.rung.connect(_on_bell_rung)
+			bell.rung.connect(_on_bell_rung.bind(bell))
 		bell.left = customers_left() if state != State.OVER and day_customers() > 0 else -1
+		bell.can_call = state == State.RUNNING and spawner != null and spawner.can_call_wave()
 
 
-func _on_bell_rung() -> void:
-	if state == State.RUNNING and customers_left() <= 0:
+## [param bell] has been rung: it ends the day with nobody left, or else calls the next wave,
+## which pays a little for each customer (Deliveries.pay_call).
+func _on_bell_rung(bell: DayBell) -> void:
+	if state != State.RUNNING:
+		return
+	if customers_left() <= 0:
 		end_day()
+		return
+	var called := spawner.call_wave() if spawner else 0
+	if called > 0 and deliveries:
+		deliveries.pay_call(called, bell.global_position)
+	_update_bells()
 
 
 ## missed has gone up already.

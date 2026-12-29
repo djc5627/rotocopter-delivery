@@ -16,6 +16,7 @@ const POOL_SIZE := 12
 const SOUNDS := {
 	&"count_tick": {"db": 0.0, "gap": 0.05, "vary": 0.0},
 	&"go": {"db": 0.0, "gap": 0.05, "vary": 0.0},
+	&"bell_rung": {"db": 0.0, "gap": 0.05, "vary": 0.0, "files": [&"go"]},
 	&"new_customers": {"db": 0.0, "gap": 0.5, "vary": 0.0},
 	&"customer_nag": {"db": -4.0, "gap": 1.0, "vary": 0.08,
 			"files": [&"customer_nag", &"customer_nag_whistle"]},

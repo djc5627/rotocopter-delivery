@@ -30,6 +30,11 @@ extends Node
 ## Customers held over from the last wave come out as homes free, with no
 ## delay. respawn_delay isn't used.
 ##
+## call_wave() brings the next wave out early, once the first is out and nobody is
+## waiting (can_call_wave()). The other waves and the part customer keep their own
+## times. Called customers without a free home, and anyone held over from before, come
+## out as homes free. They come quietly: whoever called them makes the sound.
+##
 ## Customers wait patience seconds from when they land outside, longer for a recipe
 ## (recipe_patience) or a copter part (part_patience), then go home: missed goes up,
 ## customer_gave_up is emitted, and they stomp back in (Character.go_home(), Home.let_in()).
@@ -204,10 +209,13 @@ var _bag_dealt := 0
 var _day_recipe: DeliveryItem
 ## Seconds since start() (stops counting after stop()).
 var _elapsed := 0.0
-## How many waves have come due.
+## How many waves have come due or been called.
 var _waves_out := 0
 ## Customers whose wave has come but who haven't come out yet.
 var _held := 0
+## How many of those, the first to come out, don't wait for the next wave, as their wave
+## was called (call_wave()).
+var _called := 0
 ## Today's part, its customer's order and when they come out, in seconds after start()
 ## (see set_part()).
 var _part: CopterPart
@@ -355,8 +363,8 @@ func pending_count() -> int:
 
 
 ## Customers whose wave has come but who couldn't come out yet for want of a
-## free home. They come out with the next wave, or as homes free after the
-## last one.
+## free home. They come out with the next wave, or as homes free after a call
+## (call_wave()) or the last wave.
 func held_over() -> int:
 	return _held
 
@@ -400,6 +408,31 @@ func start() -> void:
 	for i in _missing():
 		if _spawn() == null:
 			break
+
+
+## Whether call_wave() would bring the next wave out now: the first wave is out, one is
+## still to come, and nobody is waiting for a package (the part customer counts) or still
+## to come out from the last call. Never with no waves, or after stop().
+func can_call_wave() -> bool:
+	if not _started or _stopped or _waves_out == 0 or _waves_out >= wave_times.size() or _called > 0:
+		return false
+	return not waiting_customers().any(func(customer: Character) -> bool: return customer.wants_package())
+
+
+## Brings the whole next wave out now instead of at its own time. Those with no free
+## home come out as homes free. Returns the wave's size, or 0 if it can't be called
+## (can_call_wave()).
+func call_wave() -> int:
+	if not can_call_wave():
+		return 0
+	var size := _wave_size(_waves_out)
+	# First, so that no one called takes the home they need.
+	_update_part()
+	_held += size
+	_waves_out += 1
+	_called = _held
+	_put_out_held(false)
+	return size
 
 
 ## Stops the day: no more customers come out and pending respawns are
@@ -601,17 +634,22 @@ func _update_part() -> void:
 
 ## Adds each wave now due to the held-over customers, and puts out as many of
 ## them as there are free homes: at a wave's time, or any time after the last
-## wave.
+## wave. At any other time, only those who were called.
 func _update_waves() -> void:
 	var due := false
 	while _waves_out < wave_times.size() and _elapsed >= wave_times[_waves_out]:
 		_held += _wave_size(_waves_out)
 		_waves_out += 1
 		due = true
-	if not due and _waves_out < wave_times.size():
-		return
-	while _held > 0 and _spawn() != null:
+	_put_out_held(due or _waves_out >= wave_times.size())
+
+
+## Puts out as many held-over customers as there are free homes: those who were called
+## first, then the rest if [param everyone].
+func _put_out_held(everyone: bool) -> void:
+	while (_called > 0 or (everyone and _held > 0)) and _spawn(_called > 0) != null:
 		_held -= 1
+		_called = maxi(_called - 1, 0)
 
 
 ## With waves, emits all_done once every wave and the part customer have come out
@@ -659,9 +697,9 @@ func _lose_part(home: Home) -> void:
 		_part_state = PartState.GONE
 
 
-## Puts a new customer on a random free home's doorstep. Returns it, or null
-## if no home is free.
-func _spawn() -> Character:
+## Puts a new customer on a random free home's doorstep, without the sound if
+## [param quiet]. Returns it, or null if no home is free.
+func _spawn(quiet := false) -> Character:
 	var free := _free_homes()
 	if free.is_empty() or character_scene == null:
 		return null
@@ -681,15 +719,16 @@ func _spawn() -> Character:
 		order = _upcoming.pop_front()
 		_fill_upcoming()
 	# In turn, not at random: neighbours look different.
-	var customer := _put_out(home, LOOKS[spawned_count % LOOKS.size()], order)
+	var customer := _put_out(home, LOOKS[spawned_count % LOOKS.size()], order, null, quiet)
 	spawned_count += 1
 	customer_spawned.emit(customer, home)
 	return customer
 
 
 ## Puts a new customer on [param home]'s doorstep who looks like [param look], wants
-## [param order] and offers [param offer] (null: no part).
-func _put_out(home: Home, look: Character.Look, order: DeliveryItem, offer: CopterPart = null) -> Character:
+## [param order] and offers [param offer] (null: no part). No sound if [param quiet].
+func _put_out(home: Home, look: Character.Look, order: DeliveryItem, offer: CopterPart = null,
+		quiet := false) -> Character:
 	var customer := character_scene.instantiate() as Character
 	customer.is_customer = true
 	customer.routine = Character.Routine.STAND
@@ -714,7 +753,8 @@ func _put_out(home: Home, look: Character.Look, order: DeliveryItem, offer: Copt
 	_waiting[home] = customer
 	_waited[home] = 0.0
 	# Its gap makes it one for a whole wave.
-	Sfx.play(&"new_customers")
+	if not quiet:
+		Sfx.play(&"new_customers")
 	return customer
 
 

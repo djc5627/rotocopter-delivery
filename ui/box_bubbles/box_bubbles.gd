@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Speech bubbles over packages and piles of items, showing what's in them.
 ##
 ## Each frame it finds the elves (group "players") and shows one bubble over
-## the package each one holds, one over the package or pile its Grab is for
+## the package each one holds (not while it's ringing the bell or boxing up), one over the package or pile its Grab is for
 ## (Elf.shown_grab_target(), what's outlined: what Grab would take, else what it
 ## would put its load on), and one over the pile it's boxing up. So walking up to one shows
 ## what's in it and walking
@@ -102,7 +102,8 @@ func _process(_delta: float) -> void:
 			elves.append(elf)
 	for elf in elves:
 		var held := elf.carried_package()
-		if held:
+		# While it works at something its own would cover the ring that shows how far it is.
+		if held and elf.pack().target() == null:
 			_show(held, [held.global_position + Vector3.UP * held_box_height,
 					elf.global_position + Vector3.UP * hat_height,
 					elf.global_transform * hat_tip], camera, shown, elf.carried_packages())

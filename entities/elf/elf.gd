@@ -66,8 +66,8 @@ extends CharacterBody3D
 ## - a pile on a slot that makes something is boxed up (ElfPack, the
 ##   "Pack" child) by a hold, and letting go keeps the progress.
 ## With none of those, in front or behind, the bell in front of it (DayBell, also ElfPack)
-## is rung by a hold, which ends the day; letting go loses the progress. With customers
-## left a press only shakes it and pops up how many.
+## is rung by a hold, which calls the next customers or ends the day; letting go loses the
+## progress. While it can't be rung a press only shakes it and pops up how many are left.
 ## With none of those, a pile in reach that makes nothing shakes,
 ## and with none of those either Use swings at nothing.
 ##
@@ -90,7 +90,8 @@ extends CharacterBody3D
 ## is never handed over or posted. Of a stack, a customer gets the
 ## topmost package that's for them, and is a wrong one only if none is (ElfHandOver).
 ##
-## Carrying anything, Use throws it straight ahead, wherever the elf stands,
+## Carrying anything, Use rings a bell in front that can be rung (ElfReach.use_target).
+## Anywhere else it throws it straight ahead,
 ## free_throw_distance, where it lands loose (ElfThrow, the "Throw" child).
 ## Of a stack of items it throws the top one. Of packages it throws the one for the nearest customer in front, else the top one.
 ## Only a package is graded where it lands. No
@@ -613,10 +614,14 @@ func _update_buttons() -> void:
 ## or ringing the bell (ElfPack); else shake a pile that makes nothing; else swing at
 ## nothing. During whack_cooldown the whack, the chop and the swing do nothing
 ## (catching, gathering and packing still work, unless there's a pest or thief in reach).
-## Carrying anything: throw it straight ahead (ElfThrow.press).
+## Carrying anything: ring a bell that can be rung, else throw it straight ahead (ElfThrow.press).
 func _handle_use() -> void:
 	if is_carrying():
-		_throw.press()
+		var work := _reach.use_target()
+		if work:
+			_pack.start(work)
+		else:
+			_throw.press()
 		return
 	var hazard := _reach.whack_target()
 	if hazard:

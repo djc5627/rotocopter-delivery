@@ -466,6 +466,14 @@
 | Beetles and the guard walk round a spore rock to reach an elf, and wind up only once the lunge is clear of rocks. An elf that ducks behind a rock after the wind-up is still safe | Bug fix, commit fc0985e, 2026-12-29: beetles lunged into a rock over and over, so an elf harvesting behind one was safe. Found in the playtest |
 | Beating the guard doesn't send the corner's small beetles off. They stay out all day, and beaten ones are still replaced after 40 s | User's playtest note, 2026-12-29 (commit d30c788): too calm without them |
 | Once the guard is after an elf, or has been hit, its leash doesn't count: it gives up only when the elf is 6 m from it (was 4), leaves the corner or is knocked out. The leash still decides who it notices | User's playtest note, 2026-12-29: hit, it lunged once and then walked off with the elf in plain sight. The 6 m and dropping the leash are Claude's choice |
+| Homes are tables: one to three people at a home share one timer and one bubble. Serving one gives 15 s back, never past full, and at zero only those still waiting are lost. No dirty plate for now | User's call, 2026-12-29 (homes and wood). The dirty plate was left out by the user, to look at after the playtest |
+| Three homes instead of four, and three far-apart trees instead of five. Each tree gives three logs and grows back in 90 s. The axe's dial: 1.10 s to the slice's middle, 0.25 s wide, a strong hit counts three, four hits make a log (three with the sharp axe). Mashing is never faster than holding | User's call, 2026-12-29: the axe's numbers were picked by the user on a playable mock |
+| A household held over, with no free home, comes out as soon as one frees, and the bell waits for it | Claude's choice, 2026-12-29, told to the user, who approved the spec |
+| No gold ring round the gold customer's bubble. Their small gold bubble with the part stays, and marks them | User noticed, 2026-12-29: the ring looked like the yellow timer |
+| When a recipe of three's tags would be too small side by side, every other one stands higher, on a stem, rather than shrinking | Claude's choice, 2026-12-29, so they stay readable |
+| If two at a home want the same and there's one, the person faced gets it. If the one who ordered it is knocked down, a "Surprise me!" housemate can take it | Made while building, 2026-12-29 (homes and wood, giving) |
+| The dial swells 15% while its slice is lit | Made while building, 2026-12-29 (homes and wood, the dial), so it's easier to see from the sofa |
+| Look, layout and timing choices are mocked before they're built, with the `/mock` skill | Process: a standing request in CLAUDE.md, first used for homes and wood, 2026-12-29 |
 
 ## Open questions
 

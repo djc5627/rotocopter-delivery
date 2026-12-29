@@ -2,7 +2,20 @@
 
 What playing the game has shown, and what to do about it. Add notes as they come up; move them to "Acted on" once they're dealt with (say how).
 
-## Next playtest: urgency, with piles and stacks
+## Next playtest: homes and wood
+
+Built on `feature/homes-and-wood` (not merged yet), with the beetle fixes on `bugfix/beetles-round-rocks`. Things to watch, from the [spec](specs/homes_and_wood.md):
+- Do you wait to bring a whole home's orders in one go, or drop them off one by one? Is 15 s back right?
+- Is it clear that a home has one timer?
+- Do you miss the waiting customers' tickets?
+- Is losing a whole home fair?
+- Is Friday's short day still winnable with three homes?
+- Is the dial big enough on the TV, and is 0.25 s fair for a casual player?
+- Is wood scarce in a good way, and is the pond's tree ever worth the walk?
+- Is the busy saw still worth buying, with one tree far from the next?
+- Worth another look after this playtest: the dirty plate (an empty crate that blocks a home), which the user left out for now.
+
+## Last playtest: urgency, with piles and stacks
 
 Built on `feature/urgency`. One playtest covers all of it: the customers' timers, the stacks, and what the user's first play (2026-12-28, see [Acted on](#acted-on)) and second play (2026-12-28, see [Last playtest: urgency, second](#last-playtest-urgency-second)) changed since, [piles and stacks](specs/piles_and_stacks.md). The second play's changes were played again on 2026-12-29, when the user liked them so far (see [the third playtest](#last-playtest-urgency-third)). The questions below are still open.
 
@@ -138,10 +151,6 @@ Not tried yet: two new players together.
 
 ## To act on
 
-- **Woodcutting** (urgency, fourth playtest, 2026-12-29; planned in the [homes and wood spec](specs/homes_and_wood.md), not built): the trees are too close to base, so they give too much wood. Wanted: a timed axe hit, with limited trees spread out that grow back slower. *Agreed:* holding Use stays the slow, easy chop, and a well-timed press chops faster, so the timing is a bonus rather than a must.
-- **Customer homes** (urgency, fourth playtest, 2026-12-29; planned in the [homes and wood spec](specs/homes_and_wood.md), not built): the homes take up a lot of room for what they do, and the wish is for something more dynamic, like *PlateUp!*'s tables. *Claude's suggestions:*
-  - *Agreed.* A home orders for one to three people, and frees up once all of them are served.
-  - *Left out for now by the user.* An empty crate is left at the door, and blocks the home until it's collected. A hand-over takes the crate straight away; a throw means a trip back for it.
 - **Pre-day moving** (urgency, fourth playtest, 2026-12-29; not built): a phase before the day to move things about, as in *PlateUp!*. *Claude's suggestion, not agreed:* it starts with the post office furniture only (shelves and the packing stump), together with buyable stumps and shelves (see [ideas](ideas.md#game-ideas)).
 - *Claude's suggested order, not agreed:* homes and wood planned together, then movable furniture with the shop, then the copter flight.
 
@@ -163,6 +172,7 @@ Not tried yet: two new players together.
 
 ## Acted on
 
+- **Woodcutting and customer homes** (urgency, fourth playtest, 2026-12-29), built on `feature/homes-and-wood` and waiting for its playtest (see [the homes and wood playtest](#next-playtest-homes-and-wood)). Holding Use stays the slow, easy chop, and a press on the beat chops faster, about three times as fast, so the timing is a bonus rather than a must. The trees are three, far apart, with three logs each and 90 s to grow back. A home is a table for one to three people, sharing one timer and one bubble, and one press serves them all. Left out for now by the user: an empty crate that blocks a home (see the [spec](specs/homes_and_wood.md#out-of-scope--open-questions)).
 - **Urgency, first playtest** (`feature/urgency`, the user's play on 2026-12-28), acted on in [piles and stacks](specs/piles_and_stacks.md) and built on the same branch, then played again the same day (see [the second playtest](#last-playtest-urgency-second)). Stacks of packages stay as they were. Items are carried in stacks and bank by walking in, go on a shelf slot or the table as piles that one hold of Use boxes up, and there are no open boxes. Firewood is one log, and the net and the saw are upgrades in Monday's shop.
 - **Race round 3 playtest** (2026-12-28, one player), acted on in [race round 4](specs/race_round_4.md), built the same day (see [mechanics](../built/mechanics.md#the-copter-race)). Too easy: the shop's prices climb to $280 so about one upgrade is affordable an evening, Tuesday to Friday have five waves with more customers, and any knockdown of the raider wins his star. Too much on screen: the recipe board is gone, the gold ticket and the copter's parts show only in the pause menu, and the top of the screen is a round clock with no day number. Busywork: holding Use keeps chopping a tree, and a box is always ready on the packing table. Fireflies are harder to catch. The cards, Monday, the evening screens, the side jobs, the big fish and the old tree were left as they were.
 

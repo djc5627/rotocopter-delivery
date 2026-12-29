@@ -1,5 +1,5 @@
 # Spec: homes and wood
-Status: approved. Branch: `feature/homes-and-wood`, cut from `bugfix/beetles-round-rocks`, which isn't merged or released yet: the two go out together.
+Status: built. Branch: `feature/homes-and-wood`, cut from `bugfix/beetles-round-rocks`, which isn't merged or released yet: the two go out together.
 
 ## Goal
 From the user's fourth play of `feature/urgency` (2026-12-29): the homes are boring for the room they take, and the trees are so close that wood is no work.
@@ -207,3 +207,4 @@ Steps 1 to 6 (homes) and 7 to 9 (wood) share no files, so the two halves can be 
 | 8. The beat | implementer (same one) | 81k / 14 | None. A tap shorter than a physics frame counts now, for every use of Use |
 | 9. Dial and strong hit | main session | - | The dial also swells 15% in the slice; the chips had to fly further to be seen |
 | 10. The map | main session | - | None |
+| 11. Docs | docs-keeper | 232k / 54 | Two wordings. Seen on the finished board and fixed: three money pops at once printed over each other |

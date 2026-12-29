@@ -154,6 +154,7 @@ func _by_itself() -> void:
 		check("log %d comes after %.1f s more" % [i + 1, each], out and _logs().size() == i + 1,
 				"%d loose" % _logs().size())
 	var took := float(Engine.get_physics_frames() - started) / FPS
+	check("a log every 5 s", absf(each - 5.0) < LEEWAY, "%.2f s" % each)
 	check("the whole tree in %.0f s" % (each * tree.logs_per_tree), absf(took - each * tree.logs_per_tree) < LEEWAY,
 			"%.2f s" % took)
 	check("then it's a stump, and the saw is stopped by it, free", not tree.is_choppable() and saw.is_free()
@@ -221,8 +222,9 @@ func _second_tree() -> void:
 	await _press()
 	check("and the next press moves it", saw.is_cutting() and saw.tree() == other
 			and flat(saw.global_position - other.global_position).length() < 1.0, "at %s" % saw.global_position)
-	await wait_seconds(2.0 / saw.rate)
-	check("where it cuts", other.hits() >= before + 2, "%d hits" % other.hits())
+	# Not as far as a log, which would start the count again.
+	await wait_seconds(1.5 / saw.rate)
+	check("where it cuts", other.hits() == before + 2, "%d hits, from %d" % [other.hits(), before])
 
 
 ## The press that makes a stump doesn't put the saw on it.

@@ -7,7 +7,8 @@ extends GameTest
 ## stump, which a press and Use's marker ignore, until regrow_time later.
 ## One past chop_range, though within whack_range, is neither outlined nor chopped.
 ## A tap within whack_cooldown, or a carrier's press, leaves the tree alone, and a
-## beetle in reach is whacked first. The day's start makes every tree full. The
+## beetle in reach is whacked first. The day's start makes every tree full.
+## A strong hit counts as several whacks, but never gives two logs. The
 ## pine it shows (PineModel) can be outlined and shares its meshes. Builds its own world: a floor
 ## and an elf (no camera, so up is -Z), with a fresh tree for each part. The
 ## presses are driven with touch_use, the walking with keys.
@@ -22,6 +23,8 @@ const LOG := "res://data/items/log.tres"
 const STAND := Vector3(0, 0, 1.1)
 ## Shortened so the test doesn't wait out the real one.
 const REGROW := 1.0
+## Whacks a strong hit counts as.
+const STRONG := 3
 
 var world: Node3D
 var elf: Elf
@@ -44,6 +47,7 @@ func run() -> void:
 	await _carrier()
 	await _day_start()
 	await _work()
+	await _strong_hits()
 
 
 ## The pine's trunk, crown and notch are parts an outline finds, share their meshes with
@@ -409,6 +413,41 @@ func _work() -> void:
 	check("growing back isn't a refill", tree.is_choppable() and refills[0] == 0, "%d" % refills[0])
 	tree.reset()
 	check("reset() is", refills[0] == 1, "%d" % refills[0])
+
+
+## A hit of STRONG counts as that many whacks, with what's over counting for the next log,
+## and one far too strong still gives only one. With the sharp axe every one gives a log,
+## whatever's left over from before.
+func _strong_hits() -> void:
+	await _reset()
+	check("setup: a log takes more than a strong hit", tree.hits_per_log > STRONG)
+	check("a strong hit counts as %d whacks" % STRONG, tree.chop(STAND, null, STRONG) == null
+			and tree.hits() == STRONG, "%d hits" % tree.hits())
+	var whole := tree.chop(STAND, null, STRONG)
+	check("a second gives one log, and what's over counts for the next", whole != null and tree.logs_out() == 1
+			and tree.hits() == STRONG * 2 - tree.hits_per_log, "%d logs, %d hits" % [tree.logs_out(), tree.hits()])
+	tree.reset()
+	var huge := tree.chop(STAND, null, tree.hits_per_log * 2)
+	check("no hit gives two logs", huge != null and tree.logs_out() == 1, "%d logs" % tree.logs_out())
+	tree.reset()
+	var presses := 1
+	tree.chop(STAND)
+	while tree.is_choppable() and presses < 100:
+		tree.chop(STAND, null, STRONG)
+		presses += 1
+	var needs := 1 + ceili(float(tree.hits_per_log * tree.logs_per_tree - 1) / STRONG)
+	check("a whack and then strong hits take %d for the tree" % needs, presses == needs, "%d" % presses)
+	# As RunBoosts has it.
+	tree.hits_per_log = roundi(tree.hits_per_log * Shop.upgrade(&"sharp_axe").amount)
+	for before: float in [0.0, 0.4, 1.0, tree.hits_per_log - 0.1]:
+		tree.reset()
+		tree.work(before, STAND)
+		var logs: Array[int] = []
+		while tree.is_choppable() and logs.size() < 100:
+			tree.chop(STAND, null, STRONG)
+			logs.append(tree.logs_out())
+		check("with the sharp axe every strong hit gives one log, after %.1f whacks" % before,
+				logs == Array(range(1, tree.logs_per_tree + 1), TYPE_INT, &"", null), str(logs))
 
 
 ## A fresh tree at the origin, no packages, and the elf empty-handed at STAND

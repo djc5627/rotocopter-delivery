@@ -18,6 +18,7 @@ extends Node3D
 ##
 ## On the day of the old tree's side job, one of the board's trees is it: that one has an
 ## OldTree child, which takes its whacks and shows and blocks in its place (old_tree()).
+## regrow_time after that has fallen, this grows back in its place as an ordinary tree.
 ##
 ## In group "choppable_trees", so elves can find it, and SideJob.PLACES, for today's jobs.
 
@@ -34,11 +35,11 @@ const ROUNDING := 0.001
 ## What it drops (a log).
 @export var item: DeliveryItem
 ## Whacks for one log.
-@export_range(1, 20) var hits_per_log := 6
+@export_range(1, 20) var hits_per_log := 4
 ## Logs it gives before it's a stump.
-@export_range(1, 20) var logs_per_tree := 4
+@export_range(1, 20) var logs_per_tree := 3
 ## Seconds a stump takes to grow back.
-@export_range(0.1, 300.0, 0.1) var regrow_time := 40.0
+@export_range(0.1, 300.0, 0.1) var regrow_time := 90.0
 ## How far from the trunk (flat, in m) a log lands, away from the elf (or the
 ## nearest free spot to that).
 @export_range(0.3, 5.0, 0.05) var log_toss := 1.1
@@ -90,6 +91,7 @@ func old_tree() -> OldTree:
 
 func _physics_process(delta: float) -> void:
 	if _old_tree:
+		_wait_for_old_tree(delta)
 		return
 	if _shake_left > 0.0:
 		_shake_left = maxf(_shake_left - delta, 0.0)
@@ -98,6 +100,18 @@ func _physics_process(delta: float) -> void:
 		_regrow_left -= delta
 		if _regrow_left <= 0.0:
 			_fill()
+
+
+## Counts regrow_time from when the old tree is down, then grows back without it.
+func _wait_for_old_tree(delta: float) -> void:
+	if not _old_tree.is_felled():
+		_regrow_left = regrow_time
+		return
+	_regrow_left -= delta
+	if _regrow_left <= 0.0:
+		_old_tree.queue_free()
+		_old_tree = null
+		_fill()
 
 
 ## True while it's a tree, false as a stump.
@@ -123,21 +137,22 @@ func logs_out() -> int:
 	return _logs
 
 
-## One whack from [param from] (world): sounds, shakes the tree away from there and
-## counts. The log lands on the ground ([param elf], if given, chopped it:
-## Gathered.give). Returns the log it dropped, or null (every
-## other whack, any on the old tree, and any on a stump, which does nothing).
-func chop(from: Vector3, elf: Elf = null) -> Package:
+## One hit from [param from] (world): sounds, shakes the tree away from there and
+## counts as [param strength] whacks, but never gives more than one log. The log lands on
+## the ground ([param elf], if given, chopped it: Gathered.give). Returns the log it
+## dropped, or null (every other whack, any on the old tree, and any on a stump, which
+## does nothing).
+func chop(from: Vector3, elf: Elf = null, strength := 1.0) -> Package:
 	if not is_choppable():
 		return null
 	Sfx.play(&"whack")
 	var away := _away_from(from)
 	if _old_tree:
-		_old_tree.whack(away)
+		_old_tree.whack(away, roundi(strength))
 		return null
 	_shake_axis = (global_basis.inverse() * Vector3.UP.cross(away)).normalized()
 	_shake_left = shake_time
-	return work(1.0, from, elf)
+	return work(strength, from, elf)
 
 
 ## Counts [param amount] whacks' worth of work from [param from] (world), with no sound or

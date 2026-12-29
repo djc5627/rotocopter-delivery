@@ -7,7 +7,7 @@ extends Node3D
 ## Whacks by any elves add up, each shaking it and tipping it further from whoever
 ## whacked it last. After [member hits] of them it topples away from the last one. Then
 ## its logs land round the stump, loose (Gathered.drop). The last whack wins the star. It gives
-## nothing before that, and doesn't grow back.
+## nothing before that. The ChoppableTree grows back later, as an ordinary tree without this.
 ##
 ## In group "old_trees", so the sharp axe can change its hits (RunBoosts). Its face is on
 ## its +Z side.
@@ -15,7 +15,7 @@ extends Node3D
 const SCENE_PATH := "res://world/props/tree/old_tree.tscn"
 
 ## Whacks to fell it.
-@export_range(1, 200) var hits := 40
+@export_range(1, 200) var hits := 24
 
 @export_group("Logs")
 ## How many it gives as it falls.
@@ -113,11 +113,12 @@ func progress() -> float:
 	return clampf(float(_taken) / hits, 0.0, 1.0)
 
 
-## One whack, that pushes it [param away] (world, flat, 1 long). Nothing once it falls.
-func whack(away: Vector3) -> void:
+## One hit, that counts as [param strength] whacks and pushes it [param away] (world, flat,
+## 1 long). Nothing once it falls.
+func whack(away: Vector3, strength := 1) -> void:
 	if not is_standing():
 		return
-	_taken += 1
+	_taken = mini(_taken + strength, hits)
 	_axis = (global_basis.inverse() * Vector3.UP.cross(away)).normalized()
 	_shake_age = 0.0
 	if _taken >= hits:

@@ -3,7 +3,8 @@ extends GameTest
 ## by the day's seed and with no other roll moved, and on another day none is; it's still
 ## there, with no whacks, after "Go!". Then in a bare world with an elf or two: it gives
 ## nothing until its last whack, leans further with each, and then topples; its logs lie
-## round the stump, clear of each other, and the star is won once, with the last whack. It never grows back.
+## round the stump, clear of each other, and the star is won once, with the last whack. The tree's
+## regrow_time after it's down it's an ordinary tree. A strong hit counts as several whacks.
 ## One hold of Use fells it, a whack every whack_cooldown, and two elves need half the time
 ## one does. Use is held with touch_use.
 
@@ -14,6 +15,8 @@ const LOG := "res://data/items/log.tres"
 const STAND := 1.15
 const SEED := 97
 const SEEDS := 40
+## Whacks a strong hit counts as.
+const STRONG := 3
 
 var world: Node3D
 var tree: ChoppableTree
@@ -27,6 +30,8 @@ func run() -> void:
 	await _test_board()
 	await _test_other_day()
 	await _test_felling()
+	await _test_strong_hits()
+	await _test_felled_before_go()
 	await _test_blocked()
 	await _test_turned_off()
 	var alone := await _time_to_fell(1)
@@ -91,7 +96,7 @@ func _test_other_day() -> void:
 
 func _test_felling() -> void:
 	await _build()
-	tree.regrow_time = 1.0
+	tree.regrow_time = 3.0
 	var model := old.get_node(^"Model") as Node3D
 	var elf := _add_elf(0)
 	await wait_frames(3)
@@ -124,6 +129,7 @@ func _test_felling() -> void:
 	check("it topples away first", model.basis.y.z < -0.6 and model.visible and _logs().is_empty(), str(model.basis.y))
 	tree.chop(Vector3.BACK)
 	await until(old.is_felled, 1.0)
+	var felled_at := Engine.get_physics_frames()
 	check("then all its logs come, and no second star", old.logs == 6 and _logs().size() == old.logs
 			and stars.size() == 1, "%d logs, %d stars" % [_logs().size(), stars.size()])
 	await wait_seconds(1.0)
@@ -132,12 +138,53 @@ func _test_felling() -> void:
 			and spots.all(func(at: Vector3) -> bool: return absf(at.length() - old.log_toss) < 0.2), str(spots))
 	check("loose, never ageing", _logs().all(func(each: Package) -> bool:
 			return not each.packed and each.lifetime == 0.0 and each.loose_time() > 0.0))
-	await wait_seconds(tree.regrow_time + 1.0)
 	tree.chop(Vector3.BACK)
-	check("it stays a stump, which gives no more", not tree.is_choppable() and old.is_felled()
+	check("it's a stump, which gives no more", not tree.is_choppable() and old.is_felled()
 			and (old.get_node(^"Stump") as Node3D).is_visible_in_tree() and not model.visible
 			and not (tree.get_node(^"Full") as Node3D).visible and _logs().size() == old.logs and stars.size() == 1)
 	check("solid only as high as the stump", _blocked_at(0.2) and not _blocked_at(0.7))
+	var gone := float(Engine.get_physics_frames() - felled_at) / FPS
+	await wait_seconds(tree.regrow_time - gone - 0.2)
+	check("still one just before regrow_time", not tree.is_choppable() and tree.old_tree() == old)
+	var before := _logs().size()
+	var back := await until(tree.is_choppable, 0.5)
+	await wait_frames(2)
+	check("regrow_time after it's down it's an ordinary tree", back and _looks_ordinary(tree) and _blocked_at(0.7)
+			and get_nodes_in_group(&"old_trees").is_empty())
+	for i in tree.hits_per_log:
+		tree.chop(Vector3.BACK)
+	check("which gives a log as they do, and no second star", tree.logs_out() == 1 and _logs().size() == before + 1
+			and stars.size() == 1, "%d logs, %d stars" % [tree.logs_out(), stars.size()])
+
+
+## Strong hits only: each counts as STRONG whacks, and none past the last.
+func _test_strong_hits() -> void:
+	await _build()
+	# So that the last one is worth more than is left.
+	old.hits = old.hits / STRONG * STRONG + 1
+	tree.chop(Vector3.BACK, null, STRONG)
+	check("a strong hit counts as %d" % STRONG, tree.hits() == STRONG, "%d" % tree.hits())
+	var strong := 1
+	while tree.is_choppable() and strong < 100:
+		tree.chop(Vector3.BACK, null, STRONG)
+		strong += 1
+	check("strong hits fell it in a third as many", strong == ceili(float(old.hits) / STRONG)
+			and tree.hits() == old.hits and stars.size() == 1, "%d hits, for %d" % [strong, tree.hits()])
+
+
+## Felled in the countdown, it's the old tree again after "Go!" (reset()), and stays it.
+func _test_felled_before_go() -> void:
+	await _build()
+	tree.regrow_time = 0.5
+	for i in old.hits:
+		tree.chop(Vector3.BACK)
+	await until(old.is_felled, old.fall_time + 1.0)
+	await wait_seconds(0.2)
+	check("setup: down, and not grown back yet", old.is_felled())
+	tree.reset()
+	await wait_seconds(tree.regrow_time * 2.0)
+	check("felled before Go!, it's the old tree again and stays it", tree.old_tree() == old and tree.is_choppable()
+			and tree.hits() == 0 and _blocked_at(0.7))
 
 
 ## With a wall right beside it, the logs still land in the open, clear of each other.

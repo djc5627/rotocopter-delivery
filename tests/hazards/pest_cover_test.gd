@@ -1,8 +1,10 @@
 extends GameTest
-## Spore rocks as cover (HazardCover) from beetles and the guard. A lunge at an elf across a
-## rock stops at it, hurts nobody, and leaves the beetle dazed for cover_daze_time on top of its
-## rest; with no rock the same lunge hurts. The red strip ends at the rock, and an elf on the
-## beetle's own side is still hit. Walking, a beetle goes round a rock and never into it.
+## Spore rocks as cover (HazardCover) from beetles and the guard. An elf that ducks behind a rock
+## as one rears up is safe: the lunge stops at the rock, hurts nobody, and leaves the beetle dazed
+## for cover_daze_time on top of its rest; with no rock the same lunge hurts. The red strip ends at
+## the rock, and an elf on the beetle's own side is still hit. An elf that just stands behind a rock
+## isn't safe: the beetle never rears up with the rock in the way, but walks round and hits it.
+## Walking, a beetle goes round a rock and never into it.
 ##
 ## A bare world: the real spore patch at the origin, and an elf across it from the beetle.
 
@@ -27,15 +29,21 @@ func run() -> void:
 		await _same_side(kind)
 		for aside: float in [0.0, 0.3, -0.5]:
 			await _walk_round(kind, aside)
+		for degrees: float in [180.0, 135.0, -100.0]:
+			await _comes_round(kind, degrees)
 	await _chased_round()
 
 
-## The elf right against the rock, the beetle across it within lunge reach of the elf.
+## The elf ducks right against the far side of the rock as the beetle rears up at it.
 func _lunge(kind: String, with_rock: bool) -> void:
-	await _reset(kind, with_rock, Vector3(0.95, 0, 0))
+	await _reset(kind, with_rock, Vector3.ZERO)
 	var gap := pest.cover_margin + 0.65
+	elf.global_position = Vector3(-gap, 0, 1.5)
 	_send(Vector3(-gap, 0, 0))
 	var label := "%s, %s" % [kind, "a rock between" if with_rock else "no rock"]
+	var reared := await until(func() -> bool: return pest.state() == Pest.State.WINDING_UP, 5.0)
+	check("%s: it rears up at an elf in the open" % label, reared, "state %d" % pest.state())
+	elf.global_position = Vector3(0.95, 0, 0)
 	var lunged := await until(func() -> bool: return pest.state() == Pest.State.LUNGING, 5.0)
 	check("%s: it lunges" % label, lunged, "state %d" % pest.state())
 	var strip_end := pest._safe_edge(Vector3.RIGHT, pest._lunge_travel(Vector3.RIGHT) + pest.hit_range)
@@ -77,6 +85,27 @@ func _walk_round(kind: String, aside: float) -> void:
 			return flat(pest.global_position - to).length() < 0.2, 10.0)
 	check("%s, %.1f m aside: it gets past the rock" % [kind, aside], across, "at %s" % pest.global_position)
 	check("%s, %.1f m aside: without going into it" % [kind, aside], nearest[0] > 0.6 + pest.cover_margin - 0.05,
+			"%.2f m from its middle" % nearest[0])
+
+
+## An elf standing right against the rock, as if harvesting, with the beetle against it too,
+## [param degrees] round from the elf: it walks round and hits the elf, lunging into the rock
+## not once.
+func _comes_round(kind: String, degrees: float) -> void:
+	await _reset(kind, true, Vector3(0.95, 0, 0))
+	var out := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(degrees))
+	_send(out * (0.6 + pest.cover_margin + 0.05))
+	var dazes := [0]
+	var nearest := [INF]
+	var hit := await until(func() -> bool:
+			nearest[0] = minf(nearest[0], flat(pest.global_position).length())
+			if pest._dazed_left > 0.0:
+				dazes[0] += 1
+			return elf.hearts().count() < elf.hearts().max_hearts, 8.0)
+	var label := "%s, %d degrees round the rock from a still elf" % [kind, degrees]
+	check("%s: it comes round and hits the elf" % label, hit, "state %d at %s" % [pest.state(), pest.global_position])
+	check("%s: it never lunges into the rock" % label, dazes[0] == 0, "dazed for %d frames" % dazes[0])
+	check("%s: it never goes into the rock" % label, nearest[0] > 0.6 + pest.cover_margin - 0.05,
 			"%.2f m from its middle" % nearest[0])
 
 

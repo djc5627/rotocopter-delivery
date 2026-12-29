@@ -42,8 +42,10 @@ extends Hazard
 ## it stays put that frame, and if it was chasing it loses track.
 ##
 ## It goes round any HazardCover (a spore rock), cover_margin clear of it, and never steps into
-## one. A lunge into one stops there with a thud, and it's dazed for cover_daze_time before its
-## rest. An elf with one between them isn't hit, and the red strip ends at it.
+## one. It doesn't wind up at an elf with one in the way (_is_screened()), but walks on round it.
+## A lunge into one (the elf ducked behind it) stops there with a thud, and it's dazed for
+## cover_daze_time before its rest. An elf with one between them isn't hit, and the red strip
+## ends at it.
 ##
 ## Within lunge_range of the elf it's chasing, it stops and winds up for
 ## windup_time (WINDING_UP: it rears up on its back legs, jaws wide, shaking and
@@ -724,13 +726,15 @@ func _update_chasing(delta: float) -> void:
 		_target = best
 	var offset := _flat(_target.global_position - global_position)
 	var stop := lunge_range if _target is Elf else eat_range
-	# A hair of slack: it walks to exactly stop short, give or take rounding.
-	var slack := 0.01
 	var goal := _target.global_position - offset.normalized() * stop
-	if HazardCover.in_the_way(get_tree(), global_position, goal, cover_margin):
-		# It can't stand just there: a step short of it will do.
-		slack = chase_speed * delta + 0.01
-	if offset.length() <= stop + slack:
+	# A hair of slack: it walks to exactly stop short, give or take rounding.
+	var near := offset.length() <= stop + 0.01
+	var screened := near and _target is Elf and _is_screened(offset)
+	if screened or HazardCover.in_the_way(get_tree(), global_position, goal, cover_margin):
+		# It can't lunge from here, or can't stand just there: on towards the target
+		# itself, round the cover.
+		goal = _target.global_position
+	if near and not screened:
 		_face(offset, delta)
 		if _target is Elf:
 			_state = State.WINDING_UP
@@ -743,6 +747,23 @@ func _update_chasing(delta: float) -> void:
 	if not _move_to(goal, chase_speed, delta) and not _moved:
 		# Its step would have gone into a safe zone.
 		_lose_track()
+
+
+## True if a HazardCover is in the way of a lunge at an elf [param offset] (flat, world) from
+## it: the lunge, in the same steps as _dash, would stop at the cover before the elf is within
+## hit_range, or the cover would shelter the elf from there.
+func _is_screened(offset: Vector3) -> bool:
+	var length := lunge_speed * get_physics_process_delta_time()
+	var step := offset.normalized() * length
+	var elf_at := global_position + offset
+	var at := global_position
+	for i in ceili(offset.length() / maxf(length, 0.01)):
+		if _flat(elf_at - at).length() <= hit_range:
+			break
+		if HazardCover.in_the_way(get_tree(), at, at + step, cover_margin):
+			return true
+		at += step
+	return HazardCover.between(get_tree(), at, elf_at)
 
 
 ## Stands reared up, shaking and glowing (see _update_visual), for windup_time,

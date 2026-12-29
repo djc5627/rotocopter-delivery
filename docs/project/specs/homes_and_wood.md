@@ -1,5 +1,5 @@
 # Spec: homes and wood
-Status: draft. Branch: `feature/homes-and-wood`, cut from `bugfix/beetles-round-rocks`, which isn't merged or released yet: the two go out together.
+Status: approved. Branch: `feature/homes-and-wood`, cut from `bugfix/beetles-round-rocks`, which isn't merged or released yet: the two go out together.
 
 ## Goal
 From the user's fourth play of `feature/urgency` (2026-12-29): the homes are boring for the room they take, and the trees are so close that wood is no work.

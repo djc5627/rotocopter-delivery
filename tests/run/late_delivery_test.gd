@@ -24,7 +24,8 @@ func run() -> void:
 	level.add_child(box)
 	var elf := get_nodes_in_group(&"players")[0] as Elf
 	elf._pick_up(box)
-	var at := customer.global_position - customer.global_basis.z * 3.5
+	# From the middle of the board: in front of some homes is its edge.
+	var at := customer.global_position + flat(-customer.global_position).normalized() * 3.5
 	elf.global_position = Vector3(at.x, elf.global_position.y, at.z)
 	var way := customer.global_position - elf.global_position
 	elf.rotation.y = atan2(-way.x, -way.z)

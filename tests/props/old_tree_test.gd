@@ -1,5 +1,5 @@
 extends GameTest
-## The old tree, a side job (OldTree). On the board: on its day one of the five trees is it,
+## The old tree, a side job (OldTree). On the board: on its day one of the three trees is it,
 ## by the day's seed and with no other roll moved, and on another day none is; it's still
 ## there, with no whacks, after "Go!". Then in a bare world with an elf or two: it gives
 ## nothing until its last whack, leans further with each, and then topples; its logs lie
@@ -50,7 +50,7 @@ func _test_board() -> void:
 	await wait_frames(3)
 	var trees := get_nodes_in_group(&"choppable_trees")
 	var is_old := trees.filter(func(each: ChoppableTree) -> bool: return each.old_tree() != null)
-	check("on its day one of the five is the old tree", trees.size() == 5 and is_old.size() == 1
+	check("on its day one of the three is the old tree", trees.size() == 3 and is_old.size() == 1
 			and get_nodes_in_group(&"old_trees").size() == 1, "%d of %d" % [is_old.size(), trees.size()])
 	check("the others are ordinary", trees.all(func(each: ChoppableTree) -> bool:
 			return each in is_old or _looks_ordinary(each)))
@@ -69,7 +69,7 @@ func _test_board() -> void:
 			picked.clear()
 			break
 		picked[one] = true
-	check("each of the five can be it, by the seed", picked.size() == 5, "%d" % picked.size())
+	check("each of the three can be it, by the seed", picked.size() == 3, "%d" % picked.size())
 	check("picking moves no other roll", randi() == roll)
 	RunState.run_seed = SEED
 	check("the same day picks the same one", OldTree.pick(self) == it)
@@ -89,7 +89,7 @@ func _test_other_day() -> void:
 	var level := load_level()
 	await wait_frames(3)
 	var trees := get_nodes_in_group(&"choppable_trees")
-	check("on another day all five are ordinary", trees.size() == 5 and get_nodes_in_group(&"old_trees").is_empty()
+	check("on another day all three are ordinary", trees.size() == 3 and get_nodes_in_group(&"old_trees").is_empty()
 			and trees.all(_looks_ordinary))
 	level.free()
 

@@ -13,6 +13,9 @@ var customers: Array[Character] = []
 var waited := 0.0
 ## Seconds they wait in all, set as they come out. INF: forever.
 var patience := INF
+## Whether they have begun to go home: nothing keeps those still out here any more, and one
+## who was knocked down follows once they're up.
+var is_leaving := false
 
 
 ## How much of their patience is left, from 1 (just landed, or waiting forever) to 0.
@@ -35,6 +38,16 @@ func is_landed() -> bool:
 	return not waiting().any(func(customer: Character) -> bool: return customer.is_coming_out())
 
 
-## Gives them [param seconds] back, never past full.
+## Whether their time is up.
+func is_over() -> bool:
+	return waited >= patience
+
+
+## Seconds since their time ran out: below 0 while there's some left.
+func seconds_over() -> float:
+	return waited - patience
+
+
+## Gives them [param seconds] back, never past full. All of them even once their time is up.
 func give_time(seconds: float) -> void:
-	waited = maxf(waited - seconds, 0.0)
+	waited = maxf(minf(waited, patience) - seconds, 0.0)

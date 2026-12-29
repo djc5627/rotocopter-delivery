@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://common/utils/toy_part.gd" id="3_part"]
 [ext_resource type="Shader" path="res://common/shaders/toy.gdshader" id="4_toy"]
 [ext_resource type="Script" path="res://common/utils/toy_model.gd" id="5_model"]
+[ext_resource type="Script" path="res://common/components/hazard_cover.gd" id="6_cover"]
 
 [sub_resource type="CylinderShape3D" id="Shape_mound"]
 height = 0.6
@@ -40,6 +41,9 @@ harvest_ring_height = 1.2
 
 [node name="Shape" parent="Body" index="0"]
 shape = SubResource("Shape_mound")
+
+[node name="Cover" type="Node3D" parent="."]
+script = ExtResource("6_cover")
 
 [node name="Crate" parent="." index="1"]
 transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1.05, 0, 0, 0)

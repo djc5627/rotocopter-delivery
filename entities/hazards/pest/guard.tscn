@@ -36,6 +36,7 @@ lunge_speed = 8.0
 hit_range = 0.9
 lunge_damage = 2
 lunge_recover_time = 1.0
+cover_margin = 0.55
 hide_depth = 1.4
 down_lift = 0.5
 smoke_size = 1.0

@@ -1,5 +1,5 @@
 # Spec: the bell, bigger boxes and the split stump
-Status: approved (2026-12-29). Branch: `feature/urgency`.
+Status: built (2026-12-29), not yet played. Branch: `feature/urgency`.
 
 ## Goal
 From the user's third play of `feature/urgency` (2026-12-29), which they liked. Four changes:
@@ -128,3 +128,18 @@ Follow `docs/design/visual-style.md` and the mocks above.
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1 | godot-implementer | 85,892 tokens / 12 tool calls | No second call while called customers are still to come out |
+| 2 | main session | not counted | None recorded |
+| 3 | main session | not counted | None recorded |
+| 4 | main session | not counted | The board test now checks the raider's ways in at its own width |
+| 5 | main session | not counted | Pictures checked on Forward+ and Compatibility; the free slot's outline changed after them |
+| 6 | docs-keeper | 253,115 tokens / 42 tool calls | None |
+
+### Built differently
+- `ItemSlots.packs()` is true by default, and `PackageCounter` overrides it to false. The spec had it the other way round.
+- The raider's ways in on Wild moved right, to `thief_gates` x -5.5 (in `levels/greybox_board/layouts/wild.tscn`), since a cottage stood between the old one and the left shelf.
+- A carried package's contents bubble is hidden while its elf works at the bell or a pile, since it covered the progress ring.
+- Lost and drained packages go to the first shelf with a free slot (`PackageCounter.for_return()`). With both full, they drop loose in front of the first.
+- `Elf.box_set_down_spacing` is 1.0 m between two boxes, 0.7 m between two items, and halfway for a box and an item. Spots in reach to pick things up again are preferred.
+- A free slot is outlined as one box-sized place (`ShelfModel.slot_place`), not three plank patches.
+- Loose items keep the old collision size (`Package.ITEM_SIZE`).

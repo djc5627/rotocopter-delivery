@@ -4,7 +4,14 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 ## Next playtest: urgency, with piles and stacks
 
-Built on `feature/urgency`. One playtest covers all of it: the customers' timers, the stacks, and what the user's first play (2026-12-28, see [Acted on](#acted-on)) and second play (2026-12-28, see [Last playtest: urgency, second](#last-playtest-urgency-second)) changed since, [piles and stacks](specs/piles_and_stacks.md). The second play's changes are built, not yet played, so the questions below cover them too.
+Built on `feature/urgency`. One playtest covers all of it: the customers' timers, the stacks, and what the user's first play (2026-12-28, see [Acted on](#acted-on)) and second play (2026-12-28, see [Last playtest: urgency, second](#last-playtest-urgency-second)) changed since, [piles and stacks](specs/piles_and_stacks.md). The second play's changes were played again on 2026-12-29, when the user liked them so far (see [the third playtest](#last-playtest-urgency-third)). The questions below are still open.
+
+**The bell, the bigger boxes and the split stump** (built 2026-12-29, not yet played), from the [spec](specs/bell_and_stump.md):
+- Is moving each finished box off the stump good work, or a chore? If a chore, a box could hop to a free shelf slot.
+- Does one stump hold up three or four players?
+- Are four shelf slots enough?
+- Is $5 a customer worth the walk, without calling being the only right move?
+- Does a stack of three hide the elf too much when it faces the camera?
 
 **Second play's changes**
 - **Grab puts everything down at once,** and takes every loose item in reach (any kind), or every loose package. Does one press do what you meant, both with a box in hand and with empty hands? Does a full shelf spread things out sensibly?
@@ -19,7 +26,7 @@ Built on `feature/urgency`. One playtest covers all of it: the customers' timers
 - **Grab does a lot at the post office.** It takes one more from a bin with items in your arms, puts everything in your arms on the shelf at once, or puts a pile you lifted back. Does it ever do the one you didn't mean?
 - **Undoing a pile:** lift it, then one press at any bin puts all of it back. Dropping it on the floor in front of the shelf works too. Is either one found?
 - Does anybody seal a log by mistake, on its way to being half a Fish Stump? A log on its own is firewood now.
-- **Use with items in your arms throws the top one.** So with one left in your arms, holding Use at the shelf throws it instead of boxing up. Does that happen?
+- **Use with items in your arms throws the top one.** So with one left in your arms, holding Use at a shelf throws it, and only the packing table boxes a pile up. Does that happen?
 
 **By hand first, then by itself**
 - Is Monday busy enough with nothing running by itself?
@@ -70,9 +77,20 @@ One pair of hands, with no stacks, three beetle weeks at each speed: one order a
 - Run again after piles and stacks, with other seeds: the same picture. 14 s an order wins the week, and 22 s passes up to Thursday and loses two Fridays of three. The day's plan hasn't changed, and the script only takes the seconds an order as given.
 - By hand, one order at a time from scratch is about the 22 s row. So somebody alone who never stocks up is where Friday goes from just passed to lost, as before.
 
+## Last playtest: urgency, third
+
+Played 2026-12-29 by the user on `feature/urgency`, the build with the second play's changes. The user liked the changes so far. What was asked for, and what was built after it the same day (none of it has been played yet; see the [bell and stump spec](specs/bell_and_stump.md)):
+
+- **Calling customers early:** a way to call the next customers early for money, like *PlateUp!*'s booking table, when nobody is waiting. Built: ringing the bell with nobody waiting calls the next wave, $5 a customer, with full hands too, and a ring fills over the bell.
+- **Packages:** bigger, easier to see, with more contrast against the shelf. Built: 1.4 times the old size, cream with a band in the item's colour, on dark shelves.
+- **Packing only on the stump:** a pile on a shelf shouldn't be boxed up. Built: only the packing stump packs. Shelves only hold things, and a finished box stays on the stump until somebody takes it.
+- **Layout:** the stump centred in front of the bins, with the shelf split. Built: the stump in the middle, with two shelf slots on each side.
+
+**Not played yet:** the bell, the bigger boxes and the new layout. The questions for them are under [Next playtest](#next-playtest-urgency-with-piles-and-stacks).
+
 ## Last playtest: urgency, second
 
-Played 2026-12-28 by the user on `feature/urgency`, the build with piles and stacks. Every change below was built the same day; none has been played yet (see [Next playtest](#next-playtest-urgency-with-piles-and-stacks)).
+Played 2026-12-28 by the user on `feature/urgency`, the build with piles and stacks. Every change below was built the same day. The user played this build again on 2026-12-29 and liked the changes so far (see [the third playtest](#last-playtest-urgency-third)).
 
 - **Grab with things in the arms:** a press put down one thing at a time, while a press at a shelf lifted a whole pile. Built: Grab puts everything down at once. Different items make one pile on the aimed slot, identical ones and boxes spread over the nearest free slots, and what doesn't fit stays in the arms.
 - **A box in hand blocked the next pickup:** the pickup range and cone were smaller while holding something, so Grab put the box down instead of taking the next one. Built: the same range all round, empty or full hands. Only putting things on a slot or back in a bin needs facing.

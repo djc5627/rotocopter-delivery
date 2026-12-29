@@ -102,6 +102,7 @@ Claude's suggestions. The user liked the general shape, but hasn't agreed them o
 - **Upgrades for carrying:** walking faster with a package, which matters now that carrying slows an elf (see [mechanics](../built/mechanics.md#deliveries-on-the-board)).
 - **Patience by distance** (*dropped 2026-12-21*): patience that grew with a home's walk from the counter. Dropped because patience itself is gone: customers wait until served, and the day is a clock with waves (see [decisions](decisions.md), day flow and money).
 - **A reason to prep and plan:** the playtest liked the idea of preparing and planning a route, so that's still wanted, but stocking up has to cost something for it to matter. For example, the post office is far away or only open at times, and routes are planned before setting out. The handcart was deleted after the playtest (its [spec](specs/handcart.md) is kept), but it was the thing you loaded up and pushed, so it could be a starting point.
+- **More stumps and shelves as upgrades:** buy another packing stump or shelf between days, as *PlateUp!* sells counters, so the post office grows with the run (from the 2026-12-29 playtest; see the [bell and stump spec](specs/bell_and_stump.md)).
 
 ## Small follow-ups (parked)
 

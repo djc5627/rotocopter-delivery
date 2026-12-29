@@ -14,6 +14,8 @@ extends Node
 ##   it's for, or hit one who doesn't catch throws: they walk over and pick it up
 ##   (claim). The range is the same circle round every customer. One who ordered a
 ##   surprise only gets it if nobody in range ordered exactly that, even if it hit them.
+##   One that hits somebody it isn't for goes to the one of their household it's for, however
+##   far along they stand (DeliveryRules.recipient).
 ## - "mailbox": an elf held at a waiting customer's mailbox and posted it.
 ##   The posted package is gone, so the customer is given a fresh one of the
 ##   same item (serve_by_mailbox). A big box (Package.is_big) landing in one's
@@ -236,9 +238,13 @@ func _on_landed(position: Vector3, collider: Object, package: Package, _target: 
 			_serve(home)
 			_result("doorstep", home, position, _bonus(package, character))
 		elif is_instance_valid(package) and character.wants_package():
-			if DeliveryRules.goes_to(package, Home.of_customer(character), character):
-				var exact := _customer_near(position, package) if DeliveryRules.wants_surprise(character) else null
-				_leave_with(package, exact if exact else character, position)
+			var recipient := DeliveryRules.recipient(package, character)
+			if recipient:
+				if DeliveryRules.wants_surprise(recipient):
+					var exact := _customer_near(position, package)
+					if exact and not DeliveryRules.wants_surprise(exact):
+						recipient = exact
+				_leave_with(package, recipient, position)
 			else:
 				_wrong(package, character, position)
 		else:

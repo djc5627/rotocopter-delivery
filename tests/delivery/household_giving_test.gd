@@ -68,6 +68,10 @@ func _test_all_three() -> void:
 		check("%s: with a pop over each" % label, pops.size() == 3 and places.all(func(at: Vector3) -> bool:
 				return pops.any(func(pop: Label3D) -> bool: return flat(pop.global_position - at).length() < 0.1)),
 				"%d pops" % pops.size())
+		var heights := pops.map(func(pop: Label3D) -> float: return pop.global_position.y)
+		heights.sort()
+		check("%s: none over another" % label, heights.size() == 3 and heights[1] - heights[0] > 1.0
+				and heights[2] - heights[1] > 1.0, str(heights))
 
 
 func _test_rest_stays() -> void:

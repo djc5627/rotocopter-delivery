@@ -106,6 +106,10 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 @export_range(0.0, 5.0, 0.1) var popup_rise := 1.0
 ## Seconds the popup lasts.
 @export_range(0.2, 5.0, 0.1) var popup_time := 1.6
+## Popups closer together than this (flat, in m) while they last don't print over each other:
+## each starts this much higher (m) than the one before.
+@export_range(0.0, 10.0, 0.1) var popup_width := 2.6
+@export_range(0.0, 5.0, 0.1) var popup_step := 1.8
 @export_group("")
 
 ## The team's money in dollars (the shared score): starts at 0, never below 0.
@@ -113,6 +117,8 @@ var score := 0
 ## Set by the Run as the day ends, once its money is in the run: what lands after that
 ## neither pays nor costs, and shows no popup.
 var closed := false
+## The popups showing: each [its Label3D, where it's for, how many steps up it is].
+var _popups: Array[Array] = []
 ## The most recent popup's text (empty before the first), for tests.
 var last_popup_text := ""
 
@@ -400,6 +406,22 @@ func _popup(result: String, position: Vector3, bonus: int) -> void:
 	_pop_money(_pay(result, bonus), position)
 
 
+## The lowest step no popup near [param position] is on. [param label] is on it from now.
+func _free_step(label: Label3D, position: Vector3) -> int:
+	_popups = _popups.filter(func(popup: Array) -> bool: return is_instance_valid(popup[0]))
+	var taken := {}
+	for popup in _popups:
+		var apart: Vector3 = popup[1] - position
+		apart.y = 0.0
+		if apart.length() < popup_width:
+			taken[popup[2]] = true
+	var step := 0
+	while taken.has(step):
+		step += 1
+	_popups.append([label, position, step])
+	return step
+
+
 ## Pops [param amount] up over [param position]: gold (red when lost), outlined, facing
 ## the camera, rising and fading. Nothing pops for 0.
 func _pop_money(amount: int, position: Vector3) -> void:
@@ -419,7 +441,7 @@ func _pop_money(amount: int, position: Vector3) -> void:
 	label.no_depth_test = true
 	label.pixel_size = 0.01
 	add_child(label)
-	label.global_position = position + Vector3.UP * popup_height
+	label.global_position = position + Vector3.UP * (popup_height + _free_step(label, position) * popup_step)
 	var tween := label.create_tween().set_parallel()
 	tween.tween_property(label, "global_position", label.global_position + Vector3.UP * popup_rise,
 			popup_time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)

@@ -9,7 +9,7 @@ const OVERGROWN := &""
 const FRIDAY := 4
 ## How many small enemies each place has, Monday to Friday, without a trouble.
 const ENEMIES := {
-	&"beetle_rocks": [0, 2, 3, 3, 4],
+	&"beetle_rocks": [0, 2, 2, 2, 2],
 	&"firefly_glade": [0, 0, 0, 0, 0],
 }
 ## Each place's item, its recipe and its three-part order.

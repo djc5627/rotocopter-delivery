@@ -120,7 +120,7 @@ func _knocked_out() -> void:
 	await until(func() -> bool: return not hearts.is_knocked_out(), 1.0)
 	await wait_frames(2)
 	var row := overlay.row_for(elf)
-	check("back, it shows respawn_hearts inside the safe zone", row != null and row.full == hearts.respawn_hearts
+	check("back, it shows all its hearts inside the safe zone", row != null and row.full == hearts.max_hearts
 			and row.total == hearts.max_hearts and SafeZones.contains(self, elf.global_position))
 
 

@@ -35,7 +35,7 @@ const SPOT_STEP := 0.2
 ## Room a beetle needs between its beat and a spore patch's collision (m).
 const BEETLE_ROOM := 0.35
 ## Beetles out each day, Monday to Friday, besides the guard.
-const BEETLES := [2, 2, 3, 3, 4]
+const BEETLES := [2, 2, 2, 2, 2]
 ## The share of the spots to harvest the far patch from that must go unseen by
 ## the guard for UNSEEN_TIME (s) or more at a time.
 const UNSEEN_SHARE := 0.25

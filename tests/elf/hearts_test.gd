@@ -174,7 +174,7 @@ func _knocked_out() -> void:
 	check("it comes back", await until(func() -> bool: return came[0] == 1, hearts.respawn_time))
 	await wait_frames(3)
 	check("at its spawn, standing still", elf.global_position.distance_to(SPAWN) < 0.05, "%s" % elf.global_position)
-	check("with respawn_hearts", hearts.count() == hearts.respawn_hearts and hearts.can_be_hit(), "%d" % hearts.count())
+	check("with all its hearts", hearts.count() == hearts.max_hearts and hearts.can_be_hit(), "%d" % hearts.count())
 	check("in sight and upright", elf.visual().visible and elf.visual().transform.is_equal_approx(upright)
 			and (elf.visual().get_node(^"Ring") as Node3D).visible, "%s" % elf.visual().transform)
 	check("its ring and stars are gone", not ring.visible and not elf.stars().visible)
@@ -209,7 +209,7 @@ func _knocked_out_blinking() -> void:
 	await wait_seconds(0.4)
 	check("knocked out twice, it ends in sight and upright", elf.visual().visible
 			and elf.visual().transform.is_equal_approx(upright), "%s" % elf.visual().transform)
-	check("with respawn_hearts again", hearts.count() == hearts.respawn_hearts, "%d" % hearts.count())
+	check("with all its hearts again", hearts.count() == hearts.max_hearts, "%d" % hearts.count())
 
 
 ## With another elf on its spawn it comes back beside it.
@@ -264,8 +264,8 @@ func _on_the_board() -> void:
 	await wait_seconds(hearts.respawn_time - 0.1)
 	check("it's still out just before respawn_time", hearts.is_knocked_out() and not elf.visual().visible)
 	await wait_seconds(0.2)
-	check("and back just after, with respawn_hearts", not hearts.is_knocked_out() and elf.visual().visible
-			and hearts.count() == hearts.respawn_hearts, "%d hearts" % hearts.count())
+	check("and back just after, with all its hearts", not hearts.is_knocked_out() and elf.visual().visible
+			and hearts.count() == hearts.max_hearts, "%d hearts" % hearts.count())
 	check("at its ElfSpawn marker", flat(elf.global_position - marker.global_position).length() < 0.05,
 			"%s, marker %s" % [elf.global_position, marker.global_position])
 

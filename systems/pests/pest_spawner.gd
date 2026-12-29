@@ -45,14 +45,14 @@ signal pest_came(pest: Pest)
 @export var guard_scene: PackedScene = preload("res://entities/hazards/pest/guard.tscn")
 ## Most pests out at once, one per day (Monday first); past the end, the last.
 ## The guard isn't counted.
-@export var max_by_day := PackedInt32Array([2, 2, 3, 3, 4])
+@export var max_by_day := PackedInt32Array([2, 2, 2, 2, 2])
 ## How many more than that are out at once today. Run sets it when the run has that trouble.
 @export_range(0, 20) var extra := 0
 ## Seconds after the day's first customer before the first pest comes, when
 ## start_day() wasn't called (it puts the day's pests out at once).
 @export_range(0.0, 600.0, 0.1) var first_delay := 5.0
 ## Seconds between pests after the first, until the day's maximum is out.
-@export_range(0.0, 600.0, 0.1) var spawn_interval := 15.0
+@export_range(0.0, 600.0, 0.1) var spawn_interval := 40.0
 ## Seed for picking routes; 0 picks a random one.
 @export var spawn_seed := 0
 ## Its customers: without start_day(), the first one out starts the countdown.

@@ -15,7 +15,7 @@ extends Node
 ## (Elf.go_down), tips over along the attack with stars round its head, and
 ## vanishes after lie_time. The hidden elf moves to its spawn at once, so nothing
 ## reacts to it where it fell, and a ProgressRing in its colour fills there.
-## respawn_time after the hit it stands there with respawn_hearts
+## respawn_time after the hit it stands there with all its hearts
 ## (Elf.stand_up), or beside_distance to one side if another elf is on the spot.
 ##
 ## A child of the Elf (node "Hearts"), whose _physics_process calls update() once
@@ -57,8 +57,6 @@ const HEAD_AT := Vector3(0.0, 1.12, 0.0)
 @export_range(0.0, 10.0, 0.05) var lie_time := 1.5
 ## Seconds from the hit until it's back.
 @export_range(0.0, 60.0, 0.1) var respawn_time := 8.0
-## Hearts it comes back with.
-@export_range(1, 10) var respawn_hearts := 1
 ## How far (in m) to one side of its spawn it comes back if that's taken.
 @export_range(0.0, 3.0, 0.05) var beside_distance := 0.8
 ## How high (in m) the ring fills over its spawn.
@@ -234,7 +232,7 @@ func _vanish() -> void:
 func _come_back() -> void:
 	var elf := _elf()
 	_out = false
-	_count = clampi(respawn_hearts, 1, max_hearts)
+	_count = max_hearts
 	_shown_left = show_time
 	_ring.set_progress(0.0)
 	elf.visual().visible = true

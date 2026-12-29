@@ -9,7 +9,7 @@ extends GameTest
 const PACKAGE := "res://entities/package/package.tscn"
 const FISHBOWL := "res://data/items/fishbowl.tres"
 ## Beetles out each day once the rocks are open, Tuesday to Friday.
-const BEETLES := [2, 3, 3, 4]
+const BEETLES := [2, 2, 2, 2]
 ## Everything on the far side of this is the corner (x, z).
 const CORNER_FROM := Vector2(4.4, -2.7)
 ## Where an elf walks at it from: over each bridge, and through the creek beside them.

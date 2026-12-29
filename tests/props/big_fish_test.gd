@@ -5,7 +5,8 @@ extends GameTest
 ## carrying elf there. Then each "!" has to be pressed while it's up: big_presses of them
 ## land it, for catch_count fishbowls on the bank and the star. A press too soon, one missed,
 ## and the elf walking off or being knocked out all lose it, and it's back away_time later.
-## The fish already in the net stay either way. On any other day, and once it's landed,
+## The fish already in the net stay either way. Holding Use as it bites is no press at it, and
+## hauling goes on by itself once it's gone. On any other day, and once it's landed,
 ## there's no shadow.
 ##
 ## A bare world with the real spot, an elf 1 m from it and a SideJobs, then the board, for
@@ -47,6 +48,7 @@ func run() -> void:
 	await _test_gets_away("a missed \"!\"", _miss)
 	await _test_gets_away("walking off", _walk_off)
 	await _test_gets_away("being knocked out", _knocked_out)
+	await _test_held_through()
 	await _test_lands()
 	await _test_catch("after the big one")
 	world.free()
@@ -177,6 +179,38 @@ func _test_gets_away(label: String, lose: Callable) -> void:
 	check("%s: nothing caught, no star, and its shadow shows" % label, _bowls() == 0 and stars.is_empty()
 			and fish.shadow().visible, "%d fishbowls" % _bowls())
 	Input.action_release(&"p1_use")
+
+
+## Use held from before the bite until after it's got away, or pressed at a "!" and held on.
+func _test_held_through() -> void:
+	for pressed: bool in [false, true]:
+		var label := "a press held on" if pressed else "held from before"
+		await _reset()
+		_send(0.0)
+		await _throw_in()
+		if not pressed:
+			Input.action_press(&"p1_use")
+			await wait_frames(3)
+			check("%s: setup: it's hauling" % label, elf.gather().hauling_spot() == spot)
+		_send(PI)
+		await wait_frames(3)
+		check("%s: setup: it's on" % label, spot.state() == FishingSpot.State.BIG_BITE)
+		if pressed:
+			Input.action_press(&"p1_use")
+			await wait_frames(2)
+		var progress := spot.progress()
+		await wait_seconds(fish.press_window * 0.5)
+		check("%s: holding is no press" % label, spot._big_presses_done == int(pressed)
+				and spot.state() == FishingSpot.State.BIG_BITE, "%d" % spot._big_presses_done)
+		check("%s: nor does it haul meanwhile" % label, spot.progress() == progress and spot.count() == 0)
+		await until(func() -> bool: return spot.state() == FishingSpot.State.OUT, 4.0)
+		check("%s: missed, it's away" % label, fish.state() == BigFish.State.AWAY)
+		await wait_seconds(BITE + 0.1)
+		check("%s: and hauling goes on with no new press" % label, spot.count() == 1, "%d" % spot.count())
+		Input.action_release(&"p1_use")
+		await wait_frames(2)
+		await wait_seconds(BITE)
+		check("%s: until it's let go" % label, spot.count() == 1, "%d" % spot.count())
 
 
 ## In the gap after a press.

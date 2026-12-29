@@ -18,8 +18,9 @@ extends Node
 ## Fishing (FishingSpot): a press throws the net in, or is one for the big fish
 ## (FishingSpot.press). While Use stays held after a press at a net that's out, the elf
 ## hauls (FishingSpot.haul). That stops, and needs a new press, when the elf lets go,
-## walks out of the spot's reach or picks something up, and when the net is full or the
-## big fish bites. The net keeps its fish and its progress, but only fills on without an
+## walks out of the spot's reach or picks something up, and when the net is full. While the
+## big fish is on it only waits, and goes on once that's over; holding is never a press at
+## the fish. The net keeps its fish and its progress, but only fills on without an
 ## elf with FishingSpot.fills_itself.
 
 ## How high over the bin's origin (m) a harvested item starts its hop.
@@ -29,7 +30,7 @@ const GATHER_HEIGHT := 0.3
 var _bin: ItemBin
 ## Harvest progress towards the next item, 0 to 1.
 var _progress := 0.0
-## The fishing spot whose net this elf is hauling, or null.
+## The fishing spot this elf holds Use at, to haul its net, or null.
 var _spot: FishingSpot
 
 
@@ -43,11 +44,8 @@ func start(target: Node3D) -> void:
 		_progress = 0.0
 	elif target is FishingSpot:
 		var spot := target as FishingSpot
-		var fighting := spot.can_fight(_elf())
 		spot.press(_elf())
-		# A press at the big fish isn't the start of a haul, even the one that lands it.
-		if not fighting:
-			_spot = spot
+		_spot = spot
 
 
 ## One frame of gathering: adds delta / harvest_time while the hold still
@@ -56,7 +54,7 @@ func start(target: Node3D) -> void:
 func update(delta: float) -> void:
 	if hauling_spot():
 		_spot.haul(delta)
-	else:
+	elif not _is_holding_spot():
 		_spot = null
 	if _bin == null:
 		return
@@ -88,10 +86,7 @@ func stop() -> void:
 
 ## The fishing spot whose net this elf is hauling now, or null.
 func hauling_spot() -> FishingSpot:
-	if is_instance_valid(_spot) and _spot.state() == FishingSpot.State.OUT and _elf().use_held() \
-			and _spot.can_use(_elf()):
-		return _spot
-	return null
+	return _spot if _is_holding_spot() and _spot.state() == FishingSpot.State.OUT else null
 
 
 ## The harvest bin being harvested now, or null.
@@ -102,6 +97,11 @@ func harvest_bin() -> ItemBin:
 ## How far towards the next harvested item (0 to 1), 0 when not harvesting.
 func progress() -> float:
 	return _progress if harvest_bin() else 0.0
+
+
+## True while the hold at the net still counts, also with the big fish on.
+func _is_holding_spot() -> bool:
+	return is_instance_valid(_spot) and _elf().use_held() and _spot.can_use(_elf())
 
 
 ## True while the harvest hold still counts: the button held, empty-handed,

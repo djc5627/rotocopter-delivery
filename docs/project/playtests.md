@@ -138,10 +138,10 @@ Not tried yet: two new players together.
 
 ## To act on
 
-- **Woodcutting** (urgency, fourth playtest, 2026-12-29; not built, to be planned): the trees are too close to base, so they give too much wood. Wanted: a timed axe hit, with limited trees spread out that grow back slower. *Claude's suggestion, not agreed:* holding Use stays the slow, easy chop, and a well-timed press chops faster, so the timing is a bonus rather than a must.
-- **Customer homes** (urgency, fourth playtest, 2026-12-29; not built, to be planned): the homes take up a lot of room for what they do, and the wish is for something more dynamic, like *PlateUp!*'s tables. *Claude's suggestions, not agreed:*
-  - A home orders for one to three people, and frees up once all of them are served.
-  - An empty crate is left at the door, and blocks the home until it's collected. A hand-over takes the crate straight away; a throw means a trip back for it.
+- **Woodcutting** (urgency, fourth playtest, 2026-12-29; planned in the [homes and wood spec](specs/homes_and_wood.md), not built): the trees are too close to base, so they give too much wood. Wanted: a timed axe hit, with limited trees spread out that grow back slower. *Agreed:* holding Use stays the slow, easy chop, and a well-timed press chops faster, so the timing is a bonus rather than a must.
+- **Customer homes** (urgency, fourth playtest, 2026-12-29; planned in the [homes and wood spec](specs/homes_and_wood.md), not built): the homes take up a lot of room for what they do, and the wish is for something more dynamic, like *PlateUp!*'s tables. *Claude's suggestions:*
+  - *Agreed.* A home orders for one to three people, and frees up once all of them are served.
+  - *Left out for now by the user.* An empty crate is left at the door, and blocks the home until it's collected. A hand-over takes the crate straight away; a throw means a trip back for it.
 - **Pre-day moving** (urgency, fourth playtest, 2026-12-29; not built): a phase before the day to move things about, as in *PlateUp!*. *Claude's suggestion, not agreed:* it starts with the post office furniture only (shelves and the packing stump), together with buyable stumps and shelves (see [ideas](ideas.md#game-ideas)).
 - *Claude's suggested order, not agreed:* homes and wood planned together, then movable furniture with the shop, then the copter flight.
 

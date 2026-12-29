@@ -94,6 +94,17 @@ func _to_the_counter() -> void:
 			and not counter.packages().has(extra) and off < 0.5
 			and extra.global_position.y < lost.max_height, "%.2f m from the drop point" % off)
 
+	# A second counter with room: the next one goes there, though the first comes first.
+	extra.free()
+	var second: PackageCounter = (load(COUNTER_SCENE) as PackedScene).instantiate()
+	second.position = COUNTER_AT + Vector3(8, 0, 0)
+	world.add_child(second)
+	extra = _new_package(world, true)
+	_place(extra, world, BLOCK_AT + Vector3(0, BLOCK_SIZE + 0.3, 0))
+	await wait_seconds(lost.return_delay + 0.5)
+	check("with only the first counter full, it goes on the second", second.packages().has(extra)
+			and not counter.has_room(), "%s" % [second.packages()])
+
 	world.queue_free()
 	await wait_frames(3)
 

@@ -168,9 +168,12 @@ func _item_from_a_bin() -> void:
 	item = elf.carried_package()
 	check("setup: another from the bin", item != null and bin.stock() == 1)
 	elf.global_position = INSIDE
+	# Away from the shelf, to the open floor.
+	elf.rotation.y = PI
 	await wait_frames(2)
 	await _tap()
 	await wait_frames(2)
+	elf.rotation.y = 0.0
 	check("set down there, it goes back", not elf.is_carrying() and not is_instance_valid(item)
 			and bin.stock() == 2, "carrying %s, %d in the bin" % [elf.carried_package(), bin.stock()])
 

@@ -156,10 +156,10 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 			"orders %s, nowhere to get %s" % [open_ids, nowhere])
 	var tables := post_office.find_children("*", "PackingTable", true, false)
 	var counters := post_office.find_children("*", "PackageCounter", true, false)
-	check("%s: a packing table and a counter" % tag,
-			tables.size() == 1 and counters.size() == 1,
+	check("%s: a packing table and two counters" % tag,
+			tables.size() == 1 and counters.size() == 2,
 			"%d tables, %d counters" % [tables.size(), counters.size()])
-	if counters.size() != 1:
+	if counters.size() != 2:
 		return
 	var counter := counters.front() as PackageCounter
 
@@ -186,10 +186,11 @@ func _check_layout(level: Node, layout: BoardLayout, thieves: ThiefSpawner) -> v
 	if thieves:
 		var area := thieves.world_steal_area()
 		var outside: Array[int] = []
-		for i in counter.slot_count:
-			var at := counter.slot_position(i)
-			if not area.has_point(Vector2(at.x, at.z)):
-				outside.append(i)
+		for each: PackageCounter in counters:
+			for i in each.slot_count:
+				var at := each.slot_position(i)
+				if not area.has_point(Vector2(at.x, at.z)):
+					outside.append(i)
 		check("%s: every counter slot is inside the steal area" % tag, outside.is_empty(),
 				"outside %s, area %s" % [outside, area])
 		# The thief walks in straight from each edge to its gate, through

@@ -100,6 +100,21 @@ func add_package_at(package: Package, i: int) -> bool:
 	return is_instance_valid(package) and package.is_sealed() and place(package, i)
 
 
+## The shelf in [param tree] a package comes back to (return_package): the first with a free
+## slot, or just the first with none free. Null without a shelf.
+static func for_return(tree: SceneTree) -> PackageCounter:
+	var first: PackageCounter = null
+	for node in tree.get_nodes_in_group(&"package_counters"):
+		var counter := node as PackageCounter
+		if counter == null or counter.is_queued_for_deletion():
+			continue
+		if counter.has_room():
+			return counter
+		if first == null:
+			first = counter
+	return first
+
+
 ## A package comes back (lost, or drained by the creek) into a free slot. With none free it
 ## drops loose in front of the counter (drop_offset, drop_spacing from anything there).
 func return_package(package: Package) -> void:

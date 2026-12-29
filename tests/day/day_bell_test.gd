@@ -563,7 +563,7 @@ func _board_place(level: Node) -> void:
 	for slots: ItemSlots in get_nodes_in_group(&"item_slots"):
 		for i in slots.things().size():
 			places.append(slots.slot_position(i))
-	check("setup: the shelf's five slots and the table", places.size() == 6, "%d" % places.size())
+	check("setup: the shelves' four slots and the table", places.size() == 5, "%d" % places.size())
 	var wrong := ""
 	for place in places:
 		for side: float in [-0.7, 0.7]:

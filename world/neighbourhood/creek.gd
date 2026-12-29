@@ -30,9 +30,8 @@ extends Area3D
 ## - A loose package within DRAIN_RANGE of a drain piece's downstream end is
 ##   drained: an unpacked item (an item with no box yet) just vanishes (the
 ##   elves can gather more); a package goes back on the counter, or loose in
-##   front when it's full (PackageCounter.return_package on the first in group
-##   "package_counters"). With no counter, it just
-##   vanishes. A Pond shares this (is_adrift() and drain_package()).
+##   front when it's full (PackageCounter.for_return and return_package). With no
+##   counter, it just vanishes. A Pond shares this (is_adrift() and drain_package()).
 ## In the editor: no groups and no pushing.
 
 ## Length of the piece along the flow, in m.
@@ -181,16 +180,15 @@ static func is_adrift(package: Package) -> bool:
 
 
 ## Drains [param package]: an unpacked item vanishes; anything else goes back
-## to the first counter (group "package_counters"), or vanishes without one.
+## to a counter (PackageCounter.for_return), or vanishes without one.
 static func drain_package(package: Package) -> void:
 	if package.is_item():
 		package.vanish()
 		return
-	for node in package.get_tree().get_nodes_in_group(&"package_counters"):
-		var counter := node as PackageCounter
-		if counter and not counter.is_queued_for_deletion():
-			counter.return_package(package)
-			return
+	var counter := PackageCounter.for_return(package.get_tree())
+	if counter:
+		counter.return_package(package)
+		return
 	package.vanish()
 
 

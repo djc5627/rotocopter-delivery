@@ -76,7 +76,8 @@ extends CharacterBody3D
 ## its load in or on, and what Use would act on, except enemies (ElfOutline).
 ##
 ## Carrying a package and facing a waiting customer within hand_over_range,
-## a press of Grab hands it over at once (Character.catch, no flight). Facing a
+## a press of Grab hands everyone at that home what's for them at once (Character.catch, no
+## flight; the others needn't be in reach). Facing a
 ## waiting customer's mailbox within mailbox_range (and no customer), Grab
 ## starts a hold instead: held for mailbox_hold_time it posts the package
 ## (package_mailed), with a ProgressRing filling over the mailbox; letting go,
@@ -85,11 +86,11 @@ extends CharacterBody3D
 ## A package addressed to a home (Package.address) only goes to that
 ## home's customer or mailbox; a box of an item only on a customer who ordered
 ## that item (Character.wanted_item) or anything; a plain unaddressed one on
-## anyone's (see DeliveryRules.goes_to). Grab facing another waiting customer
-## (or their mailbox) in reach starts nothing: that customer shakes their
+## anyone's (see DeliveryRules.goes_to). Grab facing a waiting customer in reach at whose home
+## nobody wants any of it (or another's mailbox) starts nothing: that customer shakes their
 ## head (Character.shake_head). An item
 ## is never handed over or posted. Of a stack, a customer gets the
-## topmost package that's for them, and is a wrong one only if none is (ElfHandOver).
+## topmost package that's for them (ElfHandOver).
 ##
 ## Carrying anything, Use boxes up a pile in front, or rings a bell there that can be rung
 ## (ElfReach.use_target), and goes on holding its load.

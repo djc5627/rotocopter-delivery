@@ -214,6 +214,8 @@ signal package_mailed(package: Package, customer: Character)
 ## How far (flat, in m) something is set down from anything else lying there:
 ## it goes to the nearest spot that's free.
 @export_range(0.0, 3.0, 0.05) var set_down_spacing := 0.7
+## The same between two boxes, which are bigger. Between a box and an item it's halfway.
+@export_range(0.0, 3.0, 0.05) var box_set_down_spacing := 1.0
 ## Seconds after Grab took something during which it puts nothing down, for a second tap.
 @export_range(0.0, 2.0, 0.05) var double_tap_time := 0.25
 ## How far ahead (flat, in m, from the elf) a throw lands on flat ground.
@@ -1047,11 +1049,12 @@ func _arrange_load() -> void:
 			package.transform = Transform3D(up * Basis(Vector3.UP, deg_to_rad(stack_crooked_degrees) * side),
 					at - up.y * bounds.position.y + up.x * stack_crooked_shift * side)
 			at += up.y * bounds.size.y
+		if package.is_sealed():
+			# Further out, so its back is where an item's would be, clear of the face.
+			package.position.z -= (package.box_size().z - Package.ITEM_SIZE.z) * 0.5
 		if package.is_big():
-			# Held further out and lower, so its back and top sit where a small
-			# box's do: clear of the body and the face.
-			var grown := package.box_size() * (1.0 - 1.0 / package.big_box_scale) * 0.5
-			package.position = Vector3(0.0, -grown.y, -grown.z)
+			# Lower too, so its top sits where a small box's does.
+			package.position.y = -package.box_size().y * (1.0 - 1.0 / package.big_box_scale) * 0.5
 
 
 ## Moves the hands towards the sides of what it carries, or back to rest.

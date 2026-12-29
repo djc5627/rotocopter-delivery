@@ -241,10 +241,7 @@ func _drop_loose(thing: Package, at: Vector3) -> void:
 	_set_loose(thing)
 
 
-## Half the height of [param thing]'s collision shape (a pile has the small
-## box's, and its models stand on that shape's bottom).
+## Half the height of [param thing]'s collision shape (a pile's models stand on
+## that shape's bottom).
 func _half_height(thing: Package) -> float:
-	var shape := thing.get_node_or_null(^"Shape") as CollisionShape3D
-	if shape and shape.shape is BoxShape3D:
-		return (shape.shape as BoxShape3D).size.y * 0.5
-	return 0.21
+	return thing.body_size().y * 0.5

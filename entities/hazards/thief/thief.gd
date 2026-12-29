@@ -417,7 +417,9 @@ func _take(package: Package) -> void:
 	# Paused, so it doesn't age away over the thief's head.
 	package.set_physics_process(false)
 	package.reparent(_held, false)
-	package.transform = Transform3D.IDENTITY
+	# Its bottom rests where an item's would.
+	package.transform = Transform3D(Basis.IDENTITY,
+			Vector3.UP * (package.body_size().y - Package.ITEM_SIZE.y) * 0.5)
 	# It may have started shrinking away at the end of its lifetime.
 	var mesh := package.get_node_or_null(^"Mesh") as Node3D
 	if mesh:

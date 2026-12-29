@@ -86,7 +86,7 @@ signal eaten
 ## Removed if it never hits anything for this long.
 @export_range(0.5, 20.0, 0.5) var max_flight_time := 6.0
 ## How many times larger a big item's box is than a small one.
-@export_range(1.0, 3.0, 0.05) var big_box_scale := 1.6
+@export_range(1.0, 3.0, 0.05) var big_box_scale := 1.25
 ## How much larger an unpacked item's model shows than the model itself, so a
 ## loose or carried item reads about as big as a package.
 @export_range(0.5, 3.0, 0.05) var unpacked_scale := 1.5
@@ -181,6 +181,8 @@ var count: int:
 
 ## A model this many times wider than it's deep (a log) lies pointing to the front in a pile.
 const LONG_RATIO := 1.5
+## The collision of a loose item or a pile, in m. (A box has the scene's.)
+const ITEM_SIZE := Vector3(0.6, 0.42, 0.48)
 ## The space between two things in a pile, in m, before it shrinks.
 const PILE_GAP := 0.02
 ## How far behind the launch point the thrower stands, roughly, in m.
@@ -258,6 +260,7 @@ var _item_bounds := AABB()
 @onready var _box_mesh: Mesh = (_mesh as MeshInstance3D).mesh
 @onready var _box_shape := _shape.shape as BoxShape3D
 var _big_box_shape: BoxShape3D
+var _item_shape: BoxShape3D
 
 
 func _ready() -> void:
@@ -314,7 +317,10 @@ func can_seal() -> bool:
 func seal() -> bool:
 	if not can_seal():
 		return false
+	var was_tall := body_size().y
 	_set_state(RecipeBook.product_of(_pile), true)
+	# Its foot stays where it is.
+	position += basis.y.normalized() * (body_size().y - was_tall) * 0.5
 	return true
 
 
@@ -413,6 +419,14 @@ func box_size() -> Vector3:
 	if not is_sealed():
 		return Vector3.ZERO
 	return _box_shape.size * (big_box_scale if is_big() else 1.0)
+
+
+## The size of its collision shape, in the tree or not: its box's, or ITEM_SIZE.
+func body_size() -> Vector3:
+	if not is_sealed():
+		return ITEM_SIZE
+	var box := _box_shape if _box_shape else ($Shape as CollisionShape3D).shape as BoxShape3D
+	return box.size * (big_box_scale if is_big() else 1.0)
 
 
 ## The room it takes up in an elf's arms, round its own middle: its box, or an unpacked
@@ -636,7 +650,10 @@ func vanish() -> void:
 func _apply_look() -> void:
 	var box := _mesh as MeshInstance3D
 	var plain := is_sealed() and item == null
-	_shape.shape = _big_shape() if is_big() else _box_shape
+	if not is_sealed():
+		_shape.shape = _loose_shape()
+	else:
+		_shape.shape = _big_shape() if is_big() else _box_shape
 	box.material_override = null
 	if is_sealed() and item:
 		var card := address.address_color() if address else _look.cardboard
@@ -743,6 +760,13 @@ func _set_model(holder: Node3D, model: PackedScene) -> void:
 		child.queue_free()
 	if model:
 		holder.add_child(model.instantiate())
+
+
+func _loose_shape() -> BoxShape3D:
+	if _item_shape == null:
+		_item_shape = BoxShape3D.new()
+		_item_shape.size = ITEM_SIZE
+	return _item_shape
 
 
 func _big_shape() -> BoxShape3D:

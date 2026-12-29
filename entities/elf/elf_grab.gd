@@ -194,7 +194,7 @@ func _set_one_down(package: Package) -> void:
 	package.linear_velocity = Vector3.ZERO
 	package.angular_velocity = Vector3.ZERO
 	# Its collision shape's bottom just clears the ground.
-	var lift := _shape_size(package).y * 0.5 + 0.02
+	var lift := package.body_size().y * 0.5 + 0.02
 	package.global_transform = Transform3D(Basis(Vector3.UP, elf.rotation.y), spot + Vector3.UP * lift)
 	# Loose from now (release() starts its loose time), with its own collisions.
 	var layer := package.collision_layer
@@ -208,32 +208,41 @@ func _set_one_down(package: Package) -> void:
 ## Where (at the elf's feet height) to set [param package] down:
 ## set_down_distance ahead, or, if something loose lies within set_down_spacing
 ## of that or it's inside or behind something solid, the nearest spot that's
-## free of both. On each ring the elf's right is tried first, then ahead. With
-## none free it's set_down_distance ahead anyway.
+## free of both and in reach to pick up again, or failing that just free. On each ring the
+## elf's right is tried first, then ahead. With none free it's set_down_distance ahead anyway.
 func _free_spot(package: Package) -> Vector3:
 	var elf := _elf()
 	var right := Vector3.RIGHT.rotated(Vector3.UP, elf.rotation.y)
-	var ahead := elf.global_position + Vector3.FORWARD.rotated(Vector3.UP, elf.rotation.y) * elf.set_down_distance
+	var size := package.body_size()
+	# A box is as clear of the elf as an item is.
+	var distance := elf.set_down_distance + (size.z - Package.ITEM_SIZE.z) * 0.5
+	var ahead := elf.global_position + Vector3.FORWARD.rotated(Vector3.UP, elf.rotation.y) * distance
 	var lying := elf.reach().loose_packages()
-	var size := _shape_size(package)
-	if _is_free(ahead, lying, size):
+	if _is_free(package, ahead, lying, size):
 		return ahead
+	var out_of_reach := Vector3.INF
 	for ring in range(1, roundi(SPOT_SEARCH_RADIUS / SPOT_RING_STEP) + 1):
 		for i in SPOTS_PER_RING:
 			var spot := ahead + right.rotated(Vector3.UP, TAU * i / SPOTS_PER_RING) * ring * SPOT_RING_STEP
-			if _is_free(spot, lying, size):
-				return spot
-	return ahead
+			if _is_free(package, spot, lying, size):
+				if spot.distance_to(elf.global_position) <= elf.pickup_range:
+					return spot
+				if not out_of_reach.is_finite():
+					out_of_reach = spot
+	return out_of_reach if out_of_reach.is_finite() else ahead
 
 
-## True if [param spot] is set_down_spacing from everything in [param lying],
-## and a thing [param size] big there is in the open, with nothing solid
+## True if [param spot] is far enough for [param package] from everything in [param lying]
+## (Elf.set_down_spacing, or box_set_down_spacing between two boxes, halfway for one of
+## each), and a thing [param size] big there is in the open, with nothing solid
 ## between it and the elf.
-func _is_free(spot: Vector3, lying: Array[Package], size: Vector3) -> bool:
+func _is_free(package: Package, spot: Vector3, lying: Array[Package], size: Vector3) -> bool:
 	var elf := _elf()
 	for other in lying:
 		var offset := other.global_position - spot
-		if Vector2(offset.x, offset.z).length() < elf.set_down_spacing - 0.001:
+		var boxes := (int(package.is_sealed()) + int(other.is_sealed())) * 0.5
+		var apart := lerpf(elf.set_down_spacing, elf.box_set_down_spacing, boxes)
+		if Vector2(offset.x, offset.z).length() < apart - 0.001:
 			return false
 	var space := elf.get_world_3d().direct_space_state
 	var up := Vector3.UP * SOLID_CHECK_HEIGHT
@@ -247,14 +256,6 @@ func _is_free(spot: Vector3, lying: Array[Package], size: Vector3) -> bool:
 		return false
 	return space.intersect_ray(PhysicsRayQueryParameters3D.create(
 			elf.global_position + up, spot + up, SOLID_LAYERS)).is_empty()
-
-
-## The size of [param package]'s collision box.
-func _shape_size(package: Package) -> Vector3:
-	var shape := package.get_node_or_null(^"Shape") as CollisionShape3D
-	if shape and shape.shape is BoxShape3D:
-		return (shape.shape as BoxShape3D).size
-	return Vector3.ONE * 0.45
 
 
 func _elf() -> Elf:

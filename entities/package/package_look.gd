@@ -1,7 +1,7 @@
 class_name PackageLook
 extends Node3D
 ## What a sealed package with an item in it looks like: a cardboard box whose two
-## closed flaps and low front corners are painted in the item's colour, with the
+## closed flaps and the band round its sides are painted in the item's colour, with the
 ## item's sticker flat on top. A fragile one has red tape round it, and a white label with a
 ## cracked-glass mark on both long sides.
 ##
@@ -15,9 +15,9 @@ extends Node3D
 ## To change the box, change _add_parts().
 
 ## The cardboard of a box with no address.
-@export var cardboard := Color(0.82, 0.62, 0.4)
+@export var cardboard := Color(0.97, 0.89, 0.73)
 ## Width and height of the sticker on a small box, in m.
-@export_range(0.05, 1.0, 0.01) var sticker_size := 0.5
+@export_range(0.05, 1.0, 0.01) var sticker_size := 0.7
 ## Seconds the sticker takes to turn the right way up once a tumbled box settles,
 ## or to grow on the side that's up if that's another one.
 @export_range(0.0, 1.0, 0.01) var turn_time := 0.15
@@ -38,7 +38,13 @@ const STEADY_SPIN := 2.0
 ## What the parts are built in, to be painted per package (see _painted()).
 const CARD_KEY := Color(1, 0, 0)
 const FLAP_KEY := Color(0, 1, 0)
-const CORNER_KEY := Color(0, 0, 1)
+const BAND_KEY := Color(0, 0, 1)
+## The band round the sides: its height as a share of the box's, how far below the middle it
+## is as a share too, how far it sticks out (m), and how much darker than the flaps it is.
+const BAND_SHARE := 0.36
+const BAND_BELOW := 0.1
+const BAND_OUT := 0.0125
+const BAND_DARKER := 0.08
 const GAP_COLOR := Color(0.296, 0.226, 0.19)
 ## The fragile tape and its label, as on the card's picture (data/cards/models/fragile.tscn).
 const TAPE_COLOR := Color(0.88, 0.24, 0.2)
@@ -289,7 +295,7 @@ static func _add_parts(to: Node3D, size: Vector3, grown: float) -> void:
 	var tall := size.y - FLAPS_ROOM
 	var top := size.y * 0.5 - FLAPS_ROOM
 	to.add_child(ToyPart.box(Vector3(size.x, tall, size.z), CARD_KEY, Vector3(0, top - tall * 0.5, 0),
-			Vector3.ZERO, 0.025, 0.42))
+			Vector3.ZERO, 0.03, 0.3))
 	# Dark, seen between the flaps.
 	to.add_child(ToyPart.box(Vector3(size.x - 0.02, 0.02, size.z - 0.02), GAP_COLOR, Vector3(0, top, 0),
 			Vector3.ZERO, 0.008, 0.0))
@@ -298,21 +304,21 @@ static func _add_parts(to: Node3D, size: Vector3, grown: float) -> void:
 		var lift := 0.034 if side > 0 else 0.022
 		to.add_child(ToyPart.box(Vector3(size.x + 0.015, 0.03, size.z * 0.485), FLAP_KEY,
 				Vector3(0, top + lift, side * size.z * 0.258), Vector3(3.5 * side, 0, 0), 0.012, 0.0))
-	for side: int in [-1, 1]:
-		to.add_child(ToyPart.box(Vector3(0.1, 0.1, 0.02) * grown, CORNER_KEY,
-				Vector3(side * (size.x - 0.1 * grown) * 0.5, -size.y * 0.5 + 0.06 * grown, size.z * 0.5),
-				Vector3.ZERO, 0.008, 0.0))
+	to.add_child(ToyPart.box(Vector3(size.x + BAND_OUT * 2.0, size.y * BAND_SHARE, size.z + BAND_OUT * 2.0), BAND_KEY,
+			Vector3(0, -size.y * BAND_BELOW, 0), Vector3.ZERO, 0.012, 0.1))
 
 
 ## The fragile tape round the box and over it, and the labels.
 static func _add_tape(to: Node3D, size: Vector3, grown: float) -> void:
+	# Over the band, and as much larger than the card picture as the box is.
+	grown *= size.y / (Package.ITEM_SIZE.y * grown)
 	var wide := 0.13 * grown
-	to.add_child(ToyPart.box(Vector3(size.x + 0.02, wide, size.z + 0.02), TAPE_COLOR, Vector3(0, 0.02 * grown, 0),
+	to.add_child(ToyPart.box(Vector3(size.x + 0.05, wide, size.z + 0.05), TAPE_COLOR, Vector3(0, 0.02 * grown, 0),
 			Vector3.ZERO, 0.01, 0.0))
-	to.add_child(ToyPart.box(Vector3(wide, size.y + 0.05, size.z + 0.03), TAPE_COLOR, Vector3.ZERO,
+	to.add_child(ToyPart.box(Vector3(wide, size.y + 0.05, size.z + 0.06), TAPE_COLOR, Vector3.ZERO,
 			Vector3.ZERO, 0.01, 0.0))
 	for side: int in [-1, 1]:
-		var front := size.z * 0.5 + 0.02
+		var front := size.z * 0.5 + 0.035
 		to.add_child(ToyPart.box(Vector3(0.3 * grown, 0.3 * grown, 0.02), LABEL_COLOR,
 				Vector3(0, 0.02 * grown, side * front), Vector3.ZERO, 0.008, 0.0))
 		for crack: Array in CRACKS:
@@ -329,7 +335,7 @@ static func _add_tape(to: Node3D, size: Vector3, grown: float) -> void:
 static func _painted(shape: ArrayMesh, card: Color, flaps: Color) -> ArrayMesh:
 	var arrays := shape.surface_get_arrays(0)
 	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
-	var paints := {CARD_KEY: card, FLAP_KEY: flaps, CORNER_KEY: flaps.darkened(0.2)}
+	var paints := {CARD_KEY: card, FLAP_KEY: flaps, BAND_KEY: flaps.darkened(BAND_DARKER)}
 	for i in colors.size():
 		colors[i] = paints.get(colors[i], colors[i])
 	arrays[Mesh.ARRAY_COLOR] = colors

@@ -65,7 +65,8 @@ func run() -> void:
 	var hands := elf.get_node("CarryPoint") as Node3D
 	check("the elf walked off", moved > 1.0, "moved %.2f m" % moved)
 	check("the carried package follows the elf", is_instance_valid(package)
-			and package.global_position.distance_to(hands.global_position) < 0.05
+			and package.global_position.distance_to(hands.to_global(Vector3.FORWARD
+					* (package.box_size().z - Package.ITEM_SIZE.z) * 0.5)) < 0.05
 			and package.global_position.distance_to(elf.global_position) < 1.2,
 			"package %s, hands %s" % [package.global_position if is_instance_valid(package) else Vector3.INF,
 				hands.global_position])

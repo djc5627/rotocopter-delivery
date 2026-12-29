@@ -82,7 +82,8 @@ func _ground() -> void:
 	for i in 3:
 		for k in i:
 			nearest = minf(nearest, flat(stack[i].global_position - stack[k].global_position).length())
-	check("set_down_spacing apart", nearest > elf.set_down_spacing - 0.02, "%.2f m" % nearest)
+	check("box_set_down_spacing apart, so they don't touch", nearest > elf.box_set_down_spacing - 0.02
+			and elf.box_set_down_spacing > stack[0].box_size().x, "%.2f m" % nearest)
 	await _press()
 	check("and the next takes them all up again", elf.carried_packages().size() == 3,
 			"%d in the arms" % elf.carried_packages().size())

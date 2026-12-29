@@ -65,8 +65,7 @@ static func drop(parent: Node, item: DeliveryItem, from: Vector3, land: Vector3,
 	var package := ItemBin.make_item(item, load(PACKAGE_SCENE) as PackedScene, lifetime)
 	if package == null:
 		return null
-	var shape := package.get_node(^"Shape") as CollisionShape3D
-	var size := (shape.shape as BoxShape3D).size
+	var size := package.body_size()
 	# Looked for before it's in the tree, or it would be in its own way.
 	if not seen_from.is_finite():
 		seen_from = from

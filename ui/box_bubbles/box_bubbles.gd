@@ -63,12 +63,12 @@ extends CanvasLayer
 
 ## How far the tail's tip is above the middle of a box that isn't carried, in m:
 ## clear of it, what stands in it and its outline.
-@export_range(0.0, 3.0, 0.05) var box_height := 0.7
+@export_range(0.0, 3.0, 0.05) var box_height := 0.8
 ## The same for a box that's partly sealed: clear of the ring over it
 ## (Package.seal_ring_rise).
 @export_range(0.0, 3.0, 0.05) var sealing_box_height := 1.4
 ## The least the tail's tip is above the middle of a carried box, in m.
-@export_range(0.0, 3.0, 0.05) var held_box_height := 0.45
+@export_range(0.0, 3.0, 0.05) var held_box_height := 0.55
 ## The least it's above the feet of the elf carrying it, in m.
 @export_range(0.0, 4.0, 0.05) var hat_height := 1.9
 ## Just over the tip of the carrying elf's hat, from its feet, in m. The hat leans

@@ -186,8 +186,9 @@ func _spacing() -> void:
 		elf.grab()._set_down()
 		boxes.append(box)
 	await wait_seconds(0.5)
-	check("the first is set_down_distance ahead", flat(boxes[0].global_position
-			- Vector3.FORWARD * elf.set_down_distance).length() < 0.05, "at %s" % boxes[0].global_position)
+	var back := boxes[0].global_position.z + boxes[0].body_size().z * 0.5
+	check("the first's back is where an item set_down_distance ahead has its", absf(boxes[0].global_position.x) < 0.05
+			and absf(back - (Package.ITEM_SIZE.z * 0.5 - elf.set_down_distance)) < 0.05, "at %s" % boxes[0].global_position)
 	var nearest := INF
 	for i in boxes.size():
 		for j in i:

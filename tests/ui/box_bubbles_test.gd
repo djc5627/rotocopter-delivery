@@ -228,7 +228,10 @@ func _stack() -> void:
 	elf._pick_up(_package(LAMP, true))
 	await wait_frames(2)
 	var hands := elf.get_node(^"CarryPoint") as Node3D
-	check("one package is held straight, at the hands", elf.carried_package().transform.is_equal_approx(Transform3D.IDENTITY))
+	var alone := elf.carried_package()
+	check("one package is held straight, at the hands, its back where an item's would be",
+			alone.basis.is_equal_approx(Basis.IDENTITY) and is_zero_approx(alone.position.x) and is_zero_approx(alone.position.y)
+			and is_equal_approx(alone.position.z + alone.box_size().z * 0.5, Package.ITEM_SIZE.z * 0.5), str(alone.transform))
 	elf._pick_up(_package(LOG, true))
 	elf._pick_up(_package(BOWL, true))
 	await wait_frames(3)

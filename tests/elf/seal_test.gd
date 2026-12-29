@@ -47,7 +47,9 @@ func _at_the_table() -> void:
 	var box := slots.thing_at(i)
 	await wait_frames(3)
 	check("the pile is outlined for Use", elf.shown_use_target() == box, str(elf.shown_use_target()))
-	var at := box.global_position
+	# The box is taller than the pile's shape, and stands on the same spot.
+	var foot := func() -> Vector3: return box.global_position + Vector3.DOWN * box.body_size().y * 0.5
+	var at: Vector3 = foot.call()
 	elf.touch_use = true
 	await wait_seconds(slots.seal_time - 0.1)
 	var ring := box.get_node_or_null(^"SealRing") as ProgressRing
@@ -56,7 +58,7 @@ func _at_the_table() -> void:
 			"%.2f" % box.seal_progress())
 	await until(box.is_sealed, 0.2)
 	check("after %.1f s it's a package, where it was" % slots.seal_time, box.is_sealed()
-			and box.item == LAMP and box.global_position.is_equal_approx(at) and slots.thing_at(i) == box)
+			and box.item == LAMP and foot.call().is_equal_approx(at) and slots.thing_at(i) == box, "%s, was %s" % [foot.call(), at])
 	check("it pops up", (box.get_node(^"Mesh") as Node3D).scale.x < 0.5)
 	await wait_seconds(box.pop_time + 0.1)
 	check("to its full size", (box.get_node(^"Mesh") as Node3D).scale.is_equal_approx(Vector3.ONE))

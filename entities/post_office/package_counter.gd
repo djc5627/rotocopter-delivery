@@ -55,7 +55,7 @@ func slot_position(i: int) -> Vector3:
 
 ## The worn patch where slot [param i] is.
 func slot_node(i: int) -> Node3D:
-	return _shelf.worn_patch(i)
+	return _shelf.slot_place(i)
 
 
 ## Where (global) what comes back drops, if nothing lies there (drop_offset).

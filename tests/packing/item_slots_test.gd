@@ -180,6 +180,13 @@ func _table_rules() -> void:
 
 ## What's outlined for a free slot stands at that slot and has something to outline.
 func _slot_nodes() -> void:
+	# As at the post office: 1.1 m apart.
+	var office := (load("res://entities/post_office/post_office.tscn") as PackedScene).instantiate()
+	var sample := (load("res://entities/package/package.tscn") as PackedScene).instantiate() as Package
+	for shelf: PackageCounter in office.find_children("PackageCounter*", "PackageCounter", true, false):
+		check("%s: boxes side by side don't touch" % shelf.name, shelf.slot_spacing > sample.body_size().x + 0.1)
+	sample.free()
+	office.free()
 	var seen: Array[Node3D] = []
 	for i in counter.slot_count:
 		var node := counter.slot_node(i) as MeshInstance3D

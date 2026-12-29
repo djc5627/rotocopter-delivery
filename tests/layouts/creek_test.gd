@@ -185,7 +185,7 @@ func _packages_drift() -> void:
 	check("one in an elf's arms at a drain's end stays in its arms", drain.at_end(elf.global_position)
 			and bridge.covers(elf.global_position) and elf.carried_package() == held
 			and is_instance_valid(held) and held.is_in_group(&"packages")
-			and held.position.is_zero_approx(), "carrying %s" % elf.carried_package())
+			and held.position.length() < 0.2, "carrying %s" % elf.carried_package())
 
 
 ## Two pieces over the same water: a standing elf and a loose package drift at

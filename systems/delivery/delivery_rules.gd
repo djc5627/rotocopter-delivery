@@ -31,6 +31,48 @@ static func wants_surprise(customer: Character) -> bool:
 	return is_instance_valid(customer) and customer.wanted_item != null and customer.wanted_item.takes_any
 
 
+## Which of [param character]'s household (Household; alone without one) [param package] is
+## for: [param character] themselves, else one who ordered exactly that, else one who takes
+## anything. Only those still waiting, and one who's knocked down is too. Null for nobody.
+static func recipient(package: Package, character: Character) -> Character:
+	var home := home_of(character)
+	var people := waiting_with(character)
+	if people.has(character) and goes_to(package, home, character):
+		return character
+	for customer in people:
+		if goes_to(package, home, customer):
+			return customer
+	return null
+
+
+## Those of [param character]'s household still waiting, in the order packages are shared out:
+## those who ordered an item before those who take anything. Of each sort [param character]
+## comes first, then the others as they stand.
+static func waiting_with(character: Character) -> Array[Character]:
+	var people: Array[Character] = []
+	if not is_instance_valid(character):
+		return people
+	if character.wants_package():
+		people.append(character)
+	if character.household:
+		for customer in character.household.waiting():
+			if customer != character:
+				people.append(customer)
+	var takes_any := func(customer: Character) -> bool:
+		return customer.wanted_item == null or customer.wanted_item.takes_any
+	var in_turn := people.filter(func(customer: Character) -> bool: return not takes_any.call(customer))
+	in_turn.append_array(people.filter(takes_any))
+	return in_turn
+
+
+## The home [param character] came out of with their household, else the one they wait at
+## (Home.of_customer), or null.
+static func home_of(character: Character) -> Home:
+	if is_instance_valid(character) and character.household and is_instance_valid(character.household.home):
+		return character.household.home
+	return Home.of_customer(character)
+
+
 ## True if [param a] and [param b] are the same item (the same resource, or
 ## the same id).
 static func same_item(a: DeliveryItem, b: DeliveryItem) -> bool:

@@ -17,8 +17,10 @@ extends Node
 ##
 ## The first nag comes first_wait after the
 ## customer has come out, or later with others already waiting (start()), so
-## neighbours don't jump together. Nothing here is random: it would shift the
-## level's seeded rolls.
+## neighbours don't jump together. Of a Household only the first still waiting nags. The
+## others stay quiet, and the next one's wait starts when it takes over.
+##
+## Nothing here is random: it would shift the level's seeded rolls.
 
 ## A nag starts.
 signal nagged
@@ -60,6 +62,8 @@ var _left := 0.0
 var _jump_elapsed := -1.0
 var _jump_height := 0.0
 var _stopped := false
+## Somebody else of its household has been nagging for it.
+var _was_quiet := false
 
 
 func _ready() -> void:
@@ -110,16 +114,32 @@ func is_jumping() -> bool:
 	return _jump_elapsed >= 0.0
 
 
-## Moves on by [param delta]. While [param held] the wait for the next nag stands
-## still, but a jump under way finishes.
+## Whether somebody else of its household nags: the first of them still waiting.
+func is_quiet() -> bool:
+	var customer := get_parent() as Character
+	if customer == null or customer.household == null:
+		return false
+	var waiting := customer.household.waiting()
+	return not waiting.is_empty() and waiting[0] != customer
+
+
+## Moves on by [param delta]. While [param held], or quiet, the wait for the next nag
+## stands still, but a jump under way finishes.
 func advance(delta: float, held: bool) -> void:
 	if is_jumping():
 		_jump_elapsed += delta
 		if _jump_elapsed >= crouch_time + air_time + land_time:
 			_jump_elapsed = -1.0
+	if is_quiet():
+		_was_quiet = true
+		return
 	if held or _stopped:
 		return
 	var cross := is_cross()
+	if _was_quiet:
+		# Not at once: the one before may only just have jumped.
+		_was_quiet = false
+		_left = interval_cross if cross else maxf(_left, first_wait)
 	if cross and _left > interval_cross:
 		# Just turned cross. Not simply interval_cross: a wave turns on the same frame, and
 		# would jump together from then on.

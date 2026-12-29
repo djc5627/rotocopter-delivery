@@ -426,7 +426,7 @@ func _nearest_to_whack(nodes: Array[Node3D], reach: float) -> Node3D:
 
 
 ## Outlines what each button is for this frame (ElfOutline): Grab's target, or
-## the customer or mailbox it would hand the package to, and Use's. A pest or
+## the customers or mailbox it would hand packages to, and Use's. A pest or
 ## thief Use would whack is never outlined, but shown_use_target() is still it.
 func update_outline() -> void:
 	var elf := _elf()
@@ -436,7 +436,9 @@ func update_outline() -> void:
 	_grab_shown = grab
 	_use_shown = use_target()
 	var use := _use_shown if not _use_shown is Hazard else null
-	elf.outline().show_on([grab, use, elf.hand_over().holds_at()])
+	var shown: Array[Node3D] = [grab, use]
+	shown.append_array(elf.hand_over().receivers())
+	elf.outline().show_on(shown)
 
 
 ## Forgets what the buttons were for and what it took, and empties the outline, for

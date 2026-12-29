@@ -1,7 +1,9 @@
 class_name ElfHandOver
 extends Node
-## Giving a package to a customer: with the elf carrying one and facing a waiting
-## customer it's for, a press of Grab hands it over at once (Character.catch). In
+## Giving packages to customers: with the elf facing a waiting customer, a press of Grab
+## hands everyone in their household (Character.household) what the elf has for them, at once
+## (gifts, Character.catch). The one faced needn't get anything, and the others needn't be in
+## reach. Anyone knocked down or getting up is passed over. In
 ## reach of such a customer's mailbox instead (and no customer in reach), Grab
 ## starts a hold: held for mailbox_hold_time it posts the package, with a
 ## ProgressRing filling over the mailbox. Letting go, walking out of range or
@@ -9,10 +11,10 @@ extends Node
 ## (Elf.faces) count.
 ##
 ## Any package in the elf's arms will do, wherever it is in the stack
-## (Elf.carried_packages): a customer gets the topmost one that's for them (package_for),
-## and the others stay as they were. It's only picked, and brought to the top
-## (Elf.bring_up), as it's given or posted. A customer is a wrong one only if none of the
-## stack is for them.
+## (Elf.carried_packages): a customer gets the topmost one that's for them, those who ordered
+## an item before a surprise, and the others stay as they were. It's only picked, and brought
+## to the top (Elf.bring_up), as it's given or posted. A customer is a wrong one only if none
+## of the stack is for anyone in their household. A post is for one customer (package_for).
 ##
 ## A child of the Elf (node "HandOver"). The tuning (hand_over_range,
 ## mailbox_range, mailbox_hold_time) stays on the Elf and is read from it, and so
@@ -20,7 +22,8 @@ extends Node
 ## the elf. Each physics frame the elf calls
 ## find_target(), then (on a press) press(), then update().
 
-## The waiting customer in hand-over range this frame, or null.
+## The waiting customer in hand-over range this frame whose household something in the arms is
+## for, or whose mailbox is in reach, or null.
 var _customer: Character
 ## True when the hold in reach is at _customer's mailbox, not them.
 var _at_mailbox := false
@@ -43,8 +46,8 @@ func has_target() -> bool:
 	return _customer != null
 
 
-## What Grab is for now: the customer something in the elf's arms is for,
-## or their mailbox. Null with neither in reach.
+## What Grab is for now: the customer faced whose household something in the elf's arms is
+## for, or a mailbox. Null with neither in reach. receivers() is who gets something.
 func holds_at() -> Node3D:
 	if _customer == null or not _at_mailbox:
 		return _customer
@@ -52,11 +55,23 @@ func holds_at() -> Node3D:
 	return home.get_mailbox() if home else null
 
 
-## Grab went down with a target in reach (see has_target): hands the customer their
-## package, or starts the hold at their mailbox.
+## Everyone a press of Grab would give something to now, or the mailbox it would start a hold
+## at: what's outlined.
+func receivers() -> Array[Node3D]:
+	var found: Array[Node3D] = []
+	if is_at_mailbox():
+		found.append(holds_at())
+	elif _customer:
+		for gift in gifts(_customer):
+			found.append(gift[1])
+	return found
+
+
+## Grab went down with a target in reach (see has_target): hands the household their
+## packages, or starts the hold at their mailbox.
 func press() -> void:
 	if not is_at_mailbox():
-		_hand_over(_customer)
+		_hand_over_all(_customer)
 		return
 	_armed = true
 	_held = 0.0
@@ -140,15 +155,43 @@ func package_for(customer: Character, home: Home) -> Package:
 	return null
 
 
-## The nearest waiting customer within hand_over_range (flat), in front, that
-## something in the elf's arms is for, or null. With [param wrong], the nearest that none
-## of it is for instead.
+## What a press at [param customer] gives, each a [Package, Character]: everyone on their feet
+## in the household gets the topmost package that's for them, in the order of
+## DeliveryRules.waiting_with. Nobody else's reach counts.
+func gifts(customer: Character) -> Array[Array]:
+	var given: Array[Array] = []
+	var left := _elf().carried_packages()
+	left.reverse()
+	var home := DeliveryRules.home_of(customer)
+	for person in DeliveryRules.waiting_with(customer):
+		if not _is_standing(person):
+			continue
+		for package in left:
+			if DeliveryRules.goes_to(package, home, person):
+				given.append([package, person])
+				left.erase(package)
+				break
+	return given
+
+
+## The nearest waiting customer within hand_over_range (flat), in front, with somebody in
+## their household that something in the elf's arms is for (gifts), or null. With
+## [param wrong], the nearest with nobody instead.
 func customer_in_reach(wrong: bool = false) -> Character:
-	return customer_within(_elf().hand_over_range, wrong)
+	return _nearest_in_front(_elf().hand_over_range,
+			func(customer: Character) -> bool: return gifts(customer).is_empty() == wrong)
 
 
-## The same as customer_in_reach, within [param reach] (flat, in m) instead.
-func customer_within(reach: float, wrong: bool = false) -> Character:
+## The nearest waiting customer within [param reach] (flat, in m), in front, that something in
+## the elf's arms is for themselves, whatever their household wants, or null.
+func customer_within(reach: float) -> Character:
+	return _nearest_in_front(reach, func(customer: Character) -> bool:
+			return package_for(customer, Home.of_customer(customer)) != null)
+
+
+## The nearest customer waiting on their feet within [param reach] (flat, in m) and in front
+## that [param fits] (a Character) is true for, or null.
+func _nearest_in_front(reach: float, fits: Callable) -> Character:
 	var elf := _elf()
 	var best: Character = null
 	var best_distance := reach
@@ -159,7 +202,7 @@ func customer_within(reach: float, wrong: bool = false) -> Character:
 		var distance := _flat(character.global_position - elf.global_position).length()
 		if distance > best_distance or not elf.faces(character.global_position):
 			continue
-		if (package_for(character, Home.of_customer(character)) == null) != wrong:
+		if not fits.call(character):
 			continue
 		best = character
 		best_distance = distance
@@ -192,8 +235,8 @@ func mailbox_customer_in_reach(wrong: bool = false) -> Character:
 	return best
 
 
-## The waiting customer (or customer whose mailbox is) in reach that nothing in the
-## elf's arms is for (another home's, or another item), or null. Null
+## The waiting customer in reach with nobody in their household that something in the elf's
+## arms is for (or customer whose mailbox is, and nothing is for them), or null. Null
 ## too while carrying anything but a sealed package.
 func wrong_customer_in_reach() -> Character:
 	var package := _elf().carried_package()
@@ -229,13 +272,19 @@ func _post(customer: Character) -> void:
 	elf.package_mailed.emit(package, customer)
 
 
-## Gives [param customer] their package (package_for) straight: they catch it
-## where it is, facing the elf, with no flight.
-func _hand_over(customer: Character) -> void:
+## Gives everyone in [param customer]'s household what's for them (gifts).
+func _hand_over_all(customer: Character) -> void:
+	for gift in gifts(customer):
+		# Whoever hears of one hand-over could change who's there or what's in the arms.
+		if is_instance_valid(gift[1]) and (gift[1] as Character).wants_package() \
+				and _elf().carried_packages().has(gift[0]):
+			_hand_over(gift[0], gift[1])
+
+
+## Gives [param customer] [param package] straight: they catch it where it is, facing the
+## elf, with no flight.
+func _hand_over(package: Package, customer: Character) -> void:
 	var elf := _elf()
-	var package := package_for(customer, Home.of_customer(customer))
-	if package == null:
-		return
 	elf.bring_up(package)
 	elf._let_go()
 	var toward := _flat(customer.global_position - elf.global_position)

@@ -6,7 +6,7 @@ extends GameTest
 ## place, lie clear of each other. (By a box: tests/elf/gather_box_test.gd.) After logs_per_tree logs the tree is a
 ## stump, which a press and Use's marker ignore, until regrow_time later.
 ## One past chop_range, though within whack_range, is neither outlined nor chopped.
-## A tap within whack_cooldown, or a carrier's press, leaves the tree alone, and a
+## A second tap spoils the first one's dial (tests/elf/chop_beat_test.gd), a carrier's press leaves the tree alone, and a
 ## beetle in reach is whacked first. The day's start makes every tree full.
 ## A strong hit counts as several whacks, but never gives two logs. The
 ## pine it shows (PineModel) can be outlined and shares its meshes. Builds its own world: a floor
@@ -219,7 +219,8 @@ func _first_log() -> void:
 			await wait_frames(1)
 		check("press %d shakes the tree, which ends upright" % (i + 1), tipped > deg_to_rad(tree.shake_degrees * 0.2)
 				and full.basis.y.angle_to(Vector3.UP) < 0.001, "%.1f degrees" % rad_to_deg(tipped))
-		await wait_seconds(elf.whack_cooldown)
+		# Until its dial is over: each press is a first one.
+		await wait_seconds(elf.chop().dial_time())
 	check("the presses before the last drop nothing", _logs().is_empty() and tree.hits() == tree.hits_per_log - 1,
 			"%d logs, %d hits" % [_logs().size(), tree.hits()])
 	_stand()
@@ -303,18 +304,21 @@ func _stump_and_regrow() -> void:
 	check("and a press chops it again", tree.hits() == 1, "%d hits" % tree.hits())
 
 
-## A second tap within whack_cooldown doesn't count; one after it does.
+## A second tap too soon does nothing at once, and nor does one past whack_cooldown: the hit
+## comes as the dial ends.
 func _cooldown() -> void:
 	await _reset()
 	await _press()
 	_stand()
 	await _press()
-	check("a tap within whack_cooldown leaves the tree alone", tree.hits() == 1
-			and 8.0 / FPS < elf.whack_cooldown, "%d hits" % tree.hits())
+	check("a second tap too soon leaves the tree alone", tree.hits() == 1, "%d hits" % tree.hits())
 	await wait_seconds(elf.whack_cooldown)
 	_stand()
 	await _press()
-	check("after it, a press chops", tree.hits() == 2, "%d hits" % tree.hits())
+	check("and so does one past whack_cooldown", tree.hits() == 1 and elf._whack_cooldown_left == 0.0,
+			"%d hits" % tree.hits())
+	await wait_seconds(elf.chop().dial_time() - elf.whack_cooldown)
+	check("the hit comes as the dial ends", tree.hits() == 2, "%d hits" % tree.hits())
 
 
 ## A tree and, further off, a beetle, both in reach: the press whacks the
@@ -471,11 +475,11 @@ func _stand() -> void:
 	elf.rotation.y = 0.0
 
 
-## A press from STAND (each swing hops the elf ahead), then the cooldown.
+## A press from STAND (each swing hops the elf ahead), and its dial until that's over.
 func _chop() -> void:
 	_stand()
 	await _press()
-	await wait_seconds(elf.whack_cooldown)
+	await wait_seconds(elf.chop().dial_time())
 
 
 ## A tap of Grab.

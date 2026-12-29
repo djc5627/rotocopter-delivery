@@ -20,7 +20,8 @@ extends CharacterBody3D
 ## "p<player_index>_grab" key, A on its own controller, or touch_grab. Use
 ## is for work and getting rid of things (whack, chop, catch, gather, pack, ring the bell, swing, throw): the
 ## "p<player_index>_use" key, X, or touch_use. grab_pressed() and
-## use_pressed() are true on the physics frame their button goes down,
+## use_pressed() are true on the physics frame their button goes down (a tap of Use so short
+## it's up again by then still counts),
 ## grab_held() and use_held() while it's down. The press that joins a
 ## controller counts as neither: each button is ignored until it's been up
 ## once. When both go down on the same frame only Grab acts.
@@ -57,7 +58,7 @@ extends CharacterBody3D
 ## Empty-handed, Use (_handle_use) first whacks a hazard (see Whacking below). Else
 ## it goes for the best thing in reach, in front first, then nearest
 ## (ElfReach.use_target):
-## - a tree is chopped, and goes on being chopped while Use is held (see Whacking). The
+## - a tree is chopped, on a beat (ElfChop, the "Chop" child; see Whacking). The first
 ##   press also puts the team's TreeSaw on it, if they have it and it's free;
 ## - a firefly is caught, and drops its lamp (Firefly.catch_by);
 ## - a harvest bin (ItemBin.harvest, the spore patch) or the net at a fishing spot starts
@@ -118,16 +119,16 @@ extends CharacterBody3D
 ## Walking into one does nothing. With no hazard to whack, Use can
 ## chop the nearest ChoppableTree within chop_range and the same cone
 ## (ElfReach.chop_target) the same way: one whack on it (ChoppableTree.chop),
-## leaning into it. Holding Use goes on chopping that tree, a whack every
-## whack_cooldown, from where the elf stands (_update_chop). The hold ends, and going
-## on takes a new press, when Use is let go, the tree is a stump or past chop_range, the
-## elf holds something, is hit or knocked out, or a pest or thief is there to
-## whack: a held Use never whacks one. Every press's whack, and an empty-handed
+## leaning into it. That starts a dial (ElfChop): holding Use lands another each time it
+## has gone round, and a new press just before then lands a strong one. While it's up every
+## press of Use is for it, whichever way the elf faces, unless a pest or thief is there to
+## whack, which ends the chopping: a held Use never whacks one. Every first whack, and an empty-handed
 ## Use with nothing to work on, is a swing: the elf leans
 ## and hops over WHACK_HOP_TIME, through its normal movement (so walls stop
 ## it): towards a hazard by whack_step at most, stopping WHACK_STOP_SHORT from
 ## it, or else whack_hop ahead. For whack_cooldown after a swing a press that would
-## whack or swing does nothing (at a tree, held on, it chops once that's over; one
+## whack or swing does nothing (a first one at a tree, held on, chops once that's over, and
+## the dial's hits never wait; one
 ## that gathers or packs still works, but not
 ## with a pest or thief in reach: the press is always for that). A
 ## carrier never whacks: Use throws its load (which bonks what it hits). A pest's
@@ -304,6 +305,8 @@ var _use_pressed := false
 ## True from joining until that controller button has been up once.
 var _grab_swallowed := false
 var _use_swallowed := false
+## Use went down since the last physics frame, though it may be up again by now.
+var _use_tapped := false
 ## What's in its arms, the bottom one first: one thing, or a stack of packages or items. Any may
 ## have been freed since.
 var _arms: Array[Package] = []
@@ -316,8 +319,6 @@ var _sway := 0.0
 var _lean_tween: Tween
 ## Seconds left before a press can whack or swing again (whack_cooldown).
 var _whack_cooldown_left := 0.0
-## The tree a held Use is chopping, or null. It may have been freed since.
-var _chopping: ChoppableTree
 ## Seconds left of the current swing's hop, and its velocity (flat, m/s).
 var _hop_left := 0.0
 var _hop_velocity := Vector3.ZERO
@@ -347,6 +348,7 @@ var _load_reach := 0.0
 @onready var _throw: ElfThrow = $Throw
 @onready var _gather: ElfGather = $Gather
 @onready var _pack: ElfPack = $Pack
+@onready var _chop: ElfChop = $Chop
 @onready var _hearts: ElfHearts = $Hearts
 @onready var _whack: ElfWhack = $Whack
 @onready var _stars: Node3D = $Stars
@@ -357,6 +359,17 @@ func _ready() -> void:
 	collision_layer = PLAYERS_LAYER
 	collision_mask = WORLD_LAYER | FENCES_LAYER | Character.CHARACTER_LAYER | PLAYERS_LAYER
 	_apply_color()
+
+
+## Notes a press of Use, for _update_buttons: polled, a tap that's over between two physics
+## frames would be missed.
+func _input(event: InputEvent) -> void:
+	var button := event as InputEventJoypadButton
+	if button and joypad_id >= 0 and button.device == joypad_id and button.button_index == JOY_BUTTON_X \
+			and button.pressed and not _use_swallowed:
+		_use_tapped = true
+	elif event.is_action_pressed("p%d_use" % player_index):
+		_use_tapped = true
 
 
 func _physics_process(delta: float) -> void:
@@ -374,7 +387,7 @@ func _physics_process(delta: float) -> void:
 		_grab.press()
 	elif _use_pressed:
 		_handle_use()
-	_update_chop()
+	_chop.update(delta)
 	_hand_over.update(delta)
 	_pack.update(delta)
 	_gather.update(delta)
@@ -415,6 +428,11 @@ func gather() -> ElfGather:
 ## The elf's work at piles and the bell by holding.
 func pack() -> ElfPack:
 	return _pack
+
+
+## The elf's chopping, and its dial.
+func chop() -> ElfChop:
+	return _chop
 
 
 ## The elf's hearts, and whether it's knocked out.
@@ -601,7 +619,8 @@ func _update_buttons() -> void:
 		use = use or (joy_use and not _use_swallowed)
 	_grab_pressed = grab and not _grab_held
 	_grab_held = grab
-	_use_pressed = use and not _use_held
+	_use_pressed = _use_tapped or (use and not _use_held)
+	_use_tapped = false
 	_use_held = use
 	if _grab_pressed:
 		grab_presses += 1
@@ -611,11 +630,11 @@ func _update_buttons() -> void:
 
 ## What a Use press does. Empty-handed: whack a pest or thief in reach
 ## (ElfReach.whack_target), or only swing at it and pulse the ring while the
-## recharge isn't full (ElfWhack); else what ElfReach.use_target picks: chop a tree
-## (_update_chop goes on with it while Use is held), catch a firefly, start a harvest
+## recharge isn't full (ElfWhack); else, while a dial is up over a tree, time a hit by it
+## (ElfChop.press); else what ElfReach.use_target picks: chop a tree (ElfChop.start), catch a firefly, start a harvest
 ## hold, throw in or haul the net (ElfGather), or start boxing up a pile
 ## or ringing the bell (ElfPack); else shake a pile that makes nothing; else swing at
-## nothing. During whack_cooldown the whack, the chop and the swing do nothing
+## nothing. During whack_cooldown the whack, a first chop and the swing do nothing
 ## (catching, gathering and packing still work, unless there's a pest or thief in reach).
 ## Carrying anything: box up a pile or ring a bell that can be rung in front, else throw it straight ahead (ElfThrow.press).
 func _handle_use() -> void:
@@ -628,7 +647,8 @@ func _handle_use() -> void:
 		return
 	var hazard := _reach.whack_target()
 	if hazard:
-		# Never on to a tree, a bin or a table with an enemy in reach.
+		# Never on to a tree, a bin or a table with an enemy in reach, even if this beats it.
+		_chop.stop()
 		if _whack_cooldown_left > 0.0:
 			return
 		# Worked out before the hit, which may move it.
@@ -641,13 +661,13 @@ func _handle_use() -> void:
 			_lean(_flat(-global_basis.z))
 		_swing(hop)
 		return
+	if _chop.press():
+		return
 	var target := _reach.use_target()
 	if target is ChoppableTree:
-		_chopping = target as ChoppableTree
-		if _whack_cooldown_left <= 0.0:
-			_chop(_hop_ahead())
+		_chop.start(target as ChoppableTree)
 		# After the whack, which may have felled it.
-		TreeSaw.send_to(_chopping)
+		TreeSaw.send_to(target as ChoppableTree)
 		return
 	if target is Firefly:
 		if (target as Firefly).catch_by(self):
@@ -670,35 +690,6 @@ func _handle_use() -> void:
 	Sfx.play(&"whack_miss")
 	_lean(_flat(-global_basis.z))
 	_swing(_hop_ahead())
-
-
-## One frame of a hold at a tree: another whack each time whack_cooldown is over, or
-## the end of the hold if it can't go on.
-func _update_chop() -> void:
-	if _chopping == null:
-		return
-	if not _can_go_on_chopping():
-		_chopping = null
-		return
-	if _whack_cooldown_left <= 0.0:
-		# No hop: facing past the trunk, they'd add up and take the elf round it.
-		_chop(Vector3.ZERO)
-
-
-## True while a hold at a tree still counts: the button held, empty-handed, the tree
-## in reach and not a stump, and no pest or thief to whack.
-func _can_go_on_chopping() -> bool:
-	return is_instance_valid(_chopping) and _chopping.is_choppable() and _use_held \
-			and not is_carrying() and _flat_distance(_chopping) <= chop_range \
-			and _reach.whack_target() == null
-
-
-## One whack on the tree being chopped, with a swing that hops [param hop]
-## (world, flat, m).
-func _chop(hop: Vector3) -> void:
-	_chopping.chop(global_position, self)
-	_lean(_way_to(_chopping))
-	_swing(hop)
 
 
 ## How far through the current mailbox hold (0 to 1), 0 when
@@ -828,7 +819,7 @@ func _knockback_step(delta: float) -> Vector3:
 
 ## Stops gathering, chopping and packing: each needs a new press to go on.
 func stop_work() -> void:
-	_chopping = null
+	_chop.stop()
 	_gather.stop()
 	_pack.stop()
 

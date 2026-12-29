@@ -5,7 +5,7 @@ extends GameTest
 ## nothing until its last whack, leans further with each, and then topples; its logs lie
 ## round the stump, clear of each other, and the star is won once, with the last whack. The tree's
 ## regrow_time after it's down it's an ordinary tree. A strong hit counts as several whacks.
-## One hold of Use fells it, a whack every whack_cooldown, and two elves need half the time
+## One hold of Use fells it, a whack each time the dial goes round, and two elves need half the time
 ## one does. Use is held with touch_use.
 
 const TREE_SCENE := "res://world/props/tree/choppable_tree.tscn"
@@ -244,8 +244,9 @@ func _time_to_fell(count: int) -> float:
 	var took := float(frames) / FPS
 	check("%d of them fell it, with one press each" % count, not tree.is_choppable() and tree.hits() == old.hits
 			and elves.all(func(elf: Elf) -> bool: return elf.use_presses == 1), "%d" % tree.hits())
-	var expected := old.hits * elves[0].whack_cooldown / count
-	check("a whack every whack_cooldown from each of %d" % count, absf(took / expected - 1.0) < 0.1,
+	# The first comes at once.
+	var expected := (ceilf(float(old.hits) / count) - 1.0) * elves[0].chop().dial_time()
+	check("a whack every dial from each of %d" % count, absf(took / expected - 1.0) < 0.1,
 			"%.1f s, for about %.1f" % [took, expected])
 	return took if not tree.is_choppable() else -1.0
 

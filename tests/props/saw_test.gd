@@ -168,7 +168,7 @@ func _by_itself() -> void:
 func _with_an_elf() -> void:
 	await _build()
 	var alone := tree.hits_per_log * tree.logs_per_tree / saw.rate
-	var together := tree.hits_per_log * tree.logs_per_tree / (saw.rate + 1.0 / elf.whack_cooldown)
+	var together := tree.hits_per_log * tree.logs_per_tree / (saw.rate + 1.0 / elf.chop().dial_time())
 	elf.touch_use = true
 	var frames := 0
 	while tree.is_choppable() and frames < alone * FPS:
@@ -248,7 +248,7 @@ func _holding_on() -> void:
 	while tree.is_choppable():
 		tree.work(1.0, STAND)
 	var before := other.hits()
-	await wait_seconds(elf.whack_cooldown * 2.0)
+	await wait_seconds(elf.chop().dial_time() * 1.5)
 	check("a hold at another tree doesn't fetch it once it's free", saw.is_free() and saw.tree() == tree
 			and other.hits() > before, "%d hits, then %d" % [before, other.hits()])
 	elf.touch_use = false

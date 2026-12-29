@@ -129,6 +129,11 @@ func day_score() -> int:
 	return (deliveries.score if deliveries else 0) - _start_score
 
 
+## Whether today is over and in RunState, its money too.
+func is_recorded() -> bool:
+	return _recorded
+
+
 ## Whether the week is won: its last day has been passed.
 func is_week_done() -> bool:
 	return _week_done
@@ -153,6 +158,20 @@ func start_over() -> void:
 	started_over.emit()
 	if reload_on_start_over:
 		get_tree().reload_current_scene()
+
+
+## For playtests (the pause menu's debug row): [param amount] dollars more for the run, at any
+## time. It's no part of what today made, and a run that's had some saves no best.
+func add_debug_money(amount: int) -> void:
+	RunState.debug_money = true
+	RunState.run_total += amount
+	# Once the day is recorded, today's numbers stay as they were.
+	if _recorded:
+		return
+	_start_score += amount
+	if deliveries:
+		deliveries.score += amount
+		deliveries.score_changed.emit(deliveries.score)
 
 
 ## The last day's name ("Friday"; "" with no plan).

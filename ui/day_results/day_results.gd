@@ -318,10 +318,11 @@ func _show() -> void:
 		var stars := RunState.star_count()
 		var old_points := saved_best_copter()
 		# Arrays compare by their first difference.
-		_new_best = [points, stars, score] > [old_points, saved_best_copter_stars(), saved_best_copter_money()]
+		_new_best = not RunState.debug_money \
+				and [points, stars, score] > [old_points, saved_best_copter_stars(), saved_best_copter_money()]
 		if _new_best:
 			_save_best({best_copter_key(): points, best_copter_stars_key(): stars, best_copter_money_key(): score})
-		best_text = _points_text(maxi(old_points, points))
+		best_text = _points_text(points if _new_best else old_points)
 	var title := "Day done!"
 	if _lost:
 		title = "So close!" if day.served == day.minimum() - 1 else "Day lost"

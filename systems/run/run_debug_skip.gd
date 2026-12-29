@@ -38,7 +38,8 @@ signal skipped
 @export var results: DayResults
 ## The board's evening screens.
 @export var evening: Evening
-## Whether the skip works at all. On in every build while playtesting.
+## Whether the skip works at all, and the pause menu has its debug money row. On in every
+## build while playtesting.
 @export var enabled := true
 ## The place (CardDeck.PLACES) that's Monday's first card, so the one picked by itself:
 ## firefly_glade, say. Empty: the usual one.
@@ -84,6 +85,12 @@ func _input(event: InputEvent) -> void:
 	held[joy.button_index] = true
 	if held.has(other):
 		skip()
+
+
+## Whether [param tree]'s board has a skip that's on.
+static func is_on(tree: SceneTree) -> bool:
+	return tree.get_nodes_in_group(&"run_debug_skips").any(func(node: Node) -> bool:
+			return node is RunDebugSkip and (node as RunDebugSkip).enabled)
 
 
 ## Skips ahead as the rules in the class doc say. Does nothing with

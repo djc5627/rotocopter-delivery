@@ -42,6 +42,8 @@ static var upgrades: Array[StringName] = []
 ## The ids of the upgrades last evening's shop offered and the run didn't buy, which the next
 ## one leaves out (Shop.offers()).
 static var passed_over: Array[StringName] = []
+## Whether the run has had debug money (Run.add_debug_money()), so it can't be a best.
+static var debug_money := false
 ## For tests: the place place() gives, from Monday on, whatever the cards say. GameTest
 ## sets it. Not part of the run, so a new run and reset() leave it as it is.
 static var forced_place: StringName = &""
@@ -63,6 +65,7 @@ static func start_new_run(new_seed := 0) -> void:
 	cards.clear()
 	upgrades.clear()
 	passed_over.clear()
+	debug_money = false
 	run_seed = new_seed
 	while run_seed == 0:
 		run_seed = randi()
@@ -295,3 +298,4 @@ static func reset() -> void:
 	cards.clear()
 	upgrades.clear()
 	passed_over.clear()
+	debug_money = false

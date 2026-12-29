@@ -8,6 +8,10 @@ extends GameTest
 ## The menu's Start over row: one press only asks, two start a fresh Monday,
 ## unpaused. Going to another row, a click elsewhere or closing the menu cancels,
 ## and a held press is one press. The menu fits a phone held sideways.
+##
+## The debug money row, there only while the board's RunDebugSkip is on: each press gives the
+## run DEBUG_MONEY, in the day and in the evening, no part of what the day made. The shop shows
+## it at once, and the run saves no best.
 
 const SOUND_SAVE := "user://pause_test_sound.cfg"
 const MUSIC_SAVE := "user://pause_test_music.cfg"
@@ -50,6 +54,96 @@ func run() -> void:
 	level.queue_free()
 	await wait_frames(2)
 	await _test_start_over()
+	await _test_debug_money()
+
+
+func _test_debug_money() -> void:
+	_clean_up()
+	RunState.reset()
+	var off := (load("res://levels/greybox_board/greybox_board.tscn") as PackedScene).instantiate()
+	(off.find_children("*", "RunDebugSkip", true, false).front() as RunDebugSkip).enabled = false
+	root.add_child(off)
+	await wait_frames(2)
+	check("no debug money row with the debug skip off", off.find_child("DebugMoney", true, false) == null
+			and off.find_child("StartOver", true, false) != null)
+	off.free()
+
+	RunState.reset()
+	var level := _load_board()
+	disable_pests()
+	await wait_frames(3)
+	var menu := level.get_node(^"PauseMenu") as PauseMenu
+	var run := level.get_node(^"Run") as Run
+	var evening := level.get_node(^"Evening") as Evening
+	evening.reload_on_next_day = false
+	var row := menu.find_child("DebugMoney", true, false) as Button
+	check("the board has a debug money row, above Start over", row != null and menu._rows[-2] == row)
+	if row == null:
+		return
+	run.day.start_now()
+	run.deliveries._add_points(12)
+	await _open_debug(menu)
+	check("it says what there is", row.text.contains("$12)"), row.text)
+	await _key(KEY_D)
+	check("a press gives the run money", RunState.run_total == PauseMenu.DEBUG_MONEY
+			and run.deliveries.score == PauseMenu.DEBUG_MONEY + 12 and row.text.contains("$1012)"), row.text)
+	check("which today didn't make", run.day_score() == 12, "$%d" % run.day_score())
+	await _dpad(JOY_BUTTON_A)
+	await _touch(row.get_global_rect().get_center())
+	var wanted := PauseMenu.DEBUG_MONEY * 3 + 12
+	check("so do A and a tap", run.deliveries.score == wanted and paused, "$%d" % run.deliveries.score)
+	await _press_pause()
+
+	run.day.end_day(true)
+	check("the day is recorded with what it made", RunState.run_total == wanted
+			and RunState.records[-1]["score"] == 12, "$%d, %s" % [RunState.run_total, RunState.records])
+	RunState.run_total = 0
+	evening._open_shop()
+	var shop := evening.shop()
+	await wait_seconds(shop.arm_delay + 0.1)
+	check("setup: the shop is too dear", shop.is_showing() and not Shop.can_afford() and shop.title_text().ends_with("$0"),
+			shop.title_text())
+	await _open_debug(menu)
+	await _key(KEY_ENTER)
+	await _press_pause()
+	check("over the shop it's shown at once", Shop.can_afford()
+			and shop.title_text().ends_with("$%d" % PauseMenu.DEBUG_MONEY), shop.title_text())
+	await _key(KEY_W)
+	shop.press()
+	check("and buys an upgrade at its price", RunState.upgrades.size() == 1
+			and RunState.run_total == PauseMenu.DEBUG_MONEY - Shop.price(), "%s, $%d" % [RunState.upgrades, RunState.run_total])
+	level.free()
+
+	# Friday won, with some and without.
+	for with_money: bool in [true, false]:
+		RunState.start_new_run(RUN_SEED)
+		RunState.day_index = 4
+		RunState.win_part(RunState.part_order[0])
+		level = _load_board()
+		await wait_frames(3)
+		run = level.get_node(^"Run") as Run
+		if with_money:
+			run.add_debug_money(PauseMenu.DEBUG_MONEY)
+		run.day.end_day(true)
+		var results := level.get_node(^"DayResults") as DayResults
+		await until(results.is_showing, 5.0)
+		check("a won week %s debug money %s" % ["with" if with_money else "without",
+				"saves no best" if with_money else "saves its best"],
+				results.is_showing() and results.is_new_best() != with_money
+				and FileAccess.file_exists(BEST_SAVE) != with_money, results.stat_text("Best"))
+		level.free()
+	RunState.start_new_run(RUN_SEED)
+	check("a new run starts clean", not RunState.debug_money)
+	RunState.reset()
+	_clean_up()
+
+
+## Opens [param menu] afresh and goes down to its debug money row.
+func _open_debug(menu: PauseMenu) -> void:
+	menu.set_paused(false)
+	menu.set_paused(true)
+	for i in menu._rows.size() - 2:
+		await _key(KEY_S)
 
 
 func _test_start_over() -> void:

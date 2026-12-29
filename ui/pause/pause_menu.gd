@@ -19,6 +19,10 @@ extends CanvasLayer
 ## new run (Run.start_over()).
 ## Going up or down, a tap anywhere else, or closing the menu cancels.
 ##
+## For playtests, while the board's RunDebugSkip is on, the row above that gives the run
+## DEBUG_MONEY dollars at each of the same presses (Run.add_debug_money()), and shows how much
+## it has now.
+##
 ## The menu is in the group
 ## "touch_blockers", so a tap on a row doesn't also act the elf (TouchControls).
 
@@ -40,6 +44,8 @@ signal paused_changed(paused: bool)
 @export var text_color := Color(1.0, 0.97, 0.9)
 @export var outline_color := Color(0.15, 0.12, 0.18)
 @export_range(8, 256, 1) var font_size := 120
+## The title's instead while there's a debug money row, so the menu still fits a short screen.
+@export_range(8, 256, 1) var debug_font_size := 72
 @export_range(8, 256, 1) var hint_font_size := 40
 @export_range(8, 256, 1) var credit_font_size := 22
 @export_range(0, 64, 1) var outline_size := 24
@@ -58,6 +64,8 @@ const HINT := "Start / Esc to resume"
 ## The Start over row, before and after its first press.
 const START_OVER := "Start over"
 const SURE := "Sure? Press again"
+## What a press on the debug money row gives, in dollars.
+const DEBUG_MONEY := 1000
 
 var _dim: ColorRect
 var _hint: Label
@@ -66,6 +74,8 @@ var _music: Button
 var _music_volume: Button
 ## Who made the music playing.
 var _credit: Label
+## Gives the run money; null on a board with no Run, or no RunDebugSkip that's on.
+var _debug_money: Button
 ## Drops the run for a new one; null on a board with no Run.
 var _start_over: Button
 ## Whether the next press on it does so.
@@ -100,7 +110,8 @@ func _ready() -> void:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dim.add_child(box)
-	box.add_child(_label("Title", "Paused", font_size))
+	var has_debug := _run() != null and RunDebugSkip.is_on(get_tree())
+	box.add_child(_label("Title", "Paused", debug_font_size if has_debug else font_size))
 	_hint = _label("Hint", HINT, hint_font_size)
 	box.add_child(_hint)
 	_sound = _add_row(box, "Sound", step_sound, _next_level)
@@ -113,6 +124,8 @@ func _ready() -> void:
 		_set_music_level(Music.load_level(music_path))
 		_set_track(Music.load_choice(music_path))
 	if _run():
+		if has_debug:
+			_debug_money = _add_row(box, "DebugMoney", _press_debug_money.unbind(1), _press_debug_money)
 		_start_over = _add_row(box, "StartOver", _press_start_over.unbind(1), _press_start_over)
 		_set_sure(false)
 	_choose_row(0)
@@ -130,9 +143,9 @@ func _input(event: InputEvent) -> void:
 	if _sure and _is_tap_elsewhere(event):
 		_set_sure(false)
 	# The other rows have nothing to press.
-	if is_paused() and _rows[_row] == _start_over and MenuPush.is_accept(event):
+	if is_paused() and _rows[_row] in [_debug_money, _start_over] and MenuPush.is_accept(event):
 		get_viewport().set_input_as_handled()
-		_press_start_over()
+		_steps[_row].call(1)
 		return
 	# Always read, so a stick already held when the game pauses doesn't count.
 	var push := _push.read(event)
@@ -179,6 +192,7 @@ func set_paused(paused: bool, hint := HINT) -> void:
 	_hint.text = hint
 	get_tree().paused = paused
 	_set_sure(false)
+	_show_debug_money()
 	_choose_row(0)
 	_show(paused)
 
@@ -223,6 +237,21 @@ func blocks_touch(point: Vector2) -> bool:
 ## The board's Run, or null.
 func _run() -> Run:
 	return get_tree().get_first_node_in_group(&"runs") as Run
+
+
+func _press_debug_money() -> void:
+	var run := _run()
+	if run:
+		run.add_debug_money(DEBUG_MONEY)
+	_show_debug_money()
+
+
+func _show_debug_money() -> void:
+	if not _debug_money:
+		return
+	var run := _run()
+	var today := run.day_score() if run and not run.is_recorded() else 0
+	_debug_money.text = "Debug: +$%d (now $%d)" % [DEBUG_MONEY, RunState.run_total + today]
 
 
 ## The first press asks, the second starts a new run.

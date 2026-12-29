@@ -1,7 +1,7 @@
 extends GameTest
 ## Packing at the real post office, by one elf's presses: a log and a fishbowl fetched from
-## their bins and put on one shelf slot become a Fish Stump with one hold of Use, and the
-## package can be lifted. A stack of a whole recipe is fetched with one press at each bin.
+## their bins and put on the stump become a Fish Stump with one hold of Use, and the
+## package can be lifted. On a shelf slot they only wait. A stack of a whole recipe is fetched with one press at each bin.
 ##
 ## Undoing a pile: lifted, it goes back in the bins with one Grab at any of them, each thing in
 ## its own; or, from the front of the shelf, set down with one press on the open floor.
@@ -107,14 +107,31 @@ func _a_whole_recipe() -> void:
 			and pile.contents() == ([LOG, BOWL] as Array[DeliveryItem]), str(shelf.things()))
 	if pile == null:
 		return
+	await _hold_use()
+	check("a hold of Use there doesn't box it up", pile.is_pile() and shelf.thing_at(SLOT) == pile)
+	await _press()
+	var table := office.get_node(^"PackingTable") as PackingTable
+	await _stand(flat(table.global_position) + Vector3(0, 0, -0.9), PI)
+	await _press()
+	pile = table.current()
+	check("lifted, one press puts both on the stump", not elf.is_carrying() and pile != null
+			and pile.contents() == ([LOG, BOWL] as Array[DeliveryItem]), str(table.things()))
+	if pile == null:
+		return
+	await _hold_use()
+	check("one hold of Use makes it a Fish Stump", pile.is_sealed() and pile.item == STUMP)
+	await wait_seconds(1.0)
+	check("which stays there", table.current() == pile)
+	await _press()
+	check("until Grab lifts it", elf.carried_package() == pile and table.is_empty())
+	pile.free()
+
+
+func _hold_use() -> void:
 	elf.touch_use = true
 	await wait_seconds(shelf.seal_time + 0.1)
 	elf.touch_use = false
 	await wait_frames(2)
-	check("one hold of Use makes it a Fish Stump", pile.is_sealed() and pile.item == STUMP and shelf.thing_at(SLOT) == pile)
-	await _press()
-	check("which Grab lifts", elf.carried_package() == pile and shelf.thing_at(SLOT) == null)
-	pile.free()
 
 
 func _one_more_from_a_bin() -> void:

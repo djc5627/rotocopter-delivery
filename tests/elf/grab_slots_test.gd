@@ -224,7 +224,8 @@ func _taken_slot() -> void:
 			elf._pick_up(held)
 			await wait_frames(2)
 			var label := "%s, %s on %s" % [pair[0], pair[1], place]
-			check("%s: nothing is outlined" % label, elf.outline().targets().is_empty(), str(elf.outline().targets()))
+			# But for a pile it could box up on the table, which is Use's.
+			check("%s: Grab outlines nothing" % label, elf.shown_grab_target() == null, str(elf.outline().targets()))
 			await _press()
 			check("%s: it's set down" % label, _on_the_ground(held) and slots.things() == before
 					and before.map(func(each: Package) -> int: return each.count) == counts,

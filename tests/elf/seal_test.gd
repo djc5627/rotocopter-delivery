@@ -1,6 +1,6 @@
 extends GameTest
-## Boxing up a pile by holding Use (ElfPack): on a slot of the shelf or the table it takes
-## seal_time, and nothing on the ground can be. Two elves take half as long. Letting go keeps
+## Boxing up a pile by holding Use (ElfPack): on the table it takes
+## seal_time, with full hands too. On a shelf or the ground nothing can be. Two elves take half as long. Letting go keeps
 ## the progress; lifting the pile or adding to it loses it. A finished job needs a new press,
 ## and a hit stops the work. The package pops up where the pile was, and a recipe's name over
 ## it. Use picks what's in front, then what's nearest: beside a fishing spot, facing the
@@ -25,7 +25,9 @@ var elf2: Elf
 
 
 func run() -> void:
-	await _each_place()
+	await _at_the_table()
+	await _not_on_a_shelf()
+	await _full_hands()
 	await _two_elves()
 	await _keeps_and_loses()
 	await _hit()
@@ -35,38 +37,84 @@ func run() -> void:
 	await _not_on_the_ground()
 
 
-## The shelf and the table: how long it takes, and what comes of it.
-func _each_place() -> void:
-	for place: String in ["the shelf", "the table"]:
-		await _build()
-		var slots := add_scene(COUNTER_SCENE if place == "the shelf" else TABLE_SCENE, AHEAD, world) as ItemSlots
-		await wait_frames(1)
-		var i := slots.nearest_free_slot(elf.global_position)
-		put_on(slots, i, [LAMP])
-		var box := slots.thing_at(i)
-		await wait_frames(3)
-		check("%s: the pile is outlined for Use" % place, elf.shown_use_target() == box, str(elf.shown_use_target()))
-		var at := box.global_position
-		elf.touch_use = true
-		await wait_seconds(slots.seal_time - 0.1)
-		var ring := box.get_node_or_null(^"SealRing") as ProgressRing
-		check("%s: nearly done, still a pile, with a ring" % place, box.is_pile() and box.seal_progress() > 0.8
-				and ring != null and ring.visible and absf(ring.get_progress() - box.seal_progress()) < 0.001,
-				"%.2f" % box.seal_progress())
-		await until(box.is_sealed, 0.2)
-		check("%s: after %.1f s it's a package, where it was" % [place, slots.seal_time], box.is_sealed()
-				and box.item == LAMP and box.global_position.is_equal_approx(at) and slots.thing_at(i) == box)
-		check("%s: it pops up" % place, (box.get_node(^"Mesh") as Node3D).scale.x < 0.5)
-		await wait_seconds(box.pop_time + 0.1)
-		check("%s: to its full size" % place, (box.get_node(^"Mesh") as Node3D).scale.is_equal_approx(Vector3.ONE))
-		check("%s: the ring is gone, and nothing pops up for one item" % place, ring != null and not ring.visible
-				and _names().is_empty())
-		elf.touch_use = false
-		await wait_frames(2)
-		elf.touch_grab = true
-		await wait_frames(2)
-		elf.touch_grab = false
-		check("%s: Grab lifts the package" % place, elf.carried_package() == box and slots.thing_at(i) == null)
+## The table: how long it takes, and what comes of it.
+func _at_the_table() -> void:
+	await _build()
+	var slots := add_scene(TABLE_SCENE, AHEAD, world) as ItemSlots
+	await wait_frames(1)
+	var i := slots.nearest_free_slot(elf.global_position)
+	put_on(slots, i, [LAMP])
+	var box := slots.thing_at(i)
+	await wait_frames(3)
+	check("the pile is outlined for Use", elf.shown_use_target() == box, str(elf.shown_use_target()))
+	var at := box.global_position
+	elf.touch_use = true
+	await wait_seconds(slots.seal_time - 0.1)
+	var ring := box.get_node_or_null(^"SealRing") as ProgressRing
+	check("nearly done, still a pile, with a ring", box.is_pile() and box.seal_progress() > 0.8
+			and ring != null and ring.visible and absf(ring.get_progress() - box.seal_progress()) < 0.001,
+			"%.2f" % box.seal_progress())
+	await until(box.is_sealed, 0.2)
+	check("after %.1f s it's a package, where it was" % slots.seal_time, box.is_sealed()
+			and box.item == LAMP and box.global_position.is_equal_approx(at) and slots.thing_at(i) == box)
+	check("it pops up", (box.get_node(^"Mesh") as Node3D).scale.x < 0.5)
+	await wait_seconds(box.pop_time + 0.1)
+	check("to its full size", (box.get_node(^"Mesh") as Node3D).scale.is_equal_approx(Vector3.ONE))
+	check("the ring is gone, and nothing pops up for one item", ring != null and not ring.visible
+			and _names().is_empty())
+	elf.touch_use = false
+	await wait_frames(2)
+	elf.touch_grab = true
+	await wait_frames(2)
+	elf.touch_grab = false
+	check("Grab lifts the package", elf.carried_package() == box and slots.thing_at(i) == null)
+
+
+## A pile on a shelf is never boxed up: a press only shakes it.
+func _not_on_a_shelf() -> void:
+	await _build()
+	var shelf := add_scene(COUNTER_SCENE, AHEAD, world) as ItemSlots
+	await wait_frames(1)
+	var i := shelf.nearest_free_slot(elf.global_position)
+	put_on(shelf, i, [LAMP, BOWL])
+	var pile := shelf.thing_at(i)
+	await wait_frames(3)
+	check("on a shelf: it would make something, but Use isn't for it", pile.can_seal() and elf.use_target() == null
+			and elf.shown_use_target() == null, str(elf.use_target()))
+	elf.touch_use = true
+	await wait_frames(8)
+	check("on a shelf: a press shakes it", pile.is_shaking())
+	await wait_seconds(shelf.seal_time * 2.0)
+	check("on a shelf: holding on never boxes it up", pile.is_pile() and pile.seal_progress() == 0.0)
+	elf.touch_use = false
+
+
+## With things in the arms it boxes up all the same, and holds on to them. Only a pile that
+## makes something, and only in front: else Use throws.
+func _full_hands() -> void:
+	for packed: bool in [false, true]:
+		var label := "packages" if packed else "items"
+		for case: String in ["makes something", "makes nothing", "is behind"]:
+			await _build()
+			var table := add_scene(TABLE_SCENE, -AHEAD if case == "is behind" else AHEAD, world) as ItemSlots
+			put_on(table, 0, [LAMP])
+			if case == "makes nothing":
+				put_on(table, 0, [LAMP])
+			for n in 2:
+				var thing := ItemBin.make_item(LAMP, table.package_scene, 0.0)
+				thing.packed = packed
+				world.add_child(thing)
+				elf._pick_up(thing)
+			await wait_frames(3)
+			var pile := table.thing_at(0)
+			var works := case == "makes something"
+			check("%s, a pile that %s: what Use is for" % [label, case], elf.use_target() == (pile if works else null),
+					str(elf.use_target()))
+			await _use(table.seal_time + 0.1)
+			check("%s, a pile that %s: %s" % [label, case, "boxed up, and nothing thrown" if works else "one is thrown"],
+					pile.is_sealed() == works and elf.carried_packages().size() == (2 if works else 1),
+					"%d held" % elf.carried_packages().size())
+			check("%s, a pile that %s: it stays where it was" % [label, case], table.thing_at(0) == pile)
 
 
 func _two_elves() -> void:

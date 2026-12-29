@@ -7,7 +7,7 @@ extends ItemSlots
 ## centred on the counter, with things resting on top at counter_height. The
 ## shelf and its body (a StaticBody3D on the world layer) are sized from the slots
 ## in _ready.
-## It makes no orders of its own: packages come from piles boxed up here, from an elf
+## Nothing is boxed up here (packs()): packages come from an elf
 ## putting one on a slot with Grab (place)
 ## and from lost or drained ones coming back (return_package). packages() is only about
 ## sealed packages. Piles of items (put_item()) are in things().
@@ -39,6 +39,11 @@ func _ready() -> void:
 	super()
 	add_to_group(&"package_counters")
 	_size_table()
+
+
+## A shelf only holds things: they're boxed up on the PackingTable.
+func packs() -> bool:
+	return false
 
 
 ## Where (global) a thing on slot [param i] stands: the middle of the slot, on

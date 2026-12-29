@@ -63,7 +63,7 @@ extends CharacterBody3D
 ## - a harvest bin (ItemBin.harvest, the spore patch) or the net at a fishing spot starts
 ##   gathering (ElfGather, the "Gather" child): held, a harvest gives one item per
 ##   harvest_time, and letting go loses the progress;
-## - a pile on a slot that makes something is boxed up (ElfPack, the
+## - a pile on the packing table that makes something is boxed up (ElfPack, the
 ##   "Pack" child) by a hold, and letting go keeps the progress.
 ## With none of those, in front or behind, the bell in front of it (DayBell, also ElfPack)
 ## is rung by a hold, which calls the next customers or ends the day; letting go loses the
@@ -90,7 +90,8 @@ extends CharacterBody3D
 ## is never handed over or posted. Of a stack, a customer gets the
 ## topmost package that's for them, and is a wrong one only if none is (ElfHandOver).
 ##
-## Carrying anything, Use rings a bell in front that can be rung (ElfReach.use_target).
+## Carrying anything, Use boxes up a pile in front, or rings a bell there that can be rung
+## (ElfReach.use_target), and goes on holding its load.
 ## Anywhere else it throws it straight ahead,
 ## free_throw_distance, where it lands loose (ElfThrow, the "Throw" child).
 ## Of a stack of items it throws the top one. Of packages it throws the one for the nearest customer in front, else the top one.
@@ -614,7 +615,7 @@ func _update_buttons() -> void:
 ## or ringing the bell (ElfPack); else shake a pile that makes nothing; else swing at
 ## nothing. During whack_cooldown the whack, the chop and the swing do nothing
 ## (catching, gathering and packing still work, unless there's a pest or thief in reach).
-## Carrying anything: ring a bell that can be rung, else throw it straight ahead (ElfThrow.press).
+## Carrying anything: box up a pile or ring a bell that can be rung in front, else throw it straight ahead (ElfThrow.press).
 func _handle_use() -> void:
 	if is_carrying():
 		var work := _reach.use_target()

@@ -9,6 +9,8 @@ extends Node3D
 ## in group "packages", so it doesn't count as lying loose. take() gives all of
 ## that back. Something freed while it stands here leaves its slot free.
 ##
+## A pile is only boxed up where packs() says so: on the table, not on a shelf.
+##
 ## A scene using this says how many slots it has (_count_slots()), where they are
 ## (slot_position()) and what shows where a free one is (slot_node()).
 ## In group "item_slots".
@@ -43,6 +45,11 @@ func _ready() -> void:
 			_package_layer = sample.collision_layer
 			_package_mask = sample.collision_mask
 			sample.free()
+
+
+## Whether a pile standing here can be boxed up here (ElfReach.seal_target).
+func packs() -> bool:
+	return true
 
 
 ## Where (global) a thing on slot [param _i] stands: its bottom rests here.

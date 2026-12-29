@@ -153,17 +153,20 @@ func _nets_to_pull_in() -> Array[FishingSpot]:
 
 
 ## The pile on a slot within pickup_range (flat) that the elf would box up, or null: only one
-## that makes something (Package.can_seal).
+## that makes something (Package.can_seal), where piles are boxed up (ItemSlots.packs).
 func seal_target() -> Package:
-	return _best_in_reach(_piles().filter(func(pile: Package) -> bool: return pile.can_seal()),
-			_elf().pickup_range) as Package
+	return _best_in_reach(_piles().filter(_can_box_up), _elf().pickup_range) as Package
 
 
-## The pile within pickup_range (flat) that makes nothing, or null. Use shakes it when there's
-## nothing else to do.
+## The pile within pickup_range (flat) that can't be boxed up, as it makes nothing or stands on
+## a shelf, or null. Use shakes it when there's nothing else to do.
 func useless_pile_in_reach() -> Package:
-	return _best_in_reach(_piles().filter(func(pile: Package) -> bool: return not pile.can_seal()),
+	return _best_in_reach(_piles().filter(func(pile: Package) -> bool: return not _can_box_up(pile)),
 			_elf().pickup_range) as Package
+
+
+func _can_box_up(pile: Package) -> bool:
+	return pile.can_seal() and slots_of(pile).packs()
 
 
 ## The DayBell Use would ring, or null: the nearest in use, in front
@@ -342,9 +345,12 @@ func use_target() -> Node3D:
 	return best if best else bell_in_reach()
 
 
-## What Use does in front of the elf with something in its arms, instead of throwing it: the
-## bell, while it can be rung. Null for none.
+## What Use does in front of the elf with something in its arms, instead of throwing it: a pile
+## to box up, else the bell while it can be rung. Null for none.
 func _full_handed_target() -> Node3D:
+	var pile := seal_target()
+	if pile and _elf().faces(pile.global_position):
+		return pile
 	var bell := bell_in_reach()
 	return bell if bell and bell.can_ring() else null
 

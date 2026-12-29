@@ -1,8 +1,9 @@
 class_name PackingTable
 extends ItemSlots
 ## The post office's packing table (a sawn stump with tools on it): one more slot (ItemSlots),
-## for a pile of items or a package, put there and taken off with Grab (ElfGrab). A pile on
-## it is boxed up as on any other slot (Package.work_seal).
+## for a pile of items or a package, put there and taken off with Grab (ElfGrab). It's the only
+## place in the post office where a pile is boxed up (Package.work_seal), and the package stays
+## on it until somebody takes it.
 ##
 ## In group "packing_tables".
 

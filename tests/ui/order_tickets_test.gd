@@ -212,7 +212,7 @@ func _patience() -> void:
 	for share: float in [1.0, 0.51, 0.49, 0.26, 0.24, 0.1]:
 		for i in 2:
 			var left := share if i == 0 else 1.0
-			spawner._waited[_home_of(spawner, customers[i])] = spawner._patience_of(customers[i]) * (1.0 - left)
+			customers[i].household.waited = customers[i].household.patience * (1.0 - left)
 		await wait_frames(3)
 		var ticket := board.tickets()[0]
 		check("bar: %.2f left: as long" % share, absf(board.patience_shown(ticket) - share) < 0.005,

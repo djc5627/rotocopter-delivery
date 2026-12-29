@@ -326,9 +326,7 @@ func _land() -> void:
 
 ## Leaves customer [param i] with [param share] of their patience.
 func _set_share(i: int, share: float) -> void:
-	for home in spawner.get_homes():
-		if home.customer == customers[i]:
-			spawner._waited[home] = spawner.patience * (1.0 - share)
+	customers[i].household.waited = spawner.patience * (1.0 - share)
 
 
 ## A fresh world whose spawner puts out [param count] customers at once, or with

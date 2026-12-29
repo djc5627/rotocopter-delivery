@@ -69,6 +69,8 @@ enum Style { BLOCK, MUSHROOM }
 ## How far in front of the doorstep's front edge a waiting customer stands
 ## (m). At 0 they stand on the doorstep's middle. See customer_spot().
 @export_range(0.0, 5.0, 0.05) var customer_distance := 0.0
+## How far apart (m) those waiting here together stand, side by side. See customer_spot().
+@export_range(0.0, 5.0, 0.05) var customer_spacing := 1.1
 
 @export_group("Door")
 ## How far the front door swings out (degrees), and the seconds it takes to
@@ -142,8 +144,27 @@ const CRACK_COLOR := Color(1, 1, 1)
 ## customer spot counts as waiting there.
 const CUSTOMER_SPOT_REACH := 1.5
 
-## The customer waiting at this home, or null. Set by the customer spawner.
-var customer: Character
+## The customers here, in the order they stand: those waiting, and those going back in until
+## they're freed (so check is_instance_valid()). Set by the customer spawner.
+var customers: Array[Character] = []
+## The first of customers who still wants a package, or with none the first there. Null if
+## nobody is. Setting it replaces them all (null: nobody).
+var customer: Character:
+	get:
+		var first: Character = null
+		for entry: Variant in customers:
+			if not is_instance_valid(entry):
+				continue
+			if (entry as Character).wants_package():
+				return entry
+			if first == null:
+				first = entry
+		return first
+	set(value):
+		var only: Array[Character] = []
+		if is_instance_valid(value):
+			only.append(value)
+		customers = only
 
 var _generated: Node3D
 var _body: StaticBody3D
@@ -170,8 +191,8 @@ var _squash_elapsed := -1.0
 var _rests: Dictionary[MeshInstance3D, Transform3D] = {}
 
 
-## The Home [param character] waits at: the one whose customer slot holds
-## it, or else the nearest home whose customer spot (customer_spot()) is
+## The Home [param character] waits at: the one that has it among its customers,
+## or else the nearest home whose customer spot (customer_spot()) is
 ## within CUSTOMER_SPOT_REACH (flat). Null if neither.
 static func of_customer(character: Character) -> Home:
 	if character == null or not character.is_inside_tree():
@@ -179,7 +200,7 @@ static func of_customer(character: Character) -> Home:
 	var homes := character.get_tree().root.find_children("*", "Home", true, false)
 	for node in homes:
 		var home := node as Home
-		if home and home.customer == character:
+		if home and home.customers.has(character):
 			return home
 	var best: Home = null
 	var best_distance := CUSTOMER_SPOT_REACH
@@ -394,14 +415,27 @@ func get_doorstep() -> Marker3D:
 	return get_node_or_null("Doorstep") as Marker3D
 
 
+## Takes [param character] off customers, and anyone who has been freed. The others keep
+## their order.
+func remove_customer(character: Character) -> void:
+	var left: Array[Character] = []
+	for entry: Variant in customers:
+		if is_instance_valid(entry) and entry != character:
+			left.append(entry)
+	customers = left
+
+
 ## Where a waiting customer stands, in world space, on the ground and facing
 ## out (its -Z along the home's +Z): customer_distance in front of the
 ## doorstep's front edge, or at 0 the doorstep's middle (the Doorstep marker).
-func customer_spot() -> Transform3D:
+## That's the middle of a row of [param count], customer_spacing apart; this is the place
+## of number [param index], from 0 at the home's -X end.
+func customer_spot(index := 0, count := 1) -> Transform3D:
 	var z := doorstep_depth * 0.5
 	if customer_distance > 0.0:
 		z = doorstep_depth + customer_distance
-	return global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, z))
+	var x := (index - (count - 1) * 0.5) * customer_spacing
+	return global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(x, 0, z))
 
 
 func _queue_rebuild() -> void:

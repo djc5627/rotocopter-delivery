@@ -303,6 +303,9 @@ var patience_share := 1.0
 ## Whether its patience can run out at all (set by the CustomerSpawner too): if not, there's
 ## no time to show.
 var has_patience := false
+## Those it came out with, itself too (set by the CustomerSpawner). Null for anyone else,
+## who then counts as alone.
+var household: Household
 
 var _heading_to_end := true
 var _pause_left := 0.0

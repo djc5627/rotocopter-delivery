@@ -82,7 +82,7 @@ func _check_friday(label: String, card: StringName, without: Dictionary) -> void
 				wanted.times[i] *= share
 			check("%s: the waves are squeezed too" % label, is_equal_approx(now.times[-1], 176.0), str(now.times))
 			check("%s: and the gold customer's time" % label, spawner._part_time >= plan.days[FRIDAY].part_from * share
-					and spawner._part_time <= plan.days[FRIDAY].part_to * share and spawner._part_time < now.times[1],
+					and spawner._part_time <= plan.days[FRIDAY].part_to * share and spawner._part_time < now.times[3],
 					"%.1f s" % spawner._part_time)
 	check("%s: the last wave comes with time to serve it" % label, now.times[-1] <= now.length - TIME_LEFT)
 	check("%s: Friday" % label, now == wanted and now != without, "%s, wanted %s" % [now, wanted])

@@ -461,11 +461,14 @@ func start() -> void:
 
 
 ## Whether call_wave() would bring the next wave out now: the first wave is out, one is
-## still to come, and nobody is waiting for a package (the part customer counts) or held
-## over. Never with no waves, or after stop().
+## still to come, and nobody is held over. Then either there's a free home for each of its
+## households, whoever is still waiting at the others (the part customer's counts as taken),
+## or nobody is waiting for a package at all. Never with no waves, or after stop().
 func can_call_wave() -> bool:
 	if not _started or _stopped or _waves_out == 0 or _waves_out >= wave_times.size() or _held > 0:
 		return false
+	if _wave_split(_waves_out).size() <= _free_homes().size():
+		return true
 	return not waiting_customers().any(func(customer: Character) -> bool: return customer.wants_package())
 
 

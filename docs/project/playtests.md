@@ -11,9 +11,12 @@ Built on `feature/homes-and-wood` (not merged yet), with the beetle fixes on `bu
 - Is losing a whole home fair?
 - Is Friday's short day still winnable with three homes?
 - Is the dial big enough on the TV, and is 0.25 s fair for a casual player?
-- Is wood scarce in a good way, and is the pond's tree ever worth the walk?
-- Is the busy saw still worth buying, with one tree far from the next?
+- Second look, after the first play's changes (2026-12-29): is the bell's early call worth the risk with people still waiting? Does the gold customer make Friday, above all its short day, too tight? Do the rings feel fair at the end?
+- With four trees, is wood scarce in a good way, and is the pond's tree ever worth the walk?
+- Is the busy saw still worth buying, with two trees close together?
 - Worth another look after this playtest: the dirty plate (an empty crate that blocks a home), which the user left out for now.
+
+**First play** (2026-12-29, by the user): the axe is good, and so are the trees being spread out. Asked for, and built the same day: calling customers early with some still waiting, a later gold customer, rings that slow down at the end, dirt under the lone trees and a fourth tree. Two people wanting a lamp each looked like one order made of two lamps: that's being mocked.
 
 ## Last playtest: urgency, with piles and stacks
 

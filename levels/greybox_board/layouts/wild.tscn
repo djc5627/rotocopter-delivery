@@ -34,8 +34,18 @@ has_corner = true
 [node name="Ground" type="Node3D" parent="." unique_id=1540950559]
 
 [node name="WoodsGround" parent="Ground" unique_id=1925672173 instance=ExtResource("27_ground")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.6, 0, -8.4)
-size = Vector2(2.8, 3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.4, 0, -8.4)
+size = Vector2(5.2, 3)
+color = Color(0.54, 0.53, 0.35, 1)
+
+[node name="FrontTreeGround" parent="Ground" instance=ExtResource("27_ground")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, 4.9)
+size = Vector2(2.8, 2.6)
+color = Color(0.54, 0.53, 0.35, 1)
+
+[node name="PondTreeGround" parent="Ground" instance=ExtResource("27_ground")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2, 0, 0.2)
+size = Vector2(2.6, 2.2)
 color = Color(0.54, 0.53, 0.35, 1)
 
 [node name="Paths" type="Node3D" parent="." unique_id=1460881744]
@@ -132,6 +142,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, 4.9)
 
 [node name="Tree3" parent="Woods" unique_id=211134301 instance=ExtResource("28_tree")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2, 0, 0.2)
+
+[node name="Tree4" parent="Woods" instance=ExtResource("28_tree")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.3, 0, -8.9)
 
 [node name="Saw" parent="Woods" instance=ExtResource("40_saw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 0, -7.7)

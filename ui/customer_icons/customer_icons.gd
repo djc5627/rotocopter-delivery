@@ -14,8 +14,8 @@ extends CanvasLayer
 ## instead, on a stem.
 ##
 ## A household whose patience can run out (Character.has_patience) has a ring round all of
-## that, on a dark track: it empties clockwise from the top middle as their time goes, in
-## PatienceColors' colours, and in the last quarter the whole bubble shakes about the tail's
+## that, on a dark track: it empties clockwise from the top middle as their time goes, slower
+## towards the end (DrainCurve), in PatienceColors' colours, and in the last quarter the whole bubble shakes about the tail's
 ## tip. The part customer (Character.offer) has a small gold bubble beside theirs with the
 ## part's sticker: on the right, or on the left where that would be off the screen.
 ##
@@ -487,7 +487,7 @@ class Bubble:
 		var length := 0.0
 		for i in range(1, whole.size()):
 			length += whole[i - 1].distance_to(whole[i])
-		var gone := length * (1.0 - clampf(share, 0.0, 1.0))
+		var gone := length * (1.0 - DrainCurve.shown(share))
 		var left := PackedVector2Array()
 		for i in range(1, whole.size()):
 			var piece := whole[i - 1].distance_to(whole[i])

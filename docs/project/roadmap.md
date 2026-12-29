@@ -93,7 +93,9 @@ Its [spec](specs/homes_and_wood.md) is built on `feature/homes-and-wood`, not me
 
 - [x] Three homes instead of four, each with one to three people who share a timer and a bubble, and one press that serves them all
 - [x] The tickets show only what's next
-- [x] Three far-apart trees that give three logs and grow back in 90 s, and a dial to time the axe by
+- [x] Four trees, two in the woods and two far apart, that give three logs and grow back in 90 s, and a dial to time the axe by
+- [x] After its first play (2026-12-29): the bell calls the next customers whenever there's room for them, the gold customer comes near the middle of the day, timers slow down towards the end, and there's dirt under every tree
+- [ ] Make two separate orders at a home look different from one recipe (being mocked)
 
 ## The plan ahead
 

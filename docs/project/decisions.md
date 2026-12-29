@@ -474,6 +474,10 @@
 | If two at a home want the same and there's one, the person faced gets it. If the one who ordered it is knocked down, a "Surprise me!" housemate can take it | Made while building, 2026-12-29 (homes and wood, giving) |
 | The dial swells 15% while its slice is lit | Made while building, 2026-12-29 (homes and wood, the dial), so it's easier to see from the sofa |
 | Look, layout and timing choices are mocked before they're built, with the `/mock` skill | Process: a standing request in CLAUDE.md, first used for homes and wood, 2026-12-29 |
+| The bell calls the next wave whenever each of its households has a free home, even with others waiting, or when nobody is waiting | User's playtest note, 2026-12-29 (homes and wood). Replaces only when nobody is waiting |
+| The gold customer comes out near the middle of the day (125 to 150 s; 120 to 145 s on Monday) | User's playtest note, 2026-12-29: they came too early. It leaves less time after the last customers on Friday's short day (about 15 s if every home takes a whole minute) |
+| Draining rings slow down towards the end: the last tenth takes about 22% of the time. Colours and shaking still go by the real time | User's playtest note, 2026-12-29, as in *PlateUp!*. Which rings, and the colours, are Claude's choice, told to the user, who agreed |
+| A fourth tree, beside the one in the woods, and dirt under the two lone trees | User's playtest note, 2026-12-29: they were hard to see. Partly replaces three trees |
 
 ## Open questions
 

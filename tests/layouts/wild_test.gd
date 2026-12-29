@@ -1,7 +1,7 @@
 extends GameTest
 ## The Wild layout, a board in zones. The town: three open cottages (no yard,
 ## fence or mailbox, customers 1 m out from the doorstep) whose lawns don't
-## overlap, with room for a household of three at each. Three choppable trees, each a walk from
+## overlap, with room for a household of three at each. Four choppable trees, each a walk from
 ## the packing stump, whose logs land where an elf can get them, and one saw, clear of them, off until it's bought. The danger zone (the beetle rocks
 ## corner, DangerGround's rect): two spore patches between two beetle beats, a third between them, behind a creek with two
 ## bridges, and the only part no safe zone covers, so beetles stay in it. The
@@ -512,13 +512,13 @@ func _on_lawn(home: Home, point: Vector3) -> bool:
 	return absf(local.x) <= home.width * 0.5 and local.z >= 0.0 and local.z <= home.yard_depth
 
 
-## Three trees, safe, each a real walk from the packing stump. Whichever side one is chopped
+## Four trees, safe, each a real walk from the packing stump. Whichever side one is chopped
 ## from, its logs land on the board and out of the water, on the tree's side of it, where an elf
 ## can pick them up. So do the old tree's.
 func _check_trees() -> void:
 	var elf := get_first_node_in_group(&"players") as Elf
 	var trees := get_nodes_in_group(&"choppable_trees")
-	check("three choppable trees, all safe", trees.size() == 3 and trees.all(func(tree: ChoppableTree) -> bool:
+	check("four choppable trees, all safe", trees.size() == 4 and trees.all(func(tree: ChoppableTree) -> bool:
 			return SafeZones.contains(self, tree.global_position)), "%d trees" % trees.size())
 	var walkable := _walkable(elf)
 	var table := layout.find_children("*", "PackingTable", true, false)[0] as Node3D

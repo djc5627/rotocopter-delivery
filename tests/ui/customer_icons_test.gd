@@ -241,13 +241,13 @@ func _patience(customer: Character) -> void:
 			var ring := bubble.ring_points()
 			var middle := bubble.ring_radius()
 			var length := _length(ring)
-			check("%s at %.2f: as much as is left" % [label, share], bubble.has_ring
-					and absf(length / (TAU * middle) - share) < 0.002, "%.3f" % (length / (TAU * middle)))
+			check("%s at %.2f: as much as DrainCurve shows" % [label, share], bubble.has_ring
+					and absf(length / (TAU * middle) - DrainCurve.shown(share)) < 0.002, "%.3f" % (length / (TAU * middle)))
 			if share > 0.0:
 				var centre := (bubble.centre() - bubble.position) / bubble.drawn_scale / bubble.scale
 				check("%s at %.2f: gone clockwise from the top" % [label, share],
 						ring[-1].distance_to(centre + Vector2.UP * middle) < 0.05 and ring[0].distance_to(
-						centre + Vector2.UP.rotated((1.0 - share) * TAU) * middle) < 0.05,
+						centre + Vector2.UP.rotated((1.0 - DrainCurve.shown(share)) * TAU) * middle) < 0.05,
 						"%s to %s round %s" % [ring[0], ring[-1], centre])
 			var color := PatienceColors.GREEN
 			if share < 0.25:
@@ -375,11 +375,11 @@ func _one_bubble(home: Home) -> void:
 		var ring := bubble.ring_points()
 		var length := _length(ring)
 		check("a ring for three at %.2f: the household's share" % share, bubble.has_ring
-				and absf(length / whole - share) < 0.005, "%.3f" % (length / whole))
+				and absf(length / whole - DrainCurve.shown(share)) < 0.005, "%.3f" % (length / whole))
 		check("ending at the top middle", absf(ring[-1].x) < 0.05 and ring[-1].y < ring[ring.size() / 2].y,
 				str(ring[-1]))
 		if share == 0.5:
-			check("half gone: from the bottom middle, up the left side", absf(ring[0].x) < 1.0 and ring[0].y > ring[-1].y
+			check("half the time gone: only up the left side", ring[0].x < 0.0 and ring[0].y > ring[-1].y
 					and Array(ring).all(func(at: Vector2) -> bool: return at.x < 1.0), str(ring[0]))
 	(people[2] as Character).shake_head()
 	var most := 0.0

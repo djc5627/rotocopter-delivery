@@ -25,8 +25,8 @@ wave_sizes = PackedInt32Array(2, 3, 3, 2, 2)
 recipe_counts = PackedInt32Array(0, 0, 1, 0, 0)
 household_max = 2
 patience = 75.0
-part_from = 45.0
-part_to = 65.0
+part_from = 125.0
+part_to = 150.0
 thief_first_delay = 25.0
 thief_interval = 25.0
 
@@ -39,8 +39,8 @@ wave_sizes = PackedInt32Array(3, 3, 3, 3, 2)
 recipe_counts = PackedInt32Array(0, 1, 0, 1, 0)
 household_max = 3
 patience = 70.0
-part_from = 45.0
-part_to = 65.0
+part_from = 125.0
+part_to = 150.0
 thief_first_delay = 23.0
 thief_interval = 23.0
 
@@ -53,8 +53,8 @@ wave_sizes = PackedInt32Array(3, 3, 3, 4, 3)
 recipe_counts = PackedInt32Array(0, 1, 1, 0, 1)
 household_max = 3
 patience = 65.0
-part_from = 45.0
-part_to = 65.0
+part_from = 125.0
+part_to = 150.0
 thief_first_delay = 21.0
 thief_interval = 21.0
 
@@ -67,8 +67,8 @@ wave_sizes = PackedInt32Array(3, 4, 3, 4, 3)
 recipe_counts = PackedInt32Array(0, 1, 1, 1, 0)
 household_max = 3
 patience = 60.0
-part_from = 45.0
-part_to = 65.0
+part_from = 125.0
+part_to = 150.0
 thief_interval = 19.0
 
 [resource]

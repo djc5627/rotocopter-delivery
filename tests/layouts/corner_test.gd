@@ -85,7 +85,7 @@ func _overgrown(when: String) -> void:
 			and _spawner().guard() == null and _patches() == 0,
 			"%d pests, %d patches" % [_spawner().pests().size(), _patches()])
 	check("%s: its own ground is drawn" % when,
-			(_corner().get_node(^"BrambleGround") as GroundPatch).color in _zones() and _zones().size() == 2)
+			(_corner().get_node(^"BrambleGround") as GroundPatch).color in _zones() and _zones().size() == 4)
 
 
 func _rocks(when: String, beetles: int) -> void:
@@ -94,7 +94,7 @@ func _rocks(when: String, beetles: int) -> void:
 	check("%s: %d beetles and the guard" % [when, beetles], _spawner().guard() != null
 			and pests.size() == beetles + 1, "%d with the guard" % pests.size())
 	check("%s: their ground is drawn" % when,
-			(_corner().get_node(^"DangerGround") as GroundPatch).color in _zones() and _zones().size() == 2)
+			(_corner().get_node(^"DangerGround") as GroundPatch).color in _zones() and _zones().size() == 4)
 
 
 ## Walking at it for long enough to cross the creek twice, an elf is never past the bank.

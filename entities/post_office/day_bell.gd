@@ -1,7 +1,7 @@
 class_name DayBell
 extends Node3D
 ## The bell at the post office. It has two jobs (job()): with nobody left to serve it ends
-## the day, and with nobody waiting and more to come it calls the next customers early.
+## the day, and with room at the homes for the next customers it calls them early.
 ##
 ## The Day says how many are left (left) and whether the next can be called (can_call)
 ## every frame, and does the job when rung is emitted.

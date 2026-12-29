@@ -36,6 +36,9 @@ const WEEK_MAX: Array[int] = [2, 2, 3, 3, 3]
 const SERVED_AFTER := 60.0
 const CLEAR := 4.0
 const TIME_LEFT := 40.0
+## Friday's own cards leave less, with the gold customer in the middle of the day.
+const RUSH_HOUR_LEFT := 35.0
+const SHORT_DAY_LEFT := 15.0
 ## Seconds between the looks at a day played by hand, and the slack that gives in all.
 const STEP := 0.25
 const SLACK := 1.5
@@ -227,11 +230,11 @@ func _test_weeks() -> void:
 	var week := load(WEEKS[1]) as RunPlan
 	for i in week.days.size():
 		_play_day(week, i, &"")
-	_play_day(week, 4, &"rush_hour")
-	_play_day(week, 4, &"short_day")
+	_play_day(week, 4, &"rush_hour", RUSH_HOUR_LEFT)
+	_play_day(week, 4, &"short_day", SHORT_DAY_LEFT)
 
 
-func _play_day(week: RunPlan, index: int, card: StringName) -> void:
+func _play_day(week: RunPlan, index: int, card: StringName, time_left := TIME_LEFT) -> void:
 	var label := week.days[index].day_name + (", %s" % card if card != &"" else "")
 	var least_left := INF
 	var all_out := true
@@ -280,7 +283,7 @@ func _play_day(week: RunPlan, index: int, card: StringName) -> void:
 	check("%s: Run passes household_max on" % label, passed_on)
 	check("%s: some come together, never more than that" % label, most_together == WEEK_MAX[index], "%d" % most_together)
 	check("%s: everyone comes out" % label, all_out)
-	check("%s: with time left to serve them" % label, least_left >= TIME_LEFT - SLACK, "%.1f s" % least_left)
+	check("%s: with time left to serve them" % label, least_left >= time_left - SLACK, "%.1f s" % least_left)
 	check("%s: the households shown are the orders shown" % label, as_shown)
 
 

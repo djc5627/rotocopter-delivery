@@ -46,7 +46,8 @@ func _net() -> void:
 	check("net: white, with the fishbowl's sticker, three empty pips and a ring", bubble.fill() == overlay.fill_color
 			and bubble.texture == ItemPicture.sticker_for(spot.item.model) and bubble.count == 0
 			and bubble.most == spot.net_size and bubble.has_ring())
-	check("net: the ring is half way to the first fish", absf(bubble.progress - 0.5) < 0.12, "%.2f" % bubble.progress)
+	check("net: the ring is half way to the first fish, evenly", absf(bubble.progress - 0.5) < 0.12
+			and bubble.ring_share() == bubble.progress, "%.2f" % bubble.progress)
 	_check_place("net", bubble, spot.station_at())
 	for i in spot.net_size:
 		check("net: fish %d fills a pip" % (i + 1), await until(func() -> bool: return spot.count() == i + 1, 0.5)
@@ -55,7 +56,8 @@ func _net() -> void:
 			and bubble.mood == StationBubbles.Mood.FULL and bubble.progress > 0.8, "%.2f" % bubble.progress)
 	var still := bubble.position.x
 	await wait_seconds(0.3)
-	check("net: draining, and still", bubble.progress < 0.8 and is_equal_approx(bubble.position.x, still),
+	check("net: draining along DrainCurve, and still", bubble.progress < 0.8
+			and bubble.ring_share() == DrainCurve.shown(bubble.progress) and is_equal_approx(bubble.position.x, still),
 			"%.2f" % bubble.progress)
 	check("net: it thrashes", await until(spot.is_thrashing, 0.5))
 	await wait_frames(2)

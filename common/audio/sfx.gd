@@ -12,6 +12,7 @@ const POOL_SIZE := 12
 ## - db: its volume, in dB (the files are all equally loud);
 ## - gap: the shortest time between two plays, in s. A play inside it is skipped;
 ## - vary: how far each play's pitch is shifted at random, as a share;
+## - pitch (optional): how high it plays, 1 as recorded (lower is slower too);
 ## - files (optional): its files, if it has several. Each play picks one at random.
 const SOUNDS := {
 	&"count_tick": {"db": 0.0, "gap": 0.05, "vary": 0.0},
@@ -31,6 +32,8 @@ const SOUNDS := {
 	&"beetle_windup": {"db": 0.0, "gap": 0.15, "vary": 0.06},
 	&"beetle_dies": {"db": 0.0, "gap": 0.05, "vary": 0.06},
 	&"whack": {"db": 0.0, "gap": 0.05, "vary": 0.06},
+	# A placeholder, until one is picked.
+	&"whack_strong": {"db": 2.0, "gap": 0.05, "vary": 0.04, "pitch": 0.7, "files": [&"whack"]},
 	&"saw_log": {"db": -12.0, "gap": 0.05, "vary": 0.06, "files": [&"whack"]},
 	&"whack_early": {"db": 0.0, "gap": 0.05, "vary": 0.06},
 	&"whack_miss": {"db": -8.0, "gap": 0.05, "vary": 0.06},
@@ -62,7 +65,7 @@ static func play(id: StringName) -> void:
 	_last[id] = now
 	_counts[id] = play_count(id) + 1
 	# Deferred, as the caller may be inside _ready, when the root can't take children.
-	_players().start.call_deferred(pick_file(id), sound.db, 1.0 + _rng.randf_range(-sound.vary, sound.vary))
+	_players().start.call_deferred(pick_file(id), sound.db, sound.get("pitch", 1.0) + _rng.randf_range(-sound.vary, sound.vary))
 
 
 ## A file of sound [param id], at random if it has several.

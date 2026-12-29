@@ -3,7 +3,8 @@ extends Node3D
 ## A tree elves whack for logs (its pine is a PineModel).
 ##
 ## An empty-handed elf's press whacks it, and holding on goes on (ElfReach.chop_target,
-## then chop() from Elf._handle_use and _update_chop). Each whack shakes it. The TreeSaw,
+## then chop() from ElfChop). Each whack shakes it, and a strong one (worth more than one
+## whack) shakes it harder, sounds lower and sends WoodChips flying. The TreeSaw,
 ## once the team has it, cuts it too (work()), and both count towards the same log: every
 ## hits_per_log whacks' worth knocks one out, loose on the ground log_toss from the trunk
 ## (Gathered), where it never ages.
@@ -47,6 +48,11 @@ const ROUNDING := 0.001
 @export_range(0.0, 2.0, 0.01) var shake_time := 0.2
 ## How far a whack tips the tree, in degrees.
 @export_range(0.0, 45.0, 0.5) var shake_degrees := 6.0
+## The same for a strong whack.
+@export_range(0.0, 2.0, 0.01) var strong_shake_time := 0.32
+@export_range(0.0, 45.0, 0.5) var strong_shake_degrees := 15.0
+## How high its top is, in m: where the ChopDials' dial stands.
+@export_range(0.0, 10.0, 0.05) var top_height := 2.55
 
 ## Whacks' worth of work since the last log.
 var _hits := 0.0
@@ -56,6 +62,9 @@ var _logs := 0
 var _regrow_left := 0.0
 ## Seconds left of the shake, and the axis (local) it tips round.
 var _shake_left := 0.0
+## How long that one lasts in all, and how far it tips.
+var _shake_length := 0.0
+var _shake_size := 0.0
 var _shake_axis := Vector3.RIGHT
 ## Takes over from this one, on its day. Else null.
 var _old_tree: OldTree
@@ -145,13 +154,18 @@ func logs_out() -> int:
 func chop(from: Vector3, elf: Elf = null, strength := 1.0) -> Package:
 	if not is_choppable():
 		return null
-	Sfx.play(&"whack")
+	var strong := strength > 1.0
+	Sfx.play(&"whack_strong" if strong else &"whack")
 	var away := _away_from(from)
+	if strong:
+		WoodChips.spawn(get_parent(), global_position + Vector3.UP * LOG_HEIGHT, -away)
 	if _old_tree:
 		_old_tree.whack(away, roundi(strength))
 		return null
 	_shake_axis = (global_basis.inverse() * Vector3.UP.cross(away)).normalized()
-	_shake_left = shake_time
+	_shake_length = strong_shake_time if strong else shake_time
+	_shake_size = strong_shake_degrees if strong else shake_degrees
+	_shake_left = _shake_length
 	return work(strength, from, elf)
 
 
@@ -177,6 +191,11 @@ func work(amount: float, from: Vector3, elf: Elf = null) -> Package:
 	if elf:
 		return Gathered.give(elf, item, out, 0.0, land)
 	return Gathered.drop(get_parent(), item, out, land)
+
+
+## Where its top is (world), or the old tree's.
+func top() -> Vector3:
+	return global_position + Vector3.UP * (_old_tree.top_height if _old_tree else top_height)
 
 
 ## Which way (world, flat, 1 long) the trunk is from [param from].
@@ -217,6 +236,6 @@ func _show_state() -> void:
 ## Tips the tree for where the shake is: away from the whack first, swinging
 ## and dying down to upright.
 func _show_shake() -> void:
-	var left := _shake_left / shake_time if shake_time > 0.0 else 0.0
-	var angle := deg_to_rad(shake_degrees) * left * sin((1.0 - left) * TAU * SHAKE_SWINGS)
+	var left := _shake_left / _shake_length if _shake_length > 0.0 else 0.0
+	var angle := deg_to_rad(_shake_size) * left * sin((1.0 - left) * TAU * SHAKE_SWINGS)
 	_full.basis = Basis(_shake_axis, angle)

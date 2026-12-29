@@ -6,7 +6,7 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 Built on `feature/homes-and-wood` (not merged yet), with the beetle fixes on `bugfix/beetles-round-rocks`. Things to watch, from the [spec](specs/homes_and_wood.md):
 - Do you wait to bring a whole home's orders in one go, or drop them off one by one? Is 15 s back right?
-- Is it clear that a home has one timer?
+- Is it clear that a home has one timer, now a bar across its bubbles? And that two bubbles are two orders?
 - Do you miss the waiting customers' tickets?
 - Is losing a whole home fair?
 - Is Friday's short day still winnable with three homes?
@@ -16,7 +16,7 @@ Built on `feature/homes-and-wood` (not merged yet), with the beetle fixes on `bu
 - Is the busy saw still worth buying, with two trees close together?
 - Worth another look after this playtest: the dirty plate (an empty crate that blocks a home), which the user left out for now.
 
-**First play** (2026-12-29, by the user): the axe is good, and so are the trees being spread out. Asked for, and built the same day: calling customers early with some still waiting, a later gold customer, rings that slow down at the end, dirt under the lone trees and a fourth tree. Two people wanting a lamp each looked like one order made of two lamps: that's being mocked.
+**First play** (2026-12-29, by the user): the axe is good, and so are the trees being spread out. Asked for, and built the same day: calling customers early with some still waiting, a later gold customer, rings that slow down at the end, dirt under the lone trees and a fourth tree. Two people wanting a lamp each looked like one order made of two lamps, so now everyone has their own bubble, hanging from the home's one timer bar (picked from mocks), with a + between a recipe's ingredients.
 
 ## Last playtest: urgency, with piles and stacks
 

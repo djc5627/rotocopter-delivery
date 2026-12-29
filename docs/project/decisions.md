@@ -478,6 +478,7 @@
 | The gold customer comes out near the middle of the day (125 to 150 s; 120 to 145 s on Monday) | User's playtest note, 2026-12-29: they came too early. It leaves less time after the last customers on Friday's short day (about 15 s if every home takes a whole minute) |
 | Draining rings slow down towards the end: the last tenth takes about 22% of the time. Colours and shaking still go by the real time | User's playtest note, 2026-12-29, as in *PlateUp!*. Which rings, and the colours, are Claude's choice, told to the user, who agreed |
 | A fourth tree, beside the one in the woods, and dirt under the two lone trees | User's playtest note, 2026-12-29: they were hard to see. Partly replaces three trees |
+| Each person at a home has their own bubble, hanging from one bar that shows the home's time, and a recipe's ingredients have a + between them. The NEXT cards are split the same way | User's pick from mocks, 2026-12-29 (`/mock`), as two lamps in one bubble looked like a recipe. Replaces one shared bubble, and the ring round it |
 
 ## Open questions
 

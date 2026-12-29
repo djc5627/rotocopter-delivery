@@ -1,11 +1,11 @@
 extends GameTest
-## What OrderTickets shows: one grey card for each household still to come, in the spawners'
-## order, those held over first, each order on it a square in its item's colour, greyed, with
-## the item's sticker, and NEXT to the left of them all. Customers who are out have nothing.
+## What OrderTickets shows: a card for each order still to come, in its item's colour, greyed, with the
+## item's sticker, in the spawners' order, those held over first, and NEXT to the left of them
+## all. A household's cards don't touch, but are joined, and stand further from the next one's. Customers who are out have nothing.
 ## The cards follow as households come out and the orders change, and there's nothing, not
 ## even NEXT, after the last wave. A recipe of two or more has a tab with its ingredients
 ## under its own square, firewood none; tabs side by side don't overlap, nor do the
-## stickers on them. Without a Hud the row keeps to the right half of the screen: it's full
+## stickers on them, with a + between two. Without a Hud the row keeps to the right half of the screen: it's full
 ## size while it fits, and drawn smaller, all alike, when it doesn't. (order_tickets_place_test
 ## checks it beside the Hud.) Builds its own worlds.
 
@@ -63,8 +63,16 @@ func _cards() -> void:
 	var row := stub.row
 	await wait_frames(2)
 	check("a card for each household, in order", _shows(row, stub.households))
-	check("the cards are grey", row.cards().all(func(card: Control) -> bool:
-			return (card.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color == row.card_color))
+	var three := row.orders_on(row.cards()[0])
+	var link := row.cards()[0].get_node(^"Link") as Control
+	for i in 2:
+		var gap := three[i + 1].get_global_rect().position.x - three[i].get_global_rect().end.x
+		check("a household's %d and %d: apart, and joined" % [i, i + 1], gap > 0.0
+				and link.get_global_rect().position.x < three[i].get_global_rect().end.x
+				and link.get_global_rect().end.x > three[i + 1].get_global_rect().position.x, "%.1f px apart" % gap)
+		check("the next household is further off", row.orders()[3].get_global_rect().position.x
+				- three[2].get_global_rect().end.x > gap * 2.0)
+	check("one alone has nothing to join", row.cards()[1].get_node_or_null(^"Link") == null)
 	for order in row.orders():
 		var on_card := (order.get_parent() as Control).get_global_rect()
 		check("%s is on its card" % order.name, on_card.encloses(order.get_global_rect()))
@@ -99,12 +107,19 @@ func _tabs() -> void:
 		check("%s: clear of the tab before" % item.id, tab.position.x > last_end, "%.1f after %.1f" % [tab.position.x, last_end])
 		last_end = tab.end.x
 		var stickers: Array[Rect2] = []
-		for sticker: Control in row._tab_of(order).get_children():
-			stickers.append(sticker.get_global_rect())
+		var pluses: Array[Rect2] = []
+		for each: Control in row._tab_of(order).get_children():
+			(stickers if each is TextureRect else pluses).append(each.get_global_rect())
 		for j in stickers.size():
 			check("%s: ingredient %d is all in it" % [item.id, j], tab.encloses(stickers[j]), "%s in %s" % [stickers[j], tab])
 			for k in j:
 				check("%s: %d and %d don't overlap" % [item.id, k, j], not stickers[j].grow(-0.01).intersects(stickers[k]))
+		# Two arms each.
+		check("%s: a + for each past the first, on no sticker" % item.id, pluses.size() == (stickers.size() - 1) * 2
+				and pluses.all(func(arm: Rect2) -> bool: return tab.encloses(arm) and not stickers.any(
+				func(sticker: Rect2) -> bool: return sticker.grow(-0.01).intersects(arm))), str(pluses))
+		check("%s: the first between the first two" % item.id, absf(pluses[0].get_center().x
+				- (stickers[0].get_center().x + stickers[1].get_center().x) * 0.5) < 0.1)
 	for i in [3, 4]:
 		check("order %d: firewood or a single item has none" % i, row.order_ingredients(orders[i]).is_empty()
 				and not row.tab_rect(orders[i]).has_area())
@@ -141,12 +156,12 @@ func _shows(row: OrderTickets, households: Array) -> bool:
 	for i in cards.size():
 		var orders := row.orders_on(cards[i])
 		var rect := cards[i].get_global_rect()
-		if rect.position.x <= end or orders.size() != households[i].size():
+		if rect.position.x < end or orders.size() != households[i].size():
 			return false
 		end = rect.position.x
 		for j in orders.size():
 			var square := orders[j].get_global_rect()
-			if square.position.x <= end or row.order_picture(orders[j]) != ItemPicture.sticker_for(households[i][j].model):
+			if square.position.x < end or row.order_picture(orders[j]) != ItemPicture.sticker_for(households[i][j].model):
 				return false
 			end = square.end.x
 	return true

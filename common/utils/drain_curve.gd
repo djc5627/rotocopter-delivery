@@ -2,8 +2,8 @@ class_name DrainCurve
 extends RefCounted
 ## How a draining timer is drawn: evenly at first, then slower and slower towards the end, so
 ## it seems to hold on to its last bit. The time itself is untouched, only the picture: the
-## last tenth of a ring takes about 22% of the time. For the ring round a customer's bubble
-## and a full net's. Colours and warnings go by the real share. Not for things that fill up,
+## last tenth of a bar or ring takes about 22% of the time. For the bar over a home's
+## customers and a full net's ring. Colours and warnings go by the real share. Not for things that fill up,
 ## or a dial that's timed by eye. Static only: never instanced.
 
 ## It slows down from this share of the time left.

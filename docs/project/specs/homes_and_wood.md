@@ -1,6 +1,8 @@
 # Spec: homes and wood
 Status: built. Branch: `feature/homes-and-wood`, cut from `bugfix/beetles-round-rocks`, which isn't merged or released yet: the two go out together.
 
+Changed after its first play (2026-12-29), so the text below is out of date on these: everyone has their own bubble under one timer bar ([picture](homes_and_wood/separate_orders.jpg)), the bell calls a wave whenever it fits, the gold customer comes near the middle of the day, and there are four trees. See [decisions](../decisions.md).
+
 ## Goal
 From the user's fourth play of `feature/urgency` (2026-12-29): the homes are boring for the room they take, and the trees are so close that wood is no work.
 

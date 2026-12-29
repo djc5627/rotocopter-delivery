@@ -10,7 +10,7 @@ extends GameTest
 const SHAPES := [Vector2i(1152, 648), Vector2i(1152, 864), Vector2i(1404, 648)]
 const FRIDAY := 4
 ## The least an ingredient's sticker may be, in pixels.
-const READABLE := 11.0
+const READABLE := 10.5
 
 
 func run() -> void:

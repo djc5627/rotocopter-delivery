@@ -181,7 +181,7 @@ class Bubble:
 		draw_arc(middle, radius, 0.0, TAU, 48, Color(0, 0, 0, 0.25) if mood == Mood.ALARM else overlay.ring_back_color,
 				overlay.ring_width, true)
 		if progress > 0.0:
-			# Draining, it empties clockwise and slower towards the end, as the customers' rings do.
+			# Draining, it empties clockwise and slower towards the end, as the customers' bars do.
 			var length := TAU * ring_share()
 			var from := -PI * 0.5 + (TAU - length if is_draining() else 0.0)
 			draw_arc(middle, radius, from, from + length, 48, color, overlay.ring_width, true)

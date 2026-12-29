@@ -1,0 +1,137 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="1_part"]
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="2_model"]
+
+[node name="PatientNet" type="Node3D"]
+script = ExtResource("2_model")
+
+[node name="Web" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0, 0, 0.62, 0, 0, 0.012)
+segments = 32
+color = Color(0.13, 0.42, 0.6, 1)
+shade = 0
+
+[node name="Foam" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+script = ExtResource("1_part")
+shape = 3
+radius = 0.7325
+tube_radius = 0.03
+color = Color(1, 1, 1, 1)
+shade = 0
+
+[node name="Rope" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+script = ExtResource("1_part")
+shape = 3
+radius = 0.62
+tube_radius = 0.05
+color = Color(0.86, 0.74, 0.5, 1)
+shade = 0.15
+
+[node name="Float1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.85, 0, 0, 0, 1, 0.5728, 0.09, 0.2373)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.16
+color = Color(0.9, 0.22, 0.17, 1)
+shade = 0.25
+
+[node name="Float2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.85, 0, 0, 0, 1, 0.2373, 0.09, 0.5728)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.16
+color = Color(0.98, 0.94, 0.84, 1)
+shade = 0.25
+
+[node name="Float3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.85, 0, 0, 0, 1, -0.2373, 0.09, 0.5728)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.16
+color = Color(0.9, 0.22, 0.17, 1)
+shade = 0.25
+
+[node name="Float4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.85, 0, 0, 0, 1, -0.5728, 0.09, 0.2373)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.16
+color = Color(0.98, 0.94, 0.84, 1)
+shade = 0.25
+
+[node name="Float5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.85, 0, 0, 0, 1, -0.5728, 0.09, -0.2373)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.16
+color = Color(0.9, 0.22, 0.17, 1)
+shade = 0.25
+
+[node name="Float6" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.85, 0, 0, 0, 1, -0.2373, 0.09, -0.5728)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.16
+color = Color(0.98, 0.94, 0.84, 1)
+shade = 0.25
+
+[node name="Float7" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.85, 0, 0, 0, 1, 0.2373, 0.09, -0.5728)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.16
+color = Color(0.9, 0.22, 0.17, 1)
+shade = 0.25
+
+[node name="Float8" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.85, 0, 0, 0, 1, 0.5728, 0.09, -0.2373)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.16
+color = Color(0.98, 0.94, 0.84, 1)
+shade = 0.25
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.2031, -0.4412, -0.3249, 0.6807, 0.8829, 0, 0.4379, -0.1606, 0.8927, 0.0059, 0.4028, 0.0021)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.2625
+color = Color(0.97, 0.47, 0.13, 1)
+shade = 0.25
+
+[node name="Tail" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7052, -0.2206, -0.4275, 0.3991, 0.4415, 0, 0.2567, -0.0803, 1.1746, -0.4161, 0.2036, -0.1515)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.175
+color = Color(0.86, 0.33, 0.1, 1)
+shade = 0.25
+
+[node name="Fin" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.1616, -0.397, -0.171, 0.6573, 0.7947, 0, 0.4228, -0.1445, 0.4698, -0.1603, 0.5862, -0.0583)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.1313
+color = Color(0.86, 0.33, 0.1, 1)
+shade = 0.25
+
+[node name="Eye" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.8297, -0.4412, -0.342, 0.4695, 0.8829, 0, 0.302, -0.1606, 0.9397, 0.068, 0.5941, 0.2296)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0788
+color = Color(1, 0.98, 0.9, 1)
+shade = 0
+
+[node name="Pupil" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.8297, -0.4412, -0.342, 0.4695, 0.8829, 0, 0.302, -0.1606, 0.9397, 0.0611, 0.6219, 0.2923)
+script = ExtResource("1_part")
+shape = 2
+radius = 0.0455
+color = Color(0.16, 0.1, 0.08, 1)
+shade = 0

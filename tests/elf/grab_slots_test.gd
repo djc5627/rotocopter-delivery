@@ -1,12 +1,12 @@
 extends GameTest
-## Grab and slots (ElfGrab, ElfReach.put_spot), a check per row of the spec's Grab
-## table, by button: empty hands take anything off a slot or the ground whole, or
-## one item from a bin; an item goes in an open box with room, on a slot or the
-## ground; anything goes on a free slot; an open box with room takes in the item on
-## a slot and stands there; and with none of those it's set down. The nearest in
-## front counts, a package's customer comes before any slot, and only the one slot
-## or thing is outlined. With a box or a package on the table Use has nothing
-## to do there.
+## Grab and slots (ElfGrab, ElfReach.put_spot), by button: empty hands take a package or a
+## whole pile off a slot, one thing off the ground or one item from a bin; items go on a
+## free slot or on a pile with room, all at once, two of the same on two slots; a package goes on a free
+## slot; and with none of those it's set down. A pile lifted off a slot goes back in the bins
+## with one press at any of them, each thing in its own (pile_test has the real post office).
+## The nearest in front counts, a package's customer comes before any slot, and only the one
+## slot or thing is outlined. (Packages on packages: stack_test.) With a package on the table
+## Use has nothing to do there.
 ##
 ## A bare world: the elf at the origin facing -Z, and each part makes its own
 ## things. The buttons are driven with touch_grab and touch_use.
@@ -21,10 +21,11 @@ const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const LAMP := preload("res://data/items/lamp.tres")
 const JAR := preload("res://data/items/spore_jar.tres")
 const LOG := preload("res://data/items/log.tres")
+const BOWL := preload("res://data/items/fishbowl.tres")
 ## In front of the elf, in reach.
 const AHEAD := Vector3(0, 0, -1.0)
 const PARKED := Vector3(20, 0, 20)
-const KINDS: Array[String] = ["an item", "a log", "an empty box", "a box of 2", "a full box", "a package"]
+const KINDS: Array[String] = ["an item", "a log", "a package"]
 const PLACES: Array[String] = ["the shelf", "the table"]
 ## The shelf's slot in front of the elf: not the first free one.
 const SHELF_SLOT := 2
@@ -41,34 +42,57 @@ func run() -> void:
 	elf = add_scene(ELF_SCENE, Vector3.ZERO, world) as Elf
 	await wait_frames(3)
 	await _take()
+	await _take_a_pile()
 	await _take_from_a_bin()
-	await _put_in_a_box()
 	await _stand_on_a_slot()
-	await _plate()
+	await _on_a_pile()
 	await _set_down()
 	await _taken_slot()
-	await _beside_an_item()
 	await _nearest_first()
 	await _customer_first()
 	await _nothing_to_do_at_the_table()
 	await _bubble()
 
 
-## Empty hands, anything on a slot or the ground: taken, whole.
+## Empty hands, a package on a slot, or anything on the ground: taken.
 func _take() -> void:
 	for place: String in PLACES + (["the ground"] as Array[String]):
 		for kind in KINDS:
+			if place != "the ground" and kind != "a package":
+				continue
 			await _reset(place)
 			var thing := _thing(kind, AHEAD)
-			var inside := thing.contents()
 			if slots:
 				slots.place(thing, slot)
 			await wait_frames(2)
 			var label := "%s on %s" % [kind, place]
 			check("%s is outlined" % label, _grab_outline() == thing, str(_grab_outline()))
 			await _press()
-			check("%s is taken whole" % label, elf.carried_package() == thing and thing.contents() == inside
+			check("%s is taken" % label, elf.carried_package() == thing
 					and (slots == null or slots.thing_at(slot) == null), "carrying %s" % elf.carried_package())
+
+
+## Empty hands, a pile on a slot: all of it, in the order it was put down, and one press more
+## puts it back there.
+func _take_a_pile() -> void:
+	for place in PLACES:
+		for count: int in [1, 2, 3]:
+			var three: Array[DeliveryItem] = [JAR, LOG, LAMP]
+			var items := three.slice(0, count)
+			await _reset(place)
+			put_on(slots, slot, items)
+			var pile := slots.thing_at(slot)
+			await wait_frames(2)
+			var label := "a pile of %d on %s" % [items.size(), place]
+			check("%s is outlined" % label, _grab_outline() == pile, str(_grab_outline()))
+			var sounds := Sfx.play_count(&"item_moved")
+			await _press()
+			check("%s is lifted whole, in order" % label, _held() == items and slots.thing_at(slot) == null
+					and not is_instance_valid(pile), str(_held()))
+			check("%s: with one item_moved" % label, Sfx.play_count(&"item_moved") == sounds + 1)
+			await _press()
+			check("%s: the next press puts it all back" % label, not elf.is_carrying()
+					and slots.thing_at(slot) != null and slots.thing_at(slot).contents() == items, str(slots.things()))
 
 
 ## Empty hands, a bin: one item out.
@@ -84,33 +108,7 @@ func _take_from_a_bin() -> void:
 	await _press()
 	check("a bin gives one item", elf.is_carrying() and elf.carried_package().is_item()
 			and elf.carried_package().item == LAMP and bin.stock() == 2, "%d left" % bin.stock())
-	# It's like any other item: in a box it goes.
 	bin.free()
-	var box := make_open_box(JAR, 1, AHEAD, world)
-	await wait_frames(2)
-	await _press()
-	check("which goes in a box like any other", box.count == 2 and not elf.is_carrying(), "%d in it" % box.count)
-
-
-## An item, an open box with room: in it.
-func _put_in_a_box() -> void:
-	for place: String in PLACES + (["the ground"] as Array[String]):
-		for item: DeliveryItem in [LAMP, LOG]:
-			await _reset(place)
-			var box := make_open_box(JAR, 1, AHEAD, world)
-			if slots:
-				slots.place(box, slot)
-			var held := _thing("a log" if item == LOG else "an item")
-			elf._pick_up(held)
-			await wait_frames(2)
-			var label := "%s, a box on %s" % [item.id, place]
-			check("%s: the box is outlined" % label, _grab_outline() == box, str(_grab_outline()))
-			var sounds := Sfx.play_count(&"item_moved")
-			await _press()
-			check("%s: it goes in" % label, not elf.is_carrying() and not is_instance_valid(held)
-					and box.contents() == ([JAR, item] as Array[DeliveryItem])
-					and (slots == null or slots.thing_at(slot) == box), str(box.contents()))
-			check("%s: with its sound" % label, Sfx.play_count(&"item_moved") == sounds + 1)
 
 
 ## Anything, a free slot: it stands there, and only that slot is outlined.
@@ -119,7 +117,7 @@ func _stand_on_a_slot() -> void:
 		for kind in KINDS:
 			await _reset(place)
 			var thing := _thing(kind)
-			var inside := thing.contents()
+			var item := thing.item
 			elf._pick_up(thing)
 			await wait_frames(2)
 			var label := "%s, %s" % [kind, place]
@@ -127,36 +125,65 @@ func _stand_on_a_slot() -> void:
 					and elf.outline().targets() == ([slots.slot_node(slot)] as Array[Node3D])
 					and elf.outline().shown_count() > 0, str(elf.outline().targets()))
 			await _press()
-			check("%s: it stands on the slot in front" % label, slots.thing_at(slot) == thing
-					and not elf.is_carrying() and thing.contents() == inside and thing.freeze
-					and not thing.is_in_group(&"packages"), str(slots.things()))
+			var there := slots.thing_at(slot)
+			check("%s: it stands on the slot in front" % label, there != null and not elf.is_carrying()
+					and there.freeze and not there.is_in_group(&"packages"), str(slots.things()))
+			if there == null:
+				continue
+			if kind == "a package":
+				check("%s: as it was" % label, there == thing)
+			else:
+				check("%s: as a pile of one" % label, there.contents() == ([item] as Array[DeliveryItem])
+						and not is_instance_valid(thing))
 
 
-## An open box with room, an item on a slot: the item goes in and the box stands
-## there.
-func _plate() -> void:
+## A stack of three with one press: all on one slot, on its pile as far as it goes, and two of
+## the same on two slots (the table has only one). What finds no slot stays in the arms.
+func _on_a_pile() -> void:
+	# What's there, what's held, what's on the slot in front after it, how many slots have
+	# something then, and how many stay in the arms, at the shelf and at the table.
+	var cases: Array[Array] = [
+		[[], [LAMP, LOG, JAR], [LAMP, LOG, JAR], 1, 0, 0],
+		[[LAMP], [LOG, JAR], [LAMP, LOG, JAR], 1, 0, 0],
+		[[LAMP, LOG], [JAR, BOWL], [LAMP, LOG, JAR], 2, 0, 1],
+		[[], [LOG, LOG, LOG], [LOG], 3, 0, 2],
+		[[], [LOG, LOG, LAMP], [LOG, LAMP], 2, 0, 1],
+		[[LOG], [LOG, LAMP], [LOG, LAMP], 2, 0, 1],
+	]
 	for place in PLACES:
-		for count: int in [0, 1]:
+		for each in cases:
 			await _reset(place)
-			var item := _thing("an item")
-			slots.place(item, slot)
-			var box := make_open_box(JAR if count else null, count, PARKED, world)
-			elf._pick_up(box)
+			if not each[0].is_empty():
+				var there: Array[DeliveryItem] = []
+				there.assign(each[0])
+				put_on(slots, slot, there)
+			for item: DeliveryItem in each[1]:
+				elf.take_new_item(item, PARKED)
 			await wait_frames(2)
-			var label := "a box of %d, an item on %s" % [count, place]
-			check("%s: the item is outlined" % label, elf.outline().targets() == ([item] as Array[Node3D]),
-					str(elf.outline().targets()))
-			var expected: Array[DeliveryItem] = [LAMP]
-			if count:
-				expected.push_front(JAR)
+			var label := "%s, %d on it and %d held" % [place, each[0].size(), each[1].size()]
+			var target := elf.shown_grab_target()
+			check("%s: the slot or its pile is outlined" % label,
+					target == (slots.thing_at(slot) if slots.thing_at(slot) else slots.slot_node(slot)), str(target))
 			var sounds := Sfx.play_count(&"item_moved")
 			await _press()
-			check("%s: it goes in, and the box stands there" % label, slots.thing_at(slot) == box
-					and box.contents() == expected and not elf.is_carrying() and not is_instance_valid(item),
-					"%s, %s" % [slots.things(), box.contents()])
+			var at_table := place == "the table"
+			var wanted: Array[DeliveryItem] = []
+			wanted.assign(each[2])
+			check("%s: what makes a pile goes on it" % label, slots.thing_at(slot).contents() == wanted,
+					str(slots.thing_at(slot).contents()))
+			check("%s: the rest goes on other slots" % label, slots.things().size() - slots.free_slots().size()
+					== (1 if at_table else each[3]) and _held().size() == each[5 if at_table else 4],
+					"%s, %d in the arms" % [slots.things(), _held().size()])
 			check("%s: with one item_moved" % label, Sfx.play_count(&"item_moved") == sounds + 1)
-			await _press()
-			check("%s: and comes off with it" % label, elf.carried_package() == box and box.contents() == expected)
+	# A pile with the only thing held isn't for it: the free slot beside it is.
+	await _reset("the shelf")
+	put_on(slots, slot, [LOG])
+	elf.global_position = flat(slots.slot_position(slot).lerp(slots.slot_position(slot - 1), 0.35)) - AHEAD
+	elf.take_new_item(LOG, PARKED)
+	await wait_frames(2)
+	await _press()
+	check("a log doesn't go on a log", slots.thing_at(slot).count == 1 and not elf.is_carrying()
+			and slots.things().size() - slots.free_slots().size() == 2, str(slots.things()))
 
 
 ## Nothing in front: down on the ground.
@@ -183,72 +210,55 @@ func _set_down() -> void:
 ## stays as it is. (Every slot of the shelf is taken, or the next one would do.)
 func _taken_slot() -> void:
 	for place in PLACES:
-		for pair: Array in [["a full box", "an item"], ["an item", "an item"], ["an item", "a full box"],
-				["an item", "a package"], ["a package", "an item"], ["a package", "an empty box"],
-				["an empty box", "a package"], ["an empty box", "an empty box"], ["a package", "a package"]]:
+		for pair: Array in [["an item", "a full pile"], ["an item", "a package"], ["a package", "a pile"]]:
 			await _reset(place)
 			for i in slots.things().size():
-				slots.place(_thing(pair[1]), i)
+				if pair[1] == "a package":
+					slots.place(_thing(pair[1]), i)
+				else:
+					var items: Array[DeliveryItem] = [LAMP, LOG, JAR]
+					put_on(slots, i, items if pair[1] == "a full pile" else items.slice(0, 1))
 			var before := slots.things()
 			var counts := before.map(func(each: Package) -> int: return each.count)
 			var held := _thing(pair[0])
-			var count := held.count
 			elf._pick_up(held)
 			await wait_frames(2)
 			var label := "%s, %s on %s" % [pair[0], pair[1], place]
-			check("%s: nothing is outlined" % label, elf.outline().targets().is_empty(), str(elf.outline().targets()))
+			# But for a pile it could box up on the table, which is Use's.
+			check("%s: Grab outlines nothing" % label, elf.shown_grab_target() == null, str(elf.outline().targets()))
 			await _press()
-			check("%s: it's set down" % label, _on_the_ground(held) and held.count == count
-					and slots.things() == before
+			check("%s: it's set down" % label, _on_the_ground(held) and slots.things() == before
 					and before.map(func(each: Package) -> int: return each.count) == counts,
 					"at %s, %s" % [held.global_position, slots.things()])
 
 
-## Plating is for slots only: a box set down beside an item stays empty.
-func _beside_an_item() -> void:
-	await _reset()
-	var item := _thing("an item", AHEAD)
-	var box := make_open_box(null, 0, PARKED, world)
-	elf._pick_up(box)
-	await wait_frames(2)
-	check("setup: the item is in front, in reach", elf.faces(item.global_position)
-			and flat(item.global_position - elf.global_position).length() < elf.pickup_range and box.can_take_in(LAMP))
-	check("a box isn't for an item on the ground", elf.put_target() == null, str(elf.put_target()))
-	await _press()
-	await wait_seconds(0.5)
-	check("set down beside it, the box stays empty", _on_the_ground(box) and box.count == 0
-			and is_instance_valid(item) and item.is_inside_tree(), "%d in it" % box.count)
-
-
-## Boxes, items to plate and free slots are ranked together, nearest first.
+## Things on the ground, piles and free slots are ranked together, nearest first.
 func _nearest_first() -> void:
-	for near_box: bool in [true, false]:
+	for near_item: bool in [true, false]:
 		await _reset("the table")
 		# The table is 1 m off.
-		var box := make_open_box(null, 0, Vector3(0.6, 0, -0.5) if near_box else Vector3(0.6, 0, -1.1), world)
-		var item := _thing("an item")
-		elf._pick_up(item)
+		var other := _thing("an item", Vector3(0.6, 0, -0.5) if near_item else Vector3(0.6, 0, -1.1))
+		elf._pick_up(_thing("a log"))
 		await wait_frames(2)
-		check("setup: both are in reach", flat(box.global_position).length() < elf.pickup_range
-				and elf.faces(box.global_position))
+		check("setup: both are in reach", flat(other.global_position).length() < elf.pickup_range
+				and elf.faces(other.global_position))
 		await _press()
-		check("an item goes %s, the nearer" % ("in the box" if near_box else "on the table"),
-				box.count == int(near_box) and slots.free_slots().is_empty() != near_box, "%d in it" % box.count)
+		check("with an item %s the table, a press %s" % (["nearer than", "takes it too"] if near_item
+				else ["farther than", "puts the log there"]), elf.carried_packages().size() == (2 if near_item else 0)
+				and slots.free_slots().is_empty() != near_item, "%d in the arms" % elf.carried_packages().size())
 	# Between two of the shelf's slots, a bit nearer one or the other.
-	for nearer_item: bool in [true, false]:
+	for nearer_pile: bool in [true, false]:
 		await _reset("the shelf")
-		var item := _thing("an item")
-		slots.place(item, slot)
+		put_on(slots, slot, [LAMP])
 		var other := slot - 1
 		elf.global_position = flat(slots.slot_position(slot).lerp(slots.slot_position(other),
-				0.35 if nearer_item else 0.65)) - AHEAD
-		var box := make_open_box(null, 0, PARKED, world)
-		elf._pick_up(box)
+				0.35 if nearer_pile else 0.65)) - AHEAD
+		elf._pick_up(_thing("a log"))
 		await wait_frames(2)
 		await _press()
-		check("a box goes on the %s slot, the nearer" % ("item's" if nearer_item else "free"),
-				slots.thing_at(slot if nearer_item else other) == box and box.count == int(nearer_item),
-				"%s, %d in it" % [slots.things(), box.count])
+		check("an item goes on the %s, the nearer" % ("pile" if nearer_pile else "free slot"),
+				slots.thing_at(slot).count == (2 if nearer_pile else 1) and (slots.thing_at(other) == null) == nearer_pile,
+				str(slots.things()))
 
 
 ## A package with its customer in front starts the hand-over, and one it isn't for
@@ -308,29 +318,25 @@ func _customer_first() -> void:
 	other_home.free()
 
 
-## With an empty box or a package on the table Use isn't for it: nothing is outlined and
-## no wood is asked for or spent. With an item, a log too, it asks for the wood it has none of.
+## With a package on the table Use isn't for it: nothing is outlined and
+## nothing happens.
 func _nothing_to_do_at_the_table() -> void:
-	for kind: String in ["an item", "a log", "an empty box", "a package"]:
-		await _reset("the table")
-		var table := slots as PackingTable
-		var thing := _thing(kind)
-		table.place(thing, 0)
-		await wait_seconds(elf.whack_cooldown)
-		var works := thing.is_item()
-		check("%s on the table: Use is %s" % [kind, "for it" if works else "not for it"],
-				elf.use_target() == (table if works else null) and elf.shown_use_target() == elf.use_target(),
-				str(elf.use_target()))
-		elf.touch_use = true
-		await wait_seconds(0.3)
-		var popups := table.get_children().filter(func(node: Node) -> bool: return node is Label3D).size()
-		check("%s on the table: %s" % [kind, "it asks for wood" if works else "nothing happens there"],
-				popups == int(works) and table.current() == thing and elf.pack().target() == null, "%d popups" % popups)
-		elf.touch_use = false
-		await wait_frames(2)
+	await _reset("the table")
+	var table := slots as PackingTable
+	var thing := _thing("a package")
+	table.place(thing, 0)
+	await wait_seconds(elf.whack_cooldown)
+	check("a package on the table: Use isn't for it", elf.use_target() == null
+			and elf.shown_use_target() == null, str(elf.use_target()))
+	elf.touch_use = true
+	await wait_seconds(0.3)
+	check("a package on the table: nothing happens there", table.current() == thing
+			and elf.pack().target() == null, str(table.current()))
+	elf.touch_use = false
+	await wait_frames(2)
 
 
-## The bubble over a box shows for one on a slot too, and a free slot has none.
+## A pile on a slot has a bubble, and a free slot has none.
 func _bubble() -> void:
 	await _reset("the shelf")
 	var camera := Camera3D.new()
@@ -342,10 +348,10 @@ func _bubble() -> void:
 	elf._pick_up(_thing("an item"))
 	await wait_frames(3)
 	check("a free slot has no bubble", elf.shown_grab_target() == slots.slot_node(slot) and overlay.bubbles().is_empty())
-	var box := _thing("a box of 2")
-	slots.place(box, slot)
+	put_on(slots, slot, [JAR, JAR])
+	var pile := slots.thing_at(slot)
 	await wait_frames(3)
-	check("a box on a slot has one", elf.shown_grab_target() == box and overlay.bubble_for(box) != null
+	check("a pile on a slot has one", elf.shown_grab_target() == pile and overlay.bubble_for(pile) != null
 			and overlay.bubbles().size() == 1, str(overlay.bubbles()))
 	overlay.free()
 	camera.free()
@@ -356,8 +362,8 @@ func _bubble() -> void:
 func _reset(place := "") -> void:
 	elf.touch_grab = false
 	elf.touch_use = false
-	if elf.is_carrying():
-		elf.carried_package().free()
+	for held in elf.carried_packages():
+		held.free()
 	for node in get_nodes_in_group(&"packages"):
 		node.free()
 	if slots:
@@ -381,6 +387,15 @@ func _press() -> void:
 	await wait_frames(2)
 	elf.touch_grab = false
 	await wait_frames(2)
+	await after_grab()
+
+
+## What the elf's items are, the bottom one first.
+func _held() -> Array[DeliveryItem]:
+	var items: Array[DeliveryItem] = []
+	for each in elf.carried_packages():
+		items.append(each.item)
+	return items
 
 
 ## The one thing outlined that Grab is for.
@@ -396,12 +411,6 @@ func _on_the_ground(thing: Package) -> bool:
 
 ## One of [param kind] (KINDS), lying loose at [param at].
 func _thing(kind: String, at := PARKED) -> Package:
-	if kind.contains("box"):
-		var box := make_open_box(null if kind == "an empty box" else JAR, 0, at, world)
-		box.count = 0
-		for i in {"an empty box": 0, "a box of 2": 2, "a full box": box.box_capacity}[kind]:
-			box.take_in(JAR)
-		return box
 	var thing := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
 	thing.item = LOG if kind == "a log" else LAMP
 	thing.packed = kind == "a package"

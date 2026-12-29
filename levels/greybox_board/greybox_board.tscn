@@ -24,7 +24,6 @@
 [ext_resource type="Script" uid="uid://bo4b3llfcjd30" path="res://systems/pests/pest_spawner.gd" id="30_pests"]
 [ext_resource type="Script" uid="uid://rj3g0fg18nge" path="res://ui/customer_icons/customer_icons.gd" id="31_icons"]
 [ext_resource type="Script" uid="uid://coymsnw5xtjyp" path="res://ui/order_tickets/order_tickets.gd" id="32_tickets"]
-[ext_resource type="Script" uid="uid://bupygnn3khwvt" path="res://systems/run/box_keeper.gd" id="33_keeper"]
 [ext_resource type="Script" uid="uid://1w22crosilek" path="res://ui/box_bubbles/box_bubbles.gd" id="34_bubbles"]
 [ext_resource type="Script" uid="uid://bkxh7h8owyqrc" path="res://world/neighbourhood/board_ground.gd" id="35_ground"]
 [ext_resource type="Script" uid="uid://bmfse8k3voeso" path="res://world/neighbourhood/ground_scatter.gd" id="36_scatter"]
@@ -36,6 +35,7 @@
 [ext_resource type="Script" uid="uid://yhryihbbca66" path="res://ui/part_ticket/part_ticket.gd" id="42_part_ticket"]
 [ext_resource type="Script" uid="uid://pll0lkvdx0ck" path="res://ui/copter_strip/copter_strip.gd" id="43_copter_strip"]
 [ext_resource type="Script" uid="uid://byf7kbtf0okji" path="res://systems/side_jobs/side_jobs.gd" id="44_side_jobs"]
+[ext_resource type="Script" uid="uid://cbhlbjkeebc6b" path="res://ui/station_bubbles/station_bubbles.gd" id="45_stations"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -158,9 +158,6 @@ script = ExtResource("40_offers")
 [node name="RunBoosts" type="Node" parent="." unique_id=54648873]
 script = ExtResource("41_boosts")
 
-[node name="BoxKeeper" type="Node" parent="." unique_id=1906438754]
-script = ExtResource("33_keeper")
-
 [node name="DaySky" type="Node" parent="." unique_id=1290418833 node_paths=PackedStringArray("day", "sun", "world_environment")]
 script = ExtResource("16_sky")
 day = NodePath("../Day")
@@ -185,6 +182,9 @@ script = ExtResource("31_icons")
 
 [node name="BoxBubbles" type="CanvasLayer" parent="." unique_id=63874558]
 script = ExtResource("34_bubbles")
+
+[node name="StationBubbles" type="CanvasLayer" parent="." unique_id=1410594787]
+script = ExtResource("45_stations")
 
 [node name="HeartRows" type="CanvasLayer" parent="." unique_id=731846205]
 script = ExtResource("38_hearts")

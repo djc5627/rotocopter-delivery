@@ -1,19 +1,16 @@
 class_name ShelfModel
 extends Node3D
 ## What the post office's counter looks like: three rough planks nailed to
-## stumps, worn where the boxes stand. Its top is flat enough to stand boxes on.
+## stumps, in dark, cool wood that the boxes stand out on. Its top is flat enough to stand boxes on.
 ##
-## The planks and stumps are ToyParts. The nail heads are joined into one mesh
-## and each slot's worn patches into another, all internal children: they're too
-## small to be outlined with the shelf (ElfOutline skips internal ones). A slot's
-## patches are outlined by themselves when they're what's asked for
-## (worn_patch()).
+## The planks and stumps are ToyParts. The nail heads are joined into one mesh, an
+## internal child: too small to be outlined with the shelf (ElfOutline skips internal
+## ones). So is each slot's place, a flat box-sized shape that isn't drawn, only
+## outlined when the free slot is what's asked for (slot_place()).
 
-const PLANK := Color(0.44, 0.3, 0.2)
+const PLANK := Color(0.25, 0.17, 0.17)
 const STUMP := Color(0.47, 0.32, 0.21)
 const NAIL := Color(0.62, 0.62, 0.64)
-## How much lighter than PLANK the worn patches are.
-const WORN := 0.16
 ## The depth (m) the planks' and stumps' sizes below are for: they scale with it.
 const DEPTH := 0.6
 const PLANK_WIDTH := 0.225
@@ -34,14 +31,16 @@ const STUMP_INSET := 0.465
 ## The furthest apart two stumps stand (m).
 const STUMP_GAP := 3.6
 const NAIL_RADIUS := 0.035
-## How far nail heads and worn patches stick out of the plank (m).
+## How far nail heads and a slot's place stick out of the plank (m).
 const NAIL_HEIGHT := 0.015
-const WORN_HEIGHT := 0.004
+const PLACE_HEIGHT := 0.004
+## How much of a slot its place covers.
+const PLACE_SHARE := 0.85
 ## From the end of the row of slots to the outer nails (m).
 const NAIL_INSET := 0.08
 
-## Slot index → its worn patches.
-var _worn: Array[MeshInstance3D] = []
+## Slot index → its place.
+var _places: Array[MeshInstance3D] = []
 
 
 ## Builds the shelf, standing on y = 0 and centred on the origin, for
@@ -54,9 +53,6 @@ func build(slots: int, spacing: float, height: float, depth: float) -> void:
 
 	var thick := minf(PLANK_THICKNESS, height * 0.5)
 	var nails := SurfaceTool.new()
-	var worn: Array[SurfaceTool] = []
-	for slot in slots:
-		worn.append(SurfaceTool.new())
 	for row in PLANKS.size():
 		var look := PLANKS[row]
 		var lighter: float = look.lighter
@@ -69,24 +65,22 @@ func build(slots: int, spacing: float, height: float, depth: float) -> void:
 		# On the plank, which is turned and off to the side.
 		var top := plank.transform * Transform3D(Basis.IDENTITY, Vector3(-look.aside, thick * 0.5, 0.0))
 		_add_nails(nails, top, slots, spacing)
-		# The outer planks show less of where a box stood.
-		var patch := Vector3(spacing * (0.59 - 0.48 * absf(look.z)), WORN_HEIGHT * 2.0, 0.17 * deep)
-		for slot in slots:
-			var place := _slot_place(slot, slots, spacing, height)
-			var at := Vector3(place.x + look.aside * 0.6, 0.0, 0.0)
-			worn[slot].append_from(ToyMesh.rounded_box(patch, WORN_HEIGHT, 2), 0,
-					Transform3D(Basis.IDENTITY, -place) * top * Transform3D(Basis.IDENTITY, at))
 	_add_details("Nails", nails, NAIL, 0.1)
 	for slot in slots:
-		var patches := _add_details("Worn%d" % (slot + 1), worn[slot], PLANK.lightened(WORN), 0.0)
-		patches.position = _slot_place(slot, slots, spacing, height)
-		_worn.append(patches)
+		var shape := SurfaceTool.new()
+		shape.append_from(ToyMesh.rounded_box(Vector3(spacing * PLACE_SHARE, PLACE_HEIGHT * 2.0, depth * PLACE_SHARE),
+				PLACE_HEIGHT, 2), 0, Transform3D.IDENTITY)
+		var place := _add_details("Place%d" % (slot + 1), shape, PLANK, 0.0)
+		# No camera draws it, but it counts as visible for the outline (ElfOutline).
+		place.layers = 0
+		place.position = _slot_place(slot, slots, spacing, height)
+		_places.append(place)
 
 
-## The worn patches where slot [param i] is, as one mesh standing at the middle of
-## the slot, or null if there's no such slot.
-func worn_patch(i: int) -> MeshInstance3D:
-	return _worn[i] if i >= 0 and i < _worn.size() else null
+## Where slot [param i] is, as a flat mesh standing at the middle of the slot, or null if
+## there's no such slot.
+func slot_place(i: int) -> MeshInstance3D:
+	return _places[i] if i >= 0 and i < _places.size() else null
 
 
 ## The middle of slot [param slot], on top of the shelf.

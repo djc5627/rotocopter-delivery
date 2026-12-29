@@ -1,8 +1,7 @@
 extends GameTest
-## Where gathered things go (Gathered): loose on the ground, clear of each other,
-## and never into an open box, however near it is to the elf, to what it came from
-## or to where it lands, nor one in someone's arms. That's so whether they're
-## harvested, fished or chopped.
+## Where gathered things go (Gathered): loose on the ground, clear of each other and of what
+## they came from, whether they're
+## harvested or chopped. (The net's fish go in the arms: fishing_test.)
 ##
 ## A bare world: the elf at the origin facing -Z, with what it gathers from in
 ## front (the spore patch, its regrow out of the way and harvest_time
@@ -10,15 +9,11 @@ extends GameTest
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const PATCH_SCENE := "res://world/props/spore_patch/spore_patch.tscn"
-const SPOT_SCENE := "res://world/props/fishing_spot/fishing_spot.tscn"
 const TREE_SCENE := "res://world/props/tree/choppable_tree.tscn"
 const CREEK_SCENE := "res://world/neighbourhood/creek.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const JAR := preload("res://data/items/spore_jar.tres")
 const LOG := preload("res://data/items/log.tres")
-
-## Where the open boxes stand: by the elf, and by what it gathers from.
-const BOXES: Array[Vector3] = [Vector3(0.9, 0, 0), Vector3(-1.2, 0, -1.4)]
 
 var world: Node3D
 var elf: Elf
@@ -26,28 +21,20 @@ var patch: ItemBin
 
 
 func run() -> void:
-	await _harvested(true)
-	await _harvested(false)
-	await _harvested_by_a_carrier()
-	await _caught()
+	await _harvested()
 	await _chopped()
 	await _by_a_creek()
 
 
-## Three harvests, with open boxes about or none: the jars land on the ground, clear
-## of each other and of the mound, and stay there. With room, not under the elf.
-func _harvested(with_boxes: bool) -> void:
+## Three harvests: the jars land on the ground, clear
+## of each other and of the mound, and stay there. Not under the elf.
+func _harvested() -> void:
 	await _build()
-	var boxes: Array[Package] = []
-	if with_boxes:
-		boxes = _boxes()
 	await _harvest(3)
 	var jars := _loose(JAR)
 	check("each harvest leaves a loose jar", jars.size() == 3 and patch.stock() == 0,
 			"%d loose, stock %d" % [jars.size(), patch.stock()])
 	await wait_seconds(0.5)
-	if with_boxes:
-		_check_empty("harvested", boxes)
 	var closest := INF
 	var to_mound := INF
 	var to_elf := INF
@@ -58,51 +45,15 @@ func _harvested(with_boxes: bool) -> void:
 			closest = minf(closest, flat(jars[i].global_position - jars[k].global_position).length())
 	check("they lie clear of each other and the mound", closest >= elf.set_down_spacing - 0.05 and to_mound > 0.6,
 			"%.2f m apart, %.2f m from the patch" % [closest, to_mound])
-	if not with_boxes:
-		check("and not under the elf", to_elf > 0.5, "%.2f m from it" % to_elf)
+	check("and not under the elf", to_elf > 0.5, "%.2f m from it" % to_elf)
 	check("and never age away", jars.all(func(jar: Package) -> bool: return jar.lifetime == 0.0))
-
-
-## Nor does one go in the box in another elf's arms.
-func _harvested_by_a_carrier() -> void:
-	await _build()
-	var other := (load(ELF_SCENE) as PackedScene).instantiate() as Elf
-	other.player_index = 2
-	other.position = Vector3(1.0, 0, 0)
-	world.add_child(other)
-	var box := make_open_box(null, 0, other.position, world)
-	await wait_frames(2)
-	other._pick_up(box)
-	await _harvest(1)
-	await wait_seconds(0.5)
-	var jars := _loose(JAR)
-	check("a box in another elf's arms stays empty by a jar", box.count == 0 and jars.size() == 1
-			and flat(jars[0].global_position - box.global_position).length() < 1.5, "%d in it" % box.count)
-
-
-func _caught() -> void:
-	await _build(false)
-	var spot := add_scene(SPOT_SCENE, Vector3(0, 0, -1.0), world) as FishingSpot
-	spot.bite_min = 0.2
-	spot.bite_max = 0.2
-	var boxes := _boxes()
-	await wait_frames(2)
-	elf.touch_use = true
-	await until(func() -> bool: return spot.phase() == FishingSpot.Phase.WAITING, spot.cast_time + 0.5)
-	elf.touch_use = false
-	await until(func() -> bool: return spot.phase() == FishingSpot.Phase.BITE, 1.0)
-	await _tap()
-	check("a catch lands on the bank", _loose(spot.item).size() == 1, "%d loose" % _loose(spot.item).size())
-	await wait_seconds(0.5)
-	_check_empty("caught", boxes)
 
 
 func _chopped() -> void:
 	await _build(false)
 	var tree := add_scene(TREE_SCENE, Vector3(0, 0, -1.1), world) as ChoppableTree
-	var boxes := _boxes()
-	# And one where the log would land.
-	boxes.append(make_open_box(null, 0, tree.position + Vector3.FORWARD * tree.log_toss, world))
+	# Where it would land.
+	var lying := Gathered.drop(world, JAR, Vector3(0, 0.3, 0), tree.position + Vector3.FORWARD * tree.log_toss)
 	await wait_frames(2)
 	for i in tree.hits_per_log:
 		check("no log before whack %d" % (i + 1), _loose(LOG).is_empty())
@@ -110,11 +61,9 @@ func _chopped() -> void:
 		await wait_seconds(elf.whack_cooldown)
 		elf.global_position = Vector3.ZERO
 	var logs := _loose(LOG)
-	check("a chopped log lands on the ground, clear of the box there", logs.size() == 1
-			and flat(logs[0].global_position - boxes.back().global_position).length() > Gathered.SPACING - 0.05,
+	check("a chopped log lands on the ground, clear of the jar there", logs.size() == 1
+			and flat(logs[0].global_position - lying.global_position).length() > Gathered.SPACING - 0.05,
 			"%d loose" % logs.size())
-	await wait_seconds(0.5)
-	_check_empty("chopped", boxes)
 
 
 ## Something that would land in a creek lands beside it.
@@ -159,20 +108,6 @@ func _tap() -> void:
 	await wait_frames(2)
 	elf.touch_use = false
 	await wait_frames(2)
-
-
-## An empty open box at each of BOXES.
-func _boxes() -> Array[Package]:
-	var made: Array[Package] = []
-	for at in BOXES:
-		made.append(make_open_box(null, 0, at, world))
-	return made
-
-
-func _check_empty(what: String, boxes: Array[Package]) -> void:
-	var counts := boxes.map(func(box: Package) -> int: return box.count)
-	check("%s, nothing goes in a box nearby" % what, counts.all(func(count: int) -> bool: return count == 0)
-			and boxes.all(func(box: Package) -> bool: return box.can_take_in(JAR)), str(counts))
 
 
 ## The loose [param item]s on the ground.

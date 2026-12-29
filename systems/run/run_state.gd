@@ -28,10 +28,6 @@ static var run_seed := 0
 static var records: Array[Dictionary] = []
 ## The stars each passed day earned, in order: one for each side job won (SideJobs).
 static var stars: Array[int] = []
-## The open boxes on the board when the last day was left, for the next one to put
-## back empty, on the same slot if it stood on one (BoxKeeper, which says what an
-## entry holds).
-static var boxes: Array[Dictionary] = []
 ## The copter parts the run has: a CopterPart's id to PART_SCRAP (earn_scrap(), for passing
 ## a day) or PART_FINE (win_part(), for serving the part customer). One
 ## that isn't in it is PART_NONE (part_level()).
@@ -43,6 +39,9 @@ static var part_order: Array[StringName] = []
 static var cards: Array[StringName] = []
 ## The ids of the upgrades the run has bought (Shop), in order.
 static var upgrades: Array[StringName] = []
+## The ids of the upgrades last evening's shop offered and the run didn't buy, which the next
+## one leaves out (Shop.offers()).
+static var passed_over: Array[StringName] = []
 ## For tests: the place place() gives, from Monday on, whatever the cards say. GameTest
 ## sets it. Not part of the run, so a new run and reset() leave it as it is.
 static var forced_place: StringName = &""
@@ -51,7 +50,7 @@ static var forced_place: StringName = &""
 static var forced_jobs: Array[StringName] = []
 
 
-## Starts a new run on day 0 with $0, no records, stars, boxes, copter parts or cards, and
+## Starts a new run on day 0 with $0, no records, stars, copter parts or cards, and
 ## shuffles the order the parts are offered in. [param new_seed] 0 picks a random
 ## seed (never 0).
 static func start_new_run(new_seed := 0) -> void:
@@ -60,10 +59,10 @@ static func start_new_run(new_seed := 0) -> void:
 	run_total = 0
 	records.clear()
 	stars.clear()
-	boxes.clear()
 	parts.clear()
 	cards.clear()
 	upgrades.clear()
+	passed_over.clear()
 	run_seed = new_seed
 	while run_seed == 0:
 		run_seed = randi()
@@ -291,8 +290,8 @@ static func reset() -> void:
 	run_seed = 0
 	records.clear()
 	stars.clear()
-	boxes.clear()
 	parts.clear()
 	part_order.clear()
 	cards.clear()
 	upgrades.clear()
+	passed_over.clear()

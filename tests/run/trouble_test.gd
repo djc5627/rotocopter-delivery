@@ -13,7 +13,7 @@ const SMALL_ENEMIES: Dictionary[StringName, String] = {
 	&"firefly_glade": "res://entities/hazards/moth/small_moth.tscn",
 }
 ## Small enemies on Friday without the card.
-const FRIDAY_ENEMIES: Dictionary[StringName, int] = {&"beetle_rocks": 4, &"firefly_glade": 0}
+const FRIDAY_ENEMIES: Dictionary[StringName, int] = {&"beetle_rocks": 2, &"firefly_glade": 0}
 const THURSDAY := 3
 const FRIDAY := 4
 const SEED := 4321

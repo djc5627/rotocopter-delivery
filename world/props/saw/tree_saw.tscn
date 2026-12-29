@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/props/saw/tree_saw.gd" id="1_saw"]
+[ext_resource type="Script" path="res://world/props/saw/saw_model.gd" id="2_model"]
+
+[node name="TreeSaw" type="Node3D"]
+script = ExtResource("1_saw")
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("2_model")

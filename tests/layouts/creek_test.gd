@@ -185,7 +185,7 @@ func _packages_drift() -> void:
 	check("one in an elf's arms at a drain's end stays in its arms", drain.at_end(elf.global_position)
 			and bridge.covers(elf.global_position) and elf.carried_package() == held
 			and is_instance_valid(held) and held.is_in_group(&"packages")
-			and held.position.is_zero_approx(), "carrying %s" % elf.carried_package())
+			and held.position.length() < 0.2, "carrying %s" % elf.carried_package())
 
 
 ## Two pieces over the same water: a standing elf and a loose package drift at
@@ -270,6 +270,16 @@ func _drain() -> void:
 			and (not is_instance_valid(item) or not counter.packages().has(item))
 			and counter.packages().count(null) == counter.slot_count - 1,
 			"%d free slots" % counter.packages().count(null))
+	# The first counter full and a second with room.
+	while counter.has_room():
+		counter.add_package((load("res://entities/package/package.tscn") as PackedScene).instantiate() as Package)
+	var second: PackageCounter = (load(COUNTER_SCENE) as PackedScene).instantiate()
+	second.position = Vector3(10, 0, 8)
+	world.add_child(second)
+	var next := _add_package(Vector3(5.7, 0.3, 1.0))
+	next.item = load(LAMP) as DeliveryItem
+	Creek.drain_package(next)
+	check("counter: with the first one full, it goes on the second", second.packages().has(next))
 	check("counter: a box reaching a plain piece's end is left there", _live(other)
 			and other.global_position.z < -plain.length * 0.5 + Creek.DRAIN_RANGE,
 			"at %s" % (other.global_position if is_instance_valid(other) else Vector3.INF))

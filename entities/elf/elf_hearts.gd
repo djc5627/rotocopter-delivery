@@ -8,13 +8,14 @@ extends Node
 ## hit() is what an attack calls. One that leaves any hearts pushes the elf
 ## along it (Elf.push_back), stops its gathering, chopping and packing until a new press
 ## (Elf.stop_work), and for invulnerable_time nothing hurts it again while its
-## Visual blinks. It keeps what it carries.
+## Visual blinks. It keeps a single thing it carries, and a stack of two or more
+## scatters (Elf.scatter).
 ##
 ## The one that takes the last heart knocks it out: it drops its load
 ## (Elf.go_down), tips over along the attack with stars round its head, and
 ## vanishes after lie_time. The hidden elf moves to its spawn at once, so nothing
 ## reacts to it where it fell, and a ProgressRing in its colour fills there.
-## respawn_time after the hit it stands there with respawn_hearts
+## respawn_time after the hit it stands there with all its hearts
 ## (Elf.stand_up), or beside_distance to one side if another elf is on the spot.
 ##
 ## A child of the Elf (node "Hearts"), whose _physics_process calls update() once
@@ -49,14 +50,13 @@ const HEAD_AT := Vector3(0.0, 1.12, 0.0)
 @export_range(0.5, 30.0, 0.5) var blink_rate := 10.0
 
 @export_group("Knocked out")
-## How far away (flat, in m) its load lands, along the attack.
+## How far away (flat, in m) its load lands, along the attack. A stack knocked out of
+## its arms by a hit lands as far.
 @export_range(0.0, 5.0, 0.05) var drop_distance := 1.5
 ## Seconds it lies there before it vanishes.
 @export_range(0.0, 10.0, 0.05) var lie_time := 1.5
 ## Seconds from the hit until it's back.
 @export_range(0.0, 60.0, 0.1) var respawn_time := 8.0
-## Hearts it comes back with.
-@export_range(1, 10) var respawn_hearts := 1
 ## How far (in m) to one side of its spawn it comes back if that's taken.
 @export_range(0.0, 3.0, 0.05) var beside_distance := 0.8
 ## How high (in m) the ring fills over its spawn.
@@ -149,6 +149,7 @@ func hit(damage: int, direction: Vector3) -> bool:
 	if _count > 0:
 		_invulnerable_left = invulnerable_time
 		elf.stop_work()
+		elf.scatter(along, drop_distance)
 		elf.push_back(along * knockback_distance, knockback_time)
 		Sfx.play(&"elf_hurt")
 		hurt.emit(_count)
@@ -231,7 +232,7 @@ func _vanish() -> void:
 func _come_back() -> void:
 	var elf := _elf()
 	_out = false
-	_count = clampi(respawn_hearts, 1, max_hearts)
+	_count = max_hearts
 	_shown_left = show_time
 	_ring.set_progress(0.0)
 	elf.visual().visible = true

@@ -1,10 +1,12 @@
 extends GameTest
-## The bell that ends the day (DayBell, ElfPack, ElfReach.bell_in_reach, Day). With
-## customers left (one waiting, one of a later wave, or the gold one, out or still to come)
-## a press only shakes it and pops up how many: "1 to go!". Once everyone's served, or gone
-## without their package, holding Use for ring_time ends the day, as passed, or as lost below
-## the minimum. It swings harder and harder. Letting go loses the progress, unless another
-## elf is still at it, and two take half as long. Not with full hands, nor without a day or
+## The bell that calls the next customers and ends the day (DayBell, ElfPack,
+## ElfReach.bell_in_reach, Day). With one waiting, or only the gold one still to come,
+## a press only shakes it and pops up how many are left: "1 to go!". With nobody waiting and a
+## wave to come, holding Use for ring_time calls that wave and pays for it. Once everyone's
+## served, or gone without their package, it ends the day, as passed. A hold for the one never
+## does the other. It swings harder and harder, with a ring that fills. Letting go loses the
+## progress, unless another elf is still at it, and two take half as long. It's the same with
+## full hands, which throw only while it can't be rung. Not without a day or
 ## after it. Everything else Use does wins over it, and an elf at a table or a shelf never
 ## works it. Then the board: where it stands, no slot or table works it, a real press ends the
 ## day with its results, and the HUD's line about it is clear of everything else.
@@ -44,11 +46,13 @@ func run() -> void:
 	await _customers_left()
 	await _gold_customer()
 	await _rings()
-	await _lost()
 	await _letting_go()
 	await _two_elves()
 	await _served_meanwhile()
+	await _calls()
+	await _call_overtaken()
 	await _full_hands()
+	await _full_hands_waiting()
 	await _out_of_use()
 	await _better_things()
 	await _at_a_slot()
@@ -152,12 +156,12 @@ func _check_wont_ring(label: String, text: String) -> void:
 	await wait_frames(2)
 
 
-func _check_rings(label: String, passed := true) -> void:
+func _check_rings(label: String) -> void:
 	elf.touch_use = true
 	await wait_seconds(bell.ring_time + 0.1)
 	elf.touch_use = false
-	check("%s: holding Use ends the day, once, %s" % [label, "passed" if passed else "lost"],
-			day.state == Day.State.OVER and ended == ([passed] as Array[bool]), str(ended))
+	check("%s: holding Use ends the day, once, passed" % label,
+			day.state == Day.State.OVER and ended == ([true] as Array[bool]), str(ended))
 
 
 func _customers_left() -> void:
@@ -170,10 +174,10 @@ func _customers_left() -> void:
 	await wait_frames(2)
 	await _check_rings("nobody left")
 
-	await _build([0.0, NEVER], [1, 1])
-	_serve_all()
+	await _build([0.0, NEVER], [2, 1])
+	_serve(spawner.waiting_customers()[0])
 	await wait_frames(2)
-	await _check_wont_ring("one in a wave to come", "1 to go!")
+	await _check_wont_ring("one waiting and one in a wave to come", "2 to go!")
 
 
 func _gold_customer() -> void:
@@ -212,9 +216,14 @@ func _rings() -> void:
 	var pivot := bell.get_node(^"Swing") as Node3D
 	var frames := 0
 	var widest: Array[float] = [0.0, 0.0, 0.0]
+	await wait_seconds(1.0)
+	check("it sways a little by itself", is_equal_approx(bell.swing(), bell.idle_swing), "%.1f" % bell.swing())
+	check("with no ring", not bell.hold_ring().visible)
 	elf.touch_use = true
 	while day.state == Day.State.RUNNING and frames < 10 * FPS:
 		await physics_frame
+		if day.state != Day.State.RUNNING:
+			break
 		var third := mini(int(bell.progress() * 3.0), 2)
 		widest[third] = maxf(widest[third], absf(rad_to_deg(pivot.rotation.z)))
 		frames += 1
@@ -224,20 +233,11 @@ func _rings() -> void:
 			and widest[2] > widest[1] + 5.0, str(widest))
 	check("the day is passed, with time left, and nothing pops up", ended == ([true] as Array[bool])
 			and day.passed() and day.time_left() > 1.0 and spawner.is_stopped() and _pops().is_empty())
+	check("the bell sounds, once", Sfx.play_count(&"bell_rung") == 1)
 	check("it sounds as won", Sfx.play_count(&"day_won") == 1 and Sfx.play_count(&"day_lost") == 0)
 	await wait_seconds(bell.ring_time + 0.5)
 	check("holding on ends nothing twice, and the results follow", ended.size() == 1 and results == 1,
 			"%d ends, %d results" % [ended.size(), results])
-
-
-func _lost() -> void:
-	await _build([0.0], [2])
-	day.min_served = 2
-	spawner.lose_customer(customer_home(spawner.waiting_customers()[0]))
-	_serve(spawner.waiting_customers().filter(func(each: Character) -> bool: return each.wants_package())[0])
-	await wait_frames(2)
-	check("setup: one short, with nobody left", day.served == 1 and day.customers_left() == 0)
-	await _check_rings("below the minimum", false)
 
 
 func _letting_go() -> void:
@@ -247,8 +247,12 @@ func _letting_go() -> void:
 		await wait_seconds(bell.ring_time * 0.9)
 		check("hold %d: nearly rung" % i, bell.progress() > 0.8 and day.state == Day.State.RUNNING,
 				"%.2f" % bell.progress())
+		check("hold %d: the ring shows it" % i, bell.hold_ring().visible
+				and absf(bell.hold_ring().get_progress() - bell.progress()) < 0.05,
+				"%.2f" % bell.hold_ring().get_progress())
 		elf.touch_use = false
 		await wait_frames(3)
+		check("hold %d: the ring goes" % i, not bell.hold_ring().visible)
 		check("hold %d: letting go loses it" % i, bell.progress() == 0.0, "%.2f" % bell.progress())
 	elf.touch_use = true
 	await wait_seconds(bell.ring_time * 0.5)
@@ -293,18 +297,112 @@ func _served_meanwhile() -> void:
 	await _check_rings("a new press")
 
 
-func _full_hands() -> void:
-	await _build_done()
-	var item := ItemBin.make_item(load(LAMP) as DeliveryItem, load(PACKAGE_SCENE) as PackedScene, 0.0)
-	world.add_child(item)
-	elf._pick_up(item)
+## Nobody waiting, and two in a wave that's far off: a hold brings them out.
+func _calls() -> void:
+	await _build([0.0, NEVER, NEVER * 2.0], [1, 2, 1])
+	_serve_all()
 	await wait_frames(2)
-	check("with full hands Use isn't for the bell", elf.is_carrying() and elf.use_target() == null)
+	check("nobody waiting, more to come: it can be rung", bell.job() == DayBell.Job.CALL
+			and elf.use_target() == bell, "job %d" % bell.job())
+	var money := deliveries.score
+	var frames := 0
 	elf.touch_use = true
+	while spawner.waiting_customers().filter(func(each: Character) -> bool: return each.wants_package()).is_empty() \
+			and frames < 10 * FPS:
+		await physics_frame
+		frames += 1
+	check("a call takes ring_time", absf(frames / float(FPS) - bell.ring_time) < 0.06, "%.2f s" % (frames / float(FPS)))
+	check("the whole wave is out, and the day goes on", spawner.spawned_count == 3
+			and day.state == Day.State.RUNNING and ended.is_empty(), "%d out" % spawner.spawned_count)
+	check("it pays for each of them", deliveries.score - money == 2 * deliveries.call_bonus,
+			"$%d" % (deliveries.score - money))
+	check("nobody counts as served for it", day.served == 1, "%d" % day.served)
+	check("the bell sounds, not the counter bell", Sfx.play_count(&"bell_rung") == 1
+			and Sfx.play_count(&"new_customers") == 1, "%d and %d" % [Sfx.play_count(&"bell_rung"), Sfx.play_count(&"new_customers")])
+	_serve_all()
 	await wait_seconds(bell.ring_time + 0.3)
-	check("and holding it throws the load and rings nothing", not elf.is_carrying()
-			and day.state == Day.State.RUNNING and bell.progress() == 0.0)
+	check("holding on calls nobody else", spawner.spawned_count == 3 and bell.job() == DayBell.Job.CALL)
 	elf.touch_use = false
+	await wait_frames(2)
+	elf.touch_use = true
+	await wait_seconds(bell.ring_time + 0.1)
+	elf.touch_use = false
+	check("a new hold does", spawner.spawned_count == 4 and bell.job() == DayBell.Job.NONE, "%d out" % spawner.spawned_count)
+	_serve_all()
+	await wait_frames(2)
+	await _check_rings("then everyone served")
+
+
+## The wave comes by itself during a hold to call it.
+func _call_overtaken() -> void:
+	await _build([0.0, 1.5], [1, 1])
+	_serve_all()
+	await wait_frames(2)
+	var money := deliveries.score
+	elf.touch_use = true
+	await wait_frames(5)
+	check("setup: a hold to call", bell.progress() > 0.0 and bell.job() == DayBell.Job.CALL)
+	await until(func() -> bool: return spawner.spawned_count == 2, 3.0)
+	await wait_frames(3)
+	check("the wave came by itself: the hold is over", bell.progress() == 0.0)
+	_serve_all()
+	await wait_seconds(bell.ring_time + 0.3)
+	check("it pays nothing, and never ends the day instead", deliveries.score == money
+			and day.state == Day.State.RUNNING and bell.job() == DayBell.Job.END)
+	elf.touch_use = false
+
+
+func _load_up(packed: bool, count: int) -> void:
+	for i in count:
+		var thing := ItemBin.make_item(load(LAMP) as DeliveryItem, load(PACKAGE_SCENE) as PackedScene, 0.0)
+		thing.packed = packed
+		world.add_child(thing)
+		elf._pick_up(thing)
+	await wait_frames(2)
+
+
+func _full_hands() -> void:
+	for packed: bool in [true, false]:
+		var label := "packages" if packed else "items"
+		await _build([0.0, NEVER], [1, 1])
+		_serve_all()
+		await _load_up(packed, 3)
+		check("%s: with full hands Use is for the bell, and it's outlined" % label,
+				elf.use_target() == bell and elf.outline().targets().has(bell))
+		# Bubbles only show in front of a camera.
+		var camera := Camera3D.new()
+		camera.position = Vector3(0, 8, 8)
+		camera.rotation_degrees.x = -45.0
+		world.add_child(camera)
+		camera.make_current()
+		var bubbles := BoxBubbles.new()
+		world.add_child(bubbles)
+		await wait_frames(2)
+		var before := bubbles.bubbles().size()
+		elf.touch_use = true
+		await wait_seconds(bell.ring_time * 0.5)
+		check("%s: no bubble covers the ring" % label, bubbles.bubbles().is_empty() and before == int(packed)
+				and bell.hold_ring().visible, "%d before, %d now" % [before, bubbles.bubbles().size()])
+		await wait_seconds(bell.ring_time * 0.5 + 0.1)
+		elf.touch_use = false
+		bubbles.free()
+		check("%s: it calls, and nothing is thrown" % label, spawner.spawned_count == 2
+				and elf.carried_packages().size() == 3, "%d out, %d held" % [spawner.spawned_count, elf.carried_packages().size()])
+		_serve_all()
+		await wait_frames(2)
+		await _check_rings("%s in the arms" % label)
+		check("%s: still held" % label, elf.carried_packages().size() == 3)
+
+
+## With somebody waiting it can't be rung, so full hands throw.
+func _full_hands_waiting() -> void:
+	await _build([0.0, NEVER], [1, 1])
+	await _load_up(false, 1)
+	check("somebody waiting: with full hands Use isn't for the bell", elf.is_carrying() and elf.use_target() == null)
+	_clear_pops()
+	await _press()
+	check("and a press throws, and the bell says nothing", not elf.is_carrying() and _pops().is_empty()
+			and bell.progress() == 0.0)
 
 
 func _out_of_use() -> void:
@@ -353,10 +451,9 @@ func _better_things() -> void:
 		bin.position = behind
 		world.add_child(bin)
 		return bin
-	var box := func() -> Node3D: return make_open_box(load(LAMP) as DeliveryItem, 1, behind, world)
-	var table := func() -> Node3D: return add_scene(TABLE_SCENE, behind, world)
+	var box := func() -> Node3D: return make_pile([load(LAMP) as DeliveryItem], behind, world)
 	var things := {"a beetle": pest, "a tree": tree, "a firefly": firefly, "a spore patch": patch,
-			"a box to seal": box, "a table": table}
+			"a pile to box up": box}
 	for what: String in things:
 		var thing: Node3D = (things[what] as Callable).call()
 		elf.global_position = ELF_AT
@@ -368,11 +465,10 @@ func _better_things() -> void:
 		thing.free()
 		await wait_frames(2)
 		check("%s gone, it's for the bell again" % what, elf.use_target() == bell, str(elf.use_target()))
-	var useless := make_open_box(load(LAMP) as DeliveryItem, 1, ELF_AT + Vector3(0.7, 0, 0), world)
-	useless.take_in(load(JAR) as DeliveryItem)
+	var useless := make_pile([load(LAMP) as DeliveryItem, load(JAR) as DeliveryItem], behind, world)
 	await wait_frames(2)
-	check("setup: a box that makes nothing", not useless.can_seal() and useless.count == 2)
-	check("a box that makes nothing beside it doesn't stop it", elf.use_target() == bell)
+	check("setup: a pile that makes nothing", not useless.can_seal() and useless.count == 2)
+	check("a pile that makes nothing behind it doesn't stop it", elf.use_target() == bell)
 	elf.rotation.y = PI
 	await wait_frames(2)
 	check("a bell behind the elf isn't rung", elf.use_target() == null, str(elf.use_target()))
@@ -467,7 +563,7 @@ func _board_place(level: Node) -> void:
 	for slots: ItemSlots in get_nodes_in_group(&"item_slots"):
 		for i in slots.things().size():
 			places.append(slots.slot_position(i))
-	check("setup: the shelf's five slots and the table", places.size() == 6, "%d" % places.size())
+	check("setup: the shelves' four slots and the table", places.size() == 5, "%d" % places.size())
 	var wrong := ""
 	for place in places:
 		for side: float in [-0.7, 0.7]:
@@ -502,14 +598,13 @@ func _board_place(level: Node) -> void:
 				blocked = "the creek at %s" % at
 	check("an elf fits between it and the creek", blocked == "", blocked)
 
-	# Even with a box to seal on every slot.
+	# Even with a pile to box up on every slot.
 	for slots: ItemSlots in get_nodes_in_group(&"item_slots"):
 		for i in slots.things().size():
-			var box := make_open_box(load(LAMP) as DeliveryItem, 1, Vector3.ZERO, level)
-			slots.place(box, i)
+			put_on(slots, i, [load(LAMP) as DeliveryItem])
 	elf.global_position = bell.global_position + Vector3(0.4, 0, 1.1)
 	elf.rotation.y = 0.0
-	check("with a box to seal on every slot it can still be rung", elf.use_target() == bell, str(elf.use_target()))
+	check("with a pile to box up on every slot it can still be rung", elf.use_target() == bell, str(elf.use_target()))
 	for slots: ItemSlots in get_nodes_in_group(&"item_slots"):
 		for box in slots.things():
 			box.free()

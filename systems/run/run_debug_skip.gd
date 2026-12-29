@@ -119,7 +119,6 @@ func skip() -> void:
 	for connection in day.results_due.get_connections():
 		day.results_due.disconnect(connection["callable"])
 	day.end_day(true)
-	get_tree().call_group(&"box_keepers", &"save_boxes")
 	CardDeck.auto_pick()
 	RunState.advance()
 	skipped.emit()

@@ -50,8 +50,9 @@ func _one_log() -> void:
 	elf.touch_use = true
 	await wait_frames(2)
 	check("the first whack is on the press", tree.hits() == 1, "%d hits" % tree.hits())
-	await wait_seconds(1.3)
-	check("holding for 1.3 s gives one log", _logs() == 1, "%d logs, %d hits" % [_logs(), tree.hits()])
+	var needs := (tree.hits_per_log - 1) * elf.whack_cooldown + 0.2
+	await wait_seconds(needs)
+	check("holding for %.1f s gives one log" % needs, _logs() == 1, "%d logs, %d hits" % [_logs(), tree.hits()])
 	check("with one press", elf.use_presses == 1, "%d presses" % elf.use_presses)
 
 
@@ -66,13 +67,16 @@ func _to_a_stump() -> void:
 		var whacks := tree.hits_per_log * tree.logs_per_tree
 		elf.touch_use = true
 		var frames := 0
-		while tree.is_choppable() and frames < 10 * FPS:
+		while tree.is_choppable() and frames < (whacks * elf.whack_cooldown + 2.0) * FPS:
 			await physics_frame
 			frames += 1
 		var took := float(frames) / FPS
 		check("facing %d degrees off, one hold makes it a stump" % degrees, not tree.is_choppable()
 				and _logs() == tree.logs_per_tree and elf.use_presses == 1, "%d logs" % _logs())
-		check("a whack every whack_cooldown", absf(took - (whacks - 1) * elf.whack_cooldown) < 0.2, "%.2f s" % took)
+		# Each comes on the first frame after its cooldown, so up to a frame late.
+		var least := (whacks - 1) * elf.whack_cooldown
+		check("a whack every whack_cooldown", took > least - 0.05 and took < least + float(whacks) / FPS + 0.05,
+				"%.2f s, for %.2f" % [took, least])
 		var back := await until(tree.is_choppable, tree.regrow_time + 0.5)
 		await wait_seconds(elf.whack_cooldown * 2.0)
 		check("grown back, the same hold leaves it alone", back and elf.use_target() == tree

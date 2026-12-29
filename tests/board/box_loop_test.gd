@@ -1,9 +1,8 @@
 extends GameTest
-## The whole loop on the board, by player 1's button presses only. It takes
-## the box off the table, sets it down by the spore patch, harvests 3 jars, puts them in it
-## one at a time, picks it up with one tap, walks into the post office and tips it out
-## there with Use, and the jars go in their bin. It takes a jar from the bin, puts it
-## in the new box on the table, for which one more wood is gone, and seals that, takes the package and
+## The whole loop on the board, by player 1's button presses only. It harvests 3 jars at the
+## spore patch, lifts them with one press, walks into the post office, and they go in their bin.
+## It takes a jar from the bin, puts it
+## on the table and boxes it up there, neither for any wood, takes the package and
 ## hands it to a customer who wants a spore jar, for $12.
 ##
 ## The elf is put at each place in turn, but walks the last bit into the post
@@ -27,6 +26,7 @@ func run() -> void:
 	var zone := (office.get_node(^"DepositZone") as DepositZone).zone
 	var jars := office.get_node(^"SporeJarBin") as ItemBin
 	var wood := office.get_node(^"WoodBin") as ItemBin
+	wood.deposit(2)
 	var patch := level.find_children("SporePatch", "ItemBin", true, false)[0] as ItemBin
 	var p1: Elf
 	for node in get_nodes_in_group(&"players"):
@@ -49,59 +49,33 @@ func run() -> void:
 		return
 	var customer: Character = waiting[0]
 
-	await until(func() -> bool: return not table.is_empty(), 1.0)
-	var box := table.current()
-	check("setup: a box on the table, and the day's 3 wood less one", box != null and box.is_open_box()
-			and box.count == 0 and wood.stock() == 2, "%d wood" % wood.stock())
-	if box == null:
-		return
 	var shape := (table.get_node("Body/Shape") as CollisionShape3D).shape as BoxShape3D
 	var by_table := table.to_global(Vector3(-shape.size.x * 0.5 - 0.45, 0, 0))
-	await _stand(p1, by_table, table.global_position)
-	await _tap(KEY_SPACE)
-	check("a tap takes it", p1.carried_package() == box and table.is_empty())
-
-	# Set down beside the spore patch, for the jars harvested there.
-	await _stand(p1, patch.global_position + Vector3(-1.0, 0, 0), patch.global_position + Vector3(-2.0, 0, 0))
-	await _tap(KEY_SPACE)
-	check("and sets it down by the spore patch", not p1.is_carrying() and box.loose_time() >= 0.0)
-	await _stand(p1, p1.global_position, patch.global_position)
+	await _stand(p1, patch.global_position + Vector3(-1.0, 0, 0), patch.global_position)
 	await _hold(KEY_F, patch.harvest_time * 3 + 0.2)
-	var loose := p1.reach().loose_packages().filter(func(thing: Package) -> bool: return thing.is_item())
-	check("held Use harvests 3 jars onto the ground", loose.size() == 3 and box.count == 0,
-			"%d loose, %d in the box" % [loose.size(), box.count])
-	for i in loose.size():
-		var each := loose[i] as Package
-		# So close that it's nearer than anything else.
-		await _stand(p1, each.global_position + Vector3(-0.3, 0, 0), each.global_position)
-		await _tap(KEY_SPACE)
-		check("a tap takes jar %d" % (i + 1), p1.carried_package() == each and each.item == jar)
-		await _stand(p1, box.global_position + Vector3(-0.7, 0, 0), box.global_position)
-		await _tap(KEY_SPACE)
-		check("and one puts it in the box", not p1.is_carrying() and box.count == i + 1, "%d in it" % box.count)
+	var loose := p1.reach().loose_packages()
+	check("held Use harvests 3 jars onto the ground", loose.size() == 3, "%d loose" % loose.size())
+	var middle := Vector3.ZERO
+	for each in loose:
+		middle += each.global_position / 3.0
+	await _stand(p1, middle + Vector3(-0.9, 0, 0), middle)
 	await _tap(KEY_SPACE)
-	check("one tap picks it all up", p1.carried_package() == box and box.count == 3)
+	var held := p1.carried_packages()
+	check("one tap lifts all three", held.size() == 3 and held.all(func(each: Package) -> bool:
+			return each.item == jar), "%d in the arms" % held.size())
 
 	# In past the counter's left end, from the street in front.
 	var door := office.to_global(Vector3(-2.4, 0, 3.0))
 	await _stand(p1, door, door + Vector3.FORWARD)
 	await wait_seconds(0.3)
-	check("setup: outside the post office it's still full", box.count == 3 and jars.stock() == 0
-			and not zone.contains(p1.global_position), "%d in it, %d in the bin" % [box.count, jars.stock()])
+	check("setup: outside the post office it still has them", p1.carried_packages().size() == 3 and jars.stock() == 0
+			and not zone.contains(p1.global_position), "%d in the bin" % jars.stock())
 	_key(KEY_W, true)
 	await until(func() -> bool: return zone.contains(p1.global_position), 3.0)
 	_key(KEY_W, false)
-	await wait_frames(20)
-	check("walking in, the box in the arms keeps its 3", zone.contains(p1.global_position)
-			and p1.carried_package() == box and box.count == 3 and jars.stock() == 0,
-			"%d in it, elf at %s" % [box.count, p1.global_position])
-	check("setup: no slot is in reach in front", p1.put_target() == null, str(p1.put_target()))
-	await _tap(KEY_F)
-	await wait_frames(3)
-	check("tipped out there, its jars go in their bin", p1.carried_package() == box and box.count == 0
-			and jars.stock() == 3, "%d in it, %d in the bin" % [box.count, jars.stock()])
-	await _tap(KEY_SPACE)
-	check("and the empty box is set down", not p1.is_carrying() and box.is_open_box() and box.loose_time() >= 0.0)
+	await wait_frames(2)
+	check("walked in, they're in their bin", not p1.is_carrying() and jars.stock() == 3,
+			"%d in the bin, elf at %s" % [jars.stock(), p1.global_position])
 
 	await _stand(p1, jars.global_position + Vector3(0, 0, 0.75), jars.global_position)
 	await _tap(KEY_SPACE)
@@ -110,12 +84,12 @@ func run() -> void:
 	await _stand(p1, by_table, table.global_position)
 	await _tap(KEY_SPACE)
 	var package := table.current()
-	check("the jar goes in the new box there, which cost one wood", package != null and package.is_open_box()
-			and package.count == 1 and package.item == jar and wood.stock() == 1 and not p1.is_carrying(),
+	check("the jar goes on the table", package != null and package.is_pile()
+			and package.contents() == ([jar] as Array[DeliveryItem]) and wood.stock() == 2 and not p1.is_carrying(),
 			"%d wood" % wood.stock())
 	await _hold(KEY_F, table.seal_time + 0.2)
-	check("held Use seals it, for no wood", package != null and package.is_sealed() and package.item == jar
-			and table.current() == package and wood.stock() == 1, "%d wood" % wood.stock())
+	check("held Use boxes it up, for no wood", package != null and package.is_sealed() and package.item == jar
+			and table.current() == package and wood.stock() == 2, "%d wood" % wood.stock())
 	if package == null:
 		return
 	await _tap(KEY_SPACE)
@@ -137,6 +111,7 @@ func _stand(elf: Elf, at: Vector3, towards: Vector3) -> void:
 
 func _tap(code: Key) -> void:
 	await _hold(code, 2.0 / FPS)
+	await after_grab()
 
 
 func _hold(code: Key, seconds: float) -> void:

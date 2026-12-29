@@ -280,9 +280,7 @@ func _single(item: DeliveryItem) -> Package:
 func _tank_package() -> Package:
 	var package := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
 	package.lifetime = 0.0
-	package.open = true
-	package.take_in(bowl)
-	package.take_in(lamp)
+	package.pile_up([bowl, lamp])
 	package.seal()
 	return package
 

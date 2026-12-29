@@ -109,10 +109,21 @@ func run() -> void:
 	# No item: as before.
 	check("a package with no item shows the plain box", plain.shows_box() and not _has_sticker(plain)
 			and (plain.get_node("Mesh/StringA") as Node3D).visible, str(plain.box_size()))
-	# The scene's authored box size, as before items.
-	var old_size := Vector3(0.6, 0.42, 0.48)
-	check("with its old box size", plain_size.is_equal_approx(old_size), "%s vs %s" % [plain_size, old_size])
-	check("and the paper colour", paper.is_equal_approx(Color(0.85, 0.68, 0.45)), str(paper))
+	# The scene's authored box size: 1.4 times a loose item's, as is the sticker.
+	var size := Vector3(0.84, 0.59, 0.67)
+	check("with its box size", plain_size.is_equal_approx(size), "%s vs %s" % [plain_size, size])
+	check("and the cream card", paper.is_equal_approx(Color(0.97, 0.89, 0.73)), str(paper))
+	check("the sticker is 0.7 m", is_equal_approx(_look(lamp_box).sticker_size, 0.7))
+	var loose := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
+	loose.item = lamp
+	loose.packed = false
+	check("a loose item's collision is the old, small size, before it's in the tree too",
+			loose.body_size() == Vector3(0.6, 0.42, 0.48))
+	root.add_child(loose)
+	check("and once it is", _shape_size(loose) == loose.body_size(), str(_shape_size(loose)))
+	loose.packed = true
+	check("packed, it's the box's", _shape_size(loose) == plain_shape and loose.body_size() == plain_shape, str(_shape_size(loose)))
+	loose.free()
 
 	# Back to no item: the box looks plain again.
 	bowl_box.item = null
@@ -299,7 +310,7 @@ func _check_items(lamp: DeliveryItem, jar: DeliveryItem, bowl: DeliveryItem) -> 
 
 
 ## Each pair's colours, and each model's bounds, measured before it has ever been
-## in the tree (as ItemPicture and the open box do).
+## in the tree (as ItemPicture and a pile do).
 func _check_look(items: Array[DeliveryItem]) -> void:
 	for i in items.size():
 		var item := items[i]

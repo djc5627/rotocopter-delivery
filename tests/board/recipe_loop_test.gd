@@ -22,6 +22,7 @@ func run() -> void:
 	var spawner := level.find_children("*", "CustomerSpawner", true, false)[0] as CustomerSpawner
 	var office := get_first_node_in_group(&"post_office") as Node3D
 	var wood := office.get_node(^"WoodBin") as ItemBin
+	wood.deposit(2)
 	var p1: Elf
 	for node in get_nodes_in_group(&"players"):
 		if (node as Elf).player_index == 1:
@@ -45,7 +46,6 @@ func run() -> void:
 
 	(office.get_node(^"LampBin") as ItemBin).deposit(1)
 	(office.get_node(^"FishbowlBin") as ItemBin).deposit(1)
-	check("setup: the table has its box", await until(func() -> bool: return not table.is_empty(), 1.0))
 	var wood_before := wood.stock()
 	var shape := (table.get_node("Body/Shape") as CollisionShape3D).shape as BoxShape3D
 	var by_table := table.to_global(Vector3(-shape.size.x * 0.5 - 0.45, 0, 0))
@@ -53,21 +53,18 @@ func run() -> void:
 	await _stand(p1, by_table, table.global_position)
 	await _tap(KEY_SPACE)
 	var box := table.current()
-	check("a lamp in a box on the table", box != null and box.is_open_box() and box.count == 1)
+	check("a lamp on the table", box != null and box.is_pile() and box.count == 1)
 	if box == null:
 		return
 	await _fetch(p1, office.get_node(^"FishbowlBin") as ItemBin)
 	await _stand(p1, by_table, table.global_position)
 	await _tap(KEY_SPACE)
-	check("the fishbowl goes in with it", box.count == 2 and not p1.is_carrying() and table.current() == box)
+	check("the fishbowl goes on with it", box.count == 2 and not p1.is_carrying() and table.current() == box)
 	await _hold(KEY_F, table.seal_time + 0.2)
-	check("sealed, it's a Glowing Tank, for no more wood", box.is_sealed() and box.item == tank
+	check("sealed, it's a Glowing Tank, for no wood", box.is_sealed() and box.item == tank
 			and wood.stock() == wood_before, "%s, %d wood" % [box.item, wood.stock()])
 	await _tap(KEY_SPACE)
-	check("player 1 takes it", p1.carried_package() == box)
-	await wait_seconds(table.refill_time + 0.1)
-	check("and a new box is there, for one wood", table.current() != null and table.current().is_open_box()
-			and wood.stock() == wood_before - 1, "%d wood" % wood.stock())
+	check("player 1 takes it, and the table is empty", p1.carried_package() == box and table.is_empty())
 	var out := flat(customer.global_position - Home.of_customer(customer).global_position).normalized()
 	await _stand(p1, customer.global_position + out * 0.9, customer.global_position)
 	var before := deliveries.score
@@ -93,6 +90,7 @@ func _stand(elf: Elf, at: Vector3, towards: Vector3) -> void:
 
 func _tap(code: Key) -> void:
 	await _hold(code, 2.0 / FPS)
+	await after_grab()
 
 
 func _hold(code: Key, seconds: float) -> void:

@@ -8,7 +8,10 @@ extends GameTest
 ## RING_TEXT at 0 with no head, "All done!" once it's over), with no strike marks, no "Bell"
 ## label and no "Missed N"; without a day there's no clock and "Missed N" shows as before. On a
 ## day with a minimum it reads "0 / 3": served, and the minimum, then "2 left" once that's
-## reached. Before it is a star for each of the day's side jobs, one on the first day and two
+## reached. Under the strip is a head for each customer who can still be lost, in the countdown
+## too: one is crossed out and pops for each who goes, and the row goes once the minimum is met.
+## With no minimum there's none. Rush hour's nine are clear of everything on the board. Too many
+## gone: "Too many went home!". Before the count is a star for each of the day's side jobs, one on the first day and two
 ## after, which pops as it's won. Builds its own worlds: a floor, a row of Homes, a
 ## CustomerSpawner (auto_start off), a Deliveries, a Day, a DayBanner and two
 ## Huds (one with the day, one without).
@@ -25,6 +28,9 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const HOME_COUNT := 6
 const SEED := 1357
 const RESPAWN := 1.0
+const FRIDAY := 4
+## Not 1152x648 first: a headless window takes no notice of being set to the size it began with.
+const SHAPES := [Vector2i(1152, 864), Vector2i(1404, 648), Vector2i(1152, 648)]
 
 var items: Array[DeliveryItem] = [load("res://data/items/lamp.tres"), load("res://data/items/spore_jar.tres"),
 		load("res://data/items/fishbowl.tres")]
@@ -50,6 +56,8 @@ func run() -> void:
 	await _test_customers_left()
 	await _test_given_up()
 	await _test_count()
+	await _test_lose_row()
+	await _test_too_many_gone()
 	await _test_stars()
 	await _test_day_done()
 	await _test_day_lost()
@@ -58,6 +66,7 @@ func run() -> void:
 	if is_instance_valid(world):
 		world.queue_free()
 		await wait_frames(2)
+	await _test_rush_hour_row()
 	RunState.reset()
 
 
@@ -306,17 +315,137 @@ func _test_count() -> void:
 	await wait_frames(2)
 	check("above it: one fewer", score.customers_text() == "3 left", "\"%s\"" % score.customers_text())
 
-	# One wave of 2, both needed, one of them lost: nobody's left.
+	# One wave of 2, one needed, one of them lost: nobody's left.
 	await _build_world(false, PackedInt32Array([2]))
-	day.min_served = 2
+	day.min_served = 1
 	day.start_now()
 	await wait_frames(3)
-	check("two waiting: 0 / 2", score.customers_text() == "0 / 2", "\"%s\"" % score.customers_text())
+	check("two waiting: 0 / 1", score.customers_text() == "0 / 1", "\"%s\"" % score.customers_text())
 	spawner.lose_customer(_home_of(_wanting()[0]))
 	_serve(_wanting()[0])
 	await wait_frames(3)
 	check("nobody left to serve: ring the bell", day.customers_left() == 0 and score.customers_text() == Hud.RING_TEXT,
 			"\"%s\"" % score.customers_text())
+
+
+## 6 customers, 3 needed: 3 can be lost.
+func _test_lose_row() -> void:
+	await _build_world()
+	check("no minimum: no heads under the strip", score.lose_heads() == 0 and day.can_lose() == 6,
+			"%d" % score.lose_heads())
+	day.min_served = 3
+	await wait_frames(2)
+	check("counting down: a head for each who can be lost, none crossed out", day.state == Day.State.COUNTDOWN
+			and score.lose_heads() == 3 and score.gone_heads() == 0,
+			"%d, %d crossed out" % [score.lose_heads(), score.gone_heads()])
+	check("none without a day", plain_score.lose_heads() == 0)
+	day.start_now()
+	await wait_frames(3)
+	spawner.lose_customer(_home_of(_wanting()[0]))
+	await wait_frames(3)
+	check("one gone: the last head is crossed out, and pops", score.lose_heads() == 3 and score.gone_heads() == 1
+			and score.lose_head_scale(2) > 1.05 and score.lose_head_scale(1) == 1.0,
+			"%d crossed out, %.2f" % [score.gone_heads(), score.lose_head_scale(2)])
+	await wait_seconds(score.gone_pop_time + 0.1)
+	check("and settles", is_equal_approx(score.lose_head_scale(2), 1.0), "%.2f" % score.lose_head_scale(2))
+	spawner.lose_customer(_home_of(_wanting()[0]))
+	await wait_frames(3)
+	check("two gone: the next one too, and only that pops", score.gone_heads() == 2
+			and score.lose_head_scale(1) > 1.05 and is_equal_approx(score.lose_head_scale(2), 1.0),
+			"%d crossed out" % score.gone_heads())
+	_serve(_wanting()[0])
+	day.served = 2
+	await wait_frames(2)
+	check("one short of the minimum: the row's still there", score.lose_heads() == 3 and score.gone_heads() == 2)
+	day.served = 3
+	await wait_frames(2)
+	check("the minimum met: it's gone", day.passed() and score.lose_heads() == 0
+			and score.lose_row_rect() == Rect2(), "%d" % score.lose_heads())
+
+
+## 3 customers, 2 needed: the second to go loses the day.
+func _test_too_many_gone() -> void:
+	await _build_world(false, PackedInt32Array([3]))
+	day.min_served = 2
+	day.start_now()
+	await wait_frames(3)
+	spawner.lose_customer(_home_of(_wanting()[0]))
+	await wait_frames(2)
+	check("as many gone as can be: no words for the end", not banner.banner_text().begins_with("Too many"),
+			"\"%s\"" % banner.banner_text())
+	spawner.lose_customer(_home_of(_wanting()[0]))
+	await wait_frames(2)
+	check("one more: Too many went home!", banner.banner_text() == "Too many went home!",
+			"\"%s\"" % banner.banner_text())
+	var label := banner.get_node("Banner") as Label
+	check("in the lost colour", label.get_theme_color("font_color") == banner.lost_color)
+	var wide := label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			label.get_theme_font_size("font_size")).x + banner.outline_size
+	check("it fits across the screen", wide < root.get_visible_rect().size.x,
+			"%.0f of %.0f" % [wide, root.get_visible_rect().size.x])
+	check("every head is crossed out", score.lose_heads() == 1 and score.gone_heads() == 1,
+			"%d of %d" % [score.gone_heads(), score.lose_heads()])
+	await wait_seconds(day.results_delay + 0.2)
+	check("it hides at results_due", banner.banner_text() == "", "\"%s\"" % banner.banner_text())
+
+
+## Friday's rush hour on the board, with every ticket slot filled by a recipe: the row's
+## nine heads are on screen and clear of the rest, while counting down.
+func _test_rush_hour_row() -> void:
+	RunState.start_new_run(SEED)
+	RunState.cards.assign([&"beetle_rocks", &"three_part", &"surprise", &"rush_hour"])
+	RunState.day_index = FRIDAY
+	var level := load_level()
+	disable_pests()
+	await wait_frames(3)
+	var board_day := level.get_node(^"Day") as Day
+	var hud := level.get_node(^"Hud") as Hud
+	var row := level.get_node(^"OrderTickets") as OrderTickets
+	# Long enough to look at every screen before anybody comes out.
+	board_day.countdown_time = 60.0
+	# Only the next wave's size changes, not the day's: the second gives what it takes.
+	var tank := load("res://data/items/glowing_tank.tres") as DeliveryItem
+	var sizes := board_day.spawner.wave_sizes
+	sizes[1] -= row.max_tickets - sizes[0]
+	sizes[0] = row.max_tickets
+	board_day.spawner.wave_sizes = sizes
+	await wait_frames(3)
+	board_day.spawner._upcoming.fill(tank)
+	hud.deliveries.score = 9999
+	hud.deliveries.score_changed.emit(9999)
+	await wait_frames(3)
+	check("rush hour: nine heads, counting down", hud.lose_heads() == 9 and board_day.can_lose() == 9
+			and board_day.state == Day.State.COUNTDOWN, "%d heads, %d can go" % [hud.lose_heads(), board_day.can_lose()])
+	check("setup: every ticket slot is filled, with a recipe", row.next_tickets().size() == row.max_tickets
+			and row.next_tickets().all(func(ticket: Control) -> bool: return not row.ticket_ingredients(ticket).is_empty()),
+			"%d" % row.next_tickets().size())
+	var camera := root.get_camera_3d()
+	var size_before := root.size
+	for shape: Vector2i in SHAPES:
+		root.size = shape
+		# The camera eases to its new place.
+		await wait_seconds(2.0)
+		var heads := hud.lose_row_rect()
+		var screen := root.get_visible_rect()
+		check("%s: setup: the screen is that shape" % shape, screen.size == Vector2(shape), str(screen))
+		check("%s: the row is on screen" % shape, heads.has_area() and screen.encloses(heads), "%s in %s" % [heads, screen])
+		var under := heads.position.y - hud.strip_rect().end.y
+		check("%s: just under the strip, right of the clock" % shape, under >= 0.0 and under < 10.0
+				and heads.position.x > hud.dial_rect().end.x, "%s, strip %s" % [heads, hud.strip_rect()])
+		for ticket in row.next_tickets():
+			check("%s: clear of the tickets" % shape, not heads.intersects(row.ticket_rect(ticket)),
+					"%s, ticket %s" % [heads, row.ticket_rect(ticket)])
+		for bin_sign: BinSign in level.find_children("*", "BinSign", true, false):
+			var place := Rect2()
+			for mesh: MeshInstance3D in bin_sign.find_children("*", "MeshInstance3D", true, false):
+				if mesh.is_visible_in_tree() and mesh.mesh:
+					for i in 8:
+						var point := camera.unproject_position(mesh.global_transform * mesh.get_aabb().get_endpoint(i))
+						place = place.expand(point) if place != Rect2() else Rect2(point, Vector2.ZERO)
+			check("%s: clear of %s's sign" % [shape, bin_sign.get_parent().name], place.has_area()
+					and not heads.intersects(place), "%s, sign %s" % [heads, place])
+	root.size = size_before
+	level.free()
 
 
 ## A run's first day, whose one star is won, and its second, with two.

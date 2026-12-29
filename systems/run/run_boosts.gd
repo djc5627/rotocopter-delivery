@@ -3,7 +3,8 @@ extends Node
 ## Gives the team what the run's copter parts do (RunState.parts, CopterPart.boost):
 ## every elf walks faster, carries faster or throws further, and the day is longer
 ## (Day.day_length, from the moment the horn is won). The upgrades it bought (Shop,
-## RunState.upgrades) change the elves' hearts and the things on the board (CHANGES).
+## RunState.upgrades) change the elves' hearts and the things on the board (CHANGES), or turn
+## one of them on (SWITCHES).
 ##
 ## Set once the whole board is ready, again whenever a part is won
 ## (PartOffers.part_won), and on any elf or Day that joins later. Each value is worked
@@ -20,12 +21,17 @@ const EXTRA_HEART := &"extra_heart"
 ## numbers. A ThiefSpawner's go through set_delays(), so the countdown knows.
 const CHANGES: Dictionary[StringName, Array] = {
 	&"sharp_axe": [[&"choppable_trees", &"hits_per_log"], [&"old_trees", &"hits"]],
-	&"good_bait": [[&"fishing_spots", &"bite_min"], [&"fishing_spots", &"bite_max"]],
+	&"good_bait": [[&"fishing_spots", &"haul_time"], [&"fishing_spots", &"fish_time"]],
 	&"tape_gun": [[&"item_slots", &"seal_time"]],
 	&"scarecrow": [[&"thief_spawners", &"first_delay"], [&"thief_spawners", &"interval"]],
 	# Only the spore rocks grow back.
 	&"rich_soil": [[&"item_bins", &"regrow_time"]],
 	&"soft_slippers": [[&"fireflies", &"dart_time"]],
+}
+## What the rest turn on: the group, and what's set to true on its nodes.
+const SWITCHES: Dictionary[StringName, Array] = {
+	&"patient_net": [&"fishing_spots", &"fills_itself"],
+	&"busy_saw": [&"tree_saws", &"active"],
 }
 
 ## Says when a part is won. Empty: the one in group "part_offers", whenever it joins.
@@ -132,6 +138,10 @@ func _apply_upgrades() -> void:
 		for change: Array in CHANGES[id]:
 			for node in get_tree().get_nodes_in_group(change[0]):
 				_multiply(node, change[1], amount)
+	for id in SWITCHES:
+		if Shop.owns(id):
+			for node in get_tree().get_nodes_in_group(SWITCHES[id][0]):
+				node.set(SWITCHES[id][1], true)
 
 
 ## Sets [param node]'s number [param property] to its own times [param amount]. A whole

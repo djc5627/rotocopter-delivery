@@ -29,11 +29,9 @@ extends Area3D
 ##   to the push. Bridges don't stop that; packages float under them.
 ## - A loose package within DRAIN_RANGE of a drain piece's downstream end is
 ##   drained: an unpacked item (an item with no box yet) just vanishes (the
-##   elves can gather more); a package goes back on the counter (or loose in
-##   front when it's full), and an open box, with what's in it, to the ground in
-##   front of it (PackageCounter.return_package on the first in group
-##   "package_counters"). With no counter, it just
-##   vanishes. A Pond shares this (is_adrift() and drain_package()).
+##   elves can gather more); a package goes back on the counter, or loose in
+##   front when it's full (PackageCounter.for_return and return_package). With no
+##   counter, it just vanishes. A Pond shares this (is_adrift() and drain_package()).
 ## In the editor: no groups and no pushing.
 
 ## Length of the piece along the flow, in m.
@@ -136,13 +134,10 @@ static func _handle_all(tree: SceneTree) -> void:
 		if bridge and bridge.is_inside_tree():
 			bridges.append(bridge)
 
-	var in_arms: Array[Package] = []
 	for node in tree.get_nodes_in_group(&"players"):
 		var elf := node as Elf
 		if elf == null:
 			continue
-		if elf.is_carrying():
-			in_arms.append(elf.carried_package())
 		var elf_push := _strongest(creeks, elf.global_position)
 		if elf_push != Vector3.ZERO and not _on_bridge(bridges, elf.global_position):
 			elf.add_push(elf_push)
@@ -165,7 +160,7 @@ static func _handle_all(tree: SceneTree) -> void:
 
 	for node in tree.get_nodes_in_group(&"packages"):
 		var package := node as Package
-		if not is_adrift(package, in_arms):
+		if not is_adrift(package):
 			continue
 		if _drains(creeks, package.global_position):
 			drain_package(package)
@@ -178,23 +173,22 @@ static func _handle_all(tree: SceneTree) -> void:
 
 
 ## True if water can move or drain [param package]: it's loose, not frozen (on
-## a counter or table) and not one of [param in_arms], the packages elves carry.
-static func is_adrift(package: Package, in_arms: Array[Package]) -> bool:
+## a counter or table) and not in an elf's arms.
+static func is_adrift(package: Package) -> bool:
 	return package != null and not package.is_queued_for_deletion() \
-			and package.loose_time() >= 0.0 and not package.freeze and not in_arms.has(package)
+			and package.loose_time() >= 0.0 and not package.freeze and not package.in_arms
 
 
 ## Drains [param package]: an unpacked item vanishes; anything else goes back
-## to the first counter (group "package_counters"), or vanishes without one.
+## to a counter (PackageCounter.for_return), or vanishes without one.
 static func drain_package(package: Package) -> void:
 	if package.is_item():
 		package.vanish()
 		return
-	for node in package.get_tree().get_nodes_in_group(&"package_counters"):
-		var counter := node as PackageCounter
-		if counter and not counter.is_queued_for_deletion():
-			counter.return_package(package)
-			return
+	var counter := PackageCounter.for_return(package.get_tree())
+	if counter:
+		counter.return_package(package)
+		return
 	package.vanish()
 
 

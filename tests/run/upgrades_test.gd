@@ -9,10 +9,15 @@ const SEED := 77
 ## Each upgrade's group and numbers, and what they become. (Two groups: see _factor().)
 const CHANGES := {
 	&"sharp_axe": [&"choppable_trees", [&"hits_per_log"], 2.0 / 3.0],
-	&"good_bait": [&"fishing_spots", [&"bite_min", &"bite_max"], 0.5],
+	&"good_bait": [&"fishing_spots", [&"haul_time", &"fish_time"], 0.5],
 	&"scarecrow": [&"thief_spawners", [&"first_delay", &"interval"], 2.0],
 	&"rich_soil": [&"item_bins", [&"regrow_time"], 0.5],
 	&"soft_slippers": [&"fireflies", [&"dart_time"], 0.5],
+}
+## Each upgrade that turns something on: its group, and what's on.
+const SWITCHES := {
+	&"patient_net": [&"fishing_spots", &"fills_itself"],
+	&"busy_saw": [&"tree_saws", &"active"],
 }
 
 var level: Node
@@ -26,6 +31,8 @@ func run() -> void:
 		var plain := _numbers()
 		check("setup: %s has one old tree" % place, get_nodes_in_group(&"old_trees").size() == 1
 				and plain.has("old_trees 0 hits"))
+		check("setup: %s's net and saw do nothing by themselves" % place, plain.get("fishing_spots 0 fills_itself") == 0.0
+				and plain.get("tree_saws 0 active") == 0.0, str(plain))
 		for id in Shop.UPGRADES:
 			if Shop.upgrade(id).place in [&"", place]:
 				await _test_upgrade(id, plain)
@@ -42,7 +49,7 @@ func _test_upgrade(id: StringName, plain: Dictionary[String, float]) -> void:
 	var now := _numbers()
 	var wrong: Array[String] = []
 	for key in plain:
-		var wanted := plain[key] * _factor(id, key)
+		var wanted := 1.0 if _switched_by(id, key) else plain[key] * _factor(id, key)
 		if key.begins_with("old_trees"):
 			# A whole number of whacks.
 			wanted = roundf(wanted)
@@ -84,6 +91,11 @@ func _test_raider() -> void:
 			"%.1f s, %.1f s left" % [spawner.first_delay, spawner._wait])
 
 
+## Whether the upgrade [param id] turns on what [param key] stands for.
+func _switched_by(id: StringName, key: String) -> bool:
+	return id in SWITCHES and key.begins_with(SWITCHES[id][0]) and key.ends_with(SWITCHES[id][1])
+
+
 ## What the number [param key] is multiplied by with the upgrade [param id].
 func _factor(id: StringName, key: String) -> float:
 	if id == &"tape_gun":
@@ -108,6 +120,9 @@ func _numbers() -> Dictionary[String, float]:
 		for i in nodes.size():
 			for property: StringName in groups[group]:
 				found["%s %d %s" % [group, i, property]] = nodes[i].get(property)
+	for id: StringName in SWITCHES:
+		for node in get_nodes_in_group(SWITCHES[id][0]):
+			found["%s 0 %s" % SWITCHES[id]] = float(node.get(SWITCHES[id][1]))
 	return found
 
 

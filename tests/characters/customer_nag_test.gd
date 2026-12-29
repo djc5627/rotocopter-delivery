@@ -4,7 +4,9 @@ extends GameTest
 ## already waiting; then every interval, down to interval_min once it has waited
 ## full_after or the day is in its last frantic_time. Its bubble rises with it. It
 ## doesn't nag while shaking its head, knocked down or after the day's end, nor once it's
-## served. Small worlds with a spawner, and a Day where needed.
+## served. With a patience it's the share of that that's gone that counts, however long it
+## has waited and even in the day's last minute, and in the last quarter it nags every
+## interval_cross. Small worlds with a spawner, and a Day where needed.
 
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
@@ -29,6 +31,9 @@ func run() -> void:
 	await _test_frantic_together()
 	await _test_last_minute()
 	await _test_day_end()
+	await _test_patience()
+	await _test_cross()
+	await _test_patience_last_minute()
 
 
 func _test_first_nags() -> void:
@@ -240,9 +245,96 @@ func _test_day_end() -> void:
 	await _end()
 
 
+func _test_patience() -> void:
+	await _start(1, 0.0, [], 1000.0)
+	var nag := customers[0].nag
+	await _land()
+	for share: float in [1.0, 0.5, 0.3]:
+		_set_share(0, share)
+		await wait_frames(2)
+		check("patience: %.1f left, so that much less is its urgency" % share,
+				absf(nag.urgency() - (1.0 - share)) < 0.01, "%.3f" % nag.urgency())
+	_set_share(0, 1.0)
+	nag.waited = nag.full_after
+	await wait_frames(2)
+	check("patience: how long it has waited doesn't count", nag.urgency() < 0.01, "%.3f" % nag.urgency())
+	_set_share(0, 0.5)
+	await wait_frames(2)
+	nag._left = 0.0
+	await wait_frames(2)
+	var due := lerpf(nag.interval, nag.interval_min, 0.5)
+	check("patience: half gone, the next nag is half way between the two intervals",
+			nags[0].size() == 1 and absf(nag.time_left() - due) < 0.1, "%.2f s of %.1f" % [nag.time_left(), due])
+	await _end()
+
+
+## Two who came out together turn cross on the same frame.
+func _test_cross() -> void:
+	await _start(2, 0.0, [], 1000.0)
+	await _land()
+	var nag := customers[0].nag
+	for i in 2:
+		_set_share(i, 0.26)
+		customers[i].nag._left = 10.0 + nag.stagger * i
+	await wait_seconds(nag.interval_cross + 0.2)
+	check("cross: not yet with more than a quarter left", nags[0].is_empty() and nags[1].is_empty()
+			and not nag.is_cross() and nag.time_left() > nag.interval_cross, "%.1f s to go" % nag.time_left())
+	var at := _now()
+	for i in 2:
+		_set_share(i, 0.24)
+	await wait_seconds(nag.interval_cross * 3.0 + 0.2)
+	for i in 2:
+		check("cross: customer %d's next nag comes soon" % i, not nags[i].is_empty()
+				and nags[i][0] - at <= nag.interval_cross + SLACK, "%s from %.2f" % [nags[i], at])
+		check("cross: customer %d nags every interval_cross" % i, nags[i].size() >= 3
+				and absf(_gap(i) - nag.interval_cross) < SLACK, "%.2f s of %.1f" % [_gap(i), nag.interval_cross])
+	var closest := INF
+	for one: float in nags[0]:
+		for other: float in nags[1]:
+			closest = minf(closest, absf(one - other))
+	check("cross: not both together", closest > nag.stagger - SLACK, "%.2f s apart" % closest)
+	await _end()
+
+
+func _test_patience_last_minute() -> void:
+	await _start(2, 12.0, [0.0, 2.0], 1000.0)
+	day.frantic_time = 11.0
+	var nag := customers[0].nag
+	await wait_seconds(0.5)
+	nag._left = 15.0
+	check("patience, the last minute: setup: it comes", not spawner.frantic
+			and await until(func() -> bool: return spawner.frantic, 1.0))
+	await wait_frames(2)
+	check("patience, the last minute: a fresh customer isn't frantic", spawner.frantic and nag.urgency() < 0.05,
+			"%.3f" % nag.urgency())
+	check("patience, the last minute: nor is their next nag any sooner", nag.time_left() > 13.0,
+			"%.1f s" % nag.time_left())
+	await until(func() -> bool: return customers.size() == 2, 2.0)
+	check("patience, the last minute: nor one who comes out in it", customers.size() == 2
+			and customers[1].nag.urgency() < 0.05, "%d out" % customers.size())
+	_set_share(0, 0.4)
+	await wait_frames(2)
+	check("patience, the last minute: only their own time counts", absf(nag.urgency() - 0.6) < 0.01,
+			"%.3f" % nag.urgency())
+	await _end()
+
+
+## Waits until the first customer has landed and can nag.
+func _land() -> void:
+	await until(func() -> bool: return customers[0]._come_out_elapsed < 0.0, 3.0)
+
+
+## Leaves customer [param i] with [param share] of their patience.
+func _set_share(i: int, share: float) -> void:
+	for home in spawner.get_homes():
+		if home.customer == customers[i]:
+			spawner._waited[home] = spawner.patience * (1.0 - share)
+
+
 ## A fresh world whose spawner puts out [param count] customers at once, or with
-## [param length], a Day that long with one at each of [param times].
-func _start(count: int, length := 0.0, times := []) -> void:
+## [param length], a Day that long with one at each of [param times]. They wait
+## [param patience] seconds (0: forever).
+func _start(count: int, length := 0.0, times := [], patience := 0.0) -> void:
 	world = make_world()
 	customers.clear()
 	nags.clear()
@@ -258,6 +350,7 @@ func _start(count: int, length := 0.0, times := []) -> void:
 	spawner.spawn_seed = 7
 	spawner.auto_start = false
 	spawner.waiting_count = count
+	spawner.patience = patience
 	spawner.customer_spawned.connect(_on_spawned)
 	if length > 0.0:
 		spawner.wave_times = PackedFloat32Array(times)

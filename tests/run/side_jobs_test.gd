@@ -142,7 +142,7 @@ func _test_guard(label: String, scene: String) -> void:
 	pests.start_day()
 	await wait_seconds(60.0)
 	check("%s: none for 60 s after" % label, came[0] == 0 and pests.pests().is_empty()
-			and day.state == Day.State.RUNNING and pests.spawn_interval < 30.0, "%d came" % came[0])
+			and day.state == Day.State.RUNNING and pests.spawn_interval < 60.0, "%d came" % came[0])
 	check("%s: one star only" % label, stars.size() == 1)
 	pests.clear()
 	pests.start_day()

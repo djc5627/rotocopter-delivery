@@ -18,8 +18,7 @@ extends CharacterBody3D
 ##
 ## Two buttons. Grab is for hands (take, put in, put down, hand over): the
 ## "p<player_index>_grab" key, A on its own controller, or touch_grab. Use
-## is for work and getting rid of things (whack, chop, catch, gather, pack, make a
-## box, ring the bell, swing, throw): the
+## is for work and getting rid of things (whack, chop, catch, gather, pack, ring the bell, swing, throw): the
 ## "p<player_index>_use" key, X, or touch_use. grab_pressed() and
 ## use_pressed() are true on the physics frame their button goes down,
 ## grab_held() and use_held() while it's down. The press that joins a
@@ -27,38 +26,49 @@ extends CharacterBody3D
 ## once. When both go down on the same frame only Grab acts.
 ##
 ## Grab is ElfGrab (the "Grab" child), acting on what ElfReach (the "Reach"
-## child) picks, and always moves a whole thing. Empty-handed it takes the best
-## thing within pickup_range (flat): a loose item, a box (with what's in it) or a
-## package, on the ground or on a slot (ItemSlots: the shelf's and the table's),
-## or a new item from an ItemBin. Anything inside
+## child) picks. Empty-handed it takes the best
+## thing within pickup_range (flat): a loose item or a
+## package, on the ground, a package or a whole pile of items on a slot (ItemSlots: the
+## shelf's and the table's), or a new item from an ItemBin. Anything inside
 ## facing_cone_degrees ahead beats anything outside it, and the nearest wins
 ## within each.
-## Holding something, only what's inside that cone counts. A package is handed
-## over (below) if its customer is there. Otherwise the nearest counts: an item
-## goes in an open box with room, on the ground or a slot; an open box with room
-## takes in the item on a slot and stands there in its place; and anything can
-## stand on a free slot. With none of those it's set down, loose and upright, set_down_distance ahead,
+## Holding something, a package is handed
+## over (below) if its customer is there. Otherwise the best counts, the same way: more to
+## stack on it, or, only inside that cone, a slot that's free or has a pile with room, where it
+## all goes. With none of those it's all set
+## down, loose and upright, set_down_distance ahead,
 ## at least set_down_spacing from anything else lying there.
 ##
-## Nothing goes into the hands or a box by walking over it: a box only holds what a
-## player put or threw in. What the elf gathers (a harvested spore, a caught fish, a
-## chopped log, a caught firefly's lamp) always lands on the ground (Gathered).
+## It carries up to stack_size sealed packages, one on another (carried_packages()):
+## holding one, Grab takes another in reach off a slot, or all that fit off the ground, on
+## top. Loose items stack the same way, of any mix, but never with packages. Big boxes don't stack. A hit scatters a
+## stack of two or more (scatter()).
+## A stack is held a little lower than one thing, each a little crooked on the one
+## under it, and it sways as the elf walks (_arrange_load), for show only.
+##
+## In the post office's zone, items it gathered (Package.came_from) go to their bins out of
+## its arms by themselves (DepositZone); those from a bin or a slot stay.
+## With a pile it lifted off a slot, Grab at any bin puts it all back (DepositZone.put_back).
+##
+## Nothing goes into the hands by walking over it. What the elf gathers (a harvested spore, a
+## chopped log, a caught firefly's lamp) always lands on the ground (Gathered). Only the
+## net's fish come straight into the arms, with Grab (FishingSpot.pull_in).
 ##
 ## Empty-handed, Use (_handle_use) first whacks a hazard (see Whacking below). Else
 ## it goes for the best thing in reach, in front first, then nearest
 ## (ElfReach.use_target):
-## - a tree is chopped, and goes on being chopped while Use is held (see Whacking);
+## - a tree is chopped, and goes on being chopped while Use is held (see Whacking). The
+##   press also puts the team's TreeSaw on it, if they have it and it's free;
 ## - a firefly is caught, and drops its lamp (Firefly.catch_by);
-## - a harvest bin (ItemBin.harvest, the spore patch) or a fishing spot starts
+## - a harvest bin (ItemBin.harvest, the spore patch) or the net at a fishing spot starts
 ##   gathering (ElfGather, the "Gather" child): held, a harvest gives one item per
 ##   harvest_time, and letting go loses the progress;
-## - an open box that makes something, on the ground or a slot, is sealed (ElfPack, the
-##   "Pack" child) by a hold, and letting go keeps the progress. A press at a
-##   PackingTable with no box and no wood for one pops up "Needs wood!".
+## - a pile on the packing table that makes something is boxed up (ElfPack, the
+##   "Pack" child) by a hold, and letting go keeps the progress.
 ## With none of those, in front or behind, the bell in front of it (DayBell, also ElfPack)
-## is rung by a hold, which ends the day; letting go loses the progress. With customers
-## left a press only shakes it and pops up how many.
-## With none of those, an open box in reach whose contents make nothing shakes,
+## is rung by a hold, which calls the next customers or ends the day; letting go loses the
+## progress. While it can't be rung a press only shakes it and pops up how many are left.
+## With none of those, a pile in reach that makes nothing shakes,
 ## and with none of those either Use swings at nothing.
 ##
 ## A thick outline in the elf's colour goes round what Grab would take, or put
@@ -76,13 +86,15 @@ extends CharacterBody3D
 ## that item (Character.wanted_item) or anything; a plain unaddressed one on
 ## anyone's (see DeliveryRules.goes_to). Grab facing another waiting customer
 ## (or their mailbox) in reach starts nothing: that customer shakes their
-## head (Character.shake_head). An item or an open box
-## is never handed over or posted.
+## head (Character.shake_head). An item
+## is never handed over or posted. Of a stack, a customer gets the
+## topmost package that's for them, and is a wrong one only if none is (ElfHandOver).
 ##
-## Carrying an open box with something in it, Use tips everything out on the ground
-## tip_out_distance ahead, and the empty box stays in its arms. Carrying anything
-## else, Use throws it straight ahead, wherever the elf stands,
-## free_throw_distance, where it lands loose (both ElfThrow, the "Throw" child).
+## Carrying anything, Use boxes up a pile in front, or rings a bell there that can be rung
+## (ElfReach.use_target), and goes on holding its load.
+## Anywhere else it throws it straight ahead,
+## free_throw_distance, where it lands loose (ElfThrow, the "Throw" child).
+## Of a stack of items it throws the top one. Of packages it throws the one for the nearest customer in front, else the top one.
 ## Only a package is graded where it lands. No
 ## carried velocity is added. While carrying, the package sits frozen in its arms
 ## (CarryPoint), touching nothing, and the elf walks at carry_speed_scale of
@@ -118,8 +130,7 @@ extends CharacterBody3D
 ## whack or swing does nothing (at a tree, held on, it chops once that's over; one
 ## that gathers or packs still works, but not
 ## with a pest or thief in reach: the press is always for that). A
-## carrier never whacks: Use throws its load (which bonks what it hits) or tips out
-## its box. A pest's
+## carrier never whacks: Use throws its load (which bonks what it hits). A pest's
 ## lunge takes hearts, carrying or not (see Hearts below).
 ##
 ## In a Creek, the water pushes it along (add_push) on top of its own walking,
@@ -149,7 +160,7 @@ const WHACK_HOP_TIME := 0.1
 ## How far (flat, in m) from the pest or thief it whacks a hop stops.
 const WHACK_STOP_SHORT := 1.0
 
-## Something (a package, an item or an empty box) was thrown straight ahead.
+## Something (a package or an item) was thrown straight ahead.
 ## [param target] is {aim}: where it should land on
 ## flat ground. Emitted right after launch, so the package's landed signal
 ## can still be connected.
@@ -187,9 +198,11 @@ signal package_mailed(package: Package, customer: Character)
 ## Width of the cone in front of the elf, in degrees, inside which the action
 ## picks things: in reach, anything in it beats anything outside it (behind or
 ## to the side), and the nearest wins among each. Outside it only counts when
-## nothing in it is in reach, and never for Grab while holding something.
+## nothing in it is in reach, and never for where Grab puts a load.
 @export_range(0.0, 360.0, 1.0) var facing_cone_degrees := 120.0
-## Share of walk_speed it walks at while carrying a package.
+## The most sealed packages, or loose items, it carries, one on another.
+@export_range(1, 5) var stack_size := 3
+## Share of walk_speed it walks at while carrying a package, or a stack of them.
 @export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.75
 ## Share of walk_speed it walks at while carrying a big box (Package.is_big).
 @export_range(0.1, 1.0, 0.01) var big_carry_speed_scale := 0.5
@@ -201,13 +214,26 @@ signal package_mailed(package: Package, customer: Character)
 ## How far (flat, in m) something is set down from anything else lying there:
 ## it goes to the nearest spot that's free.
 @export_range(0.0, 3.0, 0.05) var set_down_spacing := 0.7
-## How far ahead (flat, in m, from the elf) what's tipped out of a box lands, in a
-## row across.
-@export_range(0.0, 3.0, 0.05) var tip_out_distance := 1.0
+## The same between two boxes, which are bigger. Between a box and an item it's halfway.
+@export_range(0.0, 3.0, 0.05) var box_set_down_spacing := 1.0
+## Seconds after Grab took something during which it puts nothing down, for a second tap.
+@export_range(0.0, 2.0, 0.05) var double_tap_time := 0.25
 ## How far ahead (flat, in m, from the elf) a throw lands on flat ground.
 @export_range(0.1, 15.0, 0.1) var free_throw_distance := 3.5
 ## Launch angle above horizontal for throws, in degrees.
 @export_range(5.0, 85.0, 1.0) var throw_angle := 50.0
+## How much lower (m) the bottom one is held for each one on top of it.
+@export_range(0.0, 0.5, 0.01) var stack_dip := 0.08
+## How far each is turned (degrees) and moved to the side (m) from the one under it, one
+## way and then the other.
+@export_range(0.0, 45.0, 0.5) var stack_crooked_degrees := 7.0
+@export_range(0.0, 0.2, 0.005) var stack_crooked_shift := 0.025
+## How far (degrees) each leans on the one under it at most as the elf walks at full
+## speed, and how many times a second a stack sways there and back.
+@export_range(0.0, 20.0, 0.5) var stack_sway_degrees := 3.0
+@export_range(0.0, 10.0, 0.1) var stack_sway_rate := 1.8
+## Degrees between neighbours when a stack is knocked out of its arms.
+@export_range(0.0, 120.0, 1.0) var scatter_degrees := 40.0
 ## Where its hands go while carrying (m, in the Visual's space): how far outside
 ## the load's sides their middles are, how high, and how far ahead (-z).
 @export var hands_carrying := Vector3(0.03, 0.72, -0.42)
@@ -278,10 +304,15 @@ var _use_pressed := false
 ## True from joining until that controller button has been up once.
 var _grab_swallowed := false
 var _use_swallowed := false
-var _carried: Package
-## The carried package's own collision layers, put back when it's let go.
-var _carried_layer := 0
-var _carried_mask := 0
+## What's in its arms, the bottom one first: one thing, or a stack of packages or items. Any may
+## have been freed since.
+var _arms: Array[Package] = []
+## The collision layer (x) and mask (y) each had, by its instance id, put back when it's
+## let go.
+var _own_layers := {}
+## How far through its sway a stack is (radians), and how strongly it sways, 0 to 1.
+var _sway_phase := 0.0
+var _sway := 0.0
 var _lean_tween: Tween
 ## Seconds left before a press can whack or swing again (whack_cooldown).
 var _whack_cooldown_left := 0.0
@@ -334,6 +365,7 @@ func _physics_process(delta: float) -> void:
 		_hearts.update(delta)
 		return
 	_hearts.update(delta)
+	_reach.update_memory()
 	_whack_cooldown_left = maxf(_whack_cooldown_left - delta, 0.0)
 	_hand_over.find_target()
 	if controls_off:
@@ -349,6 +381,7 @@ func _physics_process(delta: float) -> void:
 	if not controls_off:
 		_reach.update_outline()
 	_move_hands(delta)
+	_sway_load(delta)
 	var dir := Vector3.ZERO if controls_off else move_direction()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	flat = flat.move_toward(dir * top_speed(), acceleration * delta)
@@ -379,7 +412,7 @@ func gather() -> ElfGather:
 	return _gather
 
 
-## The elf's work at boxes and tables by holding.
+## The elf's work at piles and the bell by holding.
 func pack() -> ElfPack:
 	return _pack
 
@@ -437,22 +470,72 @@ func add_push(push: Vector3) -> void:
 func top_speed() -> float:
 	if not is_carrying():
 		return walk_speed
-	return walk_speed * (big_carry_speed_scale if _carried.is_big() else carry_speed_scale)
+	return walk_speed * (big_carry_speed_scale if is_carrying_big() else carry_speed_scale)
 
 
 ## True while the elf carries a big box (Package.is_big).
 func is_carrying_big() -> bool:
-	return is_carrying() and _carried.is_big()
+	return is_carrying() and carried_package().is_big()
 
 
-## True while the elf has a package in its arms.
+## True while the elf has something in its arms.
 func is_carrying() -> bool:
-	return is_instance_valid(_carried)
+	return carried_package() != null
 
 
-## The package in the elf's arms, or null.
+## What's in the elf's arms (the top one of a stack), or null.
 func carried_package() -> Package:
-	return _carried if is_instance_valid(_carried) else null
+	for i in range(_arms.size() - 1, -1, -1):
+		if is_instance_valid(_arms[i]):
+			return _arms[i]
+	return null
+
+
+## Everything in the elf's arms, the bottom one first.
+func carried_packages() -> Array[Package]:
+	return _arms.filter(func(each: Variant) -> bool: return is_instance_valid(each))
+
+
+## True if [param package] could go on top of what the elf holds: both are loose items, or
+## both sealed and neither big, and there's room (stack_size).
+func can_stack(package: Package) -> bool:
+	if package == null or not is_carrying():
+		return false
+	if package.is_item():
+		return can_stack_item()
+	var top := carried_package()
+	return top.is_sealed() and not top.is_big() and package.is_sealed() and not package.is_big() \
+			and carried_packages().size() < stack_size
+
+
+## True if one more loose item could go on top of those the elf holds.
+func can_stack_item() -> bool:
+	return is_carrying() and carried_package().is_item() and carried_packages().size() < stack_size
+
+
+## Moves [param package], one of those in its arms, to the top of the stack.
+func bring_up(package: Package) -> void:
+	if _arms.has(package):
+		_arms.erase(package)
+		_arms.append(package)
+		_arrange_load()
+
+
+## Lets go of [param package], wherever it is among what the elf holds, for whoever takes it
+## over (the post office's DepositZone), and returns it. Null if the elf doesn't hold it.
+func give_up(package: Package) -> Package:
+	return _let_go(package) if carried_packages().has(package) else null
+
+
+## Puts a new loose [param item] in the elf's arms, hopping there from [param from] (world).
+## False, and nothing happens, if there's no room for it.
+func take_new_item(item: DeliveryItem, from: Vector3) -> bool:
+	if item == null or (is_carrying() and not can_stack_item()):
+		return false
+	var package := ItemBin.make_item(item, load(Gathered.PACKAGE_SCENE) as PackedScene, 0.0)
+	_pick_up(package)
+	package.hop_from(from)
+	return true
 
 
 ## The move input: the keyboard vector plus the controller's stick (if it has
@@ -530,15 +613,18 @@ func _update_buttons() -> void:
 ## (ElfReach.whack_target), or only swing at it and pulse the ring while the
 ## recharge isn't full (ElfWhack); else what ElfReach.use_target picks: chop a tree
 ## (_update_chop goes on with it while Use is held), catch a firefly, start a harvest
-## hold, cast or reel in (ElfGather), or start sealing a box
-## or ringing the bell (ElfPack); else shake an open box that makes nothing; else swing at
+## hold, throw in or haul the net (ElfGather), or start boxing up a pile
+## or ringing the bell (ElfPack); else shake a pile that makes nothing; else swing at
 ## nothing. During whack_cooldown the whack, the chop and the swing do nothing
 ## (catching, gathering and packing still work, unless there's a pest or thief in reach).
-## Carrying anything: tip out an open box with something in it, or throw the load
-## straight ahead (ElfThrow.press).
+## Carrying anything: box up a pile or ring a bell that can be rung in front, else throw it straight ahead (ElfThrow.press).
 func _handle_use() -> void:
 	if is_carrying():
-		_throw.press()
+		var work := _reach.use_target()
+		if work:
+			_pack.start(work)
+		else:
+			_throw.press()
 		return
 	var hazard := _reach.whack_target()
 	if hazard:
@@ -560,12 +646,14 @@ func _handle_use() -> void:
 		_chopping = target as ChoppableTree
 		if _whack_cooldown_left <= 0.0:
 			_chop(_hop_ahead())
+		# After the whack, which may have felled it.
+		TreeSaw.send_to(_chopping)
 		return
 	if target is Firefly:
 		if (target as Firefly).catch_by(self):
 			_lean(_way_to(target))
 		return
-	if target is Package or target is PackingTable or target is DayBell:
+	if target is Package or target is DayBell:
 		# Starts the work: the hold is counted in ElfPack.update.
 		_pack.start(target)
 		return
@@ -573,7 +661,7 @@ func _handle_use() -> void:
 		# Starts a harvest hold: timed by ElfGather.update.
 		_gather.start(target)
 		return
-	var useless := _reach.unsealable_box_in_reach()
+	var useless := _reach.useless_pile_in_reach()
 	if useless:
 		useless.shake()
 		return
@@ -745,7 +833,7 @@ func stop_work() -> void:
 	_pack.stop()
 
 
-## Ends every hold, the fishing and a hop, and outlines nothing (controls_off).
+## Ends every hold and a hop, and outlines nothing (controls_off).
 func _stop_acting() -> void:
 	_hand_over.cancel()
 	stop_work()
@@ -800,11 +888,11 @@ func _stop_moving() -> void:
 	_knockback_left = 0.0
 
 
-## Knocks the carried package out of the elf's arms (it's knocked out): any hold
-## is cancelled and it's tossed along [param direction] (flat) so it lands
-## loose about [param distance] (flat, in m) from the elf on flat ground. It
-## isn't a throw: package_thrown isn't emitted. Returns it, or null when
-## empty-handed.
+## Knocks everything out of the elf's arms (it's knocked out, or a stack is hit): any
+## hold is cancelled and it's tossed along [param direction] (flat) so it lands
+## loose about [param distance] (flat, in m) from the elf on flat ground, a stack fanned
+## out, scatter_degrees between neighbours. It isn't a throw: package_thrown isn't
+## emitted. Returns the one that was on top, or null when empty-handed.
 func knock_carried_loose(direction: Vector3, distance: float) -> Package:
 	if not is_carrying():
 		return null
@@ -812,16 +900,30 @@ func knock_carried_loose(direction: Vector3, distance: float) -> Package:
 	if forward == Vector3.ZERO:
 		forward = _flat(-global_basis.z).normalized()
 	_hand_over.cancel()
-	var origin := _carry_point.global_position
-	var offset := origin - global_position
-	var ahead := _flat(offset).dot(forward)
-	var velocity := ThrowArc.launch_velocity(forward, maxf(distance - ahead, 0.1), throw_angle,
-			Vector3.ZERO, ThrowArc.default_gravity(), offset.y)
-	var package := _let_go()
-	package.landing_mask &= ~ElfThrow.MAILBOX_TARGETS_LAYER
-	package.launch(origin, velocity)
-	package.knocked_loose = true
-	return package
+	var top := carried_package()
+	var count := carried_packages().size()
+	for i in count:
+		var turn := deg_to_rad(scatter_degrees) * (i - (count - 1) * 0.5)
+		var way := forward.rotated(Vector3.UP, turn)
+		# Each from its own height in the stack.
+		var origin := _carry_point.global_position
+		origin.y = maxf(origin.y, carried_package().global_position.y)
+		var offset := origin - global_position
+		var ahead := _flat(offset).dot(way)
+		var velocity := ThrowArc.launch_velocity(way, maxf(distance - ahead, 0.1), throw_angle,
+				Vector3.ZERO, ThrowArc.default_gravity(), offset.y)
+		var package := _let_go()
+		package.landing_mask &= ~ElfThrow.MAILBOX_TARGETS_LAYER
+		package.launch(origin, velocity)
+		package.knocked_loose = true
+	return top
+
+
+## A hit that leaves it standing: a stack of two or more is knocked loose
+## (knock_carried_loose). A single thing stays in its arms.
+func scatter(direction: Vector3, distance: float) -> void:
+	if carried_packages().size() > 1:
+		knock_carried_loose(direction, distance)
 
 
 ## Tips the Visual towards [param direction] (flat, world) and back upright.
@@ -873,14 +975,14 @@ func _flat_distance(node: Node3D) -> float:
 	return _flat(node.global_position - global_position).length()
 
 
-## Takes [param package] into the elf's arms: frozen, touching nothing and not
-## ageing away (its own physics is paused until it's let go).
+## Takes [param package] into the elf's arms, on top of what's there: frozen, touching
+## nothing and not ageing away (its own physics is paused until it's let go).
 func _pick_up(package: Package) -> void:
 	if package == null:
 		return
-	_carried = package
+	_arms = carried_packages()
+	_arms.append(package)
 	package.in_arms = true
-	package.lose_sealing()
 	if package.is_item():
 		# A beetle's drop only ages until someone picks it up.
 		package.lifetime = 0.0
@@ -889,33 +991,70 @@ func _pick_up(package: Package) -> void:
 	package.linear_velocity = Vector3.ZERO
 	package.angular_velocity = Vector3.ZERO
 	_carry_point.add_child(package)
-	package.transform = Transform3D.IDENTITY
-	if package.is_big():
-		# Held further out and lower, so its back and top sit where a small
-		# box's do: clear of the body and the face.
-		var grown := package.box_size() * (1.0 - 1.0 / package.big_box_scale) * 0.5
-		package.position = Vector3(0.0, -grown.y, -grown.z)
 	package.freeze = true
-	_carried_layer = package.collision_layer
-	_carried_mask = package.collision_mask
+	_own_layers[package.get_instance_id()] = Vector2i(package.collision_layer, package.collision_mask)
 	package.collision_layer = 0
 	package.collision_mask = 0
 	package.set_physics_process(false)
 	# It may have started shrinking away at the end of its lifetime.
 	(package.get_node(^"Mesh") as Node3D).scale = Vector3.ONE
-	_load_reach = _width_of(package) * 0.5
+	_arrange_load()
 
 
-## Lets go of the carried package into the world, ready to fly, and returns it.
-func _let_go() -> Package:
-	var package := _carried
-	_carried = null
+## Lets go of [param package] (the top one, left out) into the world, ready to fly, and
+## returns it.
+func _let_go(package := carried_package()) -> Package:
+	_arms.erase(package)
+	_arms = carried_packages()
 	package.in_arms = false
 	package.reparent(get_parent())
-	package.collision_layer = _carried_layer
-	package.collision_mask = _carried_mask
+	var layers: Vector2i = _own_layers[package.get_instance_id()]
+	_own_layers.erase(package.get_instance_id())
+	package.collision_layer = layers.x
+	package.collision_mask = layers.y
 	package.set_physics_process(true)
+	_arrange_load()
 	return package
+
+
+## One frame of a stack's sway: stronger the faster the elf walks, and dying down as it
+## stands.
+func _sway_load(delta: float) -> void:
+	if _arms.size() < 2:
+		_sway = 0.0
+		return
+	var speed := _flat(velocity).length() / maxf(top_speed(), 0.001)
+	_sway = move_toward(_sway, clampf(speed, 0.0, 1.0), delta * 4.0)
+	_sway_phase = fmod(_sway_phase + TAU * stack_sway_rate * delta, TAU)
+	_arrange_load()
+
+
+## Puts what's in its arms in place at the CarryPoint, each on the one under it.
+func _arrange_load() -> void:
+	var stack := carried_packages()
+	var lean := deg_to_rad(stack_sway_degrees) * _sway * sin(_sway_phase)
+	# The top middle of the one under, and which way is up there.
+	var at := Vector3.DOWN * stack_dip * maxi(stack.size() - 1, 0)
+	var up := Basis.IDENTITY
+	for i in stack.size():
+		var package := stack[i]
+		var bounds := package.held_bounds()
+		if i == 0:
+			_load_reach = bounds.size.x * 0.5
+			package.transform = Transform3D(Basis.IDENTITY, at)
+			at.y += bounds.end.y
+		else:
+			var side := 1.0 if i % 2 == 1 else -1.0
+			up = up * Basis(Vector3.BACK, lean)
+			package.transform = Transform3D(up * Basis(Vector3.UP, deg_to_rad(stack_crooked_degrees) * side),
+					at - up.y * bounds.position.y + up.x * stack_crooked_shift * side)
+			at += up.y * bounds.size.y
+		if package.is_sealed():
+			# Further out, so its back is where an item's would be, clear of the face.
+			package.position.z -= (package.box_size().z - Package.ITEM_SIZE.z) * 0.5
+		if package.is_big():
+			# Lower too, so its top sits where a small box's does.
+			package.position.y = -package.box_size().y * (1.0 - 1.0 / package.big_box_scale) * 0.5
 
 
 ## Moves the hands towards the sides of what it carries, or back to rest.
@@ -926,15 +1065,6 @@ func _move_hands(delta: float) -> void:
 			to = hands_carrying
 			to.x = signf(_hands_rest[i].x) * (_load_reach + hands_carrying.x)
 		_hands[i].position = _hands[i].position.move_toward(to, hand_speed * delta)
-
-
-## How wide [param package] is across the elf's arms, in m: its box, or the
-## loose item's model.
-static func _width_of(package: Package) -> float:
-	if package.shows_box():
-		return package.box_size().x
-	var holder := package.get_node(^"Mesh/Item") as Node3D
-	return ItemPicture._bounds(holder, Transform3D.IDENTITY).size.x
 
 
 static func _flat(v: Vector3) -> Vector3:

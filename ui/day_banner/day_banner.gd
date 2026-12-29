@@ -2,8 +2,9 @@ class_name DayBanner
 extends CanvasLayer
 ## The big words in the middle of the screen for a Day: the countdown ("3", "2", "1",
 ## one a second), "Go!" for the day's go_time as it starts, then nothing until the day
-## ends: "Day done!" (warm) if it was passed or "Not enough!" (cool and dull) if it was
-## lost, shown until results_due. Built in code, big and outlined so it reads from the
+## ends: "Day done!" (warm) if it was passed or, cool and dull, "Not enough!" if it was
+## lost, or "Too many went home!" if that's what lost it (Day.too_many_missed()), shown
+## until results_due. Built in code, big and outlined so it reads from the
 ## couch.
 ##
 ## Each new word pops in.
@@ -25,10 +26,12 @@ extends CanvasLayer
 @export var count_color := Color(1.0, 0.97, 0.9)
 @export var go_color := Color(0.55, 1.0, 0.5)
 @export var done_color := Color(1.0, 0.85, 0.3)
-## "Not enough!", on a lost day.
+## "Not enough!" and "Too many went home!", on a lost day.
 @export var lost_color := Color(0.62, 0.7, 0.82)
 @export var outline_color := Color(0.15, 0.12, 0.18)
 @export_range(8, 256, 1) var font_size := 120
+## Size of "Too many went home!", which is too long for font_size.
+@export_range(8, 256, 1) var too_many_font_size := 92
 ## Size of the day's name above the count.
 @export_range(8, 256, 1) var day_name_font_size := 64
 ## Size of "Lots of lamps today!", and width of the sticker beside it, in pixels.
@@ -58,6 +61,7 @@ var _go_left := -1.0
 ## The end words while they show ("" before the end and after results_due).
 var _end_text := ""
 var _end_color := Color.WHITE
+var _end_font_size := 0
 
 
 func _ready() -> void:
@@ -132,6 +136,7 @@ func is_goal_showing() -> bool:
 func _refresh() -> void:
 	var text := ""
 	var color := count_color
+	var text_size := font_size
 	var show_name := false
 	var show_goal := false
 	if not day:
@@ -139,11 +144,13 @@ func _refresh() -> void:
 	elif _end_text != "":
 		text = _end_text
 		color = _end_color
+		text_size = _end_font_size
 	elif day.state == Day.State.COUNTDOWN:
 		show_name = true
 		var left := ceili(day.countdown_left())
 		if left > Day.COUNT_FROM and run and run.last_day_name() != "":
 			show_goal = true
+			text_size = goal_font_size
 			text = "Build the copter by %s!" % run.last_day_name()
 		elif left > 0:
 			text = str(left)
@@ -151,7 +158,7 @@ func _refresh() -> void:
 		show_name = true
 		text = "Go!"
 		color = go_color
-	_label.add_theme_font_size_override("font_size", goal_font_size if show_goal else font_size)
+	_label.add_theme_font_size_override("font_size", text_size)
 	_show(text, color)
 	_goal_row.visible = show_goal
 	# Read every frame: the Run's _ready may come after this one's.
@@ -244,7 +251,9 @@ func _on_day_started() -> void:
 
 func _on_day_ended(passed: bool) -> void:
 	_go_left = -1.0
-	_end_text = "Day done!" if passed else "Not enough!"
+	var too_many := not passed and day.too_many_missed()
+	_end_text = "Day done!" if passed else ("Too many went home!" if too_many else "Not enough!")
+	_end_font_size = too_many_font_size if too_many else font_size
 	_end_color = done_color if passed else lost_color
 	_refresh()
 

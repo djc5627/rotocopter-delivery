@@ -73,16 +73,19 @@ func _invulnerable() -> void:
 			"%d left" % hearts.count())
 
 
-## A hit leaves its box in its arms; the last one drops it, still full.
+## A hit leaves its package in its arms; the last one drops it.
 func _keeps_its_box() -> void:
 	await _new_elf()
 	hearts.invulnerable_time = 0.1
 	var jar := load(SPORE_JAR) as DeliveryItem
-	var box := make_open_box(jar, 2, SPAWN + Vector3(0, 0, -5), world)
+	var box := (load("res://entities/package/package.tscn") as PackedScene).instantiate() as Package
+	box.item = jar
+	box.lifetime = 0.0
+	world.add_child(box)
 	elf._pick_up(box)
 	hearts.hit(1, Vector3.RIGHT)
 	await wait_seconds(0.3)
-	check("a carrier that's hit keeps its box", elf.carried_package() == box and box.count == 2,
+	check("a carrier that's hit keeps its box", elf.carried_package() == box,
 			"holds %s" % elf.carried_package())
 	var at := elf.global_position
 	check("a hit for more than it has knocks it out", hearts.hit(hearts.count() + 1, Vector3.RIGHT)
@@ -93,8 +96,7 @@ func _keeps_its_box() -> void:
 	var away := flat(box.global_position - at)
 	check("which lands about drop_distance along the attack", absf(away.length() - hearts.drop_distance) < 0.4
 			and away.normalized().dot(Vector3.RIGHT) > 0.9, "%s" % away)
-	check("with everything still in it", box.is_open_box() and box.item == jar and box.count == 2,
-			"%d in it" % box.count)
+	check("whole", box.is_sealed() and box.item == jar)
 	box.free()
 
 
@@ -172,7 +174,7 @@ func _knocked_out() -> void:
 	check("it comes back", await until(func() -> bool: return came[0] == 1, hearts.respawn_time))
 	await wait_frames(3)
 	check("at its spawn, standing still", elf.global_position.distance_to(SPAWN) < 0.05, "%s" % elf.global_position)
-	check("with respawn_hearts", hearts.count() == hearts.respawn_hearts and hearts.can_be_hit(), "%d" % hearts.count())
+	check("with all its hearts", hearts.count() == hearts.max_hearts and hearts.can_be_hit(), "%d" % hearts.count())
 	check("in sight and upright", elf.visual().visible and elf.visual().transform.is_equal_approx(upright)
 			and (elf.visual().get_node(^"Ring") as Node3D).visible, "%s" % elf.visual().transform)
 	check("its ring and stars are gone", not ring.visible and not elf.stars().visible)
@@ -207,7 +209,7 @@ func _knocked_out_blinking() -> void:
 	await wait_seconds(0.4)
 	check("knocked out twice, it ends in sight and upright", elf.visual().visible
 			and elf.visual().transform.is_equal_approx(upright), "%s" % elf.visual().transform)
-	check("with respawn_hearts again", hearts.count() == hearts.respawn_hearts, "%d" % hearts.count())
+	check("with all its hearts again", hearts.count() == hearts.max_hearts, "%d" % hearts.count())
 
 
 ## With another elf on its spawn it comes back beside it.
@@ -262,8 +264,8 @@ func _on_the_board() -> void:
 	await wait_seconds(hearts.respawn_time - 0.1)
 	check("it's still out just before respawn_time", hearts.is_knocked_out() and not elf.visual().visible)
 	await wait_seconds(0.2)
-	check("and back just after, with respawn_hearts", not hearts.is_knocked_out() and elf.visual().visible
-			and hearts.count() == hearts.respawn_hearts, "%d hearts" % hearts.count())
+	check("and back just after, with all its hearts", not hearts.is_knocked_out() and elf.visual().visible
+			and hearts.count() == hearts.max_hearts, "%d hearts" % hearts.count())
 	check("at its ElfSpawn marker", flat(elf.global_position - marker.global_position).length() < 0.05,
 			"%s, marker %s" % [elf.global_position, marker.global_position])
 

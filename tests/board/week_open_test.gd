@@ -2,8 +2,8 @@ extends GameTest
 ## Only what the week has is open on the board. A new week's Monday, started by the
 ## board's own Run, has the lamp and the spore jar bin shut under a lid; a shut bin takes nothing and an item for it stays where it lies. The place
 ## picked that evening opens its bin the next morning, not before. The spore patches have
-## no lid. With no run going every bin is open. Two logs from the wood bin seal into
-## firewood, which shows in its customer's bubble and ticket and pays its bonus (sealed
+## no lid. With no run going every bin is open. One log from the wood bin seals into
+## firewood, which shows in its customer's bubble and ticket and pays no bonus (sealed
 ## and delivered by the test, not by an elf).
 
 const POST_OFFICE := "res://entities/post_office/post_office.tscn"
@@ -94,22 +94,20 @@ func _test_firewood() -> void:
 			and icons.bubble_for(customer).texture == ItemPicture.sticker_for(firewood.model))
 	var tickets := level.get_node(^"OrderTickets") as OrderTickets
 	var wood := ItemPicture.sticker_for((load("res://data/items/log.tres") as DeliveryItem).model)
-	check("and on their ticket, with two logs", tickets.tickets().any(func(ticket: Control) -> bool:
-			return tickets.ticket_ingredients(ticket) == ([wood, wood] as Array[Texture2D])))
+	check("and on their ticket, with one log", tickets.tickets().any(func(ticket: Control) -> bool:
+			return tickets.ticket_ingredients(ticket) == ([wood] as Array[Texture2D])))
 	var bin := _bin("WoodBin")
-	check("setup: the wood bin is open, with two logs", bin.stock() >= 2)
-	var box := make_open_box(null, 0, Vector3(0, 0, 1.5), level)
-	for i in 2:
-		check("with %d logs there's nothing to seal" % i, not box.can_seal())
-		var piece := bin.take()
-		box.take_in(piece.item)
-		piece.free()
-	check("two logs seal into firewood", box.seal() and box.item == firewood)
+	bin.deposit()
+	check("setup: the wood bin is open, with one log", bin.stock() == 1, "%d" % bin.stock())
+	var piece := bin.take()
+	var box := make_pile([piece.item], Vector3(0, 0, 1.5), level)
+	piece.free()
+	check("one log seals into firewood", box.seal() and box.item == firewood)
 	var before := deliveries.score
 	box.global_position = customer.global_position + Vector3(0, 0.3, 0)
 	deliveries._leave_with(box, customer, box.global_position)
-	check("which pays its bonus on top", deliveries.score - before
-			== int(deliveries.points.lawn) + firewood.pay_bonus, "$%d" % (deliveries.score - before))
+	check("which pays like a single item, no bonus", deliveries.score - before == int(deliveries.points.lawn),
+			"$%d" % (deliveries.score - before))
 
 
 func _load() -> void:

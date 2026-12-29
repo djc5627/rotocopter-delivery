@@ -7,12 +7,10 @@ extends ItemSlots
 ## centred on the counter, with things resting on top at counter_height. The
 ## shelf and its body (a StaticBody3D on the world layer) are sized from the slots
 ## in _ready.
-## It makes no orders of its own: packages come from the packing table
-## (add_package), from an elf putting one on a slot with Grab (place)
-## and from lost or drained ones coming back (return_package; open boxes come
-## back to the ground in front of it). Those three, and packages(), are only about
-## sealed packages. Items and open boxes stand here through place() and are in
-## things().
+## Nothing is boxed up here (packs()): packages come from an elf
+## putting one on a slot with Grab (place)
+## and from lost or drained ones coming back (return_package). packages() is only about
+## sealed packages. Piles of items (put_item()) are in things().
 ##
 ## In group "package_counters", so elves can find it: an empty-handed elf takes a
 ## package in reach with its Grab button (ElfGrab), through take().
@@ -25,8 +23,7 @@ extends ItemSlots
 @export_range(0.1, 3.0, 0.05) var counter_height := 0.8
 ## Depth of the shelf, in m.
 @export_range(0.2, 2.0, 0.05) var counter_depth := 0.6
-## Where (local, +Z is the front) an open box that comes back drops, and a package
-## when every slot is full.
+## Where (local, +Z is the front) a package that comes back drops when every slot is full.
 @export var drop_offset := Vector3(0.0, 0.0, 0.9)
 ## How far (flat, in m) that is from anything else lying there: it drops as many
 ## times this far to one side as it takes.
@@ -44,6 +41,11 @@ func _ready() -> void:
 	_size_table()
 
 
+## A shelf only holds things: they're boxed up on the PackingTable.
+func packs() -> bool:
+	return false
+
+
 ## Where (global) a thing on slot [param i] stands: the middle of the slot, on
 ## top of the counter.
 func slot_position(i: int) -> Vector3:
@@ -53,7 +55,7 @@ func slot_position(i: int) -> Vector3:
 
 ## The worn patch where slot [param i] is.
 func slot_node(i: int) -> Node3D:
-	return _shelf.worn_patch(i)
+	return _shelf.slot_place(i)
 
 
 ## Where (global) what comes back drops, if nothing lies there (drop_offset).
@@ -98,9 +100,23 @@ func add_package_at(package: Package, i: int) -> bool:
 	return is_instance_valid(package) and package.is_sealed() and place(package, i)
 
 
-## Something comes back (lost, or drained by the creek): a package into a free
-## slot. An open box, with what's in it, or a package with none free, drops loose
-## in front of the counter (drop_offset, drop_spacing from anything there).
+## The shelf in [param tree] a package comes back to (return_package): the first with a free
+## slot, or just the first with none free. Null without a shelf.
+static func for_return(tree: SceneTree) -> PackageCounter:
+	var first: PackageCounter = null
+	for node in tree.get_nodes_in_group(&"package_counters"):
+		var counter := node as PackageCounter
+		if counter == null or counter.is_queued_for_deletion():
+			continue
+		if counter.has_room():
+			return counter
+		if first == null:
+			first = counter
+	return first
+
+
+## A package comes back (lost, or drained by the creek) into a free slot. With none free it
+## drops loose in front of the counter (drop_offset, drop_spacing from anything there).
 func return_package(package: Package) -> void:
 	if not is_instance_valid(package):
 		return

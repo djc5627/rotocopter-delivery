@@ -3,7 +3,7 @@ extends GameTest
 ## and another in front of it (farther), both in pickup_range, the target
 ## marker shows over the one in front and a press takes from it. With only the
 ## one behind in reach, it's still taken (the fallback), and the marker shows
-## over it. Carrying a packed box, the marker hides. Builds its own world: a
+## over it. Carrying an item, the bin in front is still marked, for one more. Builds its own world: a
 ## floor, two bins and an elf (no camera, so it faces -Z).
 
 const BIN_SCENE := "res://entities/post_office/item_bin.tscn"
@@ -38,14 +38,11 @@ func run() -> void:
 	var carried := elf.carried_package()
 	check("a press takes from the bin in front", carried != null and carried.item == jar,
 			"carrying %s" % (carried.item.resource_path if carried and carried.item else "nothing"))
-	check("the marker shows nothing to pick while carrying an item, with no table",
-			elf.shown_grab_target() == null, "marker over %s" % elf.shown_grab_target())
+	check("carrying an item, it still shows over the bin in front, for one more",
+			elf.shown_grab_target() == ahead, "marker over %s" % elf.shown_grab_target())
 
-	# Set it down to the side (facing +X), clear it away, and take the front
-	# bin away: only the one behind is in reach.
-	elf.rotation.y = -PI * 0.5
-	await wait_frames(1)
-	await _press()
+	# Take it out of the arms, and the front bin away: only the one behind is in reach.
+	elf._let_go()
 	if is_instance_valid(carried):
 		carried.get_parent().remove_child(carried)
 		carried.queue_free()
@@ -90,6 +87,7 @@ func _floor() -> StaticBody3D:
 func _press() -> void:
 	await _key(KEY_SPACE, true)
 	await _key(KEY_SPACE, false)
+	await after_grab()
 
 
 func _key(code: Key, pressed: bool) -> void:

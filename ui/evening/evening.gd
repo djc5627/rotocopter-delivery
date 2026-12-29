@@ -6,9 +6,9 @@ extends Node
 ## The results (DayResults) come first. Their "Next" brings the evening's two cards
 ## (CardPick, from CardDeck.offers()), and picking one puts it on the run
 ## (CardDeck.pick()). Then comes the shop (EveningShop, from Shop.offers()), which also says
-## what tomorrow brings, and its Start button starts the next day: the boxes left standing
-## are saved (group "box_keepers"), RunState moves on and the board reloads. After the last
-## day or a lost one there's nothing here: the results' own button starts a new run.
+## what tomorrow brings, and its Start button starts the next day: RunState moves on and the
+## board reloads, so nothing left lying about is kept. After the last day or a lost one
+## there's nothing here: the results' own button starts a new run.
 ##
 ## An evening with no cards goes straight to the next day. skip() is for the debug skip.
 
@@ -88,10 +88,9 @@ func _start_next_day() -> void:
 	if _done:
 		return
 	_done = true
-	# Now, not as the day ended: a thrown box may have landed since.
-	get_tree().call_group(&"box_keepers", &"save_boxes")
 	# For an evening whose cards were never picked from.
 	CardDeck.auto_pick()
+	Shop.close(_shop.offers())
 	RunState.advance()
 	next_day.emit()
 	if reload_on_next_day:

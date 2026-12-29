@@ -80,8 +80,9 @@ func _raider() -> void:
 	var package := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
 	package.item = load(LAMP) as DeliveryItem
 	package.packed = true
-	package.freeze = true
-	held.add_child(package)
+	world.add_child(package)
+	thief.set_physics_process(false)
+	thief._take(package)
 	await wait_frames(2)
 	var box := _bounds(package)
 	check("its hands reach the package, and no higher", hands.end.y > box.position.y

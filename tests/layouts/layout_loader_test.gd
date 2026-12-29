@@ -50,8 +50,8 @@ func run() -> void:
 	_check_layout(a, stamp)
 
 	var counter := a.get_node("PackageCounter") as PackageCounter
-	check("LostPackages found the counter with the export empty", lost.counter == counter,
-			str(lost.counter))
+	check("LostPackages finds the counter with the export empty", lost.counter == null
+			and PackageCounter.for_return(self) == counter, str(PackageCounter.for_return(self)))
 
 	# Best keys: each layout keeps its own, after its id.
 	check("best keys on the first layout end in its id",
@@ -90,7 +90,7 @@ func run() -> void:
 				and results.best_copter_money_key() == "best_copter_money_" + b.id,
 				"%s / %s / %s" % [results.best_copter_key(), results.best_copter_stars_key(), results.best_copter_money_key()])
 		check("lost packages finds the new counter once the old one is gone",
-				_counter_after_lost(b.get_node("PackageCounter") as PackageCounter))
+				PackageCounter.for_return(self) == b.get_node("PackageCounter"))
 
 	# Holding next_layout: shorter than switch_hold doesn't switch, longer does.
 	var added := not InputMap.has_action(LayoutLoader.ACTION)
@@ -201,14 +201,6 @@ func _check_layout(layout: BoardLayout, stamp: Node) -> void:
 				"%.2f m off" % off)
 	var text := (stamp.get_node("Label") as Label).text
 	check("%s: the stamp ends with the display name" % name, text.ends_with(" · " + name), text)
-
-
-## Marks the old counter gone for LostPackages and checks it finds
-## [param counter].
-func _counter_after_lost(counter: PackageCounter) -> bool:
-	lost.counter = null
-	lost._find_counter()
-	return lost.counter == counter
 
 
 ## [param customers]: whether the spawner brings customers out.

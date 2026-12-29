@@ -78,7 +78,8 @@ signal stock_changed(stock: int)
 		if is_node_ready():
 			_apply_size()
 ## The package scene take() makes.
-@export var package_scene: PackedScene = preload("res://entities/package/package.tscn")
+## (Loaded, not preloaded: its script leads back to this one.)
+@export var package_scene: PackedScene = load("res://entities/package/package.tscn")
 ## Lifetime (Package.lifetime) of the items it makes: 0 keeps one lying loose
 ## until someone picks it up.
 @export_range(0.0, 60.0, 0.5) var package_lifetime := 0.0

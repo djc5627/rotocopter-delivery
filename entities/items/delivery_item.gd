@@ -2,16 +2,15 @@ class_name DeliveryItem
 extends Resource
 ## Something a customer can order: a lamp, a spore jar, a fishbowl. An elf
 ## gathers it, brings it to its bin at the post office, seals one into a package
-## at the packing table and delivers that. A Package with this item shows the model (loose, or standing in
-## an open box) or a paper box banded in [member color] with a small copy of the
+## at the packing table and delivers that. A Package with this item shows the model (loose, or in a
+## pile) or a paper box banded in [member color] with a small copy of the
 ## model on the lid (sealed). A big item seals into a bigger box
-## (Package.big_box_scale). An item that isn't packable (a log) is the wood that
-## packages and boxes are made of: it never goes on the table itself, but it can
-## be an ingredient.
+## (Package.big_box_scale). An item that isn't packable (a log) never seals into a
+## package of itself, but it can be an ingredient: alone it makes firewood.
 ##
 ## An item with ingredients is a recipe: nobody gathers it, a box holding exactly
-## those items seals into it (RecipeBook.product_of()). Firewood is one too, though
-## customers order it like a single item (DayDemand.open_items()).
+## those items seals into it (RecipeBook.product_of()). Firewood is one too, from a
+## single log, though customers order it like a single item (DayDemand.open_items()).
 
 ## Short unique name, e.g. &"lamp".
 @export var id: StringName = &""
@@ -25,8 +24,8 @@ extends Resource
 ## Packs into a big box: slow to carry, short to throw, too big for a mailbox.
 ## No item is one for now.
 @export var big := false
-## Whether it can be sealed into a package by itself. Off for a log, the wood a
-## PackingTable works with.
+## Whether one alone seals into a package of itself. Off for a log, which seals into
+## firewood instead (RecipeBook.product_of()).
 @export var packable := true
 ## A small greybox scene of the item, its origin at the bottom middle.
 @export var model: PackedScene

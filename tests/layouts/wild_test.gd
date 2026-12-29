@@ -1,16 +1,16 @@
 extends GameTest
 ## The Wild layout, a board in zones. The town: four open cottages (no yard,
 ## fence or mailbox, customers 1 m out from the doorstep) whose lawns don't
-## overlap. The woods: five choppable trees. The danger zone (the beetle rocks
+## overlap. The woods: five choppable trees and one saw, clear of them, off until it's bought. The danger zone (the beetle rocks
 ## corner, DangerGround's rect): two spore patches between two beetle beats, a third between them, behind a creek with two
 ## bridges, and the only part no safe zone covers, so beetles stay in it. The
 ## guard walks past the far patch, its leash covering that one and leaving the
 ## near one's bridge side free; its walk leaves some of the spots to harvest the far
 ## one from unseen for a while, and none for good. The
-## pond: one FishingSpot of fishbowls on its bank, the bobber over the water,
+## pond: one FishingSpot of fishbowls on its bank, the net over the water,
 ## and the creek drains into it. The post office stand holds both elf spawns; its
-## bins (lamp, spore jar, fishbowl, wood) are stored, empty but for the wood
-## bin's start_stock of 3. Its week is wild_week.tres: five
+## bins (lamp, spore jar, fishbowl, wood) are stored and start
+## empty. Its week is wild_week.tres: five
 ## days, waves at MONDAY_TIMES and WAVE_TIMES, sizes as in WEEK_SIZES.
 
 const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
@@ -35,11 +35,13 @@ const SPOT_STEP := 0.2
 ## Room a beetle needs between its beat and a spore patch's collision (m).
 const BEETLE_ROOM := 0.35
 ## Beetles out each day, Monday to Friday, besides the guard.
-const BEETLES := [2, 2, 3, 3, 4]
+const BEETLES := [2, 2, 2, 2, 2]
 ## The share of the spots to harvest the far patch from that must go unseen by
 ## the guard for UNSEEN_TIME (s) or more at a time.
 const UNSEEN_SHARE := 0.25
 const UNSEEN_TIME := 3.0
+## Least from the saw's block to the middle of a tree: room for an elf between (m).
+const SAW_ROOM := 1.5
 ## Step of the guard's walk in that check (s).
 const WALK_STEP := 0.05
 
@@ -107,13 +109,32 @@ func _check_spores() -> void:
 			func(bin: Node) -> bool: return not patches.has(bin))
 	check("the only other bins are the post office's four", others.size() == 4 and others.all(
 			func(bin: Node) -> bool: return bin.get_parent() == layout.get_node(^"PostOffice")), "%s" % [others])
-	for bin_name: String in ["LampBin", "SporeJarBin", "FishbowlBin"]:
-		_check_stored(bin_name, 0)
-	_check_stored("WoodBin", 3)
+	for bin_name: String in ["LampBin", "SporeJarBin", "FishbowlBin", "WoodBin"]:
+		_check_stored(bin_name)
 	_check_fishing()
+	_check_saw()
 
 
-## One FishingSpot of fishbowls, in a safe zone on the pond's bank, its bobber
+## One saw, off, resting in the woods in nobody's way to a tree once it's on.
+func _check_saw() -> void:
+	var saws := get_nodes_in_group(&"tree_saws")
+	check("one saw", saws.size() == 1, "%d" % saws.size())
+	if saws.size() != 1:
+		return
+	var saw := saws[0] as TreeSaw
+	check("it's off, and not to be seen", not saw.active and not saw.is_visible_in_tree())
+	saw.active = true
+	check("it's at rest, and safe", saw.tree() == null and SafeZones.contains(self, saw.global_position),
+			"at %s" % saw.global_position)
+	var model := saw.get_node(^"Model") as SawModel
+	check("on, it shows, and keeps still", model.is_visible_in_tree() and model.saw_place().distance_to(saw.global_position) < 1.0 and not model.is_sliding(),
+			"at %s" % model.saw_place())
+	for tree: Node3D in get_nodes_in_group(&"choppable_trees"):
+		var apart := saw.global_position.distance_to(tree.global_position)
+		check("clear of %s" % tree.name, apart > SAW_ROOM, "%.2f m" % apart)
+
+
+## One FishingSpot of fishbowls, in a safe zone on the pond's bank, its net
 ## over the water.
 func _check_fishing() -> void:
 	var spots := get_nodes_in_group(&"fishing_spots")
@@ -127,16 +148,16 @@ func _check_fishing() -> void:
 			str(spot.item.id) if spot.item else "none")
 	check("the spot is safe, on the bank", SafeZones.contains(self, spot.global_position)
 			and not pond.contains(spot.global_position), "at %s" % spot.global_position)
-	var bobber := (spot.get_node(^"Bobber") as Node3D).global_position
-	check("its bobber is over the pond", pond.contains(bobber), "bobber at %s" % bobber)
+	var net := spot.net().global_position
+	check("its net is over the pond", pond.contains(net), "net at %s" % net)
 
 
 ## The post office's [param bin_name] is an active, stored bin that starts the day
-## with [param start], and Grab takes from it.
-func _check_stored(bin_name: String, start: int) -> void:
+## empty, and Grab takes from it.
+func _check_stored(bin_name: String) -> void:
 	var bin := layout.get_node_or_null("PostOffice/" + bin_name) as ItemBin
-	check("%s is active and stored, at %d" % [bin_name, start], bin != null and bin.active and bin.stored
-			and not bin.harvest and bin.hand_out and bin.start_stock == start and bin.stock() == start
+	check("%s is active and stored, and empty" % bin_name, bin != null and bin.active and bin.stored
+			and not bin.harvest and bin.hand_out and bin.start_stock == 0 and bin.stock() == 0
 			and bin.is_in_group(&"item_bins"),
 			"stored %s, hand_out %s, stock %d" % [bin.stored, bin.hand_out, bin.stock()] if bin else "missing")
 

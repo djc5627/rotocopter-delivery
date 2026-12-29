@@ -8,7 +8,7 @@
 
 [node name="BeetleRocks" type="Node3D"]
 script = ExtResource("1_corner")
-pest_counts = PackedInt32Array(2, 2, 3, 3, 4)
+pest_counts = PackedInt32Array(2, 2, 2, 2, 2)
 pest_scene = ExtResource("2_pest")
 guard_scene = ExtResource("3_guard")
 

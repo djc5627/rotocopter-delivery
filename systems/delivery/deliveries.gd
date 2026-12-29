@@ -5,8 +5,8 @@ extends Node
 ##
 ## Watches every Elf in group "players" (checked each frame, so ones that
 ## join later too) for package_thrown, package_set_down and package_handed_over,
-## and each thrown package for its landed signal (only sealed ones: an item or
-## open box is never graded). Results (emitted once each through delivered):
+## and each thrown package for its landed signal (only sealed ones: an item
+## is never graded). Results (emitted once each through delivered):
 ## - "handed_over": an elf gave it to a customer, who has caught it already.
 ## - "doorstep": a thrown package was caught by a waiting customer it's for. Only
 ##   customers with catches_throws catch.
@@ -50,6 +50,8 @@ extends Node
 ## single items a little. A customer who ordered a surprise (DeliveryItem.takes_any) pays
 ## surprise_bonus more for each thing in it, and a fragile package fragile_bonus more. There are no words: a result worth $0 pops
 ## nothing, as what happened shows it.
+## pay_call() pays for customers called early (CustomerSpawner.call_wave()). That isn't a
+## result: delivered isn't emitted, and it makes no sound.
 
 ## A package was delivered (or bonked someone): [param result] is one of the
 ## names above, [param home] the Home (null for a bonk), [param position]
@@ -86,6 +88,8 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 @export_range(0, 50) var surprise_bonus := 4
 ## Extra money ($) for delivering a fragile package (Package.fragile), however it's made.
 @export_range(0, 50) var fragile_bonus := 4
+## Money ($) for each customer called early (pay_call()).
+@export_range(0, 50) var call_bonus := 5
 
 @export_group("Popup")
 ## Font size of the money (Label3D pixels), and its outline's thickness.
@@ -351,6 +355,16 @@ func _result(result: String, home: Home, position: Vector3, bonus := 0) -> void:
 	_popup(result, position, bonus)
 
 
+## Pays call_bonus for each of [param count] customers called early, and pops it up over
+## [param at] (on the ground). Nothing once closed.
+func pay_call(count: int, at: Vector3) -> void:
+	if closed:
+		return
+	var amount := count * call_bonus
+	_add_points(amount)
+	_pop_money(amount, at)
+
+
 ## Adds [param amount] to the score (kept at 0 or above); signals a change.
 func _add_points(amount: int) -> void:
 	var new_score := maxi(score + amount, 0)
@@ -363,7 +377,11 @@ func _add_points(amount: int) -> void:
 ## The popup's text for [param result] ("+$12", "−$5"), empty for one worth 0.
 ## [param bonus] is on top of its points.
 func popup_text(result: String, bonus := 0) -> String:
-	var amount := _pay(result, bonus)
+	return _money_text(_pay(result, bonus))
+
+
+## [param amount] as a popup shows it, empty for 0.
+func _money_text(amount: int) -> String:
 	if amount > 0:
 		return "+$%d" % amount
 	if amount < 0:
@@ -371,11 +389,15 @@ func popup_text(result: String, bonus := 0) -> String:
 	return ""
 
 
-## Pops the money [param result] paid up over [param position]: gold (red when
-## lost), outlined, facing the camera, rising and fading. Nothing pops for a
-## result worth 0.
+## Pops the money [param result] paid up over [param position].
 func _popup(result: String, position: Vector3, bonus: int) -> void:
-	var text := popup_text(result, bonus)
+	_pop_money(_pay(result, bonus), position)
+
+
+## Pops [param amount] up over [param position]: gold (red when lost), outlined, facing
+## the camera, rising and fading. Nothing pops for 0.
+func _pop_money(amount: int, position: Vector3) -> void:
+	var text := _money_text(amount)
 	if text.is_empty():
 		return
 	last_popup_text = text
@@ -385,7 +407,7 @@ func _popup(result: String, position: Vector3, bonus: int) -> void:
 	label.text = text
 	label.font_size = popup_font_size
 	label.outline_size = popup_outline
-	label.modulate = points_loss_color if _pay(result, bonus) < 0 else points_gain_color
+	label.modulate = points_loss_color if amount < 0 else points_gain_color
 	label.outline_modulate = Color(0.12, 0.1, 0.15)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true

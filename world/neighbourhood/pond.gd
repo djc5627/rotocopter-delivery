@@ -17,8 +17,8 @@ extends StaticBody3D
 ##
 ## A loose package that comes down in it (its centre within TOUCH_HEIGHT of
 ## the ground where contains() is true) is drained like one at a creek's end
-## (Creek.drain_package): a package goes back to the counter, an open
-## box to the ground in front of it, and an unpacked item vanishes. Flying, bouncing and carried ones aren't touched.
+## (Creek.drain_package): a package goes back to the counter, and an unpacked
+## item vanishes. Flying, bouncing and carried ones aren't touched.
 ## In group "ponds" (not in the editor).
 
 ## Radius of the water and its bank, in m.
@@ -65,14 +65,9 @@ func contains(point: Vector3, margin := 0.0) -> bool:
 ## has left group "packages" or moved to the counter by the time a creek or
 ## another pond looks, so it's only returned once.
 func _physics_process(_delta: float) -> void:
-	var in_arms: Array[Package] = []
-	for node in get_tree().get_nodes_in_group(&"players"):
-		var elf := node as Elf
-		if elf and elf.is_carrying():
-			in_arms.append(elf.carried_package())
 	for node in get_tree().get_nodes_in_group(&"packages"):
 		var package := node as Package
-		if Creek.is_adrift(package, in_arms) and _has_touched_down(package):
+		if Creek.is_adrift(package) and _has_touched_down(package):
 			Creek.drain_package(package)
 
 

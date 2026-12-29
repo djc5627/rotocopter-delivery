@@ -79,7 +79,7 @@ func _stand_still() -> void:
 	day.results_delay = 0.5
 	results.arm_delay = 100.0
 	var box := _box_before(elf)
-	box.field_seal_time = 20.0
+	(box.get_parent() as ItemSlots).seal_time = 20.0
 	day.end_day(true)
 	var from := walker.global_position
 	_key(KEY_S, true)
@@ -152,7 +152,7 @@ func _stand_still() -> void:
 	box = _box_before(elf)
 	await wait_frames(2)
 	await _grab(elf)
-	check("and lifts a box", elf.carried_package() == box)
+	check("and lifts a pile", elf.is_carrying() and elf.carried_package().is_item() and not is_instance_valid(box))
 
 
 ## An elf added during the evening with Grab already down, and [param free] being given a
@@ -161,7 +161,7 @@ func _joins(free: Elf) -> void:
 	var late := (load(ELF_SCENE) as PackedScene).instantiate() as Elf
 	late.player_index = 2
 	late.position = (level.get_node(^"Elf2") as Elf).global_position + Vector3(0, 0, 1.5)
-	var box := make_open_box(null, 0, late.position + Vector3(0, 0, -0.6), level)
+	var box := make_pile([load(LAMP) as DeliveryItem], late.position + Vector3(0, 0, -0.6), level)
 	late.touch_grab = true
 	late.touch_move = Vector2.DOWN
 	level.add_child(late)
@@ -224,11 +224,11 @@ func _all_stops() -> void:
 	var spot := add_scene("res://world/props/fishing_spot/fishing_spot.tscn", Vector3(0, 0, -1), world) as FishingSpot
 	await wait_frames(2)
 	elf.touch_use = true
-	await wait_seconds(spot.cast_time + 0.1)
-	var fished := elf.gather().is_fishing()
+	await wait_seconds(0.5)
+	var hauled := elf.gather().hauling_spot() == spot
 	elf.controls_off = true
 	await wait_frames(2)
-	check("fishing stops", fished and not spot.is_busy())
+	check("hauling the net stops", hauled and elf.gather().hauling_spot() == null)
 	spot.free()
 	await _free_again(elf)
 
@@ -275,9 +275,9 @@ func _free_again(elf: Elf) -> void:
 	await wait_seconds(elf.whack_cooldown)
 
 
-## An open box with a lamp in it, in front of [param elf].
+## A pile of one lamp, in front of [param elf].
 func _box_before(elf: Elf) -> Package:
-	return make_open_box(load(LAMP) as DeliveryItem, 1,
+	return make_pile([load(LAMP) as DeliveryItem],
 			elf.global_position - flat(elf.global_basis.z) * 0.6, level)
 
 

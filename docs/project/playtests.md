@@ -2,6 +2,105 @@
 
 What playing the game has shown, and what to do about it. Add notes as they come up; move them to "Acted on" once they're dealt with (say how).
 
+## Next playtest: urgency, with piles and stacks
+
+Built on `feature/urgency`. One playtest covers all of it: the customers' timers, the stacks, and what the user's first play (2026-12-28, see [Acted on](#acted-on)) and second play (2026-12-28, see [Last playtest: urgency, second](#last-playtest-urgency-second)) changed since, [piles and stacks](specs/piles_and_stacks.md). The second play's changes were played again on 2026-12-29, when the user liked them so far (see [the third playtest](#last-playtest-urgency-third)). The questions below are still open.
+
+**The bell, the bigger boxes and the split stump** (built 2026-12-29, not yet played), from the [spec](specs/bell_and_stump.md):
+- Is moving each finished box off the stump good work, or a chore? If a chore, a box could hop to a free shelf slot.
+- Does one stump hold up three or four players?
+- Are four shelf slots enough?
+- Is $5 a customer worth the walk, without calling being the only right move?
+- Does a stack of three hide the elf too much when it faces the camera?
+
+**Second play's changes**
+- **Grab puts everything down at once,** and takes every loose item in reach (any kind), or every loose package. Does one press do what you meant, both with a box in hand and with empty hands? Does a full shelf spread things out sensibly?
+- **Two small beetles a day,** beside the guard, and Friday's More enemies adds two. Is that the right amount, and is there still a reason to fight the small ones?
+- **Beetles stop at spore rocks.** Does a rock keep you safe in practice? Is a 0.9 s daze after a lunge into one the right length?
+- **Elves come back with all their hearts** after 8 s. Does that make the fights too easy?
+- **Holding Use through the big fish** goes on hauling afterwards. Does that read as intended?
+- **An upgrade you pass over** shouldn't come back the next evening. Does anything you want stop showing up?
+
+**Fetching and packing**
+- Does it feel light now: items in a stack, banked by walking in, then piled on a slot and boxed up in one hold?
+- **Grab does a lot at the post office.** It takes one more from a bin with items in your arms, puts everything in your arms on the shelf at once, or puts a pile you lifted back. Does it ever do the one you didn't mean?
+- **Undoing a pile:** lift it, then one press at any bin puts all of it back. Dropping it on the floor in front of the shelf works too. Is either one found?
+- Does anybody seal a log by mistake, on its way to being half a Fish Stump? A log on its own is firewood now.
+- **Use with items in your arms throws the top one.** So with one left in your arms, holding Use at a shelf throws it, and only the packing table boxes a pile up. Does that happen?
+
+**By hand first, then by itself**
+- Is Monday busy enough with nothing running by itself?
+- Does hauling the net for 9 s feel like work, or like waiting?
+- **A net left out with nobody hauling** keeps its bubble, with the ring standing still. Does it look stuck?
+- **Monday's shop, the net or the saw:** is one always the one to take? Is $80 right?
+- **With the saw, the nearest two trees nearly fill the wood bin by themselves.** It drops its logs on the post office's side, and loose items inside go in their bins. Is that a nice find, or does it take the job away?
+- The saw has no sound of its own, only a quiet whack for each log. It goes on cutting after the day has ended.
+
+**Timers**
+- Do customers leaving feel fair, and do you see it coming? The rest is in [the urgency spec](specs/urgency.md#out-of-scope--open-questions).
+- **A package in the air holds every customer who'd take it,** not only the one it's thrown at.
+- The bubble of somebody in their last quarter goes on shaking after the day has ended.
+
+**Stacks of packages**
+- **A package beside the elf goes on top before it's put down.** Grab goes for the nearest of a package and a free slot, so putting a second package down beside the first lifts the first instead. To pile them up you have to walk a step further. Is that annoying? Matching packages behind you count too, since Grab takes all round, and you can't see them.
+- **A press within 0.25 s of taking something puts nothing down,** so a second tap meant for more doesn't drop what the first one took. Does a tap ever feel dead, or does Grab take back what you've just put down, when you didn't mean it?
+- **Use throws the package for the nearest customer anywhere in front** (a 120° cone), who may not be the one you're pointing at, and nothing on screen says which one it will be.
+
+**Measured by script** (2026-12-28), before the second playtest.
+
+From scratch, with the real buttons and walking speeds, from the packing table until the customer has it, no beetles. "Before" is with open boxes and the net and saw working by themselves:
+
+| What | By hand | With its upgrade | Before |
+|---|---|---|---|
+| A fishbowl, nearest customer | 23 s | 20 s (net full) | 20 s, 17 s with the net full |
+| A fishbowl, farthest customer | 25 s | 22 s (net full) | 22 s, 19 s with the net full |
+| Firewood, nearest customer, from a tree two rows out | 20 s | 18 s (chopping while the saw cuts) | 17 s with the saw, for two logs |
+| A Fish Stump, its log and fishbowl already in the bins | 11 s | | not measured |
+| Three fishbowls in one trip, out as a stack | served at 35, 37 and 40 s | 26, 28 and 31 s (net full) | 48, 50 and 52 s, or 37, 39 and 42 s with the net full |
+
+- **Fetching one thing is about 3 s slower than before,** as it goes in its bin on the way in and has to be taken out again. **Fetching three is 11 to 13 s quicker,** so it now pays to stock up.
+- **Patience stays as it was.** The spec's rule was to cut it only if one fishbowl by hand got quicker than the old 20 s, and it didn't.
+- **Three from scratch now fit well inside Friday's 60 s,** with 20 s to spare, where the last one had 8 s before.
+
+One pair of hands, with no stacks, three beetle weeks at each speed: one order at a time, half as long again for a recipe, always the customer who'd leave first of those there's still time for. No cards, beetles or raiders, so it's a best case. "Waiting" is how many were still there when the clock ran out.
+
+| An order takes | Monday | Tuesday | Wednesday | Thursday | Friday |
+|---|---|---|---|---|---|
+| 14 s: go home | 0 of 4 | 0 of 5 | 0 of 6 | 0 of 6 | 0 of 6 |
+| time left | 62 s | 52 to 82 s | 52 to 82 s | 17 to 47 s | 2 and 4 s, once 1 waiting |
+| 18 s: go home | 0 of 4 | 0 of 5 | 0 of 6 | 0 or 1 of 6 | 1 or 2 of 6 |
+| time left | 54 s | 23 to 58 s | 28 s, twice 1 waiting | 8 s, twice 3 waiting | 2 or 3 waiting |
+| 22 s: go home | 0 of 4 | 2 of 5 | 1 or 2 of 6 | 3 of 6 | 3 or 4 of 6 |
+| time left | 46 s | 4 to 34 s | 17 s, twice 2 waiting | 2 or 3 waiting | 3 or 4 waiting, **lost** |
+
+- "0 of 4" is how many went home, of those the day can lose. Every day not marked lost was passed.
+- Run again after piles and stacks, with other seeds: the same picture. 14 s an order wins the week, and 22 s passes up to Thursday and loses two Fridays of three. The day's plan hasn't changed, and the script only takes the seconds an order as given.
+- By hand, one order at a time from scratch is about the 22 s row. So somebody alone who never stocks up is where Friday goes from just passed to lost, as before.
+
+## Last playtest: urgency, third
+
+Played 2026-12-29 by the user on `feature/urgency`, the build with the second play's changes. The user liked the changes so far. What was asked for, and what was built after it the same day (none of it has been played yet; see the [bell and stump spec](specs/bell_and_stump.md)):
+
+- **Calling customers early:** a way to call the next customers early for money, like *PlateUp!*'s booking table, when nobody is waiting. Built: ringing the bell with nobody waiting calls the next wave, $5 a customer, with full hands too, and a ring fills over the bell.
+- **Packages:** bigger, easier to see, with more contrast against the shelf. Built: 1.4 times the old size, cream with a band in the item's colour, on dark shelves.
+- **Packing only on the stump:** a pile on a shelf shouldn't be boxed up. Built: only the packing stump packs. Shelves only hold things, and a finished box stays on the stump until somebody takes it.
+- **Layout:** the stump centred in front of the bins, with the shelf split. Built: the stump in the middle, with two shelf slots on each side.
+
+**Not played yet:** the bell, the bigger boxes and the new layout. The questions for them are under [Next playtest](#next-playtest-urgency-with-piles-and-stacks).
+
+## Last playtest: urgency, second
+
+Played 2026-12-28 by the user on `feature/urgency`, the build with piles and stacks. Every change below was built the same day. The user played this build again on 2026-12-29 and liked the changes so far (see [the third playtest](#last-playtest-urgency-third)).
+
+- **Grab with things in the arms:** a press put down one thing at a time, while a press at a shelf lifted a whole pile. Built: Grab puts everything down at once. Different items make one pile on the aimed slot, identical ones and boxes spread over the nearest free slots, and what doesn't fit stays in the arms.
+- **A box in hand blocked the next pickup:** the pickup range and cone were smaller while holding something, so Grab put the box down instead of taking the next one. Built: the same range all round, empty or full hands. Only putting things on a slot or back in a bin needs facing.
+- **Pressing more than once:** a press took three spores, and the second press dropped one again, so it was hard to know what a press would do. Built: for 0.25 s after Grab takes something, a press puts nothing down. The "just put down" memory is gone.
+- **Big fish:** holding Use through the fight didn't carry on hauling the net once the fish had gone (caught or got away). Built: Use still held afterwards goes on hauling. Holding is never a press at the fish, so each "!" still needs one.
+- **Too many small beetles:** built: two every day beside the guard (was 2, 2, 3, 3 and 4), Friday's More enemies still adds two. A beaten one comes back after 40 s (was 15), the glade's moths too.
+- **An upgrade not bought kept coming back:** one passed over came up again every evening, while another never did. Built: what an evening offered and the run didn't buy is left out of the next evening's offer, unless nothing else is left.
+- **One heart on respawn was too hard:** built: a knocked-out elf comes back with all its hearts, still 8 s after the hit.
+- **Beetles charged through the spore rocks:** built: spore rocks are cover. Beetles and the guard walk round them, a lunge into one stops there with a thud, and the beetle is dazed for 0.9 s. An elf with a rock between it and the lunge isn't hit.
+
 ## Last playtest: race round 4
 
 Played 2026-12-28 by one player, on `feature/race`. All the changes look good. What was said:
@@ -48,6 +147,7 @@ Not tried yet: two new players together.
 
 ## Acted on
 
+- **Urgency, first playtest** (`feature/urgency`, the user's play on 2026-12-28), acted on in [piles and stacks](specs/piles_and_stacks.md) and built on the same branch, then played again the same day (see [the second playtest](#last-playtest-urgency-second)). Stacks of packages stay as they were. Items are carried in stacks and bank by walking in, go on a shelf slot or the table as piles that one hold of Use boxes up, and there are no open boxes. Firewood is one log, and the net and the saw are upgrades in Monday's shop.
 - **Race round 3 playtest** (2026-12-28, one player), acted on in [race round 4](specs/race_round_4.md), built the same day (see [mechanics](../built/mechanics.md#the-copter-race)). Too easy: the shop's prices climb to $280 so about one upgrade is affordable an evening, Tuesday to Friday have five waves with more customers, and any knockdown of the raider wins his star. Too much on screen: the recipe board is gone, the gold ticket and the copter's parts show only in the pause menu, and the top of the screen is a round clock with no day number. Busywork: holding Use keeps chopping a tree, and a box is always ready on the packing table. Fireflies are harder to catch. The cards, Monday, the evening screens, the side jobs, the big fish and the old tree were left as they were.
 
 - **Addressed packages, known gap** (a customer who catches throws would catch one that isn't theirs): acted on in race round 3, step 8. A catching customer now catches only a package for them (see [mechanics](../built/mechanics.md#fragile-boxes-and-surprise-orders)).

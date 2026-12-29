@@ -5,8 +5,7 @@ extends Node
 ## board_area for return_delay seconds is sent back:
 ## - an unpacked item (an item with no box yet) just vanishes: elves can
 ##   gather more;
-## - a package goes back on the counter, or loose in front of it when it's full,
-##   and an open box, with what's in it, to the ground in front of it
+## - a package goes back on the counter, or loose in front of it when it's full
 ##   (PackageCounter.return_package);
 ## - with no counter, it just vanishes.
 ##
@@ -24,8 +23,8 @@ extends Node
 ## counter (or vanishes).
 signal package_returned(package: Package)
 
-## The counter lost boxes go back to. Left empty (the counter is in a layout
-## scene), the first in group "package_counters" once the board is ready.
+## The counter lost boxes go back to. Left empty (the counters are in a layout
+## scene), one with a free slot is found each time (PackageCounter.for_return).
 @export var counter: PackageCounter
 ## The board's area on the ground (x, z), in m. A package outside it is lost.
 @export var board_area := Rect2(-14, -9.9, 28, 16.5)
@@ -38,23 +37,12 @@ signal package_returned(package: Package)
 var _lost_for := {}
 
 
-func _ready() -> void:
-	# The counter joins its group in its own _ready, which may come later.
-	if not is_instance_valid(counter):
-		_find_counter.call_deferred()
-
-
 func _physics_process(delta: float) -> void:
-	var in_arms: Array[Package] = []
-	for node in get_tree().get_nodes_in_group(&"players"):
-		var elf := node as Elf
-		if elf and elf.is_carrying():
-			in_arms.append(elf.carried_package())
 	var still := {}
 	for node in get_tree().get_nodes_in_group(&"packages"):
 		var package := node as Package
 		if package == null or package.is_queued_for_deletion() or package.loose_time() < 0.0 \
-				or in_arms.has(package) or not is_out_of_reach(package.global_position):
+				or package.in_arms or not is_out_of_reach(package.global_position):
 			continue
 		var time: float = _lost_for.get(package, 0.0) + delta
 		if time >= return_delay:
@@ -71,25 +59,13 @@ func is_out_of_reach(point: Vector3) -> bool:
 	return point.y > max_height or not board_area.has_point(Vector2(point.x, point.z))
 
 
-## With no counter set, takes the first PackageCounter in group
-## "package_counters".
-func _find_counter() -> void:
-	if is_instance_valid(counter) or not is_inside_tree():
-		return
-	for node in get_tree().get_nodes_in_group(&"package_counters"):
-		var found := node as PackageCounter
-		if found and not found.is_queued_for_deletion():
-			counter = found
-			return
-
-
 func _return(package: Package) -> void:
 	package_returned.emit(package)
 	if package.is_item():
 		package.vanish()
 		return
-	_find_counter()
-	if is_instance_valid(counter):
-		counter.return_package(package)
+	var to := counter if is_instance_valid(counter) else PackageCounter.for_return(get_tree())
+	if to:
+		to.return_package(package)
 		return
 	package.vanish()

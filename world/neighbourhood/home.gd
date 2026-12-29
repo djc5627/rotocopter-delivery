@@ -77,6 +77,12 @@ enum Style { BLOCK, MUSHROOM }
 @export_range(0.01, 5.0, 0.01) var door_open_time := 0.15
 @export_range(0.0, 10.0, 0.05) var door_hold_time := 0.8
 @export_range(0.01, 5.0, 0.01) var door_shut_time := 0.25
+## Seconds the door takes to slam behind someone going in (let_in()).
+@export_range(0.01, 5.0, 0.01) var door_slam_time := 0.08
+## How much the slam squashes the house (share of its height), and the seconds it takes to
+## go down and come back up. Only the look of it: the collision doesn't change.
+@export_range(0.0, 0.6, 0.01) var slam_squash := 0.12
+@export_range(0.01, 5.0, 0.01) var slam_squash_time := 0.25
 
 @export_group("Yard")
 ## A low fence round the front of the lot, with a gate in front of the door.
@@ -156,6 +162,12 @@ var _door: MeshInstance3D
 var _door_open := 0.0
 var _door_opening := false
 var _door_hold_left := 0.0
+## Seconds until the door is slammed shut behind someone going in (let_in()), or 0.
+var _let_in_left := 0.0
+## Seconds since the slam started squashing the house: below 0 when it isn't.
+var _squash_elapsed := -1.0
+## Where each part the squash moves stands without it, only while it's squashed.
+var _rests: Dictionary[MeshInstance3D, Transform3D] = {}
 
 
 ## The Home [param character] waits at: the one whose customer slot holds
@@ -184,21 +196,35 @@ static func of_customer(character: Character) -> Home:
 
 
 func _ready() -> void:
-	# Only while the door is moving or open (open_door()).
+	# Only while the door is moving or open (open_door()), or the house is squashed (let_in()).
 	set_physics_process(false)
 	_update_yard_group()
 	_rebuild()
 
 
 func _physics_process(delta: float) -> void:
-	if _door_opening:
+	if _squash_elapsed >= 0.0:
+		_squash_elapsed += delta
+		if _squash_elapsed >= slam_squash_time:
+			_squash_elapsed = -1.0
+		_apply_squash()
+	if _let_in_left > 0.0:
+		_let_in_left -= delta
+		# On the last frame that isn't too late: shut by then, not just after.
+		if _let_in_left < delta + 0.001:
+			_slam()
+		elif _let_in_left < door_slam_time:
+			_door_open = minf(_door_open, _let_in_left / door_slam_time)
+		elif _door:
+			_door_open = move_toward(_door_open, 1.0, delta / door_open_time)
+	elif _door_opening:
 		_door_open = move_toward(_door_open, 1.0, delta / door_open_time)
 		_door_opening = _door_open < 1.0
 	elif _door_hold_left > 0.0:
 		_door_hold_left -= delta
 	else:
 		_door_open = move_toward(_door_open, 0.0, delta / door_shut_time)
-		if _door_open <= 0.0:
+		if _door_open <= 0.0 and _squash_elapsed < 0.0:
 			set_physics_process(false)
 	_apply_door()
 
@@ -209,9 +235,62 @@ func _physics_process(delta: float) -> void:
 func open_door() -> void:
 	if _door == null or Engine.is_editor_hint():
 		return
+	_let_in_left = 0.0
 	_door_opening = true
 	_door_hold_left = door_hold_time
 	set_physics_process(true)
+
+
+## Opens the front door for someone going in, holds it, and slams it so that it's shut
+## [param seconds] from now. The slam squashes the house a little. If the door is still open
+## it carries on from where it is, and open_door() takes over from this. A block home's door
+## stays as it is, but the house squashes. Nothing in the editor.
+func let_in(seconds: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	_door_opening = false
+	_door_hold_left = 0.0
+	_let_in_left = maxf(seconds, 0.001)
+	set_physics_process(true)
+
+
+func _slam() -> void:
+	_let_in_left = 0.0
+	_door_open = 0.0
+	_squash_elapsed = 0.0
+
+
+## How tall the house stands now, as a share of its height: 1 except just after a slam.
+func squash_amount() -> float:
+	if _squash_elapsed < 0.0:
+		return 1.0
+	return 1.0 - slam_squash * sin(clampf(_squash_elapsed / slam_squash_time, 0.0, 1.0) * PI)
+
+
+## The squash, down onto the ground under the middle of the house, in the home's space.
+func _squash_transform() -> Transform3D:
+	var tall := squash_amount()
+	var wide := 1.0 / sqrt(tall)
+	var squash := Basis.from_scale(Vector3(wide, tall, wide))
+	var middle := Vector3(0, 0, -depth * 0.5)
+	return Transform3D(squash, middle - squash * middle)
+
+
+## Squashes the parts of the house itself: not the collision, mailbox, fence or doorstep.
+## The door is _apply_door()'s.
+func _apply_squash() -> void:
+	if _generated == null:
+		return
+	if _rests.is_empty():
+		for child in _generated.get_children():
+			var part := child as MeshInstance3D
+			if part and part != _door and part.name != &"Step":
+				_rests[part] = part.transform
+	var squash := _squash_transform()
+	for part in _rests:
+		part.transform = squash * _rests[part] if _squash_elapsed >= 0.0 else _rests[part]
+	if _squash_elapsed < 0.0:
+		_rests.clear()
 
 
 ## How far open the front door is: 0 shut to 1 fully open.
@@ -226,7 +305,8 @@ func door_position() -> Vector3:
 
 func _apply_door() -> void:
 	if _door:
-		_door.transform = MushroomHouse.door_transform(self, _door_open * door_swing)
+		var swung := MushroomHouse.door_transform(self, _door_open * door_swing)
+		_door.transform = _squash_transform() * swung if _squash_elapsed >= 0.0 else swung
 
 
 ## True when [param point] (world space) is over this home's yard: local x
@@ -342,6 +422,7 @@ func _rebuild() -> void:
 		_generated.queue_free()
 		_generated = null
 	_door = null
+	_rests.clear()
 	_fence = null
 	_mailbox = null
 	_mailbox_zone = null

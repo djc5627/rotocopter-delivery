@@ -1,12 +1,15 @@
 class_name ItemSlots
 extends Node3D
 ## Somewhere with slots that things stand on: the shared base of the shelf
-## (PackageCounter) and the PackingTable. Any item, open box or package can stand
-## on a slot, one on each.
+## (PackageCounter) and the PackingTable. Each slot holds one package (place(), take()), or a
+## pile of up to Package.pile_size loose items of any mix (put_item(), take_pile()). A pile is
+## a Package too (Package.is_pile), also with a single item in it.
 ##
 ## What stands here is frozen, collides with nothing, doesn't age away and is not
 ## in group "packages", so it doesn't count as lying loose. take() gives all of
 ## that back. Something freed while it stands here leaves its slot free.
+##
+## A pile is only boxed up where packs() says so: on the table, not on a shelf.
 ##
 ## A scene using this says how many slots it has (_count_slots()), where they are
 ## (slot_position()) and what shows where a free one is (slot_node()).
@@ -15,12 +18,13 @@ extends Node3D
 ## Must never refer to Elf: Elf refers to this class, and with this one referring
 ## back Godot often crashes while quitting.
 
-## Seconds one elf takes to seal a box standing here. Each extra elf holding adds
+## Seconds one elf takes to box up a pile standing here. Each extra elf holding adds
 ## the same rate again.
 @export_range(0.1, 10.0, 0.05) var seal_time := 1.0
-## The scene of a box or package, whose collision layer and mask a thing gets back
-## when it leaves its slot.
-@export var package_scene: PackedScene = preload("res://entities/package/package.tscn")
+## The scene of a pile, the items in it and a package, whose collision layer and mask a thing
+## gets back when it leaves its slot.
+## (Loaded, not preloaded: its script leads back to this one.)
+@export var package_scene: PackedScene = load("res://entities/package/package.tscn")
 ## Lifetime (Package.lifetime) of a thing once taken off its slot (or dropped
 ## loose from here): 0 keeps it lying until someone picks it up.
 @export_range(0.0, 60.0, 0.5) var package_lifetime := 0.0
@@ -41,6 +45,11 @@ func _ready() -> void:
 			_package_layer = sample.collision_layer
 			_package_mask = sample.collision_mask
 			sample.free()
+
+
+## Whether a pile standing here can be boxed up here (ElfReach.seal_target).
+func packs() -> bool:
+	return true
 
 
 ## Where (global) a thing on slot [param _i] stands: its bottom rests here.
@@ -101,10 +110,10 @@ func nearest_free_slot(from: Vector3, reach := INF) -> int:
 	return best
 
 
-## True if [param thing] could stand on slot [param i] now: there is such a slot,
-## it's free, and the thing isn't already standing here.
+## True if [param thing] could stand on slot [param i] now: it's a package, there is such a
+## slot, it's free, and the thing isn't already standing here.
 func can_place(thing: Package, i: int) -> bool:
-	return is_instance_valid(thing) and free_slots().has(i) and slot_of(thing) < 0
+	return is_instance_valid(thing) and thing.is_sealed() and free_slots().has(i) and slot_of(thing) < 0
 
 
 ## Stands [param thing] (in the tree or not) on slot [param i]. Returns false (and
@@ -113,48 +122,75 @@ func place(thing: Package, i: int) -> bool:
 	if not can_place(thing, i):
 		return false
 	_stand(thing, i)
-	_slots_changed()
 	return true
 
 
-## Puts the loose item on slot [param i] in [param box], and stands the box there
-## in its place. Returns false (and leaves both alone) if [param box] isn't an open
-## box with room, or there's no loose item on that slot.
-func plate(box: Package, i: int) -> bool:
-	var item := thing_at(i)
-	if item == null or not item.is_item() or not is_instance_valid(box) or slot_of(box) >= 0 \
-			or not box.take_in(item.item):
+## True if one more loose item could go on slot [param i] now: there is such a slot, and it's
+## free or has a pile with room.
+func can_put_item(i: int) -> bool:
+	if i < 0 or i >= _slots.size():
 		return false
-	# It's only counted in the box now.
-	_slots[i] = null
+	var there := thing_at(i)
+	return there == null or (there.is_pile() and there.count < there.pile_size)
+
+
+## True if the loose [param item] could go on slot [param i] now (can_put_item()) and make a
+## pile with what's there: no recipe has two of the same item.
+func can_share(item: Package, i: int) -> bool:
+	return can_put_item(i) and (thing_at(i) == null or not thing_at(i).contents().has(item.item))
+
+
+## Puts the loose [param item] on slot [param i], on the pile there or as the first of a new
+## one. The item itself is gone: it's only counted in the pile now. Returns false (and leaves
+## it alone) if it isn't a loose item or can't go there (can_put_item()).
+func put_item(item: Package, i: int) -> bool:
+	if not is_instance_valid(item) or not item.is_item() or not can_put_item(i):
+		return false
+	var pile := thing_at(i)
+	if pile:
+		pile.add_to_pile(item.item)
+	else:
+		pile = package_scene.instantiate() as Package
+		pile.pile_up([item.item])
+		_stand(pile, i)
+	# Out of its group at once, so nothing else goes for it this frame.
+	if item.is_in_group(&"packages"):
+		item.remove_from_group(&"packages")
 	item.queue_free()
-	_stand(box, i)
-	_slots_changed()
 	return true
 
 
-## Takes [param thing] off its slot, back in group "packages" with its own
+## Takes the pile off slot [param i]: its items, loose and not in the tree, the first one put
+## down first. Empty if there's no pile there.
+func take_pile(i: int) -> Array[Package]:
+	var items: Array[Package] = []
+	var pile := thing_at(i)
+	if pile == null or not pile.is_pile():
+		return items
+	for each in pile.contents():
+		items.append(ItemBin.make_item(each, package_scene, package_lifetime))
+	_slots[i] = null
+	remove_child(pile)
+	pile.queue_free()
+	return items
+
+
+## Takes the package [param thing] off its slot, back in group "packages" with its own
 ## collisions, ready for Elf._pick_up (still frozen, and parented here). Returns
-## null if it isn't standing here.
+## null if it isn't standing here, or is a pile (take_pile()).
 func take(thing: Package) -> Package:
 	var i := slot_of(thing)
-	if i < 0:
+	if i < 0 or thing.is_pile():
 		return null
 	_slots[i] = null
 	_set_loose(thing)
 	thing.freeze = true
-	_slots_changed()
 	return thing
 
 
 ## How many slots there are. Asked once, in _ready.
 func _count_slots() -> int:
 	return 1
-
-
-## Called after something is put on a slot or taken off one.
-func _slots_changed() -> void:
-	pass
 
 
 ## Stands [param thing] on slot [param i], whatever was there: frozen, touching
@@ -205,10 +241,7 @@ func _drop_loose(thing: Package, at: Vector3) -> void:
 	_set_loose(thing)
 
 
-## Half the height of [param thing]'s collision shape (an item has the small
-## box's, and its model stands on that shape's bottom).
+## Half the height of [param thing]'s collision shape (a pile's models stand on
+## that shape's bottom).
 func _half_height(thing: Package) -> float:
-	var shape := thing.get_node_or_null(^"Shape") as CollisionShape3D
-	if shape and shape.shape is BoxShape3D:
-		return (shape.shape as BoxShape3D).size.y * 0.5
-	return 0.21
+	return thing.body_size().y * 0.5

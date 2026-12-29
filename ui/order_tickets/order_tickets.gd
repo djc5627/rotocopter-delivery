@@ -26,6 +26,10 @@ extends CanvasLayer
 ## The part customer's ticket (Character.offer) has a gold edge between two thin dark lines
 ## in place of the dark one.
 ##
+## The ticket of a customer whose patience can run out (Character.has_patience) has a bar
+## above its paper with how much is left, in the colours of the ring round their bubble
+## (PatienceColors). It shrinks towards the left, on a dark track. "Next" tickets have none.
+##
 ## It finds its customers itself: the spawner export if set, else every
 ## CustomerSpawner in group "customer_spawners". Built in code. Sizes are in
 ## pixels at the 1152x648 base size, where five tickets just fit beside the
@@ -56,6 +60,13 @@ extends CanvasLayer
 ## colour.
 @export var paper_color := Color(1.0, 0.97, 0.9)
 
+@export_group("Patience")
+## Height of the bar with its dark edge, in pixels: it stands on the paper, and has to stay
+## clear of a gold edge above it.
+@export_range(2.0, 40.0, 1.0) var bar_height := 8.0
+## Width of the dark edge round the bar, in pixels.
+@export_range(0.0, 8.0, 1.0) var bar_line_width := 1.0
+@export_range(0, 16, 1) var bar_corner_radius := 3
 @export_group("Recipe tab")
 ## Width and height of each ingredient's sticker, in pixels.
 @export_range(4.0, 64.0, 1.0) var ingredient_size := 22.0
@@ -139,6 +150,26 @@ func ticket_paper(ticket: Control) -> Color:
 ## Whether [param ticket] has the gold edge of the part customer's.
 func has_gold_edge(ticket: Control) -> bool:
 	return ticket.has_node(^"GoldEdge")
+
+
+## Whether [param ticket] has a bar with its customer's patience.
+func has_patience_bar(ticket: Control) -> bool:
+	return _bar(ticket).visible
+
+
+## How much of [param ticket]'s bar is filled, 0 to 1.
+func patience_shown(ticket: Control) -> float:
+	return _bar_fill(ticket).size.x / _bar_room().x if _bar_fill(ticket).visible else 0.0
+
+
+## The colour of [param ticket]'s bar.
+func patience_color(ticket: Control) -> Color:
+	return (_bar_fill(ticket).get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color
+
+
+## [param ticket]'s bar with its dark edge, on screen; empty if it has none.
+func patience_bar_rect(ticket: Control) -> Rect2:
+	return _bar(ticket).get_global_rect() if has_patience_bar(ticket) else Rect2()
 
 
 ## The sticker shown on [param ticket] (ItemPicture's texture), or null.
@@ -251,6 +282,7 @@ func _update_tickets() -> void:
 			_row.add_child(ticket)
 		var item := customer.wanted_item
 		_show_item(ticket, item, item.color if item else paper_color)
+		_show_patience(ticket, customer)
 		ticket.position = _slot_position(i)
 	_update_next_tickets(shown.size())
 
@@ -313,8 +345,54 @@ func _make_ticket(color: Color) -> Panel:
 	picture.name = "Picture"
 	_set_up_picture(picture, area)
 	ticket.add_child(picture)
+	ticket.add_child(_make_bar())
 	ticket.add_child(_make_tab())
 	return ticket
+
+
+## The bar for a customer's patience, hidden until _show_patience has some to show.
+func _make_bar() -> Panel:
+	var bar := _make_bar_part("Patience", outline_color, bar_corner_radius)
+	bar.position = Vector2(paper_margin, paper_top - bar_height)
+	bar.size = Vector2(ticket_size.x - paper_margin * 2.0, bar_height)
+	bar.visible = false
+	var fill := _make_bar_part("Fill", PatienceColors.GREEN, maxi(bar_corner_radius - roundi(bar_line_width), 0))
+	fill.position = Vector2.ONE * bar_line_width
+	fill.size = _bar_room()
+	bar.add_child(fill)
+	return bar
+
+
+func _make_bar_part(part_name: String, color: Color, radius: int) -> Panel:
+	var part := Panel.new()
+	part.name = part_name
+	part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(radius)
+	part.add_theme_stylebox_override(&"panel", style)
+	return part
+
+
+## How big the bar is inside its dark edge when it's full.
+func _bar_room() -> Vector2:
+	return Vector2(ticket_size.x - paper_margin * 2.0, bar_height) - Vector2.ONE * bar_line_width * 2.0
+
+
+## Shows how much patience [param customer] has left on their [param ticket], if it can
+## run out.
+func _show_patience(ticket: Control, customer: Character) -> void:
+	_bar(ticket).visible = customer.has_patience
+	if not customer.has_patience:
+		return
+	var share := clampf(customer.patience_share, 0.0, 1.0)
+	var fill := _bar_fill(ticket)
+	fill.visible = share > 0.0
+	fill.size.x = _bar_room().x * share
+	var style := fill.get_theme_stylebox(&"panel") as StyleBoxFlat
+	var color := PatienceColors.color_for(share)
+	if style.bg_color != color:
+		style.bg_color = color
 
 
 ## Draws [param ticket]'s edge in gold, between two thin dark lines so it shows on
@@ -426,6 +504,14 @@ func _show_item(ticket: Control, item: DeliveryItem, paper: Color) -> void:
 	var label := ticket.get_node_or_null(^"Next") as Label
 	if label:
 		label.position.y = tab.position.y + tab.size.y if tab.visible else ticket_size.y - 2.0
+
+
+func _bar(ticket: Control) -> Panel:
+	return ticket.get_node(^"Patience") as Panel
+
+
+func _bar_fill(ticket: Control) -> Panel:
+	return _bar(ticket).get_node(^"Fill") as Panel
 
 
 func _tab(ticket: Control) -> Panel:

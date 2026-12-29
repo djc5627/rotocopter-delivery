@@ -2,12 +2,12 @@ class_name ElfReach
 extends Node
 ## What the elf can reach. For Use: the pest or thief it would whack, the tree
 ## it would chop, the firefly it would catch, what it would gather by holding (a
-## harvest bin or a fishing spot), the box it would seal, the PackingTable it would hear
-## needs wood and, with none of those, the DayBell (use_target). For
-## Grab: what it would take, off the ground, a slot (ItemSlots: the shelf's and
-## the table's) or an ItemBin (grab_target), and what it would put its load in or
-## on (put_spot): an open box, an item on a slot or a free slot. ElfGrab acts on
-## exactly these.
+## harvest bin or a fishing spot), the pile it would box up and, with none of
+## those, the DayBell (use_target). For Grab: what it would take, off the ground, a slot
+## (ItemSlots: the shelf's and the table's), an ItemBin or a net with fish in it
+## (grab_target), and, holding something, what it's for (put_spot): more to stack on it, bins
+## to put a pile back in, a pile to put an item on or a free slot. ElfGrab acts on exactly
+## these.
 ##
 ## Every frame it has ElfOutline outline exactly those, except a pest or thief
 ## (update_outline).
@@ -17,10 +17,15 @@ extends Node
 ## Elf and is read from it.
 ##
 ## Picking is facing first: anything inside facing_cone_degrees ahead beats
-## anything outside it, and the nearest wins within each (_reach_score). While
-## the elf holds something, what's outside the cone doesn't count for Grab at
-## all, so it can always turn away and set its load down. A package a pest is
-## eating is never picked.
+## anything outside it, and the nearest wins within each (_reach_score). That's so with
+## something in the arms too, for what Grab would take on top of it. Putting things
+## somewhere only counts inside the cone, so the elf can always turn away and set its load
+## down. A package a pest is eating is never picked.
+##
+## It remembers each slot it took a package off, until that has been out of pickup_range or
+## out of the cone, or the elf puts something down (update_memory()): while there's another
+## package in front to stack, such a slot isn't one to put the load on. So press after press
+## at the shelf goes on lifting packages.
 
 ## Added to the pick score of anything outside the facing cone, so anything in
 ## front always beats anything behind (see _reach_score).
@@ -32,6 +37,28 @@ const MAX_HEIGHT_APART := 1.5
 ## What each button was for on the last frame (it may have been freed since).
 var _grab_shown: Node3D
 var _use_shown: Node3D
+## The slots it took a package off, each {slots: ItemSlots, slot: int}.
+var _taken_off: Array[Dictionary] = []
+
+
+## The elf put something down.
+func forget_taken() -> void:
+	_taken_off.clear()
+
+
+## The elf took the package that stood on slot [param slot] of [param slots].
+func remember_taken(slots: ItemSlots, slot: int) -> void:
+	_taken_off.append({slots = slots, slot = slot})
+
+
+## Forgets what's no longer in front and in reach (called by the elf each frame).
+func update_memory() -> void:
+	_taken_off = _taken_off.filter(func(each: Dictionary) -> bool:
+		return is_instance_valid(each.slots) and _is_in_front(each.slots.slot_position(each.slot)))
+
+
+func _is_in_front(point: Vector3) -> bool:
+	return _elf().faces(point) and _flat(point - _elf().global_position).length() <= _elf().pickup_range
 
 
 ## The package on a PackageCounter within pickup_range (flat) that the elf would
@@ -51,27 +78,45 @@ func counter_package_in_reach() -> Package:
 ## count: they're gathered by holding Use (gather_target), not taken by Grab.
 ## Nor do bins with hand_out off.
 func bin_in_reach() -> ItemBin:
-	var elf := _elf()
-	var found: Array = []
+	return _best_in_reach(_bins_to_take_from(), _elf().pickup_range) as ItemBin
+
+
+## Every bin Grab could take an item out of, near or far (see bin_in_reach).
+func _bins_to_take_from() -> Array[ItemBin]:
+	var found: Array[ItemBin] = []
 	for node in get_tree().get_nodes_in_group(&"item_bins"):
 		var bin := node as ItemBin
 		if bin and bin.hand_out and not bin.harvest and bin.can_take():
 			found.append(bin)
-	return _best_in_reach(found, elf.pickup_range) as ItemBin
+	return found
+
+
+## The bins Grab puts everything in the arms back in, each thing in its own: every open one,
+## empty ones too, while the elf holds something it lifted off a slot and there's a bin for
+## something it holds. Else none.
+func _bins_to_put_back_in() -> Array[ItemBin]:
+	var held := _elf().carried_packages()
+	var none: Array[ItemBin] = []
+	var office := deposit_zone()
+	if office == null or not held.any(func(each: Package) -> bool:
+			return each.is_item() and each.came_from == Package.From.SLOT):
+		return none
+	return office.open_bins() if held.any(func(each: Package) -> bool:
+			return each.is_item() and office.bin_for(each.item) != null) else none
+
+
+## What puts things in the post office's bins, or null without one.
+func deposit_zone() -> DepositZone:
+	return get_tree().get_first_node_in_group(&"depositors") as DepositZone
 
 
 ## What an empty-handed Use would start gathering from by holding (see
 ## ElfGather), or null: a harvest bin (ItemBin.harvest) that can_take(),
-## within pickup_range (flat), or a free FishingSpot the elf could cast at
-## (FishingSpot.can_cast, within the spot's own reach), picked like
+## within pickup_range (flat), or a FishingSpot with a net to throw in or haul
+## (FishingSpot.can_use, within the spot's own reach), picked like
 ## grab_target (in front first, then nearest). Null while carrying.
-## While the elf is fishing, it's always the elf's own spot, so
-## Use reels in (ElfGather.start).
 func gather_target() -> Node3D:
 	var elf := _elf()
-	var own_spot: FishingSpot = elf.gather().fishing_spot() if elf.gather() else null
-	if own_spot:
-		return own_spot
 	if elf.is_carrying():
 		return null
 	var found: Array = []
@@ -81,37 +126,50 @@ func gather_target() -> Node3D:
 			found.append(bin)
 	for node in get_tree().get_nodes_in_group(&"fishing_spots"):
 		var spot := node as FishingSpot
-		if spot and spot.can_cast(elf):
+		if spot and spot.can_use(elf):
 			found.append(spot)
 	# Each kind was filtered by its own reach above.
 	return _best_in_reach(found, INF)
 
 
-## The PackingTable within pickup_range (flat) that has no box and no wood for one, or null.
-func bare_table_in_reach() -> PackingTable:
-	var found: Array = []
-	for node in get_tree().get_nodes_in_group(&"packing_tables"):
-		var table := node as PackingTable
-		if table and table.wants_box() and not table.has_wood():
-			found.append(table)
-	return _best_in_reach(found, _elf().pickup_range) as PackingTable
+## The FishingSpot whose big fish this elf is fighting (FishingSpot.can_fight), or null.
+## Use is for it before anything else.
+func fight_spot() -> FishingSpot:
+	for node in get_tree().get_nodes_in_group(&"fishing_spots"):
+		var spot := node as FishingSpot
+		if spot and spot.can_fight(_elf()):
+			return spot
+	return null
 
 
-## The open box within pickup_range (flat), on the ground or a slot, that the elf
-## would seal, or null: only one that makes something (Package.can_seal).
+## The nets Grab would pull in (FishingSpot.can_pull_in, within the spot's own reach).
+func _nets_to_pull_in() -> Array[FishingSpot]:
+	var found: Array[FishingSpot] = []
+	for node in get_tree().get_nodes_in_group(&"fishing_spots"):
+		var spot := node as FishingSpot
+		if spot and spot.can_pull_in(_elf()):
+			found.append(spot)
+	return found
+
+
+## The pile on a slot within pickup_range (flat) that the elf would box up, or null: only one
+## that makes something (Package.can_seal), where piles are boxed up (ItemSlots.packs).
 func seal_target() -> Package:
-	return _best_in_reach(_open_boxes().filter(func(box: Package) -> bool: return box.can_seal()),
+	return _best_in_reach(_piles().filter(_can_box_up), _elf().pickup_range) as Package
+
+
+## The pile within pickup_range (flat) that can't be boxed up, as it makes nothing or stands on
+## a shelf, or null. Use shakes it when there's nothing else to do.
+func useless_pile_in_reach() -> Package:
+	return _best_in_reach(_piles().filter(func(pile: Package) -> bool: return not _can_box_up(pile)),
 			_elf().pickup_range) as Package
 
 
-## The open box within pickup_range (flat) whose contents make nothing, or null. An
-## empty one isn't counted. Use shakes it when there's nothing else to do.
-func unsealable_box_in_reach() -> Package:
-	return _best_in_reach(_open_boxes().filter(func(box: Package) -> bool:
-			return box.count > 0 and not box.can_seal()), _elf().pickup_range) as Package
+func _can_box_up(pile: Package) -> bool:
+	return pile.can_seal() and slots_of(pile).packs()
 
 
-## The DayBell an empty-handed Use would ring, or null: the nearest in use, in front
+## The DayBell Use would ring, or null: the nearest in use, in front
 ## (Elf.faces) and within pickup_range (flat). Never with a slot of a shelf or a table
 ## nearer than it, so an elf working there doesn't ring it by accident.
 func bell_in_reach() -> DayBell:
@@ -131,29 +189,23 @@ func bell_in_reach() -> DayBell:
 	return best
 
 
-## Every open box on the ground or on a slot, near or far.
-func _open_boxes() -> Array[Package]:
-	var found := loose_packages()
+## Every pile on a slot, near or far.
+func _piles() -> Array[Package]:
+	var found: Array[Package] = []
 	for slots in _all_slots():
 		found.append_array(slots.things())
-	return found.filter(func(thing: Package) -> bool: return thing != null and thing.is_open_box())
+	return found.filter(func(thing: Package) -> bool: return thing != null and thing.is_pile())
 
 
 ## Everything lying loose on the ground about level with the elf: in group
 ## "packages", landed, and not spent, on its way out or in any elf's arms (a
-## carried one keeps the loose_time it had when picked up, so it's skipped by
-## name).
+## carried one keeps the loose_time it had when picked up).
 func loose_packages() -> Array[Package]:
-	var carried: Array[Package] = []
-	for node in get_tree().get_nodes_in_group(&"players"):
-		var other := node as Elf
-		if other and other.is_carrying():
-			carried.append(other.carried_package())
 	var loose: Array[Package] = []
 	for node in get_tree().get_nodes_in_group(&"packages"):
 		var package := node as Package
 		if package and not package.is_queued_for_deletion() and package.loose_time() >= 0.0 \
-				and not carried.has(package) \
+				and not package.in_arms \
 				and absf(package.global_position.y - _elf().global_position.y) <= MAX_HEIGHT_APART:
 			loose.append(package)
 	return loose
@@ -169,7 +221,7 @@ func slots_of(thing: Package) -> ItemSlots:
 
 ## What Grab would take, or null. Empty-handed: the best (in front first, then
 ## nearest) thing on the ground or on a slot, or item bin, in
-## pickup_range. Holding anything: nothing.
+## pickup_range, or net with fish in it (FishingSpot.can_pull_in). Holding anything: nothing.
 func grab_target() -> Node3D:
 	var elf := _elf()
 	if elf.is_carrying():
@@ -179,24 +231,32 @@ func grab_target() -> Node3D:
 	for slots in _all_slots():
 		found.append_array(slots.things())
 	found.append(bin_in_reach())
-	return _best_in_reach(found, elf.pickup_range)
+	# A net was filtered by its spot's own reach.
+	var nets: Array = _nets_to_pull_in()
+	return _best_in_reach([_best_in_reach(found, elf.pickup_range)] + nets, INF)
 
 
-## What Grab would put the carried thing in or on, to outline, or null (it would
-## be set down): put_spot()'s target.
+## What Grab would put the carried thing in or on, or take on top of it,
+## to outline, or null (it would be set down): put_spot()'s target.
 func put_target() -> Node3D:
 	return put_spot().get("target")
 
 
-## Where Grab would put the carried thing: {target: Node3D, slots: ItemSlots,
-## slot: int}, or empty (it would be set down). The nearest in front (Elf.faces)
-## within pickup_range (flat) of all these together:
-## - for an item, an open box with room, on the ground or a slot. target is the
-##   box, and slots is null for one on the ground;
-## - for an open box with room, a loose item on a slot, which goes in the box
-##   (ItemSlots.plate). target is the item;
-## - for anything, a free slot. target is only what marks that one
-##   (ItemSlots.slot_node), never the whole shelf.
+## What Grab does with something in the arms: {target: Node3D, take: true} to take target on
+## top, {target, slots: ItemSlots, slot: int} to put it all on slots from that slot on,
+## {target, put_back: true} to put it all back in the bins, or empty (it's set down). The best
+## (in front first, then nearest) in pickup_range (flat) of all these together. To take, in
+## front or not:
+## - for a package, another one that fits on top (Elf.can_stack), on the ground or a slot;
+## - for an item, with room for one more in the arms, another on the ground, a bin to
+##   take one from, or a net with fish in it (FishingSpot.can_pull_in).
+## To put it, only in front (Elf.faces):
+## - for items of which any was lifted off a slot, any open bin instead, also with no room or an
+##   empty one: they all go back (_bins_to_put_back_in);
+## - for items, a free slot, or a pile one of them can go on (ItemSlots.can_share); for a
+##   package, a free slot. target is the pile, or only what marks that one slot
+##   (ItemSlots.slot_node), never the whole shelf. For a package not one it just took a package
+##   off while there's another in front to stack.
 ## For a package it's empty while there's a customer to hand it to (or a wrong
 ## one to complain) in front.
 func put_spot() -> Dictionary:
@@ -207,24 +267,52 @@ func put_spot() -> Dictionary:
 	if carried.is_sealed() and (elf.hand_over().has_target() or elf.hand_over().wrong_customer_in_reach()):
 		return {}
 	var spots := {}
-	if carried.is_item():
-		for box in loose_packages():
-			if box.can_take_in(carried.item):
-				spots[box] = {target = box, slots = null, slot = -1}
+	for package in loose_packages():
+		if elf.can_stack(package):
+			spots[package] = {target = package, take = true}
+	var back := _bins_to_put_back_in()
+	if back.is_empty() and elf.can_stack_item():
+		for bin in _bins_to_take_from():
+			spots[bin] = {target = bin, take = true}
+	for slots in _all_slots():
+		for package in slots.things():
+			if package and package.is_sealed() and elf.can_stack(package):
+				spots[package] = {target = package, take = true}
+	# Before anywhere to put it is in it.
+	var can_go_on := carried.is_sealed() and _best_in_front(spots.keys()) != null
+	for bin in back:
+		if elf.faces(bin.global_position):
+			spots[bin] = {target = bin, put_back = true}
 	for slots in _all_slots():
 		var things := slots.things()
 		for i in things.size():
-			var target: Node3D = null
-			var thing := things[i]
-			if thing == null:
-				if slots.can_place(carried, i):
-					target = slots.slot_node(i)
-			elif (carried.is_item() and thing.can_take_in(carried.item)) \
-					or (thing.is_item() and carried.can_take_in(thing.item)):
-				target = thing
-			if target:
+			var goes := elf.carried_packages().any(slots.can_share.bind(i)) if carried.is_item() else \
+					slots.can_place(carried, i) and not (can_go_on and _was_taken_off(slots, i))
+			var target: Node3D = things[i] if things[i] else slots.slot_node(i)
+			if goes and target and elf.faces(target.global_position):
 				spots[target] = {target = target, slots = slots, slot = i}
-	return spots.get(_best_in_front(spots.keys()), {})
+	# A net was filtered by its spot's own reach.
+	var nets: Array = _nets_to_pull_in()
+	for net: FishingSpot in nets:
+		spots[net] = {target = net, take = true}
+	return spots.get(_best_in_reach([_best_in_reach(spots.keys().filter(func(each: Node3D) -> bool:
+			return not each is FishingSpot), elf.pickup_range)] + nets, INF), {})
+
+
+func _was_taken_off(slots: ItemSlots, slot: int) -> bool:
+	return _taken_off.any(func(each: Dictionary) -> bool: return each.slots == slots and each.slot == slot)
+
+
+## The loose items ([param items]) or packages on the ground that one Grab lifts together, as
+## far as they fit: every one within pickup_range (flat), whichever way the elf faces, that
+## isn't being eaten, in the order Grab would pick them (_reach_score).
+func loose_in_reach(items: bool) -> Array[Package]:
+	var elf := _elf()
+	var found := loose_packages().filter(func(each: Package) -> bool:
+			return each.is_item() == items and not each.is_being_eaten() \
+					and _flat_distance(each) <= elf.pickup_range)
+	found.sort_custom(func(a: Package, b: Package) -> bool: return _reach_score(a) < _reach_score(b))
+	return found
 
 
 ## Every shelf and table.
@@ -236,40 +324,45 @@ func _all_slots() -> Array[ItemSlots]:
 	return found
 
 
-## What an empty-handed Use would act on, or null: a pest or thief to whack
-## (whack_target) before anything else, and while fishing the elf's own spot. Else
+## What an empty-handed Use would act on, or null: the big fish it's fighting
+## (fight_spot) or a pest or thief to whack (whack_target) before anything else. Else
 ## the best (in front first, then nearest) of a tree to chop (chop_target), a firefly
-## to catch (catch_target), something to gather from (gather_target), a box to seal (seal_target) and a
-## table with no wood for its next box (bare_table_in_reach). With a tree to chop, a box of nothing
-## but logs isn't one to seal: it's being filled. With none of those, in front or behind,
-## the bell (bell_in_reach). Null while carrying.
+## to catch (catch_target), something to gather from (gather_target) and a pile to box
+## up (seal_target). With none of those, in front or behind, the bell (bell_in_reach). While
+## carrying only what full hands can do (_full_handed_target), or null: Use then throws.
 func use_target() -> Node3D:
 	var elf := _elf()
 	if elf.is_carrying():
-		return null
+		return _full_handed_target()
+	var fight := fight_spot()
+	if fight:
+		return fight
 	var hazard := whack_target()
 	if hazard:
 		return hazard
-	var gather := gather_target()
-	if elf.gather() and elf.gather().fishing_spot():
-		return gather
-	var tree := chop_target()
-	var seal := seal_target()
-	if tree and seal and seal.contents().all(func(item: DeliveryItem) -> bool: return not item.packable):
-		seal = null
 	# Each was filtered by its own reach already.
-	var best := _best_in_reach([tree, catch_target(), gather, seal, bare_table_in_reach()], INF)
+	var best := _best_in_reach([chop_target(), catch_target(), gather_target(), seal_target()], INF)
 	return best if best else bell_in_reach()
+
+
+## What Use does in front of the elf with something in its arms, instead of throwing it: a pile
+## to box up, else the bell while it can be rung. Null for none.
+func _full_handed_target() -> Node3D:
+	var pile := seal_target()
+	if pile and _elf().faces(pile.global_position):
+		return pile
+	var bell := bell_in_reach()
+	return bell if bell and bell.can_ring() else null
 
 
 ## The pest or thief an empty-handed Use would whack: the nearest active
 ## Hazard (groups "pests" and "thieves") within whack_range (flat) and inside
 ## whack_cone_degrees around the way the elf faces. One right under the elf
-## counts as in front. Null if none, and null while the elf is fishing
-## (ElfGather.fishing_spot): Use then goes to the fishing.
+## counts as in front. Null if none, and null while the elf fights the big fish
+## (fight_spot): Use is then for that.
 func whack_target() -> Hazard:
 	var elf := _elf()
-	if elf.gather() and elf.gather().fishing_spot():
+	if fight_spot():
 		return null
 	var found: Array[Node3D] = []
 	for group: StringName in [&"pests", &"thieves"]:
@@ -282,10 +375,10 @@ func whack_target() -> Hazard:
 
 ## The tree an empty-handed Use would chop: the nearest ChoppableTree (group
 ## "choppable_trees") that is_choppable(), so not a stump, within chop_range
-## (flat) and in the same cone as whack_target. Null if none, while carrying, and while fishing.
+## (flat) and in the same cone as whack_target. Null if none, and while carrying.
 func chop_target() -> ChoppableTree:
 	var elf := _elf()
-	if elf.is_carrying() or (elf.gather() and elf.gather().fishing_spot()):
+	if elf.is_carrying():
 		return null
 	var found: Array[Node3D] = []
 	for node in get_tree().get_nodes_in_group(&"choppable_trees"):
@@ -297,10 +390,10 @@ func chop_target() -> ChoppableTree:
 
 ## The firefly an empty-handed Use would catch: the nearest Firefly (group "fireflies")
 ## that's out (is_catchable), within its own catch_range (flat) and in the same cone as
-## whack_target. Null if none, while carrying, and while fishing.
+## whack_target. Null if none, and while carrying.
 func catch_target() -> Firefly:
 	var elf := _elf()
-	if elf.is_carrying() or (elf.gather() and elf.gather().fishing_spot()):
+	if elf.is_carrying():
 		return null
 	var found: Array[Node3D] = []
 	for node in get_tree().get_nodes_in_group(&"fireflies"):
@@ -346,16 +439,17 @@ func update_outline() -> void:
 	elf.outline().show_on([grab, use, elf.hand_over().holds_at()])
 
 
-## Forgets what the buttons were for and empties the outline, for an elf that's
-## knocked out.
+## Forgets what the buttons were for and what it took, and empties the outline, for
+## an elf that's knocked out.
 func clear_shown() -> void:
 	_grab_shown = null
 	_use_shown = null
+	_taken_off.clear()
 	_elf().outline().show_on([])
 
 
-## What Grab was for on the last frame: what it would take, or put its load in
-## or on. Null with nothing in reach.
+## What Grab was for on the last frame: what it would take (on top of what it holds
+## too), or put its load in or on. Null with nothing in reach.
 func shown_grab_target() -> Node3D:
 	return _grab_shown if is_instance_valid(_grab_shown) else null
 

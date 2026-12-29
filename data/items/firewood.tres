@@ -11,5 +11,4 @@ display_name = "Firewood"
 plural_name = "firewood"
 color = Color(0.72, 0.45, 0.32, 1)
 model = ExtResource("2_model")
-ingredients = Array[ExtResource("1_item")]([ExtResource("3_log"), ExtResource("3_log")])
-pay_bonus = 4
+ingredients = Array[ExtResource("1_item")]([ExtResource("3_log")])

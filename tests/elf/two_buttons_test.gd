@@ -92,7 +92,8 @@ func _package(item: DeliveryItem) -> void:
 	await wait_seconds(1.0)
 	var ahead := flat(package.global_position - elf.global_position)
 	check("Grab sets %s down at the feet, with no throw" % label, thrown == 0 and not elf.is_carrying()
-			and absf(ahead.length() - elf.set_down_distance) < 0.15 and ahead.z < 0.0,
+			and absf(ahead.length() - package.body_size().z * 0.5
+			- (elf.set_down_distance - Package.ITEM_SIZE.z * 0.5)) < 0.05 and ahead.z < 0.0,
 			"%d thrown, carrying %s, %s ahead" % [thrown, elf.is_carrying(), ahead])
 	var bottom := package.global_position.y - package.box_size().y * 0.5
 	check("%s stands upright on the ground, loose" % label, absf(bottom) < 0.06

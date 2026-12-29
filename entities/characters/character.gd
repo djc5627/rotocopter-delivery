@@ -32,6 +32,10 @@ extends CharacterBody3D
 ## flung up and calls out, more often the longer it waits. Not while it's coming
 ## out, shaking its head or knocked down, and never again once it's served.
 ##
+## One whose patience runs out goes back in (go_home): the body turns to the door and
+## stays, and only the visual stomps there, fists pounding, in three heavy hops. Nothing
+## hits, serves or blocks it from then on, and it's freed once it's in.
+##
 ## Offered a package that isn't for it, a waiting customer drops its hands and
 ## shakes its head (shake_head).
 ##
@@ -90,12 +94,17 @@ enum State {
 	COLLECTING,  ## Walking over to pick up a package that landed nearby.
 	FETCHING,    ## Hurrying to its cap.
 	RETURNING,   ## Walking back to its beat.
+	GOING_HOME,  ## Stomping back in at its door, then removed.
 }
 
 ## Things a character shouts after being bonked.
 const SHOUTS: Array[String] = ["Hey!", "Oi!", "Rude!", "My cap!", "Hmph!", "Really?!"]
 ## Things a customer shouts when the shift ends without its package.
 const MISSED: Array[String] = ["Where's my parcel?!", "Unbelievable!", "I'm complaining!", "Typical.", "Still waiting..."]
+## How many hops it takes to stomp home, and the share of each spent in the air (the rest
+## is the landing).
+const STOMPS := 3
+const STOMP_AIR := 0.7
 const ANGRY_COLOR := Color(1.0, 0.97, 0.9)
 ## Where a carried package's back is, in the Visual's space (hugged to the chest,
 ## low enough to see the face over it).
@@ -169,6 +178,20 @@ var offer: CopterPart
 ## How much the landing squashes it (share of its height), and for how long (s).
 @export_range(0.0, 0.6, 0.01) var come_out_squash := 0.2
 @export_range(0.0, 2.0, 0.01) var come_out_squash_time := 0.18
+
+@export_group("Going home")
+## Seconds from turning round to being in and gone (go_home).
+@export_range(0.05, 10.0, 0.05) var go_home_time := 0.9
+## Of those, how many are spent turning to the door first ...
+@export_range(0.0, 2.0, 0.01) var go_home_turn_time := 0.12
+## ... and how many already inside, out of sight, as the door slams (Home.door_slam_time).
+@export_range(0.0, 2.0, 0.01) var go_home_inside_time := 0.1
+## Height of each of the three hops, in metres.
+@export_range(0.0, 3.0, 0.05) var go_home_hop := 0.4
+## How much each landing squashes it (share of its height).
+@export_range(0.0, 0.6, 0.01) var go_home_squash := 0.28
+## How far it leans into it, in degrees.
+@export_range(0.0, 45.0, 1.0) var go_home_lean := 14.0
 
 @export_group("Look")
 ## A customer's looks. The CustomerSpawner hands them out in turn. Shown in game
@@ -274,6 +297,12 @@ var state := State.WALKING
 var has_package := false
 ## True once this customer has stopped waiting without its package (give_up).
 var gave_up := false
+## How much of its patience this customer has left, from 1 down to 0 (the
+## CustomerSpawner sets it every physics frame). 1 for one who waits forever.
+var patience_share := 1.0
+## Whether its patience can run out at all (set by the CustomerSpawner too): if not, there's
+## no time to show.
+var has_patience := false
 
 var _heading_to_end := true
 var _pause_left := 0.0
@@ -301,6 +330,9 @@ var _head_shake_left := 0.0
 ## started: below 0 when it isn't (see come_out).
 var _come_out_from := Vector3.ZERO
 var _come_out_elapsed := -1.0
+## The door it's going home to (world space), and which way it faced before (see go_home).
+var _home_door := Vector3.ZERO
+var _home_from_yaw := 0.0
 ## Makes a waiting customer jump and call out. Null for a bystander, and in the editor.
 var nag: CustomerNag
 
@@ -384,6 +416,38 @@ func give_up() -> void:
 	_shout(MISSED.pick_random())
 
 
+## Whether this customer could go home now: still waiting, landed outside, and on its
+## feet (at its spot or walking back to it), so not knocked down, getting up or
+## shaking its fist.
+func can_go_home() -> bool:
+	return wants_package() and state in [State.WALKING, State.RETURNING] and not is_coming_out()
+
+
+## Its patience ran out: turns to the door at [param door] (world position), stomps in over
+## go_home_time and is freed. It has given up from this moment, and nothing can hit, serve
+## or bump into it any more. The body stays where it is, and only the visual goes. Nothing
+## unless can_go_home(). The door is the Home's to open (Home.let_in()).
+func go_home(door: Vector3) -> void:
+	if not can_go_home():
+		return
+	gave_up = true
+	_update_wanted()
+	_set_state(State.GOING_HOME)
+	velocity = Vector3.ZERO
+	collision_layer = 0
+	# Now, not only from the next physics frame.
+	if _bonk_zone:
+		_bonk_zone.collision_layer = 0
+	_home_door = door
+	_home_from_yaw = rotation.y
+	Sfx.play(&"customer_nag")
+
+
+## True from the moment it goes home until it's freed (see go_home).
+func is_going_home() -> bool:
+	return state == State.GOING_HOME
+
+
 ## Offered a package that isn't for them: while waiting, they drop their hands and
 ## shake their head for head_shake_time. Nothing if they already are.
 func shake_head() -> void:
@@ -435,8 +499,11 @@ func set_beat(start: Transform3D, direction: Vector3) -> void:
 
 
 ## Called by a package that hit this character or one of its ragdoll bodies.
-## Returns true if it knocked them down, false if they were already down.
+## Returns true if it knocked them down, false if they were already down. Nothing happens
+## to one who's going home.
 func bonk(package: Package, point: Vector3, hit_velocity: Vector3, collider: Object = null) -> bool:
+	if is_going_home():
+		return false
 	var flat := Vector3(hit_velocity.x, 0.0, hit_velocity.z)
 	_hit_direction = flat.normalized() if flat.length_squared() > 0.0001 else -global_basis.z
 	var velocity_change := _hit_direction * knock_speed + Vector3.UP * knock_lift
@@ -553,6 +620,8 @@ func _physics_process(delta: float) -> void:
 			_update_fetching(delta)
 		State.RETURNING:
 			_update_returning(delta)
+		State.GOING_HOME:
+			_update_going_home()
 
 
 func _set_state(new_state: State) -> void:
@@ -839,6 +908,40 @@ func _cancel_come_out() -> void:
 		return
 	_come_out_elapsed = -1.0
 	_visual.transform = Transform3D.IDENTITY
+
+
+## Turns the body to the door, then stomps the visual there: each hop flings both fists up
+## and brings them down with the landing. It shrinks into the doorway on the last one.
+func _update_going_home() -> void:
+	if _state_time >= go_home_time:
+		queue_free()
+		return
+	var way := _home_door - global_position
+	var turned := clampf(_state_time / maxf(go_home_turn_time, 0.001), 0.0, 1.0)
+	if Vector2(way.x, way.z).length() > 0.01:
+		rotation.y = lerp_angle(_home_from_yaw, atan2(-way.x, -way.z), smoothstep(0.0, 1.0, turned))
+	var arrive := maxf(go_home_time - go_home_inside_time, go_home_turn_time + 0.001)
+	_visual.visible = _state_time < arrive
+	var hops := clampf(inverse_lerp(go_home_turn_time, arrive, _state_time), 0.0, 1.0) * STOMPS
+	var hop := fmod(hops, 1.0)
+	var air := minf(hop / STOMP_AIR, 1.0)
+	var landed := maxf((hop - STOMP_AIR) / (1.0 - STOMP_AIR), 0.0)
+
+	_visual.transform = Transform3D(Basis(Vector3.RIGHT, -deg_to_rad(go_home_lean) * turned), Vector3.ZERO)
+	var offset := to_local(_home_door) * (floorf(hops) + smoothstep(0.0, 1.0, air)) / STOMPS
+	offset.y += 4.0 * air * (1.0 - air) * go_home_hop
+	var tall := 1.0 - go_home_squash * sin(landed * PI)
+	var wide := 1.0 / sqrt(tall)
+	var full := clampf((arrive - _state_time) / maxf(come_out_grow_time, 0.001), 0.0, 1.0)
+	_offset_visual(offset, Vector3(wide, tall, wide) * lerpf(come_out_scale, 1.0, full))
+
+	_rest_fists()
+	_fist.visible = true
+	_fist_left.visible = true
+	var up := _customer_look.hand_up() if _customer_look else Vector3(0.66, 1.95, -0.05)
+	var raised := minf(2.0 * sin(air * PI), 1.0)
+	_fist.position = _fist_rest.lerp(up, raised)
+	_fist_left.position = _fist_left_rest.lerp(up * Vector3(-1, 1, 1), raised)
 
 
 ## Counts down to the next nag and adds its jump to the pose _animate and _wave

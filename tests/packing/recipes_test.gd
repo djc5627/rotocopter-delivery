@@ -1,8 +1,8 @@
 extends GameTest
 ## What a box makes (RecipeBook.product_of) and sealing it (Package.seal): one
 ## packable item makes itself, exactly a recipe's ingredients in any order make
-## the recipe, and anything else makes nothing, so the box won't seal and keeps
-## what's in it. Builds its own boxes; no level.
+## the recipe (one log is firewood), and anything else makes nothing, so the box
+## won't seal and keeps what's in it. Builds its own boxes; no level.
 
 const BOOK_PATH := "res://data/items/recipe_book.tres"
 
@@ -26,13 +26,13 @@ func run() -> void:
 	_seals("a lamp and a fishbowl", [lamp, bowl], tank)
 	_seals("a spore jar and a log", [jar, wood], mushroom_log)
 	_seals("a log and a spore jar", [wood, jar], mushroom_log)
-	_seals("two logs", [wood, wood], firewood)
+	_seals("a lone log", [wood], firewood)
 	_seals("a fishbowl and a log", [bowl, wood], fish_stump)
 	_seals("a log and a fishbowl", [wood, bowl], fish_stump)
 	for single: DeliveryItem in [lamp, jar, bowl]:
 		_seals("one %s" % single.display_name, [single], single)
-	_refuses("nothing", [])
-	_refuses("a lone log", [wood])
+	check("nothing makes nothing", RecipeBook.product_of([]) == null)
+	_refuses("two logs", [wood, wood])
 	_refuses("three logs", [wood, wood, wood])
 	_refuses("a fish and two logs", [bowl, wood, wood])
 	_refuses("two fish", [bowl, bowl])
@@ -46,18 +46,21 @@ func _book() -> void:
 	check("the book has every recipe", recipes == ([firewood, fish_stump, tank, mushroom_log, mushroom_pond,
 			moonlit_pond] as Array[DeliveryItem]), str(recipes))
 	for recipe in recipes:
-		var parts := 3 if recipe in [mushroom_pond, moonlit_pond] else 2
-		check("%s has %d ingredients, a model and a bonus" % [recipe.display_name, parts],
-				recipe.ingredients.size() == parts and recipe.model != null and recipe.pay_bonus > 0,
-				"%d ingredients, bonus %d" % [recipe.ingredients.size(), recipe.pay_bonus])
+		var parts := 1 if recipe == firewood else 3 if recipe in [mushroom_pond, moonlit_pond] else 2
+		check("%s has %d ingredients and a model" % [recipe.display_name, parts],
+				recipe.ingredients.size() == parts and recipe.model != null, "%d ingredients" % recipe.ingredients.size())
+	for recipe: DeliveryItem in [firewood, fish_stump, mushroom_log]:
+		check("%s takes one log" % recipe.display_name, recipe.ingredients.count(wood) == 1,
+				"%d logs" % recipe.ingredients.count(wood))
 	for single: DeliveryItem in [lamp, jar, bowl, wood]:
 		check("%s is no recipe" % single.display_name, single.ingredients.is_empty(),
 				"%d ingredients" % single.ingredients.size())
 	check("fishbowls and spore jars pay the least", bowl.pay_bonus == 0 and jar.pay_bonus == 0)
-	check("firewood and lamps pay more, the same", firewood.pay_bonus > 0 and firewood.pay_bonus == lamp.pay_bonus,
-			"$%d, $%d" % [firewood.pay_bonus, lamp.pay_bonus])
+	check("firewood pays what a fishbowl does", firewood.pay_bonus == bowl.pay_bonus,
+			"$%d, $%d" % [firewood.pay_bonus, bowl.pay_bonus])
+	check("a lamp pays more", lamp.pay_bonus > bowl.pay_bonus, "$%d" % lamp.pay_bonus)
 	check("a two-part recipe pays more still", [fish_stump, tank, mushroom_log].all(func(recipe: DeliveryItem) -> bool:
-			return recipe.pay_bonus > firewood.pay_bonus and recipe.pay_bonus == tank.pay_bonus))
+			return recipe.pay_bonus > lamp.pay_bonus and recipe.pay_bonus == tank.pay_bonus))
 	check("a three-part order pays the most", mushroom_pond.pay_bonus > tank.pay_bonus
 			and moonlit_pond.pay_bonus == mushroom_pond.pay_bonus,
 			"$%d, $%d" % [mushroom_pond.pay_bonus, moonlit_pond.pay_bonus])
@@ -68,10 +71,10 @@ func _seals(label: String, items: Array, product: DeliveryItem) -> void:
 	var box := _box_of(items)
 	var made := RecipeBook.product_of(box.contents())
 	check("%s: makes %s" % [label, product.display_name], made == product, _name(made))
-	check("%s: seals into a package" % label, box.seal() and box.is_sealed() and not box.is_open_box()
+	check("%s: seals into a package" % label, box.seal() and box.is_sealed() and not box.is_pile()
 			and box.count == 0 and box.contents().is_empty(), "sealed %s, count %d" % [box.is_sealed(), box.count])
 	check("%s: the package's item is %s" % [label, product.display_name], box.item == product, _name(box.item))
-	check("%s: it looks like one" % label, not (box.get_node("Mesh/OpenBox") as Node3D).visible
+	check("%s: it looks like one" % label, not box.get_node("Mesh/Pile").get_child_count() > 0
 			and (box.get_node("Mesh/Look") as PackageLook).flap_color == product.color)
 	box.free()
 
@@ -83,16 +86,16 @@ func _refuses(label: String, items: Array) -> void:
 	check("setup: the box holds %s" % label, before.size() == items.size(), "%d items" % before.size())
 	var made := RecipeBook.product_of(before)
 	check("%s: makes nothing" % label, made == null, _name(made))
-	check("%s: won't seal" % label, not box.seal() and box.is_open_box() and not box.is_sealed())
+	check("%s: won't seal" % label, not box.seal() and box.is_pile() and not box.is_sealed())
 	check("%s: keeps what's in it" % label, box.contents() == before,
 			"%d items, was %d" % [box.contents().size(), before.size()])
 	box.free()
 
 
 func _box_of(items: Array) -> Package:
-	var box := make_open_box(null, 0, Vector3.ZERO, root)
-	for item: DeliveryItem in items:
-		box.take_in(item)
+	var box := (load("res://entities/package/package.tscn") as PackedScene).instantiate() as Package
+	box.pile_up(Array(items, TYPE_OBJECT, &"Resource", DeliveryItem))
+	root.add_child(box)
 	return box
 
 

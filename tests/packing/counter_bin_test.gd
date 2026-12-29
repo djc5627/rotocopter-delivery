@@ -197,6 +197,7 @@ func run() -> void:
 func _press() -> void:
 	await _key(KEY_SPACE, true)
 	await _key(KEY_SPACE, false)
+	await after_grab()
 
 
 ## A packed box of [param item], not in the tree.

@@ -1,0 +1,105 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="1_part"]
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="2_model"]
+
+[node name="BusySaw" type="Node3D"]
+script = ExtResource("2_model")
+
+[node name="Blade" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
+script = ExtResource("1_part")
+shape = 1
+size = Vector3(1, 0.13, 0.06)
+radius = 0.02
+color = Color(0.93, 0.94, 0.9, 1)
+shade = 0.1
+
+[node name="Tooth1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, -0.7071, 0, 0.7071, 0.7071, 0, 0, 0, 1, -0.41, 0.055, 0)
+script = ExtResource("1_part")
+shape = 1
+size = Vector3(0.1, 0.1, 0.055)
+radius = 0.01
+color = Color(0.8, 0.82, 0.8, 1)
+shade = 0
+
+[node name="Tooth2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, -0.7071, 0, 0.7071, 0.7071, 0, 0, 0, 1, -0.2733, 0.055, 0)
+script = ExtResource("1_part")
+shape = 1
+size = Vector3(0.1, 0.1, 0.055)
+radius = 0.01
+color = Color(0.8, 0.82, 0.8, 1)
+shade = 0
+
+[node name="Tooth3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, -0.7071, 0, 0.7071, 0.7071, 0, 0, 0, 1, -0.1367, 0.055, 0)
+script = ExtResource("1_part")
+shape = 1
+size = Vector3(0.1, 0.1, 0.055)
+radius = 0.01
+color = Color(0.8, 0.82, 0.8, 1)
+shade = 0
+
+[node name="Tooth4" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, -0.7071, 0, 0.7071, 0.7071, 0, 0, 0, 1, -0, 0.055, 0)
+script = ExtResource("1_part")
+shape = 1
+size = Vector3(0.1, 0.1, 0.055)
+radius = 0.01
+color = Color(0.8, 0.82, 0.8, 1)
+shade = 0
+
+[node name="Tooth5" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, -0.7071, 0, 0.7071, 0.7071, 0, 0, 0, 1, 0.1367, 0.055, 0)
+script = ExtResource("1_part")
+shape = 1
+size = Vector3(0.1, 0.1, 0.055)
+radius = 0.01
+color = Color(0.8, 0.82, 0.8, 1)
+shade = 0
+
+[node name="Tooth6" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, -0.7071, 0, 0.7071, 0.7071, 0, 0, 0, 1, 0.2733, 0.055, 0)
+script = ExtResource("1_part")
+shape = 1
+size = Vector3(0.1, 0.1, 0.055)
+radius = 0.01
+color = Color(0.8, 0.82, 0.8, 1)
+shade = 0
+
+[node name="Tooth7" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, -0.7071, 0, 0.7071, 0.7071, 0, 0, 0, 1, 0.41, 0.055, 0)
+script = ExtResource("1_part")
+shape = 1
+size = Vector3(0.1, 0.1, 0.055)
+radius = 0.01
+color = Color(0.8, 0.82, 0.8, 1)
+shade = 0
+
+[node name="Bow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
+script = ExtResource("1_part")
+shape = 4
+path = PackedVector3Array(-0.5, 0, 0, -0.48, 0.275, 0, -0.275, 0.475, 0, 0, 0.525, 0, 0.275, 0.475, 0, 0.48, 0.275, 0, 0.5, 0, 0)
+path_radii = PackedFloat32Array(0.06, 0.06, 0.065, 0.07, 0.065, 0.06, 0.06)
+segments = 12
+color = Color(0.9, 0.36, 0.26, 1)
+shade = 0.15
+
+[node name="Handle1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0, 0)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0, 0, 0.085, 0, 0.075, 0.23, 0, 0.23)
+segments = 16
+color = Color(0.99, 0.82, 0.4, 1)
+shade = 0.15
+
+[node name="Handle2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, 0)
+script = ExtResource("1_part")
+profile = PackedVector2Array(0, 0, 0.085, 0, 0.075, 0.23, 0, 0.23)
+segments = 16
+color = Color(0.99, 0.82, 0.4, 1)
+shade = 0.15

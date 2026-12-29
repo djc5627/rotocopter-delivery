@@ -17,6 +17,8 @@ const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 ## The headless window starts at 64 x 64; frame the board as on a TV.
 const TV_SIZE := Vector2i(1920, 1080)
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
+## About half as wide as the raider's body, for its ways in (m).
+const RAIDER_RADIUS := 0.35
 const BLOCKING_MASK := 1 | (1 << 7)  # world and fences
 ## Open ground on Wild's village side, where player 1 starts the edge walk.
 const OPEN_GROUND := Vector3(-2, 0, 2.1)
@@ -132,16 +134,16 @@ func run() -> void:
 			check("%s's lawn is inside the board" % home.name,
 					absf(corner.x) < half.x - 0.5 and absf(corner.z) < half.y - 0.5, "corner %s" % corner)
 
-	# The post office room: a packing table and an empty counter.
+	# The post office room: a packing table and two empty counters.
 	var counters := level.find_children("*", "PackageCounter", true, false)
 	var tables := level.find_children("*", "PackingTable", true, false)
-	check("a counter and a packing table", counters.size() == 1 and tables.size() == 1,
+	check("two counters and a packing table", counters.size() == 2 and tables.size() == 1,
 			"%d counters, %d tables" % [counters.size(), tables.size()])
-	var counter: PackageCounter = counters[0] if counters.size() == 1 else null
+	var counter: PackageCounter = counters[0] if counters.size() == 2 else null
 	var table: PackingTable = tables[0] if tables.size() == 1 else null
-	if counter:
-		var on_counter := counter.packages().filter(func(p: Package) -> bool: return p != null)
-		check("the counter starts empty", on_counter.is_empty(), "%d boxes" % on_counter.size())
+	for each: PackageCounter in counters:
+		var on_counter := each.packages().filter(func(p: Package) -> bool: return p != null)
+		check("%s starts empty" % each.name, on_counter.is_empty(), "%d boxes" % on_counter.size())
 
 	# Four bold, distinct address colours, none an elf's colour.
 	var colors: Array[Color] = []
@@ -273,9 +275,9 @@ func _pack_order(level: Node, p1: Elf, item: DeliveryItem, table: PackingTable,
 	var held := p1.carried_package()
 	check("player 1 takes it out of its bin", held != null and held.item == item and bin.stock() == 0,
 			"carrying %s, %d in the bin" % [held, bin.stock()])
-	var wood := table.wood()
-	check("the table's wood is the post office's", wood != null and wood.name == &"WoodBin")
-	var wood_before := wood.stock() if wood else 0
+	var wood := table.get_parent().get_node(^"WoodBin") as ItemBin
+	wood.deposit(1)
+	var wood_before := wood.stock()
 
 	# Beside the table (the gap in front of it is the elf's width).
 	var table_shape := table.get_node("Body/Shape") as CollisionShape3D
@@ -287,15 +289,15 @@ func _pack_order(level: Node, p1: Elf, item: DeliveryItem, table: PackingTable,
 	await wait_frames(2)
 	await _press()
 	var box := table.current()
-	check("player 1 puts it in the box on the packing table", not p1.is_carrying() and box != null and box.is_open_box()
-			and box.count == 1 and box.item == item, "carrying %s" % p1.is_carrying())
+	check("player 1 puts it on the packing table", not p1.is_carrying() and box != null and box.is_pile()
+			and box.contents() == ([item] as Array[DeliveryItem]), "carrying %s" % p1.is_carrying())
 	if box == null:
 		return null
 	_key(KEY_F, true)
 	await wait_seconds(table.seal_time + 0.2)
 	_key(KEY_F, false)
 	await wait_frames(2)
-	check("holding Use seals it there, for no more wood", box.is_sealed() and box.item == item and table.current() == box
+	check("holding Use boxes it up there, for no wood", box.is_sealed() and box.item == item and table.current() == box
 			and wood.stock() == wood_before, "%d wood, was %d" % [wood.stock(), wood_before])
 
 	await _press()
@@ -317,6 +319,7 @@ func _press() -> void:
 	await wait_frames(2)
 	_key(KEY_SPACE, false)
 	await wait_frames(2)
+	await after_grab()
 
 
 ## True if [param elf]'s body fits at [param point] without touching the
@@ -342,12 +345,16 @@ func _thief_run(level: Node, thieves: ThiefSpawner, counter: PackageCounter, cus
 	var stand_off := thief_scene.shelf_stand_off
 	thief_scene.free()
 	var stands: Array[Vector3] = []
-	for i in counter.slot_count:
-		stands.append(counter.slot_position(i) + counter.global_basis.z.normalized() * stand_off)
-	# It only raids the counter, so that's what the steal area must cover.
+	# It only raids the counters, so that's what the steal area must cover.
 	var area := thieves.world_steal_area()
-	check("every counter slot is in the steal area", stands.size() > 0 and range(counter.slot_count).all(
-			func(i: int) -> bool: return area.has_point(Vector2(counter.slot_position(i).x, counter.slot_position(i).z))))
+	var outside: Array[Vector3] = []
+	for each: PackageCounter in get_nodes_in_group(&"package_counters"):
+		for i in each.slot_count:
+			var slot := each.slot_position(i)
+			stands.append(slot + each.global_basis.z.normalized() * stand_off)
+			if not area.has_point(Vector2(slot.x, slot.z)):
+				outside.append(slot)
+	check("every counter slot is in the steal area", stands.size() == 4 and outside.is_empty(), str(outside))
 	var space := (level as Node3D).get_world_3d().direct_space_state
 	var blocked: Array[String] = []
 	for i in thieves.gates.size():
@@ -397,10 +404,17 @@ func _thief_run(level: Node, thieves: ThiefSpawner, counter: PackageCounter, cus
 			"missed %d, was %d" % [customers.missed, missed_before])
 
 
-## True if nothing on the world layer is between [param from] and [param to], 1 m up.
+## True if something as wide as the raider gets straight from [param from] to [param to] without
+## touching anything on the world layer, 1 m up.
 func _clear(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> bool:
-	var query := PhysicsRayQueryParameters3D.create(from + Vector3.UP, to + Vector3.UP, 1)
-	return space.intersect_ray(query).is_empty()
+	var query := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = RAIDER_RADIUS
+	query.shape = ball
+	query.collision_mask = 1
+	query.transform = Transform3D(Basis.IDENTITY, from + Vector3.UP)
+	query.motion = to - from
+	return space.cast_motion(query)[0] >= 1.0
 
 
 func _color_distance(a: Color, b: Color) -> float:

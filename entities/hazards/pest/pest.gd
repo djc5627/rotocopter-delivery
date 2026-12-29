@@ -36,10 +36,14 @@ extends Hazard
 ## it's looking (ENTERING, PATROLLING). A red strip on the ground (LungeStrip, built in
 ## code) shows where its lunge will hit, while it winds up and lunges: it turns with
 ## it and fills up until the aim locks, then is solid, and stays put as it lunges
-## along it. It ends where the lunge would stop, and at a safe zone's edge.
+## along it. It ends where the lunge would stop, and at a safe zone's or HazardCover's edge.
 ##
 ## It never steps into a safe zone grown by safe_margin: if its next step would,
 ## it stays put that frame, and if it was chasing it loses track.
+##
+## It goes round any HazardCover (a spore rock), cover_margin clear of it, and never steps into
+## one. A lunge into one stops there with a thud, and it's dazed for cover_daze_time before its
+## rest. An elf with one between them isn't hit, and the red strip ends at it.
 ##
 ## Within lunge_range of the elf it's chasing, it stops and winds up for
 ## windup_time (WINDING_UP: it rears up on its back legs, jaws wide, shaking and
@@ -198,7 +202,12 @@ signal hurt(left: int)
 ## ElfHearts.invulnerable_time, or its next lunge passes through the elf it just hit.
 @export_range(0.0, 5.0, 0.05) var lunge_recover_time := 0.65
 
+## How long (s) it's dazed after lunging into a HazardCover, before lunge_recover_time.
+@export_range(0.0, 5.0, 0.05) var cover_daze_time := 0.9
+
 @export_group("Getting round things")
+## How far (flat, in m) from a HazardCover's edge its middle stays.
+@export_range(0.0, 3.0, 0.05) var cover_margin := 0.55
 ## Height of the hop over a fence, in m.
 @export_range(0.0, 3.0, 0.05) var hop_height := 0.5
 ## Seconds the hop takes.
@@ -340,6 +349,8 @@ var _moved := false
 ## seconds left that it keeps to it.
 var _slide_dir := Vector3.ZERO
 var _slide_left := 0.0
+## Seconds left of its daze after lunging into a HazardCover.
+var _dazed_left := 0.0
 ## Its own copy of the eye material, so its eyes can flash alone, and the
 ## eyes' resting colour.
 var _eye_material: StandardMaterial3D
@@ -393,22 +404,16 @@ static func from_collider(collider: Object) -> Pest:
 
 ## Every loose package a pest may go for: in group "packages" and lying on the
 ## ground (Package.loose_time() not negative, so not flying, held, spent, or
-## claimed by a customer), not in an elf's arms, sealed (not an item or an
-## open box), not being eaten (one eater per box), and not being freed. Counter
+## claimed by a customer), not in an elf's arms, sealed (not an
+## item), not being eaten (one eater per box), and not being freed. Counter
 ## boxes are out of "packages", so never seen. Safe zones aren't checked
 ## here.
 static func loose_packages(tree: SceneTree) -> Array[Package]:
 	var result: Array[Package] = []
-	# A package in an elf's arms keeps the loose_time it had when picked up.
-	var in_arms: Array[Package] = []
-	for node in tree.get_nodes_in_group(&"players"):
-		var elf := node as Elf
-		if elf and elf.is_carrying():
-			in_arms.append(elf.carried_package())
 	for node in tree.get_nodes_in_group(&"packages"):
 		var package := node as Package
 		if package == null or package.is_queued_for_deletion() or package.loose_time() < 0.0 \
-				or in_arms.has(package) or not package.is_sealed() or package.is_being_eaten():
+				or package.in_arms or not package.is_sealed() or package.is_being_eaten():
 			continue
 		result.append(package)
 	return result
@@ -720,7 +725,12 @@ func _update_chasing(delta: float) -> void:
 	var offset := _flat(_target.global_position - global_position)
 	var stop := lunge_range if _target is Elf else eat_range
 	# A hair of slack: it walks to exactly stop short, give or take rounding.
-	if offset.length() <= stop + 0.01:
+	var slack := 0.01
+	var goal := _target.global_position - offset.normalized() * stop
+	if HazardCover.in_the_way(get_tree(), global_position, goal, cover_margin):
+		# It can't stand just there: a step short of it will do.
+		slack = chase_speed * delta + 0.01
+	if offset.length() <= stop + slack:
 		_face(offset, delta)
 		if _target is Elf:
 			_state = State.WINDING_UP
@@ -730,7 +740,6 @@ func _update_chasing(delta: float) -> void:
 			_state = State.EATING
 			_state_time = 0.0
 		return
-	var goal := _target.global_position - offset.normalized() * stop
 	if not _move_to(goal, chase_speed, delta) and not _moved:
 		# Its step would have gone into a safe zone.
 		_lose_track()
@@ -759,11 +768,20 @@ func _update_winding_up(delta: float) -> void:
 
 
 ## Lunges straight along its lunge way at lunge_speed, stopping at a safe
-## zone's edge or at the first elf it hurts (_hit_someone). Either way it then
-## rests (RECOVERING).
+## zone's edge, at a HazardCover or at the first elf it hurts (_hit_someone). It then
+## rests (RECOVERING), dazed first by a HazardCover.
 func _update_lunging(delta: float) -> void:
+	var next := global_position + _dash_dir * minf(lunge_speed * delta, _dash_left)
+	var into_cover := HazardCover.in_the_way(get_tree(), global_position, next, cover_margin) != null
 	var moved := _dash(lunge_speed * delta)
-	if _hit_someone() or not moved or _dash_left <= 0.0:
+	if _hit_someone():
+		_recover()
+	elif into_cover:
+		_recover()
+		_dazed_left = cover_daze_time
+		_puff(_dash_dir)
+		Sfx.play(&"whack")
+	elif not moved or _dash_left <= 0.0:
 		_recover()
 
 
@@ -771,6 +789,9 @@ func _update_lunging(delta: float) -> void:
 ## spot_range), then goes after it again with no alert. It loses track of one it
 ## doesn't see by then.
 func _update_recovering(delta: float) -> void:
+	if _dazed_left > 0.0:
+		_dazed_left -= delta
+		return
 	var sees := _is_target(_target, spot_range)
 	if sees:
 		_face(_flat(_target.global_position - global_position), delta)
@@ -784,7 +805,8 @@ func _update_recovering(delta: float) -> void:
 	_state_time = 0.0
 
 
-## Hits the nearest elf within hit_range (flat) and outside safe zones, its
+## Hits the nearest elf within hit_range (flat), outside safe zones and with no HazardCover
+## between them, its
 ## target or not, for lunge_damage along the lunge. One that can't be hurt now
 ## is passed over for the next nearest. True if one was hurt.
 func _hit_someone() -> bool:
@@ -792,7 +814,8 @@ func _hit_someone() -> bool:
 	for node in get_tree().get_nodes_in_group(&"players"):
 		var elf := node as Elf
 		if elf and _flat(elf.global_position - global_position).length() <= hit_range \
-				and not SafeZones.contains(get_tree(), elf.global_position):
+				and not SafeZones.contains(get_tree(), elf.global_position) \
+				and not HazardCover.between(get_tree(), global_position, elf.global_position):
 			close.append(elf)
 	close.sort_custom(func(a: Elf, b: Elf) -> bool:
 		return _flat(a.global_position - global_position).length_squared() \
@@ -892,10 +915,11 @@ func _burst() -> void:
 func _recover() -> void:
 	_state = State.RECOVERING
 	_state_time = 0.0
+	_dazed_left = 0.0
 
 
 ## Moves [param step] m (flat) along _dash_dir, at most _dash_left, hopping a
-## fence ahead, but never into a safe zone grown by safe_margin (it stays put
+## fence ahead, but never into a safe zone grown by safe_margin or a HazardCover (it stays put
 ## and the dash ends). False if it couldn't move.
 func _dash(step: float) -> bool:
 	step = minf(step, _dash_left)
@@ -938,24 +962,30 @@ func _lunge_travel(way: Vector3) -> float:
 	return travel
 
 
-## How far (m) along [param way] (flat, unit) the first safe zone starts, at most
-## [param reach]. Nobody inside one is hit.
+## How far (m) along [param way] (flat, unit) the first safe zone or HazardCover starts, at
+## most [param reach]. Nobody in or behind one is hit.
 func _safe_edge(way: Vector3, reach: float) -> float:
 	var probe := 0.1
 	var open := 0.0
 	while open < reach:
 		var next := minf(open + probe, reach)
-		if SafeZones.contains(get_tree(), global_position + way * next):
+		if _is_sheltered(way * next):
 			# Between the two: halve it down to a few mm.
 			for i in 5:
 				var middle := (open + next) * 0.5
-				if SafeZones.contains(get_tree(), global_position + way * middle):
+				if _is_sheltered(way * middle):
 					next = middle
 				else:
 					open = middle
 			return open
 		open = next
 	return reach
+
+
+## True if nobody [param offset] (world) from it could be hit.
+func _is_sheltered(offset: Vector3) -> bool:
+	var point := global_position + offset
+	return SafeZones.contains(get_tree(), point) or HazardCover.between(get_tree(), global_position, point)
 
 
 ## Stops the wind-up's eye flash. (_update_visual brings the body down.)
@@ -1056,9 +1086,21 @@ func _unblocked_step(delta: float) -> void:
 ## every way is blocked. It keeps the way it last slid while that's still open
 ## and not backwards (for slide_memory seconds after its last blocked step), so
 ## it follows an edge round a corner instead of dithering at it; otherwise it
-## takes the open axis way that goes most towards [param direction].
+## takes the open axis way that goes most towards [param direction]. Round a HazardCover it
+## goes along the circle instead, on the side that's nearer its way.
 func _slide(direction: Vector3) -> Vector3:
 	var probe := 0.25
+	var cover := HazardCover.in_the_way(get_tree(), global_position, global_position + direction * probe, cover_margin)
+	if cover:
+		var out := _flat(global_position - cover.global_position).normalized()
+		var along := out.cross(Vector3.UP)
+		# Going round it, it keeps to the way it started.
+		if along.dot(_slide_dir if _slide_left > 0.0 else direction) < 0.0:
+			along = -along
+		if along != Vector3.ZERO and not _is_blocked(global_position + along * probe):
+			_slide_dir = along
+			_slide_left = slide_memory
+			return along
 	if _slide_left > 0.0 and _slide_dir != Vector3.ZERO and _slide_dir.dot(direction) > -0.5 \
 			and not _is_blocked(global_position + _slide_dir * probe):
 		_slide_left = slide_memory
@@ -1075,10 +1117,12 @@ func _slide(direction: Vector3) -> Vector3:
 	return best
 
 
-## True if [param point] (world) is in a safe zone grown by safe_margin. Never
-## while leaving, so it can't get stuck on its way off the board.
+## True if [param point] (world) is in a safe zone grown by safe_margin (never
+## while leaving, so it can't get stuck on its way off the board), or in a HazardCover grown
+## by cover_margin.
 func _is_blocked(point: Vector3) -> bool:
-	return _state != State.LEAVING and SafeZones.contains(get_tree(), point, safe_margin)
+	return (_state != State.LEAVING and SafeZones.contains(get_tree(), point, safe_margin)) \
+			or HazardCover.in_the_way(get_tree(), global_position, point, cover_margin) != null
 
 
 ## Its hop over a fence takes hop_time (see Hazard._hop_if_fenced).

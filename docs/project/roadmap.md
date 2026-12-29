@@ -10,10 +10,10 @@ The versions of the couch co-op game. The solo cart game that came before it is 
 - [x] Two elves on one keyboard or controllers (press a button to join), a stick and one action button
 - [x] A post office packing loop: customers order a lamp, a spore jar or a fishbowl; elves fetch the item from its bin (the bins came back in step 2 of the plan ahead), pack it at a table, and the box waits at the counter for any customer who ordered that item
 - [x] Delivery tiers: hand it over (one press of Grab, within 2 m), the mailbox (a walk-up hold), the lawn (a throw, or a set-down, within 2 m of the customer it's for); the customer shakes its head at the wrong item; one shared team money ($12 a hand-over, $10 for the doorstep, mailbox or lawn)
-- [x] Customers come out at random homes and wait until served, with no patience (nobody goes back inside since round 2 of the race; see Day flow and money, and [the race](#next-the-race-prototype))
+- [x] Customers come out at random homes and wait until served, or until their patience runs out and they go home (patience came back with [urgency](../built/mechanics.md#patience-and-going-home), after round 2 of the race had taken it out)
 - [x] The board thief (now the raider): steals from the post office counter only, and comes in through the town (since the new map, from the board's left and front edges); whack it or throw at it
 - [x] Slow, deliberate movement: carrying slows you (to 0.75 of walk speed)
-- [x] A day: a 3-2-1 countdown as the morning prep (an untimed prep waits for a reason to prep, see [ideas](ideas.md)), customers in four waves at set times on a 5-minute clock, a bell (rung early once everyone is served, since race round 3), and a results screen with "play again"
+- [x] A day: a 3-2-1 countdown as the morning prep (an untimed prep waits for a reason to prep, see [ideas](ideas.md)), customers in four waves at set times on a 5-minute clock, a bell (rung early once everyone is served, since race round 3; with nobody waiting it calls the next wave early, from 2026-12-29), and a results screen with "play again"
 - [x] Time: a day is a 5-minute clock with customers in waves, and the day ends early when all are served (strikes went with the patience, see Day flow and money)
 - [x] Simple art only: the toy look on the ground, trees and homes (done, see the [look test](specs/look_test.md)), and the post office, items, boxes, spore rocks, water, elves, customers, beetles, the raider, bridges, the jetty and the fishing spot (done, see the [toy board spec](specs/toy_board.md))
 
@@ -67,6 +67,25 @@ Built on `feature/roomier-map` from the 2026-12-22 playtest (see [playtests](pla
 
 - [x] **A roomier map, livelier customers and a new camera angle:** a 28 x 16.5 m board with the homes spread out and the bins bigger and further apart, a longer-lens camera that eases out at the edges, and customers who hop out of their own door and nag until they're served.
 
+## Urgency (built on `feature/urgency`, played 2026-12-28 and 2026-12-29)
+
+Its [spec](specs/urgency.md) turns the peaceful game into several short timers that overlap, and gives delivery more to decide. It's built in two halves, but the user chose to build the second before playtesting the first, so one playtest covers both. It was first played on 2026-12-28. Its changes are in [piles and stacks](specs/piles_and_stacks.md), which was played again the same day; the changes from that second play were played again on 2026-12-29, when the user liked them so far (see [playtests](playtests.md#last-playtest-urgency-third)). The bell and stump changes below are built and not yet played. The questions for it are in [the spec](specs/urgency.md#out-of-scope--open-questions) and [playtests](playtests.md#next-playtest-urgency-with-piles-and-stacks).
+
+- [x] Free boxes, then replaced: a new open box popped up on the packing table for no wood; piles and stacks removed open boxes (no box waits on the table now, and the wood bin still starts each day at 0)
+- [x] One press of Grab fills an open box from the loose items in front of it (replaced by piles and stacks: one press takes the loose items in front into the arms, and a pile on a slot is boxed up by one hold of Use)
+- [x] Customers have patience again (90 s on Monday down to 60 s on Friday, longer for a recipe or the copter part customer), and go home when it runs out. Their bubble and ticket drain
+- [x] A day that can't be passed ends at once, with "Too many went home!"
+- [x] The net replaces the rod: thrown in once, it fills with fish while someone holds Use at it (by itself once the patient net is bought), and the big fish can bite it
+- [x] The saw cuts a tree by itself once the busy saw is bought in Monday's shop. Trees take more whacks and hold more logs
+- [x] Station bubbles show how full the net is and whether the saw has stopped
+- [x] Carrying a stack of up to three packages (or items, from piles and stacks), given and thrown from the stack, and scattered by a hit (see step 5 above)
+- [x] Second playtest's changes, built 2026-12-28 and played again on 2026-12-29, when the user liked them so far: Grab puts everything in the arms down at once and takes every loose item in reach, or every loose package, whichever way the elf faces; a 0.25 s double tap puts nothing down; Use held through the big fish goes on hauling; two small beetles a day, back after 40 s; the shop leaves out what was passed over; elves come back with all their hearts; spore rocks are cover ([playtests](playtests.md#last-playtest-urgency-second))
+- [x] Piles and stacks ([spec](specs/piles_and_stacks.md)): items are carried in stacks of up to three and banked by walking into the post office; a shelf slot or the table takes a pile of up to three items, boxed up by one hold of Use; no open boxes; firewood is one log; the patient net and the busy saw are the upgrades in Monday's shop. Played 2026-12-28; the second play's changes are in the list below.
+- [x] Calling customers early (built 2026-12-29, not yet played): ringing the bell with nobody waiting at a door calls the next wave, $5 a customer, with full hands too, and a ring fills over the bell ([spec](specs/bell_and_stump.md), steps 1 and 2)
+- [x] Only the packing stump packs: a pile on a shelf shakes instead of being boxed up, and a finished box stays on the stump until somebody takes it. The stump stands in the middle with two shelf slots either side (built 2026-12-29, not yet played; [spec](specs/bell_and_stump.md), steps 3 and 4)
+- [x] Bigger cream boxes with a band in the item's colour, on dark shelves, 1.4 times the old size (built 2026-12-29, not yet played; [spec](specs/bell_and_stump.md), step 5)
+- [ ] Proper sounds: leaving uses `customer_nag`, the net uses `fish_cast` and `fish_bite`, and the saw uses a quieter `whack` (`saw_log`). They're placeholders, to be chosen with `/pick-sounds` after the playtest
+
 ## The plan ahead
 
 Agreed on 2026-12-21 (see [decisions](decisions.md)). It replaces the old Version 2 and 3 sketches, whose items are folded in below or listed at the end.
@@ -89,10 +108,10 @@ The steps come in order, each planned with `/spec` and ending in a playtest. Ste
 
 - [x] **Hands hold one thing:** an item, a crate or a package. The bag goes
 - [x] **Two buttons:** Grab (pick up, put down, put into) and Use (empty-handed: whack, chop, harvest, make and seal at the table; holding something: throw)
-- [x] **A box holds up to 3 items, in any mix** (one kind only until 2026-12-22). What's inside reads from the items poking out of it and the bubble over it, with a stamp on its side when they're all the same
+- [x] **A box holds up to 3 items, in any mix** (one kind only until 2026-12-22; replaced by piles and stacks, where a pile of up to three items stands on a slot). What's inside reads from the items poking out of it and the bubble over it, with a stamp on its side when they're all the same
 - [x] **Bins behind the packing table** (lamp, spore jar, fishbowl, wood): what elves carry into the post office goes in by itself, and a tap of Grab takes one item out. Boxes are for gathering only (until step 4: now only loose items lying in the post office go in, and the wood bin hands out logs)
 - [x] **Whole, not one at a time:** a tap of Grab lifts a box whole, and Use throws it whole. Dumping is gone (until step 4: Use tips out a box with something in it, and throws only an empty one)
-- [x] **A carried box fills by itself** from loose items lying near it (until step 4: nothing goes in a box unless a player puts it in)
+- [x] **A carried box fills by itself** from loose items lying near it (replaced by piles and stacks: nothing fills a box in the field any more; until step 4: nothing goes in a box unless a player puts it in)
 - [x] Boxes are made at the packing table from one wood (a log from the wood bin). There are none to start with (until step 4: the table makes a box round an item on it too, and sealing happens anywhere)
 - [x] A speech bubble shows a box's contents over the box an elf is carrying or its Grab is for
 - [x] Thrown boxes knock enemies over (hurting them comes in step 3)
@@ -109,7 +128,7 @@ Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was 
 - [x] **Enemies have health:** the beetle, plus a tougher guard at the spore rock
 - [x] Enemies only hurt with attacks you can see coming, and guard their territory
 - [x] A hit interrupts harvesting, so you fight, keep out of their sight, or bring a teammate
-- [x] The danger ramps up over the week (by the beetles' numbers, 2, 2, 3, 3 and 4 from Monday to Friday, besides the guard from Monday)
+- [x] The danger holds steady over the week: two small beetles a day, Tuesday to Friday, beside the guard from Tuesday, and Friday's More enemies card adds two (the ramp by beetle numbers, 2, 2, 3, 3 and 4, went on 2026-12-28)
 - [x] Round 2, after the first playtest (see the [round 2 spec](specs/combat_round_2.md)): beetles see all round, in a circle; whacks reach 2 m with no highlight, and enemies aren't outlined; a recharge ring stops mashing; beetles rear up red and a red strip shows where they'll lunge; hits flash white and puff dust
 
 **Placeholder:** the elf's fall is a plain tip-over, not a ragdoll.
@@ -117,13 +136,13 @@ Built on `feature/combat` (see the [combat spec](specs/combat.md)). Round 1 was 
 **Why here:** spores are already ordered, so fighting has a reason from the first day.
 **The playtest asks:** is fighting fun and fair? Does a casual player avoid it or enjoy it, and is either fine?
 **To check in the playtest** (questions and things to look for, not findings):
-- the combat spec's "For the playtest": is one heart for the rest of the day too harsh, above all for a solo player who still needs lamps? Is 8 s out too long to sit and watch?
+- the combat spec's "For the playtest": a knocked-out elf now comes back with all its hearts (2026-12-28), so is a solo player who still needs lamps then too safe? Is 8 s out too long to sit and watch?
 - the round 2 spec's "For the playtest": do lamps run short now that beetles take three hits? Is 1.2 s a rhythm or a wait? Can someone with a big box still dodge a lunge? Is the near rock worth going to alone late in the week, and is fighting alone then too hard (a scripted solo player that never backs off was knocked out 26 times on day 5 with the faster lunges, up from 5 in round 1, mostly with several beetles on it or stuck against a rock)? Can the guard still be hit for free with throws from outside its leash?
 - an elf's heart row and box bubble can cover the face of a beetle just above it on screen, hiding the red-eye warning
 - the guard's heart row floats high above it
 - a carrier with a big box may be too slow to sidestep a lunge
 
-**Built as:** 3 hearts, refilled only at the start of the next day (not at the post office); a lunge takes 1 heart (the guard's takes 2); a hit pushes the elf 1.2 m and blocks further hits for 1 s; knocked out, it's back at the post office with 1 heart after 8 s; a beetle takes 3 hits (a whack or a throw each), and the guard 6; a whack that counts starts that elf's 1.2 s recharge (round 2); no friendly fire; a beaten beetle drops a lamp, bursts into smoke and is replaced 15 s later, while the guard isn't back until the next day. Least sure: the 1 s, 8 s and 1.2 s, and the guard's numbers. Drops stay lamps.
+**Built as:** 3 hearts, refilled at the start of the next day and when a knocked-out elf comes back; a lunge takes 1 heart (the guard's takes 2); a hit pushes the elf 1.2 m and blocks further hits for 1 s; knocked out, it's back at the post office with all its hearts after 8 s (changed 2026-12-28 from 1 heart); a beetle takes 3 hits (a whack or a throw each), and the guard 6; a whack that counts starts that elf's 1.2 s recharge (round 2); no friendly fire; a beaten beetle drops a lamp, bursts into smoke and is replaced 40 s later (was 15, 2026-12-28), while the guard isn't back until the next day. Spore rocks are cover from beetles and the guard (2026-12-28). Least sure: the 1 s, 8 s and 1.2 s, and the guard's numbers. Drops stay lamps.
 
 ### 4. Recipes and box types
 
@@ -131,7 +150,7 @@ Built on `feature/packing-recipes` (spec: [packing and recipes](specs/packing_an
 
 - [x] Orders with two ingredients: the Glowing Tank (fishbowl + lamp) and the Mushroom Log (spore jar + log), with recipe orders ramping up over the week (the day counts changed in race round 2, see [mechanics](../built/mechanics.md#recipes))
 - [ ] Orders with three ingredients, and the best ones, which need combat drops (later)
-- [x] Packing PlateUp!-style: ingredients go into an open box one at a time, on the table, a shelf slot or the ground, and the box's bubble gets a tick when it matches an order (the order ticket doesn't tick)
+- [x] Packing PlateUp!-style: ingredients go into an open box one at a time, on the table, a shelf slot or the ground, and the box's bubble gets a tick when it matches an order (the order ticket doesn't tick). Replaced by piles and stacks: items stand on a slot as a pile, boxed up by one hold of Use
 - [ ] **Box choice is the player's:** a fancy box pays more but breaks if it's dropped, so it has to be packed again
 
 **The playtest asks:** is packing a real job now, and do players take the fancy box?
@@ -170,9 +189,9 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 - [x] The gold ticket and the copter's parts show in the pause menu only
 - [x] No recipe board
 - [x] Hold Use at a tree to keep chopping it
-- [x] The packing table always has a box ready, for one wood each
+- [x] The packing table always has a box ready, for one wood each (replaced: the table makes no box now, see piles and stacks)
 - [x] More customers from Tuesday to Friday, in five waves; Monday stays gentle
-- [x] Shop prices climb through the week ($100 to $280), so about one upgrade an evening
+- [x] Shop prices climb through the week ($80 to $280; Monday's pair is $80), so about one upgrade an evening
 - [x] Fireflies are harder to catch
 - [x] Any knockdown of the raider wins his star
 - [x] Elves stand still behind the results, the cards and the shop
@@ -183,7 +202,7 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 
 ### 5. Carrying a stack and passing
 
-- [ ] Carry a stack of up to 3 packages, so a trip can serve several customers
+- [x] Carry a stack of up to 3 packages (and, from piles and stacks, up to 3 items), so a trip can serve several customers (built on `feature/urgency`, played 2026-12-28)
 - [ ] Throw a package or a crate to a teammate (across the creek, from the gatherer to the packer)
 
 **The playtest asks:** is delivering more than walking now, and do players pass without being told?
@@ -193,7 +212,7 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 - [ ] Money from deliveries buys blueprints between days; materials build them
 - [ ] **Building is a delivery:** a blueprint is an order from the Hollow Post itself, built by delivering a box of materials to its site (a box of 3 wood for a bridge)
 - [ ] Things that make jobs easier: more counter space, a second table, a bigger crate, tool tiers
-- [ ] Light automation: machines you load and leave, Stardew-style (a sawmill turns logs into boxes over time), each with one slot so the post office stays small
+- [ ] Light automation: machines you load and leave, Stardew-style (its sawmill that turns logs into boxes is overtaken: there are no open boxes now, see piles and stacks), each with one slot so the post office stays small
 
 **The playtest asks:** does building make a job easier in a way you can feel, and does the week feel like progress?
 

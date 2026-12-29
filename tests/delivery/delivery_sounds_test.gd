@@ -11,6 +11,7 @@ const POST_OFFICE_SCENE := "res://entities/post_office/post_office.tscn"
 const SPOT_SCENE := "res://world/props/fishing_spot/fishing_spot.tscn"
 const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 const LAMP := preload("res://data/items/lamp.tres")
+const LOG := preload("res://data/items/log.tres")
 const JAR := preload("res://data/items/spore_jar.tres")
 ## In the post office's zone, clear of its bins, table and counter.
 const INSIDE := Vector3(-2.4, 0, 1.5)
@@ -26,7 +27,7 @@ func run() -> void:
 	await _wave()
 	await _deliveries()
 	await _in_the_arms()
-	await _into_a_box()
+	await _piles()
 	await _into_the_bins()
 	await _packing()
 	await _fishing()
@@ -102,43 +103,28 @@ func _in_the_arms() -> void:
 			and _plays(&"item_moved") == 1, "%d plays" % _plays(&"item_moved"))
 
 
-## Both ways into an open box, put in and thrown in, one gathered beside it, and
-## tipping it out.
-func _into_a_box() -> void:
+## An item onto a pile, a pile lifted, and three items lifted off the ground at once.
+func _piles() -> void:
 	_build()
-	var box := make_open_box(null, 0, Vector3(0, 0, -0.9), world)
-	elf._pick_up(_item(LAMP, Vector3(20, 0, 20)))
+	var pile := make_pile([LAMP], Vector3(0, 0, -0.9), world)
+	var slots := pile.get_parent() as ItemSlots
+	elf._pick_up(_item(LOG, Vector3(20, 0, 20)))
 	await wait_frames(3)
 	await _tap(&"touch_grab")
 	await wait_seconds(A_WHILE)
-	_check_in_box("putting an item in a box", box, 1)
-
+	check("putting an item on a pile is one item_moved", pile.count == 2 and _plays(&"item_moved") == 1,
+			"%d on it, %d plays" % [pile.count, _plays(&"item_moved")])
 	Sfx.reset()
-	box.global_position = Vector3(0, 0.23, -2.5)
-	elf._pick_up(_item(LAMP, Vector3(20, 0, 20)))
-	await wait_frames(3)
-	await _tap(&"touch_use")
-	await until(func() -> bool: return box.count == 2, 2.0)
+	await _tap(&"touch_grab")
 	await wait_seconds(A_WHILE)
-	_check_in_box("throwing one in", box, 2)
-
+	check("so is lifting it", elf.carried_packages().size() == 2 and slots.thing_at(0) == null
+			and _plays(&"item_moved") == 1, "%d plays" % _plays(&"item_moved"))
+	for each in elf.carried_packages():
+		each.free()
 	Sfx.reset()
-	box.global_position = Vector3(0, 0.23, -0.9)
 	Gathered.give(elf, LAMP, Vector3(0, 0.5, -1.5))
 	await wait_seconds(A_WHILE)
-	check("gathering one beside it adds none", box.count == 2 and _plays(&"item_moved") == 0,
-			"%d in it, %d plays" % [box.count, _plays(&"item_moved")])
-
-	elf._pick_up(box)
-	await wait_frames(3)
-	await _tap(&"touch_use")
-	await wait_seconds(A_WHILE)
-	_check_in_box("tipping out 2", box, 0)
-
-
-func _check_in_box(what: String, box: Package, count: int) -> void:
-	check("%s is one item_moved" % what, box.count == count and _plays(&"item_moved") == 1,
-			"%d in it, %d plays" % [box.count, _plays(&"item_moved")])
+	check("gathering one adds none", _plays(&"item_moved") == 0, "%d plays" % _plays(&"item_moved"))
 
 
 ## 3 items going to a bin at once: one sound as each lands.
@@ -165,45 +151,39 @@ func _into_the_bins() -> void:
 			"%d in the bin, %d plays" % [bin.stock(), _plays(&"item_moved")])
 
 
-## A box sealed on the table and one on the ground.
+## A pile boxed up.
 func _packing() -> void:
 	_build(Vector3(-9, 0, 0.5))
-	for on_table: bool in [true, false]:
-		var box := make_open_box(LAMP, 1, Vector3(20, 0, 20), world)
-		if on_table:
-			var table := add_scene(TABLE_SCENE, Vector3.ZERO, world) as PackingTable
-			await wait_frames(1)
-			table.place(box)
-		Sfx.reset()
-		box.work_seal(0.5, 1.0)
-		await wait_seconds(0.2)
-		check("half sealed is silent, on the table: %s" % on_table, box.is_open_box() and _plays(&"box_packed") == 0)
-		box.work_seal(0.6, 1.0)
-		await wait_seconds(0.2)
-		check("sealing is one box_packed, on the table: %s" % on_table, box.is_sealed()
-				and _plays(&"box_packed") == 1, "%d plays" % _plays(&"box_packed"))
+	var pile := make_pile([LAMP], Vector3(20, 0, 20), world)
+	Sfx.reset()
+	pile.work_seal(0.5, 1.0)
+	await wait_seconds(0.2)
+	check("half boxed up is silent", pile.is_pile() and _plays(&"box_packed") == 0)
+	pile.work_seal(0.6, 1.0)
+	await wait_seconds(0.2)
+	check("boxing it up is one box_packed", pile.is_sealed() and _plays(&"box_packed") == 1,
+			"%d plays" % _plays(&"box_packed"))
 
 
 func _fishing() -> void:
 	_build()
 	var spot := add_scene(SPOT_SCENE, Vector3(0, 0, -1.0), world) as FishingSpot
-	spot.bite_min = 0.5
-	spot.bite_max = 0.5
+	spot.haul_time = 0.5
+	spot.full_time = 2.0
+	spot.thrash_time = 1.0
 	await wait_frames(3)
 	elf.touch_use = true
-	await wait_seconds(spot.cast_time * 0.5)
-	check("silent while casting", spot.phase() == FishingSpot.Phase.CASTING and _plays(&"fish_cast") == 0)
-	await until(func() -> bool: return spot.phase() == FishingSpot.Phase.WAITING, 1.0)
-	elf.touch_use = false
-	await wait_seconds(0.2)
-	check("the bobber landing is one fish_cast", spot.phase() == FishingSpot.Phase.WAITING
+	await wait_frames(2)
+	check("throwing the net in is one fish_cast", spot.state() == FishingSpot.State.OUT
 			and _plays(&"fish_cast") == 1 and _plays(&"fish_bite") == 0,
 			"%d casts, %d bites" % [_plays(&"fish_cast"), _plays(&"fish_bite")])
-	await until(func() -> bool: return spot.phase() == FishingSpot.Phase.BITE, 1.0)
-	await wait_seconds(spot.bite_window * 0.5)
-	check("a bite is one fish_bite", spot.phase() == FishingSpot.Phase.BITE
-			and _plays(&"fish_cast") == 1 and _plays(&"fish_bite") == 1,
-			"%d casts, %d bites" % [_plays(&"fish_cast"), _plays(&"fish_bite")])
+	await until(spot.is_full, 2.0)
+	elf.touch_use = false
+	check("each fish is one fish_bite", _plays(&"fish_bite") == spot.net_size, "%d" % _plays(&"fish_bite"))
+	await until(spot.is_thrashing, 1.5)
+	await wait_seconds(0.3)
+	check("and so is starting to thrash", spot.is_thrashing() and _plays(&"fish_bite") == spot.net_size + 1
+			and _plays(&"fish_cast") == 1, "%d" % _plays(&"fish_bite"))
 
 
 ## Clears the last world and builds a new one: a floor and an elf at [param at],
@@ -232,6 +212,7 @@ func _tap(button: StringName) -> void:
 	await wait_frames(2)
 	elf.set(button, false)
 	await wait_frames(2)
+	await after_grab()
 
 
 func _plays(id: StringName) -> int:

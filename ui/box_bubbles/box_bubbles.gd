@@ -1,22 +1,26 @@
 class_name BoxBubbles
 extends CanvasLayer
-## Speech bubbles over boxes, showing what's in them.
+## Speech bubbles over packages and piles of items, showing what's in them.
 ##
 ## Each frame it finds the elves (group "players") and shows one bubble over
-## the box or package each one holds, and one over the box its Grab is for
+## the package each one holds (not while it's ringing the bell or boxing up), one over the package or pile its Grab is for
 ## (Elf.shown_grab_target(), what's outlined: what Grab would take, else what it
-## would put its load in). So walking up to a box shows what's in it and walking
-## away hides it. Two elves at one box share its bubble.
+## would put its load on), and one over the pile it's boxing up. So walking up to one shows
+## what's in it and walking
+## away hides it. Two elves at one share its bubble.
 ##
 ## A bubble holds one sticker per item (ItemPicture) side by side, at most
-## max_pictures: an open box's items, or a sealed package's one. Once an open box's
+## max_pictures: a pile's items, or a sealed package's one. Once a pile's
 ## items make a recipe (RecipeBook.product_of()), it shows the recipe's sticker
-## instead. A loose item, an empty box and a plain package have no bubble.
+## instead. A loose item, or a stack of them, and a plain package have no bubble. A stack of
+## packages in an elf's arms has one bubble, over the top package, with a sticker for each, the bottom
+## one first.
 ##
-## When somebody wants what the box makes or the package holds (is_wanted()), its
-## bubble turns wanted_color, with a white tick in a badge at its top right corner.
+## When somebody wants what the pile makes or the package holds (is_wanted()), its
+## bubble turns wanted_color, with a white tick in a badge at its top right corner (for a
+## stack, when somebody wants any of them).
 ## The part customer's order counts from the countdown on, before they come out. A
-## "Surprise me!" (DeliveryItem.takes_any) doesn't count: every box would have a tick.
+## "Surprise me!" (DeliveryItem.takes_any) doesn't count: everything would have a tick.
 ##
 ## The tail's tip floats over the box: box_height above it on the ground or a
 ## counter, higher (sealing_box_height) while the ring of its sealing shows. Over one in an elf's arms it's held_box_height above the box, or
@@ -59,12 +63,12 @@ extends CanvasLayer
 
 ## How far the tail's tip is above the middle of a box that isn't carried, in m:
 ## clear of it, what stands in it and its outline.
-@export_range(0.0, 3.0, 0.05) var box_height := 0.7
+@export_range(0.0, 3.0, 0.05) var box_height := 0.8
 ## The same for a box that's partly sealed: clear of the ring over it
 ## (Package.seal_ring_rise).
 @export_range(0.0, 3.0, 0.05) var sealing_box_height := 1.4
 ## The least the tail's tip is above the middle of a carried box, in m.
-@export_range(0.0, 3.0, 0.05) var held_box_height := 0.45
+@export_range(0.0, 3.0, 0.05) var held_box_height := 0.55
 ## The least it's above the feet of the elf carrying it, in m.
 @export_range(0.0, 4.0, 0.05) var hat_height := 1.9
 ## Just over the tip of the carrying elf's hat, from its feet, in m. The hat leans
@@ -98,13 +102,15 @@ func _process(_delta: float) -> void:
 			elves.append(elf)
 	for elf in elves:
 		var held := elf.carried_package()
-		if is_instance_valid(held):
+		# While it works at something its own would cover the ring that shows how far it is.
+		if held and elf.pack().target() == null:
 			_show(held, [held.global_position + Vector3.UP * held_box_height,
 					elf.global_position + Vector3.UP * hat_height,
-					elf.global_transform * hat_tip], camera, shown)
+					elf.global_transform * hat_tip], camera, shown, elf.carried_packages())
 	for elf in elves:
-		var box := elf.shown_grab_target() as Package
-		if box:
+		for box: Package in [elf.shown_grab_target() as Package, elf.pack().target() as Package]:
+			if box == null:
+				continue
 			var height := sealing_box_height if box.seal_progress() > 0.0 else box_height
 			_show(box, [box.global_position + Vector3.UP * height], camera, shown)
 	for id: int in _bubbles.keys():
@@ -131,10 +137,10 @@ func bubbles() -> Array[Bubble]:
 	return found
 
 
-## What [param box] is or would seal into: a package's item, or what an open box's
-## contents make. Null for a box that makes nothing, a plain package or a loose item.
+## What [param box] is or would seal into: a package's item, or what a pile makes. Null for a
+## pile that makes nothing, a plain package or a loose item.
 static func product_in(box: Package) -> DeliveryItem:
-	if box.is_open_box():
+	if box.is_pile():
 		return RecipeBook.product_of(box.contents())
 	return box.item if box.is_sealed() else null
 
@@ -191,12 +197,18 @@ func pictures_for(box: Package) -> Array[Texture2D]:
 
 ## Puts [param box]'s bubble with its tip at the first of [param points] (in the
 ## world), raised on screen to the highest of them, and notes it in
-## [param shown], unless it has one this frame or there's nothing to show.
-func _show(box: Package, points: Array[Vector3], camera: Camera3D, shown: Dictionary) -> void:
+## [param shown], unless it has one this frame or there's nothing to show. For the top of
+## a stack, [param stack] is all of it, bottom first.
+func _show(box: Package, points: Array[Vector3], camera: Camera3D, shown: Dictionary,
+		stack: Array[Package] = []) -> void:
 	var id := box.get_instance_id()
 	if shown.has(id) or box.is_queued_for_deletion():
 		return
-	var pictures := pictures_for(box)
+	if stack.is_empty():
+		stack = [box]
+	var pictures: Array[Texture2D] = []
+	for each in stack:
+		pictures.append_array(pictures_for(each))
 	if pictures.is_empty():
 		return
 	shown[id] = true
@@ -211,7 +223,7 @@ func _show(box: Package, points: Array[Vector3], camera: Camera3D, shown: Dictio
 	if not bubble.visible:
 		return
 	bubble.pictures = pictures
-	bubble.wanted = is_wanted(box)
+	bubble.wanted = stack.any(is_wanted)
 	var tip := camera.unproject_position(points[0])
 	for point in points:
 		tip.y = minf(tip.y, camera.unproject_position(point).y)

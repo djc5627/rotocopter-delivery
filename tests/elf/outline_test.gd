@@ -19,21 +19,19 @@ func run() -> void:
 	var outline := elf.outline()
 	check("nothing in reach: no outline", outline.targets().is_empty() and outline.shown_count() == 0)
 
-	var box := make_open_box(load(LOG) as DeliveryItem, 2, Vector3(0, 0, -0.9), world)
+	var box := make_pile([load(LOG) as DeliveryItem, load("res://data/items/fishbowl.tres") as DeliveryItem],
+			Vector3(0, 0, -1.25), world)
 	await wait_frames(3)
-	check("a box in front is outlined", outline.targets() == ([box] as Array[Node3D]))
-	check("with all its showing parts", outline.shown_count() == _parts(box) and _parts(box) > 3,
+	check("a pile in front is outlined", outline.targets() == ([box] as Array[Node3D]))
+	check("with all its showing parts", outline.shown_count() == _parts(box) and _parts(box) == 2,
 			"%d of %d" % [outline.shown_count(), _parts(box)])
-	check("nothing is added to the box", box.find_children("Copy*", "", true, false).is_empty())
+	check("nothing is added to the pile", box.find_children("Copy*", "", true, false).is_empty())
 	var one := outline.get_child(0) as MeshInstance3D
-	# Still, so where it is now is where it was drawn.
-	box.freeze = true
-	await wait_frames(2)
 	box.global_position.x += 0.2
 	await wait_frames(3)
-	check("it moves with the box", _covers(outline, box), str(one.global_position))
+	check("it moves with the pile", _covers(outline, box), str(one.global_position))
 
-	var tree := add_scene(TREE, Vector3(-0.5, 0, -1.1), world) as Node3D
+	var tree := add_scene(TREE, Vector3(-0.5, 0, -0.95), world) as Node3D
 	await wait_frames(3)
 	check("what Use is for is outlined too",
 			elf.use_target() == tree and outline.targets().has(tree) and outline.targets().has(box))
@@ -41,14 +39,14 @@ func run() -> void:
 	await _enemy(THIEF, elf, tree, box, world)
 	tree.free()
 	await wait_frames(2)
-	check("two logs with no tree by them are firewood to seal", elf.use_target() == box)
+	check("with no tree by it Use is for the pile", elf.use_target() == box)
 
 	box.free()
 	await wait_frames(2)
 	check("a freed target takes its outline along", outline.targets().is_empty() and outline.shown_count() == 0)
 
 	# Two elves at one box.
-	box = make_open_box(null, 0, Vector3(0, 0, -0.9), world)
+	box = make_pile([load(LOG) as DeliveryItem], Vector3(0, 0, -0.9), world)
 	var other := _elf(2, Vector3(0, 0, -1.8), world)
 	other.rotation.y = PI
 	await wait_frames(3)

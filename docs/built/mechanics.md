@@ -181,7 +181,7 @@ What stands behind the creek is one of three, set by the week's place (see [The 
 ### Beetle rocks
 
 - The danger zone as it was: the [spore patch](#spore-patch) (two spore rocks), three beetle beats and the guard's beat (see [Pests](#pests) and [The guard](#the-guard)).
-- Beetles out at once: 2, 3, 3 and 4 from Tuesday to Friday (`pest_counts` in `corners/beetle_rocks.tscn`). Friday's More enemies adds two.
+- Beetles out at once: two every day, Tuesday to Friday, beside the guard (`pest_counts` in `corners/beetle_rocks.tscn`). Friday's More enemies adds two.
 - Its item is the spore jar, its recipe the Mushroom Log, and its three-part order the Mushroom Pond.
 - A beaten small beetle drops nothing (see [Drops](#drops)). The guard's star is the reward for fighting (see [Side jobs and stars](#side-jobs-and-stars)).
 
@@ -292,7 +292,7 @@ There's no evening after Friday or a lost day: the results' own button goes on (
 The shop sells upgrades for the run's money, which is shared. It's the evening's third screen, Monday to Thursday, after the card (see [The evening](#the-evening)). There's none on Friday or after a lost day.
 
 - **Monday's pair:** Monday's evening always offers exactly the patient net and the busy saw, at $80, and nothing else. Those two make the net and the saw work by themselves. Without either, the net is hauled by hand and the saw isn't on the board (see [Fishing spot](#fishing-spot) and [The saw](#the-saw)).
-- **Two a day from Tuesday,** by the run's seed and the day, from the upgrades the run doesn't own and that do something in this week's place. The patient net and the busy saw are among them, so the one not bought can turn up on any evening from Tuesday, at that evening's price. With one left it shows that one, and with none it reads "Sold out!".
+- **Two a day from Tuesday,** by the run's seed and the day, from the upgrades the run doesn't own and that do something in this week's place. The patient net and the busy saw are among them. What last evening's shop offered and the run didn't buy is left out, and comes back only if nothing else is left (`Shop.close()`, `RunState.passed_over`), so an upgrade that's passed over doesn't keep turning up. With one left it shows that one, and with none it reads "Sold out!".
 - **Price:** one price for the evening, the same for both upgrades on offer: $80 on Monday's evening, $150 on Tuesday's, $220 on Wednesday's and $280 on Thursday's (`Shop.PRICES`, by the day). The week earns more as it goes, so the price climbs with it, and a team can afford about one upgrade an evening. Each can be bought once a run, and starts the next morning. A bought one shows a tick, and one you can't afford is greyed out and shakes when picked.
 
 | Upgrade | Changes |
@@ -520,12 +520,12 @@ Hold **Use** at a pile that makes a product, and it becomes a package of that pr
 
 The shelf is the package counter in the code (`PackageCounter`, a kind of `ItemSlots`).
 
-- **Slots:** five (`slot_count` 5 on the post office's counter), 0.9 m apart (`slot_spacing`), centred on the counter, so 4.5 m long. Each slot holds one package, or a pile of up to three items in any mix (see [Piles and packages](#piles-and-packages)). A slot with a package on it takes no item, and a pile takes no package.
+- **Slots:** five (`slot_count` 5 on the post office's counter), 0.9 m apart (`slot_spacing`), centred on the counter, so 4.5 m long. Each slot holds one package, or a pile of up to three different items (see [Piles and packages](#piles-and-packages)). A slot with a package on it takes no item, and a pile takes no package.
 - **Look:** a crude dark plank shelf: five uneven planks on stumps, with nail heads and a worn patch under each slot, so things stand out on it. Only the free slot is outlined, not the whole shelf.
 - **What goes on:** whatever an elf puts on a free slot with Grab: a package, or an item, which starts a pile. Also a package sealed on a slot, and a package returned by the safety net or a drain.
 - **Taking:** a tap of Grab takes whatever is on a slot, whole, on the press: a package, or the whole pile, whose items come off in the order they were put down.
 - **Returning:** a sealed package that's lost or drained goes back into a free slot. With none free, it's dropped loose in front of the shelf.
-- **Full shelf:** a package or item an elf wants to put on it, with no free slot and no pile with room in front, is set down on the ground instead.
+- **Full shelf:** a package or item an elf wants to put on it, with no free slot and no pile with room for it in front, is set down on the ground instead.
 - **Nothing moves there by itself:** a sealed package stays on the shelf until someone takes it, and nothing is pulled onto it.
 - **Thieves:** the raider steals sealed packages from the shelf, never a pile (see [Board thief](#board-thief)).
 
@@ -556,7 +556,7 @@ No item uses a big box now: the fishbowl had one until 2026-12-22, and packs int
 Everything an elf carries or leaves lying is one of three things, and the game tells them apart by what it holds. There are no open boxes: items aren't put into a box in the field. They're stood on a shelf slot or the table, where they're boxed up together (see [Sealing](#sealing)).
 
 - **Item:** one loose thing with no box: a log, a spore jar, a lamp or a fishbowl. It's the item's model at 1.5 times its size (`unpacked_scale` on `Package`). No customer takes one, it's never handed over or posted, and it's never graded as a delivery when thrown.
-- **Pile:** one to three items of any mix (`Package.pile_size`, 3), standing together on a shelf slot or the table, and only there. What's in it decides what it makes: one packable item makes itself, and exactly a recipe's ingredients make the recipe (see [Recipes](#recipes)). Anything else makes nothing, and won't seal.
+- **Pile:** one to three different items (`Package.pile_size`, 3), standing together on a shelf slot or the table, and only there. What's in it decides what it makes: one packable item makes itself, and exactly a recipe's ingredients make the recipe (see [Recipes](#recipes)). Anything else makes nothing, and won't seal.
 - **Package:** a sealed box holding what its pile made (one item, or a recipe), ready to deliver. A plain package with no item is sealed too. A package can also stand on a slot by itself.
 
 ### Loose items
@@ -569,7 +569,7 @@ Everything an elf carries or leaves lying is one of three things, and the game t
 ### Piles
 
 - **Look:** one model per item, side by side: one in the middle, two in a row, and three as a triangle with one in front. A long one (a log) points to the front and always goes in the row. They shrink together only as much as it takes to stay within `pile_room` (0.8 m by 0.8 m), so each one still reads at a glance from the game's camera (see [The toy look](#the-toy-look)).
-- **Putting on:** Grab with an item in hand puts the top one on a free slot, or on a pile with room (fewer than three). Each press adds one item.
+- **Putting on:** Grab with items in hand puts all of them on the shelf or the table at once (see [Holding something](#holding-something)): the ones that can share the aimed slot make a pile there, up to three, and the rest spread over the nearest free slots. A pile is never given an item it already has, so no pile holds two of the same item.
 - **Lifting:** Grab, empty-handed, lifts the whole pile at once, its items in the order they were put down, the first one at the bottom of the arms. Carried off, they're a stack of items (see [Stacks](#stacks)).
 - **Full:** a pile of three takes no more. A fourth item goes somewhere else, or is set down.
 - **Sealing:** see [Sealing](#sealing). A pile keeps its boxing-up progress until what's in it changes, so adding or lifting an item loses it.
@@ -591,7 +591,7 @@ Over the net while it's out, and over the saw's tree, a white bubble shows what 
 
 ## Hands: Grab and Use
 
-Each elf has two buttons. **Grab** is for hands: taking, putting down, putting on a slot, and handing over. **Use** is for work and for what the elf holds: whacking, chopping, harvesting, fishing, boxing up a pile, ringing the bell, and throwing what it holds. An elf holds one kind of thing at a time: up to three items, or up to three packages (see [Stacks](#stacks)). Each press does one whole thing: Grab moves a whole item or package, or a whole pile off a slot, and Use works or throws.
+Each elf has two buttons. **Grab** is for hands: taking, putting down, putting on a slot, and handing over. **Use** is for work and for what the elf holds: whacking, chopping, harvesting, fishing, boxing up a pile, ringing the bell, and throwing what it holds. An elf holds one kind of thing at a time: up to three items, or up to three packages (see [Stacks](#stacks)). Each press does one whole thing: Grab moves everything in the arms at once, or takes a whole item, package or pile, and Use works or throws.
 
 | | Grab | Use |
 |---|---|---|
@@ -609,9 +609,10 @@ Each elf has two buttons. **Grab** is for hands: taking, putting down, putting o
 | Spore patch | - | Hold to harvest (see [Gathering](#gathering)) |
 | Net on the jetty | - | Throw it in (see [Fishing spot](#fishing-spot)) |
 | Net out with fish in it | Pull the fish in: into the arms, as many as fit (see [Fishing spot](#fishing-spot)) | Hold to haul, while it's filling (not once it's full) |
-| Item on the ground | Pick it up, on the press, with every other loose item in front that fits, up to three | - |
+| Item on the ground | Pick it up, on the press, with every other loose item in reach that fits (any kind), up to three | - |
 | Pile on a slot | Lift the whole pile, on the press | Hold: seal it, if it makes something (1.0 s, or 0.5 s with the tape gun). A pile that makes nothing shakes (0.3 s) |
-| Package on the ground or on a slot | Pick it up, on the press | - |
+| Package on the ground | Pick it up, on the press, with every other loose package in reach that fits, up to three | - |
+| Package on a slot | Pick it up, on the press | - |
 | Any bin, the wood bin too | Take one item out, on the press | - |
 | The bell, in use | - | Hold 2.0 s to ring it, once nobody is left (see [The bell](#the-bell)) |
 | Nothing | - | Swing (see [Whacking](#whacking)) |
@@ -619,22 +620,23 @@ Each elf has two buttons. **Grab** is for hands: taking, putting down, putting o
 - **Use, empty-handed,** in this order: a whack on a beetle or the raider in reach (see [Whacking](#whacking)). Then the best of what's in reach, in front first, then nearest: a tree to chop, a firefly to catch, something to harvest or the net to haul, or a pile that makes something to seal. Then the bell in front, if it's in use. If none of those is in reach, a pile in reach that makes nothing shakes. Otherwise it swings.
 - **Grab** takes the best (in front first, then nearest) of what it could take, in reach.
 - **Empty hands pick nothing up by walking over it.** That takes a Grab.
+- **Picking up is the same with empty or full hands:** anything within `pickup_range` (1.4 m, flat) all round, in front first, then nearest. One Grab on the ground takes every loose item in reach (any kind), or every loose package in reach, as far as the arms hold (`stack_size`, 3). Items and packages are never taken together. Only putting things on a slot or back in a bin needs facing.
 - **A pile is always lifted whole,** on the press. A bin gives one item at a time.
 - **Outlines:** what each button is for is outlined (see [Outlines](#outlines)).
 
 ### Holding something
 
-Only things in the elf's facing cone count here (`facing_cone_degrees`, 120 degrees, 60 either side of the way it faces). So an elf can always turn away and put its load on the floor.
+Taking things counts all round, as with empty hands. Only putting things on a slot or back in a bin needs the elf's facing cone (`facing_cone_degrees`, 120 degrees, 60 either side of the way it faces). So an elf can always turn away from a shelf and set its load on the floor, unless something it could take is in reach.
 
 | Holding | Grab | Use |
 |---|---|---|
-| Item (one, or a stack of items) | The nearest of these in front and in reach: a net with fish in it (its fish go on top); loose items on the ground (every one in front that fits goes on top, nearest first); a bin with stock, with room in the arms (one more goes on top, from that bin); a free slot, or a pile with room (the top item goes there). With none, the top one is set down. But with any item in the arms that was lifted off a slot, only the bins count: one Grab puts every such item back in its own bin, at any open bin | Throw the top one |
-| Package, or a stack of them | 1. A customer who ordered one in the stack, in reach and in front: press to hand over (the one they ordered, wherever it is in the stack). 2. Another customer in front who wants none of them: they shake their head. 3. The nearest of another package in front on the ground or a slot, which goes on top of the stack, or a free slot in front, which takes the top one. 4. Set the top one down | Throw one: the one for a customer in front, else the top one (see [Stacks](#stacks)) |
+| Item (one, or a stack of items) | The best of these in reach, in front first, then nearest: a net with fish in it (its fish go on top); loose items on the ground (all that fit go on top, nearest first); a bin with stock, with room in the arms (one more goes on top, from that bin); a free slot, or a pile with room that hasn't that item yet, in front (everything in the arms goes there, see [Piles](#piles)). With none, everything in the arms is set down. But with any item in the arms that was lifted off a slot, a bin in front takes them all back, each to its own bin, instead of giving one out; the slots and the rest still count | Throw the top one |
+| Package, or a stack of them | 1. A customer who ordered one in the stack, in reach and in front: press to hand over (the one they ordered, wherever it is in the stack). 2. Another customer in front who wants none of them: they shake their head. 3. The best of these in reach, in front first, then nearest: a package on the ground or on a slot, which goes on top of the stack (loose ones that fit come up together, up to three); or a free slot in front, where the packages of the stack go one to a slot, the aimed slot first, then the nearest free ones, and what finds no slot stays in the arms. 4. Otherwise, everything in the arms is set down | Throw one: the one for a customer in front, else the top one (see [Stacks](#stacks)) |
 
-- **Slots:** a package needs a free slot. An item goes on a free slot, or on a pile with room, so a pile grows by one item a press. A slot that's taken by a package is no use to an item.
+- **Slots:** a package needs a free slot of its own. An item goes on a free slot, or on a pile with room that hasn't that item yet, since no recipe has two of the same item. A slot that's taken by a package is no use to an item. Grab puts everything in the arms down at once (see [Piles](#piles)).
 - **Items stack** in the arms up to three, never with packages (see [Stacks](#stacks)).
-- **Just put down:** an item or package the elf has just set down isn't picked up again by its next Grab until the elf has turned or stepped away (see [Stacks](#stacks)).
-- **Setting down** puts it `set_down_distance` (0.6 m) ahead, upright, on the ground. If another package or item already lies there, it goes to the nearest free spot at least `set_down_spacing` (0.7 m) from any other, so nothing overlaps. The search reaches 2.5 m. Elves walk through set-down things.
+- **Double tap:** for `double_tap_time` (0.25 s) after Grab took something, a press puts nothing down, so a second tap meant for more doesn't drop what the first one took.
+- **Setting down,** with nothing to take or put on, puts everything in the arms on the ground, one after another: each `set_down_distance` (0.6 m) ahead, upright, or at the nearest free spot. If another package or item already lies there, it goes to the nearest free spot at least `set_down_spacing` (0.7 m) from any other, so nothing overlaps. The search reaches 2.5 m. Elves walk through set-down things.
 - **Setting a package down** within 2 m of the customer it's for is a lawn delivery, the same as a throw that lands there (see [Deliveries on the board](#deliveries-on-the-board)). Set down near a customer it isn't for, it does nothing, and that customer doesn't react.
 - **Throwing** (Use with an item or a package in hand) sends it `free_throw_distance` (3.5 m) ahead on a 50 degree arc (`throw_angle`). An item lands loose and never ages. Only a sealed package is graded where it lands. A big box lobs only 1.0 m (see [Big boxes](#big-boxes)). A throw hits a beetle in the way the same way a whack does, so it takes a hit, and the raider in the way is knocked over (see [Combat](#combat), [Pests](#pests) and [Board thief](#board-thief)). Right up against a wall, the throw starts 5 cm short of it on the elf's side, so it bounces off instead of going through (`_clear_of_walls` in `entities/elf/elf_throw.gd`).
 - **Inside the post office's zone** a thrown item goes to its bin, since it lands loose there (see [Auto-deposit](#auto-deposit)).
@@ -643,11 +645,11 @@ Only things in the elf's facing cone count here (`facing_cone_degrees`, 120 degr
 ### Stacks
 
 - **Carrying:** an elf carries up to three (`stack_size`, 3) of one kind: sealed packages, or loose items, one on another, at the same speed as one. A stack sits a little lower, each one a little crooked, and sways as the elf walks. Items and packages never stack together, and big boxes don't stack.
-- **Grab,** holding packages, does the first of these that applies: a customer who ordered one of them gets it, wherever it is in the stack, and the rest stay in order; a customer in front who wants none of them shakes its head; the nearest package on the ground or a slot in front goes on top of the stack, or a free slot in front takes the top one; otherwise the top one is set down.
-- **Grab,** holding items: as in [Holding something](#holding-something). Items on the ground in front that fit go on top, and so does one from a bin, up to three.
+- **Grab,** holding packages, does what the [table](#holding-something) says: a customer who ordered one of them gets it, wherever it is in the stack, and the rest stay in order; a customer in front who wants none of them shakes its head; the best package in reach on the ground or a slot goes on top of the stack (loose ones that fit come up together), or the packages go on the free slots, one each; otherwise everything in the arms is set down.
+- **Grab,** holding items: as in [Holding something](#holding-something). Items on the ground in reach that fit go on top, and so does one from a bin, up to three.
 - **Use,** holding items, throws the top one. Holding packages, throws the package for the nearest customer who ordered one of them, if they're in front (in the 120 degree cone) and within `free_throw_distance` plus 2 m (`customer_extra_distance`). Otherwise it throws the top one, straight ahead as before.
 - **Scattering:** a hit that leaves the elf standing knocks a stack of two or more out of its arms, all of it: each lands loose about 1.5 m off (`drop_distance`), fanned out `scatter_degrees` (40) from its neighbour, so none is lost. A single package or item stays in the arms. A knock-out drops everything, as before (see [Knocked out](#knocked-out)).
-- **Two memory rules for Grab:** a package or item the elf has just put down, or stood on a slot, isn't a Grab target for that elf until the elf has been out of its reach or its facing cone once, so three presses standing still put down three. A slot the elf has just emptied is passed over while there's another package in front to stack on.
+- **One memory for Grab:** a slot the elf has just taken a package off is passed over while there's another package in front to stack on, until the elf has been out of its reach or its facing cone once, or has put something down. Nothing else is remembered: a thing just put down can be taken back up by the next Grab.
 - **Bubble:** a stack of packages has one bubble, over the top package, with each package's sticker, bottom one first. It's green if a waiting customer wants any of them (see [Contents bubbles](#contents-bubbles)). A stack of items has none.
 
 ### Outlines
@@ -675,6 +677,7 @@ On beetle rocks days the spore patch is two spore rocks in the corner behind the
 - **Stock:** three on each rock, so six at most, and both start full. The mushrooms show how many are left: a picked one leaves its cut stem behind, so the count reads at a glance.
 - **Regrowing:** each rock grows one back every 10 s (`regrow_time`, 5 s with [rich soil](#the-shop)) while it's below three. The clock starts when it drops below full and stops while it's full. At the start of each day it's full again.
 - **Empty:** a rock with no mushrooms left can't be harvested, and it isn't outlined.
+- **Cover:** each rock is solid to beetles and the guard, which go round it, and a lunge into one stops there (see [Cover](#cover)).
 - **Look:** no item model on top (`show_model` is off); the mushrooms are the stock.
 
 ### Harvesting
@@ -696,7 +699,7 @@ A rough jetty on the left bank of Wild's pond, at (7.7, 3.6) facing the water (`
 - **Fish:** they go round inside a ring of eight floats, about 1.4 m across, with their backs out (see [Station bubbles](#station-bubbles) for how full it is).
 - **Full:** it keeps for `full_time` (14 s). For the last `thrash_time` (6 s) it thrashes: the fish leap and the ring bounces. Then the fish get away ("Got away!") and the empty net is back on the jetty. A full net can't be hauled with Use: Grab pulls it in.
 - **Pulling it in:** Grab, with at least one fish in it. The fish go into the elf's arms, as many as fit: empty-handed, up to three, or on top of the items already carried, as far as the stack has room. Any that don't fit stay in the net, which stays out and fills again from there. Once it's empty it's back on the jetty, and it needs throwing in again.
-- **Big fish:** on its side job's day it can bite the net while an empty-handed elf is in reach (see [Side jobs and stars](#side-jobs-and-stars)). With nobody there, or only an elf carrying something, it doesn't bite.
+- **Big fish:** on its side job's day it can bite the net while an empty-handed elf is in reach (see [Side jobs and stars](#side-jobs-and-stars)). With nobody there, or only an elf carrying something, it doesn't bite. Holding Use through the fight isn't a press at the fish, so each "!" still needs a press. But Use still held once the fight is over, caught or got away, goes on hauling the net.
 - **Carrying:** an elf carrying a package leaves the net alone: Grab and Use do nothing to it. An elf carrying items can still pull the fish in with Grab, but Use does nothing to the net.
 - **Good bait** halves both `haul_time` and `fish_time`: "The net fills faster." (see [The shop](#the-shop)).
 - **Each day** starts with the net on the jetty, because the board reloads between days. It can be thrown in during the countdown.
@@ -861,7 +864,7 @@ Built on `feature/combat`: the [combat spec](../project/specs/combat.md), then [
 
 ### Elf hearts
 
-- **Three hearts** (`max_hearts` 3, on the `Hearts` node in `entities/elf/elf.tscn`), full when the board loads. Nothing heals during a day: the board reloads between days, which brings them back.
+- **Three hearts** (`max_hearts` 3, on the `Hearts` node in `entities/elf/elf.tscn`), full when the board loads. Nothing heals during a day, except that a knocked-out elf comes back with all of them (see [Knocked out](#knocked-out)). The board reloads between days, which brings them back.
 - **Only a lunge hurts.** A beetle's touch is harmless, and so are teammates' whacks and throws. The raider hurts nobody. A lunge takes 1 heart (the guard's takes 2).
 - **After a hit that leaves hearts:** the elf is pushed 1.2 m (`knockback_distance`) along the hit, over 0.15 s, through its normal walking, so a wall stops it. It can't be hurt again for 1 s (`invulnerable_time`), and it blinks meanwhile. Its gathering, chopping and packing stop, and need a new press. A stack of two or more is knocked out of the arms (see [Stacks](#stacks)), and a single one stays in them. It can still walk, whack and throw.
 - **Showing:** a row of red hearts, 18 px across with a thin dark edge, sits over the elf's hat, or over the speech bubble of what it holds, if it has one. Lost hearts are dark and hollow. The row shows while the elf is outside every safe zone, and for 3 s after a hit or after coming back, so inside a safe zone it only shows after a hit (see [Safe zones](#safe-zones)).
@@ -880,9 +883,9 @@ A whack on an enemy has to wait for the elf's recharge, so mashing Use doesn't b
 
 - **At 0 hearts** the elf drops what it carries about 1.5 m (`drop_distance`) away, along the hit.
 - **It falls over** and three small yellow stars circle its head for 1.5 s (`lie_time`). The fall is a plain tip-over for now, not a ragdoll: a placeholder. Then it vanishes, and its hidden body waits at its spawn, so gates, the creek and the camera don't react to it.
-- **Coming back:** a ring in its colour fills over its spawn spot on the post office stand, and 8 s (`respawn_time`) after the hit it stands up there with **1 heart** (`respawn_hearts`). If another elf is on that spot, it comes back 0.8 m (`beside_distance`) to one side.
+- **Coming back:** a ring in its colour fills over its spawn spot on the post office stand, and 8 s (`respawn_time`) after the hit it stands up there with **all its hearts** (`max_hearts`, 3). If another elf is on that spot, it comes back 0.8 m (`beside_distance`) to one side.
 - **While it's out** it can't move, act, be hit or be targeted, and it has no collision. Any hand-over, gathering, chopping or packing is cancelled. Its buttons still update, so that player can press through the results screen.
-- **Never out for the day:** knocked out again, it comes back with 1 heart again. A knock-out never ends the run: a day can't be lost (see [The run on the board](#the-run-on-the-board)).
+- **Never out for the day:** knocked out again, it comes back with all its hearts again. A knock-out never ends the run: a day can't be lost (see [The run on the board](#the-run-on-the-board)).
 
 ### Beetle health
 
@@ -896,7 +899,7 @@ A whack on an enemy has to wait for the elf's recharge, so mashing Use doesn't b
 
 ### The guard
 
-A big slow beetle (`entities/hazards/pest/guard.tscn`), about half as big again as a normal one, with a broad humped shell, a ridge of pale spikes, one thick horn between short pincers, and heavy brows over the same yellow eyes. It guards the far spore rock, and it's there from Monday.
+A big slow beetle (`entities/hazards/pest/guard.tscn`), about half as big again as a normal one, with a broad humped shell, a ridge of pale spikes, one thick horn between short pincers, and heavy brows over the same yellow eyes. It guards the far spore rock, and it's there from Tuesday, since Monday's corner is overgrown.
 
 - **Sent once a day:** on beetle rocks, `start_day()` puts one guard out on its own beat, on top of the day's beetles. On the firefly glade the guard is the big moth (see [The firefly glade](#the-firefly-glade)). It isn't counted in the beetles' numbers, and it's never replaced.
 - **Beat:** on Wild, down the right of the far rock, from (13, -7.7) to (13, -5.1) (board space). It pauses 2.5 s at each end, facing the way it walked in. The rotations of the layout's `GuardRoute` markers don't matter.
@@ -913,7 +916,7 @@ All the hearts are drawn over the elves and beetles, not in the HUD (`HeartRows`
 
 ## Pests
 
-Pests are dark beetles that patrol the beetle rocks corner and go after any elf they see, carrying or not. A beetle has 3 health (see [Beetle health](#beetle-health)): a whack or a thrown item takes 1, and the hit that beats it knocks it over. The one thing a beetle does to an elf is a lunge, which takes hearts (see [Elf hearts](#elf-hearts)). Its touch is harmless. Elves can see the lunge coming, and fend beetles off by whacking them (see [Whacking](#whacking)) or throwing something at them. Safe zones (see below) are the places a pest never steps.
+Pests are dark beetles that patrol the beetle rocks corner and go after any elf they see, carrying or not. A beetle has 3 health (see [Beetle health](#beetle-health)): a whack or a thrown item takes 1, and the hit that beats it knocks it over. The one thing a beetle does to an elf is a lunge, which takes hearts (see [Elf hearts](#elf-hearts)). Its touch is harmless. Elves can see the lunge coming, and fend beetles off by whacking them (see [Whacking](#whacking)) or throwing something at them. Safe zones and spore rocks (see [Cover](#cover) and [Safe zones](#safe-zones)) are the places a pest never steps.
 
 - **Look:** a dark purple stag beetle with a split, spotted shell, six legs, big pale pincers with a tooth on the inside, and a jagged toothy grin. Its two eyes glow yellow. Dark colours are for enemies from now on.
 - **Patrol:** it walks a beat of two points at 1.8 m/s, to one, then to the other, and back again. At each point it stands still for 2.5 s (`patrol_pause`), facing the way it walked in, before walking on. Wild has three beats for these, all in the beetle rocks corner round the spore patch: one from (5.6, -8.9) to (11, -8.9) along its back edge, one from (9.8, -3.9) to (5.6, -4.6) between the rocks, and one from (5.3, -5.6) to (9.3, -5.6) (board space). The guard has its own beat (see [The guard](#the-guard)). It moves like the board thief: it steers round characters, hops fences and hedges, and is pushed along by creeks.
@@ -922,26 +925,34 @@ Pests are dark beetles that patrol the beetle rocks corner and go after any elf 
 - **Alert:** when it spots a target, a "!" pops over its head and it stands still for 0.5 s (`alert_time`), turning to face the target, then it chases.
 - **Targets:** any elf within its sight (see above) that isn't knocked out, carrying or not. An elf inside a safe zone doesn't count. It goes for the nearest one. The guard only targets elves within its leash (see [The guard](#the-guard)).
 - **Chasing:** it walks to its target at 2.4 m/s, a little faster than a carrier with a small box (2.25 m/s). It loses track when the target gets more than 8 m away (`lose_range`), walks into a safe zone, or is knocked out. It then walks back to the nearest point of its route at patrol speed.
-- **Lunge:** within 2.4 m (`lunge_range`) of the elf it's chasing, it stops and winds up for 0.8 s (`windup_time`). That's the warning, in three parts. It rears up on its back legs over the first 0.25 s, 30 degrees, and its jaws swing wide open; it holds that, shaking, with a red glow pulsing over its whole body. Its eyes flash red (`windup_eye_color`) against their yellow. It turns to face the elf until the last 0.2 s (`aim_lock_time`), then lunges 2.53 m at 9 m/s the way it faces, so an elf that keeps stepping aside is missed. It slams down flat, jaws snapping shut, as the lunge starts. The lunge hits the first elf within 0.8 m (`hit_range`, flat) of it, its target or not, and takes 1 heart (see [Elf hearts](#elf-hearts)). It passes an elf that can't be hurt right now, and never hits one inside a safe zone. Hit or miss, it rests for 0.65 s (`lunge_recover_time`), turning to face its elf. If that elf is still within its sight (`spot_range`, 3.5 m) when the rest ends, it goes straight for it again, with no "!" and no pause. If not, it has lost it, and has to spot an elf again. A stack of two or more scatters; a single package stays in the arms.
+- **Lunge:** within 2.4 m (`lunge_range`) of the elf it's chasing, it stops and winds up for 0.8 s (`windup_time`). That's the warning, in three parts. It rears up on its back legs over the first 0.25 s, 30 degrees, and its jaws swing wide open; it holds that, shaking, with a red glow pulsing over its whole body. Its eyes flash red (`windup_eye_color`) against their yellow. It turns to face the elf until the last 0.2 s (`aim_lock_time`), then lunges 2.53 m at 9 m/s the way it faces, so an elf that keeps stepping aside is missed. It slams down flat, jaws snapping shut, as the lunge starts. The lunge hits the first elf within 0.8 m (`hit_range`, flat) of it, its target or not, and takes 1 heart (see [Elf hearts](#elf-hearts)). It passes an elf that can't be hurt right now, and never hits one inside a safe zone or with a spore rock between it and the elf (see [Cover](#cover)). Hit or miss, it rests for 0.65 s (`lunge_recover_time`), turning to face its elf. If that elf is still within its sight (`spot_range`, 3.5 m) when the rest ends, it goes straight for it again, with no "!" and no pause. If not, it has lost it, and has to spot an elf again. A stack of two or more scatters; a single package stays in the arms.
 - **Committed:** once it's winding up, a hit takes its health but doesn't stop the lunge, and nor does its target going past its leash or 8 m. Only a safe zone or a knock-out calls the wind-up off (see [Beetle health](#beetle-health)).
-- **Lunge strip:** while it winds up, a red strip on the ground shows where the lunge will go: from the beetle, `lunge_distance` plus `hit_range` long, and twice `hit_range` wide, with a rounded end. It's faint at first and fills from the beetle outwards until the aim locks, then goes solid. It turns with the beetle, stops at a safe zone's edge, and goes when the lunge ends.
+- **Lunge strip:** while it winds up, a red strip on the ground shows where the lunge will go: from the beetle, `lunge_distance` plus `hit_range` long, and twice `hit_range` wide, with a rounded end. It's faint at first and fills from the beetle outwards until the aim locks, then goes solid. It turns with the beetle, stops at a safe zone's or a spore rock's edge, and goes when the lunge ends.
 - **Touch:** harmless. Walking into a beetle hurts nothing and knocks nothing loose.
 - **Whack:** an empty-handed elf presses Use with a pest within 2 m (flat) and inside its 140 degree whack cone (see [Whacking](#whacking)), and the pest takes a hit, shoved away from the elf (see [Beetle health](#beetle-health)). A carrier can't whack: it has to drop or throw its load first. The pest must be active (not already down, and not leaving). If more than one is in reach, the nearest is hit.
 - **Knocked over:** the hit that beats it knocks it over, whether that's a whack or a thrown item, box or package. A throw can't go over a pest: what things hit is a column 1.2 m across and 20 m tall, from the ground up, so a lob that would pass over its head still hits it. A package in the air is hit too when a pest walks into it, not only when it's thrown at one. It tips over in 0.2 s. As it tips it's lifted up to 0.3 m (`down_lift`), so it lies on the ground, not half in it. With no drop, it lies there for 4 s (its `down_time`), then gets up and goes back to a target or its route. One with a drop (every beetle on Wild, whose drop is a lamp) doesn't get up: it bursts into smoke (see [Drops](#drops)).
 - **Eating (built, off):** the code for a beetle eating a loose box is still there, switched off by `eats_boxes`. If it's switched on, a beetle within 0.6 m of a loose box it's chasing stops and eats it over 6 s (`eat_time`), with a health bar draining over the box, and the box is gone when the bar is empty. Moving the box off, or knocking the beetle over, stops it, and the box is whole again. Nobody can pick up a box while it's being eaten. The combat step left it off: beetles go for elves, not boxes.
 - **When the day ends:** every pest stops what it's doing and walks at patrol speed to its nearest edge, where it's freed. It can't lunge or be knocked over on the way.
 
+### Cover
+
+Spore rocks are cover (`HazardCover`, on the `Cover` node of `world/props/spore_patch/spore_patch.tscn`): a solid circle 0.6 m (`radius`) out from the middle of each rock, so 1.2 m across. Beetles and the guard can't step into it.
+
+- **Going round:** a beetle keeps its middle 0.55 m (`cover_margin`) clear of the rock's edge, and the guard 0.7 m (`guard.tscn`), and walks round the rock on the side nearer its way. It can still see and chase an elf behind a rock.
+- **A lunge into one stops there:** the lunge ends at the rock's edge with a thud and a puff of dust. The beetle, or the guard, is dazed for `cover_daze_time` (0.9 s) before its usual rest (`lunge_recover_time`).
+- **Behind one is safe:** an elf with a rock between it and the lunge isn't hit, and the red strip ends at the rock.
+
 ### Drops
 
 A beaten beetle drops nothing, the guard included: lamps come from fireflies instead (see [The firefly glade](#the-firefly-glade)).
 
 - **The burst:** the beetle tips over in 0.2 s, lies there for another 0.15 s, then bursts into a pile of round pale smoke puffs (`SmokeBurst`) and is gone. The puffs swell, spread and shrink away in 0.65 s (`smoke_time`). It's bigger and taller than the dust of a hit. If the day ends just as it's beaten, it still bursts.
-- **Replacing it:** a new one comes `spawn_interval` (15 s) after it bursts (see [Pest numbers](#pest-numbers)).
+- **Replacing it:** a new one comes `spawn_interval` (40 s) after it bursts (see [Pest numbers](#pest-numbers)).
 
 ### Pest numbers
 
-- **How many:** on beetle rocks, 2, 3, 3 and 4 beetles are out at once, Tuesday to Friday (none on Monday, nor on the glade, where Friday's More enemies brings two small moths), plus the guard from Tuesday (see [The guard](#the-guard)); the guard isn't counted. Beetles stay out all day, so there's no replacing one that's gone, except a beaten beetle (see [Drops](#drops)).
-- **When:** none during the countdown. At "Go!" the day's number of beetles are already out, each standing on a point of its route and patrolling (two on one route start at opposite ends), and the guard on its beat. After that, one that leaves is replaced every 15 s (`spawn_interval`). They're sent off when the day ends. On a board with no day, the first comes 5 s after the first customer instead.
+- **How many:** on beetle rocks, two beetles are out at once every day, Tuesday to Friday (none on Monday's overgrown corner or on the glade, where Friday's More enemies brings two small moths), plus the guard from Tuesday (see [The guard](#the-guard)); the guard isn't counted. Beetles stay out all day, so there's no replacing one that's gone, except a beaten beetle (see [Drops](#drops)).
+- **When:** none during the countdown. At "Go!" the day's number of beetles are already out, each standing on a point of its route and patrolling (two on one route start at opposite ends), and the guard on its beat. After that, one that leaves is replaced 40 s after it went (`spawn_interval`), on the glade too for its moths. They're sent off when the day ends. On a board with no day, the first comes 5 s after the first customer instead.
 - **Where:** each new pest takes the route with the fewest pests on it (ties are random), and (except those already out at "Go!") comes out of the trees at the edge nearest that route's first point. On Wild the edges are (9, -10.9), at the back of the corner, and (14.5, -6), on its right. It pops out of the trees the way the thief does, but with no "!" warning first.
 - **Layouts:** switching layouts clears every pest.
 - **Money:** beating a pest pops nothing, by a whack or a thrown package. A hit that doesn't beat it pops nothing either. All are $0 (see [Money](#money)). Pests knocked over don't count as thieves stopped.
@@ -1003,14 +1014,14 @@ The game's feedback sounds: 22 short sounds in play, one for each key event (the
 | The countdown's 3, 2 and 1, then "Go!" | `count_tick` (wooden stick), then `go` (hand bell) |
 | Customers come out, once per wave, and when the part customer comes out | `new_customers` (counter bell) |
 | A waiting customer nags, or goes home when its patience runs out | `customer_nag`: a surprised cartoon voice or a finger whistle, at random (leaving uses it as a placeholder, see the roadmap) |
-| An elf picks anything up with Grab, an item goes onto a pile, or an item lands in a bin (one per item) | `item_moved` (soft, low mouth pop) |
+| An elf takes anything up with Grab (one pop for everything one press takes), puts items on a shelf slot or the table (one pop for them all), or an item lands in a bin (one per item) | `item_moved` (soft, low mouth pop) |
 | A pile is sealed into a package, on a slot or the table | `box_packed` (tape and box drop) |
 | A delivery is worth more than $0 | `delivery_paid` (gold coins) and `day_won` (woohoo) together |
 | The net is thrown in, or a fish bites | `fish_cast` (splash), `fish_bite` (droplet) |
 | The saw cuts a log | `saw_log`: the whack, quieter (a placeholder until the playtest) |
 | The raider's "!", or it grabs a package | `thief_warning` (cheeky creature), `thief_grab` (whir and grab) |
 | A beetle or the guard spots an elf, rears up, or is beaten | `beetle_alert` (screech), `beetle_windup` (building screech), `beetle_dies` (lower, slower screech) |
-| A hit connects: a whack or a throw that counts on a beetle, the guard or the raider, a whack on a tree, or a thrown package or item knocking into someone | `whack` (body punch) |
+| A hit connects: a whack or a throw that counts on a beetle, the guard or the raider, a whack on a tree, a lunge that stops at a spore rock, or a thrown package or item knocking into someone | `whack` (body punch) |
 | Use is pressed with an enemy in reach before the recharge ring is full | `whack_early` (blocked punch) |
 | A swing hits nothing: Use with nothing to hit, gather, work on or throw | `whack_miss` (tiny, soft stick swish) |
 | An elf loses a heart, or its last one | `elf_hurt` (fighter bump), or `knocked_out` (fighter falls, dizzy wobble) |

@@ -229,11 +229,10 @@ func _update_entries() -> void:
 		if not is_instance_valid(customer) or not (customer as Character).wants_package():
 			_entries.remove_at(i)
 	for found in _spawners():
-		var homes := found.get_homes()
 		for customer in found.waiting_customers():
 			if not customer.wants_package() or _knows(customer):
 				continue
-			_entries.append([customer, _home_of(customer, homes)])
+			_entries.append([customer, Home.of_customer(customer)])
 
 
 func _spawners() -> Array[CustomerSpawner]:
@@ -253,13 +252,6 @@ func _knows(customer: Character) -> bool:
 		if entry[0] == customer:
 			return true
 	return false
-
-
-static func _home_of(customer: Character, homes: Array[Home]) -> Home:
-	for home in homes:
-		if is_instance_valid(home) and home.customer == customer:
-			return home
-	return null
 
 
 ## Frees the tickets of customers no longer shown, makes the missing ones, and

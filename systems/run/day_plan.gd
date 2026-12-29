@@ -23,6 +23,8 @@ extends Resource
 ## How many of each wave's customers want a recipe (CustomerSpawner.recipe_counts).
 ## Paired with wave_sizes by index; a missing one is 0.
 @export var recipe_counts := PackedInt32Array()
+## The most people who come out of one home together (CustomerSpawner.household_max).
+@export_range(1, 3) var household_max := 1
 ## Seconds a customer waits, from when they land outside, before they go home
 ## (CustomerSpawner.patience, which adds more for a recipe). 0: until they're served.
 @export_range(0.0, 600.0, 1.0) var patience := 0.0

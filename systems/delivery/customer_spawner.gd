@@ -10,9 +10,9 @@ extends Node
 ## at the customer spot (Home.customer_spot: the doorstep, or a step out in
 ## front of it) of random free homes, facing out, filling each home's
 ## customers. Those who come out of a home together are a Household:
-## put_out_household() puts out several, side by side; waves and respawns are
-## households of one. They're there at once, but look like they hop out of the
-## door as it opens (Character.come_out(), Home.open_door()). Each wears its
+## put_out_household() puts out several, side by side; a wave comes out in
+## households of up to household_max, a respawn alone. They're there at once, but
+## look like they hop out of the door as it opens (Character.come_out(), Home.open_door()). Each wears its
 ## home's roof colour on its cap (Home.address_color(), the colour of its
 ## ticket on the OrderTickets). A free
 ## home has nobody waiting, and none of its earlier customers still floating off
@@ -26,16 +26,24 @@ extends Node
 ## free home waits until one is.
 ##
 ## With waves (wave_times / wave_sizes, paired by index, times in ascending
-## seconds after start()) the day has day_customers() customers in all. When
-## a wave is due, as many of its customers come out at once as there are
-## free homes; the rest are held over (held_over()) and join the next wave.
-## Customers held over from the last wave come out as homes free, with no
-## delay. respawn_delay isn't used.
+## seconds after start()) the day has day_customers() customers in all. Each wave is
+## split into households: one or two of them, of at most household_max people each, or
+## if two can't hold the wave, as few as can. Every such way to share it out is equally
+## likely, and the bigger households come first. The splits have a generator of their
+## own, seeded from spawn_seed, and are the same however early a wave comes. When a wave
+## is due, as many of its households come out at once as there are free homes. The rest
+## are held over (held_over()): each waits whole, and comes out as soon as a home frees,
+## ahead of any later wave. respawn_delay isn't used.
+##
+## Orders come from the queue in turn, whoever they come out with, and are rolled by a
+## generator of their own: the day's orders and their order don't depend on
+## household_max, or on when homes free. upcoming_orders() has those to come next, and
+## upcoming_households() the same ones by household.
 ##
 ## call_wave() brings the next wave out early, once the first is out and nobody is
-## waiting (can_call_wave()). The other waves and the part customer keep their own
-## times. Called customers without a free home, and anyone held over from before, come
-## out as homes free. They come quietly: whoever called them makes the sound.
+## waiting or held over (can_call_wave()). The other waves and the part customer keep
+## their own times. Called households without a free home come out as homes free. They
+## come quietly: whoever called them makes the sound.
 ##
 ## A household shares one timer (Household). It starts when the last of them has landed
 ## outside and lasts patience seconds, longer if any of them ordered a recipe
@@ -54,15 +62,15 @@ extends Node
 ## (from the RecipeBook) instead of one of items. Which wave an order is in comes
 ## from its number in the day. Every order is still rolled from items first, and
 ## recipes then replace some of them, picked by a generator of their own, so the
-## homes and the other orders are the ones the seed gives without recipes.
+## homes, households and other orders are the ones the seed gives without recipes.
 ##
 ## set_orders() gives the day its orders instead: a bag of single items, dealt in turn to
 ## those who don't want a recipe, and the one recipe everyone else wants. Everything is
 ## still rolled as without it, so the homes, looks and recipes' places don't change.
 ##
 ## With waves, one more customer can offer a copter part (roll_part(), set_part()):
-## the part customer. They come out at a time of their own, or if every home is taken
-## at the first that frees, ahead of anyone held over. They want a recipe, wait like
+## the part customer, always alone at their home. They come out at a time of their own,
+## or if every home is taken at the first that frees, ahead of anyone held over. They want a recipe, wait like
 ## everyone else, and count in day_customers() and customers_left(). customer_served
 ## tells PartOffers when they're served. Their rolls have generators of their own, and
 ## the other customers' homes are rolled as if they weren't there, so everyone else is
@@ -118,13 +126,16 @@ enum PartState { NONE, COMING, WAITING, WON, GONE }
 ## How many of each wave's customers want a recipe (index as wave_times; a missing
 ## one is 0, and never more than the wave has).
 @export var recipe_counts := PackedInt32Array()
+## With waves: the most people who come out of one home together. At 1 everyone has a home
+## of their own. Run copies DayPlan.household_max here.
+@export_range(1, 3) var household_max := 1
 ## With no waves: seconds after a customer is served or gone before a new one
 ## comes out.
 @export_range(0.0, 60.0, 0.1) var respawn_delay := 4.0
 ## Seed for picking homes and orders; 0 picks a random one.
 @export var spawn_seed := 0
 ## What customers order, unless set_orders() says: each one who comes out wants one
-## of these, picked with equal odds by the spawner's RNG (after their home), and shows
+## of these, picked with equal odds from spawn_seed, and shows
 ## it over their head (Character.wanted_item); the OrderTickets lists it too. Empty:
 ## they take any package (and show no icon).
 @export var items: Array[DeliveryItem] = []
@@ -181,12 +192,18 @@ var missed := 0
 ## How many customers have come out, not counting the part customer.
 var spawned_count := 0
 
+## A wave is shared among this many homes at most, unless they can't hold it.
+const WAVE_HOMES := 2
 ## What customers look like, in the order they come out.
 const LOOKS: Array[Character.Look] = [Character.Look.SPROUTS, Character.Look.HAIR, Character.Look.BOWLER]
 
 var _rng := RandomNumberGenerator.new()
 ## Picks which orders are recipes, so _rng's rolls don't move.
 var _recipe_rng := RandomNumberGenerator.new()
+## Picks single items, so the orders don't move with how many homes are picked.
+var _order_rng := RandomNumberGenerator.new()
+## Picks how each wave splits into households.
+var _household_rng := RandomNumberGenerator.new()
 var _homes: Array[Home] = []
 ## Home → the Household waiting there, until the last of them is served or gone. Not typed,
 ## like _leaving: a home can be freed meanwhile.
@@ -219,11 +236,15 @@ var _day_recipe: DeliveryItem
 var _elapsed := 0.0
 ## How many waves have come due or been called.
 var _waves_out := 0
-## Customers whose wave has come but who haven't come out yet.
+## Customers whose wave has come but who haven't come out yet, and the sizes of their
+## households, the next to come out first.
 var _held := 0
-## How many of those, the first to come out, don't wait for the next wave, as their wave
-## was called (call_wave()).
+var _held_sizes := PackedInt32Array()
+## How many of those households, the first ones, come out quietly, as their wave was
+## called (call_wave()).
 var _called := 0
+## The sizes of each wave's households, for the waves split so far (_wave_split()).
+var _splits: Array[PackedInt32Array] = []
 ## Today's part, its customer's order and when they come out, in seconds after start()
 ## (see set_part()).
 var _part: CopterPart
@@ -257,10 +278,15 @@ func set_seed(new_seed: int) -> void:
 		_rng.seed = spawn_seed
 		_recipe_rng.seed = hash([spawn_seed, "recipes"])
 		_part_rng.seed = hash([spawn_seed, "part customer"])
+		_order_rng.seed = hash([spawn_seed, "orders"])
+		_household_rng.seed = hash([spawn_seed, "households"])
 	else:
 		_rng.randomize()
 		_recipe_rng.randomize()
 		_part_rng.randomize()
+		_order_rng.randomize()
+		_household_rng.randomize()
+	_splits.clear()
 	_recipe_orders.clear()
 	_recipe_waves = 0
 	_recipe_wave_orders = 0
@@ -362,14 +388,35 @@ func upcoming_orders() -> Array[DeliveryItem]:
 	return shown
 
 
+## upcoming_orders() by household, each an Array[DeliveryItem]: with waves, those held
+## over, the next to come out first, then the next wave's as they'll come out. With none,
+## everyone is alone.
+func upcoming_households() -> Array[Array]:
+	var orders := upcoming_orders()
+	var sizes := PackedInt32Array()
+	if _has_waves():
+		sizes.append_array(_held_sizes)
+		sizes.append_array(_wave_split(_waves_out))
+	else:
+		sizes.resize(orders.size())
+		sizes.fill(1)
+	var households: Array[Array] = []
+	var first := 0
+	for size in sizes:
+		if first >= orders.size():
+			break
+		households.append(orders.slice(first, first + size))
+		first += size
+	return households
+
+
 ## How many respawns are counting down (no waves only).
 func pending_count() -> int:
 	return _pending.size()
 
 
-## Customers whose wave has come but who couldn't come out yet for want of a
-## free home. They come out with the next wave, or as homes free after a call
-## (call_wave()) or the last wave.
+## Customers (not households) whose wave has come but who couldn't come out yet for want
+## of a free home. Each household comes out as soon as one frees.
 func held_over() -> int:
 	return _held
 
@@ -415,27 +462,26 @@ func start() -> void:
 
 
 ## Whether call_wave() would bring the next wave out now: the first wave is out, one is
-## still to come, and nobody is waiting for a package (the part customer counts) or still
-## to come out from the last call. Never with no waves, or after stop().
+## still to come, and nobody is waiting for a package (the part customer counts) or held
+## over. Never with no waves, or after stop().
 func can_call_wave() -> bool:
-	if not _started or _stopped or _waves_out == 0 or _waves_out >= wave_times.size() or _called > 0:
+	if not _started or _stopped or _waves_out == 0 or _waves_out >= wave_times.size() or _held > 0:
 		return false
 	return not waiting_customers().any(func(customer: Character) -> bool: return customer.wants_package())
 
 
-## Brings the whole next wave out now instead of at its own time. Those with no free
-## home come out as homes free. Returns the wave's size, or 0 if it can't be called
-## (can_call_wave()).
+## Brings the whole next wave out now instead of at its own time. Households with no free
+## home come out as homes free. Returns how many customers the wave has, or 0 if it can't
+## be called (can_call_wave()).
 func call_wave() -> int:
 	if not can_call_wave():
 		return 0
 	var size := _wave_size(_waves_out)
 	# First, so that no one called takes the home they need.
 	_update_part()
-	_held += size
-	_waves_out += 1
-	_called = _held
-	_put_out_held(false)
+	_hold_next_wave()
+	_called = _held_sizes.size()
+	_put_out_held()
 	return size
 
 
@@ -655,24 +701,71 @@ func _update_part() -> void:
 	customer_spawned.emit(household.customers[0], _part_home)
 
 
-## Adds each wave now due to the held-over customers, and puts out as many of
-## them as there are free homes: at a wave's time, or any time after the last
-## wave. At any other time, only those who were called.
+## Adds each wave now due to the households held over, and puts out as many of those as
+## there are free homes.
 func _update_waves() -> void:
-	var due := false
 	while _waves_out < wave_times.size() and _elapsed >= wave_times[_waves_out]:
-		_held += _wave_size(_waves_out)
-		_waves_out += 1
-		due = true
-	_put_out_held(due or _waves_out >= wave_times.size())
+		_hold_next_wave()
+	_put_out_held()
 
 
-## Puts out as many held-over customers as there are free homes: those who were called
-## first, then the rest if [param everyone].
-func _put_out_held(everyone: bool) -> void:
-	while (_called > 0 or (everyone and _held > 0)) and _spawn(_called > 0) != null:
-		_held -= 1
+## The next wave has come: its households join those held over, after the others.
+func _hold_next_wave() -> void:
+	_held += _wave_size(_waves_out)
+	_held_sizes.append_array(_wave_split(_waves_out))
+	_waves_out += 1
+
+
+## Puts out as many of the households held over as there are free homes, in turn.
+func _put_out_held() -> void:
+	while not _held_sizes.is_empty():
+		var home := _pick_home()
+		if home == null:
+			return
+		var orders := _take_orders(_held_sizes[0])
+		var quiet := _called > 0
+		# Before anyone hears that they're out.
+		_held -= orders.size()
+		_held_sizes.remove_at(0)
 		_called = maxi(_called - 1, 0)
+		put_out_household(home, orders, quiet)
+
+
+## The sizes of the households wave [param index] comes out in, biggest first. Empty past
+## the last wave. Rolls each wave's the first time it's asked for, in turn.
+func _wave_split(index: int) -> PackedInt32Array:
+	if index >= wave_times.size():
+		return PackedInt32Array()
+	while _splits.size() <= index:
+		_splits.append(_roll_split(_wave_size(_splits.size())))
+	return _splits[index]
+
+
+## One of the ways to share [param count] people among WAVE_HOMES homes or fewer, or if
+## they can't hold them, among as few as can.
+func _roll_split(count: int) -> PackedInt32Array:
+	var most := maxi(household_max, 1)
+	var fewest := ceili(float(count) / most)
+	var ways: Array[PackedInt32Array] = []
+	for homes in range(fewest, maxi(fewest, mini(WAVE_HOMES, count)) + 1):
+		ways.append_array(_ways_to_share(count, most, homes))
+	return ways[_household_rng.randi_range(0, ways.size() - 1)]
+
+
+## Every way to share [param count] people among exactly [param homes] homes, with at least
+## one and at most [param most] in each, biggest first.
+static func _ways_to_share(count: int, most: int, homes: int) -> Array[PackedInt32Array]:
+	var ways: Array[PackedInt32Array] = []
+	if homes <= 0:
+		if count == 0:
+			ways.append(PackedInt32Array())
+		return ways
+	for first in range(mini(count, most), 0, -1):
+		for rest in _ways_to_share(count - first, first, homes - 1):
+			var way := PackedInt32Array([first])
+			way.append_array(rest)
+			ways.append(way)
+	return ways
 
 
 ## With waves, emits all_done once every wave and the part customer have come out
@@ -736,9 +829,17 @@ func _lose_part(home: Variant) -> void:
 		_part_state = PartState.GONE
 
 
-## Puts a new customer on a random free home's doorstep, without the sound if
-## [param quiet]. Returns it, or null if no home is free.
-func _spawn(quiet := false) -> Character:
+## Puts a new customer, alone, on a random free home's doorstep. Returns it, or null if no
+## home is free.
+func _spawn() -> Character:
+	var home := _pick_home()
+	if home == null:
+		return null
+	return put_out_household(home, _take_orders(1)).customers[0]
+
+
+## A random free home for the next household, or null if none is free.
+func _pick_home() -> Home:
 	var free := _free_homes()
 	if free.is_empty() or character_scene == null:
 		return null
@@ -750,12 +851,17 @@ func _spawn(quiet := false) -> Character:
 		var other := free[_part_rng.randi_range(0, free.size() - 1)]
 		_meant_homes[other] = home
 		home = other
-	var order: DeliveryItem = null
-	if not items.is_empty():
+	return home
+
+
+## Takes the next [param count] orders off the queue. Nulls with no items: any package will do.
+func _take_orders(count: int) -> Array[DeliveryItem]:
+	var orders: Array[DeliveryItem] = []
+	for i in count:
 		_fill_upcoming()
-		order = _upcoming.pop_front()
-		_fill_upcoming()
-	return put_out_household(home, [order], quiet).customers[0]
+		orders.append(null if items.is_empty() else _upcoming.pop_front())
+	_fill_upcoming()
+	return orders
 
 
 ## Puts a customer out for each of [param orders] (null: they take any package) at
@@ -843,14 +949,16 @@ func _update_frantic() -> void:
 		nags[i].go_frantic(minf(nags[i].stagger, nags[i].interval_min / nags.size()) * (i + 1))
 
 
-## Picks orders (with the spawner's RNG, or from the bag) until order_preview are
+## Picks orders (rolled, or from the bag) until order_preview are
 ## queued, and at least one for the next customer.
 func _fill_upcoming() -> void:
 	if items.is_empty():
 		return
 	while _upcoming.size() < maxi(_preview_count(), 1):
 		# Rolled even when the bag or a recipe replaces it, so the later rolls don't move.
-		var order := items[_rng.randi_range(0, items.size() - 1)]
+		var order := items[_order_rng.randi_range(0, items.size() - 1)]
+		# Not used: the homes picked stay the ones the seed gave when it rolled the orders too.
+		_rng.randi_range(0, items.size() - 1)
 		var recipe := _recipe_for(_orders_picked)
 		if recipe:
 			order = recipe

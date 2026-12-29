@@ -2,8 +2,8 @@ extends GameTest
 ## CustomerSpawner waves. With auto_start off nobody comes before start();
 ## start() puts out wave 1's full size. Wave 2 comes at its time, not before,
 ## even with homes free. With fewer free homes than a wave's size the rest are
-## held over (held_over()) and come out with the next wave; those held over
-## from the last wave come out as homes free. all_done fires once, after the
+## held over (held_over()) and come out as homes free, not at the next wave's
+## time. Waves in households are in household_waves_test.gd. all_done fires once, after the
 ## last customer is served, never while one is held over or a wave is still
 ## to come. customers_left() counts down as customers are served. That nobody
 ## gives up is in waves_no_patience_test.gd (a long wait). Builds its own
@@ -83,28 +83,24 @@ func _test_two_waves() -> void:
 	check("nobody gave up", spawner.missed == 0, "%d missed" % spawner.missed)
 
 
-## Two homes, waves at [0, 4] s of [3, 1]: one of wave 1 is held over and
-## comes out with wave 2 (two out then, where wave 2 alone is one).
+## Two homes, waves at [0, 4] s of [3, 1]: one of wave 1 is held over, and comes out as
+## soon as a home frees, well before wave 2. Wave 2 then waits for a home in its turn.
 func _test_held_over() -> void:
 	var spawner := _build_world(Vector3(300, 0, 0), 2, true, [0.0, 4.0], [3, 1])
 	await wait_frames(3)
 	check("held over: two homes, two out", spawner.spawned_count == 2,
 			"%d spawned" % spawner.spawned_count)
-	check("held over: the third is held over", spawner.held_over() == 1,
-			"%d held" % spawner.held_over())
-	for customer in _wanting(spawner):
-		_serve(customer, true)
 	await wait_seconds(1.0)
-	check("held over: their homes are free", spawner._free_homes().size() == 2,
-			"%d free" % spawner._free_homes().size())
-	check("held over: not out before the next wave", spawner.spawned_count == 2
-			and spawner.held_over() == 1,
-			"%d spawned, %d held" % [spawner.spawned_count, spawner.held_over()])
-	await wait_seconds(spawner.wave_times[1] - 1.0)
-	check("held over: comes out with the next wave", spawner.spawned_count == 4
-			and _wanting(spawner).size() == 2 and spawner.held_over() == 0,
-			"%d spawned, %d waiting, %d held" % [spawner.spawned_count, _wanting(spawner).size(),
-			spawner.held_over()])
+	check("held over: the third is held over", spawner.held_over() == 1 and spawner.spawned_count == 2,
+			"%d held" % spawner.held_over())
+	_serve(_wanting(spawner)[0], true)
+	await wait_frames(5)
+	check("held over: comes out as a home frees, before the next wave", spawner.spawned_count == 3
+			and spawner.held_over() == 0 and spawner._elapsed < spawner.wave_times[1] - 1.0,
+			"%d spawned, %d held at %.1f s" % [spawner.spawned_count, spawner.held_over(), spawner._elapsed])
+	await wait_seconds(spawner.wave_times[1] - spawner._elapsed + 0.2)
+	check("held over: the next wave is, with the homes taken again", spawner.spawned_count == 3
+			and spawner.held_over() == 1, "%d spawned, %d held" % [spawner.spawned_count, spawner.held_over()])
 
 
 ## Two homes, one wave of 4: two held over from the last wave come out as

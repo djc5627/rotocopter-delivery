@@ -90,6 +90,8 @@ func _test_start() -> void:
 	_pad(JOY_BUTTON_A)
 	_key(KEY_ENTER)
 	await wait_frames(3)
+	check("the card not bought is remembered for the next shop", RunState.passed_over.size() == 1
+			and not Shop.owns(RunState.passed_over[0]), str(RunState.passed_over))
 	check("Start starts the day, once", next_days == 1 and RunState.day_index == 1 and not shop.is_showing(),
 			"%d, day %d" % [next_days, RunState.day_index])
 	await _load()

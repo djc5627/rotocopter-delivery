@@ -39,6 +39,9 @@ static var part_order: Array[StringName] = []
 static var cards: Array[StringName] = []
 ## The ids of the upgrades the run has bought (Shop), in order.
 static var upgrades: Array[StringName] = []
+## The ids of the upgrades last evening's shop offered and the run didn't buy, which the next
+## one leaves out (Shop.offers()).
+static var passed_over: Array[StringName] = []
 ## For tests: the place place() gives, from Monday on, whatever the cards say. GameTest
 ## sets it. Not part of the run, so a new run and reset() leave it as it is.
 static var forced_place: StringName = &""
@@ -59,6 +62,7 @@ static func start_new_run(new_seed := 0) -> void:
 	parts.clear()
 	cards.clear()
 	upgrades.clear()
+	passed_over.clear()
 	run_seed = new_seed
 	while run_seed == 0:
 		run_seed = randi()
@@ -290,3 +294,4 @@ static func reset() -> void:
 	part_order.clear()
 	cards.clear()
 	upgrades.clear()
+	passed_over.clear()

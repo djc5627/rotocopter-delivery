@@ -20,7 +20,8 @@ const PRICES: Array[int] = [80, 150, 220, 280]
 
 
 ## What tonight's shop offers: FIRST_PAIR on Monday, and after that OFFERED upgrades the run doesn't own that do something in
-## its place, fewer if fewer are left. Empty on Friday, and with no run going. Ask once,
+## its place, fewer if fewer are left. What last evening's shop offered and wasn't bought
+## (RunState.passed_over) only comes back if there's nothing else. Empty on Friday, and with no run going. Ask once,
 ## after the evening's card is picked, and keep the answer: buying one changes it.
 static func offers() -> Array[Upgrade]:
 	var offered: Array[Upgrade] = []
@@ -32,15 +33,25 @@ static func offers() -> Array[Upgrade]:
 				offered.append(upgrade(id))
 		return offered
 	var left: Array[Upgrade] = []
+	var passed: Array[Upgrade] = []
 	for id in UPGRADES:
 		var each := upgrade(id)
 		if id not in RunState.upgrades and each.place in [&"", RunState.place()]:
-			left.append(each)
+			(passed if id in RunState.passed_over else left).append(each)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([RunState.run_seed, "shop", RunState.day_index])
-	while offered.size() < OFFERED and not left.is_empty():
-		offered.append(left.pop_at(rng.randi_range(0, left.size() - 1)))
+	for pool: Array[Upgrade] in [left, passed]:
+		while offered.size() < OFFERED and not pool.is_empty():
+			offered.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
 	return offered
+
+
+## The evening's shop is over: remembers which of [param offered] weren't bought.
+static func close(offered: Array[Upgrade]) -> void:
+	RunState.passed_over.clear()
+	for each in offered:
+		if not owns(each.id):
+			RunState.passed_over.append(each.id)
 
 
 ## The upgrade called [param id].

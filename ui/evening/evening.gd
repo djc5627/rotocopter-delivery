@@ -90,6 +90,7 @@ func _start_next_day() -> void:
 	_done = true
 	# For an evening whose cards were never picked from.
 	CardDeck.auto_pick()
+	Shop.close(_shop.offers())
 	RunState.advance()
 	next_day.emit()
 	if reload_on_next_day:

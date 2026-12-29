@@ -207,7 +207,7 @@ signal hurt(left: int)
 
 @export_group("Getting round things")
 ## How far (flat, in m) from a HazardCover's edge its middle stays.
-@export_range(0.0, 3.0, 0.05) var cover_margin := 0.35
+@export_range(0.0, 3.0, 0.05) var cover_margin := 0.55
 ## Height of the hop over a fence, in m.
 @export_range(0.0, 3.0, 0.05) var hop_height := 0.5
 ## Seconds the hop takes.

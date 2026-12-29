@@ -610,16 +610,9 @@ func _board_place(level: Node) -> void:
 			box.free()
 
 
-## Where a full row of order tickets is on [param screen].
-func _full_row(row: OrderTickets, screen: Rect2) -> Rect2:
-	var width := row.max_tickets * (row.ticket_size.x + row.ticket_gap) + row.right_margin
-	return Rect2(screen.end.x - width, 0, width, row.top_margin + row.ticket_size.y)
-
-
 ## The line about the bell with the two stars of a day's side jobs and the longest texts.
 func _board_hud(level: Node) -> void:
 	var hud := level.find_children("*", "Hud", true, false).front() as Hud
-	var row := level.find_children("*", "OrderTickets", true, false).front() as OrderTickets
 	var touch := level.find_children("*", "TouchControls", true, false).front() as TouchControls
 	RunState.day_index = 2
 	SideJobs.find(self).set_jobs([SideJob.GUARD, SideJob.RAIDER])
@@ -637,9 +630,7 @@ func _board_hud(level: Node) -> void:
 		var rect := hud.customers_rect()
 		check("%s: it's on screen" % shape, screen.size.is_equal_approx(Vector2(shape)) and screen.encloses(rect),
 				"%s in %s" % [rect, screen])
-		var others := {"the money": hud.score_label_rect(), "the clock": hud.dial_rect(),
-				# None are left now, but they're the longest texts.
-				"five order tickets": _full_row(row, screen)}
+		var others := {"the money": hud.score_label_rect(), "the clock": hud.dial_rect()}
 		for id: StringName in [TouchControls.SKIP, TouchControls.PAUSE]:
 			others["the %s button" % id] = Rect2(touch.button_center(id), Vector2.ZERO).grow(touch.skip_radius)
 		for label: String in others:
@@ -647,5 +638,4 @@ func _board_hud(level: Node) -> void:
 			check("%s: clear of %s" % [shape, label], other.has_area() and not rect.intersects(other),
 					"%s, it's at %s" % [rect, other])
 	root.size = normal
-	check("setup: no order is left to show", row.next_tickets().is_empty())
 	RunState.day_index = 0

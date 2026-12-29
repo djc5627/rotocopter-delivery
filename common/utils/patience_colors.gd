@@ -1,8 +1,8 @@
 class_name PatienceColors
 extends RefCounted
 ## What colour a draining time is shown in, by the share of it that's left: green, yellow
-## under a half, red under a quarter. The ring round a customer's bubble and the bar on
-## their ticket both use it, so they always agree. Static only: never instanced.
+## under a half, red under a quarter. The ring round a customer's bubble uses
+## it. Static only: never instanced.
 
 const GREEN := Color(0.42, 0.78, 0.38)
 const YELLOW := Color(1.0, 0.8, 0.3)

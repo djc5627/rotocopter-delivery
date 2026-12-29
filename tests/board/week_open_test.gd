@@ -3,7 +3,7 @@ extends GameTest
 ## board's own Run, has the lamp and the spore jar bin shut under a lid; a shut bin takes nothing and an item for it stays where it lies. The place
 ## picked that evening opens its bin the next morning, not before. The spore patches have
 ## no lid. With no run going every bin is open. One log from the wood bin seals into
-## firewood, which shows in its customer's bubble and ticket and pays no bonus (sealed
+## firewood, which shows in its customer's bubble and pays no bonus (sealed
 ## and delivered by the test, not by an elf).
 
 const POST_OFFICE := "res://entities/post_office/post_office.tscn"
@@ -92,10 +92,6 @@ func _test_firewood() -> void:
 	check("a customer wants firewood, in their bubble", customer.wanted_item == firewood
 			and icons.bubble_for(customer) != null
 			and icons.bubble_for(customer).texture == ItemPicture.sticker_for(firewood.model))
-	var tickets := level.get_node(^"OrderTickets") as OrderTickets
-	var wood := ItemPicture.sticker_for((load("res://data/items/log.tres") as DeliveryItem).model)
-	check("and on their ticket, with one log", tickets.tickets().any(func(ticket: Control) -> bool:
-			return tickets.ticket_ingredients(ticket) == ([wood] as Array[Texture2D])))
 	var bin := _bin("WoodBin")
 	bin.deposit()
 	check("setup: the wood bin is open, with one log", bin.stock() == 1, "%d" % bin.stock())

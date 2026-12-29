@@ -1,238 +1,184 @@
 class_name OrderTickets
 extends CanvasLayer
-## The orders, as a row of tickets in the top-right corner of the screen,
-## beside the HUD's clock bar: one per waiting customer, oldest on the left.
+## What's next: the orders of the customers still to come out, as a row of grey cards in the
+## top-right corner of the screen, so an elf can pack ahead. Customers who are out show
+## theirs in their bubble (CustomerIcons) instead.
 ##
-## Each ticket is a card in its customer's roof colour (Home.address_color())
-## with a paper square in their wanted_item's colour holding the item's sticker
-## (ItemPicture, the same as in the customer's speech bubble; a package's on
-## plain paper for a customer who takes any package). The row has
-## max_tickets fixed slots, the last against the right edge (inside a phone's
-## notch), so a ticket doesn't move when later ones arrive. It shows the
-## oldest max_tickets; the rest wait their turn. A ticket goes when its
-## customer is served or gives up (no longer wants_package(), or freed), and
-## the row closes up.
+## There's one card for each household (the spawners' upcoming_households(): those held over
+## first, then the next wave), the next to come out on the left, and NEXT to the left of them
+## all. Each order on a card is a square in its item's colour mixed towards grey (paper_mix),
+## with the item's sticker (ItemPicture, the same as in the bubbles). A recipe of two or more
+## ingredients has a paper tab hanging from under the card, below its square and no wider,
+## with its ingredients' stickers side by side, a third under the first two. With nobody to
+## come there's nothing.
 ##
-## After them, in the slots left, come "next" tickets: the spawners'
-## upcoming_orders() (orders picked for customers yet to come out), each grey
-## with its paper mixed towards grey (next_paper_mix) and marked NEXT under it,
-## so an elf can pack ahead. When that customer comes out, theirs becomes a
-## normal ticket in their roof colour.
+## The row ends at the right edge (inside a phone's notch). It's drawn smaller, all of it
+## alike but NEXT, when it would come too near the Hud beside it: the cards stay clear of the
+## strip and the heads under it, and NEXT of the strip. NEXT ends above the heads.
 ##
-## A ticket for a recipe (an item with ingredients) has a paper tab hanging from
-## under its card, with its ingredients' stickers side by side, a third under the first two. On a "next"
-## ticket the tab is grey too, and NEXT goes under it.
-##
-## The part customer's ticket (Character.offer) has a gold edge between two thin dark lines
-## in place of the dark one.
-##
-## The ticket of a customer whose patience can run out (Character.has_patience) has a bar
-## above its paper with how much is left, in the colours of the ring round their bubble
-## (PatienceColors). It shrinks towards the left, on a dark track. "Next" tickets have none.
-##
-## It finds its customers itself: the spawner export if set, else every
-## CustomerSpawner in group "customer_spawners". Built in code. Sizes are in
-## pixels at the 1152x648 base size, where five tickets just fit beside the
-## clock bar.
+## It finds the spawners itself: the spawner export if set, else every CustomerSpawner in
+## group "customer_spawners". The Hud is the one next to it in the scene. Built in code.
+## Sizes are in pixels at the 1152x648 base size.
 
 ## The spawner whose customers it shows. Empty: every spawner in group
 ## "customer_spawners".
 @export var spawner: CustomerSpawner
-## How many tickets fit in the row; the oldest waiting customers are shown.
-@export_range(1, 20) var max_tickets := 5
 
-@export_group("Look")
-## Width and height of a ticket, in pixels.
-@export var ticket_size := Vector2(54, 66)
-## Gap between neighbouring tickets, in pixels.
-@export_range(0.0, 50.0, 1.0) var ticket_gap := 4.0
+@export_group("Row")
 ## Pixels from the top of the screen.
 @export_range(0.0, 200.0, 1.0) var top_margin := 10.0
-## Pixels from the right edge of the screen to the last slot.
+## Pixels from the right edge of the screen to the last card.
 @export_range(0.0, 200.0, 1.0) var right_margin := 9.0
-## Roof colour showing round the paper, in pixels, and above it.
-@export_range(0.0, 30.0, 1.0) var paper_margin := 6.0
-@export_range(0.0, 40.0, 1.0) var paper_top := 13.0
-@export_range(0, 16, 1) var outline_width := 3
-@export_range(0, 32, 1) var corner_radius := 7
-@export var outline_color := Color(0.15, 0.12, 0.18)
-## The paper of a customer who takes any package. The others' are in their item's
-## colour.
-@export var paper_color := Color(1.0, 0.97, 0.9)
+## Gap between neighbouring cards, in pixels.
+@export_range(0.0, 50.0, 1.0) var card_gap := 4.0
+## Least pixels between the row and the Hud.
+@export_range(0.0, 100.0, 1.0) var hud_gap := 8.0
 
-@export_group("Patience")
-## Height of the bar with its dark edge, in pixels: it stands on the paper, and has to stay
-## clear of a gold edge above it.
-@export_range(2.0, 40.0, 1.0) var bar_height := 8.0
-## Width of the dark edge round the bar, in pixels.
-@export_range(0.0, 8.0, 1.0) var bar_line_width := 1.0
-@export_range(0, 16, 1) var bar_corner_radius := 3
+@export_group("Cards")
+## Width and height of an order's square, and the gap between two, in pixels.
+@export_range(8.0, 200.0, 1.0) var order_size := 46.0
+@export_range(0.0, 50.0, 1.0) var order_gap := 3.0
+## From the card's edge to the squares, with its outline, in pixels.
+@export_range(0.0, 30.0, 1.0) var card_padding := 6.0
+@export_range(0, 16, 1) var outline_width := 3
+@export_range(0, 32, 1) var corner_radius := 8
+@export_range(0, 32, 1) var paper_corner_radius := 4
+@export var outline_color := Color(0.15, 0.12, 0.18)
+@export var card_color := Color(0.62, 0.62, 0.66)
+## The tabs' colour, and how far a square goes from its item's colour to it.
+@export var paper_color := Color(0.86, 0.86, 0.88)
+@export_range(0.0, 1.0, 0.05) var paper_mix := 0.6
+## How solid the stickers are.
+@export_range(0.0, 1.0, 0.05) var picture_alpha := 0.7
+
 @export_group("Recipe tab")
-## Width and height of each ingredient's sticker, in pixels.
-@export_range(4.0, 64.0, 1.0) var ingredient_size := 22.0
-## Space between the stickers, in pixels.
-@export_range(0.0, 20.0, 0.5) var ingredient_gap := 1.0
+## Width and height of each ingredient's sticker, in pixels. Two have to fit side by side in
+## an order's width.
+@export_range(4.0, 64.0, 1.0) var ingredient_size := 21.0
+## Space between the stickers, in pixels. They have an edge of their own.
+@export_range(0.0, 20.0, 0.5) var ingredient_gap := 0.0
 ## Space above and below the stickers, in pixels.
 @export_range(0.0, 20.0, 0.5) var tab_padding := 1.0
-## How much narrower than the card the tab is on each side, in pixels.
-@export_range(0.0, 20.0, 0.5) var tab_inset := 2.0
 @export_range(0, 16, 1) var tab_outline_width := 2
-@export_group("Copter part")
-## The edge of the part customer's ticket.
-@export var offer_color := CopterBook.GOLD
-## Width of the gold edge, and of the dark lines outside and inside it, in pixels.
-@export_range(0.0, 16.0, 1.0) var offer_edge_width := 4.0
-@export_range(0.0, 8.0, 1.0) var offer_line_width := 1.0
-@export_group("Next tickets")
-## Card colour of a "next" ticket (an order whose customer hasn't come out).
-@export var next_color := Color(0.62, 0.62, 0.66)
-@export var next_paper_color := Color(0.86, 0.86, 0.88)
-## How far a "next" ticket's paper goes from its item's colour to next_paper_color.
-@export_range(0.0, 1.0, 0.05) var next_paper_mix := 0.6
-## How solid the item's picture is on a "next" ticket.
-@export_range(0.0, 1.0, 0.05) var next_picture_alpha := 0.7
+
+@export_group("Next")
 @export var next_text_color := Color(1.0, 0.97, 0.9)
 @export_range(6, 64, 1) var next_font_size := 13
 @export_range(0, 32, 1) var next_outline_size := 6
+## Gap between NEXT and the first card, in pixels.
+@export_range(0.0, 50.0, 1.0) var next_gap := 8.0
 
-## The customers it knows are waiting, oldest first: each [customer, home].
-var _entries: Array[Array] = []
-## Customer → their ticket (only for the shown ones).
-var _tickets := {}
-## The "next" tickets shown after the waiting ones, first next.
-var _next_tickets: Array[Control] = []
-## Holds the tickets, anchored to the top-right corner.
+## How far a phone's notch reaches in from the right, in pixels (read again when the screen
+## changes).
+var notch := 0.0
+
+## The households the cards show, each an Array[DeliveryItem].
+var _shown: Array[Array] = []
+## Holds the cards, its top right corner in the screen's. Its scale makes them fit.
 var _row: Control
+var _label: Label
+var _hud: Hud
+
+
+func _init() -> void:
+	# After the Hud has laid itself out this frame.
+	process_priority = 10
 
 
 func _ready() -> void:
+	for node in get_parent().get_children():
+		if node is Hud:
+			_hud = node
 	_row = Control.new()
 	_row.name = "Row"
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_row.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	add_child(_row)
-	get_viewport().size_changed.connect(_place_row)
-	_place_row()
+	_label = _make_label()
+	add_child(_label)
+	get_viewport().size_changed.connect(_read_notch)
+	_read_notch()
 
 
-## The tickets showing now, left (oldest) to right.
-func tickets() -> Array[Control]:
-	var shown: Array[Control] = []
-	for customer in ticket_customers():
-		if _tickets.has(customer):
-			shown.append(_tickets[customer] as Control)
-	return shown
+## The cards showing now, one for each household to come, left (the next) to right.
+func cards() -> Array[Control]:
+	var found: Array[Control] = []
+	found.assign(_row.get_children())
+	return found
 
 
-## The customers whose tickets are showing now, left (oldest) to right.
-func ticket_customers() -> Array[Character]:
-	var shown: Array[Character] = []
-	for i in mini(_entries.size(), max_tickets):
-		shown.append(_entries[i][0] as Character)
-	return shown
+## The orders on [param card], left to right.
+func orders_on(card: Control) -> Array[Control]:
+	var found: Array[Control] = []
+	found.assign(card.find_children("Order*", "", false, false))
+	return found
 
 
-## The "next" tickets showing now (upcoming orders), left to right.
-func next_tickets() -> Array[Control]:
-	return _next_tickets.duplicate()
+## Every order showing now, left to right.
+func orders() -> Array[Control]:
+	var found: Array[Control] = []
+	for card in cards():
+		found.append_array(orders_on(card))
+	return found
 
 
-## The roof colour on [param ticket].
-func ticket_color(ticket: Control) -> Color:
-	return (ticket.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color
+## The colour of [param order]'s square.
+func order_paper(order: Control) -> Color:
+	return ((order as Panel).get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color
 
 
-## The colour of [param ticket]'s paper.
-func ticket_paper(ticket: Control) -> Color:
-	return _paper_style(ticket).bg_color
+## The sticker on [param order] (ItemPicture's texture).
+func order_picture(order: Control) -> Texture2D:
+	return (order.get_node(^"Picture") as TextureRect).texture
 
 
-## Whether [param ticket] has the gold edge of the part customer's.
-func has_gold_edge(ticket: Control) -> bool:
-	return ticket.has_node(^"GoldEdge")
+## The stickers on [param order]'s tab, left to right; none if it has no tab.
+func order_ingredients(order: Control) -> Array[Texture2D]:
+	var found: Array[Texture2D] = []
+	var tab := _tab_of(order)
+	if tab:
+		for sticker: TextureRect in tab.get_children():
+			found.append(sticker.texture)
+	return found
 
 
-## Whether [param ticket] has a bar with its customer's patience.
-func has_patience_bar(ticket: Control) -> bool:
-	return _bar(ticket).visible
-
-
-## How much of [param ticket]'s bar is filled, 0 to 1.
-func patience_shown(ticket: Control) -> float:
-	return _bar_fill(ticket).size.x / _bar_room().x if _bar_fill(ticket).visible else 0.0
-
-
-## The colour of [param ticket]'s bar.
-func patience_color(ticket: Control) -> Color:
-	return (_bar_fill(ticket).get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color
-
-
-## [param ticket]'s bar with its dark edge, on screen; empty if it has none.
-func patience_bar_rect(ticket: Control) -> Rect2:
-	return _bar(ticket).get_global_rect() if has_patience_bar(ticket) else Rect2()
-
-
-## The sticker shown on [param ticket] (ItemPicture's texture), or null.
-func ticket_picture(ticket: Control) -> Texture2D:
-	return (ticket.get_node(^"Picture") as TextureRect).texture
-
-
-## The ingredients' stickers on [param ticket]'s tab, left to right; none if it has
-## no tab (it isn't for a recipe).
-func ticket_ingredients(ticket: Control) -> Array[Texture2D]:
-	var shown: Array[Texture2D] = []
-	if _tab(ticket).visible:
-		for sticker: TextureRect in _tab(ticket).get_children():
-			if sticker.visible:
-				shown.append(sticker.texture)
-	return shown
-
-
-## The part of [param ticket]'s tab that shows under its card, on screen; empty
-## if it has no tab.
-func ticket_tab_rect(ticket: Control) -> Rect2:
-	if not _tab(ticket).visible:
+## The part of [param order]'s tab that shows under the card, on screen; empty if it has no
+## tab.
+func tab_rect(order: Control) -> Rect2:
+	var tab := _tab_of(order)
+	if tab == null:
 		return Rect2()
-	var rect := _tab(ticket).get_global_rect()
-	var card_bottom := ticket.get_global_rect().end.y
-	return Rect2(rect.position.x, card_bottom, rect.size.x, rect.end.y - card_bottom)
+	var rect := tab.get_global_rect()
+	var bottom := (order.get_parent() as Control).get_global_rect().end.y
+	return Rect2(rect.position.x, bottom, rect.size.x, rect.end.y - bottom)
 
 
-## [param ticket]'s screen rect, with its tab and its NEXT label if it has them.
-func ticket_rect(ticket: Control) -> Rect2:
-	var rect := ticket.get_global_rect()
-	if _tab(ticket).visible:
-		rect = rect.merge(_tab(ticket).get_global_rect())
-	var label := ticket.get_node_or_null(^"Next") as Label
-	return rect.merge(label.get_global_rect()) if label else rect
+## [param card]'s screen rect, with its tabs.
+func card_rect(card: Control) -> Rect2:
+	var rect := card.get_global_rect()
+	for order in orders_on(card):
+		if _tab_of(order):
+			rect = rect.merge(tab_rect(order))
+	return rect
 
 
-func _physics_process(_delta: float) -> void:
-	_update_entries()
-	_update_tickets()
+## The screen rect of the word NEXT; empty with nobody to come.
+func next_rect() -> Rect2:
+	return _label.get_global_rect() if _label.visible else Rect2()
 
 
-## Puts the row in the top-right corner, clear of a phone's notch.
-func _place_row() -> void:
-	var width := max_tickets * (ticket_size.x + ticket_gap) - ticket_gap
-	var inset := TouchControls.safe_insets(get_viewport().get_visible_rect().size).y
-	_row.offset_right = -(right_margin + inset)
-	_row.offset_left = _row.offset_right - width
-	_row.offset_top = top_margin
-	_row.offset_bottom = top_margin + ticket_size.y
+## How big the cards are drawn: 1, or less where they wouldn't fit.
+func row_scale() -> float:
+	return _row.scale.x
 
 
-## Drops the customers no longer waiting and adds new ones, oldest first.
-func _update_entries() -> void:
-	for i in range(_entries.size() - 1, -1, -1):
-		var customer: Variant = _entries[i][0]
-		if not is_instance_valid(customer) or not (customer as Character).wants_package():
-			_entries.remove_at(i)
+func _process(_delta: float) -> void:
+	var households: Array[Array] = []
 	for found in _spawners():
-		for customer in found.waiting_customers():
-			if not customer.wants_package() or _knows(customer):
-				continue
-			_entries.append([customer, Home.of_customer(customer)])
+		households.append_array(found.upcoming_households())
+	if households != _shown:
+		_shown = households
+		_fill_row()
+	_place_row()
 
 
 func _spawners() -> Array[CustomerSpawner]:
@@ -247,268 +193,134 @@ func _spawners() -> Array[CustomerSpawner]:
 	return found
 
 
-func _knows(customer: Character) -> bool:
-	for entry in _entries:
-		if entry[0] == customer:
-			return true
-	return false
+func _read_notch() -> void:
+	notch = TouchControls.safe_insets(get_viewport().get_visible_rect().size).y
 
 
-## Frees the tickets of customers no longer shown, makes the missing ones, and
-## lays the row out left to right.
-func _update_tickets() -> void:
-	var shown := ticket_customers()
-	for customer: Variant in _tickets.keys():
-		if not shown.has(customer):
-			_remove(_tickets[customer] as Control)
-			_tickets.erase(customer)
-	for i in shown.size():
-		var customer := shown[i]
-		var ticket: Control = _tickets.get(customer)
-		if ticket == null:
-			var home := _entries[i][1] as Home
-			ticket = _make_ticket(home.address_color() if is_instance_valid(home) else Color.WHITE)
-			if customer.offer:
-				_add_gold_edge(ticket)
-			_tickets[customer] = ticket
-			_row.add_child(ticket)
-		var item := customer.wanted_item
-		_show_item(ticket, item, item.color if item else paper_color)
-		_show_patience(ticket, customer)
-		ticket.position = _slot_position(i)
-	_update_next_tickets(shown.size())
-
-
-## Shows the spawners' upcoming orders as "next" tickets in the slots after
-## the [param used] waiting ones.
-func _update_next_tickets(used: int) -> void:
-	var upcoming: Array[DeliveryItem] = []
-	for found in _spawners():
-		upcoming.append_array(found.upcoming_orders())
-	var count := clampi(max_tickets - used, 0, upcoming.size())
-	while _next_tickets.size() > count:
-		_remove(_next_tickets.pop_back() as Control)
-	while _next_tickets.size() < count:
-		var ticket := _make_next_ticket()
-		_row.add_child(ticket)
-		_next_tickets.append(ticket)
-	for i in count:
-		var item := upcoming[i]
-		_show_item(_next_tickets[i], item,
-				item.color.lerp(next_paper_color, next_paper_mix) if item else next_paper_color)
-		_next_tickets[i].position = _slot_position(used + i)
-
-
-func _remove(ticket: Control) -> void:
-	_row.remove_child(ticket)
-	ticket.queue_free()
-
-
-## Where ticket slot [param i] sits in the row (slot 0 at the left end).
-func _slot_position(i: int) -> Vector2:
-	return Vector2(i * (ticket_size.x + ticket_gap), 0.0)
-
-
-## A ticket: a card in [param color] with a square of paper on it, and an empty
-## picture over that (_show_item fills in both).
-func _make_ticket(color: Color) -> Panel:
-	var ticket := Panel.new()
-	ticket.name = "Ticket"
-	ticket.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ticket.size = ticket_size
-	var card := StyleBoxFlat.new()
-	card.bg_color = color
-	card.border_color = outline_color
-	card.set_border_width_all(outline_width)
-	card.set_corner_radius_all(corner_radius)
-	ticket.add_theme_stylebox_override(&"panel", card)
-	var area := Rect2(paper_margin, paper_top, ticket_size.x - paper_margin * 2.0,
-			ticket_size.y - paper_top - paper_margin)
-	var sheet := Panel.new()
-	sheet.name = "Paper"
-	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sheet.position = area.position
-	sheet.size = area.size
-	var sheet_style := StyleBoxFlat.new()
-	sheet_style.set_corner_radius_all(maxi(corner_radius - outline_width, 0))
-	sheet.add_theme_stylebox_override(&"panel", sheet_style)
-	ticket.add_child(sheet)
-	var picture := TextureRect.new()
-	picture.name = "Picture"
-	_set_up_picture(picture, area)
-	ticket.add_child(picture)
-	ticket.add_child(_make_bar())
-	ticket.add_child(_make_tab())
-	return ticket
-
-
-## The bar for a customer's patience, hidden until _show_patience has some to show.
-func _make_bar() -> Panel:
-	var bar := _make_bar_part("Patience", outline_color, bar_corner_radius)
-	bar.position = Vector2(paper_margin, paper_top - bar_height)
-	bar.size = Vector2(ticket_size.x - paper_margin * 2.0, bar_height)
-	bar.visible = false
-	var fill := _make_bar_part("Fill", PatienceColors.GREEN, maxi(bar_corner_radius - roundi(bar_line_width), 0))
-	fill.position = Vector2.ONE * bar_line_width
-	fill.size = _bar_room()
-	bar.add_child(fill)
-	return bar
-
-
-func _make_bar_part(part_name: String, color: Color, radius: int) -> Panel:
-	var part := Panel.new()
-	part.name = part_name
-	part.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_corner_radius_all(radius)
-	part.add_theme_stylebox_override(&"panel", style)
-	return part
-
-
-## How big the bar is inside its dark edge when it's full.
-func _bar_room() -> Vector2:
-	return Vector2(ticket_size.x - paper_margin * 2.0, bar_height) - Vector2.ONE * bar_line_width * 2.0
-
-
-## Shows how much patience [param customer] has left on their [param ticket], if it can
-## run out.
-func _show_patience(ticket: Control, customer: Character) -> void:
-	_bar(ticket).visible = customer.has_patience
-	if not customer.has_patience:
+## Puts the row in the top-right corner, as big as there's room for, and NEXT left of it.
+func _place_row() -> void:
+	_label.visible = not _shown.is_empty()
+	if _shown.is_empty():
 		return
-	var share := clampf(customer.patience_share, 0.0, 1.0)
-	var fill := _bar_fill(ticket)
-	fill.visible = share > 0.0
-	fill.size.x = _bar_room().x * share
-	var style := fill.get_theme_stylebox(&"panel") as StyleBoxFlat
-	var color := PatienceColors.color_for(share)
-	if style.bg_color != color:
-		style.bg_color = color
+	var screen := get_viewport().get_visible_rect().size
+	var right := screen.x - right_margin - notch
+	var before := _label.size.x + next_gap
+	# How far left the cards may come.
+	var left := screen.x * 0.5 + before
+	var heads := Rect2()
+	if _hud and _hud.strip_rect().has_area():
+		heads = _hud.lose_row_rect()
+		left = _hud.strip_rect().end.x + hud_gap + before
+		if heads.has_area():
+			left = maxf(left, heads.end.x + hud_gap)
+	var size := clampf((right - left) / _row.size.x, 0.05, 1.0)
+	_row.scale = Vector2.ONE * size
+	_row.position = Vector2(right - _row.size.x * size, top_margin)
+	var middle := top_margin + _row.size.y * size * 0.5
+	_label.position = Vector2(_row.position.x - before, middle - _label.size.y * 0.5)
+	if heads.has_area():
+		_label.position.y = minf(_label.position.y, heads.position.y - _label.size.y)
 
 
-## Draws [param ticket]'s edge in gold, between two thin dark lines so it shows on
-## any roof colour. The outer line is just outside the card.
-func _add_gold_edge(ticket: Control) -> void:
-	var whole := Rect2(Vector2.ZERO, ticket_size)
-	var line := offer_line_width
-	_add_frame(ticket, "OuterLine", whole.grow(line), outline_color, line, corner_radius + line)
-	_add_frame(ticket, "GoldEdge", whole, offer_color, offer_edge_width, corner_radius)
-	_add_frame(ticket, "InnerLine", whole.grow(-offer_edge_width), outline_color, line,
-			corner_radius - offer_edge_width)
+## Makes the cards anew.
+func _fill_row() -> void:
+	for card in cards():
+		_row.remove_child(card)
+		card.queue_free()
+	var x := 0.0
+	for household in _shown:
+		var card := _make_card(household)
+		card.position.x = x
+		x += card.size.x + card_gap
+		_row.add_child(card)
+	_row.size = Vector2(maxf(x - card_gap, 1.0), order_size + card_padding * 2.0)
 
 
-## An empty frame on [param ticket], [param width] wide inside [param rect].
-func _add_frame(ticket: Control, frame_name: String, rect: Rect2, color: Color, width: float, radius: float) -> void:
-	var frame := Panel.new()
-	frame.name = frame_name
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.position = rect.position
-	frame.size = rect.size
-	var style := StyleBoxFlat.new()
-	style.draw_center = false
-	style.border_color = color
-	style.set_border_width_all(roundi(width))
-	style.set_corner_radius_all(maxi(roundi(radius), 0))
-	frame.add_theme_stylebox_override(&"panel", style)
-	ticket.add_child(frame)
+## A grey card with [param household]'s orders (DeliveryItems) on it.
+func _make_card(household: Array) -> Panel:
+	var card := _make_panel(card_color, corner_radius, outline_width)
+	card.name = "Card"
+	var step := order_size + order_gap
+	card.size = Vector2(household.size() * step - order_gap, order_size) + Vector2.ONE * card_padding * 2.0
+	for i in household.size():
+		var item := household[i] as DeliveryItem
+		var order := _make_panel(item.color.lerp(paper_color, paper_mix), paper_corner_radius)
+		order.name = "Order%d" % i
+		order.position = Vector2(card_padding + i * step, card_padding)
+		order.size = Vector2.ONE * order_size
+		var picture := _make_picture(item, Rect2(Vector2.ZERO, order.size))
+		picture.name = "Picture"
+		order.add_child(picture)
+		card.add_child(order)
+		if item.ingredients.size() > 1:
+			var tab := _make_tab(item)
+			tab.name = "Tab%d" % i
+			tab.position = Vector2(order.position.x, card.size.y - _tab_tuck())
+			card.add_child(tab)
+	return card
 
 
-## A recipe's tab, hidden until _show_item has ingredients for it. It's drawn
-## behind the card, with its top tucked under the card's round corners.
-func _make_tab() -> Panel:
-	var tuck := float(corner_radius + outline_width)
-	var tab := Panel.new()
-	tab.name = "Tab"
-	tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+## How far a tab goes up behind the card, past its round corners.
+func _tab_tuck() -> float:
+	return corner_radius + outline_width
+
+
+## The tab with the ingredients of [param item], drawn behind the card.
+func _make_tab(item: DeliveryItem) -> Panel:
+	var tab := _make_panel(paper_color, corner_radius, tab_outline_width)
 	tab.show_behind_parent = true
-	tab.visible = false
-	tab.position = Vector2(tab_inset, ticket_size.y - tuck)
-	tab.size.x = ticket_size.x - tab_inset * 2.0
-	var style := StyleBoxFlat.new()
-	style.bg_color = paper_color
-	style.border_color = outline_color
-	style.set_border_width_all(tab_outline_width)
-	style.set_corner_radius_all(corner_radius)
-	tab.add_theme_stylebox_override(&"panel", style)
 	var step := ingredient_size + ingredient_gap
-	var left := (tab.size.x - ingredient_size - step) * 0.5
-	for place: Vector2 in [Vector2.ZERO, Vector2(step, 0.0), Vector2(step * 0.5, step)]:
-		var sticker := TextureRect.new()
-		sticker.name = "Ingredient%d" % (tab.get_child_count() + 1)
-		_set_up_picture(sticker, Rect2(Vector2(left, tuck + tab_padding) + place, Vector2.ONE * ingredient_size))
-		tab.add_child(sticker)
+	var left := (order_size - ingredient_size - step) * 0.5
+	var top := _tab_tuck() + tab_padding
+	for i in item.ingredients.size():
+		# Two in each row, one left over in the middle of its own.
+		var is_alone := i % 2 == 0 and i == item.ingredients.size() - 1
+		var column := 0.5 if is_alone else float(i % 2)
+		var place := Vector2(left + column * step, top + floorf(i / 2.0) * step)
+		tab.add_child(_make_picture(item.ingredients[i], Rect2(place, Vector2.ONE * ingredient_size)))
+	var rows := ceilf(item.ingredients.size() / 2.0)
+	tab.size = Vector2(order_size, top + rows * step - ingredient_gap + tab_padding + tab_outline_width)
 	return tab
 
 
-func _set_up_picture(picture: TextureRect, area: Rect2) -> void:
+func _make_panel(color: Color, radius: int, outline := 0) -> Panel:
+	var panel := Panel.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.border_color = outline_color
+	style.set_border_width_all(outline)
+	style.set_corner_radius_all(radius)
+	panel.add_theme_stylebox_override(&"panel", style)
+	return panel
+
+
+func _make_picture(item: DeliveryItem, area: Rect2) -> TextureRect:
+	var picture := TextureRect.new()
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.texture = ItemPicture.sticker_for(item.model)
 	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	picture.position = area.position
 	picture.size = area.size
+	picture.modulate.a = picture_alpha
+	return picture
 
 
-## A grey ticket marked NEXT just under it (_show_item moves that under a tab).
-func _make_next_ticket() -> Panel:
-	var ticket := _make_ticket(next_color)
-	ticket.name = "NextTicket"
-	(ticket.get_node(^"Picture") as TextureRect).modulate.a = next_picture_alpha
-	(_tab(ticket).get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color = next_paper_color
-	for sticker: TextureRect in _tab(ticket).get_children():
-		sticker.modulate.a = next_picture_alpha
+func _make_label() -> Label:
 	var label := Label.new()
 	label.name = "Next"
 	label.text = "NEXT"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override(&"font_size", next_font_size)
 	label.add_theme_color_override(&"font_color", next_text_color)
 	label.add_theme_color_override(&"font_outline_color", outline_color)
 	label.add_theme_constant_override(&"outline_size", next_outline_size)
-	label.size = Vector2(ticket_size.x, 0.0)
-	ticket.add_child(label)
-	return ticket
+	label.size = label.get_minimum_size()
+	label.visible = false
+	return label
 
 
-## Shows [param item]'s sticker on [param ticket] (a package's for no item), on
-## [param paper], and its ingredients on the tab if it's a recipe. The NEXT label, if
-## it has one, goes under what's there.
-func _show_item(ticket: Control, item: DeliveryItem, paper: Color) -> void:
-	var picture := ticket.get_node(^"Picture") as TextureRect
-	var texture := ItemPicture.sticker_for(item.model if item else null)
-	if picture.texture != texture:
-		picture.texture = texture
-	var sheet := _paper_style(ticket)
-	if sheet.bg_color != paper:
-		sheet.bg_color = paper
-	var tab := _tab(ticket)
-	tab.visible = item != null and not item.ingredients.is_empty()
-	if tab.visible:
-		var bottom := 0.0
-		for i in tab.get_child_count():
-			var sticker := tab.get_child(i) as TextureRect
-			sticker.visible = i < item.ingredients.size()
-			if sticker.visible:
-				sticker.texture = ItemPicture.sticker_for(item.ingredients[i].model)
-				bottom = sticker.position.y + sticker.size.y
-		tab.size.y = bottom + tab_padding + tab_outline_width
-	var label := ticket.get_node_or_null(^"Next") as Label
-	if label:
-		label.position.y = tab.position.y + tab.size.y if tab.visible else ticket_size.y - 2.0
-
-
-func _bar(ticket: Control) -> Panel:
-	return ticket.get_node(^"Patience") as Panel
-
-
-func _bar_fill(ticket: Control) -> Panel:
-	return _bar(ticket).get_node(^"Fill") as Panel
-
-
-func _tab(ticket: Control) -> Panel:
-	return ticket.get_node(^"Tab") as Panel
-
-
-func _paper_style(ticket: Control) -> StyleBoxFlat:
-	return (ticket.get_node(^"Paper") as Panel).get_theme_stylebox(&"panel") as StyleBoxFlat
+func _tab_of(order: Control) -> Control:
+	return order.get_parent().get_node_or_null("Tab" + str(order.name).trim_prefix("Order")) as Control

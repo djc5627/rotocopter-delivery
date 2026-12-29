@@ -197,3 +197,13 @@ Steps 1 to 6 (homes) and 7 to 9 (wood) share no files, so the two halves can be 
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1. People at a home | implementer | 136k / 21 | None |
+| 2. One timer | implementer (same one) | 65k / 12 | None |
+| 3. Waves into homes | implementer | 176k / 28 | `trouble_test`: rush hour's seven now fit in three homes |
+| 4. Giving | implementer | 158k / 29 | None. It also outlines everyone who'd get something (`elf_reach.gd`) |
+| 5. Shared bubble | implementer | 153k / 35 | Three-part tags side by side shrank too small to read: every other one now stands higher, on a stem |
+| 6. Only what's next | implementer (same one as 5) | 167k / 28 | None. A third ingredient goes under the first two; firewood has no tab |
+| 7. What a tree gives | implementer | 100k / 13 | A misplaced comment |
+| 8. The beat | implementer (same one) | 81k / 14 | None. A tap shorter than a physics frame counts now, for every use of Use |
+| 9. Dial and strong hit | main session | - | The dial also swells 15% in the slice; the chips had to fly further to be seen |
+| 10. The map | main session | - | None |

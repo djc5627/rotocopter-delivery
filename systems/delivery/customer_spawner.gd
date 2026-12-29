@@ -13,8 +13,7 @@ extends Node
 ## put_out_household() puts out several, side by side; a wave comes out in
 ## households of up to household_max, a respawn alone. They're there at once, but
 ## look like they hop out of the door as it opens (Character.come_out(), Home.open_door()). Each wears its
-## home's roof colour on its cap (Home.address_color(), the colour of its
-## ticket on the OrderTickets). A free
+## home's roof colour on its cap (Home.address_color()). A free
 ## home has nobody waiting, and none of its earlier customers still floating off
 ## from it or going back in. Homes are picked with the spawner's
 ## own RandomNumberGenerator, seeded from spawn_seed (0 = random).
@@ -136,11 +135,11 @@ enum PartState { NONE, COMING, WAITING, WON, GONE }
 @export var spawn_seed := 0
 ## What customers order, unless set_orders() says: each one who comes out wants one
 ## of these, picked with equal odds from spawn_seed, and shows
-## it over their head (Character.wanted_item); the OrderTickets lists it too. Empty:
+## it over their head (Character.wanted_item). Empty:
 ## they take any package (and show no icon).
 @export var items: Array[DeliveryItem] = []
 ## With no waves: how many customers' orders are picked ahead of them coming
-## out, shown on the OrderTickets as "next" tickets (upcoming_orders()), so an
+## out, shown on the OrderTickets (upcoming_orders()), so an
 ## elf can pack ahead. With waves the whole next wave is shown instead (plus
 ## anyone held over). Each order is picked when it joins this queue, not when
 ## its customer comes out; customers take them in order.

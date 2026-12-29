@@ -1,7 +1,8 @@
 extends GameTest
-## The Wild layout, a board in zones. The town: four open cottages (no yard,
+## The Wild layout, a board in zones. The town: three open cottages (no yard,
 ## fence or mailbox, customers 1 m out from the doorstep) whose lawns don't
-## overlap. The woods: five choppable trees and one saw, clear of them, off until it's bought. The danger zone (the beetle rocks
+## overlap, with room for a household of three at each. Three choppable trees, each a walk from
+## the packing stump, whose logs land where an elf can get them, and one saw, clear of them, off until it's bought. The danger zone (the beetle rocks
 ## corner, DangerGround's rect): two spore patches between two beetle beats, a third between them, behind a creek with two
 ## bridges, and the only part no safe zone covers, so beetles stay in it. The
 ## guard walks past the far patch, its leash covering that one and leaving the
@@ -42,6 +43,11 @@ const UNSEEN_SHARE := 0.25
 const UNSEEN_TIME := 3.0
 ## Least from the saw's block to the middle of a tree: room for an elf between (m).
 const SAW_ROOM := 1.5
+## The most people at a home, and the least from one to somebody at another home (m).
+const HOUSEHOLD := 3
+const HOMES_APART := 1.8
+## The least walk from the packing stump to a tree (m).
+const TREE_WALK := 8.0
 ## Step of the guard's walk in that check (s).
 const WALK_STEP := 0.05
 
@@ -73,7 +79,7 @@ func run() -> void:
 	_check_homes()
 	_check_customer_spots()
 	_check_between_bins()
-	_check_woods()
+	await _check_trees()
 	_check_creek()
 	_check_spawns()
 	await _check_creek_carries()
@@ -398,7 +404,7 @@ func _check_homes() -> void:
 	var homes: Array[Home] = []
 	for node in layout.find_children("*", "Home", true, false):
 		homes.append(node as Home)
-	check("four homes", homes.size() == 4, "%d" % homes.size())
+	check("three homes", homes.size() == 3, "%d" % homes.size())
 	for home in homes:
 		# Open cottages: no fence, gate or mailbox; customers a step out.
 		check("%s is open (no yard, no mailbox)" % home.name,
@@ -421,28 +427,37 @@ func _check_homes() -> void:
 				and shared.is_empty(), "overlaps %s" % [shared])
 
 
-## Every home's customers stand on the board, where an elf can walk to them, and
-## in the camera's sight: no home between it and their chest.
+## Everyone in a household of HOUSEHOLD at each home stands on the board, safe, where an elf
+## can walk to them, and in the camera's sight: no home between it and their chest. People at
+## different homes keep apart.
 func _check_customer_spots() -> void:
 	var elf := get_first_node_in_group(&"players") as Elf
 	var walkable := _walkable(elf)
 	var rig := get_first_node_in_group(&"camera_rigs") as CameraRig
 	var eye := rig.camera.global_position
 	var homes := layout.find_children("*", "Home", true, false)
+	var taken: Dictionary[Vector3, Home] = {}
+	var nearest_other := INF
 	for home: Home in homes:
-		var spot := home.customer_spot().origin
-		check("%s's customers stand on the board" % home.name,
-				BOARD.grow(-0.5).has_point(Vector2(spot.x, spot.z)), "at %s" % spot)
-		var nearest := INF
-		for at in walkable:
-			nearest = minf(nearest, flat(at).distance_to(flat(spot)))
-		check("an elf can walk up to them", nearest <= SPOT_STEP, "%.2f m at the nearest" % nearest)
-		var hidden_by := _homes_between(spot + Vector3.UP * 0.7, eye, homes)
-		check("and the camera sees them", hidden_by.is_empty(), "behind %s" % [hidden_by])
+		for i in HOUSEHOLD:
+			var spot := home.customer_spot(i, HOUSEHOLD).origin
+			var who := "%s's person %d" % [home.name, i + 1]
+			check("%s stands on the board, safe" % who, BOARD.grow(-0.5).has_point(Vector2(spot.x, spot.z))
+					and SafeZones.contains(self, spot), "at %s" % spot)
+			var nearest := INF
+			for at in walkable:
+				nearest = minf(nearest, flat(at).distance_to(flat(spot)))
+			check("%s can be walked up to" % who, nearest <= SPOT_STEP, "%.2f m at the nearest" % nearest)
+			var hidden_by := _homes_between(spot + Vector3.UP * 0.7, eye, homes)
+			check("%s is seen by the camera" % who, hidden_by.is_empty(), "behind %s" % [hidden_by])
+			for other in taken:
+				if taken[other] != home:
+					nearest_other = minf(nearest_other, other.distance_to(spot))
+			taken[spot] = home
 		var behind := home.to_global(Vector3(0, 0.3, -home.depth - 0.3))
-		if absf(home.global_rotation_degrees.y) < 1.0:
-			check("setup: it wouldn't see someone behind %s" % home.name,
-					_homes_between(behind, eye, homes).has(str(home.name)))
+		check("setup: it wouldn't see someone behind %s" % home.name,
+				_homes_between(behind, eye, homes).has(str(home.name)))
+	check("people at different homes stand apart", nearest_other >= HOMES_APART, "%.2f m" % nearest_other)
 
 
 ## The homes with a part (its box) between [param from] and [param to].
@@ -497,15 +512,67 @@ func _on_lawn(home: Home, point: Vector3) -> bool:
 	return absf(local.x) <= home.width * 0.5 and local.z >= 0.0 and local.z <= home.yard_depth
 
 
-func _check_woods() -> void:
+## Three trees, safe, each a real walk from the packing stump. Whichever side one is chopped
+## from, its logs land on the board and out of the water, on the tree's side of it, where an elf
+## can pick them up. So do the old tree's.
+func _check_trees() -> void:
+	var elf := get_first_node_in_group(&"players") as Elf
 	var trees := get_nodes_in_group(&"choppable_trees")
-	var zone := layout.get_node_or_null(^"VillageSafeZone") as SafeZone
-	var outside: Array[String] = []
+	check("three choppable trees, all safe", trees.size() == 3 and trees.all(func(tree: ChoppableTree) -> bool:
+			return SafeZones.contains(self, tree.global_position)), "%d trees" % trees.size())
+	var walkable := _walkable(elf)
+	var table := layout.find_children("*", "PackingTable", true, false)[0] as Node3D
+	var stump := flat(table.global_position) + Vector3.BACK
 	for tree: ChoppableTree in trees:
-		if zone == null or not zone.contains(tree.global_position):
-			outside.append(str(tree.name))
-	check("five choppable trees, all in the village's safe zone", trees.size() == 5 and outside.is_empty(),
-			"%d trees, outside %s" % [trees.size(), outside])
+		var beside := tree.global_position + flat(stump - tree.global_position).normalized() * 1.0
+		var walk := WalkDistances.measure(elf.get_world_3d().direct_space_state, stump,
+				PackedVector3Array([beside]), BOARD, 0.32)[0]
+		check("%s is a walk from the packing stump" % tree.name, walk >= TREE_WALK, "%.1f m" % walk)
+		var bad: Array[String] = []
+		for i in 8:
+			tree.reset()
+			var from := tree.global_position + Vector3.BACK.rotated(Vector3.UP, TAU * i / 8.0) * 1.1
+			var out: Package = null
+			while out == null:
+				out = tree.chop(from)
+			if not _can_fetch(out, tree, walkable, elf):
+				bad.append("from side %d at %s" % [i, out.global_position])
+			out.free()
+		check("%s's logs land where they can be fetched" % tree.name, bad.is_empty(), str(bad))
+		await _check_old_tree_at(tree, walkable, elf)
+
+
+func _check_old_tree_at(tree: ChoppableTree, walkable: Array[Vector3], elf: Elf) -> void:
+	var run_seed := RunState.run_seed
+	while OldTree.pick(self) != tree:
+		RunState.run_seed += 1
+	tree.set_todays_jobs([SideJob.OLD_TREE])
+	RunState.run_seed = run_seed
+	var there := get_nodes_in_group(&"packages")
+	var old := tree.old_tree()
+	while tree.is_choppable():
+		tree.chop(tree.global_position + Vector3.BACK)
+	await until(old.is_felled, 3.0)
+	var logs := get_nodes_in_group(&"packages").filter(func(each: Node) -> bool: return not there.has(each))
+	var bad := logs.filter(func(each: Package) -> bool: return not _can_fetch(each, tree, walkable, elf))
+	check("%s as the old tree: all its logs can be fetched" % tree.name, logs.size() == old.logs and bad.is_empty(),
+			"%d logs, not %s" % [logs.size(), bad.map(func(each: Package) -> Vector3: return each.global_position)])
+	for each: Package in logs:
+		each.free()
+	tree.set_todays_jobs([])
+
+
+## Whether [param elf] can stand within reach of [param out], and it's on the board and not over
+## or in the water from [param tree].
+func _can_fetch(out: Package, tree: ChoppableTree, walkable: Array[Vector3], elf: Elf) -> bool:
+	var at := flat(out.global_position)
+	if not BOARD.has_point(Vector2(at.x, at.z)):
+		return false
+	for i in 21:
+		var point := flat(tree.global_position).lerp(at, i / 20.0)
+		if _in_creek(point) or _pond().contains(point):
+			return false
+	return walkable.any(func(spot: Vector3) -> bool: return flat(spot).distance_to(at) < elf.pickup_range * 0.7)
 
 
 ## Two bridges over the creek, and its last piece drains into the pond.

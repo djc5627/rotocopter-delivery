@@ -7,7 +7,7 @@ extends Node3D
 ## Whacks by any elves add up, each shaking it and tipping it further from whoever
 ## whacked it last. After [member hits] of them it topples away from the last one. Then
 ## its logs land round the stump, loose (Gathered.drop). The last whack wins the star. It gives
-## nothing before that, and doesn't grow back.
+## nothing before that. The ChoppableTree grows back later, as an ordinary tree without this.
 ##
 ## In group "old_trees", so the sharp axe can change its hits (RunBoosts). Its face is on
 ## its +Z side.
@@ -15,7 +15,7 @@ extends Node3D
 const SCENE_PATH := "res://world/props/tree/old_tree.tscn"
 
 ## Whacks to fell it.
-@export_range(1, 200) var hits := 40
+@export_range(1, 200) var hits := 24
 
 @export_group("Logs")
 ## How many it gives as it falls.
@@ -29,10 +29,14 @@ const SCENE_PATH := "res://world/props/tree/old_tree.tscn"
 ## How far a whack shakes it, in degrees: the first one, and the last.
 @export_range(0.0, 45.0, 0.5) var first_shake_degrees := 3.0
 @export_range(0.0, 45.0, 0.5) var last_shake_degrees := 7.0
+## How many times further a strong whack (worth more than one) shakes it.
+@export_range(1.0, 5.0, 0.1) var strong_shake := 2.0
 ## How far it leans just before it falls, in degrees. It leans further with every whack.
 @export_range(0.0, 45.0, 0.5) var lean_degrees := 13.0
 ## How fast it gets to each new lean, in degrees a second.
 @export_range(1.0, 360.0, 1.0) var lean_speed := 60.0
+## How high its top is, in m: where the ChopDials' dial stands.
+@export_range(0.0, 10.0, 0.05) var top_height := 3.0
 
 @export_group("Falling")
 ## Seconds it takes to topple.
@@ -49,6 +53,8 @@ const SCENE_PATH := "res://world/props/tree/old_tree.tscn"
 var _taken := 0
 ## Seconds since the last whack, and into the fall.
 var _shake_age := INF
+## Whether that one was strong.
+var _strong := false
 var _fall_age := 0.0
 ## The way it was last whacked, as the axis (local) it tips round.
 var _axis := Vector3.RIGHT
@@ -113,11 +119,13 @@ func progress() -> float:
 	return clampf(float(_taken) / hits, 0.0, 1.0)
 
 
-## One whack, that pushes it [param away] (world, flat, 1 long). Nothing once it falls.
-func whack(away: Vector3) -> void:
+## One hit, that counts as [param strength] whacks and pushes it [param away] (world, flat,
+## 1 long). Nothing once it falls.
+func whack(away: Vector3, strength := 1) -> void:
 	if not is_standing():
 		return
-	_taken += 1
+	_taken = mini(_taken + strength, hits)
+	_strong = strength > 1
 	_axis = (global_basis.inverse() * Vector3.UP.cross(away)).normalized()
 	_shake_age = 0.0
 	if _taken >= hits:
@@ -173,7 +181,7 @@ func _pose() -> void:
 		lift = ChoppableTree.LOG_HEIGHT * share
 	elif _shake_age < shake_time:
 		var t := _shake_age / shake_time
-		var degrees := lerpf(first_shake_degrees, last_shake_degrees, progress())
+		var degrees := lerpf(first_shake_degrees, last_shake_degrees, progress()) * (strong_shake if _strong else 1.0)
 		tip += _axis * deg_to_rad(degrees) * (1.0 - t) * sin(t * TAU * ChoppableTree.SHAKE_SWINGS)
 	var angle := tip.length()
 	_model.transform = Transform3D(Basis(tip / angle, angle) if angle > 0.0001 else Basis.IDENTITY,

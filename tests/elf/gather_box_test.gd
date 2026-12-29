@@ -58,7 +58,8 @@ func _chopped() -> void:
 	for i in tree.hits_per_log:
 		check("no log before whack %d" % (i + 1), _loose(LOG).is_empty())
 		await _tap()
-		await wait_seconds(elf.whack_cooldown)
+		# Until its dial is over: each tap is a first press.
+		await wait_seconds(elf.chop().dial_time())
 		elf.global_position = Vector3.ZERO
 	var logs := _loose(LOG)
 	check("a chopped log lands on the ground, clear of the jar there", logs.size() == 1

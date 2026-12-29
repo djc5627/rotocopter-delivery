@@ -50,7 +50,7 @@ func _test_upgrade(id: StringName, plain: Dictionary[String, float]) -> void:
 	var wrong: Array[String] = []
 	for key in plain:
 		var wanted := 1.0 if _switched_by(id, key) else plain[key] * _factor(id, key)
-		if key.begins_with("old_trees"):
+		if key.ends_with("hits") or key.ends_with("hits_per_log"):
 			# A whole number of whacks.
 			wanted = roundf(wanted)
 		if not is_equal_approx(now[key], wanted):

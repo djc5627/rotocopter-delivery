@@ -1,8 +1,8 @@
 extends GameTest
-## Holding Use at a tree goes on chopping it (Elf._update_chop): one hold gives a log and,
-## held on, takes the tree down to a stump, a whack every whack_cooldown, from off to one
-## side too. A stump that grows back isn't chopped by the same hold. The hold ends, and a new
-## press is needed, when Use is let go, a beetle, moth or raider comes into whack reach
+## Holding Use at a tree goes on chopping it (ElfChop; the beat itself: chop_beat_test.gd): one
+## hold gives a log and, held on, takes the tree down to a stump, a whack each time the dial goes
+## round, from off to one side too. A stump that grows back isn't chopped by the same hold. The
+## hold ends, and a new press is needed, when Use isn't held as the dial ends, a beetle, moth or raider comes into whack reach
 ## (even between two whacks; it's never whacked by the hold), the elf picks something up, is
 ## hit or is knocked out, or the tree is out of reach. A hold that began on nothing or on a
 ## beetle never starts chopping, and one begun at the tree within the cooldown does. Builds
@@ -50,7 +50,7 @@ func _one_log() -> void:
 	elf.touch_use = true
 	await wait_frames(2)
 	check("the first whack is on the press", tree.hits() == 1, "%d hits" % tree.hits())
-	var needs := (tree.hits_per_log - 1) * elf.whack_cooldown + 0.2
+	var needs := (tree.hits_per_log - 1) * elf.chop().dial_time() + 0.2
 	await wait_seconds(needs)
 	check("holding for %.1f s gives one log" % needs, _logs() == 1, "%d logs, %d hits" % [_logs(), tree.hits()])
 	check("with one press", elf.use_presses == 1, "%d presses" % elf.use_presses)
@@ -67,18 +67,18 @@ func _to_a_stump() -> void:
 		var whacks := tree.hits_per_log * tree.logs_per_tree
 		elf.touch_use = true
 		var frames := 0
-		while tree.is_choppable() and frames < (whacks * elf.whack_cooldown + 2.0) * FPS:
+		while tree.is_choppable() and frames < (whacks * elf.chop().dial_time() + 2.0) * FPS:
 			await physics_frame
 			frames += 1
 		var took := float(frames) / FPS
 		check("facing %d degrees off, one hold makes it a stump" % degrees, not tree.is_choppable()
 				and _logs() == tree.logs_per_tree and elf.use_presses == 1, "%d logs" % _logs())
-		# Each comes on the first frame after its cooldown, so up to a frame late.
-		var least := (whacks - 1) * elf.whack_cooldown
-		check("a whack every whack_cooldown", took > least - 0.05 and took < least + float(whacks) / FPS + 0.05,
+		# Each comes on the first frame after its dial, so up to a frame late.
+		var least := (whacks - 1) * elf.chop().dial_time()
+		check("a whack every dial", took > least - 0.05 and took < least + float(whacks) / FPS + 0.05,
 				"%.2f s, for %.2f" % [took, least])
 		var back := await until(tree.is_choppable, tree.regrow_time + 0.5)
-		await wait_seconds(elf.whack_cooldown * 2.0)
+		await wait_seconds(elf.chop().dial_time() * 1.5)
 		check("grown back, the same hold leaves it alone", back and elf.use_target() == tree
 				and tree.hits() == 0, "%d hits" % tree.hits())
 		await _press_again("and a new press chops it")
@@ -146,18 +146,25 @@ func _began_on_a_beetle() -> void:
 			and tree.hits() == 0, "%d hits" % tree.hits())
 
 
-## A press at the tree too soon after a swing: held, it chops as soon as that's over.
+## A first press at the tree too soon after a swing: held, it chops as soon as that's over, and
+## there's no dial before that. Let go, it doesn't.
 func _within_the_cooldown() -> void:
-	await _build()
-	await _hold_one_whack()
-	elf.touch_use = false
-	await wait_frames(2)
-	elf.touch_use = true
-	await wait_frames(2)
-	check("a press within whack_cooldown doesn't chop yet", tree.hits() == 1 and elf._whack_cooldown_left > 0.0,
-			"%d hits" % tree.hits())
-	await wait_seconds(elf.whack_cooldown)
-	check("held on, it does once that's over", tree.hits() == 2, "%d hits" % tree.hits())
+	for held: bool in [true, false]:
+		await _build()
+		elf.global_position = AWAY
+		elf.touch_use = true
+		await wait_frames(2)
+		elf.touch_use = false
+		_stand()
+		await wait_frames(2)
+		elf.touch_use = true
+		await wait_frames(2)
+		check("a first press within whack_cooldown of a swing doesn't chop yet", tree.hits() == 0
+				and elf._whack_cooldown_left > 0.0 and elf.chop().tree() == null, "%d hits" % tree.hits())
+		elf.touch_use = held
+		await wait_seconds(elf.whack_cooldown)
+		check("held on, it does once that's over" if held else "let go, it never does",
+				tree.hits() == int(held) and elf.chop().tree() == (tree if held else null), "%d hits" % tree.hits())
 
 
 func _picks_up() -> void:
@@ -238,10 +245,10 @@ func _hold_one_whack() -> void:
 	check("setup: the hold has whacked once", tree.hits() == 1, "%d hits" % tree.hits())
 
 
-## Checks no whack comes in the time two would, with the hits as they were.
+## Checks no whack comes in the time the next would, with the hits as they were.
 func _nothing_more(label: String) -> void:
 	var before := tree.hits()
-	await wait_seconds(elf.whack_cooldown * 2.0)
+	await wait_seconds(elf.chop().dial_time() * 1.5)
 	var target := elf.use_target()
 	check(label, tree.hits() == before and _logs() == 0 and (target == tree or target is Hazard),
 			"%d hits, then %d, at %s" % [before, tree.hits(), target])

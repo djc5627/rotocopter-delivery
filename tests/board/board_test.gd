@@ -1,8 +1,8 @@
 extends GameTest
-## The greybox board level (Wild): two elves and a PlayerJoin, four homes and a post
+## The greybox board level (Wild): two elves and a PlayerJoin, three homes and a post
 ## office room, the day started (Day.start_now) and its first customers
 ## a step out from the door showing the item they want, open cottages
-## (no yard or mailbox) whose lawns stay inside the board, four
+## (no yard or mailbox) whose lawns stay inside the board, three
 ## distinct address colours, packing and delivering (player 1 takes
 ## a waiting customer's item from its bin, puts it on the packing table, holds
 ## Use until it's sealed with one wood, takes the box off the counter and hands it over to that
@@ -21,7 +21,7 @@ const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const RAIDER_RADIUS := 0.35
 const BLOCKING_MASK := 1 | (1 << 7)  # world and fences
 ## Open ground on Wild's village side, where player 1 starts the edge walk.
-const OPEN_GROUND := Vector3(-2, 0, 2.1)
+const OPEN_GROUND := Vector3(-2, 0, 1.6)
 
 
 func run() -> void:
@@ -63,13 +63,13 @@ func run() -> void:
 	var joins := level.find_children("*", "PlayerJoin", true, false)
 	check("has a PlayerJoin", joins.size() == 1, "found %d" % joins.size())
 
-	# Wild's four homes and a post office room, and three customers on doorsteps.
+	# Wild's three homes and a post office room, and three customers on doorsteps.
 	var homes: Array[Home] = []
 	for node in level.find_children("*", "Home", true, false):
 		homes.append(node)
 	var post_office := level.get_tree().get_first_node_in_group(&"post_office") as Node3D
 	check("has a post office room", post_office != null and not (post_office is Home))
-	check("four homes", homes.size() == 4, "found %d" % homes.size())
+	check("three homes", homes.size() == 3, "found %d" % homes.size())
 
 	var customers: Array[Character] = []
 	var bystanders := 0
@@ -145,7 +145,7 @@ func run() -> void:
 		var on_counter := each.packages().filter(func(p: Package) -> bool: return p != null)
 		check("%s starts empty" % each.name, on_counter.is_empty(), "%d boxes" % on_counter.size())
 
-	# Four bold, distinct address colours, none an elf's colour.
+	# Three bold, distinct address colours, none an elf's colour.
 	var colors: Array[Color] = []
 	for home in homes:
 		if home != post_office:
@@ -158,7 +158,7 @@ func run() -> void:
 		for elf in elves:
 			if _color_distance(colors[i], elf.color) < 0.3:
 				distinct = false
-	check("four distinct address colours, none an elf's", colors.size() == 4 and distinct, str(colors))
+	check("three distinct address colours, none an elf's", colors.size() == 3 and distinct, str(colors))
 	var deliveries := level.find_children("*", "Deliveries", true, false)
 	check("has a Deliveries", deliveries.size() == 1, "found %d" % deliveries.size())
 	var scores := level.find_children("*", "Hud", true, false)

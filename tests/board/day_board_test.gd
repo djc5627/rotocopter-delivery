@@ -55,8 +55,6 @@ func run() -> void:
 		var skip := skips.front() as RunDebugSkip if skips.size() > 0 else null
 		check("the board has a RunDebugSkip wired to the run and results",
 				skip != null and skip.run == board_run and skip.results == results)
-		if skip:
-			skip.reload_on_skip = false
 		check("a new run starts on Monday", RunState.running and board_run.day_name() == "Monday",
 				"'%s', running %s" % [board_run.day_name(), RunState.running])
 		var monday: DayPlan = board_run.plan.days[0]

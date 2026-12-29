@@ -2,8 +2,7 @@ extends GameTest
 ## The week's cards (CardDeck, data/cards/): what each evening offers over many seeds,
 ## that the seed and the picks decide it and no other roll moves, that a pick stays and
 ## its cash is paid once, and that a new run forgets them all. Then through a Run and a
-## RunDebugSkip: no card is picked as a played day ends (the Evening asks), the first one
-## is on a skipped day, and ?day=5 and ?place= pick every evening's on the way.
+## RunDebugSkip: no card is picked as a day ends, played or skipped (the Evening asks), and ?day=5 and ?place= pick every evening's on the way.
 
 const WEEK := "res://data/run/greybox_week.tres"
 const SEEDS := 50
@@ -235,17 +234,18 @@ func _test_days() -> void:
 			skip.skip()
 		else:
 			day.end_day(true)
-			check("day %d: played, the pick is left to the evening" % index, RunState.cards.size() == index)
-			CardDeck.auto_pick()
+		check("day %d: %s, the pick is left to the evening" % [index, "skipped" if skipped else "played"],
+				day.state == Day.State.OVER and RunState.cards.size() == index and RunState.day_index == index)
+		CardDeck.auto_pick()
 		var cash := 0
 		if index < FRIDAY:
-			check("day %d: the first card is picked (%s)" % [index, "skipped" if skipped else "played"],
+			check("day %d: the first card is picked" % index,
 					RunState.cards.size() == index + 1 and RunState.cards[index] == _ids(index)[0],
 					str(RunState.cards))
 			cash = CardDeck.card(RunState.cards[index]).cash
 		check("day %d: paid the card's cash only" % index, RunState.run_total == before + cash
 				and (cash > 0) == (index == THURSDAY), "$%d, was $%d" % [RunState.run_total, before])
-		if not skipped and index < FRIDAY:
+		if index < FRIDAY:
 			RunState.advance()
 	check("no card after Friday", RunState.cards.size() == 4 and board_run.is_week_done(), str(RunState.cards))
 
@@ -330,7 +330,6 @@ func _build_world(debug_place: StringName = &"") -> void:
 	board_run.new_run_seed = SEED
 	skip = RunDebugSkip.new()
 	skip.run = board_run
-	skip.reload_on_skip = false
 	skip.debug_place = debug_place
 	world.add_child(skip)
 	world.add_child(board_run)

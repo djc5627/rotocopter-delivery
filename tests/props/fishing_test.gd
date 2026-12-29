@@ -200,7 +200,7 @@ func _on_top() -> void:
 	check("and it fills up again", spot.is_full(), "%d" % spot.count())
 	elf.global_position = Vector3.ZERO
 	await _tap_grab()
-	check("with three it isn't for the net", elf.carried_packages().size() == 2 and spot.count() == 3)
+	check("with three it isn't for the net", not elf.is_carrying() and spot.count() == 3)
 
 
 ## Grab with one fish gives one, and the net has to be thrown in again.
@@ -236,7 +236,7 @@ func _arms_full() -> void:
 					await _tap_grab()
 				else:
 					await _tap_use()
-				check("%s: %s leaves it alone" % [label, button], elf.carried_packages().size() == count - 1
+				check("%s: %s leaves it alone" % [label, button], elf.carried_packages().size() == (0 if button == "Grab" else count - 1)
 						and spot.state() == state and spot.count() == (spot.net_size if thrown else 0))
 				for node in get_nodes_in_group(&"packages"):
 					node.free()
@@ -347,3 +347,4 @@ func _tap_grab() -> void:
 	await wait_frames(2)
 	elf.touch_grab = false
 	await wait_frames(2)
+	await after_grab()

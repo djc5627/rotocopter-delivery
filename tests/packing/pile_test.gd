@@ -4,7 +4,7 @@ extends GameTest
 ## package can be lifted. A stack of a whole recipe is fetched with one press at each bin.
 ##
 ## Undoing a pile: lifted, it goes back in the bins with one Grab at any of them, each thing in
-## its own; or, from the front of the shelf, set down one press at a time on the open floor.
+## its own; or, from the front of the shelf, set down with one press on the open floor.
 ## With only things from a bin in the arms, Grab at a bin takes one more instead.
 ##
 ## A bare world with a post office at the origin and one elf, driven with touch_grab and
@@ -102,10 +102,9 @@ func _a_whole_recipe() -> void:
 	check("a press at each bin has a log and a fishbowl", _held() == ([LOG, BOWL] as Array[DeliveryItem]), str(_held()))
 	await _at_slot(true)
 	await _press()
-	await _press()
 	var pile := shelf.thing_at(SLOT)
-	check("two presses put both on one slot", not elf.is_carrying() and pile != null
-			and pile.contents() == ([BOWL, LOG] as Array[DeliveryItem]), str(shelf.things()))
+	check("one press puts both on one slot", not elf.is_carrying() and pile != null
+			and pile.contents() == ([LOG, BOWL] as Array[DeliveryItem]), str(shelf.things()))
 	if pile == null:
 		return
 	elf.touch_use = true
@@ -160,9 +159,8 @@ func _back_on_the_floor() -> void:
 	elf.rotation.y = PI
 	await wait_frames(2)
 	check("turned round, nothing is in reach in front", elf.shown_grab_target() == null, str(elf.shown_grab_target()))
-	for i in 3:
-		await _press()
-		check("press %d sets one down" % (i + 1), elf.carried_packages().size() == 2 - i)
+	await _press()
+	check("one press sets them all down", not elf.is_carrying())
 	await wait_seconds(0.5)
 	check("and all are back in their bins", _bin("WoodBin").stock() == 4 and _bin("FishbowlBin").stock() == 4
 			and get_nodes_in_group(&"packages").is_empty(), "%d wood, %d bowls, %d about" % [_bin("WoodBin").stock(),
@@ -202,6 +200,7 @@ func _press() -> void:
 	await wait_frames(2)
 	elf.touch_grab = false
 	await wait_frames(2)
+	await after_grab()
 
 
 func _held() -> Array[DeliveryItem]:

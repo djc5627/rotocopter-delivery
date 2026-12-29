@@ -190,6 +190,14 @@ func launch_package_at(target: Vector3, from: Vector3, angle_degrees := 45.0, pa
 	return package
 
 
+## Waits until no elf's Grab ignores presses that would put something down
+## (Elf.double_tap_time after it took something). For between two presses.
+func after_grab() -> void:
+	while get_nodes_in_group(&"players").any(func(node: Node) -> bool:
+			return node is Elf and (node as Elf).grab().has_just_taken()):
+		await wait_frames(1)
+
+
 ## Waits physics frame by physics frame until [param condition] returns
 ## true, at most [param timeout] seconds. Returns whether it became true.
 func until(condition: Callable, timeout: float) -> bool:

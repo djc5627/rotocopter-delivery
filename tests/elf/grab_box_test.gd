@@ -182,8 +182,8 @@ func _spacing() -> void:
 		var box := _thing(LAMP, i % 2 == 0, PARKED)
 		box.rotation = Vector3(0.6, 0.3, 0.9)
 		elf._pick_up(box)
-		await wait_frames(2)
-		await _press()
+		# As a press does with nothing in reach to stack.
+		elf.grab()._set_down()
 		boxes.append(box)
 	await wait_seconds(0.5)
 	check("the first is set_down_distance ahead", flat(boxes[0].global_position
@@ -300,6 +300,7 @@ func _press() -> void:
 	await wait_frames(2)
 	elf.touch_grab = false
 	await wait_frames(2)
+	await after_grab()
 
 
 ## An item (or a package of it, with [param packed]) lying loose at [param at].

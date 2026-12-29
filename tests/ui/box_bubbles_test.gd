@@ -148,9 +148,9 @@ func _nothing_to_show() -> void:
 ## Holding a lamp, the pile it would go on has the bubble (the lamp has none).
 func _put_into() -> void:
 	var box := make_pile([LAMP], AHEAD, world)
-	elf._pick_up(_package(LAMP, false))
+	elf._pick_up(_package(JAR, false))
 	await wait_frames(3)
-	check("setup: Grab would put the lamp on the pile", elf.put_target() == box, str(elf.put_target()))
+	check("setup: Grab would put the jar on the pile", elf.put_target() == box, str(elf.put_target()))
 	check("the pile a carried item would go on has the only bubble", overlay.bubble_for(box) != null
 			and overlay.bubbles().size() == 1, str(overlay.bubbles().size()))
 	elf._pick_up(_package(BOWL, false))

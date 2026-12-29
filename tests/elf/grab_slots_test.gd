@@ -1,7 +1,7 @@
 extends GameTest
 ## Grab and slots (ElfGrab, ElfReach.put_spot), by button: empty hands take a package or a
-## whole pile off a slot, one thing off the ground or one item from a bin; an item goes on a
-## free slot or on a pile with room, the top one of a stack first; a package goes on a free
+## whole pile off a slot, one thing off the ground or one item from a bin; items go on a
+## free slot or on a pile with room, all at once, two of the same on two slots; a package goes on a free
 ## slot; and with none of those it's set down. A pile lifted off a slot goes back in the bins
 ## with one press at any of them, each thing in its own (pile_test has the real post office).
 ## The nearest in front counts, a package's customer comes before any slot, and only the one
@@ -21,6 +21,7 @@ const CHARACTER_SCENE := "res://entities/characters/character.tscn"
 const LAMP := preload("res://data/items/lamp.tres")
 const JAR := preload("res://data/items/spore_jar.tres")
 const LOG := preload("res://data/items/log.tres")
+const BOWL := preload("res://data/items/fishbowl.tres")
 ## In front of the elf, in reach.
 const AHEAD := Vector3(0, 0, -1.0)
 const PARKED := Vector3(20, 0, 20)
@@ -72,7 +73,7 @@ func _take() -> void:
 
 
 ## Empty hands, a pile on a slot: all of it, in the order it was put down, and one press more
-## puts the top one back there.
+## puts it back there.
 func _take_a_pile() -> void:
 	for place in PLACES:
 		for count: int in [1, 2, 3]:
@@ -90,8 +91,8 @@ func _take_a_pile() -> void:
 					and not is_instance_valid(pile), str(_held()))
 			check("%s: with one item_moved" % label, Sfx.play_count(&"item_moved") == sounds + 1)
 			await _press()
-			check("%s: the next press puts the top one back" % label, _held() == items.slice(0, -1)
-					and slots.thing_at(slot) != null and slots.thing_at(slot).contents() == ([items.back()] as Array[DeliveryItem]))
+			check("%s: the next press puts it all back" % label, not elf.is_carrying()
+					and slots.thing_at(slot) != null and slots.thing_at(slot).contents() == items, str(slots.things()))
 
 
 ## Empty hands, a bin: one item out.
@@ -136,23 +137,53 @@ func _stand_on_a_slot() -> void:
 						and not is_instance_valid(thing))
 
 
-## A stack of three on a slot, one press each, and a fourth item, which doesn't fit.
+## A stack of three with one press: all on one slot, on its pile as far as it goes, and two of
+## the same on two slots (the table has only one). What finds no slot stays in the arms.
 func _on_a_pile() -> void:
+	# What's there, what's held, what's on the slot in front after it, how many slots have
+	# something then, and how many stay in the arms, at the shelf and at the table.
+	var cases: Array[Array] = [
+		[[], [LAMP, LOG, JAR], [LAMP, LOG, JAR], 1, 0, 0],
+		[[LAMP], [LOG, JAR], [LAMP, LOG, JAR], 1, 0, 0],
+		[[LAMP, LOG], [JAR, BOWL], [LAMP, LOG, JAR], 2, 0, 1],
+		[[], [LOG, LOG, LOG], [LOG], 3, 0, 2],
+		[[], [LOG, LOG, LAMP], [LOG, LAMP], 2, 0, 1],
+		[[LOG], [LOG, LAMP], [LOG, LAMP], 2, 0, 1],
+	]
 	for place in PLACES:
-		await _reset(place)
-		for item: DeliveryItem in [LAMP, LOG, JAR]:
-			elf.take_new_item(item, PARKED)
-		await wait_frames(2)
-		var put: Array[DeliveryItem] = [JAR, LOG, LAMP]
-		for i in 3:
+		for each in cases:
+			await _reset(place)
+			if not each[0].is_empty():
+				var there: Array[DeliveryItem] = []
+				there.assign(each[0])
+				put_on(slots, slot, there)
+			for item: DeliveryItem in each[1]:
+				elf.take_new_item(item, PARKED)
+			await wait_frames(2)
+			var label := "%s, %d on it and %d held" % [place, each[0].size(), each[1].size()]
 			var target := elf.shown_grab_target()
-			check("%s, press %d: the slot or its pile is outlined" % [place, i + 1],
-					target == (slots.thing_at(slot) if i > 0 else slots.slot_node(slot)), str(target))
+			check("%s: the slot or its pile is outlined" % label,
+					target == (slots.thing_at(slot) if slots.thing_at(slot) else slots.slot_node(slot)), str(target))
 			var sounds := Sfx.play_count(&"item_moved")
 			await _press()
-			check("%s, press %d: the top one goes on" % [place, i + 1], _held().size() == 2 - i
-					and slots.thing_at(slot).contents() == put.slice(0, i + 1), str(slots.thing_at(slot).contents()))
-			check("%s, press %d: with one item_moved" % [place, i + 1], Sfx.play_count(&"item_moved") == sounds + 1)
+			var at_table := place == "the table"
+			var wanted: Array[DeliveryItem] = []
+			wanted.assign(each[2])
+			check("%s: what makes a pile goes on it" % label, slots.thing_at(slot).contents() == wanted,
+					str(slots.thing_at(slot).contents()))
+			check("%s: the rest goes on other slots" % label, slots.things().size() - slots.free_slots().size()
+					== (1 if at_table else each[3]) and _held().size() == each[5 if at_table else 4],
+					"%s, %d in the arms" % [slots.things(), _held().size()])
+			check("%s: with one item_moved" % label, Sfx.play_count(&"item_moved") == sounds + 1)
+	# A pile with the only thing held isn't for it: the free slot beside it is.
+	await _reset("the shelf")
+	put_on(slots, slot, [LOG])
+	elf.global_position = flat(slots.slot_position(slot).lerp(slots.slot_position(slot - 1), 0.35)) - AHEAD
+	elf.take_new_item(LOG, PARKED)
+	await wait_frames(2)
+	await _press()
+	check("a log doesn't go on a log", slots.thing_at(slot).count == 1 and not elf.is_carrying()
+			and slots.things().size() - slots.free_slots().size() == 2, str(slots.things()))
 
 
 ## Nothing in front: down on the ground.
@@ -355,6 +386,7 @@ func _press() -> void:
 	await wait_frames(2)
 	elf.touch_grab = false
 	await wait_frames(2)
+	await after_grab()
 
 
 ## What the elf's items are, the bottom one first.

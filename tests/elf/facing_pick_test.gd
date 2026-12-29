@@ -41,11 +41,8 @@ func run() -> void:
 	check("carrying an item, it still shows over the bin in front, for one more",
 			elf.shown_grab_target() == ahead, "marker over %s" % elf.shown_grab_target())
 
-	# Set it down to the side (facing +X), clear it away, and take the front
-	# bin away: only the one behind is in reach.
-	elf.rotation.y = -PI * 0.5
-	await wait_frames(1)
-	await _press()
+	# Take it out of the arms, and the front bin away: only the one behind is in reach.
+	elf._let_go()
 	if is_instance_valid(carried):
 		carried.get_parent().remove_child(carried)
 		carried.queue_free()
@@ -90,6 +87,7 @@ func _floor() -> StaticBody3D:
 func _press() -> void:
 	await _key(KEY_SPACE, true)
 	await _key(KEY_SPACE, false)
+	await after_grab()
 
 
 func _key(code: Key, pressed: bool) -> void:

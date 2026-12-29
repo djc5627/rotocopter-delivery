@@ -1,8 +1,8 @@
 extends GameTest
 ## An elf carrying a stack of packages (Elf.carried_packages): standing still at the shelf,
-## press after press of Grab lifts them off it one on another, up to stack_size, and puts
-## them back one at a time; on open ground it sets them down the same way. One it just
-## put down isn't for its Grab until it's been out of the cone or out of reach. (Items
+## press after press of Grab lifts them off it one on another, up to stack_size, and one more
+## puts them all back; on open ground it sets them all down, and the next takes them all up,
+## also from behind. A second tap right after one that took something drops nothing. (Items
 ## don't go on packages: item_stack_test.) A nearer free slot wins over a package further off, and what's
 ## outlined is what the press is for. A hit scatters two or more, loses none and leaves a
 ## single one in the arms; a knock-out drops them all. Nothing in the arms, at whatever
@@ -30,7 +30,9 @@ func run() -> void:
 	await _shelf_there_and_back(3)
 	await _shelf_there_and_back(5)
 	await _ground()
-	await _turning_away()
+	await _shelf_without_room()
+	await _all_round()
+	await _second_tap()
 	await _nearer_first()
 	await _hit(3)
 	await _hit(2)
@@ -40,8 +42,8 @@ func run() -> void:
 	await _one_freed()
 
 
-## [param count] packages on the shelf: three presses lift three, a fourth doesn't take
-## another, and three put three back.
+## [param count] packages on the shelf: three presses lift three, and a fourth puts
+## them all back.
 func _shelf_there_and_back(count: int) -> void:
 	await _reset(true)
 	var first: int = MIDDLE - floori(count / 2.0)
@@ -59,11 +61,9 @@ func _shelf_there_and_back(count: int) -> void:
 			and stack[1].global_position.y < stack[2].global_position.y - 0.3
 			and stack.all(func(each: Package) -> bool: return each.freeze and each.in_arms and each.collision_layer == 0))
 	check("%s: it walks as with one" % label, is_equal_approx(elf.top_speed(), elf.walk_speed * elf.carry_speed_scale))
-	for i in 3:
-		await _press()
-		check("%s: press %d puts the top one back" % [label, i + 1],
-				elf.carried_packages() == stack.slice(0, 2 - i) and shelf.slot_of(stack[2 - i]) >= 0,
-				"%d in the arms, on slot %d" % [elf.carried_packages().size(), shelf.slot_of(stack[2 - i])])
+	await _press()
+	check("%s: a fourth puts them all back" % label, not elf.is_carrying() and stack.all(func(each: Package) -> bool:
+			return shelf.slot_of(each) >= 0), "%d in the arms, %s" % [elf.carried_packages().size(), shelf.things()])
 
 
 func _ground() -> void:
@@ -73,35 +73,66 @@ func _ground() -> void:
 	await wait_frames(2)
 	check("with three, a fourth isn't outlined", elf.shown_grab_target() == null, str(elf.shown_grab_target()))
 	fourth.free()
+	await _press()
+	check("on the ground a press sets them all down", not elf.is_carrying() and stack.all(func(each: Package) -> bool:
+			return each.loose_time() >= 0.0 and not each.in_arms and each.collision_layer != 0),
+			"%d in the arms" % elf.carried_packages().size())
+	await wait_seconds(0.3)
+	var nearest := INF
 	for i in 3:
-		await _press()
-		check("on the ground, press %d sets the top one down" % (i + 1), elf.carried_packages() == stack.slice(0, 2 - i)
-				and stack[2 - i].loose_time() >= 0.0 and not stack[2 - i].in_arms and stack[2 - i].collision_layer != 0,
-				"%d in the arms" % elf.carried_packages().size())
+		for k in i:
+			nearest = minf(nearest, flat(stack[i].global_position - stack[k].global_position).length())
+	check("set_down_spacing apart", nearest > elf.set_down_spacing - 0.02, "%.2f m" % nearest)
 	await _press()
-	check("a fourth press takes none up again", not elf.is_carrying() and elf.shown_grab_target() == null)
+	check("and the next takes them all up again", elf.carried_packages().size() == 3,
+			"%d in the arms" % elf.carried_packages().size())
 
 
-func _turning_away() -> void:
+## Three held and two free slots: one stays in the arms.
+func _shelf_without_room() -> void:
+	await _reset(true)
+	for i in shelf.slot_count:
+		if i > 1:
+			put_on(shelf, i, [LAMP])
+	elf.global_position = flat(shelf.slot_position(1)) - AHEAD
+	var stack := await _give(3)
+	await _press()
+	check("with two free slots two go on, the top one in front", shelf.thing_at(1) == stack[2]
+			and shelf.thing_at(0) == stack[1] and elf.carried_packages() == stack.slice(0, 1), str(shelf.things()))
+
+
+## Whichever way the elf faces, and whether or not it holds one, a press takes the packages
+## within pickup_range.
+func _all_round() -> void:
+	for held: int in [0, 1]:
+		for behind: bool in [false, true]:
+			await _reset()
+			await _give(held)
+			if behind:
+				elf.rotation.y = PI
+			var near := _package(Vector3(0, 0, -(elf.pickup_range - 0.1)))
+			var past := _package(Vector3(0.8, 0, -(elf.pickup_range + 0.3)))
+			await wait_frames(2)
+			await _press()
+			check("holding %d, one %s is taken, and none past pickup_range" % [held, "behind" if behind else "in front"],
+					near.in_arms and not past.in_arms and elf.carried_packages().size() == held + 1,
+					"%d in the arms" % elf.carried_packages().size())
+
+
+## Two taps right after each other: the second drops nothing. After double_tap_time it does.
+func _second_tap() -> void:
 	await _reset()
-	var stack := await _give(1)
-	await _press()
-	var spot := stack[0].global_position
-	check("setup: it's down, in front", elf.faces(spot) and not elf.is_carrying())
-	elf.rotation.y = PI
+	_package(AHEAD)
 	await wait_frames(2)
-	elf.rotation.y = 0.0
-	await wait_frames(2)
-	check("after turning away and back it's outlined", elf.shown_grab_target() == stack[0])
+	for i in 2:
+		elf.touch_grab = true
+		await wait_frames(3)
+		elf.touch_grab = false
+		await wait_frames(3)
+	check("a second tap right away drops nothing", elf.carried_packages().size() == 1)
+	await wait_seconds(elf.double_tap_time)
 	await _press()
-	check("and a press takes it up", elf.carried_packages() == stack)
-	await _press()
-	elf.global_position = Vector3(0, 0, 3)
-	await wait_frames(2)
-	elf.global_position = Vector3.ZERO
-	await wait_frames(2)
-	await _press()
-	check("the same after walking away and back", elf.carried_packages() == stack)
+	check("a later one does", not elf.is_carrying())
 
 
 ## A free slot and a package on the ground: the nearer is outlined, and wins.
@@ -187,7 +218,8 @@ func _one_freed() -> void:
 	check("with the top one freed the next is on top", elf.carried_package() == stack[1]
 			and elf.carried_packages().size() == 2)
 	await _press()
-	check("and is what's set down", elf.carried_package() == stack[0] and stack[1].loose_time() >= 0.0)
+	check("and both are set down", not elf.is_carrying() and stack[0].loose_time() >= 0.0
+			and stack[1].loose_time() >= 0.0)
 
 
 func _give(count: int) -> Array[Package]:
@@ -202,6 +234,7 @@ func _press() -> void:
 	await wait_frames(2)
 	elf.touch_grab = false
 	await wait_frames(2)
+	await after_grab()
 
 
 ## A sealed lamp, lying loose at [param at].

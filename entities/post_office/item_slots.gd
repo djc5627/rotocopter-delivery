@@ -127,6 +127,12 @@ func can_put_item(i: int) -> bool:
 	return there == null or (there.is_pile() and there.count < there.pile_size)
 
 
+## True if the loose [param item] could go on slot [param i] now (can_put_item()) and make a
+## pile with what's there: no recipe has two of the same item.
+func can_share(item: Package, i: int) -> bool:
+	return can_put_item(i) and (thing_at(i) == null or not thing_at(i).contents().has(item.item))
+
+
 ## Puts the loose [param item] on slot [param i], on the pile there or as the first of a new
 ## one. The item itself is gone: it's only counted in the pile now. Returns false (and leaves
 ## it alone) if it isn't a loose item or can't go there (can_put_item()).

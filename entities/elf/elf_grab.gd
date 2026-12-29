@@ -6,28 +6,32 @@ extends Node
 ## carries it out.
 ##
 ## A child of the Elf (node "Grab"). The tuning (set_down_distance,
-## set_down_spacing) stays on the Elf and is read from it. The elf calls press()
+## set_down_spacing, double_tap_time) stays on the Elf and is read from it. The elf calls press()
 ## on the frame Grab goes down. Everything happens on the press.
 ##
 ## Empty-handed, it takes the best thing in reach: a loose item or a package off the ground, a
 ## package or a whole pile off a slot (ItemSlots: the shelf's and the table's), or an item from
-## an ItemBin. With an item on the ground in front come all the others in front, nearest first,
-## up to Elf.stack_size (_take_items). A net with fish in it is pulled in, and they come into the
-## arms (FishingSpot.pull_in).
+## an ItemBin. With something on the ground come all the others of its sort (items, or packages)
+## in reach, whichever way the elf faces, as far as they fit (_take_loose). A net with fish in it
+## is pulled in, and they come into the arms (FishingSpot.pull_in).
 ##
-## Holding something, only what's in front (Elf.faces) counts. A package is first
+## Holding something, a package is first
 ## handed to the customer it's for (ElfHandOver), else a wrong customer shakes
-## their head. Then the nearest of these (ElfReach.put_spot):
-## - another package, on the ground or a slot: it goes on top of those in the arms, up to
+## their head. Then the best of these (ElfReach.put_spot), the first four of them wherever they
+## are in reach, and the others only in front (Elf.faces):
+## - more packages, on the ground or one on a slot: on top of those in the arms, up to
 ##   Elf.stack_size;
-## - loose items on the ground, with items in the arms: every one in front that fits goes
-##   on top;
-## - an ItemBin, with items in the arms: one more goes on top. But with any that was lifted off
-##   a slot, they all go back in the bins, each in its own (DepositZone.put_back);
+## - loose items on the ground, with items in the arms: all that fit go on top;
+## - an ItemBin, with items in the arms: one more goes on top;
 ## - a net with fish in it: as many as fit go on top of the items in the arms;
-## - a slot that's free: the top package or item is put there;
-## - a pile with room on a slot: the top item goes on it.
-## With none of those the top one is set down (_set_down).
+## - with any item that was lifted off a slot, an ItemBin: they all go back in the bins, each in
+##   its own (DepositZone.put_back);
+## - a slot that's free, or a pile with room: everything in the arms is put there, and what
+##   can't share that slot on the free ones next to it (_put_on).
+## With none of those it's all set down (_set_down).
+##
+## For Elf.double_tap_time after it took something a press never puts anything down, so a
+## second tap meant for more doesn't drop what the first one took.
 
 ## What a set-down thing can't be put inside or behind: the world and fences.
 const SOLID_LAYERS := Elf.WORLD_LAYER | Elf.FENCES_LAYER
@@ -41,6 +45,13 @@ const SPOT_RING_STEP := 0.1
 const SPOT_SEARCH_RADIUS := 2.5
 const SPOTS_PER_RING := 24
 
+## Seconds left during which a press puts nothing down.
+var _just_took := 0.0
+
+
+func _physics_process(delta: float) -> void:
+	_just_took = maxf(_just_took - delta, 0.0)
+
 
 ## Does what Grab does now (see the class docs).
 func press() -> void:
@@ -53,26 +64,53 @@ func press() -> void:
 	if carried.is_sealed() and _start_hand_over():
 		return
 	var spot := elf.reach().put_spot()
-	if spot.is_empty():
-		_set_down()
-		return
-	if spot.has("put_back"):
-		elf.reach().deposit_zone().put_back(elf)
-		return
-	var onto := spot.target as Package
-	if spot.target is ItemBin or spot.target is FishingSpot or (onto and elf.can_stack(onto)):
+	if spot.get("take", false):
 		_take(spot.target)
 		return
-	var slots: ItemSlots = spot.slots
-	elf._let_go()
-	if carried.is_item():
-		if slots.put_item(carried, spot.slot):
-			Sfx.play(&"item_moved")
-			return
-	elif slots.place(carried, spot.slot):
-		elf.reach().remember_put_down(carried)
+	if _just_took > 0.0:
 		return
-	elf._pick_up(carried)
+	if spot.is_empty():
+		_set_down()
+	elif spot.has("put_back"):
+		elf.reach().deposit_zone().put_back(elf)
+	else:
+		_put_on(spot.slots, spot.slot)
+
+
+## True for Elf.double_tap_time after a press took something.
+func has_just_taken() -> bool:
+	return _just_took > 0.0
+
+
+## Puts all the elf holds on [param slots], from slot [param slot] on: things that make a pile
+## together there, and the rest on the nearest free slots to it. No recipe has two of the same
+## item, so those never share a pile (ItemSlots.can_share). What finds no slot stays in the arms.
+func _put_on(slots: ItemSlots, slot: int) -> void:
+	var elf := _elf()
+	var left := elf.carried_packages()
+	var items := elf.carried_package().is_item()
+	if not items:
+		# The top one goes where the elf is aiming.
+		left.reverse()
+	var from := slots.slot_position(slot)
+	var others := slots.free_slots()
+	others.erase(slot)
+	others.sort_custom(func(a: int, b: int) -> bool:
+		return from.distance_squared_to(slots.slot_position(a)) < from.distance_squared_to(slots.slot_position(b)))
+	var order: Array[int] = [slot]
+	order.append_array(others)
+	for i in order:
+		for thing: Package in left.duplicate():
+			if items and slots.can_share(thing, i):
+				slots.put_item(elf._let_go(thing), i)
+			elif not items and slots.can_place(thing, i):
+				slots.place(elf._let_go(thing), i)
+			else:
+				continue
+			left.erase(thing)
+	elf.reach().forget_taken()
+	if items:
+		Sfx.play(&"item_moved")
 
 
 ## Takes [param target] (from ElfReach.grab_target, or something to stack from put_spot)
@@ -80,11 +118,10 @@ func press() -> void:
 ## Nothing happens with null, or if it's no longer there to take.
 func _take(target: Node3D) -> void:
 	var elf := _elf()
+	var before := elf.carried_packages().size()
 	if target is FishingSpot:
 		(target as FishingSpot).pull_in(elf)
-		Sfx.play(&"item_moved")
-		return
-	if target is ItemBin:
+	elif target is ItemBin:
 		var bin := target as ItemBin
 		var item := bin.take()
 		if item and bin.stored:
@@ -93,39 +130,34 @@ func _take(target: Node3D) -> void:
 	elif target is Package:
 		var package := target as Package
 		var slots := elf.reach().slots_of(package)
-		if slots and package.is_pile():
+		if slots == null:
+			_take_loose(package)
+		elif package.is_pile():
 			for item in slots.take_pile(slots.slot_of(package)):
 				item.came_from = Package.From.SLOT
 				elf._pick_up(item)
-			Sfx.play(&"item_moved")
-			return
-		if slots:
+		else:
 			elf.reach().remember_taken(slots, slots.slot_of(package))
-			package = slots.take(package)
-		elif package.is_item():
-			_take_items(package)
-			return
-		elf._pick_up(package)
-	if elf.is_carrying():
+			elf._pick_up(slots.take(package))
+	if elf.carried_packages().size() > before:
+		_just_took = elf.double_tap_time
 		Sfx.play(&"item_moved")
 
 
-## Takes [param item] off the ground, and with one that's in front every other in front too,
-## nearest first, as far as they fit (ElfReach.items_in_front), with one sound for them all.
-func _take_items(item: Package) -> void:
+## Takes [param first] off the ground, and with it every other of its sort (items, or packages)
+## in reach, best first, as far as they fit (ElfReach.loose_in_reach).
+func _take_loose(first: Package) -> void:
 	var elf := _elf()
-	var others := elf.reach().items_in_front()
-	if not others.has(item):
-		others.clear()
-	others.erase(item)
-	item.came_from = Package.From.GROUND
-	elf._pick_up(item)
-	for each in others:
-		if not elf.can_stack(each):
+	var others := elf.reach().loose_in_reach(first.is_item())
+	others.erase(first)
+	var all: Array[Package] = [first]
+	all.append_array(others)
+	for each in all:
+		if each != first and not elf.can_stack(each):
 			break
-		each.came_from = Package.From.GROUND
+		if each.is_item():
+			each.came_from = Package.From.GROUND
 		elf._pick_up(each)
-	Sfx.play(&"item_moved")
 
 
 ## Carrying a package: hands it to its customer if they're in front (or starts
@@ -143,12 +175,22 @@ func _start_hand_over() -> bool:
 	return wrong != null
 
 
-## Sets the carried thing down loose and upright on the ground, with no throw,
-## set_down_distance ahead or at the nearest free spot (_free_spot).
+## Sets all the elf holds down on the ground, the top one first (_set_one_down).
 func _set_down() -> void:
 	var elf := _elf()
-	var spot := _free_spot(elf.carried_package())
-	var package := elf._let_go()
+	elf.reach().forget_taken()
+	var all := elf.carried_packages()
+	all.reverse()
+	for each: Package in all:
+		_set_one_down(each)
+
+
+## Sets [param package], one of those in the arms, down loose and upright, with no throw,
+## set_down_distance ahead or at the nearest free spot (_free_spot).
+func _set_one_down(package: Package) -> void:
+	var elf := _elf()
+	var spot := _free_spot(package)
+	elf._let_go(package)
 	package.linear_velocity = Vector3.ZERO
 	package.angular_velocity = Vector3.ZERO
 	# Its collision shape's bottom just clears the ground.
@@ -160,7 +202,6 @@ func _set_down() -> void:
 	package.release()
 	package.collision_layer = layer
 	package.collision_mask = mask
-	elf.reach().remember_put_down(package)
 	elf.package_set_down.emit(package)
 
 

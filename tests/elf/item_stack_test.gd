@@ -1,8 +1,8 @@
 extends GameTest
 ## An elf carrying a stack of loose items, of any mix (Elf.can_stack_item): one Grab lifts
-## every one in front that fits, nearest first (one behind it alone), more off the ground go
-## on top, and each press at a bin takes one more, up to stack_size. Standing still, as many
-## presses set them down again. Items never go on a package, nor packages on items. One being
+## every one in reach that fits, in front first and then nearest, more off the ground go
+## on top, and each press at a bin takes one more, up to stack_size. One more press sets them
+## all down again. Items never go on a package, nor packages on items. One being
 ## eaten stays. Use throws the top one. A hit scatters two or more, loses none and leaves a
 ## single one in the arms. It walks as with one.
 ##
@@ -81,7 +81,17 @@ func _behind() -> void:
 	var other := _item(LOG, Vector3(0.4, 0, 0.9))
 	await wait_frames(2)
 	await _press()
-	check("one behind is taken alone", elf.carried_packages() == ([behind] as Array[Package]) and not other.in_arms)
+	check("those behind are taken together too", elf.carried_packages() == ([behind, other] as Array[Package]))
+	# All round, as spores land: three in one go, whichever way it faces.
+	for turn in 8:
+		await _reset()
+		elf.rotation.y = TAU * turn / 8.0
+		for i in 3:
+			_item(LOG, Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 3.0) * 0.9)
+		await wait_frames(2)
+		await _press()
+		check("three round it are taken in one go, turned %d degrees" % (45 * turn), elf.carried_packages().size() == 3,
+				"%d in the arms" % elf.carried_packages().size())
 
 
 func _on_top() -> void:
@@ -104,19 +114,11 @@ func _put_down() -> void:
 		elf._pick_up(_item(LOG))
 	await wait_frames(2)
 	var stack := elf.carried_packages()
-	for i in 3:
-		await _press()
-		check("press %d sets the top one down" % (i + 1), elf.carried_packages() == stack.slice(0, 2 - i)
-				and stack[2 - i].loose_time() >= 0.0 and stack[2 - i].global_position.y < 0.5,
-				"%d in the arms" % elf.carried_packages().size())
 	await _press()
-	check("a fourth takes none up again", not elf.is_carrying())
-	elf.rotation.y = PI
-	await wait_frames(2)
-	elf.rotation.y = 0.0
-	await wait_frames(2)
+	check("a press sets all three down", not elf.is_carrying() and stack.all(func(each: Package) -> bool:
+			return each.loose_time() >= 0.0 and each.global_position.y < 0.5), "%d in the arms" % elf.carried_packages().size())
 	await _press()
-	check("after turning away and back one press takes all three", elf.carried_packages().size() == 3,
+	check("the next takes all three up again", elf.carried_packages().size() == 3,
 			"%d in the arms" % elf.carried_packages().size())
 
 
@@ -131,7 +133,7 @@ func _from_a_bin() -> void:
 		check("a press takes one more out of it", elf.carried_packages().size() == i + 2 and bin.stock() == 4 - i
 				and elf.carried_package().item == LAMP, "%d in the arms, %d left" % [elf.carried_packages().size(), bin.stock()])
 	await _press()
-	check("a fourth press sets one down, and takes none", elf.carried_packages().size() == 2 and bin.stock() == 3,
+	check("a fourth press sets them down, and takes none", not elf.is_carrying() and bin.stock() == 3,
 			"%d in the arms, %d left" % [elf.carried_packages().size(), bin.stock()])
 	bin.free()
 	await _reset()
@@ -220,6 +222,7 @@ func _press() -> void:
 	await wait_frames(2)
 	elf.touch_grab = false
 	await wait_frames(2)
+	await after_grab()
 
 
 ## A stored bin of [param item] in front, with [param stock] in it.

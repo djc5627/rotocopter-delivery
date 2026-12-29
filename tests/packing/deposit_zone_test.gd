@@ -156,10 +156,6 @@ func _item_from_a_bin() -> void:
 	await wait_frames(2)
 	await _tap()
 	check("setup: set down outside", not elf.is_carrying() and is_instance_valid(item))
-	elf.rotation.y = PI
-	await wait_frames(2)
-	elf.rotation.y = 0.0
-	await wait_frames(2)
 	await _tap()
 	check("setup: and taken up again", elf.carried_package() == item)
 	elf.global_position = INSIDE
@@ -350,3 +346,4 @@ func _tap() -> void:
 	await wait_frames(2)
 	elf.touch_grab = false
 	await wait_frames(2)
+	await after_grab()

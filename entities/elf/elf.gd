@@ -32,17 +32,16 @@ extends CharacterBody3D
 ## shelf's and the table's), or a new item from an ItemBin. Anything inside
 ## facing_cone_degrees ahead beats anything outside it, and the nearest wins
 ## within each.
-## Holding something, only what's inside that cone counts. A package is handed
-## over (below) if its customer is there. Otherwise the nearest counts: more to stack on
-## it, a free slot, or for an item a pile on a slot with room. With none of those it's set
+## Holding something, a package is handed
+## over (below) if its customer is there. Otherwise the best counts, the same way: more to
+## stack on it, or, only inside that cone, a slot that's free or has a pile with room, where it
+## all goes. With none of those it's all set
 ## down, loose and upright, set_down_distance ahead,
 ## at least set_down_spacing from anything else lying there.
 ##
 ## It carries up to stack_size sealed packages, one on another (carried_packages()):
-## holding one, Grab takes another in front, off the ground or a slot, on top. Only the
-## top one (carried_package()) is stood on a slot or set down. Loose items stack the same
-## way, of any mix, but never with packages, and one Grab lifts every one in front that
-## fits (ElfReach.items_in_front). Big boxes don't stack. A hit scatters a
+## holding one, Grab takes another in reach off a slot, or all that fit off the ground, on
+## top. Loose items stack the same way, of any mix, but never with packages. Big boxes don't stack. A hit scatters a
 ## stack of two or more (scatter()).
 ## A stack is held a little lower than one thing, each a little crooked on the one
 ## under it, and it sways as the elf walks (_arrange_load), for show only.
@@ -197,7 +196,7 @@ signal package_mailed(package: Package, customer: Character)
 ## Width of the cone in front of the elf, in degrees, inside which the action
 ## picks things: in reach, anything in it beats anything outside it (behind or
 ## to the side), and the nearest wins among each. Outside it only counts when
-## nothing in it is in reach, and never for Grab while holding something.
+## nothing in it is in reach, and never for where Grab puts a load.
 @export_range(0.0, 360.0, 1.0) var facing_cone_degrees := 120.0
 ## The most sealed packages, or loose items, it carries, one on another.
 @export_range(1, 5) var stack_size := 3
@@ -213,6 +212,8 @@ signal package_mailed(package: Package, customer: Character)
 ## How far (flat, in m) something is set down from anything else lying there:
 ## it goes to the nearest spot that's free.
 @export_range(0.0, 3.0, 0.05) var set_down_spacing := 0.7
+## Seconds after Grab took something during which it puts nothing down, for a second tap.
+@export_range(0.0, 2.0, 0.05) var double_tap_time := 0.25
 ## How far ahead (flat, in m, from the elf) a throw lands on flat ground.
 @export_range(0.1, 15.0, 0.1) var free_throw_distance := 3.5
 ## Launch angle above horizontal for throws, in degrees.

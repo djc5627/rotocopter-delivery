@@ -11,6 +11,7 @@ const POST_OFFICE_SCENE := "res://entities/post_office/post_office.tscn"
 const SPOT_SCENE := "res://world/props/fishing_spot/fishing_spot.tscn"
 const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 const LAMP := preload("res://data/items/lamp.tres")
+const LOG := preload("res://data/items/log.tres")
 const JAR := preload("res://data/items/spore_jar.tres")
 ## In the post office's zone, clear of its bins, table and counter.
 const INSIDE := Vector3(-2.4, 0, 1.5)
@@ -107,7 +108,7 @@ func _piles() -> void:
 	_build()
 	var pile := make_pile([LAMP], Vector3(0, 0, -0.9), world)
 	var slots := pile.get_parent() as ItemSlots
-	elf._pick_up(_item(LAMP, Vector3(20, 0, 20)))
+	elf._pick_up(_item(LOG, Vector3(20, 0, 20)))
 	await wait_frames(3)
 	await _tap(&"touch_grab")
 	await wait_seconds(A_WHILE)
@@ -211,6 +212,7 @@ func _tap(button: StringName) -> void:
 	await wait_frames(2)
 	elf.set(button, false)
 	await wait_frames(2)
+	await after_grab()
 
 
 func _plays(id: StringName) -> int:

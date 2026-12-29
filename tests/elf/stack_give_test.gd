@@ -161,8 +161,8 @@ func _before_a_slot() -> void:
 			check("a customer in front beats a nearer free slot", customer.carried_package() == stack[0]
 					and elf.carried_packages() == [stack[1]] and shelf.slot_of(stack[1]) < 0, str(elf.carried_packages()))
 		else:
-			check("setup: with no customer the top one goes on it", shelf.slot_of(stack[1]) >= 0
-					and elf.carried_packages() == [stack[0]])
+			check("setup: with no customer they go on it", shelf.slot_of(stack[1]) >= 0
+					and not elf.is_carrying())
 
 
 func _post_bottom_one() -> void:
@@ -302,6 +302,7 @@ func _press_grab() -> void:
 	await wait_frames(2)
 	elf.touch_grab = false
 	await wait_frames(2)
+	await after_grab()
 
 
 func _press_use() -> void:

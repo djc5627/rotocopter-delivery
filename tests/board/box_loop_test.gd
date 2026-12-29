@@ -111,6 +111,7 @@ func _stand(elf: Elf, at: Vector3, towards: Vector3) -> void:
 
 func _tap(code: Key) -> void:
 	await _hold(code, 2.0 / FPS)
+	await after_grab()
 
 
 func _hold(code: Key, seconds: float) -> void:

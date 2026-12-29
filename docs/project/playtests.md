@@ -6,7 +6,7 @@ What playing the game has shown, and what to do about it. Add notes as they come
 
 Built on `feature/urgency`. One playtest covers all of it: the customers' timers, the stacks, and what the user's first play (2026-12-28, see [Acted on](#acted-on)) and second play (2026-12-28, see [Last playtest: urgency, second](#last-playtest-urgency-second)) changed since, [piles and stacks](specs/piles_and_stacks.md). The second play's changes were played again on 2026-12-29, when the user liked them so far (see [the third playtest](#last-playtest-urgency-third)). The questions below are still open.
 
-**The bell, the bigger boxes and the split stump** (built 2026-12-29, not yet played), from the [spec](specs/bell_and_stump.md):
+**The bell, the bigger boxes and the split stump** (built and played 2026-12-29, when the user said only that it works great, so these are still open; see [the fourth playtest](#last-playtest-urgency-fourth)), from the [spec](specs/bell_and_stump.md):
 - Is moving each finished box off the stump good work, or a chore? If a chore, a box could hop to a free shelf slot.
 - Does one stump hold up three or four players?
 - Are four shelf slots enough?
@@ -77,6 +77,15 @@ One pair of hands, with no stacks, three beetle weeks at each speed: one order a
 - Run again after piles and stacks, with other seeds: the same picture. 14 s an order wins the week, and 22 s passes up to Thursday and loses two Fridays of three. The day's plan hasn't changed, and the script only takes the seconds an order as given.
 - By hand, one order at a time from scratch is about the 22 s row. So somebody alone who never stocks up is where Friday goes from just passed to lost, as before.
 
+## Last playtest: urgency, fourth
+
+Played 2026-12-29 by the user on `feature/urgency`, with the bell, the split stump and the bigger boxes (built the same day, see the third playtest). The user said it works great. They didn't answer the questions under [Next playtest](#next-playtest-urgency-with-piles-and-stacks), so those stay open. Four notes came with it:
+
+- **Woodcutting could be more interesting,** for example by timing an axe hit. Trees are too close to base, so they give too much wood. Not built; see [To act on](#to-act-on).
+- **Beetles get stuck behind the spore rocks too easily,** and the small beetles should stay around after the big one is killed, or it's too calm. Built on `bugfix/beetles-round-rocks`, not yet played: a beetle or the guard walks round a rock to reach an elf, and only rears up once the lunge is clear. Beating the guard leaves the small beetles out, and beaten ones are still replaced after 40 s.
+- **The customer homes are boring** for the space they take up. Could they be more dynamic, like the tables in *PlateUp!*, with something like taking back the plate to clear the table? Not built; see [To act on](#to-act-on).
+- **A pre-day phase** to move things around, as in *PlateUp!*: the shelves, the packing stump, the homes. Not built; see [To act on](#to-act-on).
+
 ## Last playtest: urgency, third
 
 Played 2026-12-29 by the user on `feature/urgency`, the build with the second play's changes. The user liked the changes so far. What was asked for, and what was built after it the same day (none of it has been played yet; see the [bell and stump spec](specs/bell_and_stump.md)):
@@ -86,7 +95,7 @@ Played 2026-12-29 by the user on `feature/urgency`, the build with the second pl
 - **Packing only on the stump:** a pile on a shelf shouldn't be boxed up. Built: only the packing stump packs. Shelves only hold things, and a finished box stays on the stump until somebody takes it.
 - **Layout:** the stump centred in front of the bins, with the shelf split. Built: the stump in the middle, with two shelf slots on each side.
 
-**Not played yet:** the bell, the bigger boxes and the new layout. The questions for them are under [Next playtest](#next-playtest-urgency-with-piles-and-stacks).
+**Played 2026-12-29** (see [the fourth playtest](#last-playtest-urgency-fourth)): the bell, the bigger boxes and the new layout. The user said it works great. The questions for them are still open, under [Next playtest](#next-playtest-urgency-with-piles-and-stacks).
 
 ## Last playtest: urgency, second
 
@@ -128,6 +137,13 @@ Not tried yet: two new players together.
 - **One pair of hands** was tried too, in a beetle week (two weeks at each speed): one order at a time, half as long again for a recipe. At 14 s an order, everyone was served up to Thursday, with 13 to 92 s left, and two were missed on Friday. At 18 s, the first ones were missed on Wednesday or Thursday, and Friday was only just passed in one week. At 22 s, one of the two weeks was lost on Friday.
 
 ## To act on
+
+- **Woodcutting** (urgency, fourth playtest, 2026-12-29; not built, to be planned): the trees are too close to base, so they give too much wood. Wanted: a timed axe hit, with limited trees spread out that grow back slower. *Claude's suggestion, not agreed:* holding Use stays the slow, easy chop, and a well-timed press chops faster, so the timing is a bonus rather than a must.
+- **Customer homes** (urgency, fourth playtest, 2026-12-29; not built, to be planned): the homes take up a lot of room for what they do, and the wish is for something more dynamic, like *PlateUp!*'s tables. *Claude's suggestions, not agreed:*
+  - A home orders for one to three people, and frees up once all of them are served.
+  - An empty crate is left at the door, and blocks the home until it's collected. A hand-over takes the crate straight away; a throw means a trip back for it.
+- **Pre-day moving** (urgency, fourth playtest, 2026-12-29; not built): a phase before the day to move things about, as in *PlateUp!*. *Claude's suggestion, not agreed:* it starts with the post office furniture only (shelves and the packing stump), together with buyable stumps and shelves (see [ideas](ideas.md#game-ideas)).
+- *Claude's suggested order, not agreed:* homes and wood planned together, then movable furniture with the shop, then the copter flight.
 
 - **Race round 4, still a bit easy alone** (2026-12-28, one player): the user's call is to leave it for now.
 - **Race round 3 playtest, still open** (2026-12-28, one player; the rest is in [Acted on](#acted-on)):

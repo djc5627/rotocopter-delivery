@@ -418,7 +418,7 @@
 | An evening is three quick screens: results, card, shop. No mocks before round 3 is built | User's call, 2026-12-24 (race round 3): they'll judge it in play |
 | A missed side job on the results is a pale flat shape with a hollow star, not a dark outline | Made while building, 2026-12-24 (race round 3, step 15): a dark one was lost on the dark panel |
 | The big fish's star comes on the fourth press, not as it lands. The old tree's star comes as it hits the ground. The fish starts and returns on the far side of the pond | Made while building, 2026-12-24 (race round 3, steps 13 and 14) |
-| Beating the guard empties the corner for the day. Raiders carry the gold sack only until that day's star is won | Made while building, 2026-12-24 (race round 3, step 12) |
+| Beating the guard empties the corner for the day. *Superseded 2026-12-29 (beetles): the small ones stay out, see below.* Raiders carry the gold sack only until that day's star is won | Made while building, 2026-12-24 (race round 3, step 12) |
 | Friday's gold ticket shows the fine part on offer, while the copter strip shows the scrap one | Made while building, 2026-12-24 (race round 3, scrap parts) |
 | By hand, a package goes to the nearest customer faced. The "exact order first" rule is for thrown or lying packages | Made while building, 2026-12-24 (race round 3, surprise orders) |
 | Rush hour shares four homes, so its extra customers wait their turn | Made while building, 2026-12-24 (race round 3, step 9) |
@@ -463,6 +463,8 @@
 | Only the packing stump boxes things up, with full hands too. Holding Use at a pile on a shelf shakes it. A finished box stays on the stump until somebody takes it, and nothing hops to a shelf by itself | User's call, 2026-12-29: packing only on the stump, and moving finished boxes is part of the work. Commit d3d0850 |
 | The bell's hold stays 2 s for both of its jobs, with a radial progress ring over it like the other holds | User's call, 2026-12-29 |
 | The "Go!" hand bell plays when a bell hold finishes, for both calling customers and ending the day | User's call, 2026-12-29 |
+| Beetles and the guard walk round a spore rock to reach an elf, and wind up only once the lunge is clear of rocks. An elf that ducks behind a rock after the wind-up is still safe | Bug fix, commit fc0985e, 2026-12-29: beetles lunged into a rock over and over, so an elf harvesting behind one was safe. Found in the playtest |
+| Beating the guard doesn't send the corner's small beetles off. They stay out all day, and beaten ones are still replaced after 40 s | User's playtest note, 2026-12-29 (commit d30c788): too calm without them |
 
 ## Open questions
 
@@ -475,3 +477,4 @@
 - **The Sunday finale.** A run is five days, Monday to Friday, for now (see the log). Whether a run ends on a Sunday with the Postmaster is still open.
 - **Story beats for mushroom folk:** customers and bowling pins for now; also mounts or troublemakers?
 - **Exact numbers** (day length, customers per day, patience, how often thieves come): set by playtesting.
+- **What beating the guard is worth.** Since 2026-12-29 its star is its only reward, as beating it no longer empties the corner. A better reward is open, not decided.

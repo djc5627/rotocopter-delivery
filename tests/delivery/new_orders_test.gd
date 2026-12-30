@@ -6,7 +6,7 @@ extends GameTest
 ## of favourites, none in the first wave, and nothing else in it moves. A customer who wants
 ## a surprise takes any sealed package, by hand, by throw and by mail, and pays for each thing
 ## in it. One who ordered exactly what lies there gets it first, though further off. A
-## surprise alone gives no box a tick, and shows the "?" in its bubble and on its ticket.
+## surprise alone gives no box a tick, and shows the "?" in its bubble and on the card of what's next.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
@@ -346,11 +346,9 @@ func _no_tick() -> void:
 	var picture := ItemPicture.sticker_for(SURPRISE.model)
 	check("a \"?\" in their bubble", icons.bubble_for(waiting[0]) != null
 			and icons.bubble_for(waiting[0]).texture == picture)
-	var plain_tickets := 0
-	for ticket: Control in tickets.tickets() + tickets.next_tickets():
-		plain_tickets += int(tickets.ticket_picture(ticket) == picture and tickets.ticket_ingredients(ticket).is_empty())
-	check("and on their ticket and the next, with nothing under it", tickets.tickets().size() == 1
-			and tickets.next_tickets().size() == 1 and plain_tickets == 2, "%d" % plain_tickets)
+	check("and on the next one's card, with nothing under it", tickets.orders().size() == 1
+			and tickets.order_picture(tickets.orders()[0]) == picture
+			and tickets.order_ingredients(tickets.orders()[0]).is_empty(), "%d orders" % tickets.orders().size())
 	check("no tick for surprises alone", overlay.bubble_for(box) != null and not overlay.bubble_for(box).has_tick())
 	spawner._upcoming[0] = LAMP
 	await wait_frames(2)

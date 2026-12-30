@@ -36,6 +36,7 @@
 [ext_resource type="Script" uid="uid://pll0lkvdx0ck" path="res://ui/copter_strip/copter_strip.gd" id="43_copter_strip"]
 [ext_resource type="Script" uid="uid://byf7kbtf0okji" path="res://systems/side_jobs/side_jobs.gd" id="44_side_jobs"]
 [ext_resource type="Script" uid="uid://cbhlbjkeebc6b" path="res://ui/station_bubbles/station_bubbles.gd" id="45_stations"]
+[ext_resource type="Script" uid="uid://deel4aa4cknkw" path="res://ui/chop_dials/chop_dials.gd" id="46_dials"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -185,6 +186,9 @@ script = ExtResource("34_bubbles")
 
 [node name="StationBubbles" type="CanvasLayer" parent="." unique_id=1410594787]
 script = ExtResource("45_stations")
+
+[node name="ChopDials" type="CanvasLayer" parent="." unique_id=1460240910]
+script = ExtResource("46_dials")
 
 [node name="HeartRows" type="CanvasLayer" parent="." unique_id=731846205]
 script = ExtResource("38_hearts")

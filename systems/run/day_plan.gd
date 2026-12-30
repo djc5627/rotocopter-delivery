@@ -23,14 +23,16 @@ extends Resource
 ## How many of each wave's customers want a recipe (CustomerSpawner.recipe_counts).
 ## Paired with wave_sizes by index; a missing one is 0.
 @export var recipe_counts := PackedInt32Array()
+## The most people who come out of one home together (CustomerSpawner.household_max).
+@export_range(1, 3) var household_max := 1
 ## Seconds a customer waits, from when they land outside, before they go home
 ## (CustomerSpawner.patience, which adds more for a recipe). 0: until they're served.
 @export_range(0.0, 600.0, 1.0) var patience := 0.0
 ## The part customer comes out at a random time between these two, in seconds after
-## "Go!" (CustomerSpawner.roll_part). Before the second wave, and with no recipe in the
-## first, nobody wants theirs before they're out.
-@export_range(0.0, 1800.0, 1.0) var part_from := 60.0
-@export_range(0.0, 1800.0, 1.0) var part_to := 85.0
+## "Go!" (CustomerSpawner.roll_part). A little before the middle of the day, between two
+## waves.
+@export_range(0.0, 1800.0, 1.0) var part_from := 120.0
+@export_range(0.0, 1800.0, 1.0) var part_to := 145.0
 ## Seconds after the day starts before the first thief is due (ThiefSpawner.first_delay).
 @export_range(0.0, 600.0, 0.1) var thief_first_delay := 20.0
 ## Seconds after a thief is gone before the next is due (ThiefSpawner.interval).

@@ -1,0 +1,98 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Example mock</title>
+<!-- A starter for /mock. Copy it, change the parts marked EDIT, then build it with mock.py. -->
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#211b26;color:#f3ecdf;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1160px;margin:0 auto;padding:24px 16px 90px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:20px;margin:44px 0 4px}p{margin:4px 0 12px;color:#cfc5bb;max-width:75ch}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button{font:inherit;color:inherit;background:#38303f;border:2px solid transparent;border-radius:10px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{border-color:#ffb52e;background:#4a3f4f}button:focus-visible,canvas:focus-visible,textarea:focus-visible{outline:3px solid #8fc7ff;outline-offset:2px}
+img{width:100%;border-radius:12px;display:block}
+.play{display:grid;grid-template-columns:minmax(0,720px) minmax(220px,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.play{grid-template-columns:1fr}}
+canvas{display:block;border-radius:12px;max-width:100%;touch-action:none;cursor:pointer;background:#5f8f4e}
+label{display:block;margin:12px 0 0}input[type=range]{width:100%;accent-color:#ffb52e}
+textarea{width:100%;font:inherit;color:inherit;background:#38303f;border:0;border-radius:10px;padding:10px}
+.n{font-variant-numeric:tabular-nums;color:#ffce6b}kbd{background:#4a3f4f;border-radius:5px;padding:1px 7px}
+</style><main>
+<h1 id="title"></h1><p id="intro"></p>
+<div id="choices"></div>
+<h2 id="ptitle"></h2><p id="pnote"></p>
+<div class="play"><canvas id="c" width="720" height="552" tabindex="0" aria-label="Playable mock"></canvas>
+<div><div id="sliders"></div><p style="margin-top:16px" id="rates"></p><p id="score"></p><button id="reset">Reset numbers</button></div></div>
+<h2>Send it back</h2><p>Anything you'd change, then copy and paste the result into the chat.</p>
+<textarea id="notes" rows="3" aria-label="Notes"></textarea>
+<div class="tabs"><button id="copy">Copy my choices</button></div><pre id="out"></pre>
+</main><script>
+const D=/*PICTURES*/{};
+const $=i=>document.getElementById(i),el=(t,p)=>p.appendChild(document.createElement(t));
+
+// ---- EDIT: words, choices and sliders. The recommended option comes first. ----
+const PAGE={title:'Example mock',intro:'One line on what to decide here.',
+  play:'Try the timing',note:'Hold <kbd>Space</kbd>, the picture or a controller face button. For a strong hit, let go and press again in the coloured slice.'};
+const CHOICES=[{id:'layout',title:'Which layout?',note:"Pictures from the game's own camera.",options:[
+  {name:'A. First option (my pick)',pic:'example_a',note:'What it is good at, and what it costs.'},
+  {name:'B. Second option',pic:'example_b',note:'What it is good at, and what it costs.'},
+  {name:'Today',pic:'example_now',note:'How it is now, to compare with.'}]}];
+const SLIDERS=[
+  {id:'beat',name:'Time between hits',min:.5,max:1.4,step:.05,value:1.1,unit:' s'},
+  {id:'win',name:'Time to press in',min:.1,max:.5,step:.01,value:.25,unit:' s'},
+  {id:'str',name:'A strong hit counts as',min:2,max:4,step:1,value:3,unit:' hits'},
+  {id:'hpl',name:'Hits for a log',min:3,max:8,step:1,value:4,unit:' hits'}];
+
+// ---- EDIT: the rules, with nothing drawn here, so check() can play them too. ----
+class Sim{
+  constructor(v){this.v=v;this.t=-1;this.held=false;this.spoiled=false;this.hits=0;this.logs=0;this.last=null}
+  get end(){return this.v.beat+this.v.win/2}
+  get open(){return this.v.beat-this.v.win/2}
+  hit(strong){this.hits+=strong?this.v.str:1;while(this.hits>=this.v.hpl){this.hits-=this.v.hpl;this.logs++}this.t=0;this.spoiled=false;this.last={strong,age:0}}
+  press(){if(this.held)return;this.held=true;if(this.t<0)this.hit(false);else if(!this.spoiled&&this.t>=this.open)this.hit(true);else this.spoiled=true}
+  release(){this.held=false}
+  tick(d){if(this.last)this.last.age+=d;if(this.t<0)return;this.t+=d;if(this.t>=this.end){if(this.held||this.spoiled)this.hit(false);else this.t=-1}}
+}
+// Ways to play it, each called 60 times a second. Add the ones that could cheat.
+const PLAYERS={
+  hold:s=>s.press(),
+  mash:(s,i)=>i%6<3?s.press():s.release(),
+  'on the beat':s=>{if(s.t<0||(s.t>=s.v.beat&&!s.held))s.press();else s.release()},
+  'early, then on the beat':(s,i)=>{const early=s.t>.3&&s.t<.4;if(s.t<0||early||s.t>=s.v.beat)s.press();else s.release()}};
+// Run check() in the console, or read it on the page: logs from each way of playing.
+function check(seconds=60,v=vals()){const r={};for(const k in PLAYERS){const s=new Sim(v);for(let i=0;i<seconds*60;i++){PLAYERS[k](s,i);s.tick(1/60)}r[k]=s.logs}return r}
+
+// ---- EDIT: how it looks. Use pictures from the game where you can. ----
+const g=$('c').getContext('2d');
+function draw(s){g.clearRect(0,0,720,552);
+  if(s.last){g.fillStyle=s.last.strong?'#fff3b0':'#e0b277';g.beginPath();g.arc(360,330,Math.max(0,(s.last.strong?90:45)*(1-s.last.age/.3)),0,7);g.fill()}
+  if(s.t<0)return;const x=360,y=170,R=90,a0=-Math.PI/2,A=t=>a0+2*Math.PI*t/s.end,inside=s.t>=s.open&&!s.spoiled;
+  const disc=(r,c)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=c;g.fill()};disc(R+11,'#2a2030');disc(R,'#f6ecd8');
+  g.beginPath();g.moveTo(x,y);g.arc(x,y,R,A(s.open),A(s.end));g.fillStyle=s.spoiled?'#9a939c':inside?'#fff7c9':'#ffab2e';g.fill();
+  g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(A(s.t))*R*.92,y+Math.sin(A(s.t))*R*.92);g.lineWidth=15;g.lineCap='round';g.strokeStyle=s.spoiled?'#9a939c':'#2a2030';g.stroke();disc(14,'#2a2030')}
+const score=s=>'Logs: <span class=n>'+s.logs+'</span>';
+
+// ---- The rest works as it is. ----
+const picked={},start=Object.fromEntries(SLIDERS.map(s=>[s.id,s.value]));
+const vals=()=>Object.fromEntries(SLIDERS.map(s=>[s.id,+$('s_'+s.id).value]));
+document.title=PAGE.title;$('title').textContent=PAGE.title;$('intro').textContent=PAGE.intro;$('ptitle').textContent=PAGE.play;$('pnote').innerHTML=PAGE.note;
+for(const c of CHOICES){const box=$('choices');el('h2',box).textContent=c.title;el('p',box).textContent=c.note;
+  const tabs=el('div',box);tabs.className='tabs';const im=el('img',box),note=el('p',box);
+  const show=o=>{picked[c.id]=o.name;im.hidden=!D[o.pic];im.src=D[o.pic]||'';im.alt=o.name;note.textContent=o.note;for(const b of tabs.children)b.setAttribute('aria-pressed',b.textContent===o.name);out()};
+  for(const o of c.options){const b=el('button',tabs);b.textContent=o.name;b.onclick=()=>show(o)}c.first=()=>show(c.options[0])}
+for(const s of SLIDERS){const l=el('label',$('sliders'));l.append(s.name+' ');const n=el('span',l);n.className='n';n.id='n_'+s.id;
+  const i=el('input',l);Object.assign(i,{type:'range',id:'s_'+s.id,min:s.min,max:s.max,step:s.step});i.value=s.value;i.oninput=changed}
+let sim=new Sim(vals());
+function changed(){const v=vals();sim.v=v;for(const s of SLIDERS)$('n_'+s.id).textContent=v[s.id]+s.unit;
+  $('rates').innerHTML='In a minute: '+Object.entries(check(60,v)).map(([k,n])=>k+' <span class=n>'+n+'</span>').join(', ')+'.';out()}
+function result(){const v=vals();return [...CHOICES.map(c=>c.title+' '+picked[c.id]),...SLIDERS.map(s=>s.name+': '+v[s.id]+s.unit+(v[s.id]===start[s.id]?'':' (was '+start[s.id]+')')),$('notes').value.trim()&&'Notes: '+$('notes').value.trim()].filter(Boolean).join('\n')}
+function out(){$('out').textContent=result()}
+$('notes').oninput=out;$('reset').onclick=()=>{for(const s of SLIDERS)$('s_'+s.id).value=s.value;sim=new Sim(vals());changed()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(result());$('copy').textContent='Copied'}catch(e){getSelection().selectAllChildren($('out'));$('copy').textContent='Press Ctrl+C to copy'}setTimeout(()=>$('copy').textContent='Copy my choices',2000)};
+CHOICES.forEach(c=>c.first());changed();
+addEventListener('keydown',e=>{if(e.code==='Space'&&!/BUTTON|TEXTAREA/.test(e.target.tagName)){e.preventDefault();if(!e.repeat)sim.press()}});
+addEventListener('keyup',e=>{if(e.code==='Space')sim.release()});addEventListener('blur',()=>sim.release());
+$('c').onpointerdown=e=>{$('c').setPointerCapture(e.pointerId);sim.press()};$('c').onpointerup=$('c').onpointercancel=()=>sim.release();
+let pad=false,last=performance.now();
+function frame(n){const d=Math.min((n-last)/1000,.05);last=n;let p=false;try{for(const q of navigator.getGamepads())if(q)for(let i=0;i<4;i++)p=p||q.buttons[i].pressed}catch(e){}
+  if(p&&!pad)sim.press();if(!p&&pad)sim.release();pad=p;sim.tick(d);draw(sim);$('score').innerHTML=score(sim);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script></html>

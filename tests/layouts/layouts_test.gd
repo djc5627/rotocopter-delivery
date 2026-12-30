@@ -1,6 +1,6 @@
 extends GameTest
-## The board lists one layout, Wild, and it's playable: four cottages with the
-## first four roof colours, a post office room (group "post_office") with
+## The board lists one layout, Wild, and it's playable: three cottages with the
+## first three roof colours, a post office room (group "post_office") with
 ## a packing table, a counter and an
 ## order board, somewhere to gather everything the day's orders need, customer spawners ordering the day's open ones, every home's
 ## gate reachable on foot from the counter, every counter slot inside the
@@ -26,8 +26,8 @@ const WORLD_MASK := 1
 const COTTAGE := [1.6, 1.5, 1.32, 1.4]
 ## Layouts the board must list, in order.
 const EXPECTED_IDS: Array[String] = ["wild"]
-## Layouts with fewer than five homes (Wild has no Home5).
-const HOME_COUNTS := {"wild": 4}
+## Layouts with fewer than five homes.
+const HOME_COUNTS := {"wild": 3}
 ## A retired layout's saved choice.
 const RETIRED_PATH := "res://levels/greybox_board/layouts/split.tscn"
 ## Layouts that borrow another layout's week (none now: Wild has its own).

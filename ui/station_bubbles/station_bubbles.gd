@@ -14,7 +14,7 @@ extends CanvasLayer
 ## - station_at() -> Vector3: where the bubble's tip goes, in the world.
 ##
 ## The bubble is white with a ring round it that fills for the next one. FULL, the ring
-## drains instead. On ALARM the bubble is red and shakes. STOPPED, it's grey with no ring.
+## drains instead, slower towards the end (DrainCurve). On ALARM the bubble is red and shakes. STOPPED, it's grey with no ring.
 ## Drawn like CustomerIcons' bubbles: flat Node2Ds, under the HUD, after the camera has
 ## moved, as big as if they stood in the world. Sizes are in pixels for a round part
 ## bubble_size wide.
@@ -142,6 +142,13 @@ class Bubble:
 	func has_ring() -> bool:
 		return mood != Mood.STOPPED
 
+	func is_draining() -> bool:
+		return mood == Mood.FULL or mood == Mood.ALARM
+
+	## How much of the ring is drawn, 0 to 1.
+	func ring_share() -> float:
+		return DrainCurve.shown(progress) if is_draining() else progress
+
 	func _draw() -> void:
 		var radius := overlay.bubble_size * 0.5
 		var border := overlay.border_width
@@ -174,6 +181,7 @@ class Bubble:
 		draw_arc(middle, radius, 0.0, TAU, 48, Color(0, 0, 0, 0.25) if mood == Mood.ALARM else overlay.ring_back_color,
 				overlay.ring_width, true)
 		if progress > 0.0:
-			# Draining, it empties clockwise, as the customers' rings do.
-			var from := -PI * 0.5 + (0.0 if mood == Mood.WORKING else TAU * (1.0 - progress))
-			draw_arc(middle, radius, from, from + TAU * progress, 48, color, overlay.ring_width, true)
+			# Draining, it empties clockwise and slower towards the end, as the customers' bars do.
+			var length := TAU * ring_share()
+			var from := -PI * 0.5 + (TAU - length if is_draining() else 0.0)
+			draw_arc(middle, radius, from, from + length, 48, color, overlay.ring_width, true)

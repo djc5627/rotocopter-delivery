@@ -2,7 +2,7 @@ extends GameTest
 ## The day on the real greybox board: no customers during the countdown or
 ## just after it (the first wave comes wave_times[0] into the day), the day's
 ## beetles and a guard already out patrolling right after it, and the
-## order board shows that wave's orders as NEXT tickets; then the first wave
+## order tickets show that wave's orders; then the first wave
 ## (pulled forward here rather than waited for) comes out; the clock (shortened here) runs out with the minimum served and customers still
 ## waiting and ends the day with "Day done!", then the results screen shows
 ## "Monday done!" and its button goes on to the evening's cards. Points DayResults at a test
@@ -55,8 +55,6 @@ func run() -> void:
 		var skip := skips.front() as RunDebugSkip if skips.size() > 0 else null
 		check("the board has a RunDebugSkip wired to the run and results",
 				skip != null and skip.run == board_run and skip.results == results)
-		if skip:
-			skip.reload_on_skip = false
 		check("a new run starts on Monday", RunState.running and board_run.day_name() == "Monday",
 				"'%s', running %s" % [board_run.day_name(), RunState.running])
 		var monday: DayPlan = board_run.plan.days[0]
@@ -113,10 +111,9 @@ func run() -> void:
 	var boards := level.find_children("*", "OrderTickets", true, false)
 	var board := boards.front() as OrderTickets if boards.size() > 0 else null
 	var upcoming := spawner.upcoming_orders().size()
-	check("the order tickets show the first wave as NEXT tickets", board != null and upcoming > 0
-			and board.next_tickets().size() == upcoming and board.tickets().is_empty(),
-			"%d next, %d upcoming, %d waiting tickets" % [board.next_tickets().size() if board else -1,
-			upcoming, board.tickets().size() if board else -1])
+	check("the order tickets show the first wave", board != null and upcoming > 0
+			and board.orders().size() == upcoming, "%d orders, %d upcoming" % [
+			board.orders().size() if board else -1, upcoming])
 	_pull_first_wave(spawner)
 	await wait_frames(3)
 	check("the first wave is out", spawner.waiting_customers().size() == spawner.wave_sizes[0],

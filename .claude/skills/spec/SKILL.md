@@ -22,12 +22,16 @@ Put your suggested answer first in each question, marked "(Recommended)".
 Before you suggest anything, check it against the code (input map, layers,
 existing exports), so you don't suggest something that's already taken.
 
+**Mock what they need to see or try.** When a question is about how something
+looks, where things stand or how a timing feels, make a page with `/mock`
+before asking it, rather than describing the options in words.
+
 1. **First round:** the questions that most change what gets built, at most
    about five. Don't ask for numbers that playtesting will settle: pick a
    default and mark it as a starting value.
 2. **Confidence check:** after each round, give a confidence score out of 10
    for how clear the feature's direction is, and list in one line each what
-   still feels uncertain. Then ask with AskUserQuestion: write the spec now,
+   still feels uncertain, and which of it is worth a mock. Then ask with AskUserQuestion: write the spec now,
    or another round of questions. Recommend "more questions" while real
    design choices are still open, and "write the spec" once only details are
    left that the spec can set as defaults.
@@ -53,6 +57,8 @@ Behaviour in plain words. Each tunable as `@export name = default` (unit).
 Only if players see something new: each new thing's shape, colours and what
 makes it recognisable from the camera, per `docs/design/visual-style.md`.
 Mark placeholders, and the step that replaces them (or the roadmap item).
+If it was mocked: the still of the chosen look (`specs/<feature>/`), and the
+numbers the user picked as the defaults.
 
 ## Where it fits
 Folders and files (per CLAUDE.md layout), scene trees, class_names,

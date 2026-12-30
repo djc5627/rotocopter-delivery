@@ -1,8 +1,8 @@
 extends GameTest
 ## The bell that calls the next customers and ends the day (DayBell, ElfPack,
 ## ElfReach.bell_in_reach, Day). With one waiting, or only the gold one still to come,
-## a press only shakes it and pops up how many are left: "1 to go!". With nobody waiting and a
-## wave to come, holding Use for ring_time calls that wave and pays for it. Once everyone's
+## a press only shakes it and pops up how many are left: "1 to go!". With a wave to come and
+## room for it, holding Use for ring_time calls that wave and pays for it. Once everyone's
 ## served, or gone without their package, it ends the day, as passed. A hold for the one never
 ## does the other. It swings harder and harder, with a ring that fills. Letting go loses the
 ## progress, unless another elf is still at it, and two take half as long. It's the same with
@@ -50,6 +50,7 @@ func run() -> void:
 	await _two_elves()
 	await _served_meanwhile()
 	await _calls()
+	await _call_with_room()
 	await _call_overtaken()
 	await _full_hands()
 	await _full_hands_waiting()
@@ -174,10 +175,10 @@ func _customers_left() -> void:
 	await wait_frames(2)
 	await _check_rings("nobody left")
 
-	await _build([0.0, NEVER], [2, 1])
+	await _build([0.0, NEVER], [2, 4])
 	_serve(spawner.waiting_customers()[0])
 	await wait_frames(2)
-	await _check_wont_ring("one waiting and one in a wave to come", "2 to go!")
+	await _check_wont_ring("one waiting, and more in a wave to come than there are free homes", "5 to go!")
 
 
 func _gold_customer() -> void:
@@ -297,6 +298,19 @@ func _served_meanwhile() -> void:
 	await _check_rings("a new press")
 
 
+## Two in a wave that's far off. With one waiting, and homes for them, a hold brings them out.
+func _call_with_room() -> void:
+	await _build([0.0, NEVER], [1, 2])
+	check("one waiting, and room for two more: it can be rung", bell.job() == DayBell.Job.CALL
+			and elf.use_target() == bell)
+	elf.touch_use = true
+	await wait_seconds(bell.ring_time + 0.2)
+	elf.touch_use = false
+	check("a hold calls them, and pays for each", spawner.spawned_count == 3
+			and deliveries.score == 2 * deliveries.call_bonus and day.state == Day.State.RUNNING,
+			"%d out, $%d" % [spawner.spawned_count, deliveries.score])
+
+
 ## Nobody waiting, and two in a wave that's far off: a hold brings them out.
 func _calls() -> void:
 	await _build([0.0, NEVER, NEVER * 2.0], [1, 2, 1])
@@ -394,9 +408,9 @@ func _full_hands() -> void:
 		check("%s: still held" % label, elf.carried_packages().size() == 3)
 
 
-## With somebody waiting it can't be rung, so full hands throw.
+## With somebody waiting and no room for the next wave it can't be rung, so full hands throw.
 func _full_hands_waiting() -> void:
-	await _build([0.0, NEVER], [1, 1])
+	await _build([0.0, NEVER], [1, 4])
 	await _load_up(false, 1)
 	check("somebody waiting: with full hands Use isn't for the bell", elf.is_carrying() and elf.use_target() == null)
 	_clear_pops()
@@ -610,16 +624,9 @@ func _board_place(level: Node) -> void:
 			box.free()
 
 
-## Where a full row of order tickets is on [param screen].
-func _full_row(row: OrderTickets, screen: Rect2) -> Rect2:
-	var width := row.max_tickets * (row.ticket_size.x + row.ticket_gap) + row.right_margin
-	return Rect2(screen.end.x - width, 0, width, row.top_margin + row.ticket_size.y)
-
-
 ## The line about the bell with the two stars of a day's side jobs and the longest texts.
 func _board_hud(level: Node) -> void:
 	var hud := level.find_children("*", "Hud", true, false).front() as Hud
-	var row := level.find_children("*", "OrderTickets", true, false).front() as OrderTickets
 	var touch := level.find_children("*", "TouchControls", true, false).front() as TouchControls
 	RunState.day_index = 2
 	SideJobs.find(self).set_jobs([SideJob.GUARD, SideJob.RAIDER])
@@ -637,9 +644,7 @@ func _board_hud(level: Node) -> void:
 		var rect := hud.customers_rect()
 		check("%s: it's on screen" % shape, screen.size.is_equal_approx(Vector2(shape)) and screen.encloses(rect),
 				"%s in %s" % [rect, screen])
-		var others := {"the money": hud.score_label_rect(), "the clock": hud.dial_rect(),
-				# None are left now, but they're the longest texts.
-				"five order tickets": _full_row(row, screen)}
+		var others := {"the money": hud.score_label_rect(), "the clock": hud.dial_rect()}
 		for id: StringName in [TouchControls.SKIP, TouchControls.PAUSE]:
 			others["the %s button" % id] = Rect2(touch.button_center(id), Vector2.ZERO).grow(touch.skip_radius)
 		for label: String in others:
@@ -647,5 +652,4 @@ func _board_hud(level: Node) -> void:
 			check("%s: clear of %s" % [shape, label], other.has_area() and not rect.intersects(other),
 					"%s, it's at %s" % [rect, other])
 	root.size = normal
-	check("setup: no order is left to show", row.next_tickets().is_empty())
 	RunState.day_index = 0

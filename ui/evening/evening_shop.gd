@@ -101,6 +101,9 @@ func _physics_process(_delta: float) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_UNPAUSED:
 		_push.expect_echo()
+		# The pause menu's debug row may have added some.
+		if visible:
+			_show_money()
 
 
 func _input(event: InputEvent) -> void:

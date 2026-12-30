@@ -2,8 +2,8 @@ extends GameTest
 ## Side jobs and their stars. Which jobs a day has (RunState.todays_jobs()): one on the first
 ## and two after, the ones that take turns shuffled by the run's seed, never the same two days
 ## running, with no other roll moved. SideJobs: a job counts once, only on its day and only while the day runs; the places
-## hear today's jobs; a star pops up. The guard (or the big moth) beaten wins one and empties
-## its corner for the day; one that just leaves wins nothing. The raider wins one knocked over
+## hear today's jobs; a star pops up. The guard (or the big moth) beaten wins one, and its
+## corner's small ones stay; one that just leaves wins nothing. The raider wins one knocked over
 ## by a whack or a throw, with a package or empty hands, and has a gold sack until then. Then the real board: serving everyone earns none, each star pays star_bonus, and a lost
 ## day pays nothing.
 ##
@@ -136,17 +136,20 @@ func _test_guard(label: String, scene: String) -> void:
 	check("%s: hit but not beaten wins nothing" % label, stars.is_empty() and guard.is_active())
 	guard.take_hit(Vector3.RIGHT)
 	check("%s: beaten, it's won" % label, stars == [SideJob.GUARD], str(stars))
-	small = _small().filter(func(pest: Pest) -> bool: return pest.state() != Pest.State.DOWN)
-	check("%s: the small ones leave" % label, small.size() == pests.max_for_day()
-			and small.all(func(pest: Pest) -> bool: return pest.state() == Pest.State.LEAVING))
-	pests.start_day()
-	await wait_seconds(60.0)
-	check("%s: none for 60 s after" % label, came[0] == 0 and pests.pests().is_empty()
-			and day.state == Day.State.RUNNING and pests.spawn_interval < 60.0, "%d came" % came[0])
+	await wait_seconds(5.0)
+	small = _small()
+	check("%s: the small ones stay" % label, small.size() == pests.max_for_day()
+			and small.all(func(pest: Pest) -> bool: return pest.is_active()), "%d out" % small.size())
+	small[0].knock_down(Vector3.RIGHT)
+	await until(func() -> bool: return came[0] > 0, pests.spawn_interval + 1.0)
+	check("%s: and a beaten one is still replaced" % label, came[0] == 1 and _small().size() == pests.max_for_day()
+			and pests.guard() == null and day.state == Day.State.RUNNING, "%d came" % came[0])
 	check("%s: one star only" % label, stars.size() == 1)
 	pests.clear()
 	pests.start_day()
-	check("%s: the next day has them again" % label, _small().size() == pests.max_for_day())
+	small = _small().filter(func(pest: Pest) -> bool: return pest.state() != Pest.State.LEAVING)
+	check("%s: the next day has as many, and a new one of it" % label, small.size() == pests.max_for_day()
+			and pests.guard() != null, "%d out" % small.size())
 
 
 func _test_guard_leaves() -> void:

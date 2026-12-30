@@ -418,7 +418,7 @@
 | An evening is three quick screens: results, card, shop. No mocks before round 3 is built | User's call, 2026-12-24 (race round 3): they'll judge it in play |
 | A missed side job on the results is a pale flat shape with a hollow star, not a dark outline | Made while building, 2026-12-24 (race round 3, step 15): a dark one was lost on the dark panel |
 | The big fish's star comes on the fourth press, not as it lands. The old tree's star comes as it hits the ground. The fish starts and returns on the far side of the pond | Made while building, 2026-12-24 (race round 3, steps 13 and 14) |
-| Beating the guard empties the corner for the day. Raiders carry the gold sack only until that day's star is won | Made while building, 2026-12-24 (race round 3, step 12) |
+| Beating the guard empties the corner for the day. *Superseded 2026-12-29 (beetles): the small ones stay out, see below.* Raiders carry the gold sack only until that day's star is won | Made while building, 2026-12-24 (race round 3, step 12) |
 | Friday's gold ticket shows the fine part on offer, while the copter strip shows the scrap one | Made while building, 2026-12-24 (race round 3, scrap parts) |
 | By hand, a package goes to the nearest customer faced. The "exact order first" rule is for thrown or lying packages | Made while building, 2026-12-24 (race round 3, surprise orders) |
 | Rush hour shares four homes, so its extra customers wait their turn | Made while building, 2026-12-24 (race round 3, step 9) |
@@ -463,6 +463,22 @@
 | Only the packing stump boxes things up, with full hands too. Holding Use at a pile on a shelf shakes it. A finished box stays on the stump until somebody takes it, and nothing hops to a shelf by itself | User's call, 2026-12-29: packing only on the stump, and moving finished boxes is part of the work. Commit d3d0850 |
 | The bell's hold stays 2 s for both of its jobs, with a radial progress ring over it like the other holds | User's call, 2026-12-29 |
 | The "Go!" hand bell plays when a bell hold finishes, for both calling customers and ending the day | User's call, 2026-12-29 |
+| Beetles and the guard walk round a spore rock to reach an elf, and wind up only once the lunge is clear of rocks. An elf that ducks behind a rock after the wind-up is still safe | Bug fix, commit fc0985e, 2026-12-29: beetles lunged into a rock over and over, so an elf harvesting behind one was safe. Found in the playtest |
+| Beating the guard doesn't send the corner's small beetles off. They stay out all day, and beaten ones are still replaced after 40 s | User's playtest note, 2026-12-29 (commit d30c788): too calm without them |
+| Once the guard is after an elf, or has been hit, its leash doesn't count: it gives up only when the elf is 6 m from it (was 4), leaves the corner or is knocked out. The leash still decides who it notices | User's playtest note, 2026-12-29: hit, it lunged once and then walked off with the elf in plain sight. The 6 m and dropping the leash are Claude's choice |
+| Homes are tables: one to three people at a home share one timer and one bubble. Serving one gives 15 s back, never past full, and at zero only those still waiting are lost. No dirty plate for now | User's call, 2026-12-29 (homes and wood). The dirty plate was left out by the user, to look at after the playtest |
+| Three homes instead of four, and three far-apart trees instead of five. Each tree gives three logs and grows back in 90 s. The axe's dial: 1.10 s to the slice's middle, 0.25 s wide, a strong hit counts three, four hits make a log (three with the sharp axe). Mashing is never faster than holding | User's call, 2026-12-29: the axe's numbers were picked by the user on a playable mock |
+| A household held over, with no free home, comes out as soon as one frees, and the bell waits for it | Claude's choice, 2026-12-29, told to the user, who approved the spec |
+| No gold ring round the gold customer's bubble. Their small gold bubble with the part stays, and marks them | User noticed, 2026-12-29: the ring looked like the yellow timer |
+| When a recipe of three's tags would be too small side by side, every other one stands higher, on a stem, rather than shrinking | Claude's choice, 2026-12-29, so they stay readable |
+| If two at a home want the same and there's one, the person faced gets it. If the one who ordered it is knocked down, a "Surprise me!" housemate can take it | Made while building, 2026-12-29 (homes and wood, giving) |
+| The dial swells 15% while its slice is lit | Made while building, 2026-12-29 (homes and wood, the dial), so it's easier to see from the sofa |
+| Look, layout and timing choices are mocked before they're built, with the `/mock` skill | Process: a standing request in CLAUDE.md, first used for homes and wood, 2026-12-29 |
+| The bell calls the next wave whenever each of its households has a free home, even with others waiting, or when nobody is waiting | User's playtest note, 2026-12-29 (homes and wood). Replaces only when nobody is waiting |
+| The gold customer comes out near the middle of the day (125 to 150 s; 120 to 145 s on Monday) | User's playtest note, 2026-12-29: they came too early. It leaves less time after the last customers on Friday's short day (about 15 s if every home takes a whole minute) |
+| Draining rings slow down towards the end: the last tenth takes about 22% of the time. Colours and shaking still go by the real time | User's playtest note, 2026-12-29, as in *PlateUp!*. Which rings, and the colours, are Claude's choice, told to the user, who agreed |
+| A fourth tree, beside the one in the woods, and dirt under the two lone trees | User's playtest note, 2026-12-29: they were hard to see. Partly replaces three trees |
+| Each person at a home has their own bubble, hanging from one bar that shows the home's time, and a recipe's ingredients have a + between them. The NEXT cards are split the same way | User's pick from mocks, 2026-12-29 (`/mock`), as two lamps in one bubble looked like a recipe. Replaces one shared bubble, and the ring round it |
 
 ## Open questions
 
@@ -475,3 +491,4 @@
 - **The Sunday finale.** A run is five days, Monday to Friday, for now (see the log). Whether a run ends on a Sunday with the Postmaster is still open.
 - **Story beats for mushroom folk:** customers and bowling pins for now; also mounts or troublemakers?
 - **Exact numbers** (day length, customers per day, patience, how often thieves come): set by playtesting.
+- **What beating the guard is worth.** Since 2026-12-29 its star is its only reward, as beating it no longer empties the corner. A better reward is open, not decided.

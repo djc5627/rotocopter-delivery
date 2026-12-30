@@ -15,7 +15,7 @@ extends Node
 ##
 ## Two jobs are seen to here:
 ## - GUARD: the pest spawner's guard is beaten, not merely gone as the day ends. (The
-##   spawner sends the small ones off itself.)
+##   small ones stay.)
 ## - RAIDER: he's knocked over, by a whack or a throw, whatever he's holding. Until that's
 ##   won, every raider of the day has a gold sack. It turns ordinary as the star pops up.
 

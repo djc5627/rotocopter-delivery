@@ -6,8 +6,9 @@ extends GameTest
 ## place, lie clear of each other. (By a box: tests/elf/gather_box_test.gd.) After logs_per_tree logs the tree is a
 ## stump, which a press and Use's marker ignore, until regrow_time later.
 ## One past chop_range, though within whack_range, is neither outlined nor chopped.
-## A tap within whack_cooldown, or a carrier's press, leaves the tree alone, and a
-## beetle in reach is whacked first. The day's start makes every tree full. The
+## A second tap spoils the first one's dial (tests/elf/chop_beat_test.gd), a carrier's press leaves the tree alone, and a
+## beetle in reach is whacked first. The day's start makes every tree full.
+## A strong hit counts as several whacks, but never gives two logs. The
 ## pine it shows (PineModel) can be outlined and shares its meshes. Builds its own world: a floor
 ## and an elf (no camera, so up is -Z), with a fresh tree for each part. The
 ## presses are driven with touch_use, the walking with keys.
@@ -22,6 +23,8 @@ const LOG := "res://data/items/log.tres"
 const STAND := Vector3(0, 0, 1.1)
 ## Shortened so the test doesn't wait out the real one.
 const REGROW := 1.0
+## Whacks a strong hit counts as.
+const STRONG := 3
 
 var world: Node3D
 var elf: Elf
@@ -44,6 +47,7 @@ func run() -> void:
 	await _carrier()
 	await _day_start()
 	await _work()
+	await _strong_hits()
 
 
 ## The pine's trunk, crown and notch are parts an outline finds, share their meshes with
@@ -215,7 +219,8 @@ func _first_log() -> void:
 			await wait_frames(1)
 		check("press %d shakes the tree, which ends upright" % (i + 1), tipped > deg_to_rad(tree.shake_degrees * 0.2)
 				and full.basis.y.angle_to(Vector3.UP) < 0.001, "%.1f degrees" % rad_to_deg(tipped))
-		await wait_seconds(elf.whack_cooldown)
+		# Until its dial is over: each press is a first one.
+		await wait_seconds(elf.chop().dial_time())
 	check("the presses before the last drop nothing", _logs().is_empty() and tree.hits() == tree.hits_per_log - 1,
 			"%d logs, %d hits" % [_logs().size(), tree.hits()])
 	_stand()
@@ -299,18 +304,21 @@ func _stump_and_regrow() -> void:
 	check("and a press chops it again", tree.hits() == 1, "%d hits" % tree.hits())
 
 
-## A second tap within whack_cooldown doesn't count; one after it does.
+## A second tap too soon does nothing at once, and nor does one past whack_cooldown: the hit
+## comes as the dial ends.
 func _cooldown() -> void:
 	await _reset()
 	await _press()
 	_stand()
 	await _press()
-	check("a tap within whack_cooldown leaves the tree alone", tree.hits() == 1
-			and 8.0 / FPS < elf.whack_cooldown, "%d hits" % tree.hits())
+	check("a second tap too soon leaves the tree alone", tree.hits() == 1, "%d hits" % tree.hits())
 	await wait_seconds(elf.whack_cooldown)
 	_stand()
 	await _press()
-	check("after it, a press chops", tree.hits() == 2, "%d hits" % tree.hits())
+	check("and so does one past whack_cooldown", tree.hits() == 1 and elf._whack_cooldown_left == 0.0,
+			"%d hits" % tree.hits())
+	await wait_seconds(elf.chop().dial_time() - elf.whack_cooldown)
+	check("the hit comes as the dial ends", tree.hits() == 2, "%d hits" % tree.hits())
 
 
 ## A tree and, further off, a beetle, both in reach: the press whacks the
@@ -411,6 +419,41 @@ func _work() -> void:
 	check("reset() is", refills[0] == 1, "%d" % refills[0])
 
 
+## A hit of STRONG counts as that many whacks, with what's over counting for the next log,
+## and one far too strong still gives only one. With the sharp axe every one gives a log,
+## whatever's left over from before.
+func _strong_hits() -> void:
+	await _reset()
+	check("setup: a log takes more than a strong hit", tree.hits_per_log > STRONG)
+	check("a strong hit counts as %d whacks" % STRONG, tree.chop(STAND, null, STRONG) == null
+			and tree.hits() == STRONG, "%d hits" % tree.hits())
+	var whole := tree.chop(STAND, null, STRONG)
+	check("a second gives one log, and what's over counts for the next", whole != null and tree.logs_out() == 1
+			and tree.hits() == STRONG * 2 - tree.hits_per_log, "%d logs, %d hits" % [tree.logs_out(), tree.hits()])
+	tree.reset()
+	var huge := tree.chop(STAND, null, tree.hits_per_log * 2)
+	check("no hit gives two logs", huge != null and tree.logs_out() == 1, "%d logs" % tree.logs_out())
+	tree.reset()
+	var presses := 1
+	tree.chop(STAND)
+	while tree.is_choppable() and presses < 100:
+		tree.chop(STAND, null, STRONG)
+		presses += 1
+	var needs := 1 + ceili(float(tree.hits_per_log * tree.logs_per_tree - 1) / STRONG)
+	check("a whack and then strong hits take %d for the tree" % needs, presses == needs, "%d" % presses)
+	# As RunBoosts has it.
+	tree.hits_per_log = roundi(tree.hits_per_log * Shop.upgrade(&"sharp_axe").amount)
+	for before: float in [0.0, 0.4, 1.0, tree.hits_per_log - 0.1]:
+		tree.reset()
+		tree.work(before, STAND)
+		var logs: Array[int] = []
+		while tree.is_choppable() and logs.size() < 100:
+			tree.chop(STAND, null, STRONG)
+			logs.append(tree.logs_out())
+		check("with the sharp axe every strong hit gives one log, after %.1f whacks" % before,
+				logs == Array(range(1, tree.logs_per_tree + 1), TYPE_INT, &"", null), str(logs))
+
+
 ## A fresh tree at the origin, no packages, and the elf empty-handed at STAND
 ## facing it, out of any cooldown.
 func _reset() -> void:
@@ -432,11 +475,11 @@ func _stand() -> void:
 	elf.rotation.y = 0.0
 
 
-## A press from STAND (each swing hops the elf ahead), then the cooldown.
+## A press from STAND (each swing hops the elf ahead), and its dial until that's over.
 func _chop() -> void:
 	_stand()
 	await _press()
-	await wait_seconds(elf.whack_cooldown)
+	await wait_seconds(elf.chop().dial_time())
 
 
 ## A tap of Grab.

@@ -164,6 +164,8 @@ func _test_week(path: String, place: StringName) -> void:
 		var wrong := []
 		var no_favourite := []
 		var gold_wrong := []
+		# A short day has it sooner.
+		var soonest := today.part_from * (0.8 if day_index == week.days.size() - 1 else 1.0)
 		for i in SEEDS:
 			var world := _run_world(week, SEED + i, day_index, i % 2 == 0)
 			var spawner := world.get_node(^"Spawner") as CustomerSpawner
@@ -172,13 +174,14 @@ func _test_week(path: String, place: StringName) -> void:
 				wrong.append([SEED + i, _ids(orders)])
 			if not orders.slice(0, today.wave_sizes[0]).has(DayDemand.favourite(day_index)):
 				no_favourite.append(SEED + i)
-			if spawner.part_order() != DayDemand.recipe(day_index) or spawner._part_time >= today.wave_times[1]:
+			if spawner.part_order() != DayDemand.recipe(day_index) or spawner._part_time < soonest \
+					or spawner._part_time > today.part_to:
 				gold_wrong.append([SEED + i, spawner._part_time])
 			world.free()
 		check("%s: the spec's orders of each kind, and nothing else" % label, wrong.is_empty(),
 				"%d wrong: %s" % [wrong.size(), wrong.slice(0, 2)])
 		check("%s: a favourite in the first wave" % label, no_favourite.is_empty(), str(no_favourite))
-		check("%s: the gold customer wants the day's recipe, before the second wave" % label,
+		check("%s: the gold customer wants the day's recipe, in the day's window" % label,
 				gold_wrong.is_empty(), str(gold_wrong.slice(0, 3)))
 	CardDeck.debug_place = &""
 
@@ -204,8 +207,9 @@ func _test_played_day() -> void:
 	check("Friday: the spec's orders came out", _count_kinds(came.orders)
 			== _expected_orders(1, friday), str(_ids(came.orders)))
 	check("Friday: they're the ones shown ahead", came.orders == ahead)
-	check("Friday: the gold customer came right after the first wave",
-			came.gold_at == week.days[friday].wave_sizes[0], "after %d" % came.gold_at)
+	check("Friday: the gold customer came right after the third wave",
+			came.gold_at == week.days[friday].wave_sizes[0] + week.days[friday].wave_sizes[1]
+			+ week.days[friday].wave_sizes[2], "after %d" % came.gold_at)
 	world.free()
 
 

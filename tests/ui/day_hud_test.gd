@@ -389,7 +389,7 @@ func _test_too_many_gone() -> void:
 	check("it hides at results_due", banner.banner_text() == "", "\"%s\"" % banner.banner_text())
 
 
-## Friday's rush hour on the board, with every ticket slot filled by a recipe: the row's
+## Friday's rush hour on the board, with a recipe for each of the seven to come: the row's
 ## nine heads are on screen and clear of the rest, while counting down.
 func _test_rush_hour_row() -> void:
 	RunState.start_new_run(SEED)
@@ -406,9 +406,11 @@ func _test_rush_hour_row() -> void:
 	# Only the next wave's size changes, not the day's: the second gives what it takes.
 	var tank := load("res://data/items/glowing_tank.tres") as DeliveryItem
 	var sizes := board_day.spawner.wave_sizes
-	sizes[1] -= row.max_tickets - sizes[0]
-	sizes[0] = row.max_tickets
+	sizes[1] -= 7 - sizes[0]
+	sizes[0] = 7
 	board_day.spawner.wave_sizes = sizes
+	# Its homes were shared out for the old size.
+	board_day.spawner._splits.clear()
 	await wait_frames(3)
 	board_day.spawner._upcoming.fill(tank)
 	hud.deliveries.score = 9999
@@ -416,9 +418,9 @@ func _test_rush_hour_row() -> void:
 	await wait_frames(3)
 	check("rush hour: nine heads, counting down", hud.lose_heads() == 9 and board_day.can_lose() == 9
 			and board_day.state == Day.State.COUNTDOWN, "%d heads, %d can go" % [hud.lose_heads(), board_day.can_lose()])
-	check("setup: every ticket slot is filled, with a recipe", row.next_tickets().size() == row.max_tickets
-			and row.next_tickets().all(func(ticket: Control) -> bool: return not row.ticket_ingredients(ticket).is_empty()),
-			"%d" % row.next_tickets().size())
+	check("setup: seven are to come, with a recipe each", row.orders().size() == 7
+			and row.orders().all(func(order: Control) -> bool: return not row.order_ingredients(order).is_empty()),
+			"%d" % row.orders().size())
 	var camera := root.get_camera_3d()
 	var size_before := root.size
 	for shape: Vector2i in SHAPES:
@@ -432,9 +434,9 @@ func _test_rush_hour_row() -> void:
 		var under := heads.position.y - hud.strip_rect().end.y
 		check("%s: just under the strip, right of the clock" % shape, under >= 0.0 and under < 10.0
 				and heads.position.x > hud.dial_rect().end.x, "%s, strip %s" % [heads, hud.strip_rect()])
-		for ticket in row.next_tickets():
-			check("%s: clear of the tickets" % shape, not heads.intersects(row.ticket_rect(ticket)),
-					"%s, ticket %s" % [heads, row.ticket_rect(ticket)])
+		for card in row.cards():
+			check("%s: clear of the tickets" % shape, not heads.intersects(row.card_rect(card)),
+					"%s, card %s" % [heads, row.card_rect(card)])
 		for bin_sign: BinSign in level.find_children("*", "BinSign", true, false):
 			var place := Rect2()
 			for mesh: MeshInstance3D in bin_sign.find_children("*", "MeshInstance3D", true, false):

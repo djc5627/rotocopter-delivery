@@ -14,6 +14,8 @@ extends Node
 ##   it's for, or hit one who doesn't catch throws: they walk over and pick it up
 ##   (claim). The range is the same circle round every customer. One who ordered a
 ##   surprise only gets it if nobody in range ordered exactly that, even if it hit them.
+##   One that hits somebody it isn't for goes to the one of their household it's for, however
+##   far along they stand (DeliveryRules.recipient).
 ## - "mailbox": an elf held at a waiting customer's mailbox and posted it.
 ##   The posted package is gone, so the customer is given a fresh one of the
 ##   same item (serve_by_mailbox). A big box (Package.is_big) landing in one's
@@ -104,6 +106,10 @@ const PACKAGE_SCENE := preload("res://entities/package/package.tscn")
 @export_range(0.0, 5.0, 0.1) var popup_rise := 1.0
 ## Seconds the popup lasts.
 @export_range(0.2, 5.0, 0.1) var popup_time := 1.6
+## Popups closer together than this (flat, in m) while they last don't print over each other:
+## each starts this much higher (m) than the one before.
+@export_range(0.0, 10.0, 0.1) var popup_width := 2.6
+@export_range(0.0, 5.0, 0.1) var popup_step := 1.8
 @export_group("")
 
 ## The team's money in dollars (the shared score): starts at 0, never below 0.
@@ -111,6 +117,8 @@ var score := 0
 ## Set by the Run as the day ends, once its money is in the run: what lands after that
 ## neither pays nor costs, and shows no popup.
 var closed := false
+## The popups showing: each [its Label3D, where it's for, how many steps up it is].
+var _popups: Array[Array] = []
 ## The most recent popup's text (empty before the first), for tests.
 var last_popup_text := ""
 
@@ -236,9 +244,13 @@ func _on_landed(position: Vector3, collider: Object, package: Package, _target: 
 			_serve(home)
 			_result("doorstep", home, position, _bonus(package, character))
 		elif is_instance_valid(package) and character.wants_package():
-			if DeliveryRules.goes_to(package, Home.of_customer(character), character):
-				var exact := _customer_near(position, package) if DeliveryRules.wants_surprise(character) else null
-				_leave_with(package, exact if exact else character, position)
+			var recipient := DeliveryRules.recipient(package, character)
+			if recipient:
+				if DeliveryRules.wants_surprise(recipient):
+					var exact := _customer_near(position, package)
+					if exact and not DeliveryRules.wants_surprise(exact):
+						recipient = exact
+				_leave_with(package, recipient, position)
 			else:
 				_wrong(package, character, position)
 		else:
@@ -394,6 +406,22 @@ func _popup(result: String, position: Vector3, bonus: int) -> void:
 	_pop_money(_pay(result, bonus), position)
 
 
+## The lowest step no popup near [param position] is on. [param label] is on it from now.
+func _free_step(label: Label3D, position: Vector3) -> int:
+	_popups = _popups.filter(func(popup: Array) -> bool: return is_instance_valid(popup[0]))
+	var taken := {}
+	for popup in _popups:
+		var apart: Vector3 = popup[1] - position
+		apart.y = 0.0
+		if apart.length() < popup_width:
+			taken[popup[2]] = true
+	var step := 0
+	while taken.has(step):
+		step += 1
+	_popups.append([label, position, step])
+	return step
+
+
 ## Pops [param amount] up over [param position]: gold (red when lost), outlined, facing
 ## the camera, rising and fading. Nothing pops for 0.
 func _pop_money(amount: int, position: Vector3) -> void:
@@ -413,7 +441,7 @@ func _pop_money(amount: int, position: Vector3) -> void:
 	label.no_depth_test = true
 	label.pixel_size = 0.01
 	add_child(label)
-	label.global_position = position + Vector3.UP * popup_height
+	label.global_position = position + Vector3.UP * (popup_height + _free_step(label, position) * popup_step)
 	var tween := label.create_tween().set_parallel()
 	tween.tween_property(label, "global_position", label.global_position + Vector3.UP * popup_rise,
 			popup_time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)

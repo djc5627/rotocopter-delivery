@@ -34,7 +34,7 @@ enum State { RESTING, CUTTING, STOPPED }
 		if is_node_ready():
 			_apply_active()
 ## How much it cuts, in whacks' worth a second.
-@export_range(0.0, 20.0, 0.1) var rate := 1.2
+@export_range(0.0, 20.0, 0.1) var rate := 0.8
 ## Where it is on a tree, from the foot of the trunk, in m (world axes; +Z is towards the
 ## camera).
 @export var cut_offset := Vector3(0.0, 0.2, 0.42)

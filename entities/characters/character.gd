@@ -14,8 +14,7 @@ extends CharacterBody3D
 ## A customer (is_customer) waves both fists over its head until it gets its
 ## package. While it waits, the CustomerIcons overlay shows a speech bubble
 ## above its head (head_top()) with a picture of its wanted_item, or of a
-## package when it takes any (see shows_wanted_icon()); the post office's
-## order tickets list it too. Customers wear no cap (customer_wears_cap off).
+## package when it takes any (see shows_wanted_icon()). Customers wear no cap (customer_wears_cap off).
 ## Hitting a waiting
 ## customer delivers it: unlike anyone else they aren't knocked back. They
 ## stand their ground, catch the package with a squash, turn to the thrower
@@ -146,8 +145,7 @@ const CHARACTER_LAYER := 1 << 4  # physics layer 5, named "characters"
 
 ## The item this customer ordered (set by the CustomerSpawner), or null for
 ## one who takes any package. With one, the bubble overhead shows the item's
-## picture instead of a package's, even with show_wanted_icon off. The post
-## office's order tickets list it too.
+## picture instead of a package's, even with show_wanted_icon off.
 var wanted_item: DeliveryItem
 ## The copter part this customer gives for their package (set by the CustomerSpawner,
 ## on the day's part customer only), or null.
@@ -204,8 +202,7 @@ var offer: CopterPart
 ## look's own shape. Shown in game only.
 @export var build := Build.AUTO
 ## Cap colour for customers. The CustomerSpawner sets it to their home's
-## roof colour (Home.address_color(), their ticket's colour on the order
-## board) as it puts them out; the classic red is the default.
+## roof colour (Home.address_color()) as it puts them out; the classic red is the default.
 @export var customer_cap_color := Color(0.85, 0.25, 0.25):
 	set(value):
 		customer_cap_color = value
@@ -303,6 +300,9 @@ var patience_share := 1.0
 ## Whether its patience can run out at all (set by the CustomerSpawner too): if not, there's
 ## no time to show.
 var has_patience := false
+## Those it came out with, itself too (set by the CustomerSpawner). Null for anyone else,
+## who then counts as alone.
+var household: Household
 
 var _heading_to_end := true
 var _pause_left := 0.0

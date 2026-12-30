@@ -214,7 +214,7 @@ func _all_stops() -> void:
 	elf.controls_off = true
 	var hits := tree.hits()
 	var at := elf.global_position
-	await wait_seconds(elf.whack_cooldown * 2.0)
+	await wait_seconds(elf.chop().dial_time() * 1.5)
 	check("a hold at a tree stops", hits == 1 and tree.hits() == hits, "%d then %d hits" % [hits, tree.hits()])
 	check("and so does its hop", flat(elf.global_position - at).length() < 0.01,
 			"%.2f m" % flat(elf.global_position - at).length())

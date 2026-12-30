@@ -208,7 +208,7 @@ func dial_rect() -> Rect2:
 	return _dial.get_global_rect() if _dial else Rect2()
 
 
-## The strip's screen rect, for tests (empty with no day). The clock sticks out of it.
+## The strip's screen rect, for the OrderTickets beside it (empty with no day). The clock sticks out of it.
 func strip_rect() -> Rect2:
 	return _strip.get_global_rect() if _strip else Rect2()
 
@@ -239,7 +239,7 @@ func lose_head_scale(index: int) -> float:
 	return _lose_heads[index].scale.x
 
 
-## The screen rect of the row of heads, for tests (empty while it's hidden).
+## The screen rect of the row of heads, for the OrderTickets beside it (empty while it's hidden).
 func lose_row_rect() -> Rect2:
 	return _lose_row.get_global_rect() if lose_heads() > 0 else Rect2()
 

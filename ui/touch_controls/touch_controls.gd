@@ -81,7 +81,7 @@ extends CanvasLayer
 ## Gap from the screen's right edge to the first button, in pixels.
 @export_range(0.0, 200.0, 1.0) var skip_margin := 20.0
 ## Gap from the top of the screen to the buttons, in pixels: under the order
-## tickets and their NEXT labels.
+## tickets and their tabs.
 @export_range(0.0, 400.0, 1.0) var buttons_top := 126.0
 ## Gap between neighbouring buttons, in pixels.
 @export_range(0.0, 200.0, 1.0) var button_gap := 24.0

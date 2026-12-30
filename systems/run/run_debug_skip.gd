@@ -11,13 +11,9 @@ extends Node
 ##
 ## What it does (a skipped day is always passed, whatever was served, with the stars of the
 ## side jobs won so far, and its part as scrap if its customer wasn't served):
-## - during a day (countdown or running) that isn't the last: the day ends
-##   early (Day.end_day(true), so Run records it with the numbers so far), its
-##   results screen is dropped, the evening's first card is picked
-##   (CardDeck.auto_pick()), RunState.advance() moves to the next day,
-##   skipped is emitted and (with reload_on_skip) the scene reloads;
-## - during the last day: the day ends early, so "Week won!"
-##   shows;
+## - during a day (countdown or running): the day ends early (Day.end_day(true), so Run
+##   records it with the numbers so far) and skipped is emitted. Its results screen comes up
+##   as after a played day, then the evening's cards and shop;
 ## - on the results screen, after a lost day too: what its button does (DayResults'
 ##   own press, after its arm_delay);
 ## - on one of the evening's screens: on to the next, taking the card under the cursor
@@ -33,8 +29,7 @@ extends Node
 ## as a passed one does (RunState.earn_scrap()). `?place=firefly_glade`, with or
 ## without a day, picks the week's place, as debug_place does.
 
-## A day was skipped or ended by the skip, just before any reload. (On the
-## results screen, DayResults' play_again fires instead.)
+## A day was ended by the skip. (Not on the screens after it.)
 signal skipped
 
 ## The board's run (its day and plan).
@@ -43,18 +38,15 @@ signal skipped
 @export var results: DayResults
 ## The board's evening screens.
 @export var evening: Evening
-## Whether the skip works at all. On in every build while playtesting.
+## Whether the skip works at all, and the pause menu has its debug money row. On in every
+## build while playtesting.
 @export var enabled := true
-## Off in tests: a skipped day only emits skipped.
-@export var reload_on_skip := true
 ## The place (CardDeck.PLACES) that's Monday's first card, so the one picked by itself:
 ## firefly_glade, say. Empty: the usual one.
 @export var debug_place: StringName = &""
 
 ## Sticks held per controller: device -> {button index: true}.
 var _sticks_held := {}
-## Whether this scene's day has been skipped (once per scene).
-var _skipped := false
 
 
 func _enter_tree() -> void:
@@ -95,6 +87,12 @@ func _input(event: InputEvent) -> void:
 		skip()
 
 
+## Whether [param tree]'s board has a skip that's on.
+static func is_on(tree: SceneTree) -> bool:
+	return tree.get_nodes_in_group(&"run_debug_skips").any(func(node: Node) -> bool:
+			return node is RunDebugSkip and (node as RunDebugSkip).enabled)
+
+
 ## Skips ahead as the rules in the class doc say. Does nothing with
 ## enabled off or no run.
 func skip() -> void:
@@ -108,22 +106,10 @@ func skip() -> void:
 	if evening and evening.is_showing():
 		evening.skip()
 		return
-	if day == null or day.state == Day.State.OVER or _skipped:
+	if day == null or day.state == Day.State.OVER:
 		return
-	_skipped = true
-	if run.is_last_day():
-		day.end_day(true)
-		skipped.emit()
-		return
-	# No results screen: drop the day's results_due before ending it.
-	for connection in day.results_due.get_connections():
-		day.results_due.disconnect(connection["callable"])
 	day.end_day(true)
-	CardDeck.auto_pick()
-	RunState.advance()
 	skipped.emit()
-	if reload_on_skip:
-		get_tree().reload_current_scene()
 
 
 ## Starts a new run on the day [param query] (a page address's search

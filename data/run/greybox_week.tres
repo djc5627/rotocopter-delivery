@@ -11,6 +11,7 @@ min_served = 5
 wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(2, 2, 2, 2)
 recipe_counts = PackedInt32Array(0, 0, 0, 0)
+household_max = 2
 thief_first_delay = 25.0
 thief_interval = 25.0
 
@@ -21,6 +22,7 @@ min_served = 6
 wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(2, 3, 3, 2)
 recipe_counts = PackedInt32Array(0, 0, 1, 0)
+household_max = 2
 
 [sub_resource type="Resource" id="Resource_wednesday"]
 script = ExtResource("2_day_plan")
@@ -29,6 +31,7 @@ min_served = 7
 wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(3, 3, 3, 2)
 recipe_counts = PackedInt32Array(0, 1, 0, 1)
+household_max = 3
 thief_first_delay = 18.0
 thief_interval = 18.0
 
@@ -39,6 +42,7 @@ min_served = 8
 wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(3, 3, 3, 3)
 recipe_counts = PackedInt32Array(0, 1, 1, 0)
+household_max = 3
 thief_first_delay = 16.0
 thief_interval = 16.0
 
@@ -49,6 +53,7 @@ min_served = 9
 wave_times = PackedFloat32Array(5, 90, 150, 210)
 wave_sizes = PackedInt32Array(3, 4, 3, 3)
 recipe_counts = PackedInt32Array(0, 1, 1, 1)
+household_max = 3
 thief_first_delay = 15.0
 thief_interval = 14.0
 

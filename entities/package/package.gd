@@ -17,7 +17,8 @@ extends RigidBody3D
 ##
 ## A fragile package (every one sealed in a week with the fragile card: seal_fragile) has red
 ## tape on it. A thrown one breaks (break_open()) where it first hits anything but a customer
-## it's for, and what's in it lands loose on the ground. A customer it's for who catches throws
+## it's for, or one of their household, and what's in it lands loose on the ground. A customer
+## it's for who catches throws
 ## reaches for it: they catch it as it passes within catch_reach. Only a throw breaks it or is
 ## caught: set down, knocked loose or dropped, it's like any other.
 ##
@@ -930,10 +931,11 @@ func _touch_down(point: Vector3, collider: Object) -> void:
 	landed.emit(point, collider)
 
 
-## Whether [param character] (or null) is a waiting customer it's for, catching throws or not.
+## Whether [param character] (or null) is a waiting customer, and it's for them or one of their
+## household (DeliveryRules.recipient), catching throws or not.
 func _is_for(character: Character) -> bool:
 	return character != null and character.wants_package() \
-			and DeliveryRules.goes_to(self, Home.of_customer(character), character)
+			and DeliveryRules.recipient(self, character) != null
 
 
 ## The sealed box bursts at [param point] (world) and is gone, and each thing in it lands loose

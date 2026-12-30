@@ -1,8 +1,7 @@
 extends GameTest
-## RunDebugSkip: F2 during a day that isn't the last records the day with
-## its numbers so far, whoever is unserved, and advances RunState, with no
-## results screen, while running or counting down; on the last day it ends
-## the day ("Week won!"); on the results screen it presses the
+## RunDebugSkip: F2 during a day records the day with its numbers so far, whoever is
+## unserved, and brings its results screen, while running or counting down; on the last day
+## that's "Week won!". On the results screen it presses the
 ## button, after a lost day too, and on the evening's cards it takes the one under the
 ## cursor, then goes on to the next day. A skipped day is a pass with the stars won so far and
 ## its part as scrap (but for the last day's), though
@@ -81,7 +80,7 @@ func _test_parse() -> void:
 
 
 ## F2 during the running day 1 of 3: the day is recorded with its numbers
-## so far and RunState is on day 2, with no results screen.
+## so far and its results show, still on day 1 with no card picked.
 func _test_skip_running() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
@@ -100,7 +99,8 @@ func _test_skip_running() -> void:
 	_check_passed("F2 while running")
 	_check_scrap("F2 while running", 0)
 	check("F2 while running: skipped fires once", skipped_count == 1, "%d" % skipped_count)
-	check("F2 while running: RunState moves to day 2", RunState.day_index == 1, "day %d" % RunState.day_index)
+	check("F2 while running: still on day 1, with no card picked", RunState.day_index == 0
+			and RunState.cards.is_empty(), "day %d, %s" % [RunState.day_index, RunState.cards])
 	check("F2 while running: day 1 is recorded", RunState.records.size() == 1, str(RunState.records))
 	if RunState.records.size() == 1:
 		var record: Dictionary = RunState.records[0]
@@ -109,12 +109,14 @@ func _test_skip_running() -> void:
 				and record.get("score") == points, str(record))
 	check("the run total has the day's score", RunState.run_total == points,
 			"%d, wanted %d" % [RunState.run_total, points])
-	await wait_seconds(0.5)
-	check("F2 while running: no results screen", not results.is_showing(), results.title_text())
-	check("F2 while running: no play_again", play_again_count == 0, "%d" % play_again_count)
+	check("F2 while running: the results show", results.is_showing() and results.title_text() == "Firstday done!"
+			and results.button_text() == "Next", results.title_text())
+	await _press_key(KEY_F2)
+	check("F2 again at once does nothing", results.is_showing() and skipped_count == 1 and play_again_count == 0
+			and RunState.records.size() == 1, "%d skips, %d" % [skipped_count, play_again_count])
 
 
-## F2 during the countdown of day 2 of 3: recorded, on to day 3.
+## F2 during the countdown of day 2 of 3: recorded, and its results show.
 func _test_skip_countdown() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
@@ -122,13 +124,13 @@ func _test_skip_countdown() -> void:
 	await _build_world()
 	check("countdown: the day is counting down", day.state == Day.State.COUNTDOWN, "%d" % day.state)
 	await _press_key(KEY_F2)
-	check("F2 in the countdown: RunState moves to day 3", RunState.day_index == 2, "day %d" % RunState.day_index)
+	check("F2 in the countdown: still on day 2", RunState.day_index == 1, "day %d" % RunState.day_index)
 	check("F2 in the countdown: the day is recorded", RunState.records.size() == 1
 			and RunState.records[0].get("name") == "Secondday", str(RunState.records))
 	_check_passed("F2 in the countdown")
 	_check_scrap("F2 in the countdown", 1)
-	await wait_seconds(0.5)
-	check("F2 in the countdown: no results screen", not results.is_showing(), results.title_text())
+	check("F2 in the countdown: the results show", results.is_showing() and results.title_text() == "Secondday done!",
+			results.title_text())
 
 
 ## Skipped with a side job won: it counts, and pays.
@@ -177,22 +179,26 @@ func _test_after_loss() -> void:
 			and RunState.records.is_empty(), "%d presses, day %d" % [play_again_count, RunState.day_index])
 
 
-## F2 on each of an evening's screens: the results, the cards and the shop.
+## F2 all the way from a day to the next: the results, the cards (the second one, with the
+## cursor on it) and the shop.
 func _test_evening() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
 	await _build_world()
-	day.end_day(true)
+	day.start_now()
+	await wait_frames(2)
+	await _press_key(KEY_F2)
 	await wait_seconds(results.arm_delay + 0.1)
 	await _press_key(KEY_F2)
 	var cards := evening.card_pick()
 	check("F2 on the evening's results: the cards", cards.is_showing() and not results.is_showing()
-			and skipped_count == 0)
+			and skipped_count == 1, "%d skips" % skipped_count)
 	await _press_key(KEY_F2)
 	check("F2 too soon on the cards does nothing", RunState.cards.is_empty())
 	await wait_seconds(cards.arm_delay + 0.1)
+	await _press_key(KEY_D)
 	await _press_key(KEY_F2)
-	check("F2 on the cards takes the first", RunState.cards == ([CardDeck.offers(0)[0].id] as Array[StringName]),
+	check("F2 on the cards takes the one the cursor is on", RunState.cards == ([CardDeck.offers(0)[1].id] as Array[StringName]),
 			str(RunState.cards))
 	var shop := evening.shop()
 	await until(shop.is_showing, 3.0)
@@ -245,8 +251,8 @@ func _test_chord(first: JoyButton, second: JoyButton) -> void:
 		check("%s: L3 first changes nothing" % label, camera.tilt_shift_on == tilt_before,
 				"%s" % camera.tilt_shift_on)
 	await _joy(second, true)
-	check("%s: the skip fires" % label, skipped_count == 1 and RunState.day_index == 1,
-			"%d skips, day %d" % [skipped_count, RunState.day_index])
+	check("%s: the skip fires" % label, skipped_count == 1 and day.state == Day.State.OVER and results.is_showing(),
+			"%d skips, state %d" % [skipped_count, day.state])
 	check("%s: tilt-shift is as before" % label, camera.tilt_shift_on == tilt_before, "%s" % camera.tilt_shift_on)
 	await _joy(second, false)
 	await _joy(first, false)
@@ -412,7 +418,6 @@ func _build_world() -> void:
 	evening.reload_on_next_day = false
 	world.add_child(evening)
 	skip.evening = evening
-	skip.reload_on_skip = false
 	skip.skipped.connect(func() -> void: skipped_count += 1)
 	world.add_child(skip)
 	await wait_frames(3)

@@ -1,7 +1,8 @@
 extends GameTest
 ## Calling a wave early (CustomerSpawner.can_call_wave, call_wave) and what it pays
-## (Deliveries.pay_call). It can't be called before the first wave, with anyone waiting
-## (the part customer too), after the last wave or once stopped. A called wave doesn't
+## (Deliveries.pay_call). It can be called with people waiting if each of its households has a
+## free home (the part customer's is taken), or with nobody waiting. It can't before the first
+## wave, with anyone held over, after the last wave or once stopped. A called wave doesn't
 ## come again at its own time, and the next one keeps its own. Called customers without a
 ## free home come out as homes free. The new_customers sound is only for waves that come by
 ## themselves. Builds its own worlds: a floor and a row of Homes with a spawner.
@@ -16,6 +17,7 @@ var world: Node3D
 
 
 func run() -> void:
+	await _test_room()
 	await _test_times()
 	await _test_stopped()
 	await _test_part_customer_waiting()
@@ -24,6 +26,26 @@ func run() -> void:
 	await _test_held_over_from_before()
 	await _test_still_held_at_the_next_wave()
 	await _test_pay()
+
+
+## Three homes and waves of 1, 2, 1 and 2, one to a home: a wave can be called as long as there's
+## a free home for each of it, whoever is waiting.
+func _test_room() -> void:
+	var spawner := _build(3, [0.0, 60.0, 90.0, 120.0], [1, 2, 1, 2])
+	spawner.start()
+	await wait_frames(2)
+	check("room: one waiting, two homes free, two to come: a call", _wanting(spawner) == 1 and spawner.can_call_wave())
+	var size := spawner.call_wave()
+	check("room: all of them are out at once", size == 2 and spawner.spawned_count == 3 and spawner.held_over() == 0
+			and _wanting(spawner) == 3, "%d called, %d out" % [size, spawner.spawned_count])
+	check("room: no call with every home taken", not spawner.can_call_wave() and spawner.call_wave() == 0)
+	_serve(spawner.waiting_customers()[0], true)
+	await wait_frames(5)
+	check("room: a call again once one frees", spawner.call_wave() == 1 and spawner.spawned_count == 4)
+	_serve(spawner.waiting_customers()[0], true)
+	await wait_frames(5)
+	check("room: one free home isn't enough for two", _wanting(spawner) == 2 and not spawner.can_call_wave()
+			and spawner.call_wave() == 0 and spawner.spawned_count == 4, "%d waiting" % _wanting(spawner))
 
 
 ## Waves of 1, 2 and 3, with homes for all: wave 2 is called.
@@ -35,8 +57,6 @@ func _test_times() -> void:
 	check("no call before the first wave", not spawner.can_call_wave() and spawner.call_wave() == 0
 			and spawner.spawned_count == 0, "%d out" % spawner.spawned_count)
 	await until(func() -> bool: return spawner.spawned_count == 1, 2.0)
-	check("no call with one waiting", not spawner.can_call_wave() and spawner.call_wave() == 0
-			and spawner.spawned_count == 1, "%d out" % spawner.spawned_count)
 	_serve_all(spawner)
 	check("a call with nobody waiting", spawner.can_call_wave())
 
@@ -49,8 +69,6 @@ func _test_times() -> void:
 			"%d out, %d waiting" % [spawner.spawned_count, _wanting(spawner)])
 	check("no counter bell for a called wave", Sfx.play_count(&"new_customers") == 0,
 			"%d plays" % Sfx.play_count(&"new_customers"))
-	check("no second call with them waiting", spawner.call_wave() == 0 and spawner.spawned_count == 3,
-			"%d out" % spawner.spawned_count)
 	_serve_all(spawner)
 
 	await _until_time(spawner, spawner.wave_times[1] + 0.3)
@@ -79,9 +97,9 @@ func _test_stopped() -> void:
 			and spawner.spawned_count == 1, "%s before, %d out" % [before, spawner.spawned_count])
 
 
-## Only the part customer is waiting.
+## Only the part customer is waiting, and their home is needed.
 func _test_part_customer_waiting() -> void:
-	var spawner := _build(4, [0.0, 60.0], [1, 2])
+	var spawner := _build(2, [0.0, 60.0], [1, 2])
 	spawner.set_part(CopterBook.book().parts[0], null, 0.0)
 	spawner.start()
 	await wait_frames(2)
@@ -142,24 +160,31 @@ func _test_no_free_home() -> void:
 			"%d plays" % Sfx.play_count(&"new_customers"))
 
 
-## Two homes, a first wave of 3: the third is held over, and comes with the call.
+## Two homes, a first wave of 3: with the third held over there's no call, even with nobody
+## waiting, until they've been out and served too.
 func _test_held_over_from_before() -> void:
 	var spawner := _build(2, [0.0, 60.0, 90.0], [3, 1, 1])
 	spawner.start()
 	await wait_frames(2)
+	var first := spawner.waiting_customers()
+	_serve_all(spawner)
+	await wait_frames(5)
+	check("held over: no call, though nobody is waiting", _wanting(spawner) == 0 and spawner.held_over() == 1
+			and not spawner.can_call_wave() and spawner.call_wave() == 0 and spawner.spawned_count == 2,
+			"%d out, %d held" % [spawner.spawned_count, spawner.held_over()])
+	first[0].queue_free()
+	await wait_frames(5)
+	check("held over: out as a home frees", spawner.spawned_count == 3 and spawner.held_over() == 0,
+			"%d out, %d held" % [spawner.spawned_count, spawner.held_over()])
 	_serve_all(spawner, true)
 	await wait_frames(5)
-	check("held over: still held before the call", spawner.spawned_count == 2 and spawner.held_over() == 1,
-			"%d out, %d held" % [spawner.spawned_count, spawner.held_over()])
 	var size := spawner.call_wave()
-	check("held over: comes out with the called wave, and isn't counted in it", size == 1
-			and spawner.spawned_count == 4 and spawner.held_over() == 0,
-			"%d called, %d out, %d held" % [size, spawner.spawned_count, spawner.held_over()])
+	check("held over: then the next wave can be called", size == 1 and spawner.spawned_count == 4,
+			"%d called, %d out" % [size, spawner.spawned_count])
 
 
 ## Two homes, both busy from when wave 2 (of 1) is called until after wave 3 (of 2) has
-## come by itself. Then only the called one comes out: wave 3's wait for wave 4, as
-## nobody called them.
+## come by itself. The called one comes out first, quietly, and then wave 3's, with the bell.
 func _test_still_held_at_the_next_wave() -> void:
 	var spawner := _build(2, [0.0, 1.4, 1.5, 60.0], [2, 1, 2, 1])
 	spawner.start()
@@ -172,12 +197,16 @@ func _test_still_held_at_the_next_wave() -> void:
 	await _until_time(spawner, spawner.wave_times[2] + 0.1)
 	check("next wave: everyone is held", spawner.spawned_count == 2 and spawner.held_over() == 3,
 			"%d out, %d held" % [spawner.spawned_count, spawner.held_over()])
-	for customer in first:
-		customer.queue_free()
+	first[0].queue_free()
 	await wait_frames(5)
-	check("next wave: only the called one comes out, quietly", spawner.spawned_count == 3
-			and spawner.held_over() == 2 and spawner._free_homes().size() == 1
-			and Sfx.play_count(&"new_customers") == 0,
+	check("next wave: the called one comes out first, quietly", spawner.spawned_count == 3
+			and spawner.held_over() == 2 and Sfx.play_count(&"new_customers") == 0,
+			"%d out, %d held, %d plays" % [spawner.spawned_count, spawner.held_over(),
+			Sfx.play_count(&"new_customers")])
+	first[1].queue_free()
+	await wait_frames(5)
+	check("next wave: then one of its own, with the bell", spawner.spawned_count == 4
+			and spawner.held_over() == 1 and Sfx.play_count(&"new_customers") == 1,
 			"%d out, %d held, %d plays" % [spawner.spawned_count, spawner.held_over(),
 			Sfx.play_count(&"new_customers")])
 

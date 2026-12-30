@@ -82,7 +82,7 @@ func _check_friday(label: String, card: StringName, without: Dictionary) -> void
 				wanted.times[i] *= share
 			check("%s: the waves are squeezed too" % label, is_equal_approx(now.times[-1], 176.0), str(now.times))
 			check("%s: and the gold customer's time" % label, spawner._part_time >= plan.days[FRIDAY].part_from * share
-					and spawner._part_time <= plan.days[FRIDAY].part_to * share and spawner._part_time < now.times[1],
+					and spawner._part_time <= plan.days[FRIDAY].part_to * share and spawner._part_time < now.times[3],
 					"%.1f s" % spawner._part_time)
 	check("%s: the last wave comes with time to serve it" % label, now.times[-1] <= now.length - TIME_LEFT)
 	check("%s: Friday" % label, now == wanted and now != without, "%s, wanted %s" % [now, wanted])
@@ -114,14 +114,15 @@ func _rush_hour() -> void:
 	var came := [0]
 	spawner.customer_spawned.connect(func(_c: Character, _h: Home) -> void: came[0] += 1)
 	day.start_now()
-	var most_held := 0
+	# The households of the rush wave.
+	var rush := {}
 	for i in 60 * FPS:
 		if spawner.customers_left() == 0:
 			break
 		var waiting := spawner.waiting_customers().filter(func(c: Character) -> bool: return c.wants_package())
-		if spawner._waves_out == RUSH_WAVE + 1:
-			most_held = maxi(most_held, spawner.held_over())
 		for customer: Character in waiting:
+			if spawner._waves_out == RUSH_WAVE + 1:
+				rush[customer.household] = true
 			day.deliveries.delivered.emit("handed_over", Home.of_customer(customer), customer.global_position)
 			customer.serve_by_mailbox(null)
 			# Not waiting for the balloon.
@@ -129,8 +130,8 @@ func _rush_hour() -> void:
 		if waiting.is_empty() and spawner._waves_out < spawner.wave_times.size():
 			spawner._elapsed = spawner.wave_times[spawner._waves_out]
 		await physics_frame
-	check("rush hour: more than there are homes, so some wait their turn", most_held > 0
-			and spawner.wave_sizes[RUSH_WAVE] > spawner.get_homes().size(), "%d held, %d homes" % [most_held, spawner.get_homes().size()])
+	check("rush hour: they come out of three homes", rush.size() == 3 and spawner.wave_sizes[RUSH_WAVE] == 7,
+			"%d of them, for %d people" % [rush.size(), spawner.wave_sizes[RUSH_WAVE]])
 	check("rush hour: all of them come out", came[0] == total and spawner.customers_left() == 0, "%d of %d" % [came[0], total])
 	check("rush hour: and count as served", day.served == total, "%d" % day.served)
 	day.end_day()

@@ -24,7 +24,7 @@ extends Hazard
 ## elf knocked out, the box picked up), alerted or chasing. With a leash_range, an
 ## elf further than that from its post (the middle of its route, or where it
 ## started without one) is never a target either, so one that crosses it is let
-## go in the same way. Winding up it's committed: only a safe zone or a knock-out
+## go in the same way, unless keeps_after is on. Winding up it's committed: only a safe zone or a knock-out
 ## makes it lose track then, however far the elf gets. Then it walks
 ## back to the nearest point of its route, pauses there, and patrols on from
 ## there. Whenever it "picks a target again" below, it goes back to looking as it
@@ -42,8 +42,10 @@ extends Hazard
 ## it stays put that frame, and if it was chasing it loses track.
 ##
 ## It goes round any HazardCover (a spore rock), cover_margin clear of it, and never steps into
-## one. A lunge into one stops there with a thud, and it's dazed for cover_daze_time before its
-## rest. An elf with one between them isn't hit, and the red strip ends at it.
+## one. It doesn't wind up at an elf with one in the way (_is_screened()), but walks on round it.
+## A lunge into one (the elf ducked behind it) stops there with a thud, and it's dazed for
+## cover_daze_time before its rest. An elf with one between them isn't hit, and the red strip
+## ends at it.
 ##
 ## Within lunge_range of the elf it's chasing, it stops and winds up for
 ## windup_time (WINDING_UP: it rears up on its back legs, jaws wide, shaking and
@@ -154,8 +156,11 @@ signal hurt(left: int)
 ## How far (flat, in m) a target may get before it loses track.
 @export_range(0.0, 30.0, 0.1) var lose_range := 8.0
 ## How far (flat, in m) from its post, the middle of its route, an elf may be and
-## still be a target. 0: any distance.
+## still be noticed. 0: any distance.
 @export_range(0.0, 30.0, 0.1) var leash_range := 0.0
+## Once it's after an elf, or one has hit it, only lose_range (or a safe zone) ends it:
+## leash_range doesn't count, nor spot_range after a lunge.
+@export var keeps_after := false
 ## How much closer (in m) a loose package scores than it really is, so bait
 ## wins over an elf at about the same range.
 @export_range(0.0, 10.0, 0.1) var bait_bonus := 2.0
@@ -704,7 +709,7 @@ func _alert_to(node: Node3D) -> void:
 ## alert_time; then chases it. If it stops being a target within lose_range
 ## meanwhile, it loses track.
 func _update_alerted(delta: float) -> void:
-	if not _is_target(_target, lose_range):
+	if not _is_target(_target, lose_range, _chase_leash()):
 		_lose_track()
 		return
 	_face(_flat(_target.global_position - global_position), delta)
@@ -715,7 +720,7 @@ func _update_alerted(delta: float) -> void:
 
 
 func _update_chasing(delta: float) -> void:
-	if not _is_target(_target, lose_range):
+	if not _is_target(_target, lose_range, _chase_leash()):
 		_lose_track()
 		return
 	# A better target in spot_range (bait, say) takes over.
@@ -724,13 +729,15 @@ func _update_chasing(delta: float) -> void:
 		_target = best
 	var offset := _flat(_target.global_position - global_position)
 	var stop := lunge_range if _target is Elf else eat_range
-	# A hair of slack: it walks to exactly stop short, give or take rounding.
-	var slack := 0.01
 	var goal := _target.global_position - offset.normalized() * stop
-	if HazardCover.in_the_way(get_tree(), global_position, goal, cover_margin):
-		# It can't stand just there: a step short of it will do.
-		slack = chase_speed * delta + 0.01
-	if offset.length() <= stop + slack:
+	# A hair of slack: it walks to exactly stop short, give or take rounding.
+	var near := offset.length() <= stop + 0.01
+	var screened := near and _target is Elf and _is_screened(offset)
+	if screened or HazardCover.in_the_way(get_tree(), global_position, goal, cover_margin):
+		# It can't lunge from here, or can't stand just there: on towards the target
+		# itself, round the cover.
+		goal = _target.global_position
+	if near and not screened:
 		_face(offset, delta)
 		if _target is Elf:
 			_state = State.WINDING_UP
@@ -745,12 +752,29 @@ func _update_chasing(delta: float) -> void:
 		_lose_track()
 
 
+## True if a HazardCover is in the way of a lunge at an elf [param offset] (flat, world) from
+## it: the lunge, in the same steps as _dash, would stop at the cover before the elf is within
+## hit_range, or the cover would shelter the elf from there.
+func _is_screened(offset: Vector3) -> bool:
+	var length := lunge_speed * get_physics_process_delta_time()
+	var step := offset.normalized() * length
+	var elf_at := global_position + offset
+	var at := global_position
+	for i in ceili(offset.length() / maxf(length, 0.01)):
+		if _flat(elf_at - at).length() <= hit_range:
+			break
+		if HazardCover.in_the_way(get_tree(), at, at + step, cover_margin):
+			return true
+		at += step
+	return HazardCover.between(get_tree(), at, elf_at)
+
+
 ## Stands reared up, shaking and glowing (see _update_visual), for windup_time,
 ## turning to face its elf until the last aim_lock_time; then lunges the way it
 ## faces. It's committed: the elf getting past lose_range or its leash doesn't
 ## stop it, only being knocked out or in a safe zone does (it loses track).
 func _update_winding_up(delta: float) -> void:
-	if not _is_target(_target, INF, false) or not _target is Elf:
+	if not _is_target(_target, INF, 0.0) or not _target is Elf:
 		_lose_track()
 		return
 	if _state_time < windup_time - aim_lock_time:
@@ -786,13 +810,13 @@ func _update_lunging(delta: float) -> void:
 
 
 ## Rests for lunge_recover_time, turning to face its elf while it sees it (within
-## spot_range), then goes after it again with no alert. It loses track of one it
+## spot_range, or lose_range with keeps_after), then goes after it again with no alert. It loses track of one it
 ## doesn't see by then.
 func _update_recovering(delta: float) -> void:
 	if _dazed_left > 0.0:
 		_dazed_left -= delta
 		return
-	var sees := _is_target(_target, spot_range)
+	var sees := _is_target(_target, lose_range if keeps_after else spot_range, _chase_leash())
 	if sees:
 		_face(_flat(_target.global_position - global_position), delta)
 	_state_time += delta
@@ -853,8 +877,8 @@ func _update_staggered(delta: float) -> void:
 ## the nearest one, if that's a target within lose_range. Otherwise null.
 func _hitter() -> Elf:
 	if _hit_by_throw:
-		return _nearest_elf(lose_range)
-	return _hit_by if _is_target(_hit_by, lose_range) else null
+		return _nearest_elf(lose_range, _chase_leash())
+	return _hit_by if _is_target(_hit_by, lose_range, _chase_leash()) else null
 
 
 ## Eats its box, facing it: once it's all eaten (gone), ate fires and it picks
@@ -1005,12 +1029,12 @@ func _lose_track() -> void:
 
 
 ## The nearest elf that's a target within [param reach] (flat, m), or null.
-func _nearest_elf(reach: float) -> Elf:
+func _nearest_elf(reach: float, leash := leash_range) -> Elf:
 	var best: Elf = null
 	var best_score := INF
 	for node in get_tree().get_nodes_in_group(&"players"):
 		var elf := node as Elf
-		if elf and _is_target(elf, reach):
+		if elf and _is_target(elf, reach, leash):
 			var score := _score(elf)
 			if score < best_score:
 				best = elf
@@ -1041,9 +1065,9 @@ func _score(node: Node3D) -> float:
 
 ## True while [param node] (untyped: it may have been freed) is a target
 ## within [param reach] (flat, m): an elf that isn't knocked out or past its
-## leash (leash_range, unless not [param leashed]) or, with eats_boxes, a loose
+## leash ([param leash] m from its post, 0 for none) or, with eats_boxes, a loose
 ## package (loose_packages()), and not in a safe zone.
-func _is_target(node: Variant, reach: float, leashed := true) -> bool:
+func _is_target(node: Variant, reach: float, leash := leash_range) -> bool:
 	if not is_instance_valid(node):
 		return false
 	var spot := node as Node3D
@@ -1052,7 +1076,7 @@ func _is_target(node: Variant, reach: float, leashed := true) -> bool:
 	if spot is Elf:
 		if (spot as Elf).hearts().is_knocked_out():
 			return false
-		if leashed and leash_range > 0.0 and _flat(spot.global_position - _post).length() > leash_range:
+		if leash > 0.0 and _flat(spot.global_position - _post).length() > leash:
 			return false
 	elif spot is Package:
 		if not eats_boxes or not loose_packages(get_tree()).has(spot):
@@ -1062,6 +1086,11 @@ func _is_target(node: Variant, reach: float, leashed := true) -> bool:
 	if _flat(spot.global_position - global_position).length() > reach:
 		return false
 	return not SafeZones.contains(get_tree(), spot.global_position)
+
+
+## How far from its post an elf it's after, or that hit it, may be. 0: any distance.
+func _chase_leash() -> float:
+	return 0.0 if keeps_after else leash_range
 
 
 ## Gone for good: at its edge, or burst into smoke.

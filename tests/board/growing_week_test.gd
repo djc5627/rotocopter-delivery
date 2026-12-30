@@ -56,7 +56,7 @@ func _load_board() -> void:
 	day = run_node.day
 	pests = run_node.pest_spawner
 	spawner = run_node.spawner
-	(_find("RunDebugSkip") as RunDebugSkip).reload_on_skip = false
+	(_find("Evening") as Evening).reload_on_next_day = false
 
 
 func _check_morning(place: StringName, index: int) -> void:
@@ -130,9 +130,30 @@ func _check_day(place: StringName, index: int) -> void:
 	check("%s: %s" % [label, "a guard" if index > 0 else "no guard"], (pests.guard() != null) == (index > 0))
 
 
+## On to the next day's morning. Monday's evening is gone through on its own screens with the
+## skip; the others only pick their first card, to be quick.
 func _skip() -> void:
-	(_find("RunDebugSkip") as RunDebugSkip).skip()
+	var skip := _find("RunDebugSkip") as RunDebugSkip
+	var index := RunState.day_index
+	skip.skip()
 	await wait_frames(2)
+	if index == FRIDAY:
+		return
+	if index > 0:
+		CardDeck.auto_pick()
+		RunState.advance()
+		return
+	var evening := _find("Evening") as Evening
+	var results := _find("DayResults") as DayResults
+	var seen := {}
+	var on := await until(func() -> bool:
+			for screen: Array in [["results", results], ["cards", evening.card_pick()], ["shop", evening.shop()]]:
+				if screen[1].is_showing():
+					seen[screen[0]] = true
+			skip.skip()
+			return RunState.day_index > index, 20.0)
+	check("skipping on from Monday goes through its evening to Tuesday", on and seen.size() == 3
+			and RunState.day_index == 1, "saw %s, day %d" % [seen.keys(), RunState.day_index])
 
 
 func _check_week(place: StringName) -> void:

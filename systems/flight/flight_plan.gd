@@ -24,7 +24,7 @@ const CAPTIONS := {
 	&"wheels": ["The barrel lids clatter over the treetops", "The wheels skip off the treetops"],
 	&"engine": ["The kettle boils over and cuts out", "The engine hums along"],
 	&"propeller": ["The umbrella flips inside out", "A loop, just because it can"],
-	&"horn": ["The cowbell attracts birds", "One honk and the birds scatter"],
+	&"horn": ["The cowbell attracts pesky birds", "One honk and the birds scatter"],
 }
 ## What the map says of the flight, by fine parts, from none.
 const VERDICTS: Array[String] = [

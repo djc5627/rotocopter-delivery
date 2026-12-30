@@ -14,7 +14,7 @@ const VERDICTS := ["A kettle, an umbrella and a lot of hope.", "More of a long f
 const FINE_CAPTIONS := ["The wheels skip off the treetops", "The engine hums along",
 		"A loop, just because it can", "One honk and the birds scatter"]
 const SCRAP_CAPTIONS := ["The barrel lids clatter over the treetops", "The kettle boils over and cuts out",
-		"The umbrella flips inside out", "The cowbell attracts birds"]
+		"The umbrella flips inside out", "The cowbell attracts pesky birds"]
 
 
 func run() -> void:

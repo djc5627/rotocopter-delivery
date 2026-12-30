@@ -35,7 +35,7 @@ const BIRDS := 5
 ## Where the birds land, along and up from under the copter (m): on the hat of whoever is on
 ## the tail, three on the umbrella, and on the bell.
 const PERCHES: Array[Vector2] = [Vector2(-1.25, 2.1), Vector2(-0.58, 2.66), Vector2(0.1, 2.88),
-		Vector2(0.62, 2.62), Vector2(1.02, 1.46)]
+		Vector2(0.62, 2.62), Vector2(1.24, 1.42)]
 ## Where the first lands with nobody on the tail, and the second and fourth over a fine
 ## propeller, which has no room: on the engine and the front hat.
 const TAIL_PERCH := Vector2(-1.45, 0.95)
@@ -44,6 +44,20 @@ const HAT_PERCH := Vector2(0.24, 2.0)
 const HUB_PERCH := Vector2(0.0, 2.58)
 ## How far to the right of the copter the birds come from (m): off the widest screen.
 const BIRDS_FROM := 15.0
+## How fast the birds come in, and how much later each is than the last (shares of the
+## moment's movement).
+const BIRD_SPEED := 2.1
+const BIRD_LAG := 0.14
+## A bird landing jolts the copter: this far down (m) and this much round (radians, for each
+## metre from its middle).
+const JOLT := 0.2
+const JOLT_TIP := 0.16
+## Then it pecks at it: this many radians of a peck a second, how far the bird tips to do it
+## (radians), and how far each peck knocks the copter down and round.
+const PECK_RATE := 17.0
+const PECK_TIP := 0.95
+const PECK_KNOCK := 0.05
+const PECK_ROCK := 0.08
 
 
 ## How the copter is at one point of the flight.
@@ -109,7 +123,7 @@ static func motion_at(id: StringName, fine: bool, share: float, t: float, good_p
 		&"propeller":
 			_propeller(motion, fine, a, t)
 		&"horn":
-			_horn(motion, fine, a)
+			_horn(motion, fine, through(share), t)
 	return motion
 
 
@@ -162,13 +176,24 @@ static func _propeller(motion: Motion, fine: bool, a: float, t: float) -> void:
 		_say(motion, "FWUMP", Vector2(3.4, 2.75), 62, BRIGHT, a - 0.05)
 
 
-## One honk, or the weight of five birds.
-static func _horn(motion: Motion, fine: bool, a: float) -> void:
+## One honk, or five birds landing with a jolt each and pecking away. [param a] goes on past 1
+## here: so do they.
+static func _horn(motion: Motion, fine: bool, a: float, t: float) -> void:
 	if fine:
 		if a > 0.4 and a < 0.62:
 			_say(motion, "HONK!", Vector2(3.67, 2.6), 70, GOLD, a - 0.4)
 		return
 	motion.height -= _ease(a * 1.4) * 1.13
+	for i in BIRDS:
+		var since := a - _lands_at(i)
+		if since <= 0.0:
+			continue
+		# Down on its side of the copter: the tail's birds tip the nose up.
+		var side := -PERCHES[i].x
+		var jolt := sin(since * 38.0) * exp(-since * 14.0)
+		var peck := _peck(i, a, t)
+		motion.height -= jolt * JOLT + peck * PECK_KNOCK
+		motion.tilt += side * (jolt * JOLT_TIP + peck * PECK_ROCK)
 	if a > 0.0 and a < 0.25:
 		_say(motion, "clonk clonk", Vector2(3.6, 2.6), 42, BRASS, a)
 
@@ -245,14 +270,26 @@ func _scatter_birds(a: float, t: float, under: Vector3) -> void:
 func _land_birds(a: float, t: float, frame: Transform3D, perches: Array[Vector2]) -> void:
 	for i in BIRDS:
 		var bird := _birds[i]
-		var q := _ease(a * 1.7 - i * 0.13)
+		var q := _ease(a * BIRD_SPEED - i * BIRD_LAG)
 		var seat := frame * Vector3(perches[i].x, perches[i].y, 0.15)
 		var from := frame.origin + Vector3(BIRDS_FROM + i * 0.8, 5.2 - i * 0.4, 0.0)
 		bird.show()
 		bird.position = from.lerp(seat, q)
 		var sits := q >= 1.0
-		bird.rotation = Vector3(0.0, 0.0 if sits and i in [1, 3, 4] else PI, 0.0)
+		bird.rotation = Vector3(0.0, 0.0 if sits and i in [1, 3] else PI, -_peck(i, a, t) * PECK_TIP)
 		bird.flap(t * 20.0 + i, sits)
+
+
+## How far through the movement bird [param i] lands.
+static func _lands_at(i: int) -> float:
+	return (1.0 + i * BIRD_LAG) / BIRD_SPEED
+
+
+## How far down bird [param i] is in a peck, 0 to 1: quick jabs with a pause between, once
+## it has settled.
+static func _peck(i: int, a: float, t: float) -> float:
+	var settled := smoothstep(0.04, 0.1, a - _lands_at(i))
+	return pow(maxf(sin(t * PECK_RATE + i * 1.9), 0.0), 2.0) * settled
 
 
 func _perches(tail_taken: bool, good_propeller: bool) -> Array[Vector2]:

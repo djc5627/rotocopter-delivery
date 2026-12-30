@@ -46,7 +46,7 @@ In this order, each with a caption at the bottom of the screen. The miles count 
 | Wheels | "The wheels skip off the treetops": two easy dips | "The barrel lids clatter over the treetops": five hard bounces, leaves flying |
 | Engine | "The engine hums along": a gentle climb | "The kettle boils over and cuts out": it drops twice, trailing steam |
 | Propeller | "A loop, just because it can" | "The umbrella flips inside out": "FWUMP", a long sinking wobble, then it flips back |
-| Horn | "One honk and the birds scatter": "HONK!" | "The cowbell attracts birds": five land on the copter and weigh it down |
+| Horn | "One honk and the birds scatter": "HONK!" | "The cowbell attracts pesky birds": five land on the copter, each with a jolt, weigh it down and peck at it so it shakes |
 
 ### Landings
 

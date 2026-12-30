@@ -31,6 +31,7 @@ func run() -> void:
 	length = flight.plan.start_of(FlightPlan.Phase.LANDING)
 	_check_words()
 	_check_clock()
+	_check_birds()
 	_check_no_gaps("at 1152x648")
 	# Between them, every moment there is.
 	for set_of: int in [0, 15]:
@@ -106,6 +107,31 @@ func _check_clock() -> void:
 	flight.set_process(false)
 	check("then the clock moves it on", is_equal_approx(flight.time, 0.5) and wipe.amount == 0.0,
 			"%.2f s, %.2f covered" % [flight.time, wipe.amount])
+
+
+## The cowbell's birds shake the copter as they land and peck: it's steady before.
+func _check_birds() -> void:
+	_begin_set(0)
+	var start := flight.plan.start_of(FlightPlan.Phase.HORN)
+	var before := _shaking(start, start + 0.5)
+	var after := _shaking(start + flight.moment_time * 0.75, length - 0.1)
+	check("the birds shake the copter", after > before * 5.0, "%.2f from %.2f rad/s" % [after, before])
+	_begin_set(15)
+	after = _shaking(start + flight.moment_time * 0.75, length - 0.1)
+	check("a fine horn's don't", after < before * 5.0, "%.2f rad/s" % after)
+
+
+## How fast the copter rocks between [param from] and [param to], on average (radians/s).
+func _shaking(from: float, to: float) -> float:
+	var copter := flight.get_node("Copter") as FlyingCopter
+	var rocked := 0.0
+	flight.show_at(from)
+	var before := copter.transform.basis.y
+	for i in range(1, floori((to - from) * FPS)):
+		flight.show_at(from + i / float(FPS))
+		rocked += copter.transform.basis.y.angle_to(before)
+		before = copter.transform.basis.y
+	return rocked / (to - from)
 
 
 ## The copter goes smoothly from frame to frame, moments' ends and all.

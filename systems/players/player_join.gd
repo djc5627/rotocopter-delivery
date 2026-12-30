@@ -31,6 +31,12 @@ static func forget_all() -> void:
 	_remembered.clear()
 
 
+## The controller remembered for the player with [param index] (a player_index), or -1 if
+## there's none. For scenes without elves (FlightButtons).
+static func joypad_of(index: int) -> int:
+	return _remembered.get(index, -1)
+
+
 func _ready() -> void:
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	_restore.call_deferred()

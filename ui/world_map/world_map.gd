@@ -85,6 +85,9 @@ var _from := 0
 var _miles := 0
 var _verdict_text := ""
 var _pressed := false
+## Whether it's only being drawn ahead, and the layer it's on otherwise.
+var _ahead := false
+var _own_layer := 0
 
 var _backdrop: MapBackdrop
 var _view: SubViewport
@@ -145,6 +148,30 @@ func show_flight(from: int, miles: int, verdict: String) -> void:
 	show_at(0.0)
 
 
+## Draws it as show_flight() would, but under everything on a layer over 0, so nothing in it is
+## new when it's really shown. It stands still, at its start or [param finished] with every
+## word and the button, and can't be pressed. stop_ahead() ends it.
+func draw_ahead(from: int, miles: int, verdict: String, finished: bool) -> void:
+	if not _ahead:
+		_ahead = true
+		_own_layer = layer
+		layer = 0
+	show_flight(from, miles, verdict)
+	set_process(false)
+	if finished:
+		show_at(map_time + arm_delay + maxf(pop_time, slide_time))
+
+
+## Hides it again after draw_ahead(). Nothing if it isn't being drawn ahead.
+func stop_ahead() -> void:
+	if not _ahead:
+		return
+	hide()
+	show_at(0.0)
+	layer = _own_layer
+	_ahead = false
+
+
 ## Puts everything where it is [param t] seconds in.
 func show_at(t: float) -> void:
 	time = t
@@ -172,7 +199,7 @@ func has_stopped() -> bool:
 
 ## Whether New run can be pressed.
 func is_armed() -> bool:
-	return visible and not _pressed and time >= map_time + arm_delay
+	return visible and not _ahead and not _pressed and time >= map_time + arm_delay
 
 
 ## Presses New run. Nothing before it's armed, or a second time.

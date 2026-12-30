@@ -7,6 +7,9 @@
 [ext_resource type="Script" path="res://levels/flight/flight_moments.gd" id="5_moments"]
 [ext_resource type="Script" path="res://ui/flight/flight_words.gd" id="6_words"]
 [ext_resource type="Script" path="res://levels/flight/flight_landing.gd" id="7_landing"]
+[ext_resource type="Script" path="res://levels/flight/flight_ending.gd" id="8_ending"]
+[ext_resource type="PackedScene" path="res://ui/world_map/world_map.tscn" id="9_map"]
+[ext_resource type="Script" path="res://systems/flight/flight_buttons.gd" id="10_buttons"]
 
 [sub_resource type="Environment" id="Env_sunset"]
 background_mode = 1
@@ -47,3 +50,12 @@ script = ExtResource("7_landing")
 
 [node name="Words" type="CanvasLayer" parent="."]
 script = ExtResource("6_words")
+
+[node name="Ending" type="CanvasLayer" parent="."]
+layer = 3
+script = ExtResource("8_ending")
+
+[node name="Map" parent="Ending" instance=ExtResource("9_map")]
+
+[node name="Buttons" type="Node" parent="."]
+script = ExtResource("10_buttons")

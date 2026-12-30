@@ -2,7 +2,12 @@ class_name Flight
 extends Node3D
 ## The flight that ends a won week: the run's copter crosses the woods, each part has its
 ## moment, and the miles count up. It's watched, not played: the parts decide it all
-## (FlightPlan).
+## (FlightPlan). Then the map shows how far they've got, and its New run starts one on the
+## board.
+##
+## The crew can fool about meanwhile (FlightButtons), which changes nothing: Grab has an elf
+## hop, and Use has it wave and sound the horn. Start or a tap on ">>" skips to the map
+## (FlightEnding).
 ##
 ## The time t runs from the start of the first moment: the takeoff has been on the board.
 ## show_at() puts everything where it is at any t, and the clock only calls it.
@@ -13,8 +18,15 @@ extends Node3D
 ## The view goes along with the copter, over ground that stands still, so what's left on the
 ## ground goes by.
 
-## The landing is over.
+## The landing is over. A skipped flight has none.
 signal landed
+## The map is on show, after the landing or a skip.
+signal map_shown
+## New run was pressed on the map, just before the run and the scene change.
+signal new_run
+## [param player] sounded the horn, or the cowbell. One for each press, even while the last
+## one's word still shows.
+signal honked(player: int)
 
 ## Pixels to a metre, at the 1152x648 base size. A bigger screen shows more, not bigger.
 const PIXELS_PER_METRE := 75.0
@@ -35,10 +47,13 @@ const ENTERS_FROM := 5.6
 const ENTER_TIME := 1.2
 const CLEAR_TIME := 0.5
 ## How many frames it waits behind the clouds before it starts, drawing the middle of each
-## moment in turn and then the landing (FlightLanding.AHEAD): whatever is drawn for the first time holds the web up.
+## moment in turn, then the landing (FlightLanding.AHEAD) and the map (FlightEnding.AHEAD):
+## whatever is drawn for the first time holds the web up.
 const WAIT_FRAMES := 12
 ## How long the last moment's movement takes to die away in the landing (s).
 const SETTLE_TIME := 0.6
+## Where a new run starts.
+const BOARD := "res://levels/greybox_board/greybox_board.tscn"
 
 @export_group("Lengths")
 ## How long each part's moment is, the landing, and the copter moving on the map (s).
@@ -48,6 +63,11 @@ const SETTLE_TIME := 0.6
 @export_group("")
 ## How fast the ground goes by (m/s).
 @export_range(0.0, 30.0, 0.1) var ground_speed := 4.6
+## How long an elf waves for a press of Use, and the horn's word shows (s).
+@export_range(0.05, 2.0, 0.05) var wave_time := 0.5
+@export_range(0.05, 2.0, 0.05) var honk_time := 0.6
+## Whether New run goes to the board (off in tests).
+@export var changes_scene := true
 
 @export_group("Preview")
 ## For running this scene by itself (F6), with no run behind it: the parts that are fine,
@@ -66,6 +86,10 @@ var _parts: Dictionary[StringName, int] = {}
 var _from := 0
 ## Frames still to wait.
 var _waits := 0
+## When each player last waved, and from when to when the horn's word shows (s in the flight).
+var _waved_at: Dictionary[int, float] = {}
+var _honk_from := 0.0
+var _honk_until := 0.0
 
 @onready var _camera := $Camera as Camera3D
 @onready var _sky := $Camera/Sky as FlightSky
@@ -74,6 +98,8 @@ var _waits := 0
 @onready var _moments := $Moments as FlightMoments
 @onready var _landing := $Landing as FlightLanding
 @onready var _words := $Words as FlightWords
+@onready var _ending := $Ending as FlightEnding
+@onready var _buttons := $Buttons as FlightButtons
 
 
 func _ready() -> void:
@@ -81,6 +107,12 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	_copter.moves_loose = false
+	_ending.map_shown.connect(_on_map_shown)
+	_ending.new_run.connect(_on_new_run)
+	_buttons.grabbed.connect(_hop)
+	_buttons.used.connect(_honk)
+	_buttons.skipped.connect(skip)
+	_buttons.pressed.connect(func(_player: int) -> void: _ending.press_new_run())
 	# Not whether it has parts: a debug week can end without any.
 	if RunState.records.is_empty():
 		var parts: Dictionary[StringName, int] = {}
@@ -95,6 +127,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _ending.is_leaving():
+		_ending.advance(delta)
+		return
 	if _waits > 0:
 		_waits -= 1
 		_draw_ahead()
@@ -104,6 +139,7 @@ func _process(delta: float) -> void:
 	show_at(time + delta)
 	if was_landing and time >= ends:
 		landed.emit()
+		_ending.show_map()
 
 
 ## Starts from the beginning, with a copter of [param parts] (as RunState.parts) and
@@ -114,8 +150,28 @@ func start(parts: Dictionary[StringName, int], crew: Array[int], from := 0) -> v
 	_crew = crew
 	_from = from
 	_waits = WAIT_FRAMES
+	_waved_at.clear()
+	_honk_from = 0.0
+	_honk_until = 0.0
+	_ending.begin(plan, parts, crew, from, map_time)
+	_buttons.setup(crew)
+	_buttons.takes_taps = true
+	_show_flight(true)
 	_make_whole()
 	show_at(0.0)
+
+
+## Goes straight to the map, at any time. The miles are the plan's, however far it got.
+func skip() -> void:
+	if _ending.is_leaving():
+		return
+	_buttons.takes_taps = false
+	_ending.skip()
+
+
+## Whether the map is on show.
+func is_on_map() -> bool:
+	return _ending.is_on_map()
 
 
 ## A new copter, with everyone aboard and the landing still to come.
@@ -131,7 +187,10 @@ func _draw_ahead() -> void:
 	var moments := CopterBook.book().parts.size()
 	var frame := WAIT_FRAMES - 1 - _waits
 	if _waits == 0:
+		_ending.stop_ahead()
 		show_at(0.0)
+	elif _waits <= FlightEnding.AHEAD:
+		_ending.draw_ahead(FlightEnding.AHEAD - _waits)
 	elif frame < moments:
 		show_at((frame + 0.5) * moment_time)
 	else:
@@ -159,7 +218,8 @@ func show_at(t: float) -> void:
 	_copter.spin = motion.spin
 	if not _landing.is_crew_off():
 		for player in _crew:
-			_pose(player, ElfFigure.Pose.UP if motion.hands_up else ElfFigure.Pose.SIT)
+			_pose(player, ElfFigure.Pose.WAVE if _is_waving(player, t)
+					else ElfFigure.Pose.UP if motion.hands_up else ElfFigure.Pose.SIT)
 	var id := part_at(t)
 	var share := plan.share_at(t)
 	var good_propeller := plan.is_fine(&"propeller")
@@ -178,6 +238,7 @@ func show_at(t: float) -> void:
 			motion.word_size, motion.word_colors, motion.word_age, motion.word_scale)
 	_words.flash(motion.flash)
 	_words.cover(1.0 - t / CLEAR_TIME)
+	_ending.fade_out(plan.start_of(FlightPlan.Phase.MAP) - t)
 
 
 ## How the copter is [param t] seconds in.
@@ -188,6 +249,9 @@ func _motion_at(t: float) -> FlightMoments.Motion:
 		var id := part_at(t)
 		var motion := FlightMoments.motion_at(id, plan.is_fine(id), plan.share_at(t), t, good_propeller)
 		motion.height += (1.0 - smoothstep(0.0, ENTER_TIME, t)) * ENTERS_FROM
+		if t >= _honk_from and t < _honk_until:
+			FlightMoments.sound_horn(motion, plan.is_fine(&"horn"),
+					(t - _honk_from) * FlightLanding.AGE_A_SECOND)
 		return motion
 	# The last moment goes on for a bit, so there's no jolt between them.
 	var last := CopterBook.book().parts[-1].id
@@ -236,6 +300,54 @@ func part_at(t: float) -> StringName:
 func _tipped(at: Vector3, tilt: float) -> Transform3D:
 	var middle := Vector3.UP * COPTER_MIDDLE
 	return Transform3D(Basis(Vector3.BACK, tilt), at + middle).translated_local(-middle)
+
+
+## Whether the crew's buttons do anything: from the start (t = 0) to the landing.
+func _can_play() -> bool:
+	return _waits == 0 and not _ending.is_leaving() and time < plan.start_of(FlightPlan.Phase.LANDING)
+
+
+func _hop(player: int) -> void:
+	if _can_play():
+		_copter.hop(player)
+
+
+func _honk(player: int) -> void:
+	if not _can_play():
+		return
+	_waved_at[player] = time
+	# Pressed again while the word shows, it stays: popping up anew each time would flicker.
+	if time >= _honk_until:
+		_honk_from = time
+	_honk_until = time + honk_time
+	honked.emit(player)
+
+
+func _is_waving(player: int, t: float) -> bool:
+	var waved_at: float = _waved_at.get(player, INF)
+	var since := t - waved_at
+	return since >= 0.0 and since < wave_time and t < plan.start_of(FlightPlan.Phase.LANDING)
+
+
+## Shows the flight, or nothing of it, so only the map is drawn. The crew and all are under
+## this node; the words are on a layer of their own.
+func _show_flight(on: bool) -> void:
+	visible = on
+	_words.visible = on
+	_camera.current = on
+
+
+func _on_map_shown() -> void:
+	_buttons.takes_taps = false
+	_show_flight(false)
+	map_shown.emit()
+
+
+func _on_new_run() -> void:
+	new_run.emit()
+	RunState.start_new_run()
+	if changes_scene:
+		get_tree().change_scene_to_file(BOARD)
 
 
 func _pose(player: int, pose: ElfFigure.Pose) -> void:

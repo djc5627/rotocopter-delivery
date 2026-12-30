@@ -19,7 +19,7 @@ enum Pose {
 const ELF := preload("res://entities/elf/elf.tscn")
 
 ## Where the hands go when they're up (m, from the figure's origin).
-const WAVE_RIGHT := Vector3(0.5, 1.35, -0.1)
+const WAVE_RIGHT := Vector3(0.42, 1.72, -0.62)
 const UP_RIGHT := Vector3(0.46, 1.4, -0.05)
 const UP_LEFT := Vector3(-0.46, 1.4, -0.05)
 
@@ -38,6 +38,9 @@ void fragment() {
 ## How long a hop takes (s), and how high it goes (m, before the figure's own scale).
 @export_range(0.05, 2.0, 0.01) var hop_time := 0.45
 @export_range(0.0, 2.0, 0.01) var hop_height := 0.36
+## How far the hand swings forwards and back as it waves (m), and how many times a second.
+@export_range(0.0, 1.0, 0.01) var wave_swing := 0.2
+@export_range(0.0, 20.0, 0.1) var wave_rate := 5.0
 ## How much of the elf the soot covers (0.5 is half as bright), and its colour.
 @export_range(0.0, 1.0, 0.01) var soot_strength := 0.5
 @export var soot_color := Color(0.05, 0.045, 0.05)
@@ -53,6 +56,8 @@ var _right_down: Vector3
 var _pose := Pose.SIT
 ## Seconds into the hop, or -1 when there's none.
 var _hop := -1.0
+## Seconds into the wave.
+var _waving := 0.0
 
 
 func _init() -> void:
@@ -72,6 +77,9 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
+	if _pose == Pose.WAVE and not is_hopping():
+		_waving += delta
+		_place_hands()
 	if _hop < 0.0:
 		return
 	_hop += delta
@@ -90,6 +98,8 @@ func set_color(color: Color) -> void:
 
 ## Holds [param new_pose] from now on (after the hop, if it's in one).
 func pose(new_pose: Pose) -> void:
+	if new_pose != _pose:
+		_waving = 0.0
 	_pose = new_pose
 	_place_hands()
 
@@ -132,6 +142,6 @@ func _place_hands() -> void:
 		Pose.UP:
 			_hand_right.position = UP_RIGHT
 		Pose.WAVE:
-			_hand_right.position = WAVE_RIGHT
+			_hand_right.position = WAVE_RIGHT + Vector3.FORWARD * sin(_waving * wave_rate * TAU) * wave_swing
 		_:
 			_hand_right.position = _right_down

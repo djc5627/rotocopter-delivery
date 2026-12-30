@@ -24,6 +24,11 @@ const SPIN_SCRAP := 2.75
 const GOLD: Array[Color] = [Color("f2a413"), Color("e8622c")]
 const BRIGHT: Array[Color] = [Color("e2492f"), Color("2f8f86")]
 const BRASS: Array[Color] = [Color("a85a2a"), Color("d9822f")]
+## The horn's word: where its middle is from the copter (m), fine and scrap, and how big (px).
+const HONK_AT := Vector2(3.67, 2.6)
+const CLONK_AT := Vector2(3.6, 2.6)
+const HONK_SIZE := 70
+const CLONK_SIZE := 56
 
 const LEAVES := 7
 const LEAF_COLOR := Color("a4cf5e")
@@ -191,7 +196,7 @@ static func _propeller(motion: Motion, fine: bool, a: float, t: float) -> void:
 static func _horn(motion: Motion, fine: bool, a: float, t: float) -> void:
 	if fine:
 		if a > 0.4 and a < 0.62:
-			_say(motion, "HONK!", Vector2(3.67, 2.6), 70, GOLD, a - 0.4)
+			_say(motion, "HONK!", HONK_AT, HONK_SIZE, GOLD, a - 0.4)
 		return
 	motion.height -= _ease(a * 1.4) * 1.13
 	for i in BIRDS:
@@ -205,7 +210,21 @@ static func _horn(motion: Motion, fine: bool, a: float, t: float) -> void:
 		motion.height -= jolt * JOLT + peck * PECK_KNOCK
 		motion.tilt += side * (jolt * JOLT_TIP + peck * PECK_ROCK)
 	if a > 0.0 and a < 0.25:
-		_say(motion, "clonk clonk", Vector2(3.6, 2.6), 42, BRASS, a)
+		_say(motion, "clonk clonk", CLONK_AT, 42, BRASS, a)
+
+
+## The crew sounding the horn, [param age] (a share of a moment) ago: its word where its own
+## moment has it, unless [param motion] has a word already. It goes no higher than beside a
+## copter cruising, or it would be over the miles as the engine climbs.
+static func sound_horn(motion: Motion, fine: bool, age: float) -> void:
+	if not motion.word.is_empty():
+		return
+	if fine:
+		_say(motion, "HONK!", HONK_AT, HONK_SIZE, GOLD, age)
+	else:
+		_say(motion, "CLONK", CLONK_AT, CLONK_SIZE, BRASS, age)
+	motion.word_at.y += minf(motion.height, CRUISE)
+	motion.word_stays = true
 
 
 static func _say(motion: Motion, word: String, at: Vector2, size: int, colors: Array[Color],

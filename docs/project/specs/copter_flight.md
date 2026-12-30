@@ -112,7 +112,7 @@ All from the toy box (`docs/design/visual-style.md`), at sunset, as Friday's end
 ## Steps
 
 ### 1. Pick the sounds (main session, with the user) [after: -]
-- Files: `common/audio/sounds/*`, `common/audio/music/flight/*`, `common/audio/sfx.gd`, `common/audio/SOURCES.md`.
+- Files: `common/audio/sounds/*`, `common/audio/loops/*`, `common/audio/music/flight/*`, `common/audio/sfx.gd`, `common/audio/SOURCES.md`.
 - `/pick-sounds` for the list under Sound, in rounds until each is chosen. The tune goes in a folder of its own so the pause menu doesn't list it.
 - Done when: every one is in `Sfx.SOUNDS` or a file for `FlightSounds`, with its licence noted.
 - Tests: the existing sounds test covers new entries.
@@ -169,5 +169,6 @@ All from the toy box (`docs/design/visual-style.md`), at sunset, as Friday's end
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1 | main session, with the user | - | Three rounds. The two engines are seamless loops in `common/audio/loops/`, and the bounce is `copter_bounce`, `_2` and `_3`. The tune isn't chosen yet |
 | 2 | implementer | 143k / 22 | Only new presses while the day runs count as playing: Enter held since the results screen put player 2 aboard. Everything else as built |
 | 3 | implementer | 141k / 23 | Players were counted from 0, but `player_index` and the crew start at 1: hat colours would have been swapped. A check for each hat added |

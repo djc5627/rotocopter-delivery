@@ -1,7 +1,9 @@
 extends GameTest
 ## Sfx: every sound has a file and every file a sound, the gap skips plays that
 ## come too soon, the pool never grows, and sounds leave the level's random
-## rolls alone.
+## rolls alone. The files in loops/ are set to repeat.
+
+const LOOPS := "res://common/audio/loops/"
 
 
 func run() -> void:
@@ -18,6 +20,10 @@ func run() -> void:
 		if not files.has(StringName(file.get_basename())):
 			spare.append(file)
 	check("every file is a sound", spare.is_empty(), str(spare))
+	for file in ResourceLoader.list_directory(LOOPS):
+		var loop := load(LOOPS + file) as AudioStreamWAV
+		check("%s repeats, to its end" % file, loop != null and loop.loop_mode == AudioStreamWAV.LOOP_FORWARD
+				and loop.loop_end > loop.get_length() * loop.mix_rate * 0.99)
 
 	Sfx.reset()
 	Sfx.play(&"new_customers")

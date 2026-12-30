@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://entities/copter/flying_copter.tscn" id="4_copter"]
 [ext_resource type="Script" path="res://levels/flight/flight_moments.gd" id="5_moments"]
 [ext_resource type="Script" path="res://ui/flight/flight_words.gd" id="6_words"]
+[ext_resource type="Script" path="res://levels/flight/flight_landing.gd" id="7_landing"]
 
 [sub_resource type="Environment" id="Env_sunset"]
 background_mode = 1
@@ -40,6 +41,9 @@ script = ExtResource("3_forest")
 
 [node name="Moments" type="Node3D" parent="."]
 script = ExtResource("5_moments")
+
+[node name="Landing" type="Node3D" parent="."]
+script = ExtResource("7_landing")
 
 [node name="Words" type="CanvasLayer" parent="."]
 script = ExtResource("6_words")

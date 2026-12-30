@@ -58,6 +58,10 @@ const PECK_RATE := 17.0
 const PECK_TIP := 0.95
 const PECK_KNOCK := 0.05
 const PECK_ROCK := 0.08
+## The birds that turn round to sit facing right, and when all are out of sight as they leave
+## (s).
+const FACE_RIGHT: Array[int] = [1, 3]
+const BIRDS_GONE := 2.0
 
 
 ## How the copter is at one point of the flight.
@@ -80,6 +84,12 @@ class Motion:
 	var word_size := 0
 	var word_colors := BRIGHT
 	var word_age := 0.0
+	## A share of its size to show it at, and whether word_at is up from the ground, not from
+	## the copter.
+	var word_scale := 1.0
+	var word_stays := false
+	## How much of a white flash there is, 0 to 1.
+	var flash := 0.0
 
 
 var _leaves: Array[Node3D] = []
@@ -226,6 +236,24 @@ func show_moment(id: StringName, fine: bool, share: float, t: float, frame: Tran
 		_land_birds(a, t, frame, _perches(tail_taken, good_propeller))
 
 
+## The cowbell's birds leave, [param seconds] after the landing starts, one after another: up
+## and away, each the way it faces. The rest is as show_moment().
+func show_birds_leaving(seconds: float, t: float, frame: Transform3D, tail_taken: bool,
+		good_propeller: bool) -> void:
+	hide_all()
+	if seconds > BIRDS_GONE:
+		return
+	var perches := _perches(tail_taken, good_propeller)
+	for i in BIRDS:
+		var away := maxf(seconds - i * 0.07, 0.0)
+		var right := i in FACE_RIGHT
+		_birds[i].show()
+		_birds[i].position = frame * Vector3(perches[i].x, perches[i].y, 0.15) \
+				+ Vector3((7.0 if right else -7.0) * away * away, 1.2 * away + 5.0 * away * away, 0.0)
+		_birds[i].rotation = Vector3(0.0, 0.0 if right else PI, 0.0)
+		_birds[i].flap(t * 24.0 + i, away <= 0.0)
+
+
 func hide_all() -> void:
 	for thing: Node3D in _leaves + _puffs + _birds:
 		thing.hide()
@@ -276,7 +304,7 @@ func _land_birds(a: float, t: float, frame: Transform3D, perches: Array[Vector2]
 		bird.show()
 		bird.position = from.lerp(seat, q)
 		var sits := q >= 1.0
-		bird.rotation = Vector3(0.0, 0.0 if sits and i in [1, 3] else PI, -_peck(i, a, t) * PECK_TIP)
+		bird.rotation = Vector3(0.0, 0.0 if sits and i in FACE_RIGHT else PI, -_peck(i, a, t) * PECK_TIP)
 		bird.flap(t * 20.0 + i, sits)
 
 

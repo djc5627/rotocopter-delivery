@@ -50,6 +50,8 @@ const UMBRELLA_LEAN := 0.42
 @export_range(0.0, 20.0, 0.1) var spin := 0.0
 ## The height the loose pieces come to rest on (m, in the world).
 @export var ground_y := 0.0
+## Whether it moves the loose pieces itself. Off, they only move with age_loose().
+@export var moves_loose := true
 
 @export_group("Loose pieces")
 ## How fast they fall (m/s²).
@@ -120,6 +122,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_angle = fposmod(_angle + spin * TAU * delta, TAU)
 	_turn_propeller()
+	if not moves_loose:
+		return
 	for id in _pieces:
 		if not _pieces[id].still:
 			_move_piece(_pieces[id], delta)
@@ -275,6 +279,14 @@ func drop_part(id: StringName, power := 0.8) -> void:
 	_move_piece(loose, 0.0)
 
 
+## Puts the loose piece [param id] where it is [param age] s after it came off. Nothing if it
+## hasn't.
+func age_loose(id: StringName, age: float) -> void:
+	if is_loose(id):
+		_pieces[id].age = age
+		_move_piece(_pieces[id], 0.0)
+
+
 ## Everything still in its place comes off at once, the frame too, thrown with
 ## [param power]: about 0.6 is a sigh and 1.35 an explosion. Take the crew off as well, or
 ## they're left sitting on nothing.
@@ -309,6 +321,7 @@ func _turn_propeller() -> void:
 
 func _move_piece(loose: Piece, delta: float) -> void:
 	loose.age += delta
+	loose.still = false
 	var after := loose.age - loose.land_time
 	var basis := _piece_basis(loose, clampf(loose.age / loose.land_time, 0.0, 1.0))
 	var at := loose.from + loose.velocity * minf(loose.age, loose.land_time)

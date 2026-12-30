@@ -42,6 +42,9 @@ void fragment() {
 @export_range(0.0, 1.0, 0.01) var soot_strength := 0.5
 @export var soot_color := Color(0.05, 0.045, 0.05)
 
+## One for all of them: each new one would be compiled again.
+static var _soot_shader: Shader
+
 var _visual: Node3D
 var _hand_left: Node3D
 var _hand_right: Node3D
@@ -110,9 +113,11 @@ func is_hopping() -> bool:
 
 ## Covers it in soot, for good.
 func soot() -> void:
+	if _soot_shader == null:
+		_soot_shader = Shader.new()
+		_soot_shader.code = SOOT_CODE
 	var dark := ShaderMaterial.new()
-	dark.shader = Shader.new()
-	dark.shader.code = SOOT_CODE
+	dark.shader = _soot_shader
 	dark.set_shader_parameter(&"color", soot_color)
 	dark.set_shader_parameter(&"strength", soot_strength)
 	# An overlay: the elf's own materials are shared with every other elf.

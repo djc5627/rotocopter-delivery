@@ -33,6 +33,11 @@ extends CanvasLayer
 @export_range(0.005, 0.5, 0.005) var pop_time := 0.06
 @export_range(0.0, 1.0, 0.01) var pop_over := 0.3
 
+## The flash's colour, and how much of it there is at its brightest.
+@export var flash_color := Color("fff7d6")
+@export_range(0.0, 1.0, 0.01) var flash_most := 0.85
+
+var _flash: ColorRect
 var _bar: Panel
 var _fill: Panel
 var _miles: PaperStrip
@@ -42,6 +47,13 @@ var _wipe: CloudWipe
 
 
 func _ready() -> void:
+	_flash = ColorRect.new()
+	_flash.name = "Flash"
+	_flash.color = flash_color
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_flash.hide()
+	add_child(_flash)
 	var middle := Control.new()
 	middle.name = "Middle"
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -100,15 +112,22 @@ func show_caption(text: String, share: float) -> void:
 
 ## Shows [param text] with its middle at [param at] (px), in letters [param letters] px big
 ## of [param colors] by turns. [param age] is how long ago it came, as a share of its moment.
-## Empty shows none.
-func show_word(text: String, at: Vector2, letters: int, colors: Array[Color], age: float) -> void:
+## [param share] shrinks it: a new size of letters every frame would be slow. Empty shows none.
+func show_word(text: String, at: Vector2, letters: int, colors: Array[Color], age: float,
+		share := 1.0) -> void:
 	_word.visible = not text.is_empty()
 	if text.is_empty():
 		return
 	_word.show_text(text, letters, colors)
 	_word.position = at - _word.pivot_offset
 	var popped := clampf(age / pop_time, 0.0, 1.0)
-	_word.scale = Vector2.ONE * (lerpf(0.4, 1.0, popped) + sin(PI * popped) * pop_over)
+	_word.scale = Vector2.ONE * (lerpf(0.4, 1.0, popped) + sin(PI * popped) * pop_over) * share
+
+
+## Whites out the picture, but not the words, this much: 0 to 1.
+func flash(amount: float) -> void:
+	_flash.visible = amount > 0.0
+	_flash.modulate.a = minf(amount, 1.0) * flash_most
 
 
 ## Covers this much of the screen with clouds: 1 is all of it, and 0 none.

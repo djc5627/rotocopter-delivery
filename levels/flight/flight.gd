@@ -7,8 +7,14 @@ extends Node3D
 ## The time t runs from the start of the first moment: the takeoff has been on the board.
 ## show_at() puts everything where it is at any t, and the clock only calls it.
 ##
+## The one thing that can't be worked out from t is what has come off in the landing
+## (FlightLanding): going back to before that starts again with a whole copter.
+##
 ## The view goes along with the copter, over ground that stands still, so what's left on the
 ## ground goes by.
+
+## The landing is over.
+signal landed
 
 ## Pixels to a metre, at the 1152x648 base size. A bigger screen shows more, not bigger.
 const PIXELS_PER_METRE := 75.0
@@ -29,8 +35,10 @@ const ENTERS_FROM := 5.6
 const ENTER_TIME := 1.2
 const CLEAR_TIME := 0.5
 ## How many frames it waits behind the clouds before it starts, drawing the middle of each
-## moment in turn: whatever is drawn for the first time holds the web up.
+## moment in turn and then the landing (FlightLanding.AHEAD): whatever is drawn for the first time holds the web up.
 const WAIT_FRAMES := 12
+## How long the last moment's movement takes to die away in the landing (s).
+const SETTLE_TIME := 0.6
 
 @export_group("Lengths")
 ## How long each part's moment is, the landing, and the copter moving on the map (s).
@@ -46,12 +54,16 @@ const WAIT_FRAMES := 12
 ## and how many are aboard.
 @export_flags("Wheels", "Engine", "Propeller", "Horn") var preview_fine := 0
 @export_range(1, 2) var preview_crew := 2
+## The miles flown in the weeks before.
+@export_range(0, 200) var preview_from := 0
 
 ## The flight's rules, and how far into it we are (s).
 var plan: FlightPlan
 var time := 0.0
 
 var _crew: Array[int] = []
+var _parts: Dictionary[StringName, int] = {}
+var _from := 0
 ## Frames still to wait.
 var _waits := 0
 
@@ -60,6 +72,7 @@ var _waits := 0
 @onready var _forest := $Forest as PassingForest
 @onready var _copter := $Copter as FlyingCopter
 @onready var _moments := $Moments as FlightMoments
+@onready var _landing := $Landing as FlightLanding
 @onready var _words := $Words as FlightWords
 
 
@@ -67,6 +80,7 @@ func _ready() -> void:
 	_camera.rotation_degrees.x = -LOOKS_DOWN
 	get_viewport().size_changed.connect(_fit)
 	_fit()
+	_copter.moves_loose = false
 	# Not whether it has parts: a debug week can end without any.
 	if RunState.records.is_empty():
 		var parts: Dictionary[StringName, int] = {}
@@ -75,9 +89,9 @@ func _ready() -> void:
 			parts[book[i].id] = RunState.PART_FINE if preview_fine & (1 << i) else RunState.PART_SCRAP
 		var crew: Array[int] = []
 		crew.assign(range(1, preview_crew + 1))
-		start(parts, crew)
+		start(parts, crew, preview_from)
 	else:
-		start(RunState.parts, RunState.who_played())
+		start(RunState.parts, RunState.who_played(), RunState.flight_from)
 
 
 func _process(delta: float) -> void:
@@ -85,52 +99,130 @@ func _process(delta: float) -> void:
 		_waits -= 1
 		_draw_ahead()
 		return
+	var ends := plan.start_of(FlightPlan.Phase.MAP)
+	var was_landing := time < ends
 	show_at(time + delta)
+	if was_landing and time >= ends:
+		landed.emit()
 
 
 ## Starts from the beginning, with a copter of [param parts] (as RunState.parts) and
-## [param crew] aboard (player indexes).
-func start(parts: Dictionary[StringName, int], crew: Array[int]) -> void:
+## [param crew] aboard (player indexes). [param from] is the miles of the weeks before.
+func start(parts: Dictionary[StringName, int], crew: Array[int], from := 0) -> void:
 	plan = FlightPlan.new(parts, 0.0, moment_time, landing_time, map_time)
+	_parts = parts
 	_crew = crew
+	_from = from
 	_waits = WAIT_FRAMES
-	_copter.setup(parts, crew)
+	_make_whole()
 	show_at(0.0)
 
 
-## Shows the middle of a moment with the clouds over all of it, and the start on the last
-## frame of the wait.
+## A new copter, with everyone aboard and the landing still to come.
+func _make_whole() -> void:
+	_copter.setup(_parts, _crew)
+	_landing.begin(plan, _copter, landing_time,
+			_along(plan.start_of(FlightPlan.Phase.MAP)), _from)
+
+
+## Shows the next thing worth drawing ahead with the clouds over all of it, and the start on
+## the last frame of the wait.
 func _draw_ahead() -> void:
-	var moment := _waits % CopterBook.book().parts.size()
-	show_at((moment + 0.5) * moment_time if _waits > 0 else 0.0)
+	var moments := CopterBook.book().parts.size()
+	var frame := WAIT_FRAMES - 1 - _waits
+	if _waits == 0:
+		show_at(0.0)
+	elif frame < moments:
+		show_at((frame + 0.5) * moment_time)
+	else:
+		var ahead: Array = FlightLanding.AHEAD[plan.landing()]
+		show_at(plan.start_of(FlightPlan.Phase.LANDING)
+				+ float(ahead[mini(frame - moments, ahead.size() - 1)]) * landing_time)
 	_words.cover(1.0)
 
 
 ## Puts everything where it is [param t] seconds in.
 func show_at(t: float) -> void:
 	time = t
+	var landing_for := t - plan.start_of(FlightPlan.Phase.LANDING)
+	if _landing.is_past(landing_for):
+		_make_whole()
+	# What comes off does so from where the copter was then, not where it is by now.
+	var cue := _landing.next_cue(landing_for)
+	while cue:
+		_place_copter(plan.start_of(FlightPlan.Phase.LANDING) + cue.at)
+		_landing.play()
+		cue = _landing.next_cue(landing_for)
+
+	var motion := _motion_at(t)
+	var frame := _place_copter(t)
+	_copter.spin = motion.spin
+	if not _landing.is_crew_off():
+		for player in _crew:
+			_pose(player, ElfFigure.Pose.UP if motion.hands_up else ElfFigure.Pose.SIT)
 	var id := part_at(t)
 	var share := plan.share_at(t)
-	var fine := id != &"" and plan.is_fine(id)
 	var good_propeller := plan.is_fine(&"propeller")
-	var motion := FlightMoments.motion_at(id, fine, share, t, good_propeller)
-	motion.height += (1.0 - smoothstep(0.0, ENTER_TIME, t)) * ENTERS_FROM
+	if landing_for >= 0.0 and not plan.is_fine(&"horn"):
+		_moments.show_birds_leaving(landing_for, t, frame, _crew.size() > 1, good_propeller)
+	else:
+		_moments.show_moment(id, id != &"" and plan.is_fine(id), share, t, frame, _crew.size() > 1,
+				good_propeller)
+	_landing.show_landing(landing_for, t, frame)
 
-	var along := t * ground_speed
-	var frame := _tipped(Vector3(along, motion.height, 0.0), motion.tilt)
-	_copter.transform = frame * Transform3D(Basis(Vector3.UP, deg_to_rad(COPTER_TURN)), Vector3.ZERO)
-	_copter.spin = motion.spin
-	_copter.flip_umbrella(motion.flipped)
-	for player in _crew:
-		_pose(player, ElfFigure.Pose.UP if motion.hands_up else ElfFigure.Pose.SIT)
-	_moments.show_moment(id, fine, share, t, frame, _crew.size() > 1, good_propeller)
-
-	_look_at_x(along + COPTER_LEFT, motion.shake)
+	_look_at_x(_along(t) + COPTER_LEFT, motion.shake)
 	_words.show_miles(plan.miles_at(t))
 	_words.show_caption(plan.caption(id) if id else "", share)
-	_words.show_word(motion.word, _on_screen(Vector3(along + motion.word_at.x,
-			motion.height + motion.word_at.y, 0.0)), motion.word_size, motion.word_colors, motion.word_age)
+	_words.show_word(motion.word, _on_screen(Vector3(_copter_along(t) + motion.word_at.x,
+			motion.word_at.y + (0.0 if motion.word_stays else motion.height), 0.0)),
+			motion.word_size, motion.word_colors, motion.word_age, motion.word_scale)
+	_words.flash(motion.flash)
 	_words.cover(1.0 - t / CLEAR_TIME)
+
+
+## How the copter is [param t] seconds in.
+func _motion_at(t: float) -> FlightMoments.Motion:
+	var good_propeller := plan.is_fine(&"propeller")
+	var seconds := t - plan.start_of(FlightPlan.Phase.LANDING)
+	if seconds < 0.0:
+		var id := part_at(t)
+		var motion := FlightMoments.motion_at(id, plan.is_fine(id), plan.share_at(t), t, good_propeller)
+		motion.height += (1.0 - smoothstep(0.0, ENTER_TIME, t)) * ENTERS_FROM
+		return motion
+	# The last moment goes on for a bit, so there's no jolt between them.
+	var last := CopterBook.book().parts[-1].id
+	var before := FlightMoments.motion_at(last, plan.is_fine(last), 1.0 + seconds / moment_time, t, good_propeller)
+	var landing := FlightMoments.motion_at(&"", false, 0.0, t, good_propeller)
+	var settled := smoothstep(0.0, SETTLE_TIME, seconds)
+	landing.height = lerpf(before.height, landing.height, settled)
+	landing.tilt = lerpf(before.tilt, landing.tilt, settled)
+	seconds = minf(seconds, landing_time)
+	FlightLanding.land(landing, plan.landing(), seconds / landing_time, seconds, t, _landing.lost)
+	return landing
+
+
+## Puts the copter where it is [param t] seconds in, and gives its place before it's turned.
+func _place_copter(t: float) -> Transform3D:
+	var motion := _motion_at(t)
+	var frame := _tipped(Vector3(_copter_along(t), motion.height, 0.0), motion.tilt)
+	_copter.transform = frame * Transform3D(Basis(Vector3.UP, deg_to_rad(COPTER_TURN)), Vector3.ZERO)
+	_copter.flip_umbrella(motion.flipped)
+	return frame
+
+
+## How far along the view has gone [param t] seconds in (m): the ground slows to a stop by the
+## middle of the landing.
+func _along(t: float) -> float:
+	var landing_at := plan.start_of(FlightPlan.Phase.LANDING)
+	var stopping := landing_time * FlightLanding.STOPS
+	var q := clampf((t - landing_at) / stopping, 0.0, 1.0)
+	return (minf(t, landing_at) + stopping * (q - q * q * 0.5)) * ground_speed
+
+
+## How far along the copter is: with the view, but a crash stops it dead.
+func _copter_along(t: float) -> float:
+	return _along(minf(t, plan.start_of(FlightPlan.Phase.LANDING)
+			+ FlightLanding.stops_dead_at(plan.landing()) * landing_time))
 
 
 ## The part whose moment it is [param t] seconds in, or none.

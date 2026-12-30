@@ -28,6 +28,9 @@ const COPTER_MIDDLE := 1.6
 const ENTERS_FROM := 5.6
 const ENTER_TIME := 1.2
 const CLEAR_TIME := 0.5
+## How many frames it waits behind the clouds before it starts, drawing the middle of each
+## moment in turn: whatever is drawn for the first time holds the web up.
+const WAIT_FRAMES := 12
 
 @export_group("Lengths")
 ## How long each part's moment is, the landing, and the copter moving on the map (s).
@@ -49,6 +52,8 @@ var plan: FlightPlan
 var time := 0.0
 
 var _crew: Array[int] = []
+## Frames still to wait.
+var _waits := 0
 
 @onready var _camera := $Camera as Camera3D
 @onready var _sky := $Camera/Sky as FlightSky
@@ -62,7 +67,8 @@ func _ready() -> void:
 	_camera.rotation_degrees.x = -LOOKS_DOWN
 	get_viewport().size_changed.connect(_fit)
 	_fit()
-	if RunState.parts.is_empty():
+	# Not whether it has parts: a debug week can end without any.
+	if RunState.records.is_empty():
 		var parts: Dictionary[StringName, int] = {}
 		var book := CopterBook.book().parts
 		for i in book.size():
@@ -75,6 +81,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _waits > 0:
+		_waits -= 1
+		_draw_ahead()
+		return
 	show_at(time + delta)
 
 
@@ -83,8 +93,17 @@ func _process(delta: float) -> void:
 func start(parts: Dictionary[StringName, int], crew: Array[int]) -> void:
 	plan = FlightPlan.new(parts, 0.0, moment_time, landing_time, map_time)
 	_crew = crew
+	_waits = WAIT_FRAMES
 	_copter.setup(parts, crew)
 	show_at(0.0)
+
+
+## Shows the middle of a moment with the clouds over all of it, and the start on the last
+## frame of the wait.
+func _draw_ahead() -> void:
+	var moment := _waits % CopterBook.book().parts.size()
+	show_at((moment + 0.5) * moment_time if _waits > 0 else 0.0)
+	_words.cover(1.0)
 
 
 ## Puts everything where it is [param t] seconds in.

@@ -91,9 +91,15 @@ func _check_words() -> void:
 func _check_clock() -> void:
 	_begin_set(0)
 	flight.set_process(true)
+	for i in Flight.WAIT_FRAMES:
+		flight._process(0.5)
+	var wipe := words.get_node("Wipe") as CloudWipe
+	check("it waits behind the clouds", flight.time == 0.0 and wipe.amount == 1.0,
+			"%.2f s, %.2f covered" % [flight.time, wipe.amount])
 	flight._process(0.5)
 	flight.set_process(false)
-	check("the clock moves it on", is_equal_approx(flight.time, 0.5), "%.2f" % flight.time)
+	check("then the clock moves it on", is_equal_approx(flight.time, 0.5) and wipe.amount == 0.0,
+			"%.2f s, %.2f covered" % [flight.time, wipe.amount])
 
 
 ## The copter goes smoothly from frame to frame, moments' ends and all.

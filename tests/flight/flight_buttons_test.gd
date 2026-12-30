@@ -211,6 +211,21 @@ func _check_players() -> void:
 						_doing() == meant and honks == ([] if grab else [player]), "%s, honks %s" % [_doing(), honks])
 	_start(15)
 	flight.show_at(QUIET)
+	var hung := copter.piece(&"horn").transform
+	await wait_frames(3)
+	check("the horn is still until it's sounded", copter.piece(&"horn").transform == hung)
+	await _press_key(USE_KEYS[1])
+	check("then it swings", not copter.piece(&"horn").transform.is_equal_approx(hung))
+	_start(15)
+	flight.show_at(flight.plan.start_of(FlightPlan.Phase.HORN) + flight.moment_time * 0.4)
+	await wait_frames(3)
+	hung = copter.piece(&"horn").transform
+	flight.show_at(flight.plan.start_of(FlightPlan.Phase.HORN) + flight.moment_time * 0.5)
+	await wait_frames(3)
+	check("in its own moment too, with its word", words.word() == "HONK!"
+			and not copter.piece(&"horn").transform.is_equal_approx(hung))
+	_start(15)
+	flight.show_at(QUIET)
 	await _press_key(USE_KEYS[1])
 	await _press_key(USE_KEYS[2])
 	check("both at once, with a fine horn", _doing() == (["1 waves", "2 waves", "HONK!"] as Array[String])

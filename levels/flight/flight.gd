@@ -96,6 +96,8 @@ var _waits := 0
 var _waved_at: Dictionary[int, float] = {}
 var _honk_from := 0.0
 var _honk_until := 0.0
+## The word on show, to tell when the horn sounds in its own moment.
+var _word := ""
 
 @onready var _camera := $Camera as Camera3D
 @onready var _sky := $Camera/Sky as FlightSky
@@ -235,6 +237,9 @@ func show_at(t: float) -> void:
 			_pose(player, ElfFigure.Pose.WAVE if _is_waving(player, t)
 					else ElfFigure.Pose.UP if motion.hands_up else ElfFigure.Pose.SIT)
 	var id := part_at(t)
+	if id == &"horn" and motion.word and motion.word != _word and _waits == 0:
+		_copter.sound_horn()
+	_word = motion.word
 	var share := plan.share_at(t)
 	var good_propeller := plan.is_fine(&"propeller")
 	if landing_for >= 0.0 and not plan.is_fine(&"horn"):
@@ -334,6 +339,7 @@ func _honk(player: int) -> void:
 	if time >= _honk_until:
 		_honk_from = time
 	_honk_until = time + honk_time
+	_copter.sound_horn()
 	honked.emit(player)
 
 

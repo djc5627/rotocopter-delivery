@@ -285,6 +285,7 @@ func _honk(player: int) -> void:
 	if time >= _honk_until:
 		_honk_from = time
 	_honk_until = time + honk_time
+	_copter.sound_horn()
 	honked.emit(player)
 
 

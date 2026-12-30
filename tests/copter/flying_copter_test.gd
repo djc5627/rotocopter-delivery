@@ -22,9 +22,32 @@ func run() -> void:
 	await _check_spin_and_flip()
 	await _check_crew()
 	await _check_heads()
+	await _check_horn(RunState.PART_SCRAP)
+	await _check_horn(RunState.PART_FINE)
 	await _check_drop()
 	await _check_fall_apart(RunState.PART_SCRAP)
 	await _check_fall_apart(RunState.PART_FINE)
+
+
+## Sounding the horn swings it, not too far however often, and it ends up where it was.
+func _check_horn(level: int) -> void:
+	var copter := _make(_all(level), [1])
+	await wait_frames(2)
+	var horn := copter.piece(&"horn")
+	var rest := horn.transform
+	await wait_frames(5)
+	check("level %d: the horn hangs still" % level, horn.transform == rest)
+	var most := 0.0
+	for i in 60:
+		if i % 7 == 0:
+			copter.sound_horn()
+		await process_frame
+		most = maxf(most, horn.basis.get_rotation_quaternion().angle_to(rest.basis.get_rotation_quaternion()))
+	check("level %d: it swings, and mashing doesn't throw it round" % level,
+			most > 0.2 and most <= copter.horn_most + 0.01, "%.2f rad" % most)
+	await wait_seconds(2.0)
+	check("level %d: then it's back in its place" % level, horn.transform.is_equal_approx(rest), str(horn.transform))
+	copter.free()
 
 
 func _check_build() -> void:

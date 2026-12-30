@@ -45,6 +45,10 @@ const TURNS: Dictionary[StringName, float] = {
 }
 ## How much further the umbrella turns, to lie on its tip and rim, not stand on its tip.
 const UMBRELLA_LEAN := 0.42
+## What the cowbell swings about (the top of its strap) and the fine horn rocks on (the bottom
+## of its coil), in the model's own space.
+const BELL_PIVOT := Vector3(-0.02, 0.42, -0.04)
+const HORN_PIVOT := Vector3(0.06, -0.2, 0.0)
 
 ## Whole turns a second the propeller makes.
 @export_range(0.0, 20.0, 0.1) var spin := 0.0
@@ -52,6 +56,14 @@ const UMBRELLA_LEAN := 0.42
 @export var ground_y := 0.0
 ## Whether it moves the loose pieces itself. Off, they only move with age_loose().
 @export var moves_loose := true
+
+@export_group("Horn")
+## How hard sound_horn() swings the horn or bell (radians/s), how fast it swings to and fro
+## (times a second), how quickly that dies away, and the furthest it goes (radians).
+@export_range(0.0, 40.0, 0.5) var horn_kick := 13.0
+@export_range(0.5, 10.0, 0.1) var horn_rate := 3.2
+@export_range(0.0, 20.0, 0.1) var horn_fade := 4.0
+@export_range(0.0, 1.5, 0.05) var horn_most := 0.6
 
 @export_group("Loose pieces")
 ## How fast they fall (m/s²).
@@ -113,6 +125,10 @@ var _loose: Node3D
 var _angle := 0.0
 var _propeller_turn := 0.0
 var _flipped := false
+## How far the horn has swung (radians), how fast it's swinging, and its place when it isn't.
+var _swung := 0.0
+var _swing_speed := 0.0
+var _horn_rest := Transform3D.IDENTITY
 
 
 func _ready() -> void:
@@ -122,6 +138,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_angle = fposmod(_angle + spin * TAU * delta, TAU)
 	_turn_propeller()
+	_swing_horn(delta)
 	if not moves_loose:
 		return
 	for id in _pieces:
@@ -151,6 +168,7 @@ func setup(levels: Dictionary[StringName, int], crew: Array[int], colors: Array[
 		_levels[part.id] = maxi(levels.get(part.id, RunState.PART_NONE), RunState.PART_SCRAP)
 	_copter.show_parts(_levels)
 	_propeller_turn = _copter.part_model(&"propeller").rotation.y
+	_horn_rest = _copter.part_model(&"horn").transform
 	add_child(_copter)
 	_loose = Node3D.new()
 	_loose.name = "Loose"
@@ -176,6 +194,12 @@ func setup(levels: Dictionary[StringName, int], crew: Array[int], colors: Array[
 func flip_umbrella(on: bool) -> void:
 	_flipped = on and _levels.get(&"propeller", RunState.PART_NONE) == RunState.PART_SCRAP
 	_turn_propeller()
+
+
+## Swings the horn or the cowbell, as it's sounded. Again while it swings gives it another push.
+func sound_horn() -> void:
+	# Out and up first, away from the planks.
+	_swing_speed = -horn_kick
 
 
 ## Has [param player] (a player_index) hold [param new_pose]. Nothing if they aren't in the crew.
@@ -306,6 +330,8 @@ func _clear() -> void:
 	_hulls.clear()
 	_levels.clear()
 	_flipped = false
+	_swung = 0.0
+	_swing_speed = 0.0
 	_angle = 0.0
 	if _copter:
 		_copter.free()
@@ -317,6 +343,23 @@ func _turn_propeller() -> void:
 		return
 	_copter.part_model(&"propeller").basis = Basis(Vector3.UP, _propeller_turn + _angle) \
 			* Basis(Vector3.RIGHT, PI if _flipped else 0.0)
+
+
+func _swing_horn(delta: float) -> void:
+	if _copter == null or is_loose(&"horn") or (_swung == 0.0 and _swing_speed == 0.0):
+		return
+	# A spring, in steps small enough for a slow frame.
+	var steps := ceili(delta * 60.0)
+	for i in steps:
+		var step := delta / steps
+		_swing_speed -= (pow(horn_rate * TAU, 2.0) * _swung + 2.0 * horn_fade * _swing_speed) * step
+		_swung = clampf(_swung + _swing_speed * step, -horn_most, horn_most)
+	if absf(_swung) < 0.002 and absf(_swing_speed) < 0.05:
+		_swung = 0.0
+		_swing_speed = 0.0
+	var pivot := _horn_rest * (BELL_PIVOT if _levels[&"horn"] == RunState.PART_SCRAP else HORN_PIVOT)
+	_copter.part_model(&"horn").transform = Transform3D(Basis(Vector3.BACK, _swung), pivot) \
+			.translated_local(-pivot) * _horn_rest
 
 
 func _move_piece(loose: Piece, delta: float) -> void:

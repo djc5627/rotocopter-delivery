@@ -77,7 +77,7 @@ In this order, each with a caption at the bottom of the screen. The miles count 
 
 ### On board
 - **The crew is who played:** each elf that walked, grabbed or used anything under a player's control that week. If nobody did, it's player 1. One plays alone: the front seat is taken and the tail is empty.
-- **Grab** makes your elf hop and wave. **Use** honks: "HONK!" with the fine horn, "CLONK" with the cowbell. Both work through the takeoff and the flight, but not the landing, and never change the miles or the timing.
+- **Grab** makes your elf hop and wave. **Use** honks: "HONK!" with the fine horn, "CLONK" with the cowbell. The horn or bell swings on each press. Both work through the takeoff and the flight, but not the landing, and never change the miles or the timing.
 - **Skipping:** Start or Escape goes straight to the map, at any time, without asking. There's no pause menu during the flight. A press held from the results screen does nothing until it's let go.
 - **On a phone:** a tap on the right half is Grab and on the left half is Use, and a small ">>" at the top right skips.
 

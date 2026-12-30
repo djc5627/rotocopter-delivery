@@ -75,7 +75,10 @@ func _check_through() -> void:
 				str(copter.crew_figure(i + 1).position))
 	await _press(KEY_SPACE)
 	check("Grab: that elf hops", copter.crew_figure(1).is_hopping() and not copter.crew_figure(2).is_hopping())
+	var horn := copter.piece(&"horn")
+	var hung := horn.transform
 	await _press(KEY_SLASH)
+	check("Use: the bell swings", not horn.transform.is_equal_approx(hung))
 	check("Use: that elf waves and the cowbell sounds", honks == ([2] as Array[int])
 			and copter.crew_figure(2).current_pose() == ElfFigure.Pose.WAVE and _words().word() == "CLONK",
 			"%s, \"%s\"" % [honks, _words().word()])

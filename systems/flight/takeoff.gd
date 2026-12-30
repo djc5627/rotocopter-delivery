@@ -50,10 +50,11 @@ const PUFF_FAR := 3.4
 const PUFF_COLOR := Color("f7ecd6")
 const PUFF_BALLS: Array[Vector4] = [Vector4(0.0, 0.3, 0.0, 0.62), Vector4(-0.62, 0.12, 0.1, 0.42),
 		Vector4(0.6, 0.16, -0.05, 0.48)]
-## Where the horn's word is: this high over the ground at the copter (m), and this far to the
-## right of it (px).
+## Where the horn's word is: this high up from the copter (m), and this far to the right of it
+## (px). It rises with the copter, but its middle stays this far from the top of the screen (px).
 const HONK_UP := 2.9
 const HONK_RIGHT := 250.0
+const HONK_TOP := 60.0
 ## People and boxes this near the copter are in the way (m).
 const CLEAR_ROUND := 7.0
 
@@ -190,7 +191,7 @@ func show_at(t: float) -> void:
 		_place_crew(i, share, t)
 	_blow_dust(t, revs, rise)
 	_place_camera(smoothstep(0.0, 1.0, share / CAMERA_DOWN))
-	_show_honk(t)
+	_show_honk(t, rise * RISES)
 	_words.cover((share - CLOUDS_FROM) / (1.0 - CLOUDS_FROM))
 
 
@@ -255,10 +256,13 @@ func _place_camera(down: float) -> void:
 		get_tree().set_group(&"suns", &"directional_shadow_max_distance", back + camera_rig.shadow_past_look)
 
 
-func _show_honk(t: float) -> void:
+## The horn's word, if it shows, beside a copter [param up] m off the ground: it goes with it,
+## but doesn't shake.
+func _show_honk(t: float, up: float) -> void:
 	var shows := t >= _honk_from and t < _honk_until
 	var fine: bool = _is_fine[&"horn"]
-	var at := _camera.unproject_position(_ground + Vector3.UP * HONK_UP) + Vector2.RIGHT * HONK_RIGHT
+	var at := _camera.unproject_position(_ground + Vector3.UP * (HONK_UP + up)) + Vector2.RIGHT * HONK_RIGHT
+	at.y = maxf(at.y, HONK_TOP)
 	_words.show_word(("HONK!" if fine else "CLONK") if shows else "", at,
 			FlightMoments.HONK_SIZE if fine else FlightMoments.CLONK_SIZE,
 			FlightMoments.GOLD if fine else FlightMoments.BRASS, (t - _honk_from) * FlightLanding.AGE_A_SECOND)

@@ -85,6 +85,16 @@ func _check_through() -> void:
 	await wait_frames(3)
 	_check_cleared("after the window changed")
 	root.content_scale_size = Vector2i(1152, 648)
+	# Pressed as it lifts off: the word goes up with it.
+	await _until_time(0.68 * takeoff.takeoff_time)
+	await _press(KEY_SLASH)
+	var word_from := _words().word_rect().position.y
+	var copter_from := root.get_camera_3d().unproject_position(copter.position).y
+	await _until_time(0.8 * takeoff.takeoff_time)
+	var risen := copter_from - root.get_camera_3d().unproject_position(copter.position).y
+	check("the word rises with the copter", _words().word() == "CLONK" and risen > 50.0
+			and absf(word_from - _words().word_rect().position.y - risen) < 25.0,
+			"%.0f px, the copter %.0f" % [word_from - _words().word_rect().position.y, risen])
 	await until(func() -> bool: return not lefts.is_empty(), takeoff.takeoff_time + SLACK)
 	_check_cleared("at the end")
 	var at := root.get_camera_3d().unproject_position(copter.global_position)

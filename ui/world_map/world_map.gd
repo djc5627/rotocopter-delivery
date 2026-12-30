@@ -11,7 +11,8 @@ extends CanvasLayer
 ##
 ## The words are a storybook's, as the flight's are (PaperStrip, CutOutWord). Built in code
 ## as it loads, sized in pixels at the 1152x648 base size. The face is real models in a
-## SubViewport with a world to itself, which neither draws nor runs while this is hidden.
+## SubViewport with a world to itself, which neither draws nor runs while this is hidden, over
+## a paper night (MapBackdrop).
 
 ## New run was pressed (once for each show_flight()).
 signal new_run
@@ -33,7 +34,6 @@ const NEARLY := 0.001
 @export_range(0.0, 5.0, 0.05) var arm_delay := 0.8
 
 @export_group("Look")
-@export var background := Color("3a2f45")
 ## How far down the camera looks (degrees).
 @export_range(20.0, 89.0, 0.5) var pitch := 52.0
 @export_range(0.1, 2.0, 0.01) var copter_size := 1.12
@@ -86,6 +86,7 @@ var _miles := 0
 var _verdict_text := ""
 var _pressed := false
 
+var _backdrop: MapBackdrop
 var _view: SubViewport
 var _picture: TextureRect
 var _camera: Camera3D
@@ -107,6 +108,9 @@ var _face_rect := Rect2()
 
 func _ready() -> void:
 	hide()
+	_backdrop = MapBackdrop.new()
+	_backdrop.name = "Backdrop"
+	add_child(_backdrop)
 	_build_view()
 	_build_words()
 	_build_button()
@@ -147,6 +151,7 @@ func show_at(t: float) -> void:
 	var now := miles_at(t)
 	_place_copter(now)
 	_face.show_line(now)
+	_backdrop.show_at(t)
 	_show_miles(now)
 	_show_verdict()
 	_show_button()
@@ -292,6 +297,10 @@ func _lay_out() -> void:
 	var off := (middle - screen * 0.5) / pixels
 	_camera.position = _camera.basis.z * CAMERA_BACK - _camera.basis.x * off.x + _camera.basis.y * off.y
 
+	# The rim alone, without the trees that stick out.
+	var rim := Vector2(across, across * sin(deg_to_rad(pitch))) * pixels
+	_backdrop.lay_out(screen, Rect2(middle - rim * 0.5, rim))
+
 	_label_under(_woods, Vector3(0.0, 0.0, -MapFace.TRACK))
 	_label_under(_marsh, Vector3(MapFace.TRACK, 0.0, 0.0))
 	_unknown[0].position = on_screen(Vector3(0.0, 0.6, MapFace.TRACK)) - _unknown[0].size * 0.5
@@ -318,11 +327,11 @@ func _build_view() -> void:
 	_view = SubViewport.new()
 	_view.name = "View"
 	_view.own_world_3d = true
+	_view.transparent_bg = true
 	add_child(_view)
 	var surroundings := WorldEnvironment.new()
 	surroundings.environment = Environment.new()
-	surroundings.environment.background_mode = Environment.BG_COLOR
-	surroundings.environment.background_color = background
+	surroundings.environment.background_mode = Environment.BG_CLEAR_COLOR
 	surroundings.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	surroundings.environment.ambient_light_color = ItemPicture.ambient_color
 	surroundings.environment.ambient_light_energy = ItemPicture.ambient_energy

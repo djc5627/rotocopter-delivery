@@ -4,7 +4,8 @@ extends GameTest
 ## the marsh. The words for short of it, reaching it and past it. New run can't be pressed
 ## before the copter has stopped and arm_delay has passed, by a held key or click either, and
 ## comes once. It's all on the screen with nothing over anything else on a wide, a 4:3 and a
-## notched phone's screen. And it neither draws nor runs while it's hidden.
+## notched phone's screen. The night behind it fills them all, with its cogs turning clear of
+## the words. And it neither draws nor runs while it's hidden.
 
 const MAP := "res://ui/world_map/world_map.tscn"
 const PARTS: Array[StringName] = [&"wheels", &"engine", &"propeller", &"horn"]
@@ -40,6 +41,7 @@ func run() -> void:
 	_check_words()
 	await _check_clock()
 	await _check_button()
+	_check_backdrop_turns()
 	await _check_room()
 
 
@@ -261,7 +263,53 @@ func _check_room() -> void:
 				t += 0.2
 		check("%s: all on the screen, and nothing over anything else" % shape, wrong.is_empty(),
 				"%d wrong, %s" % [wrong.size(), wrong.slice(0, 3)])
+		_check_backdrop(shape)
 	map.hide()
+
+
+func _backdrop() -> MapBackdrop:
+	return map.get_node("Backdrop") as MapBackdrop
+
+
+func _check_backdrop_turns() -> void:
+	map.show_flight(0, 40, "")
+	map.set_process(false)
+	map.show_at(1.0)
+	var before := _backdrop().cogs().map(func(cog: PaperCut) -> float: return cog.turn)
+	map.show_at(2.0)
+	var still := 0
+	for i in before.size():
+		still += 1 if is_equal_approx(before[i], _backdrop().cogs()[i].turn) else 0
+	check("the night's cogs all turn", before.size() == MapBackdrop.COGS.size() and still == 0, "%d still" % still)
+
+
+## The night fills the screen, its hills reach right across the bottom, and the cogs are at
+## its sides, clear of the words.
+func _check_backdrop(shape: String) -> void:
+	var screen := root.get_visible_rect()
+	var night := _backdrop()
+	check("%s: the night fills it" % shape, night.get_rect().encloses(screen), str(night.get_rect()))
+	var wide := 0
+	for child in night.get_children():
+		var cut := child as PaperCut
+		if cut and not cut in night.cogs() and cut.bounds().position.x <= 0.0 \
+				and cut.bounds().end.x >= screen.size.x and cut.bounds().end.y >= screen.size.y:
+			wide += 1
+	check("%s: the curtain and both hills reach right across" % shape, wide == 3, "%d" % wide)
+	var over := []
+	for cog in night.cogs():
+		var place := Transform2D(0.0, cog.position) * cog.bounds()
+		for word_name: String in ["Flown", "FlownLine", "Left", "LeftLine"]:
+			var word := map.get_node(word_name) as Control
+			# Cut-out letters have air over and under them.
+			var air := 12.0 if word is CutOutWord else 0.0
+			var box := Rect2(word.position, word.size).grow_individual(0.0, -air, 0.0, -air)
+			# It's round: the corners of its own box don't count.
+			if cog.position.distance_to(cog.position.clamp(box.position, box.end)) < place.size.y * 0.5:
+				over.append([word_name, place])
+		if not place.intersects(screen):
+			over.append(["off the screen", place])
+	check("%s: no cog behind the miles" % shape, over.is_empty(), str(over))
 
 
 ## The words, the button, the copter and the places that are off the screen or over each other.

@@ -87,9 +87,9 @@ Its [spec](specs/urgency.md) turns the peaceful game into several short timers t
 - [x] Beetles, built 2026-12-29 on `bugfix/beetles-round-rocks` and not yet played: beetles walk round a spore rock to reach an elf and only rear up once the lunge is clear, so they no longer bash the rock over and over while an elf harvests safely behind it (an elf that ducks behind one after the wind-up is still safe); beating the guard no longer sends the corner's small beetles off, and beaten ones are still replaced after 40 s ([playtests](playtests.md#last-playtest-urgency-fourth))
 - [ ] Proper sounds: leaving uses `customer_nag`, the net uses `fish_cast` and `fish_bite`, and the saw uses a quieter `whack` (`saw_log`), and a strong axe hit on a tree uses `whack_strong` (the whack, pitched lower). They're placeholders, to be chosen with `/pick-sounds` after the playtest
 
-## Homes and wood (built, waiting for a playtest)
+## Homes and wood (built and played)
 
-Its [spec](specs/homes_and_wood.md) is built on `feature/homes-and-wood`, not merged yet, and waiting for its playtest (see [playtests](playtests.md#next-playtest-homes-and-wood)). It comes from the fourth urgency playtest, and goes out together with the beetle fixes on `bugfix/beetles-round-rocks`, which aren't merged yet either.
+Its [spec](specs/homes_and_wood.md) came from the fourth urgency playtest. Played on 2026-12-29, and released in v0.26.0 together with the beetle fixes.
 
 - [x] Three homes instead of four, each with one to three people who share a timer and a bubble, and one press that serves them all
 - [x] The tickets show only what's next

@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/flight/flight.gd" id="1_flight"]
+[ext_resource type="Script" path="res://levels/flight/flight_sky.gd" id="2_sky"]
+[ext_resource type="Script" path="res://levels/flight/passing_forest.gd" id="3_forest"]
+[ext_resource type="PackedScene" path="res://entities/copter/flying_copter.tscn" id="4_copter"]
+[ext_resource type="Script" path="res://levels/flight/flight_moments.gd" id="5_moments"]
+[ext_resource type="Script" path="res://ui/flight/flight_words.gd" id="6_words"]
+
+[sub_resource type="Environment" id="Env_sunset"]
+background_mode = 1
+background_color = Color(0.561, 0.698, 0.902, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.6
+
+[node name="Flight" type="Node3D"]
+script = ExtResource("1_flight")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_sunset")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-42, -35, 0)
+light_color = Color(1, 0.88, 0.74, 1)
+
+[node name="Camera" type="Camera3D" parent="."]
+projection = 1
+current = true
+size = 8.64
+far = 200.0
+
+[node name="Sky" type="Node3D" parent="Camera"]
+script = ExtResource("2_sky")
+
+[node name="Forest" type="Node3D" parent="."]
+script = ExtResource("3_forest")
+
+[node name="Copter" parent="." instance=ExtResource("4_copter")]
+
+[node name="Moments" type="Node3D" parent="."]
+script = ExtResource("5_moments")
+
+[node name="Words" type="CanvasLayer" parent="."]
+script = ExtResource("6_words")

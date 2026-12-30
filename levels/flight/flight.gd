@@ -9,7 +9,8 @@ extends Node3D
 ## hop, and Use has it wave and sound the horn. Start or a tap on ">>" skips to the map
 ## (FlightEnding).
 ##
-## The time t runs from the start of the first moment: the Takeoff has been on the board.
+## The time t runs from the clouds opening: the Takeoff has been on the board, so the plan's
+## first phase is some plain flying (opening_time) before the first moment.
 ## show_at() puts everything where it is at any t, and the clock only calls it.
 ##
 ## The one thing that can't be worked out from t is what has come off in the landing
@@ -56,6 +57,9 @@ const SETTLE_TIME := 0.6
 const BOARD := "res://levels/greybox_board/greybox_board.tscn"
 
 @export_group("Lengths")
+## How long it only flies before the first part's moment. It takes ENTER_TIME of that to come
+## into view (s).
+@export_range(0.0, 10.0, 0.1) var opening_time := 2.5
 ## How long each part's moment is, the landing, and the copter moving on the map (s).
 @export_range(0.5, 20.0, 0.1) var moment_time := 4.0
 @export_range(0.5, 20.0, 0.1) var landing_time := 6.0
@@ -150,7 +154,7 @@ func _process(delta: float) -> void:
 ## Starts from the beginning, with a copter of [param parts] (as RunState.parts) and
 ## [param crew] aboard (player indexes). [param from] is the miles of the weeks before.
 func start(parts: Dictionary[StringName, int], crew: Array[int], from := 0) -> void:
-	plan = FlightPlan.new(parts, 0.0, moment_time, landing_time, map_time)
+	plan = FlightPlan.new(parts, opening_time, moment_time, landing_time, map_time)
 	_parts = parts
 	_crew = crew
 	_from = from
@@ -202,7 +206,7 @@ func _draw_ahead() -> void:
 	elif _waits <= FlightEnding.AHEAD:
 		_ending.draw_ahead(FlightEnding.AHEAD - _waits)
 	elif frame < moments:
-		show_at((frame + 0.5) * moment_time)
+		show_at(plan.start_of(FlightPlan.Phase.WHEELS) + (frame + 0.5) * moment_time)
 	else:
 		var ahead: Array = FlightLanding.AHEAD[plan.landing()]
 		show_at(plan.start_of(FlightPlan.Phase.LANDING)

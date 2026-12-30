@@ -29,6 +29,7 @@ func run() -> void:
 	await wait_frames(2)
 	words = flight.get_node("Words") as FlightWords
 	length = flight.plan.start_of(FlightPlan.Phase.LANDING)
+	_check_opening()
 	_check_words()
 	_check_clock()
 	_check_birds()
@@ -62,12 +63,31 @@ func _parts(set_of: int) -> Dictionary[StringName, int]:
 	return parts
 
 
+## Once the copter has come into view it just flies for a bit: level, with nothing said.
+func _check_opening() -> void:
+	var copter := flight.get_node("Copter") as FlyingCopter
+	for set_of: int in [0, 15]:
+		_begin_set(set_of)
+		# The wheels' own movement only starts some way into their moment.
+		var bump := flight.plan.start_of(FlightPlan.Phase.WHEELS) + FlightMoments.START * flight.moment_time
+		var strays := []
+		for i in range(ceili(Flight.ENTER_TIME * FPS), floori(bump * FPS)):
+			var t := float(i) / FPS
+			flight.show_at(t)
+			if absf(copter.position.y - FlightMoments.CRUISE) > 0.35 or words.word() \
+					or (words.caption() and flight.part_at(t) == &""):
+				strays.append([t, copter.position.y, words.caption()])
+		check("set %d: about two seconds of plain flying before the treetops" % set_of,
+				bump - Flight.ENTER_TIME >= 1.8 and strays.is_empty(),
+				"%.2f s, %s" % [bump - Flight.ENTER_TIME, strays.slice(0, 2)])
+
+
 func _check_words() -> void:
 	for set_of: int in [0, 15]:
 		_begin_set(set_of)
 		var wrong := []
 		for i in PARTS.size():
-			var share := i * flight.moment_time
+			var share := flight.plan.start_of(FlightPlan.Phase.WHEELS) + i * flight.moment_time
 			flight.show_at(share + flight.moment_time * 0.5)
 			var says: String = FlightPlan.CAPTIONS[PARTS[i]][1 if set_of else 0]
 			if words.caption() != says or flight.part_at(flight.time) != PARTS[i]:

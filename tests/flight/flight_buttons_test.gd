@@ -220,7 +220,7 @@ func _check_players() -> void:
 	flight.show_at(QUIET + flight.honk_time + 0.01)
 	check("then the word", _doing().is_empty(), str(_doing()))
 	# The crew have both hands up in the loop.
-	flight.show_at(flight.moment_time * 2.5)
+	flight.show_at(flight.plan.start_of(FlightPlan.Phase.PROPELLER) + flight.moment_time * 0.5)
 	await _press_key(USE_KEYS[1])
 	check("a wave shows in the loop too", copter.crew_figure(1).current_pose() == ElfFigure.Pose.WAVE
 			and copter.crew_figure(2).current_pose() == ElfFigure.Pose.UP)

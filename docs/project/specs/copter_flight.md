@@ -29,11 +29,12 @@ The mock's code is in [mock_page.html](copter_flight/mock_page.html), without it
 - **Debug weeks save none:** any run that had debug money, used the debug skip to end a day, or started from `?day=N`. Its flight still plays, and its map shows where it would have got to.
 
 ### Lengths
-The user's, from the mock: 29 s in all. All are `@export` on `Flight` (the takeoff's on `Takeoff`).
+The user's, from the mock, but for `opening_time`, added on 2026-12-30 after they saw the videos: the first bump came as soon as the clouds opened. 31.5 s in all. All are `@export` on `Flight` (the takeoff's on `Takeoff`).
 
 | Part | Seconds |
 |---|---|
 | `takeoff_time` | 4.0 |
+| `opening_time`, only flying, no caption | 2.5 |
 | `moment_time`, for each of the four | 4.0 |
 | `landing_time` | 6.0 |
 | `map_time`, the copter moving on the map | 3.0 |
@@ -170,7 +171,7 @@ All from the toy box (`docs/design/visual-style.md`), at sunset, as Friday's end
 - **A saved week.** Closing the game mid-week still loses it. Only the miles are kept.
 - **More moments for each part.** One each for now, the user's choice.
 - **Distances past the marsh.** The earlier sketch had 200 and 320 miles. Since the miles keep adding up, a team that plays a lot will have opened later places before they're built.
-- **Is it worth watching every week?** 29 s is short, and Start skips it. The playtest should say after three or four won weeks.
+- **Is it worth watching every week?** 31.5 s is short, and Start skips it. The playtest should say after three or four won weeks.
 
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |

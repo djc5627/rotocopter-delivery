@@ -1,0 +1,203 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The copter flight</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#211b26;color:#f3ecdf;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1184px;margin:0 auto;padding:24px 16px 90px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:20px;margin:44px 0 4px}h3{font-size:16px;margin:0 0 6px}p{margin:4px 0 12px;color:#cfc5bb;max-width:75ch}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button{font:inherit;color:inherit;background:#38303f;border:2px solid transparent;border-radius:10px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{border-color:#ffb52e;background:#4a3f4f}button:focus-visible,canvas:focus-visible,textarea:focus-visible{outline:3px solid #8fc7ff;outline-offset:2px}
+button.go{background:#ffb52e;color:#2a2030;font-weight:700}
+img{width:100%;border-radius:12px;display:block}
+canvas{display:block;border-radius:12px;width:100%;background:#8fb7dd}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px 32px;margin-top:16px}
+label{display:block;margin:10px 0 0}input[type=range]{width:100%;accent-color:#ffb52e}
+textarea{width:100%;font:inherit;color:inherit;background:#38303f;border:0;border-radius:10px;padding:10px}
+.n{font-variant-numeric:tabular-nums;color:#ffce6b}kbd{background:#4a3f4f;border-radius:5px;padding:1px 7px}pre{white-space:pre-wrap}
+</style><main>
+<h1>The copter flight</h1>
+<p>What plays after Friday's results when the week is won. Everything here is made from the game's own models. Watch a few flights, then answer the three questions below.</p>
+<div class="tabs"><button id="go" class="go">Take off!</button><button id="skip">Skip to the map</button><button id="slow" aria-pressed="false">Half speed</button></div>
+<canvas id="c" width="1152" height="648" tabindex="0" aria-label="The flight"></canvas>
+<p style="margin-top:10px">While it plays, <kbd>Space</kbd> or A is Grab: your elf hops and waves. <kbd>F</kbd> or X is Use: it honks. Neither changes the miles.</p>
+<div class="cols"><div><h3>The copter</h3><div id="parts"></div><div class="tabs" id="quick"></div></div>
+<div><h3>The week</h3><div class="tabs" id="players"></div><div class="tabs" id="before"></div><p id="sum"></p></div>
+<div><h3>Timing</h3><div id="sliders"></div><p id="len"></p><button id="reset">Reset timing</button></div></div>
+<div id="choices"></div>
+<h2>What I assumed</h2>
+<p>All four parts fine lands softly. Two or three fine bounces and drops parts. None or one crashes. The verdict comes after the landing, with new lines, because "It hops" doesn't suit a copter that just flew 55 miles. In the game, Start would skip to the map. The miles are saved the moment the week is won, so nothing is lost if you skip or quit.</p>
+<h2>Send it back</h2><p>Anything you'd change, then copy and paste the result into the chat.</p>
+<textarea id="notes" rows="3" aria-label="Notes"></textarea>
+<div class="tabs"><button id="copy">Copy my choices</button></div><pre id="out"></pre>
+</main><script>
+const D=/*PICTURES*/{};
+const $=i=>document.getElementById(i),el=(t,p,x)=>{const e=p.appendChild(document.createElement(t));if(x)e.textContent=x;return e};
+const PARTS=['wheels','engine','propeller','horn'];
+const SAY={wheels:['The barrel lids clatter over the treetops','The wheels skip off the treetops'],engine:['The kettle boils over and cuts out','The engine hums along'],
+ propeller:['The umbrella flips inside out','A loop, just because it can'],horn:['The cowbell attracts birds','One honk and the birds scatter']};
+const VERDICT=['A kettle, an umbrella and a lot of hope.','More of a long fall.','It flew! In places.','Flew beautifully. Mostly.','Flew like a dream!'];
+const CHOICES=[
+ {id:'takeoff',title:'1. Where do we watch the takeoff from?',note:'This also changes the flight above.',options:[
+  {name:'A. Low camera (my pick)',pic:'takeoff_low',note:'The camera drops down beside the copter. Big, funny and clear, and you see faces. It costs a camera move, and low views show the board from an angle it was not built for.'},
+  {name:'B. The game\'s camera',pic:'takeoff_game',note:'The view you play in all week. The simplest, but the copter is small and going up barely shows from above.'}]},
+ {id:'camera',title:'2. Where do we watch the flight from?',note:'The playable flight uses A. B and C are stills, built in the game.',options:[
+  {name:'A. From the side (my pick)',pic:'cam_side',note:'Height, distance and every mishap read at a glance, and the copter crosses the screen like the hand on a map.'},
+  {name:'B. Tilted down',pic:'cam_tilt',note:'Closer to how the game looks, and very green. Hard to see how high it is, so drops are less funny.'},
+  {name:'C. From ahead',pic:'cam_chase',note:'The best view of the elves\' faces, but distance and height are both hard to read.'}]},
+ {id:'past',title:'3. What happens past the marsh, until the marsh is built?',note:'The marsh is 80 miles away. A perfect week is already 100.',options:[
+  {name:'A. Miles keep adding up (my pick)',note:'The copter waits at the marsh, but every mile is still saved, so later places may open the day they arrive.'},
+  {name:'B. The copter flies on',note:'It carries on round the clock towards the root caves, which stay dark. More to look at, but it can reach places that do not exist.'},
+  {name:'C. Miles stop at the marsh',note:'Nothing more to earn until the marsh is built. The simplest, but later weeks feel pointless.'}]}];
+const SLIDERS=[{id:'takeoff',name:'Takeoff',min:3,max:10,step:.5,value:6},{id:'moment',name:'Each part\'s moment',min:2.5,max:7,step:.5,value:4},{id:'landing',name:'Landing',min:4,max:10,step:.5,value:7},{id:'map',name:'Moving on the map',min:1.5,max:6,step:.5,value:3}];
+
+// ---- Rules: nothing drawn here, so check() can play them. ----
+const MARSH=80;
+class Sim{
+ constructor(v,fine,before){this.v=v;this.fine={...fine};this.before=before;this.t=0;this.hop=-9;this.honk=-9;
+  this.count=PARTS.filter(p=>fine[p]).length;this.miles=40+15*this.count;this.tier=this.count===4?'soft':this.count>=2?'mixed':'crash';this.total=before+this.miles;this.reached=this.total>=MARSH&&before<MARSH;
+  this.marks=[v.takeoff];for(let i=0;i<4;i++)this.marks.push(this.marks[i]+v.moment);this.marks.push(this.marks[4]+v.landing);this.marks.push(this.marks[5]+v.map)}
+ get phase(){let i=0;while(i<6&&this.t>=this.marks[i])i++;return i===6&&this.t<this.marks[6]?6:i}
+ get u(){const p=this.phase;if(this.t>=this.marks[6])return 1;const a=p?this.marks[p-1]:0;return (this.t-a)/(this.marks[p]-a)}
+ get map(){return this.t>=this.marks[5]}
+ get flown(){const p=this.phase;if(p===0)return 0;let d=0;for(let i=0;i<4;i++){const w=this.fine[PARTS[i]]?25:10;d+=p-1>i?w:p-1===i?w*this.u:0}return d}
+ grab(){if(this.t-this.hop>.5)this.hop=this.t}use(){if(this.t-this.honk>.35)this.honk=this.t}
+ tick(d){this.t+=d}}
+function check(){const bad=[];for(let m=0;m<16;m++)for(const mash of[0,1]){const f=Object.fromEntries(PARTS.map((p,i)=>[p,!!(m>>i&1)]));const s=new Sim(vals(),f,40);let n=0;
+  while(!s.map&&n<1e5){if(mash){s.grab();s.use()}s.tick(1/60);n++}
+  const c=s.count,secs=s.marks[5];if(s.miles!==40+15*c||Math.abs(s.flown-s.miles)>1e-6)bad.push('miles '+m);if(s.tier!==['crash','crash','mixed','mixed','soft'][c])bad.push('tier '+m);if(Math.abs(n/60-secs)>.05)bad.push('time '+m);if(s.reached!==(s.total>=80))bad.push('marsh '+m)}
+ const two=new Sim(vals(),{},40);if(!two.reached)bad.push('two scrap weeks');return bad.length?bad:'ok: 32 flights'}
+
+// ---- Drawing ----
+const IM={};let waiting=0;for(const k in D){const i=new Image();waiting++;i.onload=()=>waiting--;i.src=D[k];IM[k]=i}
+const g=$('c').getContext('2d'),W=1152,H=648,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>{x=cl(x);return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,bump=x=>Math.sin(Math.PI*cl(x));
+const rnd=i=>{const x=Math.sin(i*127.1)*43758.5;return x-Math.floor(x)};
+const E=(x,y,a,b,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,Math.max(0,a),Math.max(0,b),0,0,7);g.fill()};
+function text(s,x,y,size,col='#fff7e6',al='center'){g.font='800 '+size+'px system-ui,sans-serif';g.textAlign=al;g.lineJoin='round';g.lineWidth=size*.26;g.strokeStyle='#2a2030';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)}
+const mask=f=>(f.wheels?1:0)|(f.engine?2:0)|(f.horn?4:0);
+const O={s:437,t:357};// the ground under the copter in its 550 px picture
+let players=2;
+function pic(n,k=1,dy=0,dx=0){const i=IM[n];if(i)g.drawImage(i,-275*k+dx,dy,550*k,550*k)}
+// o: {view,scale,tilt,spin,flip,elf:[pose,hop]x2,elves}
+function copter(s,x,y,o){const v=o.view||'s',k=o.scale;g.save();g.translate(x,y);g.rotate(o.tilt||0);g.scale(k,k);const top=-O[v];
+ const one=i=>{if(i>=players||o.elves===false)return;const e=o.elf[i];g.save();if(o.soot)g.filter='brightness(.35)';pic(v+'_elf'+i+'_'+e[0],1,top-e[1]);g.restore()};
+ one(1);pic(v+'_body'+mask(s.fine),1,top);one(0);
+ const lvl=s.fine.propeller?2:1,f=((Math.floor(o.spin)%8)+8)%8;g.save();if(o.flip){g.translate(0,top+168);g.scale(1,-1);g.translate(0,-(top+168))}pic(v+'_prop'+lvl+'_'+f,1,top);g.restore();g.restore()}
+function poses(s){const a=s.t-s.hop,up=a<.45,h=up?bump(a/.45)*34:0;const b=(s.t*.7)%5;return [[up?'up':(s.t-s.honk<.3?'wave':'sit'),h],[b<.45?'wave':'sit',b<.45?bump(b/.45)*14:0]]}
+function honk(s,x,y,k){const a=s.t-s.honk;if(a<.6)text(s.fine.horn?'HONK!':'CLONK',x+150*k,y-150*k-a*50,40*(1+bump(a/.25)*.3),s.fine.horn?'#ffd75e':'#e8b36a')}
+function sky(){const q=g.createLinearGradient(0,0,0,470);q.addColorStop(0,'#8fb2e6');q.addColorStop(.6,'#f3c9c4');q.addColorStop(1,'#ffdcb4');g.fillStyle=q;g.fillRect(0,0,W,H);E(930,330,62,62,'#fff0c2')}
+function tile(n,cam,y,k){const w=1440*k,h=(IM[n]?IM[n].height:300)*k;let x=-(((cam*k)%w)+w)%w;for(;x<W;x+=w)if(IM[n])g.drawImage(IM[n],x,y-h,w+1,h)}
+function land(cam){for(let i=0;i<7;i++){const x=((i*260-cam*.12)%1820+1820)%1820-200,y=70+(i*67)%170;g.globalAlpha=.9;E(x,y,70,20,'#fff');E(x+30,y-14,42,22,'#fff');E(x-28,y-8,32,16,'#fff');g.globalAlpha=1}
+ g.fillStyle='#a9d0a0';g.fillRect(0,430,W,H);tile('far',cam*.35,470,.9);g.fillStyle='#8cc48a';g.fillRect(0,462,W,H);tile('mid',cam*.6,540,1);g.fillStyle='#7cba76';g.fillRect(0,522,W,H);tile('near',cam,612,1.05);
+ g.fillStyle='#86c47c';g.fillRect(0,585,W,H);for(let i=0;i<16;i++){const x=((i*113-cam*1.1)%1300+1300)%1300-60;E(x,610+(i*37)%30,16+i%3*6,5,'#74b36c')}}
+function bird(x,y,t,sit){E(x,y,13,10,'#4b5b78');E(x+11,y-8,8,7,'#4b5b78');g.fillStyle='#ffd25e';g.beginPath();g.moveTo(x+18,y-10);g.lineTo(x+28,y-7);g.lineTo(x+18,y-4);g.fill();E(x+13,y-10,2,2,'#fff');const w=sit?4:Math.sin(t*20)*14;g.fillStyle='#7487ad';g.beginPath();g.moveTo(x-8,y-2);g.lineTo(x+6,y-2);g.lineTo(x-4,y-w-4);g.fill()}
+function puff(x,y,a,n,size,col){for(let i=0;i<n;i++){const q=i/n*6.28+rnd(i)*2,d=size*(1-Math.exp(-a*3))*(.4+rnd(i+9));g.globalAlpha=cl(1.6-a*.8)*.9;E(x+Math.cos(q)*d*1.5,y+Math.sin(q)*d*.7-a*18,size*.34*(1+a*.4),size*.32*(1+a*.4),col)}g.globalAlpha=1}
+const GY=606,K=.68,CX=430;
+function camX(s){return s.t<s.marks[4]?(s.t-s.marks[0])*330:(s.marks[4]-s.marks[0])*330+(()=>{const u=cl((s.t-s.marks[4])/s.v.landing/.5);return s.v.landing*.5*330*(u-u*u/2)})()}
+function flight(s){const p=s.phase,u=s.u,t=s.t;let alt=230,tilt=Math.sin(t*1.7)*.03,flip=false,say='',shake=0;alt+=Math.sin(t*2.1)*7;
+ const i=p-1,part=PARTS[i],f=s.fine[part];
+ if(p===1&&t-s.marks[0]<1.2){const q=1-ease((t-s.marks[0])/1.2);alt+=q*420}
+ if(i>=0&&i<4){say=SAY[part][f?1:0];const a=cl((u-.18)/.7);
+  if(part==='wheels'){if(f){alt-=bump(a*2)*120*(a<.5)+(a>=.5?-bump((a-.5)*2)*50:0);tilt+=Math.sin(a*6.28)*.16}else{const n=5,q=a*n,r=q%1;const env=bump(a);alt-=env*150-Math.abs(Math.sin(q*Math.PI))*46*env;tilt+=Math.sin(q*6.28)*.13*env;shake=env*5}}
+  if(part==='engine'){if(f){alt+=bump(a)*60;tilt-=Math.sin(a*6.28)*.1}else{const d=x=>x<.35?Math.pow(x/.35,2):1-ease((x-.35)/.65);const q=a*2%1;alt-=a>0&&a<1?d(q)*(a<.5?95:140):0;tilt+=a>0&&a<1?(q<.35?.3*q/.35:.3-.55*ease((q-.35)/.3)+.25*ease((q-.65)/.35)):0;shake=a>0&&a<1?4:0}}
+  if(part==='propeller'){if(f){const q=ease((a-.1)/.75);alt+=(1-Math.cos(q*6.283))*22;s.loop=q*6.283;tilt-=q*6.283}else{flip=a>.05&&a<.72;alt-=a<.72?ease(a/.72)*175:175*(1-ease((a-.72)/.28));tilt+=flip?Math.sin(t*9)*.16+.1:0}}
+  if(part==='horn'&&!f){alt-=ease(a*1.4)*85}}
+ if(s.fine.horn===false&&p===5)alt-=85*(1-ease(u*4));
+ return {alt,tilt,flip,say,shake,part,f}}
+// Parts coming off: where each one's middle is in the 550 px picture
+const MID={wheels:[290,402],engine:[222,335],horn:[405,335],propeller:[280,165],frame:[280,372]};
+function loose(s,part,x,y,age,i,power){const lvl=part==='frame'?null:s.fine[part]?2:1,n=part==='frame'?'s_frame':'s_part_'+part+lvl,m=MID[part],k=K;const ox=(m[0]-275)*k,oy=(m[1]-437)*k,vx=(rnd(i*3+1)-.42)*330*power,vy=-(240+rnd(i*5+2)*260)*power,G=900;
+ const floor=-20-(part==='propeller'?4:0);let a=age,px=ox+vx*age,py;const land=(vy*-1+Math.sqrt(vy*vy+2*G*(floor-oy)))/G;let turn=({frame:.12,propeller:Math.PI,wheels:Math.PI*2,engine:Math.PI*2,horn:-Math.PI*2}[part])*Math.min(a/land,1);if(a<land)py=oy+vy*a+.5*G*a*a;else{px=ox+vx*land+vx*.12*(1-Math.exp(-(a-land)*4));py=floor-Math.abs(Math.sin((a-land)*9))*26*Math.exp(-(a-land)*4)}
+ g.save();g.translate(x+px,y+py);g.rotate(turn);const im=IM[n];if(im)g.drawImage(im,-m[0]*k,-m[1]*k,550*k,550*k);g.restore()}
+function stand(i,x,y,pose,soot,turn=0){if(i>=players)return;g.save();g.translate(x,y);g.rotate(turn);if(soot)g.filter='brightness(.5) saturate(.5)';const im=IM['s_stand'+i+'_'+pose];if(im)g.drawImage(im,-275*K,-437*K,550*K,550*K);g.restore()}
+function sign(s,x){g.fillStyle='#8a5a34';g.fillRect(x-7,GY-120,14,126);g.save();g.translate(x,GY-128);g.rotate(-.04);g.fillStyle='#b98148';g.beginPath();g.roundRect(-92,-36,184,72,10);g.fill();g.restore();text(s.reached?'The marsh!':s.miles+' miles',x,GY-117,27)}
+function landing(s,cam){const u=s.u,T=u*s.v.landing,L=s.v.landing,x=CX,start=230;let hit;const sx=CX+560-(camX(s)-(s.marks[4]-s.marks[0])*330)+(s.v.landing*.25*330)-260;sign(s,sx);
+ if(s.reached||s.total>=MARSH)for(let i=0;i<4;i++){E(sx+130+i*150,GY+22+i%2*10,66,13,'#57adb8');E(sx+110+i*150,GY+20+i%2*10,16,5,'#8fd15e')}
+ const spin=t=>t*(s.fine.propeller?40:22);
+ if(s.tier==='soft'){hit=.42;const bits=.72;if(u<bits){const y=mix(start,0,ease(u/hit));g.globalAlpha=.25;E(x,GY,110*(1-y/600),12,'#1c3a24');g.globalAlpha=1;const calm=cl((u-hit)/.12);copter(s,x,GY-y,{scale:K,tilt:-.06*bump(u/hit),spin:spin(s.t)*(u<hit?1:1-.0*calm),elf:poses(s),elves:u<.54});
+   if(u>=.54){const q=ease((u-.54)/.08);stand(0,mix(x+20,x+215,q),GY-bump(q)*60,u>.63?'up':'sit');stand(1,mix(x-90,x-200,q),GY-bump(q)*60,u>.63?'up':'sit')}
+   if(u>hit&&u<.62)text('Perfect landing!',W/2,150,60,'#ffd75e');if(u>.66){text('creak...',x+30,GY-290,30)}}
+  else{const a=(u-bits)*L;PARTS.concat('frame').forEach((p,i)=>loose(s,p,x,GY,a,i,p==='frame'?.25:.62));puff(x,GY-20,a,9,46,'#efe4d0');stand(0,x+215,GY,a<.5?'up':'sit');stand(1,x-200,GY,a<.5?'up':'sit');if(a>.15&&a<1.6)text('...clunk',x,170,46)}}
+ else if(s.tier==='mixed'){const b=[.3,.46,.58,.66];let y,k=0;if(u<b[0])y=start*(1-Math.pow(u/b[0],1.6));else{k=b.filter(q=>u>=q).length;y=k<4?bump((u-b[k-1])/(b[k]-b[k-1]))*[0,120,60,22][k]:0}
+  const off=PARTS.filter((p,i)=>!s.fine[p]).concat(PARTS.filter(p=>s.fine[p])).slice(0,3),gone=off.slice(0,Math.max(0,k-0)).slice(0,3);
+  if(u<.76){const v=s.fine;g.save();copterMissing(s,x,GY-y,gone,{scale:K,tilt:(k?Math.sin(u*70)*.1:.08),spin:spin(s.t),elf:k&&k<4?[['up',14],['up',20]]:poses(s),elves:u<.72});g.restore()}
+  gone.forEach((p,i)=>{if(u>=b[i])loose(s,p,x-cl(u-b[i],0,.3)*380,GY,(u-b[i])*L,i+3,.8)});b.slice(0,3).forEach((q,i)=>{if(u>q)puff(x-(u-q)*300,GY-6,(u-q)*L,6,30,'#e9dcc4')});
+  if(u>=.76){const a=(u-.76)*L;PARTS.filter(p=>!gone.includes(p)).concat('frame').forEach((p,i)=>loose(s,p,x,GY,a,i,p==='frame'?.2:.5))}
+  if(u>=.72){const q=ease((u-.72)/.07);stand(0,mix(x+20,x+230,q),GY-bump(q)*70,u<.9?'up':'sit');stand(1,mix(x-90,x-215,q),GY-bump(q)*70,'sit')}
+  if(k&&k<4)text(['','BOING','Boing','boing'][k],x+190,GY-230,[0,64,48,34][k])}
+ else{hit=.34;if(u<hit){const q=u/hit;copter(s,x,GY-start*(1-q*q)-Math.sin(q*9)*20,{scale:K,tilt:.5*q+Math.sin(s.t*13)*.14,spin:spin(s.t)*.5,flip:q>.5,elf:[['up',8+Math.sin(s.t*30)*6],['up',8-Math.sin(s.t*30)*6]]});for(let i=0;i<5;i++)E(x-90-i*34,GY-start*(1-q*q)-140-i*16,12+i*5,11+i*5,'rgba(80,72,84,.55)');text('AAAAAA!',x+240,GY-start*(1-q*q)-170,44+q*24)}
+  else{const a=(u-hit)*L;PARTS.concat('frame').forEach((p,i)=>loose(s,p,x,GY,a,i,p==='frame'?.5:1.35));const out=ease((a-1.5)/.35);
+   if(a<.16){g.fillStyle='rgba(255,247,214,'+(1-a/.16)+')';g.fillRect(0,0,W,H)}
+   if(a>1.35){stand(0,x+75,GY-bump(out)*90,a<2.4?'sit':(a%1.6<.5?'up':'sit'),1);stand(1,x-85,GY-bump(out)*70,'sit',1)}
+   puff(x,GY-50,a,16,105,'#5a525e');puff(x+10,GY-40,a*1.5,10,70,'#ff9d3c');puff(x,GY-40,a*2,7,46,'#ffe08a');
+   if(a<1.3)text('BOOM',x+20,GY-190,110*(1+bump(a/.3)*.25),'#ffd75e');if(a>2.2&&a<3.6)text('cough',x+150,GY-190,28)}}}
+// The copter with some parts already gone
+function copterMissing(s,x,y,gone,o){if(!gone.length)return copter(s,x,y,o);const top=-O.s;g.save();g.translate(x,y);g.rotate(o.tilt);g.scale(o.scale,o.scale);const lv=p=>s.fine[p]?2:1,ps=o.elf;
+ if(players>1&&o.elves)pic('s_elf1_'+ps[1][0],1,top-ps[1][1]);pic('s_frame',1,top);['engine','wheels','horn'].forEach(p=>{if(!gone.includes(p))pic('s_part_'+p+lv(p),1,top)});if(o.elves)pic('s_elf0_'+ps[0][0],1,top-ps[0][1]);if(!gone.includes('propeller'))pic('s_prop'+lv('propeller')+'_'+(Math.floor(o.spin)%8),1,top);g.restore()}
+function takeoff(s){const u=s.u,low=!picked.takeoff||picked.takeoff[0]==='A',t=s.t,T=s.v.takeoff;const rise=Math.pow(cl((u-.62)/.38),2.2),rev=cl((u-.3)/.3),shake=rev*(u<.62?3:1.2);
+ s.spin=(s.spin||0);const spin=t<T*.3?0:Math.pow(rev,1.5)*t*(s.fine.propeller?40:22);const jx=Math.sin(t*61)*shake,jy=Math.sin(t*47)*shake*.6;
+ if(low){const pan=ease(rise)*120;g.drawImage(IM.board_low,0,pan*.0,W,H);if(pan){g.save();g.beginPath();g.restore()}const k=107/110,x=576,y=503;g.globalAlpha=.28*(1-rise);E(x,y+4,130,14,'#1c2a18');g.globalAlpha=1;
+  const h0=cl((u-.06)/.12),h1=cl((u-.14)/.12);const jump=(i,h,from,to)=>{if(i>=players)return;const im=IM['s_stand'+i+'_'+(h>0?'up':'sit')];g.drawImage(im,mix(from,to,ease(h))-275*k,y-437*k-bump(h)*110-ease(h)*60*k,550*k,550*k)};
+  const seated=[h0>=1,h1>=1],sv=players;const ps=poses(s);g.save();
+  if(!seated[1])jump(1,h1,x-330,x-110);
+  // draw seated elves only
+  const real=copterSeated(s,x+jx,y-rise*760+jy,seated,{scale:k,tilt:-.05*rev*(u>.62)+Math.sin(t*17)*.012*shake,spin,elf:ps});if(!seated[0])jump(0,h0,x+330,x+45);g.restore();
+  if(u>.3)for(let i=0;i<10;i++){const a=((t*1.1+i/10)%1);g.globalAlpha=(1-a)*rev*(1-rise)*.7;const d=i%2?1:-1;E(x+d*(80+a*330),y+6-a*18,24+a*26,10+a*13,'#ead9b8')}g.globalAlpha=1;honk(s,x,y-rise*760,1)}
+ else{g.drawImage(IM.board_game,0,0,W,H);const k=.32*(1+rise*.55),x=660,y=503;g.globalAlpha=.32*(1-rise*.6);E(x+rise*60,y+4+rise*20,40,20,'#1c2a18');g.globalAlpha=1;copterSeated(s,x+jx*.4,y-rise*330+jy*.4,[u>.1,u>.16],{view:'t',scale:k,tilt:0,spin,elf:poses(s)});honk(s,x,y-rise*330,.4)}
+ const w=cl((u-.9)/.1);if(w>0){wipe(w)}}
+function copterSeated(s,x,y,seat,o){const v=o.view||'s',top=-O[v];g.save();g.translate(x,y);g.rotate(o.tilt);g.scale(o.scale,o.scale);if(seat[1]&&players>1)pic(v+'_elf1_'+o.elf[1][0],1,top-o.elf[1][1]);pic(v+'_body'+mask(s.fine),1,top);if(seat[0])pic(v+'_elf0_'+o.elf[0][0],1,top-o.elf[0][1]);pic(v+'_prop'+(s.fine.propeller?2:1)+'_'+(Math.floor(o.spin)%8),1,top);g.restore()}
+function wipe(w){for(let i=0;i<14;i++)E((i%7)*200+(i>6?90:0),H-H*1.45*ease(w)*(.8+.2*rnd(i))+(i>6?380:140),190,170*Math.min(1,w*3),'#fff');if(w>=.99){g.fillStyle='#fff';g.fillRect(0,0,W,H)}}
+function meter(s){const w=360,x=W/2-w/2,y=26;g.fillStyle='#2a2030';g.beginPath();g.roundRect(x-6,y-6,w+12,30,15);g.fill();g.fillStyle='#ffce6b';g.beginPath();g.roundRect(x,y,Math.max(18,w*s.flown/100),18,9);g.fill();text(Math.floor(s.flown+1e-6)+' miles',W/2,y+58,34)}
+const MAPC=[576,328.24],RX=241.3,RY=190.1;
+function map(s){g.fillStyle='#3a2f45';g.fillRect(0,0,W,H);if(IM.map)g.drawImage(IM.map,0,0);const u=ease(cl((s.t-s.marks[5]-.4)/(s.v.map-.4)));const on=picked.past&&picked.past[0]==='B',cap=on?200:80;const now=Math.min(cap,mix(s.before,s.total,u));
+ const ang=m=>m<=80?m/80*Math.PI/2:Math.PI/2+(m-80)/120*Math.PI/2,at=m=>[MAPC[0]+Math.sin(ang(m))*RX,MAPC[1]-Math.cos(ang(m))*RY];
+ for(let i=0;i<64;i++){const q=i/64*6.283;E(MAPC[0]+Math.sin(q)*RX,MAPC[1]-Math.cos(q)*RY,3,2.4,'rgba(120,84,54,.45)')}
+ if(IM.map){g.lineWidth=11;g.lineCap='round';g.strokeStyle='#5a4334';g.beginPath();for(let i=0;i<=40;i++){const q=at(now*i/40);i?g.lineTo(...q):g.moveTo(...q)}g.stroke()}
+ const c=at(now);copter(s,c[0],c[1]+6-bump(u)*18,{scale:.27,tilt:Math.sin(s.t*3)*.05,spin:u<1?s.t*30:0,elf:[['sit',0],['sit',0]]});
+ text('Woods',576,84,22);text('Marsh',MAPC[0]+RX+4,412,22);text('?',MAPC[0]-RX,338,40,'#cbbccb');text('?',576,528,40,'#cbbccb');
+ text('+'+s.miles,92,300,54,'#ffd75e');text('miles this week',92,336,21);
+ const done=u>=.98,left=80-Math.min(80,Math.floor(now+1e-6));text(left?left:'Reached!',1060,300,left?54:36,'#ffd75e');text(left?'miles to the marsh':done&&s.reached?'The marsh is found':'the marsh',1060,336,20);
+ if(done){text(VERDICT[s.count],W/2,618,38);if(s.total>=80)text('Opens in a later update',1060,366,15)}}
+function draw(s){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);if(waiting)return;if(s.map){map(s);return}const p=s.phase;if(p===0)return takeoff(s);
+ const cam=camX(s);sky();const f=flight(s);g.save();if(f.shake)g.translate(Math.sin(s.t*70)*f.shake,Math.cos(s.t*57)*f.shake);land(cam);
+ if(p===5){landing(s,cam);g.restore();meter(s);const w=cl((s.u-.96)/.04);if(w>0){g.fillStyle='rgba(58,47,69,'+w+')';g.fillRect(0,0,W,H)}return}
+ const y=GY-f.alt,a=cl((s.u-.18)/.7);
+ if(f.part==='horn'){for(let i=0;i<5;i++){if(f.f){const q=cl((a-.42)/.4),x0=mix(1300,CX+210+i*46,ease(a/.4));bird(x0+q*q*700,y-150+i*28-q*q*(150+i*70),s.t+i)}}if(f.f&&a>.4&&a<.62)text('HONK!',CX+210,y-190,58,'#ffd75e');if(!f.f&&a<.25)text('clonk clonk',CX+190,y-190,34,'#e8b36a')}
+ let flipO=f.flip;const spin=s.t*(s.fine.propeller?40:22)*(f.part==='engine'&&!f.f&&f.shake?.5:1);
+ // turn about the middle of the copter, so a loop looks like one
+ g.save();g.translate(CX,y-120);g.rotate(f.tilt);copter(s,0,120,{scale:K,tilt:0,spin,flip:flipO,elf:f.flip||Math.abs(f.tilt%6.28)>.5&&f.part==='propeller'?[['up',4],['up',4]]:poses(s)});g.restore();
+ if(f.part==='horn'&&!f.f)for(let i=0;i<5;i++){const sit=[[-100,-168],[-40,-243],[15,-250],[55,-243],[118,-92]][i],q=ease(a*1.7-i*.13);bird(mix(1300+i*60,CX+sit[0],q),mix(120+i*30,y+sit[1]+18,q),s.t+i,q>=1)}
+ if(f.part==='engine'&&!f.f)for(let i=0;i<9;i++){const q=(s.t*1.3+i/9)%1;g.globalAlpha=(1-q)*.85;E(CX-60-q*230,y-170-q*50+Math.sin(i*9)*12,10+q*30,9+q*26,a>.02&&a<1?'#fff':'#ffffff66')}g.globalAlpha=1;
+ if(f.part==='wheels'&&a>0&&a<1&&f.alt<175)for(let i=0;i<7;i++){const q=(s.t*2+i/7)%1;E(CX-q*150+rnd(i)*50,GY-150-bump(q)*50-rnd(i+3)*30,7,5,'#3f8a57')}
+ if(f.part==='propeller'&&!f.f&&f.flip&&a<.4)text('FWUMP',CX+190,y-190,52);
+ honk(s,CX,y,1);g.restore();meter(s);
+ g.globalAlpha=cl(s.u*8)*cl((1-s.u)*8);text(f.say,W/2,H-22,36);g.globalAlpha=1;const w=1-cl((s.t-s.marks[0])/.5);if(p===1&&w>0)wipe(w)}
+
+// ---- Page ----
+const picked={},fine={wheels:true,engine:true,propeller:false,horn:true};let before=0,sim=null,slow=1,speedPad=[0,0];
+const vals=()=>Object.fromEntries(SLIDERS.map(s=>[s.id,+$('s_'+s.id).value]));
+for(const c of CHOICES){const box=$('choices');el('h2',box,c.title);el('p',box,c.note);const tabs=el('div',box);tabs.className='tabs';const im=el('img',box),note=el('p',box);note.style.marginTop='10px';
+ const show=o=>{picked[c.id]=o.name;im.hidden=!D[o.pic];if(D[o.pic])im.src=D[o.pic];im.alt=o.name;note.textContent=o.note;for(const b of tabs.children)b.setAttribute('aria-pressed',b.textContent===o.name);out()};
+ for(const o of c.options){const b=el('button',tabs,o.name);b.onclick=()=>show(o)}c.first=()=>show(c.options[0])}
+for(const s of SLIDERS){const l=el('label',$('sliders'));l.append(s.name+' ');const n=el('span',l);n.className='n';n.id='n_'+s.id;const i=el('input',l);Object.assign(i,{type:'range',id:'s_'+s.id,min:s.min,max:s.max,step:s.step});i.value=s.value;i.oninput=changed}
+const pb={};for(const p of PARTS){const r=el('div',$('parts'));r.className='tabs';r.style.margin='4px 0';const b=pb[p]=el('button',r);b.onclick=()=>{fine[p]=!fine[p];changed()}}
+[['All scrap',0],['Half fine',2],['All fine',4]].forEach(([n,k])=>{el('button',$('quick'),n).onclick=()=>{PARTS.forEach((p,i)=>fine[p]=i<k);changed()}});
+[1,2].forEach(n=>{const b=el('button',$('players'),n===1?'1 player':'2 players');b.onclick=()=>{players=n;changed()};b.dataset.n=n});
+[0,40,55].forEach(n=>{const b=el('button',$('before'),n?n+' miles saved':'First week');b.onclick=()=>{before=n;changed()};b.dataset.n=n});
+function changed(){const v=vals();for(const s of SLIDERS)$('n_'+s.id).textContent=v[s.id]+' s';for(const p of PARTS){pb[p].textContent=p[0].toUpperCase()+p.slice(1)+': '+(fine[p]?'fine':'scrap');pb[p].setAttribute('aria-pressed',fine[p])}
+ for(const b of $('players').children)b.setAttribute('aria-pressed',+b.dataset.n===players);for(const b of $('before').children)b.setAttribute('aria-pressed',+b.dataset.n===before);
+ const s=new Sim(v,fine,before);$('sum').innerHTML='This flight: <span class=n>'+s.miles+'</span> miles, '+(s.total>=80?'reaching the marsh':'<span class=n>'+(80-s.total)+'</span> short of the marsh')+'. Landing: '+{soft:'soft',mixed:'bouncy',crash:'crash'}[s.tier]+'.';
+ $('len').innerHTML='The whole thing takes <span class=n>'+s.marks[6]+' s</span>.';out()}
+function result(){const v=vals();return [...CHOICES.map(c=>c.title.slice(3)+' '+picked[c.id]),...SLIDERS.map(s=>s.name+': '+v[s.id]+' s'+(v[s.id]===s.value?'':' (was '+s.value+')')),$('notes').value.trim()&&'Notes: '+$('notes').value.trim()].filter(Boolean).join('\n')}
+function out(){$('out').textContent=result()}
+$('notes').oninput=out;$('reset').onclick=()=>{for(const s of SLIDERS)$('s_'+s.id).value=s.value;changed()};
+$('go').onclick=()=>{sim=new Sim(vals(),fine,before);paused=false;$('c').focus({preventScroll:true})};
+$('skip').onclick=()=>{if(!sim)$('go').onclick();if(!sim.map)sim.t=sim.marks[5]};
+$('slow').onclick=()=>{slow=slow===1?.5:1;$('slow').setAttribute('aria-pressed',slow!==1)};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(result());$('copy').textContent='Copied'}catch(e){getSelection().selectAllChildren($('out'));$('copy').textContent='Press Ctrl+C to copy'}setTimeout(()=>$('copy').textContent='Copy my choices',2000)};
+CHOICES.forEach(c=>c.first());changed();
+addEventListener('keydown',e=>{if(/BUTTON|TEXTAREA|INPUT/.test(e.target.tagName)||e.repeat||!sim)return;if(e.code==='Space'){e.preventDefault();sim.grab()}if(e.code==='KeyF')sim.use()});
+let paused=false,last=performance.now();
+function frame(n){const d=Math.min((n-last)/1000,.05)*slow;last=n;let a=0,b=0;try{for(const q of navigator.getGamepads())if(q){a|=q.buttons[0].pressed;b|=q.buttons[2].pressed}}catch(e){}
+ if(sim){if(a&&!speedPad[0])sim.grab();if(b&&!speedPad[1])sim.use();if(!paused)sim.tick(d);draw(sim)}else if(!waiting){const s=new Sim(vals(),fine,before);s.t=s.v.takeoff*.28;draw(s)}speedPad=[a,b];requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script></html>

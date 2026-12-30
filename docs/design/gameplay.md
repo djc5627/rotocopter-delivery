@@ -93,7 +93,7 @@ Each home asks "how much time can I spend here, and how much risk will I take?" 
 
 ### Orders
 
-Customers order an **item**, not a particular package: a box of the right item goes to anyone who ordered it. What each customer wants shows in a speech bubble over their head and on a ticket in the corner of the screen, in their roof colour. Grey NEXT tickets show the coming orders, so players can gather and pack ahead.
+Customers order an **item**, not a particular package: a box of the right item goes to anyone who ordered it. What each customer wants shows in their own speech bubble at their home. NEXT tickets in the corner of the screen show only the coming orders, so players can gather and pack ahead.
 
 Some orders are recipes: two ingredients packed into one box, for more pay. Planned: recipes with three, and a fancy box that pays more but breaks if it's dropped (see [the roadmap](../project/roadmap.md#4-recipes-and-box-types)).
 
@@ -161,7 +161,7 @@ It's split into **zones, each with its own job**, so players spread out and ever
 - **Homes are open cottages** round a square: no fences, gates or mailboxes. Only the fronts matter. Backs and roofs can be squat.
 - **Trees around the edge** frame the board and hide where the world stops. The raider and new beetles come out of them.
 - **No empty space:** every bit of ground is a path, a place to stand or decoration at the edge.
-- **Four homes** for now, with room for more to be added through a run.
+- **Three homes** for now, each with a household of one to three people, with room for more to be added through a run.
 
 ### It changes through the run
 

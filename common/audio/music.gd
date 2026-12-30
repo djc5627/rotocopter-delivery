@@ -25,12 +25,14 @@ const DEFAULT_LEVEL := &"high"
 const BASE_SHARE := 0.8
 ## What's known about each track, by its file name. For each:
 ## - db: its volume, in dB: -30 less its loudness in LUFS;
-## - credit: who made it, shown in the pause menu while it plays. A CC BY licence
-##   asks for this, so don't leave it out.
+## - credit: who made it, shown in the pause menu while it plays, or always for the
+##   interlude. A CC BY licence asks for this, so don't leave it out.
 const TRACKS := {
 	&"forest": {"db": -1.0, "credit": "Music by syncopika (CC BY 3.0)"},
 	&"forest_whisper": {"db": 0.0, "credit": "Music by Cleyton Kauffman (CC0)"},
 	&"woods": {"db": -16.0, "credit": "Music by Axton Crolley, freevideogamemusic@gmail.com (CC BY 3.0)"},
+	# The flight's. Louder than -30: it's what the flight is seen to, over the engine.
+	&"jumping_jamboree": {"db": -2.0, "credit": "Music by tcarisland (CC BY 4.0)"},
 }
 const SECTION := "music"
 const KEY := "track"
@@ -112,6 +114,12 @@ static func fade_interlude(seconds: float) -> void:
 static func end_interlude() -> void:
 	if not _interlude.is_empty():
 		play(_current)
+
+
+## Who made the interlude, or "" for none.
+static func interlude_credit() -> String:
+	var files := _files(interlude_folder)
+	return "" if files.is_empty() else credit(StringName(files[0].get_basename()))
 
 
 ## The interlude standing in for the chosen track, faded out or not, or &"".

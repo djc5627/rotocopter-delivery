@@ -45,7 +45,7 @@ signal paused_changed(paused: bool)
 @export var outline_color := Color(0.15, 0.12, 0.18)
 @export_range(8, 256, 1) var font_size := 120
 ## The title's instead while there's a debug money row, so the menu still fits a short screen.
-@export_range(8, 256, 1) var debug_font_size := 72
+@export_range(8, 256, 1) var debug_font_size := 52
 @export_range(8, 256, 1) var hint_font_size := 40
 @export_range(8, 256, 1) var credit_font_size := 22
 @export_range(0, 64, 1) var outline_size := 24
@@ -121,6 +121,10 @@ func _ready() -> void:
 		_music_volume = _add_row(box, "MusicVolume", step_music_volume, _next_music_level)
 		_credit = _label("Credit", "", credit_font_size)
 		box.add_child(_credit)
+		# Always there: the menu can't be opened while it plays.
+		var flight_credit := Music.interlude_credit()
+		if flight_credit != "":
+			box.add_child(_label("FlightCredit", "Copter flight: " + flight_credit, credit_font_size))
 		_set_music_level(Music.load_level(music_path))
 		_set_track(Music.load_choice(music_path))
 	if _run():

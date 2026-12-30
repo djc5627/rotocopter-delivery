@@ -29,6 +29,11 @@ extends Node
 ## the run (is_week_done(), run_ended); after any other it goes on, with the evening's
 ## screens (Evening advances RunState).
 ##
+## While the day runs it notes who plays (RunState.note_played()): each elf whose player has
+## walked it, or pressed Grab or Use. As the week is won, before run_ended, it works out how
+## far the copter flies (FlightPlan) and saves the miles (MilesFlown), unless it's a debug
+## run (RunState.is_debug_run()).
+##
 ## A lost day, whichever it is, ends the run (is_lost(), run_lost): no stars, no
 ## bonus, no scrap part, and RunState.running is off, so the next board starts a new run.
 ##
@@ -97,6 +102,18 @@ func _ready() -> void:
 	_apply_day()
 	if day:
 		day.day_ended.connect(_on_day_ended)
+
+
+func _physics_process(_delta: float) -> void:
+	# Once recorded, this board's day is no part of the run (start_over()).
+	if day == null or day.state != Day.State.RUNNING or _recorded:
+		return
+	for node in get_tree().get_nodes_in_group(&"players"):
+		var elf := node as Elf
+		# By its buttons, not how it moves: a beetle moves one nobody plays. Only new presses,
+		# as Enter held since the last results screen is player 2's Grab.
+		if elf and (elf.move_input() != Vector2.ZERO or elf.grab_pressed() or elf.use_pressed()):
+			RunState.note_played(elf.player_index)
 
 
 ## Today's name ("Monday"; "" with no plan).
@@ -293,6 +310,14 @@ func _set_orders(today: DayPlan) -> void:
 			DayDemand.recipe(RunState.day_index))
 
 
+## Works out the won week's flight, and saves its miles.
+func _fly() -> void:
+	RunState.flight_from = MilesFlown.total()
+	RunState.flight_miles = FlightPlan.new(RunState.parts).miles
+	if not RunState.is_debug_run():
+		MilesFlown.add(RunState.flight_miles)
+
+
 func _on_day_ended(passed: bool) -> void:
 	if _recorded:
 		return
@@ -311,6 +336,7 @@ func _on_day_ended(passed: bool) -> void:
 	RunState.stars.append(stars)
 	if is_last_day():
 		_week_done = true
+		_fly()
 		run_ended.emit()
 	else:
 		_earned_scrap = RunState.earn_scrap(_part)

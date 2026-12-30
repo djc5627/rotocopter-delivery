@@ -169,3 +169,4 @@ All from the toy box (`docs/design/visual-style.md`), at sunset, as Friday's end
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 2 | implementer | 143k / 22 | Only new presses while the day runs count as playing: Enter held since the results screen put player 2 aboard. Everything else as built |

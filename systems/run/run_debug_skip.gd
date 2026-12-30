@@ -20,13 +20,17 @@ extends Node
 ##   (Evening.skip());
 ## - between the day's end and the results screen: nothing.
 ##
+## A run it ended a day of saves no miles (RunState.debug_skipped). Only pressing through
+## the screens after a played day doesn't count.
+##
 ## Group "run_debug_skips", so on-screen controls (TouchControls' hold
 ## button) can find it and call skip().
 ##
 ## On web, `?day=N` in the page's address starts a new run on day N
 ## (1-based, clamped to the plan) when the board loads with no run going. Each evening it
 ## passes has its card picked (CardDeck.auto_pick()), and each day gives its part as scrap,
-## as a passed one does (RunState.earn_scrap()). `?place=firefly_glade`, with or
+## as a passed one does (RunState.earn_scrap()). A run started past day 1 saves no miles
+## either. `?place=firefly_glade`, with or
 ## without a day, picks the week's place, as debug_place does.
 
 ## A day was ended by the skip. (Not on the screens after it.)
@@ -108,6 +112,8 @@ func skip() -> void:
 		return
 	if day == null or day.state == Day.State.OVER:
 		return
+	# First: Run saves a won week's miles as the day ends.
+	RunState.debug_skipped = true
 	day.end_day(true)
 	skipped.emit()
 
@@ -129,6 +135,7 @@ func apply_day_query(query: String) -> bool:
 		RunState.earn_scrap(RunState.todays_offer(run.plan))
 		CardDeck.auto_pick()
 		RunState.advance()
+	RunState.debug_skipped = index > 0
 	return true
 
 

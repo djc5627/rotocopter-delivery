@@ -24,7 +24,8 @@ extends SceneTree
 ## layout set start_id themselves). Wild differs from the old boards in ways
 ## some tests undo with clear_village_safe_zone() and pests_get_up().
 ## RunState.forced_place is "beetle_rocks", so every day has the danger zone whatever the
-## run's cards (tests of the cards' own place clear it). The process exits with code 1 if any check failed, and prints
+## run's cards (tests of the cards' own place clear it). MilesFlown.path is empty, so the
+## miles are only kept in memory. The process exits with code 1 if any check failed, and prints
 ## "FAILURES: n" last, which the runner also looks for.
 
 ## Emitted by complete(), for tests driven by their own frame callbacks.
@@ -47,6 +48,8 @@ func _initialize() -> void:
 	LayoutLoader.start_id = "wild"
 	# The danger zone from Monday on, whatever card is picked.
 	RunState.forced_place = &"beetle_rocks"
+	# Never the player's saved miles.
+	MilesFlown.path = ""
 	# Not deferred: run()'s setup (up to its first await) happens before any
 	# frame callbacks, so frame-driven tests never see it half set up.
 	_begin()

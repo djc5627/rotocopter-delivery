@@ -44,6 +44,16 @@ static var upgrades: Array[StringName] = []
 static var passed_over: Array[StringName] = []
 ## Whether the run has had debug money (Run.add_debug_money()), so it can't be a best.
 static var debug_money := false
+## Whether the debug skip ended one of the run's days, or the page's address started it past
+## Monday (RunDebugSkip).
+static var debug_skipped := false
+## The player_index of each elf somebody has played this week, in order (note_played()).
+## Read it with who_played().
+static var crew: Array[int] = []
+## For the flight of a won week: the miles saved before it, and how many it flew. Run sets
+## both as the week is won.
+static var flight_from := 0
+static var flight_miles := 0
 ## For tests: the place place() gives, from Monday on, whatever the cards say. GameTest
 ## sets it. Not part of the run, so a new run and reset() leave it as it is.
 static var forced_place: StringName = &""
@@ -66,6 +76,10 @@ static func start_new_run(new_seed := 0) -> void:
 	upgrades.clear()
 	passed_over.clear()
 	debug_money = false
+	debug_skipped = false
+	crew.clear()
+	flight_from = 0
+	flight_miles = 0
 	run_seed = new_seed
 	while run_seed == 0:
 		run_seed = randi()
@@ -169,6 +183,27 @@ static func copter_points() -> int:
 	for id in parts:
 		points += parts[id]
 	return points
+
+
+## Notes that somebody plays the elf with [param player_index].
+static func note_played(player_index: int) -> void:
+	if player_index in crew:
+		return
+	crew.append(player_index)
+	crew.sort()
+
+
+## Who's on board the week's copter: the player_index of each elf somebody played, in order,
+## or player 1 if nobody did.
+static func who_played() -> Array[int]:
+	if crew.is_empty():
+		return [1]
+	return crew.duplicate()
+
+
+## Whether the run had debug help (debug_money, debug_skipped), so its miles aren't saved.
+static func is_debug_run() -> bool:
+	return debug_money or debug_skipped
 
 
 ## The stars won in the week so far.
@@ -299,3 +334,7 @@ static func reset() -> void:
 	upgrades.clear()
 	passed_over.clear()
 	debug_money = false
+	debug_skipped = false
+	crew.clear()
+	flight_from = 0
+	flight_miles = 0

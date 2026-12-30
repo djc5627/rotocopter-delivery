@@ -170,3 +170,4 @@ All from the toy box (`docs/design/visual-style.md`), at sunset, as Friday's end
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 2 | implementer | 143k / 22 | Only new presses while the day runs count as playing: Enter held since the results screen put player 2 aboard. Everything else as built |
+| 3 | implementer | 141k / 23 | Players were counted from 0, but `player_index` and the crew start at 1: hat colours would have been swapped. A check for each hat added |

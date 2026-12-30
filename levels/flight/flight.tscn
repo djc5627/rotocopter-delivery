@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://levels/flight/flight_ending.gd" id="8_ending"]
 [ext_resource type="PackedScene" path="res://ui/world_map/world_map.tscn" id="9_map"]
 [ext_resource type="Script" path="res://systems/flight/flight_buttons.gd" id="10_buttons"]
+[ext_resource type="Script" uid="uid://cid4rqnf0m2r6" path="res://systems/run/run_debug_skip.gd" id="11_skip"]
 
 [sub_resource type="Environment" id="Env_sunset"]
 background_mode = 1
@@ -59,3 +60,7 @@ script = ExtResource("8_ending")
 
 [node name="Buttons" type="Node" parent="."]
 script = ExtResource("10_buttons")
+
+[node name="RunDebugSkip" type="Node" parent="." node_paths=PackedStringArray("flight")]
+script = ExtResource("11_skip")
+flight = NodePath("..")

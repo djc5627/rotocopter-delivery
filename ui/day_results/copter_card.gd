@@ -4,19 +4,12 @@ extends VBoxContainer
 ## days it's a small row of the four parts, scrap or fine, the missing ones faded; the one
 ## the day earned as scrap pops, with what it does under the row (show_row()). At the
 ## end of the week it's a big picture of the copter itself, with cut-outs for what's
-## missing, and how it would fly (show_picture()).
+## missing (show_picture()). How it flies is the flight's to tell.
 ##
 ## Built in code. The picture is the board's own copter scene in a SubViewport with a
 ## world to itself.
 
 const COPTER := preload("res://entities/copter/copter.tscn")
-## The points (RunState.copter_points()) each verdict starts at, best first.
-const VERDICTS := {
-	8: "It flies like a dream!",
-	6: "It flies. Mostly.",
-	5: "It hops.",
-	0: "It's a lovely bench.",
-}
 
 ## Width and height of the picture, in pixels.
 @export var picture_size := Vector2i(560, 420)
@@ -24,8 +17,6 @@ const VERDICTS := {
 @export_range(16, 256, 1) var row_part_size := 88
 ## Pixels between the row's parts.
 @export_range(0, 100, 1) var row_gap := 20
-@export_range(8, 128, 1) var verdict_font_size := 56
-@export var verdict_color := Color(1.0, 0.85, 0.3)
 @export var outline_color := Color(0.15, 0.12, 0.18)
 @export_range(0, 64, 1) var outline_size := 14
 ## What a missing part in the row is drawn in.
@@ -50,16 +41,7 @@ const VERDICTS := {
 @export_range(0.5, 10.0, 0.05) var view_height := 2.6
 @export_range(0.0, 3.0, 0.05) var look_height := 0.72
 
-var _verdict := ""
 var _copter: Copter
-
-
-## How a copter worth [param points] would fly.
-static func verdict(points: int) -> String:
-	for from: int in VERDICTS:
-		if points >= from:
-			return VERDICTS[from]
-	return VERDICTS[0]
 
 
 ## Shows the four parts in a row: each as good as it is in [param levels]
@@ -89,9 +71,8 @@ func show_row(levels: Dictionary[StringName, int], earned: CopterPart = null) ->
 		_add_earned(earned)
 
 
-## Shows the copter with the parts in [param levels], and the verdict on its
-## [param points].
-func show_picture(levels: Dictionary[StringName, int], points: int) -> void:
+## Shows the copter with the parts in [param levels].
+func show_picture(levels: Dictionary[StringName, int]) -> void:
 	_clear()
 	var frame := SubViewportContainer.new()
 	frame.name = "Picture"
@@ -100,13 +81,6 @@ func show_picture(levels: Dictionary[StringName, int], points: int) -> void:
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(_picture(levels))
 	add_child(frame)
-	_verdict = verdict(points)
-	add_child(_label("Verdict", _verdict, verdict_font_size, verdict_color))
-
-
-## The verdict it's showing, or "" (for tests).
-func verdict_text() -> String:
-	return _verdict
 
 
 ## What the line under the row says of a part just earned, or "" (for tests).
@@ -132,7 +106,6 @@ func copter() -> Copter:
 
 
 func _clear() -> void:
-	_verdict = ""
 	_copter = null
 	for child in get_children():
 		remove_child(child)

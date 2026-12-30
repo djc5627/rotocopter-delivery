@@ -7,6 +7,9 @@ extends CanvasLayer
 ## Built in code. Sizes are in pixels at the 1152x648 base size. It never catches mouse or
 ## touch input.
 
+## Whether the miles are there at all.
+@export var shows_miles := true
+
 @export_group("Miles")
 @export_range(50.0, 1000.0, 1.0) var bar_width := 360.0
 @export_range(4.0, 60.0, 1.0) var bar_height := 18.0
@@ -56,6 +59,7 @@ func _ready() -> void:
 	add_child(_flash)
 	var middle := Control.new()
 	middle.name = "Middle"
+	middle.visible = shows_miles
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	middle.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	add_child(middle)

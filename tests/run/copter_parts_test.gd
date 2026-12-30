@@ -7,7 +7,7 @@ extends GameTest
 ## Played through a Run: a day passed without its part customer earns the part as scrap,
 ## which the results name and which helps from the next morning. One won from them stays
 ## fine, a lost day and Friday earn none, and a whole week always ends with four parts.
-## ?day=N earns them too. The verdicts, and the best copter: by points, stars, then money.
+## ?day=N earns them too. The best copter: by points, stars, then money.
 ## best_path is a test-only file, deleted at the start and end.
 
 const WEEK := "res://data/run/greybox_week.tres"
@@ -34,7 +34,6 @@ func run() -> void:
 	_test_levels()
 	_test_forgetting()
 	_test_page_address()
-	_test_verdicts()
 	await _test_scrap_day()
 	await _test_fine_day()
 	await _test_lost_day()
@@ -195,12 +194,6 @@ func _test_page_address() -> void:
 				and RunState.parts.size() == number - 1 and RunState.parts == wanted, str(RunState.parts))
 	skip.free()
 	board.free()
-
-
-func _test_verdicts() -> void:
-	for points: Array in [[8, "It flies like a dream!"], [7, "It flies. Mostly."], [6, "It flies. Mostly."],
-			[5, "It hops."], [4, "It's a lovely bench."], [0, "It's a lovely bench."]]:
-		check("%d points: %s" % points, CopterCard.verdict(points[0]) == points[1], CopterCard.verdict(points[0]))
 
 
 ## Monday passed without its part customer, then Tuesday morning, then the fine one.

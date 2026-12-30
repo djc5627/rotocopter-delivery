@@ -18,10 +18,14 @@ extends Node
 ##   own press, after its arm_delay);
 ## - on one of the evening's screens: on to the next, taking the card under the cursor
 ##   (Evening.skip());
+## - in the takeoff of a won week, and the flight: straight to the map, as Start does;
+## - on the map: its New run, once it can be pressed;
 ## - between the day's end and the results screen: nothing.
 ##
 ## A run it ended a day of saves no miles (RunState.debug_skipped). Only pressing through
 ## the screens after a played day doesn't count.
+##
+## The board has one, and so has the flight's scene (flight).
 ##
 ## Group "run_debug_skips", so on-screen controls (TouchControls' hold
 ## button) can find it and call skip().
@@ -42,6 +46,10 @@ signal skipped
 @export var results: DayResults
 ## The board's evening screens.
 @export var evening: Evening
+## The board's takeoff.
+@export var takeoff: Takeoff
+## The flight, when it's in the flight's scene. The rest are null there.
+@export var flight: Flight
 ## Whether the skip works at all, and the pause menu has its debug money row. On in every
 ## build while playtesting.
 @export var enabled := true
@@ -100,7 +108,18 @@ static func is_on(tree: SceneTree) -> bool:
 ## Skips ahead as the rules in the class doc say. Does nothing with
 ## enabled off or no run.
 func skip() -> void:
-	if not enabled or run == null:
+	if not enabled:
+		return
+	if flight:
+		if flight.is_on_map():
+			flight.press_new_run()
+		else:
+			flight.skip()
+		return
+	if run == null:
+		return
+	if takeoff and takeoff.is_playing():
+		takeoff.skip()
 		return
 	var day := run.day
 	if results and results.is_showing():

@@ -9,7 +9,7 @@ extends Node3D
 ## hop, and Use has it wave and sound the horn. Start or a tap on ">>" skips to the map
 ## (FlightEnding).
 ##
-## The time t runs from the start of the first moment: the takeoff has been on the board.
+## The time t runs from the start of the first moment: the Takeoff has been on the board.
 ## show_at() puts everything where it is at any t, and the clock only calls it.
 ##
 ## The one thing that can't be worked out from t is what has come off in the landing
@@ -68,6 +68,8 @@ const BOARD := "res://levels/greybox_board/greybox_board.tscn"
 @export_range(0.05, 2.0, 0.05) var honk_time := 0.6
 ## Whether New run goes to the board (off in tests).
 @export var changes_scene := true
+## Set before it's in the tree, it goes straight to the map: somebody skipped the takeoff.
+@export var starts_on_map := false
 
 @export_group("Preview")
 ## For running this scene by itself (F6), with no run behind it: the parts that are fine,
@@ -112,7 +114,7 @@ func _ready() -> void:
 	_buttons.grabbed.connect(_hop)
 	_buttons.used.connect(_honk)
 	_buttons.skipped.connect(skip)
-	_buttons.pressed.connect(func(_player: int) -> void: _ending.press_new_run())
+	_buttons.pressed.connect(press_new_run.unbind(1))
 	# Not whether it has parts: a debug week can end without any.
 	if RunState.records.is_empty():
 		var parts: Dictionary[StringName, int] = {}
@@ -124,6 +126,9 @@ func _ready() -> void:
 		start(parts, crew, preview_from)
 	else:
 		start(RunState.parts, RunState.who_played(), RunState.flight_from)
+	if starts_on_map:
+		_waits = 0
+		_ending.show_map()
 
 
 func _process(delta: float) -> void:
@@ -172,6 +177,11 @@ func skip() -> void:
 ## Whether the map is on show.
 func is_on_map() -> bool:
 	return _ending.is_on_map()
+
+
+## Presses the map's New run, if it's there and can be yet.
+func press_new_run() -> void:
+	_ending.press_new_run()
 
 
 ## A new copter, with everyone aboard and the landing still to come.

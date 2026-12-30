@@ -13,6 +13,8 @@ extends Node
 ## the left half Use, for player 1 if they're aboard, or else the first of the crew. A small
 ## ">>" at the top right skips. A touch on a node in the group "touch_blockers" (QualityMenu)
 ## is left to it.
+##
+## While it's in the tree the web's Graphics button is put away: it would sit on the words.
 
 ## Somebody aboard pressed Grab, or Use (their player_index).
 signal grabbed(player: int)
@@ -27,6 +29,8 @@ const PLAYERS: Array[int] = [1, 2]
 
 ## Treat this as a touch device everywhere, even off the web.
 @export var always_touch := false
+## The layer the ">>" is on: over the clouds, and under the fade to the map.
+@export var skip_layer := 2
 
 @export_group("Skip button")
 ## Its radius, and how far it is from the top and the right of the screen (px).
@@ -59,8 +63,7 @@ func _ready() -> void:
 	_touch = always_touch or TouchControls.is_touch_device()
 	var layer := CanvasLayer.new()
 	layer.name = "SkipLayer"
-	# Over the clouds, and under the fade to the map.
-	layer.layer = 2
+	layer.layer = skip_layer
 	add_child(layer)
 	_skip = Control.new()
 	_skip.name = "Skip"
@@ -69,6 +72,14 @@ func _ready() -> void:
 	layer.add_child(_skip)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
+
+
+func _enter_tree() -> void:
+	get_tree().call_group(&"quality_menus", &"put_away", true)
+
+
+func _exit_tree() -> void:
+	get_tree().call_group(&"quality_menus", &"put_away", false)
 
 
 ## Who's aboard (each one's player_index).

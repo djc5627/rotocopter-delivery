@@ -37,6 +37,7 @@
 [ext_resource type="Script" uid="uid://byf7kbtf0okji" path="res://systems/side_jobs/side_jobs.gd" id="44_side_jobs"]
 [ext_resource type="Script" uid="uid://cbhlbjkeebc6b" path="res://ui/station_bubbles/station_bubbles.gd" id="45_stations"]
 [ext_resource type="Script" uid="uid://deel4aa4cknkw" path="res://ui/chop_dials/chop_dials.gd" id="46_dials"]
+[ext_resource type="Script" path="res://systems/flight/takeoff.gd" id="47_takeoff"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_pastel"]
 sky_top_color = Color(0.56, 0.7, 0.92, 1)
@@ -225,11 +226,18 @@ script = ExtResource("40_evening")
 run = NodePath("../Run")
 results = NodePath("../DayResults")
 
-[node name="RunDebugSkip" type="Node" parent="." unique_id=640927113 node_paths=PackedStringArray("run", "results", "evening")]
+[node name="Takeoff" type="Node3D" parent="." node_paths=PackedStringArray("results", "camera_rig", "day_sky")]
+script = ExtResource("47_takeoff")
+results = NodePath("../DayResults")
+camera_rig = NodePath("../CameraRig")
+day_sky = NodePath("../DaySky")
+
+[node name="RunDebugSkip" type="Node" parent="." unique_id=640927113 node_paths=PackedStringArray("run", "results", "evening", "takeoff")]
 script = ExtResource("20_skip")
 run = NodePath("../Run")
 results = NodePath("../DayResults")
 evening = NodePath("../Evening")
+takeoff = NodePath("../Takeoff")
 
 [node name="TouchControls" parent="." unique_id=2044718356 instance=ExtResource("17_touch")]
 

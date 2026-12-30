@@ -245,6 +245,16 @@ static func stops_dead_at(landing: FlightPlan.Landing) -> float:
 	return CRASH_HIT if landing == FlightPlan.Landing.CRASH else STOPS
 
 
+## When the copter first hits the ground (a share of the landing).
+static func hits_at(landing: FlightPlan.Landing) -> float:
+	match landing:
+		FlightPlan.Landing.SOFT:
+			return SOFT_HIT
+		FlightPlan.Landing.BOUNCY:
+			return BOUNCES[0]
+	return CRASH_HIT
+
+
 static func _land_softly(motion: FlightMoments.Motion, share: float, to_seconds: float) -> void:
 	var down := minf(share / SOFT_HIT, 1.0)
 	motion.height *= 1.0 - _ease(down)

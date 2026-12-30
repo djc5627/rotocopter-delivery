@@ -46,8 +46,9 @@ const SOUNDS := {
 	&"lid_clatter": {"db": -2.0, "gap": 0.05, "vary": 0.08},
 	&"umbrella_flip": {"db": 0.0, "gap": 0.05, "vary": 0.0},
 	&"loop_the_loop": {"db": 0.0, "gap": 0.05, "vary": 0.0},
-	&"flight_honk": {"db": 0.0, "gap": 0.05, "vary": 0.02},
-	&"flight_clonk": {"db": 0.0, "gap": 0.05, "vary": 0.04},
+	# These two at every press of Use: the gap keeps mashing from piling them up.
+	&"flight_honk": {"db": 0.0, "gap": 0.25, "vary": 0.02},
+	&"flight_clonk": {"db": 0.0, "gap": 0.25, "vary": 0.04},
 	&"birds_scatter": {"db": 0.0, "gap": 0.05, "vary": 0.0},
 	&"birds_land": {"db": -3.0, "gap": 0.05, "vary": 0.12},
 	# The three bounces of the bouncy landing, in order.

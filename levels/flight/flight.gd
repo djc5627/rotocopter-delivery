@@ -11,7 +11,8 @@ extends Node3D
 ##
 ## The time t runs from the clouds opening: the Takeoff has been on the board, so the plan's
 ## first phase is some plain flying (opening_time) before the first moment.
-## show_at() puts everything where it is at any t, and the clock only calls it.
+## show_at() puts everything where it is at any t, and the clock only calls it. The sounds
+## (FlightSounds) go by the clock alone, so there are none for a time that's only looked at.
 ##
 ## The one thing that can't be worked out from t is what has come off in the landing
 ## (FlightLanding): going back to before that starts again with a whole copter.
@@ -108,6 +109,7 @@ var _word := ""
 @onready var _words := $Words as FlightWords
 @onready var _ending := $Ending as FlightEnding
 @onready var _buttons := $Buttons as FlightButtons
+@onready var _sounds := $Sounds as FlightSounds
 
 
 func _ready() -> void:
@@ -120,6 +122,7 @@ func _ready() -> void:
 	_buttons.grabbed.connect(_hop)
 	_buttons.used.connect(_honk)
 	_buttons.skipped.connect(skip)
+	honked.connect(_sounds.sound_horn.unbind(1))
 	_buttons.pressed.connect(press_new_run.unbind(1))
 	# Not whether it has parts: a debug week can end without any.
 	if RunState.records.is_empty():
@@ -147,7 +150,9 @@ func _process(delta: float) -> void:
 		return
 	var ends := plan.start_of(FlightPlan.Phase.MAP)
 	var was_landing := time < ends
+	var before := time
 	show_at(time + delta)
+	_sounds.step(before, time)
 	if was_landing and time >= ends:
 		landed.emit()
 		_ending.show_map()
@@ -165,6 +170,7 @@ func start(parts: Dictionary[StringName, int], crew: Array[int], from := 0) -> v
 	_honk_from = 0.0
 	_honk_until = 0.0
 	_ending.begin(plan, parts, crew, from, map_time)
+	_sounds.begin_flight(plan)
 	_buttons.setup(crew)
 	_buttons.takes_taps = true
 	_show_flight(true)
@@ -177,6 +183,7 @@ func skip() -> void:
 	if _ending.is_leaving():
 		return
 	_buttons.takes_taps = false
+	_sounds.stop()
 	_ending.skip()
 
 
@@ -358,6 +365,7 @@ func _show_flight(on: bool) -> void:
 
 
 func _on_map_shown() -> void:
+	_sounds.stop()
 	_buttons.takes_taps = false
 	_show_flight(false)
 	map_shown.emit()

@@ -15,6 +15,22 @@ const ROCK := 0.03
 ## leaves time to read the caption.
 const START := 0.18
 const TAKES := 0.7
+## When things happen in each moment, as shares of its movement (through()). FlightSounds goes
+## by these too. How far down each of the fine wheels' two dips goes (m), and how many bounces
+## the scrap ones make.
+const DIPS: Array[float] = [1.6, 0.67]
+const LID_BOUNCES := 5
+## How much of each half of the movement the scrap engine falls for, before it catches again.
+const DROPS := 2
+const DROP_FALLS := 0.35
+## The fine propeller's loop, and the scrap one flipping inside out and back.
+const LOOP_FROM := 0.1
+const LOOP_TAKES := 0.75
+const FLIPS_AT := 0.05
+const FLIPS_BACK := 0.72
+## The fine horn's word, and the birds leaving at it.
+const HONK_FROM := 0.4
+const BIRDS_LEAVE := 0.42
 ## Half of how much higher the loop goes at its top (m). More would take it into the miles.
 const LOOP_RISE := 0.08
 ## Whole turns a second the propeller makes, fine and scrap.
@@ -121,6 +137,35 @@ static func through(share: float) -> float:
 	return (share - START) / TAKES
 
 
+## The other way round from through(): the share of a moment gone [param a] of the way through
+## its movement.
+static func share_when(a: float) -> float:
+	return START + TAKES * a
+
+
+## How far through the movement each of the fine wheels' dips gets to the treetops, where the
+## leaves start to fly. One that only just reaches them does so at its lowest.
+static func dips_at() -> Array[float]:
+	var at: Array[float] = []
+	for i in DIPS.size():
+		at.append((i + asin(minf((CRUISE - LEAF_BELOW) / DIPS[i], 1.0)) / PI) / DIPS.size())
+	return at
+
+
+## How far through the movement each hard hit of the scrap wheels is: the lowest point between
+## one bounce and the next.
+static func lid_hits_at() -> Array[float]:
+	var at: Array[float] = []
+	for i in range(1, LID_BOUNCES):
+		at.append(float(i) / LID_BOUNCES)
+	return at
+
+
+## How high the fine engine has climbed [param a] of the way through its movement, 0 to 1.
+static func climbed(a: float) -> float:
+	return _bump(a)
+
+
 ## The copter [param t] seconds into the flight, with [param share] of the moment of the
 ## part [param id] gone. With no part it just flies. [param good_propeller] is whether the
 ## propeller is a fine one.
@@ -145,11 +190,11 @@ static func motion_at(id: StringName, fine: bool, share: float, t: float, good_p
 ## Two easy dips, or five hard bounces.
 static func _wheels(motion: Motion, fine: bool, a: float) -> void:
 	if fine:
-		motion.height -= _bump(a * 2.0) * 1.6 + _bump(a * 2.0 - 1.0) * 0.67
+		motion.height -= _bump(a * 2.0) * DIPS[0] + _bump(a * 2.0 - 1.0) * DIPS[1]
 		motion.tilt -= sin(TAU * a) * 0.16
 		return
 	var much := _bump(a)
-	var bounce := a * 5.0
+	var bounce := a * LID_BOUNCES
 	motion.height -= much * (2.0 - absf(sin(PI * bounce)) * 0.61)
 	motion.tilt -= sin(TAU * bounce) * 0.13 * much
 	motion.shake = much * 0.067
@@ -158,17 +203,18 @@ static func _wheels(motion: Motion, fine: bool, a: float) -> void:
 ## A gentle climb, or two drops, the second the deeper.
 static func _engine(motion: Motion, fine: bool, a: float) -> void:
 	if fine:
-		motion.height += _bump(a) * 0.8
+		motion.height += climbed(a) * 0.8
 		motion.tilt += sin(TAU * a) * 0.1
 		return
 	if a <= 0.0 or a >= 1.0:
 		return
-	var drop := fposmod(a * 2.0, 1.0)
-	var fallen := pow(drop / 0.35, 2.0) if drop < 0.35 else 1.0 - _ease((drop - 0.35) / 0.65)
+	var drop := fposmod(a * DROPS, 1.0)
+	var fallen := pow(drop / DROP_FALLS, 2.0) if drop < DROP_FALLS \
+			else 1.0 - _ease((drop - DROP_FALLS) / (1.0 - DROP_FALLS))
 	motion.height -= fallen * (1.27 if a < 0.5 else 1.87)
 	# Nose down as it falls, and up as the kettle catches again.
-	var nose_down := 0.3 * drop / 0.35 if drop < 0.35 \
-			else 0.3 - 0.55 * _ease((drop - 0.35) / 0.3) + 0.25 * _ease((drop - 0.65) / 0.35)
+	var nose_down := 0.3 * drop / DROP_FALLS if drop < DROP_FALLS \
+			else 0.3 - 0.55 * _ease((drop - DROP_FALLS) / 0.3) + 0.25 * _ease((drop - 0.65) / 0.35)
 	motion.tilt -= nose_down
 	motion.shake = 0.053
 	motion.spin *= 0.5
@@ -177,30 +223,31 @@ static func _engine(motion: Motion, fine: bool, a: float) -> void:
 ## A loop, or the umbrella inside out and a long wobble down.
 static func _propeller(motion: Motion, fine: bool, a: float, t: float) -> void:
 	if fine:
-		var round_it := _ease((a - 0.1) / 0.75)
+		var round_it := _ease((a - LOOP_FROM) / LOOP_TAKES)
 		motion.height += (1.0 - cos(TAU * round_it)) * LOOP_RISE
 		motion.tilt += TAU * round_it
 		motion.hands_up = round_it > 0.08 and round_it < 0.92
 		return
-	motion.flipped = a > 0.05 and a < 0.72
+	motion.flipped = a > FLIPS_AT and a < FLIPS_BACK
 	motion.hands_up = motion.flipped
-	motion.height -= 2.33 * (_ease(a / 0.72) if a < 0.72 else 1.0 - _ease((a - 0.72) / 0.28))
+	motion.height -= 2.33 * (_ease(a / FLIPS_BACK) if a < FLIPS_BACK \
+			else 1.0 - _ease((a - FLIPS_BACK) / (1.0 - FLIPS_BACK)))
 	var wobble := smoothstep(0.05, 0.12, a) * (1.0 - smoothstep(0.68, 0.76, a))
 	motion.tilt -= (sin(t * 9.0) * 0.16 + 0.1) * wobble
 	if motion.flipped and a < 0.4:
-		_say(motion, "FWUMP", Vector2(3.4, 2.75), 62, BRIGHT, a - 0.05)
+		_say(motion, "FWUMP", Vector2(3.4, 2.75), 62, BRIGHT, a - FLIPS_AT)
 
 
 ## One honk, or five birds landing with a jolt each and pecking away. [param a] goes on past 1
 ## here: so do they.
 static func _horn(motion: Motion, fine: bool, a: float, t: float) -> void:
 	if fine:
-		if a > 0.4 and a < 0.62:
-			_say(motion, "HONK!", HONK_AT, HONK_SIZE, GOLD, a - 0.4)
+		if a > HONK_FROM and a < 0.62:
+			_say(motion, "HONK!", HONK_AT, HONK_SIZE, GOLD, a - HONK_FROM)
 		return
 	motion.height -= _ease(a * 1.4) * 1.13
 	for i in BIRDS:
-		var since := a - _lands_at(i)
+		var since := a - lands_at(i)
 		if since <= 0.0:
 			continue
 		# Down on its side of the copter: the tail's birds tip the nose up.
@@ -301,7 +348,7 @@ func _show_steam(a: float, t: float, frame: Transform3D) -> void:
 
 ## In from the right, then up and away at the honk.
 func _scatter_birds(a: float, t: float, under: Vector3) -> void:
-	var away := maxf((a - 0.42) / 0.4, 0.0)
+	var away := maxf((a - BIRDS_LEAVE) / 0.4, 0.0)
 	for i in BIRDS:
 		var bird := _birds[i]
 		bird.show()
@@ -328,14 +375,14 @@ func _land_birds(a: float, t: float, frame: Transform3D, perches: Array[Vector2]
 
 
 ## How far through the movement bird [param i] lands.
-static func _lands_at(i: int) -> float:
+static func lands_at(i: int) -> float:
 	return (1.0 + i * BIRD_LAG) / BIRD_SPEED
 
 
 ## How far down bird [param i] is in a peck, 0 to 1: quick jabs with a pause between, once
 ## it has settled.
 static func _peck(i: int, a: float, t: float) -> float:
-	var settled := smoothstep(0.04, 0.1, a - _lands_at(i))
+	var settled := smoothstep(0.04, 0.1, a - lands_at(i))
 	return pow(maxf(sin(t * PECK_RATE + i * 1.9), 0.0), 2.0) * settled
 
 

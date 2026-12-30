@@ -124,7 +124,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var was_moving := not has_stopped()
 	show_at(time + delta)
+	# Not in show_at(), which any time can be looked at with.
+	if was_moving and has_stopped() and _finds_marsh():
+		Sfx.play(&"place_reached")
 	# Only a press that starts now: not one held since before.
 	if Input.is_action_just_pressed(&"ui_accept"):
 		press_new_run()
@@ -195,6 +199,11 @@ func miles_at(t: float) -> float:
 ## Whether the copter has got to where it's going.
 func has_stopped() -> bool:
 	return time >= map_time
+
+
+## Whether this week's miles are the ones that first get to the marsh.
+func _finds_marsh() -> bool:
+	return _from < MilesFlown.MARSH and _from + _miles >= MilesFlown.MARSH
 
 
 ## Whether New run can be pressed.

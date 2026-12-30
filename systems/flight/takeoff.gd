@@ -101,6 +101,7 @@ var _camera: Camera3D
 var _words: FlightWords
 var _fade: ColorRect
 var _buttons: FlightButtons
+var _sounds: FlightSounds
 var _puffs: Array[Node3D] = []
 ## The board's view as it starts: how far down it looks (degrees), what at, how many metres
 ## it's tall there, and how wide it sees (degrees).
@@ -132,7 +133,9 @@ func _process(delta: float) -> void:
 	elif time >= takeoff_time:
 		_leave(false)
 	else:
+		var before := time
 		show_at(minf(time + delta, takeoff_time))
+		_sounds.step(before, time)
 
 
 ## Clears the board and starts. Only once.
@@ -146,6 +149,8 @@ func play() -> void:
 		_is_fine[id] = plan.is_fine(id)
 	_clear_board()
 	_build()
+	_sounds.begin_takeoff(plan, takeoff_time)
+	Music.play_interlude()
 	_holds = HOLD_FRAMES
 	show_at(0.0)
 	set_process(true)
@@ -161,6 +166,7 @@ func skip() -> void:
 	if not is_playing() or _skipping >= 0.0:
 		return
 	_skipping = 0.0
+	_sounds.stop()
 	_buttons.takes_taps = false
 	_fade.modulate.a = 0.0
 	_fade.show()
@@ -176,7 +182,7 @@ func show_at(t: float) -> void:
 	time = t
 	var share := t / takeoff_time
 	var rise := pow(clampf((share - LIFTS_AT) / (1.0 - LIFTS_AT), 0.0, 1.0), 2.2)
-	var revs := clampf((share - REVS_FROM) / (REVS_TO - REVS_FROM), 0.0, 1.0)
+	var revs := revs_at(share)
 	# It shakes most just before it lets go of the ground.
 	var shake := revs * (0.028 if share < LIFTS_AT else 0.011)
 	var tilt := sin(t * 17.0) * 0.4 * shake
@@ -193,6 +199,11 @@ func show_at(t: float) -> void:
 	_place_camera(smoothstep(0.0, 1.0, share / CAMERA_DOWN))
 	_show_honk(t, rise * RISES)
 	_words.cover((share - CLOUDS_FROM) / (1.0 - CLOUDS_FROM))
+
+
+## How far the propeller has got up to speed with [param share] of the takeoff gone, 0 to 1.
+static func revs_at(share: float) -> float:
+	return clampf((share - REVS_FROM) / (REVS_TO - REVS_FROM), 0.0, 1.0)
 
 
 ## Whether the crew's [param index]th is in their seat [param t] seconds in.
@@ -377,6 +388,10 @@ func _build() -> void:
 	_buttons.grabbed.connect(_hop)
 	_buttons.used.connect(_honk)
 	_buttons.skipped.connect(skip)
+	_sounds = FlightSounds.new()
+	_sounds.name = "Sounds"
+	add_child(_sounds)
+	honked.connect(_sounds.sound_horn.unbind(1))
 
 
 func _leave(to_map: bool) -> void:

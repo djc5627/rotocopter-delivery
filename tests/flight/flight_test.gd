@@ -80,12 +80,18 @@ func _check_words() -> void:
 		check("set %d: all its miles by the landing" % set_of,
 				words.miles_text() == "%d miles" % flight.plan.miles, words.miles_text())
 		var said := {}
+		var crowded := []
 		for i in floori(length / STEP):
 			flight.show_at(i * STEP)
 			if words.word():
 				said[words.word()] = flight.part_at(flight.time)
+				# While it pops up it's bigger for a moment, but its middle is the same.
+				var place := words.word_rect()
+				if not root.get_visible_rect().encloses(place) or place.intersects(words.miles_rect()):
+					crowded.append([words.word(), place])
 		var meant := {"HONK!": &"horn"} if set_of else {"FWUMP": &"propeller", "clonk clonk": &"horn"}
 		check("set %d: its big words, in their moments" % set_of, said == meant, str(said))
+		check("set %d: they're on the screen and off the miles" % set_of, crowded.is_empty(), str(crowded.slice(0, 2)))
 
 
 func _check_clock() -> void:

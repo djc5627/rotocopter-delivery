@@ -20,9 +20,10 @@ const LOOP_RISE := 0.08
 ## Whole turns a second the propeller makes, fine and scrap.
 const SPIN_FINE := 5.0
 const SPIN_SCRAP := 2.75
-const GOLD := Color("ffd75e")
-const WHITE := Color("fff7e6")
-const BRASS := Color("e8b36a")
+## The sounds' colours, letter by letter in turn.
+const GOLD: Array[Color] = [Color("f2a413"), Color("e8622c")]
+const BRIGHT: Array[Color] = [Color("e2492f"), Color("2f8f86")]
+const BRASS: Array[Color] = [Color("a85a2a"), Color("d9822f")]
 
 const LEAVES := 7
 const LEAF_COLOR := Color("a4cf5e")
@@ -58,12 +59,12 @@ class Motion:
 	var shake := 0.0
 	## Whole turns a second.
 	var spin := SPIN_SCRAP
-	## A big word, if there is one: where its middle is from the copter (m), how big (px),
-	## its colour, and how long ago it came as a share of the moment.
+	## A sound as a big word, if there is one: where its middle is from the copter (m), how
+	## big (px), its colours, and how long ago it came as a share of the moment.
 	var word := ""
 	var word_at := Vector2.ZERO
 	var word_size := 0
-	var word_color := WHITE
+	var word_colors := BRIGHT
 	var word_age := 0.0
 
 
@@ -158,25 +159,26 @@ static func _propeller(motion: Motion, fine: bool, a: float, t: float) -> void:
 	var wobble := smoothstep(0.05, 0.12, a) * (1.0 - smoothstep(0.68, 0.76, a))
 	motion.tilt -= (sin(t * 9.0) * 0.16 + 0.1) * wobble
 	if motion.flipped and a < 0.4:
-		_say(motion, "FWUMP", Vector2(2.6, 2.75), 52, WHITE, a - 0.05)
+		_say(motion, "FWUMP", Vector2(3.4, 2.75), 62, BRIGHT, a - 0.05)
 
 
 ## One honk, or the weight of five birds.
 static func _horn(motion: Motion, fine: bool, a: float) -> void:
 	if fine:
 		if a > 0.4 and a < 0.62:
-			_say(motion, "HONK!", Vector2(2.9, 2.75), 58, GOLD, a - 0.4)
+			_say(motion, "HONK!", Vector2(3.67, 2.6), 70, GOLD, a - 0.4)
 		return
 	motion.height -= _ease(a * 1.4) * 1.13
 	if a > 0.0 and a < 0.25:
-		_say(motion, "clonk clonk", Vector2(2.9, 2.75), 34, BRASS, a)
+		_say(motion, "clonk clonk", Vector2(3.6, 2.6), 42, BRASS, a)
 
 
-static func _say(motion: Motion, word: String, at: Vector2, size: int, color: Color, age: float) -> void:
+static func _say(motion: Motion, word: String, at: Vector2, size: int, colors: Array[Color],
+		age: float) -> void:
 	motion.word = word
 	motion.word_at = at
 	motion.word_size = size
-	motion.word_color = color
+	motion.word_colors = colors
 	motion.word_age = age
 
 

@@ -129,7 +129,7 @@ func show_at(t: float) -> void:
 	_words.show_miles(plan.miles_at(t))
 	_words.show_caption(plan.caption(id) if id else "", share)
 	_words.show_word(motion.word, _on_screen(Vector3(along + motion.word_at.x,
-			motion.height + motion.word_at.y, 0.0)), motion.word_size, motion.word_color, motion.word_age)
+			motion.height + motion.word_at.y, 0.0)), motion.word_size, motion.word_colors, motion.word_age)
 	_words.cover(1.0 - t / CLEAR_TIME)
 
 

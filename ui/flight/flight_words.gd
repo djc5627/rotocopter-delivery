@@ -1,7 +1,8 @@
 class_name FlightWords
 extends CanvasLayer
-## What the flight says: the miles so far at the top, a caption at the bottom, one big word
-## at a time over the picture, and the clouds that open on it.
+## What the flight says, as a storybook would: the miles so far on a tag at the top, a caption
+## on a torn strip of the page at the bottom (PaperStrip), one sound at a time in cut-out
+## letters over the picture (CutOutWord), and the clouds that open on it.
 ##
 ## Built in code. Sizes are in pixels at the 1152x648 base size. It never catches mouse or
 ## touch input.
@@ -14,28 +15,29 @@ extends CanvasLayer
 @export_range(0.0, 100.0, 1.0) var bar_top := 20.0
 ## How many miles fill it: the furthest a flight goes.
 @export_range(1.0, 1000.0, 1.0) var full_miles := 100.0
-@export_range(8, 96, 1) var miles_size := 32
+@export_range(8, 96, 1) var miles_size := 30
+## How wide the tag is: room for "100 miles".
+@export_range(50.0, 500.0, 1.0) var tag_width := 178.0
 @export var bar_color := Color("ffce6b")
+@export var bar_back := Color("5b3a26")
+@export var bar_line := Color("f6e7c3")
 
 @export_group("Words")
 @export_range(8, 96, 1) var caption_size := 36
-## From the bottom of the screen to the caption.
-@export_range(0.0, 200.0, 1.0) var caption_bottom := 8.0
-## The share of a moment the caption fades in over, and out.
-@export_range(0.01, 0.5, 0.005) var caption_fade := 0.125
-@export var text_color := Color("fff7e6")
-@export var edge_color := Color("2a2030")
-## How thick the dark edge is, as a share of the letters.
-@export_range(0.0, 1.0, 0.01) var edge_share := 0.28
+## From the bottom of the screen to the caption, and how it tilts (degrees).
+@export_range(0.0, 200.0, 1.0) var caption_bottom := 14.0
+@export_range(-10.0, 10.0, 0.1) var caption_tilt := -0.7
+## The share of a moment the caption slides up in, and down again.
+@export_range(0.01, 0.5, 0.005) var caption_slide := 0.09
 ## How long a big word takes to pop up, as a share of its moment, and how far it overshoots.
-@export_range(0.005, 0.5, 0.005) var pop_time := 0.05
+@export_range(0.005, 0.5, 0.005) var pop_time := 0.06
 @export_range(0.0, 1.0, 0.01) var pop_over := 0.3
 
 var _bar: Panel
 var _fill: Panel
-var _miles: Label
-var _caption: Label
-var _word: Label
+var _miles: PaperStrip
+var _caption: PaperStrip
+var _word: CutOutWord
 var _wipe: CloudWipe
 
 
@@ -46,12 +48,29 @@ func _ready() -> void:
 	middle.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	add_child(middle)
 	var outside := Vector2(bar_width, bar_height) + Vector2.ONE * bar_edge * 2.0
-	_bar = _add_bar(middle, edge_color, Rect2(-outside.x * 0.5, bar_top, outside.x, outside.y))
+	_bar = _add_bar(middle, bar_back, Rect2(-outside.x * 0.5, bar_top, outside.x, outside.y))
 	_fill = _add_bar(_bar, bar_color, Rect2(bar_edge, bar_edge, bar_height, bar_height))
-	_miles = _add_label("Miles", miles_size, middle)
-	_caption = _add_label("Caption", caption_size, self)
-	_word = _add_label("Word", 60, self)
+	var line := _bar.get_theme_stylebox(&"panel") as StyleBoxFlat
+	line.set_border_width_all(3)
+	line.border_color = bar_line
+	line.set_expand_margin_all(3)
+	_miles = PaperStrip.new()
+	_miles.name = "Miles"
+	_miles.font_size = miles_size
+	_miles.padding = Vector2(20.0, 4.0)
+	_miles.least_width = tag_width
+	middle.add_child(_miles)
+	_caption = PaperStrip.new()
+	_caption.name = "Caption"
+	_caption.font_size = caption_size
+	_caption.big_first = true
+	_caption.rotation_degrees = caption_tilt
+	_caption.hide()
+	add_child(_caption)
+	_word = CutOutWord.new()
+	_word.name = "Word"
 	_word.hide()
+	add_child(_word)
 	_wipe = CloudWipe.new()
 	_wipe.name = "Wipe"
 	add_child(_wipe)
@@ -63,36 +82,33 @@ func show_miles(miles: float) -> void:
 	_fill.size.x = clampf(bar_width * miles / full_miles, bar_height, bar_width)
 	# Just under a whole mile is one: the shares add up a hair short.
 	_miles.text = "%d miles" % floori(miles + 0.001)
-	_miles.reset_size()
-	_miles.position = Vector2(-_miles.size.x * 0.5, bar_top + bar_height + bar_edge * 2.0)
+	_miles.position = Vector2(-_miles.size.x * 0.5, bar_top + bar_height + bar_edge * 2.0 + 5.0)
 
 
-## Shows [param text] at the bottom, with [param share] of its moment gone.
+## Shows [param text] at the bottom, with [param share] of its moment gone: it slides up from
+## under the screen, and down again at the end.
 func show_caption(text: String, share: float) -> void:
+	var up := smoothstep(0.0, 1.0, minf(share, 1.0 - share) / caption_slide)
+	_caption.visible = not text.is_empty() and up > 0.0
+	if not _caption.visible:
+		return
 	_caption.text = text
-	_caption.modulate.a = clampf(minf(share, 1.0 - share) / caption_fade, 0.0, 1.0)
-	_caption.visible = not text.is_empty() and _caption.modulate.a > 0.0
-	_caption.reset_size()
 	var screen := get_viewport().get_visible_rect().size
 	_caption.position = Vector2((screen.x - _caption.size.x) * 0.5,
-			screen.y - _caption.size.y - caption_bottom)
+			screen.y + caption_bottom - (_caption.size.y + caption_bottom * 2.0) * up)
 
 
-## Shows [param text] with its middle at [param at] (px), in letters [param size] px big.
-## [param age] is how long ago it came, as a share of its moment. Empty shows none.
-func show_word(text: String, at := Vector2.ZERO, size := 60, color := Color.WHITE, age := 1.0) -> void:
+## Shows [param text] with its middle at [param at] (px), in letters [param letters] px big
+## of [param colors] by turns. [param age] is how long ago it came, as a share of its moment.
+## Empty shows none.
+func show_word(text: String, at: Vector2, letters: int, colors: Array[Color], age: float) -> void:
 	_word.visible = not text.is_empty()
 	if text.is_empty():
 		return
-	_word.text = text
-	_word.label_settings.font_size = size
-	_word.label_settings.outline_size = roundi(size * edge_share)
-	_word.label_settings.font_color = color
-	_word.reset_size()
-	_word.pivot_offset = _word.size * 0.5
+	_word.show_text(text, letters, colors)
 	_word.position = at - _word.pivot_offset
 	var popped := clampf(age / pop_time, 0.0, 1.0)
-	_word.scale = Vector2.ONE * (lerpf(0.6, 1.0, popped) + sin(PI * popped) * pop_over)
+	_word.scale = Vector2.ONE * (lerpf(0.4, 1.0, popped) + sin(PI * popped) * pop_over)
 
 
 ## Covers this much of the screen with clouds: 1 is all of it, and 0 none.
@@ -112,7 +128,12 @@ func caption() -> String:
 
 ## The big word, empty while there's none (for tests).
 func word() -> String:
-	return _word.text if _word.visible else ""
+	return _word.text() if _word.visible else ""
+
+
+## Where the big word is on the screen at its full size, its edge and all (for tests).
+func word_rect() -> Rect2:
+	return Rect2(_word.position, _word.size).grow(_word.size.y * 0.15)
 
 
 ## The miles as they read (for tests).
@@ -131,16 +152,3 @@ func _add_bar(to: Control, color: Color, place: Rect2) -> Panel:
 	bar.add_theme_stylebox_override(&"panel", style)
 	to.add_child(bar)
 	return bar
-
-
-func _add_label(label_name: String, size: int, to: Node) -> Label:
-	var label := Label.new()
-	label.name = label_name
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.label_settings = LabelSettings.new()
-	label.label_settings.font_size = size
-	label.label_settings.font_color = text_color
-	label.label_settings.outline_color = edge_color
-	label.label_settings.outline_size = roundi(size * edge_share)
-	to.add_child(label)
-	return label

@@ -22,6 +22,8 @@ extends Node
 ## big fish is on it only waits, and goes on once that's over; holding is never a press at
 ## the fish. The net keeps its fish and its progress, but only fills on without an
 ## elf with FishingSpot.fills_itself.
+##
+## A wound-up elf does both faster (ElfWound.work_scale()).
 
 ## How high over the bin's origin (m) a harvested item starts its hop.
 const GATHER_HEIGHT := 0.3
@@ -48,10 +50,11 @@ func start(target: Node3D) -> void:
 		_spot = spot
 
 
-## One frame of gathering: adds delta / harvest_time while the hold still
-## counts, gathering an item each time it fills; otherwise stops. With the net
-## it hauls, or stops if the elf can't go on.
+## One frame of gathering, or more than one's worth while wound up: adds delta /
+## harvest_time while the hold still counts, gathering an item each time it fills;
+## otherwise stops. With the net it hauls, or stops if the elf can't go on.
 func update(delta: float) -> void:
+	delta *= _elf().wound().work_scale()
 	if hauling_spot():
 		_spot.haul(delta)
 	elif not _is_holding_spot():

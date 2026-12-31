@@ -10,6 +10,8 @@ extends Node
 ## Each hit starts the dial again. A press on the very frame the dial ends still counts for
 ## it, as a strong hit.
 ##
+## A wound-up elf's hits count for more (ElfWound.work_scale()), and the beat stays the same.
+##
 ## A child of the Elf (node "Chop"). Elf._handle_use calls start() with the tree a first
 ## press is for, and press() with any other while a dial is up, whichever way the elf faces.
 ## Elf._physics_process calls update() each frame after that. The first press hits at once,
@@ -127,16 +129,30 @@ func is_spoiled() -> bool:
 	return tree() != null and _spoiled
 
 
-## Hits the tree for [param strength] whacks and starts the dial again, with a swing that
-## hops [param hop] (world, flat, m).
+## Hits the tree for [param strength] whacks, more while wound up, and starts the dial again,
+## with a swing that hops [param hop] (world, flat, m).
 func _hit(strength: int, hop: Vector3) -> void:
 	var elf := _elf()
 	_waiting = false
 	_spoiled = false
 	_age = 0.0
 	_tree.chop(elf.global_position, elf, strength)
+	_hit_more(strength * (elf.wound().work_scale() - 1.0))
 	elf._lean(elf._way_to(_tree))
 	elf._swing(hop)
+
+
+## Counts [param extra] whacks more for the hit it has just landed. Apart from it, so a normal
+## hit still looks and sounds like one, and each part can drop a log.
+func _hit_more(extra: float) -> void:
+	if extra <= 0.0 or not is_instance_valid(_tree) or not _tree.is_choppable():
+		return
+	var elf := _elf()
+	if _tree.old_tree():
+		# work() isn't for that one.
+		_tree.chop(elf.global_position, elf, extra)
+	else:
+		_tree.work(extra, elf.global_position, elf)
 
 
 func _can_go_on() -> bool:

@@ -10,7 +10,8 @@ extends Node
 ##
 ## While Use stays held, the elf stays within pickup_range (flat), whatever is in its arms,
 ## and there's still the same thing to do there (seal_job()), it adds its
-## share each frame. Two elves at one thing take half as long. Once it's done,
+## share each frame. Two elves at one thing take half as long. A wound-up elf's
+## share of a pile is bigger (ElfWound.work_scale()), but not of the bell. Once it's done,
 ## whoever finished it, holding on does nothing: a new press is needed for the next
 ## job. Letting go keeps the progress, which belongs to the pile. Only the
 ## bell loses it.
@@ -54,7 +55,7 @@ func update(delta: float) -> void:
 		done = (at as DayBell).work(delta)
 	else:
 		var pile := at as Package
-		done = pile.work_seal(delta, _elf().reach().slots_of(pile).seal_time)
+		done = pile.work_seal(delta * _elf().wound().work_scale(), _elf().reach().slots_of(pile).seal_time)
 	if done:
 		stop()
 

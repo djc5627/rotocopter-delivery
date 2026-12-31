@@ -148,6 +148,9 @@ extends CharacterBody3D
 ## (go_down), then comes back at its spawn (stand_up). Until then only its
 ## buttons and its hearts update.
 ##
+## With the copter's part "Wind up" (winds_up), a hand-over by hand winds it up for a while
+## (ElfWound, the "Wound" child): it walks and works faster, with a gold key turning in its back.
+##
 ## With controls_off (the evening's screens are up) it ignores walking, Grab and Use, and
 ## outlines nothing. Its presses are still read, for the screens.
 ##
@@ -386,6 +389,7 @@ var _load_reach := 0.0
 @onready var _chop: ElfChop = $Chop
 @onready var _hearts: ElfHearts = $Hearts
 @onready var _whack: ElfWhack = $Whack
+@onready var _wound: ElfWound = $Wound
 @onready var _stars: Node3D = $Stars
 
 
@@ -415,6 +419,7 @@ func _physics_process(delta: float) -> void:
 	_hearts.update(delta)
 	_reach.update_memory()
 	_whack_cooldown_left = maxf(_whack_cooldown_left - delta, 0.0)
+	_wound.update(delta)
 	_hand_over.find_target()
 	if controls_off:
 		pass
@@ -480,6 +485,11 @@ func whack() -> ElfWhack:
 	return _whack
 
 
+## Whether the elf is wound up, for how much longer, and its key.
+func wound() -> ElfWound:
+	return _wound
+
+
 ## Its body, which a lean and a fall tip over and a hit makes blink.
 func visual() -> Node3D:
 	return _visual
@@ -519,10 +529,10 @@ func add_push(push: Vector3) -> void:
 		_push = push
 
 
-## The current top walking speed: walk_speed, times what its load does to it, and never more
-## than fastest_speed.
+## The current top walking speed: walk_speed, times what its load and being wound up do to it,
+## and never more than fastest_speed.
 func top_speed() -> float:
-	var speed := walk_speed * _load_speed_scale()
+	var speed := walk_speed * _load_speed_scale() * _wound.speed_scale()
 	return minf(speed, fastest_speed)
 
 
@@ -908,6 +918,7 @@ func go_down(direction: Vector3, drop_distance: float) -> void:
 	_stop_moving()
 	_whack_cooldown_left = 0.0
 	_whack.clear()
+	_wound.stop()
 	if _lean_tween:
 		_lean_tween.kill()
 	_end_cheer()

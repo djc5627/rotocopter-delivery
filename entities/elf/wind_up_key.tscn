@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="1_model"]
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="2_part"]
+
+[node name="WindUpKey" type="Node3D"]
+script = ExtResource("1_model")
+
+[node name="Collar" type="MeshInstance3D" parent="."]
+script = ExtResource("2_part")
+profile = PackedVector2Array(0.13, 0, 0.13, 0.06, 0.1, 0.09, 0, 0.09)
+segments = 16
+color = Color(0.86, 0.58, 0.16, 1)
+shade = 0.15
+
+[node name="Shaft" type="MeshInstance3D" parent="."]
+script = ExtResource("2_part")
+profile = PackedVector2Array(0.075, 0, 0.075, 0.62)
+segments = 12
+color = Color(0.98, 0.74, 0.22, 1)
+shade = 0.1
+
+[node name="Hub" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+script = ExtResource("2_part")
+shape = 2
+radius = 0.12
+segments = 16
+color = Color(0.98, 0.74, 0.22, 1)
+shade = 0.15
+
+[node name="LoopLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.1, 0, 0, 0, 0, -1.2, 0, 1, 0, -0.26, 0.72, 0)
+script = ExtResource("2_part")
+shape = 3
+radius = 0.17
+tube_radius = 0.08
+segments = 32
+color = Color(0.98, 0.74, 0.22, 1)
+shade = 0.1
+
+[node name="LoopRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.1, 0, 0, 0, 0, -1.2, 0, 1, 0, 0.26, 0.72, 0)
+script = ExtResource("2_part")
+shape = 3
+radius = 0.17
+tube_radius = 0.08
+segments = 32
+color = Color(0.98, 0.74, 0.22, 1)
+shade = 0.1

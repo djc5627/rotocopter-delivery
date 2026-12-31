@@ -13,8 +13,9 @@ extends CanvasLayer
 ## max_pictures: a pile's items, or a sealed package's one. Once a pile's
 ## items make a recipe (RecipeBook.product_of()), it shows the recipe's sticker
 ## instead. A loose item, or a stack of them, and a plain package have no bubble. A stack of
-## packages in an elf's arms has one bubble, over the top package, with a sticker for each, the bottom
-## one first.
+## packages in an elf's arms has one bubble, over the top package, or the middle of both when it
+## holds two piles, with a sticker for each, the bottom one first. More than row_pictures go in
+## two rows, the upper one read first.
 ##
 ## When somebody wants what the pile makes or the package holds (is_wanted()), its
 ## bubble turns wanted_color, with a white tick in a badge at its top right corner (for a
@@ -36,8 +37,11 @@ extends CanvasLayer
 @export_range(4.0, 256.0, 1.0) var picture_spacing := 22.0
 ## Width and height of each picture, in pixels.
 @export_range(4.0, 256.0, 1.0) var picture_size := 23.0
-## The most pictures one bubble shows.
+## The most pictures one bubble shows for a pile. (A stack in the arms shows all of it.)
 @export_range(1, 20) var max_pictures := 3
+## The most pictures side by side. With more there are two rows, this far apart in pixels.
+@export_range(1, 20) var row_pictures := 3
+@export_range(4.0, 256.0, 1.0) var row_spacing := 22.0
 ## How far the tail reaches below the round part, in pixels.
 @export_range(0.0, 100.0, 1.0) var tail_length := 6.0
 ## Width of the tail where it meets the round part, in pixels.
@@ -104,9 +108,7 @@ func _process(_delta: float) -> void:
 		var held := elf.carried_package()
 		# While it works at something its own would cover the ring that shows how far it is.
 		if held and elf.pack().target() == null:
-			_show(held, [held.global_position + Vector3.UP * held_box_height,
-					elf.global_position + Vector3.UP * hat_height,
-					elf.global_transform * hat_tip], camera, shown, elf.carried_packages())
+			_show(held, _points_over(elf), camera, shown, elf.carried_packages())
 	for elf in elves:
 		for box: Package in [elf.shown_grab_target() as Package, elf.pack().target() as Package]:
 			if box == null:
@@ -118,6 +120,22 @@ func _process(_delta: float) -> void:
 			var old := _bubbles[id] as Bubble
 			_bubbles.erase(id)
 			old.queue_free()
+
+
+## Where the bubble over what [param elf] holds has to be above, for _show(): the middle of its
+## load first, then the top of each pile and its hat.
+func _points_over(elf: Elf) -> Array[Vector3]:
+	var up := Vector3.UP * held_box_height
+	var points: Array[Vector3] = []
+	var middle := Vector3.ZERO
+	var tops := elf.tops_of_load()
+	for top in tops:
+		middle += top.global_position / tops.size()
+		points.append(top.global_position + up)
+	points.push_front(middle + up)
+	points.append(elf.global_position + Vector3.UP * hat_height)
+	points.append(elf.global_transform * hat_tip)
+	return points
 
 
 ## The bubble showing over [param box], or null if it has none.
@@ -238,7 +256,7 @@ class Bubble:
 	extends Node2D
 
 	var overlay: BoxBubbles
-	## The pictures drawn, left to right.
+	## The pictures drawn, left to right, the upper row first.
 	var pictures: Array[Texture2D] = []
 	## Somebody wants what's in the box: green, with a tick.
 	var wanted := false
@@ -270,11 +288,23 @@ class Bubble:
 		_draw_part(body, overlay.tail_length, overlay.tail_width * 0.5, fill())
 		var middle := body.get_center()
 		var side := overlay.picture_size
+		var rows := _rows()
 		for i in pictures.size():
-			var at := middle + Vector2.RIGHT * (i - (pictures.size() - 1) * 0.5) * overlay.picture_spacing
+			var row := i / _in_row()
+			var row_size := mini(_in_row(), pictures.size() - row * _in_row())
+			var at := middle + Vector2((i % _in_row() - (row_size - 1) * 0.5) * overlay.picture_spacing,
+					(row - (rows - 1) * 0.5) * overlay.row_spacing)
 			draw_texture_rect(pictures[i], Rect2(at - Vector2.ONE * side * 0.5, Vector2.ONE * side), false)
 		if wanted:
 			_draw_badge()
+
+	## How many rows the pictures are in: 1 or 2.
+	func _rows() -> int:
+		return 2 if pictures.size() > overlay.row_pictures else 1
+
+	## How many are in the first row, the longer one.
+	func _in_row() -> int:
+		return maxi(ceili(pictures.size() / float(_rows())), 1)
 
 	func _draw_badge() -> void:
 		TickBadge.draw(self, _badge_middle(), _badge_radius(), overlay.badge_color,
@@ -290,16 +320,19 @@ class Bubble:
 
 	## The round part without its border, from the tip.
 	func _body() -> Rect2:
-		var width := overlay.bubble_size + maxi(pictures.size() - 1, 0) * overlay.picture_spacing
+		var width := overlay.bubble_size + (_in_row() - 1) * overlay.picture_spacing
+		var height := overlay.bubble_size + (_rows() - 1) * overlay.row_spacing
 		var bottom := overlay.tail_length + overlay.border_width * 1.5
-		return Rect2(-width * 0.5, -bottom - overlay.bubble_size, width, overlay.bubble_size)
+		return Rect2(-width * 0.5, -bottom - height, width, height)
 
-	## A pill filling [param pill], and a tail [param length] long under it.
+	## A pill filling [param pill], as round as one row is, and a tail [param length] long
+	## under it.
 	func _draw_part(pill: Rect2, length: float, half_width: float, color: Color) -> void:
 		var style := StyleBoxFlat.new()
 		style.bg_color = color
-		style.set_corner_radius_all(ceili(pill.size.y * 0.5))
+		var radius := (pill.size.y - (_rows() - 1) * overlay.row_spacing) * 0.5
+		style.set_corner_radius_all(ceili(radius))
 		style.corner_detail = 12
 		draw_style_box(style, pill)
-		var radius := pill.size.y * 0.5
-		draw_colored_polygon(CustomerIcons.Bubble._tail(pill.get_center(), radius, length, half_width), color)
+		var over_tail := Vector2(pill.get_center().x, pill.end.y - radius)
+		draw_colored_polygon(CustomerIcons.Bubble._tail(over_tail, radius, length, half_width), color)

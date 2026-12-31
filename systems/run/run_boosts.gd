@@ -2,12 +2,14 @@ class_name RunBoosts
 extends Node
 ## Gives the team what the run's copter parts do (RunState.parts, CopterPart.boost):
 ## every elf walks faster, carries faster or throws further, and the day is longer
-## (Day.day_length, from the moment the horn is won). The upgrades it bought (Shop,
+## (Day.day_length, from the moment the horn is won). A part won in a version
+## (RunState.versions) does none of that: it gives every elf what that version does instead
+## (Elf.stack_size, runs_light, can_lob, winds_up). The upgrades it bought (Shop,
 ## RunState.upgrades) change the elves' hearts and the things on the board (CHANGES), or turn
 ## one of them on (SWITCHES).
 ##
 ## Set once the whole board is ready, again whenever a part is won
-## (PartOffers.part_won), and on any elf or Day that joins later. Each value is worked
+## (part_won, of PartOffers and PartCrates alike), and on any elf or Day that joins later. Each value is worked
 ## out from the elf's or the day's own, remembered on it before its first boost, so
 ## boosts never pile up. Between those times the values are left alone. A day that's
 ## over stays as long as it was.
@@ -15,6 +17,14 @@ extends Node
 ## The meta that holds an elf's own values, as its scene has them, or a Day's own
 ## length, as Run set it.
 const OWN_VALUES := &"own_values"
+## The versions (PartVersion ids) that turn something on for every elf, and what.
+const ABILITIES: Dictionary[StringName, StringName] = {
+	&"light": &"runs_light",
+	&"lob": &"can_lob",
+	&"wind": &"winds_up",
+}
+## The version that lets every elf carry six_stack_size.
+const CARRY_SIX := &"six"
 ## The upgrade that gives every elf Upgrade.amount more hearts.
 const EXTRA_HEART := &"extra_heart"
 ## What the other upgrades multiply by their Upgrade.amount: the group, and its nodes'
@@ -34,10 +44,13 @@ const SWITCHES: Dictionary[StringName, Array] = {
 	&"busy_saw": [&"tree_saws", &"active"],
 }
 
-## Says when a part is won. Empty: the one in group "part_offers", whenever it joins.
+## Says when a part is won, besides everything in group "part_offers" that does, whenever it
+## joins.
 @export var offers: PartOffers
 ## The day the horn makes longer. Empty: the one in group "days", whenever it joins.
 @export var day: Day
+## Elf.stack_size with the version CARRY_SIX.
+@export_range(1, 6) var six_stack_size := 6
 
 ## The group "players" when it was last looked at, to notice who's new.
 var _in_play: Array[Node] = []
@@ -50,8 +63,7 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if not is_instance_valid(offers) or not is_instance_valid(day):
-		_find_nodes()
+	_find_nodes()
 	var players := get_tree().get_nodes_in_group(&"players")
 	for node in players:
 		if node is Elf and not _in_play.has(node):
@@ -73,16 +85,21 @@ func apply() -> void:
 	_apply_upgrades()
 
 
-## Finds the offers and the day if they aren't set or are gone, and listens to
-## the offers.
+## Listens to everything new that says a part is won, and finds the day if it isn't set or is
+## gone.
 func _find_nodes() -> void:
-	if not is_instance_valid(offers):
-		offers = get_tree().get_first_node_in_group(&"part_offers") as PartOffers
-	if offers and not offers.part_won.is_connected(_on_part_won):
-		offers.part_won.connect(_on_part_won)
+	if is_instance_valid(offers):
+		_listen_to(offers)
+	for node in get_tree().get_nodes_in_group(&"part_offers"):
+		_listen_to(node)
 	if not is_instance_valid(day):
 		day = get_tree().get_first_node_in_group(&"days") as Day
 		_boost_day()
+
+
+func _listen_to(node: Node) -> void:
+	if node.has_signal(&"part_won") and not node.is_connected(&"part_won", _on_part_won):
+		node.connect(&"part_won", _on_part_won)
 
 
 func _boost_elf(elf: Elf) -> void:
@@ -92,6 +109,7 @@ func _boost_elf(elf: Elf) -> void:
 			"carry": elf.carry_speed_scale,
 			"throw": elf.free_throw_distance,
 			"hearts": elf.hearts().max_hearts,
+			"stack": elf.stack_size,
 		})
 	var own: Dictionary = elf.get_meta(OWN_VALUES)
 	var walk: float = own["walk"]
@@ -108,6 +126,9 @@ func _boost_elf(elf: Elf) -> void:
 	elf.walk_speed = walk
 	elf.carry_speed_scale = carry
 	elf.free_throw_distance = throw
+	elf.stack_size = six_stack_size if RunState.has_version(CARRY_SIX) else own["stack"]
+	for version in ABILITIES:
+		elf.set(ABILITIES[version], RunState.has_version(version))
 	var hearts: int = own["hearts"]
 	if Shop.owns(EXTRA_HEART):
 		hearts += roundi(Shop.upgrade(EXTRA_HEART).amount)
@@ -160,11 +181,11 @@ func _multiply(node: Node, property: StringName, amount: float) -> void:
 		raiders.set_delays(raiders.first_delay, raiders.interval)
 
 
-## The parts the run has, fine or scrap.
+## The parts the run has, fine or scrap, that help the old way: not those it won in a version.
 func _parts_won() -> Array[CopterPart]:
 	var won: Array[CopterPart] = []
 	for part in CopterBook.book().parts:
-		if RunState.part_level(part.id) != RunState.PART_NONE:
+		if RunState.part_level(part.id) != RunState.PART_NONE and not RunState.versions.has(part.id):
 			won.append(part)
 	return won
 
@@ -174,5 +195,6 @@ func _amount(part: CopterPart) -> float:
 	return part.fine_amount if RunState.part_level(part.id) == RunState.PART_FINE else part.scrap_amount
 
 
-func _on_part_won(_part: CopterPart, _from: Vector3) -> void:
+## What part_won brings along isn't the same for all who send it, and RunState knows it all.
+func _on_part_won(_part: Variant, _more: Variant) -> void:
 	apply()

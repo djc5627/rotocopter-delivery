@@ -45,7 +45,9 @@ extends CharacterBody3D
 ## top. Loose items stack the same way, of any mix, but never with packages. Big boxes don't stack. A hit scatters a
 ## stack of two or more (scatter()).
 ## A stack is held a little lower than one thing, each a little crooked on the one
-## under it, and it sways as the elf walks (_arrange_load), for show only.
+## under it, and it sways as the elf walks (_arrange_load), for show only. One of more than
+## max_pile_height stands in two piles side by side, filled row by row, so the last one is
+## always in the top row.
 ##
 ## In the post office's zone, items it gathered (Package.came_from) go to their bins out of
 ## its arms by themselves (DepositZone); those from a bin or a slot stay.
@@ -102,7 +104,7 @@ extends CharacterBody3D
 ## Only a package is graded where it lands. No
 ## carried velocity is added. While carrying, the package sits frozen in its arms
 ## (CarryPoint), touching nothing, and the elf walks at carry_speed_scale of
-## walk_speed. Its hands move forward to the sides of what it carries, and back
+## walk_speed (top_speed(), which also has what the copter's parts change). Its hands move forward to the sides of what it carries, and back
 ## down once it has let go (_move_hands), for show only.
 ##
 ## A big box (Package.is_big) is held a little further out and lower, slows
@@ -207,12 +209,22 @@ signal boxes_put_in(crate: PartCrate)
 ## to the side), and the nearest wins among each. Outside it only counts when
 ## nothing in it is in reach, and never for where Grab puts a load.
 @export_range(0.0, 360.0, 1.0) var facing_cone_degrees := 120.0
-## The most sealed packages, or loose items, it carries, one on another.
-@export_range(1, 5) var stack_size := 3
+## The most sealed packages, or loose items, it carries, one on another. The part "Carry six"
+## raises it (RunBoosts).
+@export_range(1, 6) var stack_size := 3
+## The most in one pile in its arms. With more it holds two piles, side by side, this far
+## apart (m).
+@export_range(1, 6) var max_pile_height := 3
+@export_range(0.0, 0.5, 0.01) var pile_gap := 0.08
 ## Share of walk_speed it walks at while carrying a package, or a stack of them.
 @export_range(0.1, 1.0, 0.01) var carry_speed_scale := 0.75
 ## Share of walk_speed it walks at while carrying a big box (Package.is_big).
 @export_range(0.1, 1.0, 0.01) var big_carry_speed_scale := 0.5
+## How many times walk_speed it goes with one thing in its arms, big or not, or none, while it
+## runs_light.
+@export_range(1.0, 3.0, 0.05) var light_speed_scale := 1.4
+## The fastest it ever goes by itself, in m/s, whatever makes it faster.
+@export_range(0.1, 20.0, 0.1) var fastest_speed := 5.4
 ## How far ahead (flat, in m, from the elf) a big box's throw lands on flat
 ## ground.
 @export_range(0.1, 10.0, 0.1) var big_lob_distance := 1.0
@@ -294,6 +306,12 @@ var joypad_id := -1:
 		joypad_id = value
 		_grab_swallowed = value >= 0
 		_use_swallowed = value >= 0
+## What the copter's parts let the whole team do (RunBoosts sets them): go faster with one
+## thing in the arms or none ("Travel light"), hold Use to aim a throw ("Hold to lob"), and
+## be wound up by a hand-over ("Wind up").
+var runs_light := false
+var can_lob := false
+var winds_up := false
 ## How many times each button has gone down (tests count presses).
 var grab_presses := 0
 var use_presses := 0
@@ -414,7 +432,7 @@ func _physics_process(delta: float) -> void:
 	_sway_load(delta)
 	var dir := Vector3.ZERO if controls_off else move_direction()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
-	flat = flat.move_toward(dir * top_speed(), acceleration * delta)
+	flat = flat.move_toward(dir * top_speed(), _acceleration_now() * delta)
 	velocity.x = flat.x
 	velocity.z = flat.z
 	if is_on_floor():
@@ -501,11 +519,27 @@ func add_push(push: Vector3) -> void:
 		_push = push
 
 
-## The current top walking speed: slower while carrying.
+## The current top walking speed: walk_speed, times what its load does to it, and never more
+## than fastest_speed.
 func top_speed() -> float:
+	var speed := walk_speed * _load_speed_scale()
+	return minf(speed, fastest_speed)
+
+
+## What the load does to its speed: slower while carrying, but faster with one thing or none
+## if it runs_light.
+func _load_speed_scale() -> float:
+	if runs_light and carried_packages().size() <= 1:
+		return light_speed_scale
 	if not is_carrying():
-		return walk_speed
-	return walk_speed * (big_carry_speed_scale if is_carrying_big() else carry_speed_scale)
+		return 1.0
+	return big_carry_speed_scale if is_carrying_big() else carry_speed_scale
+
+
+## acceleration, and as much more as it goes faster than walk_speed, so it takes no longer to
+## get going or to stop.
+func _acceleration_now() -> float:
+	return acceleration * maxf(top_speed() / maxf(walk_speed, 0.001), 1.0)
 
 
 ## True while the elf carries a big box (Package.is_big).
@@ -529,6 +563,18 @@ func carried_package() -> Package:
 ## Everything in the elf's arms, the bottom one first.
 func carried_packages() -> Array[Package]:
 	return _arms.filter(func(each: Variant) -> bool: return is_instance_valid(each))
+
+
+## The top one of each pile in its arms: one, or two with more than max_pile_height, the left
+## pile's first.
+func tops_of_load() -> Array[Package]:
+	var stack := carried_packages()
+	if stack.size() <= max_pile_height:
+		return stack.slice(-1)
+	var tops := stack.slice(-2)
+	if stack.size() % 2 == 1:
+		tops.reverse()
+	return tops
 
 
 ## True if [param package] could go on top of what the elf holds: both are loose items, or
@@ -1074,18 +1120,39 @@ func _sway_load(delta: float) -> void:
 	_arrange_load()
 
 
-## Puts what's in its arms in place at the CarryPoint, each on the one under it.
+## Puts what's in its arms in place at the CarryPoint, each on the one under it: in one pile,
+## or in two with more than max_pile_height, the first on the left, the next on the right and
+## so on, with the middle of both at the hands.
 func _arrange_load() -> void:
 	var stack := carried_packages()
+	if stack.is_empty():
+		return
+	if stack.size() <= max_pile_height:
+		_load_reach = stack[0].held_bounds().size.x * 0.5
+		_arrange_pile(stack, 0.0, stack.size())
+		return
+	var piles: Array[Array] = [[], []]
+	var widths := [0.0, 0.0]
+	for i in stack.size():
+		piles[i % 2].append(stack[i])
+		widths[i % 2] = maxf(widths[i % 2], stack[i].held_bounds().size.x)
+	_load_reach = (widths[0] + widths[1] + pile_gap) * 0.5
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		_arrange_pile(piles[i], side * (_load_reach - widths[i] * 0.5), piles[0].size())
+
+
+## Puts [param pile] in place, bottom first, [param aside] (m) to the right of the CarryPoint,
+## as low as a pile of [param rows] is held.
+func _arrange_pile(pile: Array, aside: float, rows: int) -> void:
 	var lean := deg_to_rad(stack_sway_degrees) * _sway * sin(_sway_phase)
 	# The top middle of the one under, and which way is up there.
-	var at := Vector3.DOWN * stack_dip * maxi(stack.size() - 1, 0)
+	var at := Vector3(aside, -stack_dip * (rows - 1), 0.0)
 	var up := Basis.IDENTITY
-	for i in stack.size():
-		var package := stack[i]
+	for i in pile.size():
+		var package := pile[i] as Package
 		var bounds := package.held_bounds()
 		if i == 0:
-			_load_reach = bounds.size.x * 0.5
 			package.transform = Transform3D(Basis.IDENTITY, at)
 			at.y += bounds.end.y
 		else:

@@ -10,7 +10,7 @@ extends Node
 ## handled.
 ##
 ## What it does (a skipped day is always passed, whatever was served, with the stars of the
-## side jobs won so far, and its part as scrap if its customer wasn't served):
+## side jobs won so far):
 ## - during a day (countdown or running): the day ends early (Day.end_day(true), so Run
 ##   records it with the numbers so far) and skipped is emitted. Its results screen comes up
 ##   as after a played day, then the evening's cards and shop;
@@ -32,8 +32,7 @@ extends Node
 ##
 ## On web, `?day=N` in the page's address starts a new run on day N
 ## (1-based, clamped to the plan) when the board loads with no run going. Each evening it
-## passes has its card picked (CardDeck.auto_pick()), and each day gives its part as scrap,
-## as a passed one does (RunState.earn_scrap()). A run started past day 1 saves no miles
+## passes has its card picked (CardDeck.auto_pick()). A run started past day 1 saves no miles
 ## either. `?place=firefly_glade`, with or
 ## without a day, picks the week's place, as debug_place does.
 
@@ -151,7 +150,6 @@ func apply_day_query(query: String) -> bool:
 		return false
 	RunState.start_new_run(run.new_run_seed)
 	for i in index:
-		RunState.earn_scrap(RunState.todays_offer(run.plan))
 		CardDeck.auto_pick()
 		RunState.advance()
 	RunState.debug_skipped = index > 0

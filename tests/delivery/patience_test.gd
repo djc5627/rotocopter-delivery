@@ -1,13 +1,12 @@
 extends GameTest
 ## Customers lose patience (CustomerSpawner.patience). One nobody serves goes home that
 ## long after landing outside, counted once in missed and customer_gave_up, and the next
-## customer gets their home once they're in (Character.go_home_time). A recipe and the part customer wait longer, firewood
+## customer gets their home once they're in (Character.go_home_time). A recipe waits longer, firewood
 ## doesn't. A package for them in the air, or in the arms of an elf close by, holds them
 ## for door_hold_max at most; the wrong package, one further off and empty arms don't. One
 ## who's knocked down goes once up again. Nobody goes once the day has stopped, even if
-## it's somebody leaving that stops it, or with patience 0. Through a Run and a Day: the
-## part customer leaving loses the fine part, a day with everyone served or gone can be
-## rung to its end, and passing it still gives the scrap one. Each part builds its own
+## it's somebody leaving that stops it, or with patience 0. Through a Run and a Day: a
+## day with everyone served or gone can be rung to its end. Each part builds its own
 ## world: a floor, homes in a row facing +Z, and a spawner.
 
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
@@ -20,9 +19,8 @@ const TANK := "res://data/items/glowing_tank.tres"
 const WEEK := "res://data/run/layouts/wild_week.tres"
 const SEED := 4321
 const PATIENCE := 3.0
-## Seconds more for a recipe and for the part customer: shorter than the game's, to be quick.
+## Seconds more for a recipe: shorter than the game's, to be quick.
 const RECIPE_PATIENCE := 2.0
-const PART_PATIENCE := 4.0
 ## Slack on every timing check, in seconds.
 const SLACK := 0.1
 
@@ -92,13 +90,6 @@ func _test_longer() -> void:
 	await _build({items = [LAMP, FIREWOOD], bag = [FIREWOOD]})
 	check("setup: they want firewood", customer.wanted_item == load(FIREWOOD))
 	await _check_time("firewood is a single item", PATIENCE)
-
-	await _build({sizes = [0], part = true})
-	check("setup: the part customer is out", customer != null and customer == spawner.part_customer()
-			and spawner.part_patience == PART_PATIENCE)
-	await _check_time("the part customer, instead of a recipe's", PATIENCE + spawner.part_patience)
-	check("the part is lost with them", spawner.part_state() == CustomerSpawner.PartState.GONE
-			and spawner.part_order() == null and spawner.missed == 1, "state %d" % spawner.part_state())
 
 
 ## One home, one wave of 2: the second gets the home once the first has gone.
@@ -231,16 +222,15 @@ func _test_never() -> void:
 	check("a spawner and a day on their own have no patience set", plain.patience == 0.0
 			and DayPlan.new().patience == 0.0)
 	plain.free()
-	await _build({patience = 0.0, sizes = [2], recipes = [1], recipe = load(TANK), part = true}, 3)
-	await until(func() -> bool: return spawner.part_customer() != null, 2.0)
-	await wait_seconds(spawner.part_patience + spawner.door_hold_max + 5.0)
+	await _build({patience = 0.0, sizes = [2], recipes = [1], recipe = load(TANK)}, 3)
+	await wait_seconds(PATIENCE + spawner.recipe_patience + spawner.door_hold_max + 5.0)
 	var out := spawner.waiting_customers()
-	check("patience 0: nobody leaves, whatever they want", out.size() == 3 and spawner.missed == 0
+	check("patience 0: nobody leaves, whatever they want", out.size() == 2 and spawner.missed == 0
 			and out.all(func(each: Character) -> bool: return each.wants_package() and each.patience_share == 1.0),
 			"%d still there, %d missed" % [out.size(), spawner.missed])
 
 
-## A two-day Run's first day: one is served and the part customer isn't.
+## A two-day Run's first day: one is served and the other isn't.
 func _test_day() -> void:
 	RunState.reset()
 	var plan := RunPlan.new()
@@ -249,19 +239,15 @@ func _test_day() -> void:
 		today.min_served = 1
 		today.patience = PATIENCE
 		today.wave_times = PackedFloat32Array([0.0])
-		today.wave_sizes = PackedInt32Array([1])
-		today.part_from = 0.5
-		today.part_to = 0.5
+		today.wave_sizes = PackedInt32Array([2])
 		plan.days.append(today)
 	_make_homes(2)
 	spawner = CustomerSpawner.new()
 	spawner.auto_start = false
 	spawner.items = [load(LAMP) as DeliveryItem]
-	spawner.part_patience = PART_PATIENCE
 	world.add_child(spawner)
 	var deliveries := Deliveries.new()
 	world.add_child(deliveries)
-	world.add_child(PartOffers.new())
 	var bell := DayBell.new()
 	bell.add_to_group(&"day_bells")
 	var swing := Node3D.new()
@@ -282,28 +268,23 @@ func _test_day() -> void:
 	await wait_frames(3)
 	check("Run gives the spawner the day's patience", spawner.patience == PATIENCE, "%.1f s" % spawner.patience)
 	day.start_now()
-	await until(func() -> bool: return spawner.part_customer() != null, 2.0)
-	customer = spawner.part_customer()
-	var part := spawner.part_offer()
-	var other := spawner.waiting_customers().filter(func(each: Character) -> bool: return each != customer)[0] as Character
+	await wait_frames(2)
+	customer = spawner.waiting_customers()[0]
+	var other := spawner.waiting_customers()[1]
 	var home := Home.of_customer(other)
 	other.serve_by_mailbox(_package(LAMP))
 	deliveries._result("mailbox", home, other.global_position)
 	await _land()
-	await wait_seconds(PATIENCE + spawner.part_patience - SLACK)
+	await wait_seconds(PATIENCE - SLACK)
 	bell.rung.emit()
-	check("the part customer still waits: the bell ends nothing", _is_waiting() and day.customers_left() == 1
+	check("one still waits: the bell ends nothing", _is_waiting() and day.customers_left() == 1
 			and day.state == Day.State.RUNNING, "%d left" % day.customers_left())
 	await wait_seconds(SLACK * 2.0)
 	check("they leave: nobody is left, and the day goes on", spawner.missed == 1 and day.customers_left() == 0
 			and day.served == 1 and day.state == Day.State.RUNNING,
 			"%d missed, %d left" % [spawner.missed, day.customers_left()])
-	check("the fine part is lost", part != null and spawner.part_state() == CustomerSpawner.PartState.GONE
-			and RunState.part_level(part.id) == RunState.PART_NONE, "state %d" % spawner.part_state())
 	bell.rung.emit()
 	check("the bell ends the day, passed", day.state == Day.State.OVER and day.passed())
-	check("which still gives the scrap one", RunState.part_level(part.id) == RunState.PART_SCRAP
-			and board_run.scrap_earned() == part, "level %d" % RunState.part_level(part.id))
 
 
 ## The week's numbers are tuned, so only that they're there and never grow.
@@ -362,8 +343,7 @@ func _make_homes(count: int) -> void:
 
 
 ## A fresh world with its first customer just out. [param with] can have patience, times,
-## sizes, items and bag (paths), recipe (everyone wants it, or as many as recipes says)
-## and part (a part customer comes out at once).
+## sizes, items and bag (paths), recipe (everyone wants it, or as many as recipes says).
 func _build(with := {}, home_count := 1) -> void:
 	_make_homes(home_count)
 	var recipe: DeliveryItem = with.get("recipe")
@@ -372,14 +352,11 @@ func _build(with := {}, home_count := 1) -> void:
 	spawner.auto_start = false
 	spawner.patience = with.get("patience", PATIENCE)
 	spawner.recipe_patience = RECIPE_PATIENCE
-	spawner.part_patience = PART_PATIENCE
 	spawner.wave_times = PackedFloat32Array(with.get("times", [0.0]))
 	spawner.wave_sizes = PackedInt32Array(with.get("sizes", [1]))
 	spawner.recipe_counts = PackedInt32Array(with.get("recipes", [1] if recipe else []))
 	spawner.items = _items(with.get("items", [LAMP]))
 	spawner.set_orders(_items(with.get("bag", [])), recipe)
-	if with.get("part", false):
-		spawner.set_part(CopterBook.book().parts[0], load(TANK) as DeliveryItem, 0.0)
 	spawner.customer_gave_up.connect(func(_c: Character, _h: Home) -> void: gave_up += 1)
 	spawner.all_done.connect(func() -> void: done += 1)
 	world.add_child(spawner)

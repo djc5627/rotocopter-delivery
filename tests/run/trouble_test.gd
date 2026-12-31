@@ -4,8 +4,7 @@ extends GameTest
 ## beetles, or two small moths in the glade, out from the start and counted by no other day.
 ## Rush hour: three more customers in the fourth wave with the same minimum. They all come out
 ## as homes free, and the count, the record and the results have them. Short day: 60 s less
-## on the clock, with the waves and the gold customer sooner by the same share, and the horn's
-## seconds still come on top. On every day the last wave comes well before the end. The week's own plan never changes.
+## on the clock, with the waves sooner by the same share. On every day the last wave comes well before the end. The week's own plan never changes.
 
 const WEEK := "res://data/run/layouts/wild_week.tres"
 const SMALL_ENEMIES: Dictionary[StringName, String] = {
@@ -54,7 +53,8 @@ func run() -> void:
 				_check_enemies(place)
 	check("the week's own plan hasn't changed", _numbers() == own)
 	await _rush_hour()
-	await _short_day_and_horn()
+	for each in plan.days:
+		check("%s: the last wave comes with time to serve it" % each.day_name, each.wave_times[-1] <= each.day_length - TIME_LEFT)
 	level.free()
 	RunState.reset()
 
@@ -81,9 +81,6 @@ func _check_friday(label: String, card: StringName, without: Dictionary) -> void
 			for i in wanted.times.size():
 				wanted.times[i] *= share
 			check("%s: the waves are squeezed too" % label, is_equal_approx(now.times[-1], 176.0), str(now.times))
-			check("%s: and the gold customer's time" % label, spawner._part_time >= plan.days[FRIDAY].part_from * share
-					and spawner._part_time <= plan.days[FRIDAY].part_to * share and spawner._part_time < now.times[3],
-					"%.1f s" % spawner._part_time)
 	check("%s: the last wave comes with time to serve it" % label, now.times[-1] <= now.length - TIME_LEFT)
 	check("%s: Friday" % label, now == wanted and now != without, "%s, wanted %s" % [now, wanted])
 
@@ -105,8 +102,7 @@ func _check_enemies(place: StringName) -> void:
 func _rush_hour() -> void:
 	await _load(&"beetle_rocks", &"rush_hour", FRIDAY)
 	disable_pests()
-	# The gold customer too.
-	var total := plan.days[FRIDAY].customer_count() + RUSH + 1
+	var total := plan.days[FRIDAY].customer_count() + RUSH
 	check("rush hour: the day has them all", day.day_customers() == total and day.customers_left() == total,
 			"%d, %d left" % [day.day_customers(), day.customers_left()])
 	check("rush hour: the count is up to the same minimum", Hud.count_text(day) == "0 / %d" % plan.days[FRIDAY].min_served,
@@ -143,19 +139,9 @@ func _rush_hour() -> void:
 			results.stat_text("Served"))
 
 
-func _short_day_and_horn() -> void:
-	var horn := CopterBook.book().part(&"horn")
-	await _load(&"beetle_rocks", &"short_day", FRIDAY, true)
-	var wanted := plan.days[FRIDAY].day_length - SHORTER + horn.fine_amount
-	check("short day: the horn's seconds are on top", horn.fine_amount > 0.0 and is_equal_approx(day.day_length, wanted),
-			"%.0f s, wanted %.0f" % [day.day_length, wanted])
-	for each in plan.days:
-		check("%s: the last wave comes with time to serve it" % each.day_name, each.wave_times[-1] <= each.day_length - TIME_LEFT)
-
-
 ## The board on day [param index] of a week at [param place], with [param card] picked on
 ## Thursday evening ("" for none).
-func _load(place: StringName, card: StringName, index: int, horn := false) -> void:
+func _load(place: StringName, card: StringName, index: int) -> void:
 	if is_instance_valid(level):
 		level.free()
 	RunState.start_new_run(SEED)
@@ -163,8 +149,6 @@ func _load(place: StringName, card: StringName, index: int, horn := false) -> vo
 	if card != &"":
 		RunState.cards.append(card)
 	RunState.day_index = index
-	if horn:
-		RunState.win_part(&"horn")
 	level = load_level()
 	await wait_frames(3)
 	day = level.get_node(^"Day") as Day

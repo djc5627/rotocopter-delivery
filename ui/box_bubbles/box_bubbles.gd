@@ -20,7 +20,7 @@ extends CanvasLayer
 ## When somebody wants what the pile makes or the package holds (is_wanted()), its
 ## bubble turns wanted_color, with a white tick in a badge at its top right corner (for a
 ## stack, when somebody wants any of them).
-## The part customer's order counts from the countdown on, before they come out. A
+## What the crates by the copter still need counts too (PartCrate.is_open()). A
 ## "Surprise me!" (DeliveryItem.takes_any) doesn't count: everything would have a tick.
 ##
 ## The tail's tip floats over the box: box_height above it on the ground or a
@@ -81,7 +81,7 @@ extends CanvasLayer
 
 ## Bubbles by their box's instance id.
 var _bubbles := {}
-## What waiting customers, the next orders and a part customer still to come want this
+## What waiting customers, the next orders and the crates by the copter want this
 ## frame (null: anything).
 var _wanted: Array[DeliveryItem] = []
 
@@ -163,7 +163,7 @@ static func product_in(box: Package) -> DeliveryItem:
 	return box.item if box.is_sealed() else null
 
 
-## Whether a waiting customer, one of the next orders or a part customer still to come
+## Whether a waiting customer, one of the next orders or a crate by the copter
 ## wants what's in [param box] (product_in()). An addressed one only counts for the customer
 ## waiting at its own home.
 func is_wanted(box: Package) -> bool:
@@ -176,8 +176,8 @@ func is_wanted(box: Package) -> bool:
 		return wanted == null or DeliveryRules.same_item(product, wanted))
 
 
-## The orders of every spawner's waiting customers and of the next ones to come, the
-## part customer too, but no surprise.
+## The orders of every spawner's waiting customers and of the next ones to come, but no
+## surprise, and what the open crates need.
 func _find_wanted() -> Array[DeliveryItem]:
 	var found: Array[DeliveryItem] = []
 	for node in get_tree().get_nodes_in_group(&"customer_spawners"):
@@ -189,11 +189,11 @@ func _find_wanted() -> Array[DeliveryItem]:
 			if customer.wants_package():
 				found.append(customer.wanted_item)
 		found.append_array(spawner.upcoming_orders())
-		# Once they're out they're one of the waiting customers. Never a null, which
-		# would mean anything.
-		var part_order := spawner.part_order()
-		if part_order and spawner.part_customer() == null:
-			found.append(part_order)
+	for node in get_tree().get_nodes_in_group(PartCrate.GROUP):
+		var crate := node as PartCrate
+		# Never a null, which would mean anything.
+		if crate and crate.is_open() and crate.item:
+			found.append(crate.item)
 	return found.filter(func(wanted: DeliveryItem) -> bool: return wanted == null or not wanted.takes_any)
 
 

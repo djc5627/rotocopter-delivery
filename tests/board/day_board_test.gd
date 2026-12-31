@@ -64,7 +64,7 @@ func run() -> void:
 				"%s / %s" % [spawner.wave_times, spawner.wave_sizes])
 		check("the day has Monday's length", day.day_length == monday.day_length,
 				"%.1f, wanted %.1f" % [day.day_length, monday.day_length])
-		check("the day has Monday's minimum", day.min_served == monday.min_served and day.minimum() == 5,
+		check("the day has Monday's minimum", day.min_served == monday.min_served and day.minimum() == 4,
 				"%d, wanted %d" % [day.min_served, monday.min_served])
 		check("the thief spawner has Monday's delays",
 				is_equal_approx(thieves.first_delay, monday.thief_first_delay)

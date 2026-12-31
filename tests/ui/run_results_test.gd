@@ -75,8 +75,7 @@ func _test_between_days() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
 	RunState.run_total = 200
-	RunState.part_order.assign([&"wheels", &"engine", &"propeller", &"horn"])
-	RunState.win_part(&"engine")
+	RunState.win_part(&"engine", &"six")
 	await _build_world()
 	await wait_frames(3)
 	check("the score starts at the run total", deliveries.score == 200, "%d" % deliveries.score)
@@ -100,8 +99,8 @@ func _test_between_days() -> void:
 	check("no Best row mid-run", results.stat_text("Best") == "", "\"%s\"" % results.stat_text("Best"))
 	check("mid-run 270 isn't a new best", not results.is_new_best())
 	check("mid-run no best is saved", not FileAccess.file_exists(BEST_PATH))
-	check("mid-run: the parts in a row, one won and today's as scrap", results.copter_card().is_visible_in_tree()
-			and results.copter_card().row_parts() == ([&"wheels", &"engine"] as Array[StringName])
+	check("mid-run: the four parts in a row", results.copter_card().is_visible_in_tree()
+			and results.copter_card().row_parts() == ([&"wheels", &"engine", &"propeller", &"horn"] as Array[StringName])
 			and results.copter_card().copter() == null, str(results.copter_card().row_parts()))
 	check("mid-run: no Copter row", results.stat_text("Copter") == "")
 	check("the button reads Next", results.button_text() == "Next",
@@ -137,16 +136,16 @@ func _test_week_done() -> void:
 			"\"%s\"" % results.stat_text("Run money"))
 	var card := results.copter_card()
 	check("week done: the copter has the parts won", card.is_visible_in_tree() and card.copter() != null
-			and card.copter().has_part(&"wheels") and card.copter().has_part(&"horn")
-			and not card.copter().has_part(&"engine") and not card.copter().has_part(&"propeller"))
+			and card.copter().shown_level(&"wheels") == RunState.PART_FINE and card.copter().shown_level(&"horn") == RunState.PART_FINE
+			and card.copter().shown_level(&"engine") == RunState.PART_SCRAP and card.copter().shown_level(&"propeller") == RunState.PART_SCRAP)
 	check("week done: the copter with no words, which would give the flight away",
 			card.find_children("*", "Label", true, false).is_empty())
 	check("week done: the picture's copter isn't taken for the board's",
 			get_nodes_in_group(Copter.GROUP).is_empty())
-	check("week done: Copter row", results.stat_text("Copter") == "4 / 8",
+	check("week done: Copter row", results.stat_text("Copter") == "6 / 8",
 			"\"%s\"" % results.stat_text("Copter"))
 	check("week done: the first best is saved", results.is_new_best()
-			and _file_best("best_copter") == 4 and _file_best("best_copter_money") == 350,
+			and _file_best("best_copter") == 6 and _file_best("best_copter_money") == 350,
 			"%d points, $%d" % [_file_best("best_copter"), _file_best("best_copter_money")])
 	_check_phone_fit()
 	check("week done: the button reads Take off!", results.button_text() == "Take off!",
@@ -156,7 +155,7 @@ func _test_week_done() -> void:
 			and play_again_count == 0 and not results.is_showing(),
 			"%d takeoffs, %d next, %d again" % [takeoff_count, next_count, play_again_count])
 	check("the run is still there for the flight", RunState.running and RunState.day_index == 2
-			and RunState.run_total == 350 and RunState.parts.size() == 2 and RunState.run_seed == SEED,
+			and RunState.run_total == 350 and RunState.copter_points() == 6 and RunState.run_seed == SEED,
 			"day %d, total %d, %d records, seed %d" % [RunState.day_index, RunState.run_total,
 			RunState.records.size(), RunState.run_seed])
 
@@ -187,8 +186,8 @@ func _test_unserved_last_day() -> void:
 			"\"%s\"" % results.title_text())
 	check("last day unserved: the button reads Take off!", results.button_text() == "Take off!",
 			"\"%s\"" % results.button_text())
-	check("last day unserved: no parts, $400 is the first best", results.is_new_best()
-			and results.stat_text("Best") == "0 / 8" and _file_best("best_copter_money") == 400,
+	check("last day unserved: all scrap, $400 is the first best", results.is_new_best()
+			and results.stat_text("Best") == "4 / 8" and _file_best("best_copter_money") == 400,
 			"\"%s\", $%d" % [results.stat_text("Best"), _file_best("best_copter_money")])
 	check("last day unserved: the old best is untouched", _file_best("best_days") == 5
 			and _file_best("best_money") == 9999,
@@ -199,11 +198,11 @@ func _test_unserved_last_day() -> void:
 func _test_best_copter() -> void:
 	var ids: Array[StringName] = [&"wheels", &"horn"]
 	for case: Array in [
-		["more points, less money", 2, 900, 400, true],
-		["the same points, more money", 4, 300, 400, true],
-		["the same points and money", 4, 400, 400, false],
-		["the same points, less money", 4, 500, 400, false],
-		["fewer points, more money", 6, 10, 400, false],
+		["more points, less money", 4, 900, 400, true],
+		["the same points, more money", 6, 300, 400, true],
+		["the same points and money", 6, 400, 400, false],
+		["the same points, less money", 6, 500, 400, false],
+		["fewer points, more money", 8, 10, 400, false],
 	]:
 		_delete_best()
 		_save_file_best({"best_copter": case[1], "best_copter_money": case[2]})
@@ -221,10 +220,10 @@ func _test_best_copter() -> void:
 		var beaten: bool = case[4]
 		check("%s: %s" % [case[0], "a new best" if beaten else "no new best"], results.is_showing()
 				and results.is_new_best() == beaten)
-		check("%s: the best kept" % case[0], _file_best("best_copter") == (4 if beaten else case[1])
+		check("%s: the best kept" % case[0], _file_best("best_copter") == (6 if beaten else case[1])
 				and _file_best("best_copter_money") == (case[3] if beaten else case[2]),
 				"%d points, $%d" % [_file_best("best_copter"), _file_best("best_copter_money")])
-		check("%s: the Best row" % case[0], results.stat_text("Best") == "%d / 8" % maxi(case[1], 4),
+		check("%s: the Best row" % case[0], results.stat_text("Best") == "%d / 8" % maxi(case[1], 6),
 				"\"%s\"" % results.stat_text("Best"))
 
 
@@ -267,8 +266,6 @@ func _test_evening(stars: int) -> void:
 	_delete_best()
 	RunState.reset()
 	RunState.start_new_run(SEED)
-	# The longest line under the parts.
-	RunState.part_order.assign([&"engine", &"wheels", &"propeller", &"horn"])
 	await _build_world()
 	board_run.spawner.items = items
 	await wait_frames(3)
@@ -287,8 +284,6 @@ func _test_evening(stars: int) -> void:
 		check("%s: %s is %s" % [label, id, "in colour" if i < stars else "a dark shape"], cell != null
 				and ((cell.get_node(^"Picture") as TextureRect).material == null) == (i < stars)
 				and (cell.get_node(^"Star") as StarRow).won() == (1 if i < stars else 0))
-	check("%s: the day's part as scrap" % label, results.copter_card().earned_text()
-			== "Engine! Boxes don't slow you down.", results.copter_card().earned_text())
 	check("%s: no Stars row for the week yet" % label, results.stat_text("Stars") == "")
 	_check_phone_fit()
 	RunState.forced_jobs = []
@@ -331,7 +326,7 @@ func _test_lost(index: int, served: int, title: String) -> void:
 			and results.stat_text("Run money") == "" and results.stat_text("Star bonus") == ""
 			and results.stars_shown() == -1,
 			"%s, %d" % [results.stat_text("Run money"), results.stars_shown()])
-	check("%s: the parts it had" % label, results.copter_card().row_parts() == ([&"wheels"] as Array[StringName]),
+	check("%s: the parts it had" % label, results.copter_card().row_parts().size() == 4,
 			str(results.copter_card().row_parts()))
 	_check_no_best(label)
 	check("%s: the best is untouched" % label, _file_best("best_copter") == 1
@@ -342,7 +337,7 @@ func _test_lost(index: int, served: int, title: String) -> void:
 	await _press_after_arm()
 	check("%s: the press starts a fresh first day" % label, play_again_count == 1 and RunState.running
 			and RunState.day_index == 0 and RunState.run_seed == NEW_RUN_SEED and RunState.run_total == 0
-			and RunState.records.is_empty() and RunState.stars.is_empty() and RunState.parts.is_empty(),
+			and RunState.records.is_empty() and RunState.stars.is_empty() and RunState.copter_points() == 4,
 			"%d presses, day index %d, seed %d, $%d, %s, %s" % [play_again_count, RunState.day_index,
 			RunState.run_seed, RunState.run_total, RunState.stars, RunState.parts])
 

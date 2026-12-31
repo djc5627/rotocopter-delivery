@@ -2,7 +2,7 @@ extends GameTest
 ## Waves that come out as households (CustomerSpawner.household_max). Over many seeds every
 ## split of the spec's table comes up, about as often as the others, and no other does. The
 ## orders are the same list whatever household_max is. A household with no free home waits
-## whole, and comes out as soon as one frees; the gold customer goes ahead of it, alone. A
+## whole, and comes out as soon as one frees. A
 ## called wave counts people, and comes out as it was shown; there's no call with anyone held
 ## over. upcoming_households() is what comes out next, and flattened it's upcoming_orders().
 ## Both weeks have the spec's household_max and Run passes it on. On each of Wild's days, rush
@@ -36,7 +36,7 @@ const WEEK_MAX: Array[int] = [2, 2, 3, 3, 3]
 const SERVED_AFTER := 60.0
 const CLEAR := 4.0
 const TIME_LEFT := 40.0
-## Friday's own cards leave less, with the gold customer in the middle of the day.
+## Friday's own cards leave less.
 const RUSH_HOUR_LEFT := 35.0
 const SHORT_DAY_LEFT := 15.0
 ## Seconds between the looks at a day played by hand, and the slack that gives in all.
@@ -56,7 +56,6 @@ func run() -> void:
 	_test_table()
 	await _test_same_orders()
 	await _test_held_over()
-	await _test_gold_first()
 	await _test_called()
 	await _test_shown_is_what_comes()
 	_test_weeks()
@@ -164,28 +163,6 @@ func _test_held_over() -> void:
 				_sizes(spawner.upcoming_households()))
 
 
-func _test_gold_first() -> void:
-	await _build(3, [0.0, 0.1], [7, 3])
-	var part := CopterBook.book().parts[0]
-	spawner.set_part(part, items[0], 0.2)
-	spawner.start()
-	await wait_seconds(0.4)
-	var homes := spawner.get_homes()
-	check("setup: gold is due, behind full homes and a household held over", spawner.held_over() == 3
-			and spawner.part_state() == CustomerSpawner.PartState.COMING)
-	_empty(homes[1])
-	await wait_frames(4)
-	var gold := spawner.part_customer()
-	check("the gold customer goes ahead of those held over", gold != null and Home.of_customer(gold) == homes[1]
-			and spawner.held_over() == 3 and spawner.spawned_count == 7, "%d held" % spawner.held_over())
-	check("alone", gold != null and gold.household.customers == ([gold] as Array[Character])
-			and homes[1].customers.size() == 1)
-	_empty(homes[2])
-	await wait_frames(4)
-	check("and then the next household comes out", spawner.held_over() < 3 and homes[2].customers.size() == came[-1].size()
-			and came.size() == HOMES + 2, _sizes(came))
-
-
 func _test_called() -> void:
 	await _build(3, [0.0, 60.0, 90.0], [1, 4, 3])
 	var next := _sizes_of(1)
@@ -276,7 +253,7 @@ func _play_day(week: RunPlan, index: int, card: StringName, time_left := TIME_LE
 					for customer: Character in household.customers.duplicate():
 						customer.free()
 			as_shown = as_shown and _flat(spawner.upcoming_households()) == spawner.upcoming_orders()
-		all_out = all_out and spawner.spawned_count + 1 == spawner.day_customers() \
+		all_out = all_out and spawner.spawned_count == spawner.day_customers() \
 				and spawner.customers_left() == spawner.waiting_customers().size()
 		least_left = minf(least_left, day.day_length - last_out)
 		day.free()

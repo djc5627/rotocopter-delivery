@@ -11,9 +11,8 @@ extends Resource
 @export_range(0.0, 30.0, 0.1) var countdown_time := 3.0
 ## Seconds the day lasts, from "Go!" to the clock running out.
 @export_range(1.0, 1800.0, 1.0) var day_length := 300.0
-## How many customers must be served to pass the day, the part customer included
-## (Day.min_served). 0: any number passes. Passing any day but the last also earns the
-## day's copter part as scrap, if its customer wasn't served (Run).
+## How many customers must be served to pass the day (Day.min_served). 0: any number
+## passes.
 @export_range(0, 50) var min_served := 0
 ## When each wave of customers comes out, in seconds after "Go!", ascending
 ## (CustomerSpawner.wave_times). Paired with wave_sizes by index.
@@ -28,11 +27,6 @@ extends Resource
 ## Seconds a customer waits, from when they land outside, before they go home
 ## (CustomerSpawner.patience, which adds more for a recipe). 0: until they're served.
 @export_range(0.0, 600.0, 1.0) var patience := 0.0
-## The part customer comes out at a random time between these two, in seconds after
-## "Go!" (CustomerSpawner.roll_part). A little before the middle of the day, between two
-## waves.
-@export_range(0.0, 1800.0, 1.0) var part_from := 120.0
-@export_range(0.0, 1800.0, 1.0) var part_to := 145.0
 ## How many boxes each of the two crates by the copter wants (PartCrates.boxes).
 @export_range(1, 10) var crate_boxes := 3
 ## Seconds after the day starts before the first thief is due (ThiefSpawner.first_delay).
@@ -41,7 +35,7 @@ extends Resource
 @export_range(0.0, 600.0, 0.1) var thief_interval := 20.0
 
 
-## Every customer in the day's waves (the sum of wave_sizes), so not the part customer.
+## Every customer in the day's waves (the sum of wave_sizes).
 func customer_count() -> int:
 	var total := 0
 	for count in wave_sizes:

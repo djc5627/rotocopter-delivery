@@ -6,8 +6,7 @@ extends GameTest
 ## item at least, and a favourite in the first wave. Through Run, both weeks' days have
 ## the spec's orders of each kind, two of the favourites a surprise once the run has that
 ## card (new_orders_test has the rest). On the spawner, a bag changes nobody's home, look or
-## recipe place, the orders shown ahead are the ones that come out, and with every
-## cottage full nobody wants the gold customer's recipe before they're out.
+## recipe place, and the orders shown ahead are the ones that come out.
 
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const LAMP := preload("res://data/items/lamp.tres")
@@ -52,8 +51,6 @@ func run() -> void:
 		for place in CardDeck.PLACES:
 			_test_week(path, place)
 	await _test_played_day()
-	for i in 4:
-		await _test_gold_first(SEED + i)
 	await _test_nothing_else_moves()
 	RunState.reset()
 
@@ -163,9 +160,6 @@ func _test_week(path: String, place: StringName) -> void:
 		var label := "%s, %s, %s" % [path.get_file(), place, today.day_name]
 		var wrong := []
 		var no_favourite := []
-		var gold_wrong := []
-		# A short day has it sooner.
-		var soonest := today.part_from * (0.8 if day_index == week.days.size() - 1 else 1.0)
 		for i in SEEDS:
 			var world := _run_world(week, SEED + i, day_index, i % 2 == 0)
 			var spawner := world.get_node(^"Spawner") as CustomerSpawner
@@ -174,15 +168,10 @@ func _test_week(path: String, place: StringName) -> void:
 				wrong.append([SEED + i, _ids(orders)])
 			if not orders.slice(0, today.wave_sizes[0]).has(DayDemand.favourite(day_index)):
 				no_favourite.append(SEED + i)
-			if spawner.part_order() != DayDemand.recipe(day_index) or spawner._part_time < soonest \
-					or spawner._part_time > today.part_to:
-				gold_wrong.append([SEED + i, spawner._part_time])
 			world.free()
 		check("%s: the spec's orders of each kind, and nothing else" % label, wrong.is_empty(),
 				"%d wrong: %s" % [wrong.size(), wrong.slice(0, 2)])
 		check("%s: a favourite in the first wave" % label, no_favourite.is_empty(), str(no_favourite))
-		check("%s: the gold customer wants the day's recipe, in the day's window" % label,
-				gold_wrong.is_empty(), str(gold_wrong.slice(0, 3)))
 	CardDeck.debug_place = &""
 
 
@@ -196,52 +185,19 @@ func _test_played_day() -> void:
 	spawner._held = 0
 	for i in spawner.wave_times.size():
 		spawner.wave_times[i] /= SPEED_UP
-	spawner._part_time /= SPEED_UP
 	var came := _record(spawner)
 	await wait_frames(2)
 	spawner.start()
 	await _send_off(spawner, 2.5)
 	check("Friday: everyone came", came.orders.size() == week.days[friday].customer_count()
-			+ (RUSH if _is_rush(friday) else 0) and came.gold_at >= 0,
-			"%d, gold at %d" % [came.orders.size(), came.gold_at])
+			+ (RUSH if _is_rush(friday) else 0), "%d" % came.orders.size())
 	check("Friday: the spec's orders came out", _count_kinds(came.orders)
 			== _expected_orders(1, friday), str(_ids(came.orders)))
 	check("Friday: they're the ones shown ahead", came.orders == ahead)
-	check("Friday: the gold customer came right after the third wave",
-			came.gold_at == week.days[friday].wave_sizes[0] + week.days[friday].wave_sizes[1]
-			+ week.days[friday].wave_sizes[2], "after %d" % came.gold_at)
 	world.free()
 
 
-## Two homes, taken by the first wave until the second, all recipes, is due as well.
-func _test_gold_first(with_seed: int) -> void:
-	var label := "seed %d" % with_seed
-	var world := _world([0.0, 1.0, 1.2], [2, 3, 2], [0, 3, 1], 2, with_seed)
-	var spawner := world.get_node(^"Spawner") as CustomerSpawner
-	spawner.set_orders(DayDemand.bag(LAMP, [FISHBOWL, SPORE_JAR], 3, 2, with_seed), TANK)
-	spawner.roll_part(CopterBook.book().parts[0], 0.4, 0.8)
-	var came := _record(spawner)
-	var first := spawner.upcoming_orders()
-	await wait_frames(2)
-	spawner.start()
-	await wait_seconds(1.1)
-	check("%s, setup: gold due, and recipes held over behind full homes" % label,
-			spawner.part_state() == CustomerSpawner.PartState.COMING and spawner._elapsed > spawner._part_time
-			and spawner.held_over() == 3 and came.orders.size() == 2 and spawner.part_order() == TANK)
-	var ahead := spawner.upcoming_orders()
-	check("%s: nobody wants the gold recipe yet" % label, not came.orders.has(TANK), str(_ids(came.orders)))
-	await _send_off(spawner, 1.5)
-	check("%s: everyone came" % label, came.orders.size() == 7, "%d" % came.orders.size())
-	check("%s: the gold customer before anyone wanting their recipe" % label, came.gold_at >= 0
-			and came.orders.find(TANK) >= came.gold_at,
-			"gold after %d, first recipe after %d" % [came.gold_at, came.orders.find(TANK)])
-	check("%s: the orders shown ahead are the ones that came" % label, first.size() == 2 and ahead.size() == 5
-			and came.orders == first + ahead, "%s then %s, came %s" % [_ids(first), _ids(ahead), _ids(came.orders)])
-	world.free()
-
-
-## The same day with a bag and without: the same homes, looks and recipe places, and
-## the gold customer's time.
+## The same day with a bag and without: the same homes, looks and recipe places.
 func _test_nothing_else_moves() -> void:
 	var with := await _play_rolled(true)
 	var without := await _play_rolled(false)
@@ -251,18 +207,6 @@ func _test_nothing_else_moves() -> void:
 	check("nor their looks", with.looks == without.looks)
 	check("nor where the recipes are", with.orders.map(_is_recipe) == without.orders.map(_is_recipe)
 			and with.orders.any(_is_recipe))
-	check("nor when the gold customer comes", with.gold_time == without.gold_time and with.gold_at >= 0,
-			"%.2f s, %.2f s" % [with.gold_time, without.gold_time])
-	# Without set_orders a spawner still wants any recipe.
-	var recipes := {}
-	for i in SEEDS:
-		var spawner := CustomerSpawner.new()
-		spawner.wave_times = PackedFloat32Array([0.0])
-		spawner.set_seed(SEED + i)
-		spawner.roll_part(CopterBook.book().parts[0], 1.0, 2.0)
-		recipes[spawner.part_order().id] = true
-		spawner.free()
-	check("without orders, the gold customer wants any recipe", recipes.size() == RecipeBook.book().recipes.size(), str(recipes.keys()))
 
 
 func _play_rolled(with_bag: bool) -> Dictionary:
@@ -270,9 +214,7 @@ func _play_rolled(with_bag: bool) -> Dictionary:
 	var spawner := world.get_node(^"Spawner") as CustomerSpawner
 	if with_bag:
 		spawner.set_orders(DayDemand.bag(SPORE_JAR, [LAMP, FISHBOWL], 6, 3, SEED), MUSHROOM_LOG)
-	spawner.roll_part(CopterBook.book().parts[0], 0.1, 0.2)
 	var came := _record(spawner)
-	came.gold_time = spawner._part_time
 	await wait_frames(2)
 	spawner.start()
 	await _send_off(spawner, 1.0)
@@ -289,14 +231,10 @@ func _send_off(spawner: CustomerSpawner, seconds: float) -> void:
 			waiting[0].queue_free()
 
 
-## Fills in as customers come out: the usual ones' orders, homes and looks, and how many
-## of them were out before the gold customer (-1: not out).
+## Fills in as customers come out: their orders, homes and looks.
 func _record(spawner: CustomerSpawner) -> Dictionary:
-	var came := {orders = [] as Array[DeliveryItem], homes = [], looks = [], gold_at = -1}
+	var came := {orders = [] as Array[DeliveryItem], homes = [], looks = []}
 	spawner.customer_spawned.connect(func(customer: Character, home: Home) -> void:
-		if customer.offer:
-			came.gold_at = came.orders.size()
-			return
 		came.orders.append(customer.wanted_item)
 		came.homes.append(String(home.name))
 		came.looks.append(customer.look))

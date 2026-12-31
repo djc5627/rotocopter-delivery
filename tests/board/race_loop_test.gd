@@ -1,7 +1,9 @@
 extends GameTest
-## The race on the real board: from the countdown the day has a part customer; player 1
-## hands them their order, the part flies to the copter and fits itself, its name pops
-## up once, and the elves have its boost. On Tuesday's board it's all still there. The
+## The race on the real board: no crates in the morning, and none while the first wave waits.
+## Once it's served, two come down beside the copter, for two boxes each on Monday. Player 1
+## hands in one by hand and throws the other, the part goes on in the version its crate held,
+## and both elves can do what it does there and then. On Tuesday's board it's all still there,
+## with the other part to win. The
 ## copter stands clear of every path, both bridges, the elves' starting places and the
 ## raider's ways in, and an elf can walk all round it.
 
@@ -13,6 +15,7 @@ const ELF_ROOM := 0.4
 var level: Node
 var spawner: CustomerSpawner
 var copter: Copter
+var crates: PartCrates
 var p1: Elf
 var p2: Elf
 
@@ -20,8 +23,8 @@ var p2: Elf
 func run() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
-	# The wheels first, so the boost shows in how fast they walk.
-	RunState.part_order.assign([&"wheels", &"engine", &"propeller", &"horn"])
+	# Hold to lob first, so what it does shows on the board.
+	RunState.part_order.assign([&"propeller", &"engine"])
 	await _load_board()
 	await _test_win()
 	_test_out_of_the_way()
@@ -29,71 +32,93 @@ func run() -> void:
 	RunState.finish_day(RunState.make_record("Monday", 0, 0, 0, 0))
 	RunState.advance()
 	await _load_board()
-	_test_tuesday()
+	await _test_tuesday()
+	level.free()
 	RunState.reset()
 
 
 func _test_win() -> void:
-	var own_speed := p1.walk_speed
-	var part := CopterBook.book().part(&"wheels")
-	check("in the countdown: the day has a part customer for the wheels",
-			spawner.part_state() == CustomerSpawner.PartState.COMING and spawner.part_offer() == part
-			and spawner.part_order() != null)
-	check("the copter has no parts yet", not copter.has_part(&"wheels"))
-
-	var said: Array[String] = []
-	var listen := func(node: Node) -> void:
-		if node is Label3D and copter.is_ancestor_of(node):
-			said.append((node as Label3D).text)
-	node_added.connect(listen)
-	# Now, not a minute and a half in.
-	spawner._part_time = 0.0
-	(level.find_children("*", "Day", true, false)[0] as Day).start_now()
-	(level.find_children("*", "ThiefSpawner", true, false)[0] as ThiefSpawner).enabled = false
-	await until(func() -> bool: return spawner.part_customer() != null, 2.0)
-	var customer := spawner.part_customer()
-	check("the part customer is out", customer != null)
-	if customer == null:
+	(level.find_children("*", "ThiefSpawner", true, false)[0] as ThiefSpawner).set_physics_process(false)
+	check("the copter is all scrap", copter.has_part(&"propeller") and copter.shown_version(&"propeller") == &""
+			and RunState.copter_points() == 4)
+	var day := level.get_node(^"Day") as Day
+	day.start_now()
+	await until(func() -> bool: return not spawner.waiting_customers().is_empty(), 10.0)
+	await wait_seconds(1.0)
+	check("the first wave waits: no crates", _crates_there() == 0 and not spawner.first_wave_over())
+	for customer in spawner.waiting_customers():
+		customer.serve_by_mailbox(_box(customer.wanted_item))
+	await until(func() -> bool: return crates.crates().size() == 2 and crates.crates()[0].is_open(), 6.0)
+	check("it's served: two crates for Monday's two boxes", crates.crates().size() == 2
+			and crates.crates().all(func(crate: PartCrate) -> bool: return crate.is_open() and crate.count == 2),
+			"%d" % _crates_there())
+	if crates.crates().size() != 2:
 		return
-	await wait_seconds(customer.come_out_time)
+	check("beside the copter", crates.crates().all(func(crate: PartCrate) -> bool:
+			return absf(crate.global_position.x - copter.global_position.x) < 3.0))
+	var full := crates.crates()[0]
+	check("setup: it holds Hold to lob", full.version.id == &"lob" and not p1.can_lob)
 
-	var package := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
-	package.item = customer.wanted_item
-	package.packed = true
-	var out := flat(customer.global_position - Home.of_customer(customer).global_position).normalized()
-	p1.global_position = customer.global_position + out * 0.9
-	p1.look_at(Vector3(customer.global_position.x, 0, customer.global_position.z))
-	p1._pick_up(package)
+	p1.global_position = full.global_position + Vector3(0, 0.1, 1.3)
+	p1.rotation.y = 0.0
+	p1.velocity = Vector3.ZERO
+	p1._pick_up(_box(full.item))
 	await wait_frames(3)
-	Input.action_press("p1_grab")
-	await wait_frames(6)
-	Input.action_release("p1_grab")
-	check("they have their order", customer.has_package)
-	check("the part is won", spawner.part_state() == CustomerSpawner.PartState.WON
-			and RunState.part_level(&"wheels") == RunState.PART_FINE)
-	check("every elf walks faster at once", is_equal_approx(p1.walk_speed, own_speed * part.fine_amount)
-			and p2.walk_speed == p1.walk_speed, "%.2f, was %.2f" % [p1.walk_speed, own_speed])
-	check("the part isn't on the copter until it gets there", not copter.has_part(&"wheels"))
-	await wait_seconds(copter.fly_delay + copter.fly_time * 0.5)
-	check("half way: still flying", not copter.has_part(&"wheels") and said.is_empty())
-	await wait_seconds(copter.fly_time * 0.5 + 0.1)
-	check("it lands in its place", copter.has_part(&"wheels") and not copter.has_part(&"engine"))
-	await wait_seconds(copter.land_time + 0.1)
-	check("and sits there at its own size", copter.part_model(&"wheels").scale.is_equal_approx(Vector3.ONE),
-			str(copter.part_model(&"wheels").scale))
-	check("its name and what it does pop up once",
-			said == (["Wheels! You walk faster."] as Array[String]), str(said))
-	node_added.disconnect(listen)
+	await _press(&"p1_grab")
+	check("by hand: one is in", full.count_in() == 1 and not p1.is_carrying(), "%d in" % full.count_in())
+	p1.global_position = full.global_position + Vector3(0, 0.1, p1.free_throw_distance)
+	p1._pick_up(_box(full.item))
+	await wait_frames(3)
+	await _press(&"p1_use")
+	check("thrown: it's full, and the part is won", await until(func() -> bool: return RunState.has_version(&"lob"), 3.0))
+	check("but not on yet", not p1.can_lob and copter.shown_version(&"propeller") == &"")
+	await until(func() -> bool: return copter.shown_version(&"propeller") == &"lob", 3.0)
+	await wait_frames(1)
+	check("the part is on, and both can lob", copter.shown_version(&"propeller") == &"lob" and p1.can_lob and p2.can_lob)
+	await until(func() -> bool: return _crates_there() == 0, 6.0)
+	check("both crates are gone, and no more come", _crates_there() == 0 and crates.won_part().id == &"propeller")
+	# The first wave was served without the day counting it: only the crates' could have.
+	check("the copter's boxes are no customers' and pay nothing", day.served == 0
+			and day.deliveries.score == 0, "%d served, $%d" % [day.served, day.deliveries.score])
+
+	# What it does, on the board: over the yellow cottage.
+	var box := _box(load("res://data/items/fishbowl.tres") as DeliveryItem)
+	p1.global_position = Vector3(-11.6, 0.1, -4.0)
+	p1._pick_up(box)
+	await wait_frames(3)
+	Input.action_press(&"p1_use")
+	await wait_seconds(p1.lob().aim_after + 0.1)
+	check("holding Use aims", p1.lob().is_aiming())
+	Input.action_release(&"p1_use")
+	await wait_frames(3)
+	check("letting go lobs it", not p1.is_carrying() and is_instance_valid(box) and box.is_flying() and box.lobbed)
 
 
 func _test_tuesday() -> void:
-	var scene_elf := (load("res://entities/elf/elf.tscn") as PackedScene).instantiate() as Elf
-	var boosted := scene_elf.walk_speed * CopterBook.book().part(&"wheels").fine_amount
-	scene_elf.free()
-	check("Tuesday: the wheels are on the copter", copter.has_part(&"wheels") and not copter.has_part(&"engine"))
-	check("Tuesday: the elves still walk faster, no more than on Monday",
-			is_equal_approx(p1.walk_speed, boosted), "%.2f, want %.2f" % [p1.walk_speed, boosted])
-	check("Tuesday: the next part is offered", spawner.part_offer() == CopterBook.book().part(&"engine"))
+	check("Tuesday: none in the morning", _crates_there() == 0)
+	check("Tuesday: the part is on the copter", copter.shown_version(&"propeller") == &"lob"
+			and copter.shown_level(&"engine") == RunState.PART_SCRAP)
+	check("Tuesday: both can still lob", p1.can_lob and p2.can_lob)
+	check("Tuesday: the engine is offered, for three boxes each", crates.offer() == CopterBook.book().part(&"engine")
+			and crates.boxes == 3, "%d boxes" % crates.boxes)
+
+
+func _crates_there() -> int:
+	return get_nodes_in_group(PartCrate.GROUP).size()
+
+
+func _box(item: DeliveryItem) -> Package:
+	var package := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
+	package.item = item
+	package.packed = true
+	return package
+
+
+func _press(action: StringName) -> void:
+	Input.action_press(action)
+	await wait_frames(4)
+	Input.action_release(action)
+	await wait_frames(2)
 
 
 func _test_out_of_the_way() -> void:
@@ -168,6 +193,8 @@ func _load_board() -> void:
 	disable_pests()
 	spawner = level.find_children("*", "CustomerSpawner", true, false)[0] as CustomerSpawner
 	copter = get_first_node_in_group(Copter.GROUP) as Copter
+	crates = level.get_node(^"PartCrates") as PartCrates
+	check("no crates on the first frames", _crates_there() == 0)
 	for node in get_nodes_in_group(&"players"):
 		if (node as Elf).player_index == 1:
 			p1 = node

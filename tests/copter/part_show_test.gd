@@ -197,7 +197,7 @@ func _knocked_out() -> void:
 	check("knocked out: no cheer", not _glows(near.visual()))
 
 
-## A run can still have no part there at all.
+## As with no run going.
 func _part_missing() -> void:
 	await _start(RunState.PART_NONE)
 	var part := part_crates.offer()
@@ -276,6 +276,8 @@ func _start(level := RunState.PART_SCRAP) -> void:
 		world.free()
 	won.clear()
 	RunState.start_new_run(4321)
+	if level == RunState.PART_NONE:
+		RunState.parts.clear()
 	world = make_world()
 	for i in 3:
 		add_scene(HOME_SCENE, Vector3(i * 6.0 - 4.0, 0, 0), world)

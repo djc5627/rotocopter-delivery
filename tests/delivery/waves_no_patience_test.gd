@@ -1,8 +1,8 @@
 extends GameTest
 ## Customers wait until they're served, however long that takes: on a day Run has set
-## up from a DayPlan, a usual customer and the part customer are both still out
+## up from a DayPlan, two customers are both still out
 ## LONG_WAIT seconds after they came, with a bubble, still counted and with nothing
-## missed. Served then, both count, and the part is won. Split from waves_test.gd
+## missed. Served then, both count. Split from waves_test.gd
 ## because the wait is long. Builds its own world: a floor, two Homes, a spawner and a
 ## Run with a one-day plan that leaves everything it can at its default.
 
@@ -29,9 +29,7 @@ func run() -> void:
 	world.add_child(spawner)
 	var today := DayPlan.new()
 	today.wave_times = PackedFloat32Array([0.0])
-	today.wave_sizes = PackedInt32Array([1])
-	today.part_from = 0.5
-	today.part_to = 0.5
+	today.wave_sizes = PackedInt32Array([2])
 	var board_run := Run.new()
 	board_run.plan = RunPlan.new()
 	board_run.plan.days.append(today)
@@ -40,29 +38,24 @@ func run() -> void:
 	world.add_child(board_run)
 	await wait_frames(3)
 	spawner.start()
-	await until(func() -> bool: return spawner.part_customer() != null, 2.0)
-	var part_customer := spawner.part_customer()
+	await wait_frames(2)
 	var out := spawner.waiting_customers()
-	check("setup: a usual customer and the part customer are out", out.size() == 2 and part_customer != null,
+	check("setup: two are out", out.size() == 2,
 			"%d out" % out.size())
-	if out.size() != 2 or part_customer == null:
+	if out.size() != 2:
 		return
-	var usual := out[0] if out[1] == part_customer else out[1]
 
 	await wait_seconds(LONG_WAIT)
-	_check_waiting("the usual customer", usual)
-	_check_waiting("the part customer", part_customer)
+	_check_waiting("the first", out[0])
+	_check_waiting("the second", out[1])
 	check("nobody was missed, and both are still counted", spawner.missed == 0 and spawner.customers_left() == 2,
 			"%d missed, %d left" % [spawner.missed, spawner.customers_left()])
-	check("the part can still be won", spawner.part_state() == CustomerSpawner.PartState.WAITING
-			and spawner.part_customer() == part_customer, "state %d" % spawner.part_state())
-	for customer: Variant in [usual, part_customer]:
+	for customer: Variant in out:
 		if is_instance_valid(customer):
 			_serve(customer as Character)
 	await wait_frames(3)
-	check("served after all that, both count and the part is won", served == 2 and spawner.customers_left() == 0
-			and spawner.part_state() == CustomerSpawner.PartState.WON,
-			"%d served, state %d" % [served, spawner.part_state()])
+	check("served after all that, both count", served == 2 and spawner.customers_left() == 0,
+			"%d served" % served)
 	RunState.reset()
 
 

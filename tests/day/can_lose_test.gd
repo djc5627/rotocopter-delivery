@@ -1,8 +1,8 @@
 extends GameTest
-## How many customers a day can lose (Day.can_lose(), can_still_lose()): its customers, the
-## gold one included, less the minimum, right from the countdown on. The one that's too many
+## How many customers a day can lose (Day.can_lose(), can_still_lose()): its customers,
+## less the minimum, right from the countdown on. The one that's too many
 ## ends the day at once, as lost. Monday: the fourth to go doesn't, the fifth does, whether
-## they're lost or run out of patience, and whether or not the gold customer is one of them.
+## they're lost or run out of patience.
 ## Two whose time is up in the same frame count once each, and nobody goes after the end. A
 ## day with its minimum met goes on with everybody else gone, and so does one with no minimum,
 ## or with no waves. Short at the clock, the day is lost there, not before. Rush hour's extra
@@ -12,7 +12,7 @@ extends GameTest
 
 const HOME_SCENE := "res://world/neighbourhood/home.tscn"
 const WEEK := "res://data/run/layouts/wild_week.tres"
-## The spec's, Monday to Friday, with the gold customer.
+## The spec's, Monday to Friday.
 const CAN_LOSE := [4, 5, 6, 6, 6]
 const HOME_COUNT := 9
 const SEED := 1357
@@ -46,9 +46,6 @@ func _test_week() -> void:
 		alone.min_served = week.days[i].min_served
 		alone.spawner.wave_times = week.days[i].wave_times
 		alone.spawner.wave_sizes = week.days[i].wave_sizes
-		check("%s: without a gold customer, one fewer" % week.days[i].day_name, alone.can_lose() == CAN_LOSE[i] - 1,
-				"%d" % alone.can_lose())
-		alone.spawner.set_part(CopterBook.book().parts[0], null, 1.0)
 		check("%s: %d can be lost" % [week.days[i].day_name, CAN_LOSE[i]], alone.can_lose() == CAN_LOSE[i]
 				and alone.can_still_lose() == CAN_LOSE[i], "%d" % alone.can_lose())
 		alone.spawner.missed = 2
@@ -58,21 +55,20 @@ func _test_week() -> void:
 		alone.free()
 
 
-## Monday's customers, all out at once, lost one by one, with the gold one first or last.
+## Monday's customers, all out at once, lost one by one.
 func _test_monday() -> void:
 	var monday := (load(WEEK) as RunPlan).days[0]
-	for gold_first: bool in [true, false]:
-		var label := "Monday, gold %s" % ("first" if gold_first else "last")
-		await _build([monday.customer_count()], monday.min_served, true)
+	for from_last: bool in [true, false]:
+		var label := "Monday, from the %s" % ("last" if from_last else "first")
+		await _build([monday.customer_count()], monday.min_served)
 		check("%s: four can be lost, in the countdown" % label, day.state == Day.State.COUNTDOWN
 				and day.can_lose() == 4 and day.can_still_lose() == 4, "%d" % day.can_lose())
 		day.start_now()
 		await wait_frames(2)
 		var going := spawner.waiting_customers()
-		check("%s: setup: all nine are out" % label, going.size() == 9, "%d" % going.size())
-		going.erase(spawner.part_customer())
-		going.resize(4)
-		going.insert(0 if gold_first else 4, spawner.part_customer())
+		check("%s: setup: all eight are out" % label, going.size() == 8, "%d" % going.size())
+		if from_last:
+			going.reverse()
 		for i in 4:
 			spawner.lose_customer(Home.of_customer(going[i]))
 		await wait_frames(5)
@@ -169,8 +165,8 @@ func _wanting() -> Array[Character]:
 
 
 ## A new world whose day has waves of [param sizes], all due at once (none: endless), and
-## needs [param minimum] served, with a gold customer due at once too for [param gold].
-func _build(sizes: Array, minimum: int, gold := false) -> void:
+## needs [param minimum] served.
+func _build(sizes: Array, minimum: int) -> void:
 	if is_instance_valid(world):
 		world.free()
 	ended.clear()
@@ -183,8 +179,6 @@ func _build(sizes: Array, minimum: int, gold := false) -> void:
 	for size: int in sizes:
 		spawner.wave_times.append(0.0)
 		spawner.wave_sizes.append(size)
-	if gold:
-		spawner.set_part(CopterBook.book().parts[0], null, 0.0)
 	world.add_child(spawner)
 	deliveries = Deliveries.new()
 	world.add_child(deliveries)

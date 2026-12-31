@@ -1,8 +1,8 @@
 extends GameTest
 ## A whole week on the real board, in each place, skipped through with F2 as a playtester
 ## would (RunDebugSkip, with debug_place): each morning has the corner, the enemies, the
-## orders, the side jobs, the cards and the parts the spec says, and Friday is won with a
-## whole copter.
+## orders, the side jobs, the cards and the parts the spec says, and nothing about
+## the copter is given for passing a day.
 
 const SEED := 2024
 const OVERGROWN := &""
@@ -82,7 +82,7 @@ func _check_morning(place: StringName, index: int) -> void:
 	var wanted: StringName = [&"fish_stump", names[1], &"fish_stump", &"fish_stump", names[1]][index]
 	if three and (index == FRIDAY or index > 1 and RunState.cards[index - 1] == CardDeck.NEW_ORDERS[0]):
 		wanted = names[2]
-	check("%s: the recipe" % label, recipe == wanted and spawner.part_order().id == wanted,
+	check("%s: the recipe" % label, recipe == wanted,
 			"%s, wanted %s" % [recipe, wanted])
 	var open := DayDemand.ALWAYS_OPEN.duplicate()
 	open.append(recipe)
@@ -108,13 +108,13 @@ func _check_morning(place: StringName, index: int) -> void:
 			(_big_fish_here() == (turn == SideJob.BIG_FISH)) and (_old_trees() == (1 if turn == SideJob.OLD_TREE else 0)),
 			"%s: fish %s, trees %d" % [turn, _big_fish_here(), _old_trees()])
 
-	# The parts: Friday's is the first that's still scrap.
-	check("%s: scrap for each day before" % label, RunState.parts.size() == index
-			and RunState.copter_points() == index, str(RunState.parts))
-	check("%s: the gold customer's part" % label,
-			spawner.part_offer().id == RunState.part_order[index if index < FRIDAY else 0])
-	var copter := get_first_node_in_group(Copter.GROUP) as Copter
-	check("%s: they're on the copter" % label, RunState.parts.keys().all(copter.has_part))
+	# The parts: scrap still, and today's crates are for one with versions.
+	check("%s: four scrap parts, on the copter" % label, RunState.copter_points() == 4
+			and RunState.parts.keys().all((get_first_node_in_group(Copter.GROUP) as Copter).has_part), str(RunState.parts))
+	var crates := _find("PartCrates") as PartCrates
+	check("%s: the crates offer a part" % label, crates.offer() == RunState.todays_offer()
+			and crates.offer().versions.size() == 2 and crates.boxes == (2 if index == 0 else 3), "%d boxes" % crates.boxes)
+	check("%s: none there in the morning" % label, get_nodes_in_group(PartCrate.GROUP).is_empty())
 
 
 ## The enemies are only sent as the day starts.
@@ -159,7 +159,7 @@ func _skip() -> void:
 func _check_week(place: StringName) -> void:
 	check("%s: the week is won with every day recorded" % place, RunState.records.size() == plan.days.size()
 			and RunState.stars.size() == plan.days.size(), "%d days" % RunState.records.size())
-	check("%s: with a whole copter" % place, RunState.parts.size() == RunState.part_order.size(), str(RunState.parts))
+	check("%s: with a copter of scrap" % place, RunState.copter_points() == 4, str(RunState.parts))
 	check("%s: two orders' cards and a trouble" % place, RunState.cards.size() == CardDeck.EVENINGS
 			and RunState.cards[3] in CardDeck.TROUBLES, str(RunState.cards))
 

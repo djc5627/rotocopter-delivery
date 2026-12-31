@@ -2,7 +2,7 @@ extends GameTest
 ## When the two crates come, what they want and how one is won (PartCrates,
 ## CustomerSpawner.first_wave_over()). They come once the first wave is served or has given up,
 ## or the second is out, by itself or called: never before, with one of the first wave waiting
-## or held over, or once the day is over. The gold customer doesn't hold them back. They stand
+## or held over, or once the day is over. They stand
 ## beside the copter in the world's axes, and want two different open items, the same for the
 ## same seed. A full one wins its version at once, even with both filled on one frame, and
 ## part_won comes once, at the slam, whatever is freed or ends meanwhile. With nothing left to
@@ -31,7 +31,6 @@ func run() -> void:
 	await _second_wave()
 	await _held_over()
 	await _one_wave()
-	await _gold_waiting()
 	await _day_over()
 	await _orders()
 	await _few_open()
@@ -62,7 +61,7 @@ func _all_served() -> void:
 	if crates.size() != 2:
 		return
 	var versions := part_crates.offer().versions
-	check("they hold the part's versions, in order", part_crates.offer() == RunState.crate_offer()
+	check("they hold the part's versions, in order", part_crates.offer() == RunState.todays_offer()
 			and crates[0].version == versions[0] and crates[1].version == versions[1])
 	check("they want as many boxes as they're told", crates.all(func(crate: PartCrate) -> bool: return crate.count == part_crates.boxes))
 	var beside := func(crate: PartCrate) -> bool:
@@ -124,18 +123,6 @@ func _one_wave() -> void:
 	_serve(_first_wanting())
 	await wait_frames(4)
 	check("a day of one wave, served: they come", part_crates.crates().size() == 2)
-
-
-func _gold_waiting() -> void:
-	await _start([0.0, 60.0], [1, 1], 4, 0.0, func() -> void: spawner.set_part(CopterBook.book().parts[0], null, 0.0))
-	var gold := spawner.part_customer()
-	check("gold and one of the first wave waiting: none", gold != null and _wanting() == 2 and _none())
-	for customer in spawner.waiting_customers():
-		if customer != gold:
-			_serve(customer)
-	await wait_frames(4)
-	check("only gold waiting: they come", spawner.part_customer() == gold and _wanting() == 1
-			and part_crates.crates().size() == 2)
 
 
 func _day_over() -> void:

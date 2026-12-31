@@ -67,7 +67,7 @@ static func favourite(index: int) -> DeliveryItem:
 	return place.item if place else _item(ALWAYS_OPEN[0])
 
 
-## The recipe wanted on day [param index], by the gold customer too, or null before day 0.
+## The recipe wanted on day [param index], or null before day 0.
 ## In the middle of the week it's the three-part order only on the day after its card was
 ## picked.
 static func recipe(index: int) -> DeliveryItem:

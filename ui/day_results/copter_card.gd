@@ -2,7 +2,7 @@ class_name CopterCard
 extends VBoxContainer
 ## How the run's copter is coming along, on the results screen (DayResults). Between
 ## days it's a small row of the four parts, scrap or fine, the missing ones faded; the one
-## the day earned as scrap pops, with what it does under the row (show_row()). At the
+## the day won pops, with what it does under the row (show_row()). At the
 ## end of the week it's a big picture of the copter itself, with cut-outs for what's
 ## missing (show_picture()). How it flies is the flight's to tell.
 ##
@@ -67,8 +67,9 @@ func show_row(levels: Dictionary[StringName, int], earned: CopterPart = null) ->
 		row.add_child(picture)
 		if part == earned:
 			_pop(picture)
-	if earned:
-		_add_earned(earned)
+	var version := earned.version(RunState.versions.get(earned.id, &"")) if earned else null
+	if version:
+		_add_earned(version)
 
 
 ## Shows the copter with the parts in [param levels].
@@ -112,14 +113,14 @@ func _clear() -> void:
 		child.queue_free()
 
 
-## "Wheels! You walk faster."
-func _add_earned(part: CopterPart) -> void:
+## "Hold to lob! Throw a box anywhere."
+func _add_earned(version: PartVersion) -> void:
 	var line := HBoxContainer.new()
 	line.name = "Earned"
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_theme_constant_override("separation", 14)
-	line.add_child(_label("Name", part.display_name + "!", earned_font_size, name_color))
-	line.add_child(_label("Effect", part.effect_text, earned_font_size, effect_color))
+	line.add_child(_label("Name", version.title + "!", earned_font_size, name_color))
+	line.add_child(_label("Effect", version.line + ".", earned_font_size, effect_color))
 	add_child(line)
 
 

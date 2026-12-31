@@ -123,11 +123,11 @@ func _test_lengths() -> void:
 			and plan.phase_at(start + 5.0) == FlightPlan.Phase.MAP and plan.share_at(start + 5.0) == 1.0)
 
 
-## A new run clears RunState.parts.
+## A new run makes RunState.parts all scrap.
 func _test_own_parts() -> void:
 	RunState.start_new_run(5)
 	RunState.win_part(&"wheels")
 	var plan := FlightPlan.new(RunState.parts)
 	RunState.start_new_run(6)
-	check("a new run doesn't change a plan", RunState.parts.is_empty() and plan.miles == 55
+	check("a new run doesn't change a plan", RunState.copter_points() == 4 and plan.miles == 55
 			and plan.is_fine(&"wheels"), "%d miles" % plan.miles)

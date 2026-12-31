@@ -1,26 +1,13 @@
 class_name CopterPart
 extends Resource
-## One of the parts a copter is built from. Having it helps every elf until the
-## end of the week. A run remembers which it has, and how good (RunState).
-
-## What a part improves. Each says what its amounts mean.
-enum Boost {
-	## Elf.walk_speed is multiplied by the amount.
-	WALK,
-	## The amount replaces Elf.carry_speed_scale: 1 means boxes don't slow you.
-	CARRY,
-	## The amount is added to Elf.free_throw_distance (m).
-	THROW,
-	## The amount is added to Day.day_length (s).
-	TIME,
-}
+## One of the parts a copter is built from. A good one changes how the team plays until the
+## end of the week, in one of two versions (PartVersion). A run remembers how good each of its
+## parts is, and in which version (RunState).
 
 ## Short unique name, e.g. &"wheels".
 @export var id: StringName = &""
 ## Shown to players, e.g. "Wheels".
 @export var display_name := ""
-## What it does, as shown to players: "You walk faster."
-@export var effect_text := ""
 @export var color := Color.WHITE
 ## The part itself, its origin where it fits on the Copter (its Marker3D there).
 @export var model: PackedScene
@@ -28,11 +15,6 @@ enum Boost {
 @export var scrap_model: PackedScene
 ## The two versions a good one comes in, or none for a part without them.
 @export var versions: Array[PartVersion] = []
-@export var boost := Boost.WALK
-## How much the fine version, won from a customer, helps (see Boost).
-@export var fine_amount := 1.0
-## How much the scrap version, earned by passing a day, helps (see Boost).
-@export var scrap_amount := 1.0
 
 
 ## What the part looks like at [param level] (RunState.part_level()). The fine model for

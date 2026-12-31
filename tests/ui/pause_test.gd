@@ -346,7 +346,7 @@ func _dirty_run() -> void:
 func _is_fresh() -> bool:
 	return RunState.running and RunState.day_index == 0 and RunState.run_total == 0 and RunState.run_seed == RUN_SEED \
 			and RunState.records.is_empty() and RunState.stars.is_empty() \
-			and RunState.parts.is_empty()
+			and RunState.copter_points() == 4
 
 
 func _run_text() -> String:

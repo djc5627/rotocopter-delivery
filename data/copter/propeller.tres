@@ -11,11 +11,7 @@
 script = ExtResource("1_part")
 id = &"propeller"
 display_name = "Propeller"
-effect_text = "You throw further."
 color = Color(0.95, 0.87, 0.7, 1)
 model = ExtResource("2_model")
 scrap_model = ExtResource("3_scrap")
 versions = Array[ExtResource("4_version")]([ExtResource("5_lob"), ExtResource("6_wind")])
-boost = 2
-fine_amount = 2.0
-scrap_amount = 1.0

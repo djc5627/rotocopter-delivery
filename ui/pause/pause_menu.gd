@@ -26,7 +26,7 @@ extends CanvasLayer
 ## The menu is in the group
 ## "touch_blockers", so a tap on a row doesn't also act the elf (TouchControls).
 
-## The menu has just come up, or gone. While it's up, PartTicket and CopterStrip show left of
+## The menu has just come up, or gone. While it's up, CopterStrip shows left of
 ## its rows, and CameraRig its keys.
 signal paused_changed(paused: bool)
 

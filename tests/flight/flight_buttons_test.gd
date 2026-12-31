@@ -517,7 +517,7 @@ func _check_new_run() -> void:
 	check("anyone's Use presses it, aboard or not, once", new_runs == 1, "%d" % new_runs)
 	check("a new run, on Monday", RunState.running and RunState.day_index == 0 and RunState.run_seed != 77)
 	check("nothing is kept", RunState.records.is_empty() and RunState.run_total == 0 and RunState.stars.is_empty()
-			and RunState.parts.is_empty() and RunState.cards.is_empty() and RunState.upgrades.is_empty()
+			and RunState.copter_points() == 4 and RunState.cards.is_empty() and RunState.upgrades.is_empty()
 			and RunState.crew.is_empty() and not RunState.is_debug_run() and RunState.flight_from == 0
 			and RunState.flight_miles == 0)
 	check("but the miles", MilesFlown.total() == 95, "%d" % MilesFlown.total())

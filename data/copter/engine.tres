@@ -11,11 +11,7 @@
 script = ExtResource("1_part")
 id = &"engine"
 display_name = "Engine"
-effect_text = "Boxes don't slow you down."
 color = Color(0.16, 0.6, 0.58, 1)
 model = ExtResource("2_model")
 scrap_model = ExtResource("3_scrap")
 versions = Array[ExtResource("4_version")]([ExtResource("5_six"), ExtResource("6_light")])
-boost = 1
-fine_amount = 1.0
-scrap_amount = 0.88

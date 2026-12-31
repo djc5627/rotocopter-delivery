@@ -3,8 +3,7 @@ extends GameTest
 ## unserved, and brings its results screen, while running or counting down; on the last day
 ## that's "Week won!". On the results screen it presses the
 ## button, after a lost day too, and on the evening's cards it takes the one under the
-## cursor, then goes on to the next day. A skipped day is a pass with the stars won so far and
-## its part as scrap (but for the last day's), though
+## cursor, then goes on to the next day. A skipped day is a pass with the stars won so far, though
 ## every day here asks for more than was served. L3 held then R3 (joypad events, device 0) fires the skip and
 ## leaves tilt-shift as it was; R3 alone still toggles it, and L3 alone
 ## changes nothing. With enabled off nothing happens. The ?day=N parse is
@@ -98,7 +97,6 @@ func _test_skip_running() -> void:
 	check("F2 while running: customers were left unserved", day.customers_left() > 0,
 			"%d left" % day.customers_left())
 	_check_passed("F2 while running")
-	_check_scrap("F2 while running", 0)
 	check("F2 while running: skipped fires once", skipped_count == 1, "%d" % skipped_count)
 	check("F2 while running: still on day 1, with no card picked", RunState.day_index == 0
 			and RunState.cards.is_empty(), "day %d, %s" % [RunState.day_index, RunState.cards])
@@ -129,7 +127,6 @@ func _test_skip_countdown() -> void:
 	check("F2 in the countdown: the day is recorded", RunState.records.size() == 1
 			and RunState.records[0].get("name") == "Secondday", str(RunState.records))
 	_check_passed("F2 in the countdown")
-	_check_scrap("F2 in the countdown", 1)
 	check("F2 in the countdown: the results show", results.is_showing() and results.title_text() == "Secondday done!",
 			results.title_text())
 
@@ -154,12 +151,6 @@ func _check_passed(label: String) -> void:
 			and day.passed() and not board_run.is_lost() and RunState.running
 			and RunState.stars == ([0] as Array[int]) and RunState.records[-1].get("star_bonus") == 0,
 			"%d of %d served, stars %s" % [day.served, day.minimum(), RunState.stars])
-
-
-## The run has the part of day [param index] as scrap, and no other.
-func _check_scrap(label: String, index: int) -> void:
-	check("%s: its part as scrap" % label, RunState.parts == ({RunState.part_order[index]: RunState.PART_SCRAP}
-			as Dictionary[StringName, int]), str(RunState.parts))
 
 
 ## F2 on the results screen of a lost day starts a new run.
@@ -224,7 +215,6 @@ func _test_last_day() -> void:
 			and day.customers_left() > 0, "state %d, %d left" % [day.state, day.customers_left()])
 	check("F2 on the last day: week done", board_run.is_week_done())
 	_check_passed("F2 on the last day")
-	check("F2 on the last day: no scrap part", RunState.parts.is_empty(), str(RunState.parts))
 	check("F2 on the last day: RunState stays on the last day", RunState.day_index == 2,
 			"day %d" % RunState.day_index)
 	await wait_frames(2)

@@ -1,6 +1,7 @@
 class_name HitPuff
 extends Node3D
-## The dust knocked up where a pest was hit: a few small round puffs, low to the
+## The dust knocked up where a pest was hit, or a crate or a copter's part comes down: a
+## few small round puffs, low to the
 ## ground, that spread out from round its body, swell, shrink away and are gone.
 ## It frees itself.
 ##

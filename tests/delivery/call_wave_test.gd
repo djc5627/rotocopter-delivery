@@ -1,7 +1,7 @@
 extends GameTest
 ## Calling a wave early (CustomerSpawner.can_call_wave, call_wave) and what it pays
 ## (Deliveries.pay_call). It can be called with people waiting if each of its households has a
-## free home (the part customer's is taken), or with nobody waiting. It can't before the first
+## free home, or with nobody waiting. It can't before the first
 ## wave, with anyone held over, after the last wave or once stopped. A called wave doesn't
 ## come again at its own time, and the next one keeps its own. Called customers without a
 ## free home come out as homes free. The new_customers sound is only for waves that come by
@@ -20,8 +20,6 @@ func run() -> void:
 	await _test_room()
 	await _test_times()
 	await _test_stopped()
-	await _test_part_customer_waiting()
-	await _test_part_customer_to_come()
 	await _test_no_free_home()
 	await _test_held_over_from_before()
 	await _test_still_held_at_the_next_wave()
@@ -95,39 +93,6 @@ func _test_stopped() -> void:
 	spawner.stop()
 	check("no call once stopped", before and not spawner.can_call_wave() and spawner.call_wave() == 0
 			and spawner.spawned_count == 1, "%s before, %d out" % [before, spawner.spawned_count])
-
-
-## Only the part customer is waiting, and their home is needed.
-func _test_part_customer_waiting() -> void:
-	var spawner := _build(2, [0.0, 60.0], [1, 2])
-	spawner.set_part(CopterBook.book().parts[0], null, 0.0)
-	spawner.start()
-	await wait_frames(2)
-	var gold := spawner.part_customer()
-	for customer in spawner.waiting_customers():
-		if customer != gold:
-			_serve(customer)
-	check("no call with only the part customer waiting", gold != null and _wanting(spawner) == 1
-			and not spawner.can_call_wave() and spawner.call_wave() == 0 and spawner.spawned_count == 1,
-			"%d waiting, %d out" % [_wanting(spawner), spawner.spawned_count])
-	_serve(gold)
-	check("a call once they're served", spawner.can_call_wave())
-
-
-## The part customer hasn't come out yet: they keep their own time.
-func _test_part_customer_to_come() -> void:
-	var spawner := _build(4, [0.0, 60.0], [1, 2])
-	spawner.set_part(CopterBook.book().parts[0], null, 1.0)
-	spawner.start()
-	await wait_frames(2)
-	_serve_all(spawner)
-	var size := spawner.call_wave()
-	await wait_frames(3)
-	check("a call with the part customer still to come", size == 2 and spawner.spawned_count == 2 + 1,
-			"%d called, %d out" % [size, spawner.spawned_count])
-	check("a call doesn't bring them", spawner.part_state() == CustomerSpawner.PartState.COMING)
-	await _until_time(spawner, 1.1)
-	check("they come at their own time", spawner.part_customer() != null)
 
 
 ## Two homes, one still busy: the second of the called wave comes out when it frees.

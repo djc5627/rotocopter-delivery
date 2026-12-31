@@ -2,7 +2,7 @@ class_name CopterBook
 extends Resource
 ## Every part a copter is built from.
 
-## The gold that means "for the copter": the part customer's bubble and tickets, and
+## The gold that means "for the copter": the crates' cards, and
 ## the popup over the copter.
 const GOLD := Color(1.0, 0.76, 0.18)
 

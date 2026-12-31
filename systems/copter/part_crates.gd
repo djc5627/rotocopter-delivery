@@ -5,7 +5,7 @@ extends Node
 ##
 ## Once the first wave of customers is over (CustomerSpawner.first_wave_over()), a crate
 ## comes down on each side of the copter, once a day. They hold the two versions of today's
-## part (RunState.crate_offer()), and each wants boxes of a different one of the day's open
+## part (RunState.todays_offer()), and each wants boxes of a different one of the day's open
 ## items. With nothing left to offer, or the day over before that, none come.
 ##
 ## The first to be full wins its version for the run at once (RunState.win_part()), and the
@@ -15,13 +15,13 @@ extends Node
 ## floats off at float_time. It goes on if the day ends meanwhile, and nothing waits for it.
 ## Before that, each box that goes in rattles the old part on the copter too. Once the day is over, filling a crate wins nothing.
 ##
-## In group "part_offers". Must never refer to Elf (see DayBell).
+## In group "part_crates". Must never refer to Elf (see DayBell).
 
 ## The part the team just won goes on: slam_time after its crate was filled. RunState has
 ## had it since then.
 signal part_won(part: CopterPart, version: PartVersion)
 
-const GROUP := &"part_offers"
+const GROUP := &"part_crates"
 ## The share of a box's hop after which its crate rattles (PartCrate.take()).
 const RATTLE_DELAY := 0.8
 
@@ -125,7 +125,7 @@ func show_elapsed() -> float:
 ## started the day, and the offer changes when a part is won.
 func _ask() -> void:
 	_asked = true
-	_offer = RunState.crate_offer()
+	_offer = RunState.todays_offer()
 	var open := DayDemand.open_items(RunState.day_index)
 	if _offer == null or _offer.versions.size() < 2 or open.is_empty():
 		_offer = null

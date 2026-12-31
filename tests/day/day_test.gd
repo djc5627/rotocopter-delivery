@@ -25,7 +25,7 @@ const HOME_COUNT := 6
 const SEED := 1357
 const WEEKS := ["res://data/run/greybox_week.tres", "res://data/run/layouts/wild_week.tres"]
 ## The spec's minimums in each, Monday to Friday.
-const MINIMUMS := [[5, 6, 7, 8, 9], [5, 8, 9, 11, 12]]
+const MINIMUMS := [[4, 5, 6, 7, 8], [4, 7, 8, 10, 11]]
 const RESPAWN := 1.0
 ## A short day for the tests (s).
 const DAY_LENGTH := 3.0
@@ -277,30 +277,28 @@ func _test_last_frame() -> void:
 		check("%s: so the day is passed" % label, _count("day_ended") == 1 and _passed())
 
 
-## Each day of both weeks is passed from its minimum on, with a gold customer or without.
+## Each day of both weeks is passed from its minimum on.
 func _test_week_minimums() -> void:
 	for path: String in WEEKS:
 		var week := load(path) as RunPlan
 		var minimums: Array = MINIMUMS[WEEKS.find(path)]
 		check("%s: five days" % path.get_file(), week.days.size() == minimums.size())
 		for i in mini(week.days.size(), minimums.size()):
-			for with_part: bool in [true, false]:
-				var alone := _day_alone(week.days[i].wave_sizes, week.days[i].min_served, with_part)
-				var passed_with: Array[int] = []
-				for count in alone.day_customers() + 1:
-					alone.served = count
-					if alone.passed():
-						passed_with.append(count)
-				check("%s %s, %s gold: passed from %d on" % [path.get_file(), week.days[i].day_name,
-						"with" if with_part else "no", minimums[i]],
-						passed_with == Array(range(minimums[i], alone.day_customers() + 1), TYPE_INT, &"", null), str(passed_with))
-				alone.spawner.free()
-				alone.free()
+			var alone := _day_alone(week.days[i].wave_sizes, week.days[i].min_served)
+			var passed_with: Array[int] = []
+			for count in alone.day_customers() + 1:
+				alone.served = count
+				if alone.passed():
+					passed_with.append(count)
+			check("%s %s: passed from %d on" % [path.get_file(), week.days[i].day_name, minimums[i]],
+					passed_with == Array(range(minimums[i], alone.day_customers() + 1), TYPE_INT, &"", null), str(passed_with))
+			alone.spawner.free()
+			alone.free()
 
 
 ## Minimums that don't fit the day.
 func _test_odd_minimums() -> void:
-	var small := _day_alone(PackedInt32Array([2]), 5, false)
+	var small := _day_alone(PackedInt32Array([2]), 5)
 	small.served = 1
 	check("a minimum above the day's customers: not passed with one missing", small.minimum() == 2
 			and not small.passed(), "minimum %d" % small.minimum())
@@ -313,16 +311,14 @@ func _test_odd_minimums() -> void:
 	small.free()
 
 
-## A Day that isn't in the tree, with waves of [param sizes] and maybe a part customer.
-func _day_alone(sizes: PackedInt32Array, minimum: int, with_part: bool) -> Day:
+## A Day that isn't in the tree, with waves of [param sizes].
+func _day_alone(sizes: PackedInt32Array, minimum: int) -> Day:
 	var alone := Day.new()
 	alone.min_served = minimum
 	alone.spawner = CustomerSpawner.new()
 	alone.spawner.wave_sizes = sizes
 	for i in sizes.size():
 		alone.spawner.wave_times.append(i * 10.0)
-	if with_part:
-		alone.spawner.set_part(CopterBook.book().parts[0], null, 1.0)
 	return alone
 
 

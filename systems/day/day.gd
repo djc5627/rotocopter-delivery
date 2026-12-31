@@ -70,9 +70,9 @@ const COUNT_FROM := 3
 ## Seconds "Go!" shows once the day starts (read by the banner).
 @export_range(0.0, 10.0, 0.05) var go_time := 0.8
 ## Seconds the day lasts, from "Go!" to the clock running out (Run copies
-## DayPlan.day_length here, and RunBoosts adds the horn's seconds).
+## DayPlan.day_length here).
 @export_range(1.0, 1800.0, 1.0) var day_length := 300.0
-## How many customers must be served to pass the day, the part customer included (Run
+## How many customers must be served to pass the day (Run
 ## copies DayPlan.min_served here). 0: any number passes. See minimum().
 @export_range(0, 50) var min_served := 0
 ## How many of the day's last seconds the waiting customers nag as often as they

@@ -108,10 +108,9 @@ func _test_first_day() -> void:
 	check("the end records the day", RunState.records.size() == 1, "%d records" % RunState.records.size())
 	if RunState.records.size() == 1:
 		var record: Dictionary = RunState.records[0]
-		# One more than the waves': the part customer.
 		check("the record has the day's numbers", record.get("name") == "Firstday"
 				and record.get("served") == 1 and not record.has("strikes")
-				and record.get("score") == points and record.get("customers") == today.customer_count() + 1,
+				and record.get("score") == points and record.get("customers") == today.customer_count(),
 				str(record))
 	check("the run total has the day's score", RunState.run_total == points,
 			"%d, wanted %d" % [RunState.run_total, points])
@@ -274,7 +273,7 @@ func _test_lost(index: int) -> void:
 	check("%s: the next board starts a new run" % label, RunState.running and RunState.day_index == 0
 			and RunState.run_seed == board_run.new_run_seed and RunState.run_total == 0
 			and deliveries.score == 0 and RunState.stars.is_empty()
-			and RunState.parts.is_empty() and RunState.records.is_empty(),
+			and RunState.copter_points() == 4 and RunState.records.is_empty(),
 			"day %d, $%d, %s, %s" % [RunState.day_index, RunState.run_total, RunState.stars, RunState.parts])
 
 

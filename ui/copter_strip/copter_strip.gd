@@ -1,7 +1,6 @@
 class_name CopterStrip
 extends CanvasLayer
-## The copter's four parts in the pause menu, left of its rows and just above the gold
-## PartTicket: faded until the run has them (RunState.parts). On dark wood with an edge in
+## The copter's four parts in the pause menu, left of its rows: faded until the run has them (RunState.parts). On dark wood with an edge in
 ## the copter's gold. Hidden in play (PauseMenu.paused_changed).
 ##
 ## A part is shown as good as it is on the board's Copter (Copter.shown_level()): one won
@@ -12,7 +11,7 @@ extends CanvasLayer
 ## or touch input.
 
 @export_group("Place")
-## Pixels from its bottom down to the middle of the screen. The PartTicket starts as far below.
+## Pixels from its bottom down to the middle of the screen.
 @export_range(0.0, 200.0, 1.0) var middle_gap := 7.0
 
 @export_group("Look")

@@ -9,9 +9,7 @@ extends GameTest
 ## on a fill in the item's colour (white for anything), pulses smoothly within 1 +- pulse_amount and draws at the scale
 ## it reports, can't catch the mouse (a Node2D, not a Control), and goes once
 ## its customer is served or freed. It's world_size metres wide as the camera
-## sees it, so it shrinks when the camera moves away. A customer
-## who offers a copter part has a smaller bubble with the part's sticker that overlaps theirs,
-## pulses with it, and stays on the screen at either side of it. A customer whose patience can
+## sees it, so it shrinks when the camera moves away. A customer whose patience can
 ## run out has a bar over the bubble: as much of it as DrainCurve shows of what they have left,
 ## from the left, green, then yellow under a half and red under a quarter. Under a quarter the
 ## bubble shakes about the tail's tip, which stays where it was.
@@ -142,7 +140,6 @@ func run() -> void:
 		check("then stands straight again", is_zero_approx(bubble_any.rotation)
 				and bubble_any.tail_tip().distance_to(tip) < 2.0, "%.2f" % bubble_any.rotation)
 
-	await _part_customer(anything)
 	await _patience(anything)
 
 	var near := _metres_wide(anything)
@@ -168,58 +165,7 @@ func run() -> void:
 	await _households()
 
 
-## [param customer] offers a part, in the middle and at both sides of the screen, then
-## none again.
-func _part_customer(customer: Character) -> void:
-	var bubble := icons.bubble_for(customer)
-	check("no part: no second bubble", bubble.offer == null and not bubble.offer_rect().has_area())
-	var part := CopterBook.book().parts[0]
-	customer.offer = part
-	await wait_frames(2)
-	check("a part: its sticker, in the same bubble node", bubble.offer == ItemPicture.sticker_for(part.model)
-			and icons.bubble_for(customer) == bubble and bubble.texture == ItemPicture.sticker_for(null))
-	var head := camera.unproject_position(customer.head_top())
-	var tip := bubble.tail_tip()
-	check("a part: the tail still ends just above the head", absf(tip.x - head.x) < 2.0 and tip.y < head.y
-			and head.y - tip.y <= icons.head_gap * bubble.scale.y + 1.0, "tip %s, head %s" % [tip, head])
-	var radius := (icons.bubble_size * 0.5 + icons.border_width) * bubble.drawn_scale * bubble.scale.x
-	var rect := bubble.offer_rect()
-	var apart := rect.get_center().distance_to(bubble.centre())
-	check("a part: the second bubble is smaller, and overlaps the big one's edge a bit",
-			rect.size.x < radius * 2.0 and apart < radius + rect.size.x * 0.5 and apart > radius,
-			"%.1f apart, %.1f and %.1f" % [apart, radius, rect.size.x * 0.5])
-	var widths: Array[float] = []
-	for i in ceili(icons.pulse_period * FPS):
-		await wait_frames(1)
-		widths.append(bubble.offer_rect().size.x / bubble.drawn_scale)
-	check("a part: both pulse together", widths.max() - widths.min() < 0.01,
-			"%.2f to %.2f" % [widths.min(), widths.max()])
-
-	var was := customer.position
-	var screen := root.get_visible_rect()
-	var level := camera.global_position.distance_to(customer.head_top())
-	for side: int in [-1, 1]:
-		# Near enough to the side that the second bubble can't be there.
-		var x := radius + 2.0 if side < 0 else screen.size.x - radius - 2.0
-		customer.set_physics_process(false)
-		for i in 6:
-			var now := camera.unproject_position(customer.head_top())
-			customer.global_position += camera.project_position(Vector2(x, now.y), level) \
-					- camera.project_position(now, level)
-		await wait_frames(3)
-		rect = bubble.offer_rect()
-		check("a part, by the %s side: its bubble is on the screen" % ("left" if side < 0 else "right"),
-				absf(bubble.position.x - x) < 10.0 and bubble.offer_side == -side
-				and rect.position.x >= 0.0 and rect.end.x <= screen.size.x,
-				"%s, bubble at %.0f" % [rect, bubble.position.x])
-	customer.position = was
-	customer.set_physics_process(true)
-	customer.offer = null
-	await wait_frames(2)
-	check("no part again: back to one bubble", not bubble.offer_rect().has_area())
-
-
-## [param customer]'s patience runs out, without and with a part to offer.
+## [param customer]'s patience runs out.
 func _patience(customer: Character) -> void:
 	var bubble := icons.bubble_for(customer)
 	customer.patience_share = 0.1
@@ -227,61 +173,53 @@ func _patience(customer: Character) -> void:
 	check("waits forever: no bar", not bubble.has_bar and not bubble.bar_rect().has_area())
 	check("waits forever: never shakes", await _swing(bubble) == 0.0)
 	customer.has_patience = true
-	for part: CopterPart in [null, CopterBook.book().parts[0]]:
-		customer.offer = part
-		var label := "bar, a part" if part else "bar"
-		for share: float in [1.0, 0.75, 0.5, 0.49, 0.25, 0.24, 0.1, 0.0]:
-			customer.patience_share = share
-			await wait_frames(2)
-			var bar := bubble.bar_rect().grow(-icons.bar_border_width * bubble.drawn_scale * bubble.scale.x)
-			var left := bubble.time_rect()
-			check("%s at %.2f: as much as DrainCurve shows" % [label, share], bubble.has_bar
-					and absf(left.size.x / bar.size.x - DrainCurve.shown(share)) < 0.002, "%.3f" % (left.size.x / bar.size.x))
-			check("%s at %.2f: from the left" % [label, share], left.position.distance_to(bar.position) < 0.05
-					and absf(left.end.y - bar.end.y) < 0.05, "%s in %s" % [left, bar])
-			var color := PatienceColors.GREEN
-			if share < 0.25:
-				color = PatienceColors.RED
-			elif share < 0.5:
-				color = PatienceColors.YELLOW
-			check("%s at %.2f: its colour" % [label, share], bubble.bar_color() == color, str(bubble.bar_color()))
-		check("%s: over the bubble, as wide, and joined to it" % label, bubble.bar_rect().end.y <= bubble.body_rect().position.y
-				+ icons.border_width * bubble.scale.y and absf(bubble.bar_rect().get_center().x - bubble.centre().x) < 0.5
-				and absf(bubble.bar_rect().size.x - bubble.body_rect().size.x) < 2.0,
-				"%s over %s" % [bubble.bar_rect(), bubble.body_rect()])
-
-		customer.patience_share = 0.25
+	var label := "bar"
+	for share: float in [1.0, 0.75, 0.5, 0.49, 0.25, 0.24, 0.1, 0.0]:
+		customer.patience_share = share
 		await wait_frames(2)
-		check("%s: a quarter left, it's still" % label, await _swing(bubble) == 0.0)
-		var head := camera.unproject_position(customer.head_top())
-		var tip := bubble.tail_tip()
-		check("%s: the tail still ends just above the head" % label, absf(tip.x - head.x) < 2.0 and tip.y < head.y
-				and head.y - tip.y <= icons.head_gap * bubble.scale.y + 1.0, "tip %s, head %s" % [tip, head])
-		var size := bubble.drawn_scale * bubble.scale.x
-		var radius := (icons.bubble_size * 0.5 + icons.border_width) * size
-		var below := tip.y - bubble.centre().y - radius
-		check("%s: the tail shows below it" % label, below >= icons.tail_length * size - 0.5
-				and below < icons.tail_length * size * 2.5, "%.1f px" % below)
-		if part:
-			var rect := bubble.offer_rect()
-			var apart := rect.get_center().distance_to(bubble.centre())
-			check("%s: the second bubble overlaps the edge a bit" % label, apart < radius + rect.size.x * 0.5
-					and apart > radius, "%.1f apart, %.1f and %.1f" % [apart, radius, rect.size.x * 0.5])
+		var bar := bubble.bar_rect().grow(-icons.bar_border_width * bubble.drawn_scale * bubble.scale.x)
+		var left := bubble.time_rect()
+		check("%s at %.2f: as much as DrainCurve shows" % [label, share], bubble.has_bar
+				and absf(left.size.x / bar.size.x - DrainCurve.shown(share)) < 0.002, "%.3f" % (left.size.x / bar.size.x))
+		check("%s at %.2f: from the left" % [label, share], left.position.distance_to(bar.position) < 0.05
+				and absf(left.end.y - bar.end.y) < 0.05, "%s in %s" % [left, bar])
+		var color := PatienceColors.GREEN
+		if share < 0.25:
+			color = PatienceColors.RED
+		elif share < 0.5:
+			color = PatienceColors.YELLOW
+		check("%s at %.2f: its colour" % [label, share], bubble.bar_color() == color, str(bubble.bar_color()))
+	check("%s: over the bubble, as wide, and joined to it" % label, bubble.bar_rect().end.y <= bubble.body_rect().position.y
+			+ icons.border_width * bubble.scale.y and absf(bubble.bar_rect().get_center().x - bubble.centre().x) < 0.5
+			and absf(bubble.bar_rect().size.x - bubble.body_rect().size.x) < 2.0,
+			"%s over %s" % [bubble.bar_rect(), bubble.body_rect()])
 
-		customer.patience_share = 0.24
-		await wait_frames(2)
-		var swing := await _swing(bubble)
-		check("%s: less than a quarter, it shakes a little" % label, swing > deg_to_rad(icons.cross_shake_degrees) * 0.7
-				and swing <= deg_to_rad(icons.cross_shake_degrees) + 0.001, "%.1f degrees" % rad_to_deg(swing))
-		check("%s: about the tail's tip" % label, bubble.tail_tip().distance_to(tip) < 0.5,
-				"%s, was %s" % [bubble.tail_tip(), tip])
+	customer.patience_share = 0.25
+	await wait_frames(2)
+	check("%s: a quarter left, it's still" % label, await _swing(bubble) == 0.0)
+	var head := camera.unproject_position(customer.head_top())
+	var tip := bubble.tail_tip()
+	check("%s: the tail still ends just above the head" % label, absf(tip.x - head.x) < 2.0 and tip.y < head.y
+			and head.y - tip.y <= icons.head_gap * bubble.scale.y + 1.0, "tip %s, head %s" % [tip, head])
+	var size := bubble.drawn_scale * bubble.scale.x
+	var radius := (icons.bubble_size * 0.5 + icons.border_width) * size
+	var below := tip.y - bubble.centre().y - radius
+	check("%s: the tail shows below it" % label, below >= icons.tail_length * size - 0.5
+			and below < icons.tail_length * size * 2.5, "%.1f px" % below)
+
+	customer.patience_share = 0.24
+	await wait_frames(2)
+	var swing := await _swing(bubble)
+	check("%s: less than a quarter, it shakes a little" % label, swing > deg_to_rad(icons.cross_shake_degrees) * 0.7
+			and swing <= deg_to_rad(icons.cross_shake_degrees) + 0.001, "%.1f degrees" % rad_to_deg(swing))
+	check("%s: about the tail's tip" % label, bubble.tail_tip().distance_to(tip) < 0.5,
+			"%s, was %s" % [bubble.tail_tip(), tip])
 	customer.shake_head()
 	var most := 0.0
 	for i in ceili(customer.head_shake_time * FPS):
 		await wait_frames(1)
 		most = maxf(most, absf(bubble.rotation))
 	check("it still swings with a head shake", most > 0.2, "%.2f" % most)
-	customer.offer = null
 	customer.has_patience = false
 	customer.patience_share = 1.0
 	await wait_frames(2)
@@ -320,7 +258,6 @@ func _households() -> void:
 	await _a_bubble_each(homes[0])
 	await _served(homes[0])
 	await _side_by_side(homes)
-	await _gold(homes[0])
 	world.free()
 
 
@@ -451,19 +388,6 @@ func _side_by_side(homes: Array[Home]) -> void:
 	check("two for three, side by side, don't touch", ends[0] < ends[1], "%.1f and %.1f" % [ends[0], ends[1]])
 	for household in households:
 		await _clear(household)
-
-
-func _gold(home: Home) -> void:
-	var household := await _put_out(home, [TANK])
-	var customer := household.customers[0]
-	var bubble := icons.bubble_for(customer)
-	customer.offer = CopterBook.book().parts[0]
-	await wait_frames(2)
-	check("the gold customer: the same bar as anyone, and their part beside it", bubble.has_bar and bubble.offer == ItemPicture.sticker_for(customer.offer.model)
-			and bubble.offer_rect().has_area())
-	check("and clear of the tag", not bubble.offer_rect().intersects(bubble.tag_rect(0)),
-			"%s, %s" % [bubble.offer_rect(), bubble.tag_rect(0)])
-	await _clear(household)
 
 
 ## Puts out a household wanting the items at [param orders], and waits till they've landed

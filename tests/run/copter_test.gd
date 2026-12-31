@@ -1,7 +1,6 @@
 extends GameTest
 ## The copter (entities/copter/copter.tscn) shows each part the run has in its place,
-## scrap or fine, and its cut-out while it's missing, and changes back when told to. A
-## fine one that flies in takes a scrap one's place as it lands. Every part in
+## scrap or fine, and its cut-out while it's missing, and changes back when told to. Every part in
 ## the book has a place, and elves can't walk through it.
 
 const COPTER := "res://entities/copter/copter.tscn"
@@ -43,18 +42,6 @@ func run() -> void:
 	all[&"engine"] = RunState.PART_SCRAP
 	copter.show_parts(all)
 	check("a fine one made scrap: once, as scrap", _is_there(&"engine") and _shows(&"engine", RunState.PART_SCRAP))
-	var engine := CopterBook.book().part(&"engine")
-	copter.fly_in(engine, Vector3(4, 0, 4))
-	await wait_seconds(copter.fly_delay + copter.fly_time * 0.8)
-	check("the scrap one stays while the fine one flies", _is_there(&"engine")
-			and _shows(&"engine", RunState.PART_SCRAP))
-	await wait_seconds(copter.fly_time * 0.2 + copter.land_time + 0.1)
-	check("it lands in the scrap one's place", _is_there(&"engine") and _shows(&"engine", RunState.PART_FINE)
-			and copter.part_model(&"engine").scale.is_equal_approx(Vector3.ONE))
-	var children := copter.get_child_count()
-	copter.fly_in(engine, Vector3(4, 0, 4))
-	check("a fine one there already: nothing flies", copter.get_child_count() == children)
-
 	copter.show_parts(none)
 	await wait_frames(1)
 	check("told to show none again: all cut-outs", book.all(

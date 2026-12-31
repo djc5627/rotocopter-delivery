@@ -9,11 +9,7 @@ extends Node3D
 ## &"wheels"), and its cut-out under it (CutOut). The part's model is put in at the
 ## cut-out's own turn, its origin on the marker.
 ##
-## The one on the board (follows_run) starts with the run's parts (RunState.parts) and
-## hears PartOffers: a fine part just won hops out of the served customer after fly_delay,
-## flies here in an arc, and fits itself with a squash as its name and what it does pop
-## up over the copter once. A scrap one stays in the place until the fine one lands on it.
-## A part earned as scrap is only there from the next morning.
+## The one on the board (follows_run) starts with the run's parts (RunState.parts).
 ##
 ## For the part won in a crate, whoever runs the show calls: rattle() for each box that goes
 ## in, knock_off() to be rid of the junk one, and slam_on() when the new one lands.
@@ -25,7 +21,7 @@ const GROUP := &"copters"
 ## Draw order of the titles of a part that slams on: over the gold ring and glow (PartShow).
 const TITLE_PRIORITY := 10
 
-## Whether it shows the run's parts and new ones fly in. Off for a picture of one, which
+## Whether it shows the run's parts. Off for a picture of one, which
 ## shows what show_parts() is given.
 @export var follows_run := true
 ## How many times as big it is: its frame, the parts on it and its Body. Its own scale stays 1,
@@ -35,24 +31,9 @@ const TITLE_PRIORITY := 10
 ## more of it shows from above.
 @export_range(0.0, 45.0, 0.5) var umbrella_tip := 14.0
 
-@export_group("A part flying in")
-## Seconds after its customer is served that a part sets off: about when their balloon
-## does.
-@export_range(0.0, 5.0, 0.05) var fly_delay := 1.1
-## Seconds it's in the air, and how high its arc goes above a straight line (m).
-@export_range(0.1, 5.0, 0.05) var fly_time := 1.1
-@export_range(0.0, 10.0, 0.1) var fly_height := 3.0
-## Whole turns it makes on the way.
-@export_range(0, 5, 1) var fly_turns := 1
 ## How much it squashes as it lands (share of its height), and for how long (s).
 @export_range(0.0, 0.8, 0.01) var land_squash := 0.35
 @export_range(0.05, 2.0, 0.01) var land_time := 0.4
-## The popup's font size, how high over the copter it starts (m), and how many seconds
-## longer than other popups it stays.
-@export_range(8, 512, 1) var popup_font_size := 64
-@export_range(0.0, 6.0, 0.05) var popup_height := 2.2
-@export_range(0.0, 10.0, 0.1) var popup_hold := 1.6
-
 @export_group("A part slamming on")
 ## How high a part hops (m) and how far it shakes (degrees) with its crate's first box, and
 ## with the last one. For how long (s).
@@ -79,6 +60,8 @@ const TITLE_PRIORITY := 10
 ## The title's font size, and how high over the ground it starts (m).
 @export_range(8, 512, 1) var title_font_size := 84
 @export_range(0.0, 10.0, 0.05) var title_height := 5.5
+## How many seconds longer than other popups it stays.
+@export_range(0.0, 10.0, 0.1) var title_hold := 1.6
 @export_group("")
 
 ## The parts it shows, each part's id to the model in its place, to how good that one is and
@@ -101,7 +84,6 @@ func _ready() -> void:
 	# The board's own nodes may come into the tree after its layout, and its Run may start
 	# a new run.
 	show_parts.call_deferred(RunState.parts, RunState.versions)
-	_listen.call_deferred()
 
 
 ## Shows each part in [param levels] (RunState.parts: an id to how good it is) in its
@@ -183,7 +165,7 @@ func slam_on(part: CopterPart, version: PartVersion) -> void:
 		HitPuff.spawn(get_parent(), global_position, way, slam_dust_radius * size, slam_dust_size,
 				slam_dust_time, slam_dust_color)
 	var title := FloatingText.spawn(self, version.title + "!", global_position + Vector3.UP * title_height, CopterBook.GOLD,
-			title_font_size, FloatingText.OUTLINE_COLOR, -1, popup_hold)
+			title_font_size, FloatingText.OUTLINE_COLOR, -1, title_hold)
 	title.render_priority = TITLE_PRIORITY
 	title.outline_render_priority = TITLE_PRIORITY - 1
 	if _slamming:
@@ -197,33 +179,6 @@ func slam_on(part: CopterPart, version: PartVersion) -> void:
 	_squash(0.0, part.id)
 
 
-## The fine version of [param part], just won at [param from] (world position), flies to
-## its place. Nothing if it's there already.
-func fly_in(part: CopterPart, from: Vector3) -> void:
-	var place := spot(part.id)
-	if place == null or shown_level(part.id) == RunState.PART_FINE:
-		return
-	var flying := part.model_at(RunState.PART_FINE).instantiate() as Node3D
-	flying.visible = false
-	# The copter's child, so it goes with the board.
-	add_child(flying)
-	var turn := (place.get_node("CutOut") as Node3D).global_basis
-	var start := from + Vector3.UP
-	var tween := create_tween()
-	tween.tween_interval(fly_delay)
-	tween.tween_callback(flying.show)
-	tween.tween_method(func(share: float) -> void:
-		var at := start.lerp(place.global_position, share)
-		at.y += sin(share * PI) * fly_height
-		flying.global_transform = Transform3D(turn.rotated(Vector3.UP, share * TAU * fly_turns), at),
-			0.0, 1.0, fly_time)
-	tween.tween_callback(func() -> void:
-		flying.queue_free()
-		_show_part(part, RunState.PART_FINE)
-		_popup(part))
-	tween.tween_method(_squash.bind(part.id), 0.0, 1.0, land_time)
-
-
 ## Makes the frame, the parts' places and the Body as big as [member size] says.
 func _grow() -> void:
 	for node: Node3D in [$Frame, $Spots]:
@@ -234,13 +189,6 @@ func _grow() -> void:
 		box.size *= size
 		shape.shape = box
 		shape.position *= size
-
-
-func _listen() -> void:
-	for node in get_tree().get_nodes_in_group(&"part_offers"):
-		var offers := node as PartOffers
-		if offers and not offers.part_won.is_connected(fly_in):
-			offers.part_won.connect(fly_in)
 
 
 ## Squashes the part [param id] in its place and lets it spring back, [param share] of
@@ -305,13 +253,6 @@ func _forget(id: StringName) -> void:
 	_rests.erase(id)
 	_levels[id] = RunState.PART_NONE
 	_versions[id] = &""
-
-
-## "Wheels! You walk faster."
-func _popup(part: CopterPart) -> void:
-	FloatingText.spawn(self, "%s! %s" % [part.display_name, part.effect_text],
-			global_position + Vector3.UP * popup_height, CopterBook.GOLD, popup_font_size,
-			FloatingText.OUTLINE_COLOR, -1, popup_hold)
 
 
 func _show_part(part: CopterPart, level: int, version: StringName = &"") -> void:

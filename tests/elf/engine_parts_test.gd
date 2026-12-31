@@ -3,9 +3,8 @@ extends GameTest
 ## items in the arms from the ground, a bin or a net, and no seventh; all set down apart, put
 ## on a shelf, handed over, thrown or knocked loose; held in two piles, with all six in the
 ## bubble in two rows. Travel light: faster than walking with one thing or none, a big box
-## too, and as ever with two; never past fastest_speed. Both count from part_won, from
-## PartOffers and PartCrates alike, and for an elf who joins later; applying twice changes
-## nothing. A part won in a version gives none of the old boosts; one won without still does.
+## too, and as ever with two; never past fastest_speed. Both count from part_won,
+## and for an elf who joins later; applying twice changes nothing.
 ##
 ## A bare world: the elf at the origin facing -Z, driven with touch_grab and touch_use.
 
@@ -44,10 +43,8 @@ func run() -> void:
 	await _light_walks_faster()
 	await _never_too_fast()
 	await _twice()
-	await _no_old_boosts()
 	await _flags()
 	await _joining()
-	await _both_say_so()
 	await _from_part_crates()
 	world.free()
 	RunState.reset()
@@ -318,21 +315,6 @@ func _twice() -> void:
 	check("without the part it's as its scene has it", _values(elf) == _own_values(), str(_values(elf)))
 
 
-func _no_old_boosts() -> void:
-	await _build()
-	RunState.parts[ENGINE] = RunState.PART_SCRAP
-	boosts.apply()
-	check("setup: a scrap engine helps the old way", elf.carry_speed_scale > _own_values()[1], str(_values(elf)))
-	_win(ENGINE, &"light")
-	check("with a version the old boost is gone", elf.carry_speed_scale == _own_values()[1], str(_values(elf)))
-	_win(PROPELLER, &"lob")
-	check("a propeller with a version throws no further", elf.free_throw_distance == _own_values()[2], str(_values(elf)))
-	_win(ENGINE)
-	_win(PROPELLER)
-	check("without versions both still help", elf.carry_speed_scale > _own_values()[1]
-			and elf.free_throw_distance > _own_values()[2] and not elf.runs_light and not elf.can_lob, str(_values(elf)))
-
-
 func _flags() -> void:
 	for version: StringName in [&"six", &"light", &"lob", &"wind"]:
 		await _build()
@@ -358,27 +340,6 @@ func _joining() -> void:
 	boosts.apply()
 	check("each goes back to their own", other.stack_size == 2 and late.stack_size == _own_values()[3]
 			and other.runs_light and late.runs_light, "%d and %d" % [other.stack_size, late.stack_size])
-
-
-## PartOffers and PartCrates on one board, whichever comes first, and after RunBoosts.
-func _both_say_so() -> void:
-	for crates_first: bool in [false, true]:
-		await _build()
-		var offers := PartOffers.new()
-		var crates := PartCrates.new()
-		for node: Node in ([crates, offers] if crates_first else [offers, crates]):
-			world.add_child(node)
-			await wait_frames(3)
-		var label := "crates first" if crates_first else "offers first"
-		var engine := CopterBook.book().part(ENGINE)
-		RunState.win_part(ENGINE, &"six")
-		await wait_frames(3)
-		check("%s: not before part_won" % label, elf.stack_size < 6, str(elf.stack_size))
-		crates.part_won.emit(engine, engine.version(&"six"))
-		check("%s: PartCrates' counts" % label, elf.stack_size == 6, str(elf.stack_size))
-		RunState.win_part(ENGINE, &"light")
-		offers.part_won.emit(engine, Vector3.ZERO)
-		check("%s: PartOffers' counts" % label, elf.runs_light and elf.stack_size < 6, str(_values(elf)))
 
 
 ## A crate filled for real: the ability comes with the slam.
@@ -426,7 +387,7 @@ func _own_values() -> Array:
 
 
 ## Wins the part for the run and has RunBoosts see it.
-func _win(id: StringName, version: StringName = &"") -> void:
+func _win(id: StringName, version: StringName) -> void:
 	RunState.win_part(id, version)
 	boosts.apply()
 

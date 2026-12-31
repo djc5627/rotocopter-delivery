@@ -390,7 +390,7 @@ func _show_copter() -> void:
 	if _run_ending:
 		_copter.show_picture(RunState.parts)
 	else:
-		_copter.show_row(RunState.parts, run.scrap_earned())
+		_copter.show_row(RunState.parts)
 
 
 func _points_text(points: int) -> String:

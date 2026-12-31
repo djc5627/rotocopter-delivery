@@ -75,8 +75,6 @@ func _test_won() -> void:
 	for week: int in [1, 2]:
 		RunState.start_new_run(SEED)
 		await _build_world(DAYS - 1)
-		for part in CopterBook.book().parts:
-			RunState.earn_scrap(part)
 		day.end_day(true)
 		var label := "won week %d" % week
 		check("%s: 40 miles, saved before run_ended" % label, ended == ([40 * week] as Array[int]), str(ended))

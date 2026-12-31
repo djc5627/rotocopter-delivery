@@ -40,13 +40,13 @@ extends Node
 ## upcoming_households() the same ones by household.
 ##
 ## call_wave() brings the next wave out early, once the first is out and nobody is
-## waiting or held over (can_call_wave()). The other waves and the part customer keep
+## waiting or held over (can_call_wave()). The other waves keep
 ## their own times. Called households without a free home come out as homes free. They
 ## come quietly: whoever called them makes the sound.
 ##
 ## A household shares one timer (Household). It starts when the last of them has landed
 ## outside and lasts patience seconds, longer if any of them ordered a recipe
-## (recipe_patience, once) or a copter part (part_patience). Serving one while others still
+## (recipe_patience, once). Serving one while others still
 ## wait gives them served_time_back, never past full. When it runs out everyone not yet
 ## served goes home together: each counts in missed and has customer_gave_up emitted, and
 ## they stomp back in (Character.go_home()) through a door that slams once (Home.let_in()).
@@ -67,15 +67,6 @@ extends Node
 ## those who don't want a recipe, and the one recipe everyone else wants. Everything is
 ## still rolled as without it, so the homes, looks and recipes' places don't change.
 ##
-## With waves, one more customer can offer a copter part (roll_part(), set_part()):
-## the part customer, always alone at their home. They come out at a time of their own,
-## or if every home is taken at the first that frees, ahead of anyone held over. They want a recipe, wait like
-## everyone else, and count in day_customers() and customers_left(). customer_served
-## tells PartOffers when they're served. Their rolls have generators of their own, and
-## the other customers' homes are rolled as if they weren't there, so everyone else is
-## the one the seed gives without them. Only a customer whose home is taken because of
-## them goes to another.
-##
 ## Customers nag while they wait (CustomerNag), one for each household, each starting a
 ## little after those already waiting at other homes. The Day sets frantic for its last
 ## minute, so they all nag as often as they can; stop() ends the nagging.
@@ -84,8 +75,8 @@ extends Node
 ## their home's customers, and the others there keep their places. A served one's
 ## windows are repaired, and customer_served is emitted.
 ##
-## With waves, all_done is emitted once when every wave and the part customer have
-## come out, none is held over and no customer is still waiting. stop() ends it early: no more
+## With waves, all_done is emitted once when every wave has come
+## out, none is held over and no customer is still waiting. stop() ends it early: no more
 ## customers come out, pending respawns are dropped, and the customers still
 ## waiting stay on their doorsteps (their time stands still, they can still be served,
 ## and lose_customer() no longer makes them give up); all_done then never fires.
@@ -105,10 +96,6 @@ signal customer_served(customer: Character, home: Home)
 ## Emitted once, with waves, when every wave has come out and no customer is
 ## held over or still waiting. Never without waves, or after stop().
 signal all_done
-
-## How today's part customer is doing: none today, still to come out, waiting outside,
-## served, or gone without being served (also when the day stops first).
-enum PartState { NONE, COMING, WAITING, WON, GONE }
 
 ## The character made for each customer.
 @export var character_scene: PackedScene = preload("res://entities/characters/character.tscn")
@@ -158,8 +145,6 @@ enum PartState { NONE, COMING, WAITING, WON, GONE }
 ## Seconds more for a household in which anyone wants a recipe, once. Not for a recipe
 ## that's one of items, as firewood is: it's ordered like a single item.
 @export_range(0.0, 600.0, 1.0) var recipe_patience := 20.0
-## Seconds more for the part customer, instead of recipe_patience.
-@export_range(0.0, 600.0, 1.0) var part_patience := 40.0
 ## Seconds a household gets back when one of them is served and others still wait. Never
 ## past full.
 @export_range(0.0, 600.0, 1.0) var served_time_back := 15.0
@@ -188,7 +173,7 @@ var frantic := false:
 ## How many of the day's customers have gone without their package: those whose patience
 ## ran out, and those lose_customer() took.
 var missed := 0
-## How many customers have come out, not counting the part customer.
+## How many customers have come out.
 var spawned_count := 0
 
 ## A wave is shared among this many homes at most, unless they can't hold it.
@@ -244,22 +229,6 @@ var _held_sizes := PackedInt32Array()
 var _called := 0
 ## The sizes of each wave's households, for the waves split so far (_wave_split()).
 var _splits: Array[PackedInt32Array] = []
-## Today's part, its customer's order and when they come out, in seconds after start()
-## (see set_part()).
-var _part: CopterPart
-var _part_order: DeliveryItem
-var _part_time := 0.0
-var _part_state := PartState.NONE
-## Whether the part customer has come out.
-var _part_out := false
-## The home the part customer came out at, until someone else comes out there.
-var _part_home: Home
-## Picks the part customer's home and look, and the home of anyone whose own is taken
-## because of them.
-var _part_rng := RandomNumberGenerator.new()
-## Home → the home its customer would have come out at without a part customer, for
-## those who had to go to another.
-var _meant_homes: Dictionary[Home, Home] = {}
 
 
 func _ready() -> void:
@@ -276,13 +245,11 @@ func set_seed(new_seed: int) -> void:
 	if spawn_seed != 0:
 		_rng.seed = spawn_seed
 		_recipe_rng.seed = hash([spawn_seed, "recipes"])
-		_part_rng.seed = hash([spawn_seed, "part customer"])
 		_order_rng.seed = hash([spawn_seed, "orders"])
 		_household_rng.seed = hash([spawn_seed, "households"])
 	else:
 		_rng.randomize()
 		_recipe_rng.randomize()
-		_part_rng.randomize()
 		_order_rng.randomize()
 		_household_rng.randomize()
 	_splits.clear()
@@ -298,62 +265,6 @@ func set_orders(bag: Array[DeliveryItem], recipe: DeliveryItem) -> void:
 	_bag = bag.duplicate()
 	_bag_dealt = 0
 	_day_recipe = recipe
-
-
-## Gives the day a customer who offers [param part], wants [param order] and comes out
-## [param time] seconds after start(). Null: no part customer. Call it before start().
-## Only with waves.
-func set_part(part: CopterPart, order: DeliveryItem, time: float) -> void:
-	_part = part
-	_part_order = order
-	_part_time = time
-	_part_state = PartState.COMING if part else PartState.NONE
-
-
-## set_part() with the day's recipe (set_orders(); without one, a random one) and a time
-## between [param from] and [param to], picked by spawn_seed (so call set_seed() and
-## set_orders() first).
-func roll_part(part: CopterPart, from: float, to: float) -> void:
-	# Not _part_rng: _ready may still seed that one again.
-	var rng := RandomNumberGenerator.new()
-	if spawn_seed != 0:
-		rng.seed = hash([spawn_seed, "part order"])
-	else:
-		rng.randomize()
-	var recipes := RecipeBook.book().recipes
-	var order: DeliveryItem = null
-	if not recipes.is_empty():
-		# Rolled even when the day has its own, so the time doesn't move.
-		order = recipes[rng.randi_range(0, recipes.size() - 1)]
-	if _day_recipe:
-		order = _day_recipe
-	set_part(part, order, rng.randf_range(from, to))
-
-
-## The part today's part customer offers, whatever has become of them. Null if there's
-## none today.
-func part_offer() -> CopterPart:
-	return _part if _has_part() else null
-
-
-## What the part customer wants, from set_part() until they're served or gone. Null
-## after that, and if there's none today.
-func part_order() -> DeliveryItem:
-	if part_state() == PartState.COMING or part_customer() != null:
-		return _part_order
-	return null
-
-
-## The part customer while they're outside waiting for their package, else null.
-func part_customer() -> Character:
-	if _part_state != PartState.WAITING:
-		return null
-	return _first_waiting(_part_home)
-
-
-## How today's part customer is doing.
-func part_state() -> PartState:
-	return _part_state if _has_part() else PartState.NONE
 
 
 ## The homes customers come out at (post office excluded).
@@ -373,7 +284,7 @@ func waiting_customers() -> Array[Character]:
 
 ## The orders of the next customers to come out, first next: with waves, the
 ## held-over customers' and the whole next wave's; with none, order_preview.
-## None with no items or after stop(). The part customer's isn't one (part_order()).
+## None with no items or after stop().
 func upcoming_orders() -> Array[DeliveryItem]:
 	var shown: Array[DeliveryItem] = []
 	if _stopped or items.is_empty():
@@ -425,8 +336,6 @@ func held_over() -> int:
 ## counted). 0 once the day is done; with no waves, just those waiting.
 func customers_left() -> int:
 	var left := maxi(_wave_customers() - spawned_count, 0)
-	if _has_part() and not _part_out:
-		left += 1
 	for customer in waiting_customers():
 		if customer.wants_package():
 			left += 1
@@ -452,7 +361,6 @@ func start() -> void:
 		_find_homes()
 	_started = true
 	if _has_waves():
-		_update_part()
 		_update_waves()
 		return
 	for i in _missing():
@@ -462,17 +370,17 @@ func start() -> void:
 
 ## Whether the first wave is over: the second one is out, by itself or called, or the first
 ## is and nobody from it is waiting for a package or held over. False before the first is out,
-## and with no waves. The part customer isn't one of them.
+## and with no waves.
 func first_wave_over() -> bool:
 	if _waves_out != 1:
 		return _waves_out > 1
 	return _held == 0 and not waiting_customers().any(func(customer: Character) -> bool:
-		return customer.wants_package() and customer.offer == null)
+		return customer.wants_package())
 
 
 ## Whether call_wave() would bring the next wave out now: the first wave is out, one is
 ## still to come, and nobody is held over. Then either there's a free home for each of its
-## households, whoever is still waiting at the others (the part customer's counts as taken),
+## households, whoever is still waiting at the others,
 ## or nobody is waiting for a package at all. Never with no waves, or after stop().
 func can_call_wave() -> bool:
 	if not _started or _stopped or _waves_out == 0 or _waves_out >= wave_times.size() or _held > 0:
@@ -489,8 +397,6 @@ func call_wave() -> int:
 	if not can_call_wave():
 		return 0
 	var size := _wave_size(_waves_out)
-	# First, so that no one called takes the home they need.
-	_update_part()
 	_hold_next_wave()
 	_called = _held_sizes.size()
 	_put_out_held()
@@ -506,8 +412,6 @@ func stop() -> void:
 		# One who got their package this very frame is still served in time.
 		_check_customers()
 	_stopped = true
-	if _part_state == PartState.COMING or _part_state == PartState.WAITING:
-		_part_state = PartState.GONE
 	_pending.clear()
 	for nag in _nags():
 		nag.stop()
@@ -518,10 +422,9 @@ func is_stopped() -> bool:
 	return _stopped
 
 
-## The day's customers in all: the sum of the waves' sizes, and the part customer if
-## there's one today, even before they come out. 0 means endless.
+## The day's customers in all: the sum of the waves' sizes. 0 means endless.
 func day_customers() -> int:
-	return _wave_customers() + (1 if _has_part() else 0)
+	return _wave_customers()
 
 
 ## The sum of the waves' sizes.
@@ -541,11 +444,6 @@ func _start() -> void:
 
 func _has_waves() -> bool:
 	return not wave_times.is_empty()
-
-
-## Whether today has a part customer, still to come or not.
-func _has_part() -> bool:
-	return _part != null and _has_waves()
 
 
 ## The size of wave [param index] (0 past the end of wave_sizes).
@@ -595,7 +493,6 @@ func _physics_process(delta: float) -> void:
 		if _has_waves():
 			_elapsed += delta
 			# First, so that no one held over takes the home they need.
-			_update_part()
 			_update_waves()
 		else:
 			for i in _missing():
@@ -620,13 +517,11 @@ func _physics_process(delta: float) -> void:
 			(home as Home).remove_customer(null)
 
 
-## Seconds a household that wants [param orders] and offers [param offer] waits in all. INF
+## Seconds a household that wants [param orders] waits in all. INF
 ## with no patience set: forever.
-func _patience_for(orders: Array[DeliveryItem], offer: CopterPart) -> float:
+func _patience_for(orders: Array[DeliveryItem]) -> float:
 	if patience <= 0.0:
 		return INF
-	if offer:
-		return patience + part_patience
 	return patience + (recipe_patience if orders.any(_is_recipe) else 0.0)
 
 
@@ -698,21 +593,6 @@ func _carrier_of(package: Package) -> Node3D:
 	return null
 
 
-## Puts the part customer out once they're due and a home is free.
-func _update_part() -> void:
-	if _part_state != PartState.COMING or _elapsed < _part_time:
-		return
-	var free := _free_homes()
-	if free.is_empty() or character_scene == null:
-		return
-	_part_home = free[_part_rng.randi_range(0, free.size() - 1)]
-	_part_state = PartState.WAITING
-	_part_out = true
-	var look := LOOKS[_part_rng.randi_range(0, LOOKS.size() - 1)]
-	var household := _put_out(_part_home, [look], [_part_order], _part)
-	customer_spawned.emit(household.customers[0], _part_home)
-
-
 ## Adds each wave now due to the households held over, and puts out as many of those as
 ## there are free homes.
 func _update_waves() -> void:
@@ -780,10 +660,9 @@ static func _ways_to_share(count: int, most: int, homes: int) -> Array[PackedInt
 	return ways
 
 
-## With waves, emits all_done once every wave and the part customer have come out
-## and no customer is held over or waiting.
+## With waves, emits all_done once every wave has come out and no customer is held over or waiting.
 func _check_all_done() -> void:
-	if _all_done_sent or not _has_waves() or _part_state == PartState.COMING:
+	if _all_done_sent or not _has_waves():
 		return
 	if _waves_out >= wave_times.size() and _held == 0 and _households.is_empty():
 		_all_done_sent = true
@@ -823,22 +702,12 @@ func _see_off(home: Variant, entry: Variant) -> void:
 		if customer and customer.has_package:
 			(home as Home).repair_windows()
 	if customer == null:
-		_lose_part(home)
 		return
 	if not _leaving.has(home):
 		_leaving[home] = []
 	(_leaving[home] as Array).append(customer)
 	if customer.has_package and not _stopped:
-		if home == _part_home:
-			_part_state = PartState.WON
 		customer_served.emit(customer, home)
-
-
-## The customer who was waiting at [param home] (not typed: it may be freed) is gone: if it
-## was the part customer, the part is lost.
-func _lose_part(home: Variant) -> void:
-	if home == _part_home and _part_state == PartState.WAITING:
-		_part_state = PartState.GONE
 
 
 ## Puts a new customer, alone, on a random free home's doorstep. Returns it, or null if no
@@ -855,15 +724,7 @@ func _pick_home() -> Home:
 	var free := _free_homes()
 	if free.is_empty() or character_scene == null:
 		return null
-	var meant := _seed_homes()
-	var home := meant[_rng.randi_range(0, meant.size() - 1)]
-	if free.has(home):
-		_meant_homes.erase(home)
-	else:
-		var other := free[_part_rng.randi_range(0, free.size() - 1)]
-		_meant_homes[other] = home
-		home = other
-	return home
+	return free[_rng.randi_range(0, free.size() - 1)]
 
 
 ## Takes the next [param count] orders off the queue. Nulls with no items: any package will do.
@@ -880,13 +741,11 @@ func _take_orders(count: int) -> Array[DeliveryItem]:
 ## [param home], which must be free: side by side, in that order, as one Household. They
 ## count in spawned_count. No sound if [param quiet].
 func put_out_household(home: Home, orders: Array[DeliveryItem], quiet := false) -> Household:
-	if home == _part_home:
-		_part_home = null
 	# In turn, not at random: neighbours look different.
 	var looks: Array[Character.Look] = []
 	for i in orders.size():
 		looks.append(LOOKS[(spawned_count + i) % LOOKS.size()])
-	var household := _put_out(home, looks, orders, null, quiet)
+	var household := _put_out(home, looks, orders, quiet)
 	spawned_count += orders.size()
 	# Only now that they're all out. A copy, as a listener can change who's there.
 	for customer: Character in household.customers.duplicate():
@@ -895,13 +754,12 @@ func put_out_household(home: Home, orders: Array[DeliveryItem], quiet := false) 
 
 
 ## Puts a new household out at [param home]: a customer for each of [param orders], who
-## looks like the one of [param looks] with the same index and offers [param offer] (null:
-## no part). No sound if [param quiet].
+## looks like the one of [param looks] with the same index. No sound if [param quiet].
 func _put_out(home: Home, looks: Array[Character.Look], orders: Array[DeliveryItem],
-		offer: CopterPart = null, quiet := false) -> Household:
+		quiet := false) -> Household:
 	var household := Household.new()
 	household.home = home
-	household.patience = _patience_for(orders, offer)
+	household.patience = _patience_for(orders)
 	var already_waiting := _home_nags().size()
 	for i in orders.size():
 		var customer := character_scene.instantiate() as Character
@@ -913,7 +771,6 @@ func _put_out(home: Home, looks: Array[Character.Look], orders: Array[DeliveryIt
 		customer.customer_cap_color = home.address_color()
 		customer.look = looks[i]
 		customer.wanted_item = orders[i]
-		customer.offer = offer
 		customer.household = household
 		customer.has_patience = household.patience < INF
 		get_parent().add_child(customer)
@@ -1025,25 +882,6 @@ func _free_homes() -> Array[Home]:
 	return free
 
 
-## The homes that would be free now had there been no part customer: _free_homes()
-## when there isn't one. Never fewer than there are really free.
-func _seed_homes() -> Array[Home]:
-	var taken := {}
-	# Not typed: a home can be freed while its customer is leaving.
-	for home: Variant in _households.keys() + _leaving.keys():
-		if is_instance_valid(home) and home != _part_home:
-			taken[_meant_homes.get(home, home)] = true
-	var free: Array[Home] = []
-	for home in _homes:
-		if not is_instance_valid(home) or taken.has(home):
-			continue
-		# Someone who isn't this spawner's.
-		if not _households.has(home) and is_instance_valid(home.customer) and home.customer.wants_package():
-			continue
-		free.append(home)
-	return free
-
-
 ## Makes one customer waiting at [param home], the first, give up at once (a thief got
 ## away with their addressed package). False, and nothing happens, if no one
 ## there is still waiting for a package, or after stop().
@@ -1094,9 +932,8 @@ func _send_home(household: Household, going: Array[Character]) -> void:
 
 
 ## [param customers], who waited at [param home], have gone without their packages: missed
-## goes up, a part they offered is lost, and customer_gave_up is emitted for each.
+## goes up, and customer_gave_up is emitted for each.
 func _count_missed(home: Home, customers: Array[Character]) -> void:
-	_lose_part(home)
 	# All of them first: a listener may end the day on the first.
 	missed += customers.size()
 	for customer in customers:

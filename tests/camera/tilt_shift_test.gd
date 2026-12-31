@@ -71,7 +71,7 @@ func run() -> void:
 			"%.2f m then %.2f m" % [near_distance, far_distance])
 	_check_distances("zoomed out")
 
-	# show_label = false hides the label. (part_ticket_test: it only shows while paused.)
+	# show_label = false hides the label. (copter_strip_test: it only shows while paused.)
 	check("label visible by default", rig.label.visible, "")
 	rig.show_label = false
 	await wait_frames(1)

@@ -10,8 +10,8 @@ extends GameTest
 ## with a tick while a waiting customer or a NEXT order wants what the box makes or
 ## the package holds, and not once that customer is served. No tick for a box that
 ## makes nothing, for what nobody wants, nor for a package addressed to a home
-## where nobody waits. The part customer's order gives a tick before they come out and
-## while they wait, and none once they've gone, been served or the day has stopped.
+## where nobody waits. What a crate by the copter wants gives a tick once it has
+## landed, for as long as it needs more.
 ##
 ## A bare world with a camera: the elf stands at the origin facing -Z, a second
 ## one is parked far off, and each part puts its own things ahead.
@@ -61,8 +61,7 @@ func run() -> void:
 	await _recipe()
 	await _wanted_by_customer()
 	await _wanted_next()
-	for how: String in ["given up", "served", "the day over"]:
-		await _wanted_by_part_customer(how)
+	await _wanted_by_a_crate()
 
 
 func _in_reach() -> void:
@@ -402,56 +401,31 @@ func _wanted_next() -> void:
 	spawner.free()
 
 
-## Nobody else wants anything: the only customer offers a copter part for a Glowing
-## Tank. [param how] is how that ends.
-func _wanted_by_part_customer(how: String) -> void:
-	var home := add_scene(HOME_SCENE, Vector3(-20, 0, -20), world) as Home
-	var spawner := CustomerSpawner.new()
-	spawner.auto_start = false
-	spawner.wave_times = PackedFloat32Array([0.0])
-	spawner.wave_sizes = PackedInt32Array([0])
-	spawner.items = [LAMP] as Array[DeliveryItem]
-	world.add_child(spawner)
-	var box := make_pile([BOWL], AHEAD, world)
-	box.add_to_pile(LAMP)
+## No customer wants anything: only a crate does, two lamps.
+func _wanted_by_a_crate() -> void:
+	var held := make_pile([LAMP], AHEAD, world)
 	await wait_frames(3)
-	check("%s: setup: nobody wants a tank" % how, overlay.bubble_for(box) != null and not _ticked(box))
-	spawner.set_part(CopterBook.book().parts[0], TANK, 0.3)
-	await wait_frames(2)
-	check("%s: before the day starts, a tick for the part's order" % how,
-			spawner.waiting_customers().is_empty() and spawner.upcoming_orders().is_empty() and _ticked(box))
-	var lamp := _package(LAMP, true)
-	check("%s: none for anything else" % how, not overlay.is_wanted(lamp))
-	lamp.free()
-	spawner.start()
-	await until(func() -> bool: return spawner.part_customer() != null, 2.0)
-	await wait_frames(2)
-	check("%s: a tick while they wait" % how, spawner.part_customer() != null and _ticked(box))
-	match how:
-		"given up":
-			spawner.lose_customer(home)
-		"served":
-			var delivered := (load(PACKAGE_SCENE) as PackedScene).instantiate() as Package
-			delivered.item = TANK
-			spawner.part_customer().serve_by_mailbox(delivered)
-		"the day over":
-			# Before they come out: one already out can still be served, as anyone can.
-			spawner.free()
-			spawner = CustomerSpawner.new()
-			spawner.auto_start = false
-			spawner.wave_times = PackedFloat32Array([0.0])
-			spawner.wave_sizes = PackedInt32Array([0])
-			world.add_child(spawner)
-			spawner.set_part(CopterBook.book().parts[0], TANK, 60.0)
-			spawner.start()
-			await wait_frames(2)
-			check("%s: setup: still to come, ticked" % how, _ticked(box))
-			spawner.stop()
+	check("a crate: setup: nobody wants a lamp", overlay.bubble_for(held) != null and not _ticked(held))
+	var crate := (load("res://entities/copter/part_crate.tscn") as PackedScene).instantiate() as PartCrate
+	crate.setup(CopterBook.book().part(&"engine").versions[0], LAMP, 2)
+	crate.position = Vector3(-20, 0, -20)
+	world.add_child(crate)
 	await wait_frames(3)
-	check("%s: no tick after" % how, overlay.bubble_for(box) != null and not _ticked(box))
-	box.free()
-	spawner.free()
-	home.free()
+	check("a crate: no tick while it comes down", not crate.is_open() and not _ticked(held))
+	await until(crate.is_open, 5.0)
+	await wait_frames(2)
+	check("a crate: a tick for what it needs", _ticked(held))
+	var bowl := _package(BOWL, true)
+	check("a crate: none for anything else", not overlay.is_wanted(bowl))
+	bowl.free()
+	crate.take(_package(LAMP, true))
+	await wait_frames(2)
+	check("a crate: still, with one more to go", crate.is_open() and _ticked(held))
+	crate.take(_package(LAMP, true))
+	await wait_frames(2)
+	check("a crate: no tick once it's full", overlay.bubble_for(held) != null and not _ticked(held))
+	crate.free()
+	held.free()
 	await wait_frames(2)
 
 

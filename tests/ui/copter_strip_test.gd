@@ -1,17 +1,20 @@
 extends GameTest
-## The copter's parts on screen. On the board the CopterStrip lights the parts the run
-## has. A part won lights only once it lands on the copter, there the next time the game is
-## paused, and a scrap one keeps its scrap picture until then. With no copter about it lights as it's won, and a new run clears it. It
-## can't catch the mouse. (part_ticket_test checks where and when it shows.)
+## The copter's parts on screen. On the board the CopterStrip shows the run's four
+## parts, all scrap to start with. One won changes only once it's on the copter, there the
+## next time the game is paused. With no copter about it changes as it's won, and a new run
+## makes them all scrap again. It can't catch the mouse, and only shows while paused.
 ##
 ## Monday opens with what the run is about, "Build the copter by Friday!" over the four
 ## parts, silently, then counts 3, 2, 1 with the day's favourite. Tuesday only counts.
 
 var parts: Array[CopterPart] = []
+var ids: Array[StringName] = []
 
 
 func run() -> void:
 	parts = CopterBook.book().parts
+	for part in parts:
+		ids.append(part.id)
 	await _test_board()
 	await _test_tuesday()
 	await _test_no_copter()
@@ -21,7 +24,6 @@ func run() -> void:
 func _test_board() -> void:
 	RunState.start_new_run(5)
 	RunState.win_part(parts[0].id)
-	RunState.earn_scrap(parts[3])
 	var level := load_level()
 	disable_pests()
 	var strip := level.find_children("*", "CopterStrip", true, false).front() as CopterStrip
@@ -32,7 +34,7 @@ func _test_board() -> void:
 		return
 	var menu := level.get_node(^"PauseMenu") as PauseMenu
 	await wait_frames(3)
-	check("the parts the run has are lit", strip.lit_parts() == [parts[0].id, parts[3].id], str(strip.lit_parts()))
+	check("all four are lit", strip.lit_parts() == ids and not strip.visible, str(strip.lit_parts()))
 	check("each with its own picture, scrap or fine", strip.part_picture(parts[0].id) == ItemPicture.sticker_for(parts[0].model)
 			and strip.part_picture(parts[3].id) == ItemPicture.sticker_for(parts[3].scrap_model))
 	check("it can't catch the mouse", strip.find_children("*", "Control", true, false).all(
@@ -54,25 +56,20 @@ func _test_board() -> void:
 			"%d" % Sfx.play_count(&"count_tick"))
 
 	var copter := get_first_node_in_group(Copter.GROUP) as Copter
-	RunState.win_part(parts[1].id)
-	copter.fly_in(parts[1], Vector3(5, 0, 5))
-	await wait_seconds((copter.fly_delay + copter.fly_time) * 0.8)
-	check("not lit while it flies", RunState.part_level(parts[1].id) != RunState.PART_NONE
-			and strip.lit_parts() == [parts[0].id, parts[3].id], str(strip.lit_parts()))
-	await until(func() -> bool: return copter.has_part(parts[1].id), 3.0)
+	var engine := parts[1]
+	var version := engine.versions[0]
+	RunState.win_part(engine.id, version.id)
 	await wait_frames(2)
 	menu.set_paused(true)
-	check("lit once it has landed, when next paused", strip.visible and strip.lit_parts() == [parts[0].id, parts[1].id, parts[3].id], str(strip.lit_parts()))
+	check("won, not on the copter yet: still scrap", strip.visible
+			and strip.part_picture(engine.id) == ItemPicture.sticker_for(engine.scrap_model))
 	menu.set_paused(false)
-
-	RunState.win_part(parts[3].id)
-	copter.fly_in(parts[3], Vector3(5, 0, 5))
-	await wait_seconds((copter.fly_delay + copter.fly_time) * 0.8)
-	check("a scrap one keeps its picture while the fine one flies",
-			strip.part_picture(parts[3].id) == ItemPicture.sticker_for(parts[3].scrap_model))
-	await until(func() -> bool: return copter.shown_level(parts[3].id) == RunState.PART_FINE, 3.0)
+	copter.slam_on(engine, version)
 	await wait_frames(2)
-	check("then it's the fine one's", strip.part_picture(parts[3].id) == ItemPicture.sticker_for(parts[3].model))
+	menu.set_paused(true)
+	check("on the copter: its version's picture, when next paused", strip.visible
+			and strip.part_picture(engine.id) == ItemPicture.sticker_for(version.model))
+	menu.set_paused(false)
 	level.free()
 
 
@@ -92,11 +89,13 @@ func _test_no_copter() -> void:
 	var strip := CopterStrip.new()
 	root.add_child(strip)
 	await wait_frames(2)
-	check("a new run: none lit", strip.lit_parts().is_empty())
-	RunState.win_part(parts[2].id)
+	var horn := parts[3]
+	check("a new run: all scrap", strip.lit_parts() == ids
+			and strip.part_picture(horn.id) == ItemPicture.sticker_for(horn.scrap_model))
+	RunState.win_part(horn.id)
 	await wait_frames(2)
-	check("no copter: lit as it's won", strip.lit_parts() == [parts[2].id], str(strip.lit_parts()))
+	check("no copter: good as it's won", strip.part_picture(horn.id) == ItemPicture.sticker_for(horn.model))
 	RunState.start_new_run(6)
 	await wait_frames(2)
-	check("the next run starts with none", strip.lit_parts().is_empty())
+	check("the next run starts with scrap", strip.part_picture(horn.id) == ItemPicture.sticker_for(horn.scrap_model))
 	strip.free()

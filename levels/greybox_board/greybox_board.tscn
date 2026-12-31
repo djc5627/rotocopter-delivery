@@ -30,9 +30,9 @@
 [ext_resource type="Script" uid="uid://btm1krufgf35a" path="res://world/neighbourhood/board_water.gd" id="37_water"]
 [ext_resource type="Script" uid="uid://ced56mq3cpv4q" path="res://ui/hearts/heart_rows.gd" id="38_hearts"]
 [ext_resource type="Script" uid="uid://c4hwxomqtdx6h" path="res://ui/evening/evening.gd" id="40_evening"]
-[ext_resource type="Script" uid="uid://cgc88rp5g6qtd" path="res://systems/copter/part_offers.gd" id="40_offers"]
+[ext_resource type="Script" path="res://systems/copter/part_crates.gd" id="40_crates"]
+[ext_resource type="Script" path="res://ui/crate_signs/crate_signs.gd" id="48_signs"]
 [ext_resource type="Script" uid="uid://bws07vlgqgugp" path="res://systems/run/run_boosts.gd" id="41_boosts"]
-[ext_resource type="Script" uid="uid://yhryihbbca66" path="res://ui/part_ticket/part_ticket.gd" id="42_part_ticket"]
 [ext_resource type="Script" uid="uid://pll0lkvdx0ck" path="res://ui/copter_strip/copter_strip.gd" id="43_copter_strip"]
 [ext_resource type="Script" uid="uid://byf7kbtf0okji" path="res://systems/side_jobs/side_jobs.gd" id="44_side_jobs"]
 [ext_resource type="Script" uid="uid://cbhlbjkeebc6b" path="res://ui/station_bubbles/station_bubbles.gd" id="45_stations"]
@@ -156,8 +156,9 @@ thief_spawner = NodePath("../ThiefSpawner")
 pest_spawner = NodePath("../Characters/PestSpawner")
 deliveries = NodePath("../Deliveries")
 
-[node name="PartOffers" type="Node" parent="." unique_id=1936214850]
-script = ExtResource("40_offers")
+[node name="PartCrates" type="Node" parent="." node_paths=PackedStringArray("spawner")]
+script = ExtResource("40_crates")
+spawner = NodePath("../Characters/CustomerSpawner")
 
 [node name="RunBoosts" type="Node" parent="." unique_id=54648873]
 script = ExtResource("41_boosts")
@@ -198,15 +199,15 @@ script = ExtResource("46_dials")
 [node name="HeartRows" type="CanvasLayer" parent="." unique_id=731846205]
 script = ExtResource("38_hearts")
 
+[node name="CrateSigns" type="CanvasLayer" parent="."]
+script = ExtResource("48_signs")
+
 [node name="Hud" type="CanvasLayer" parent="." unique_id=2065772458 node_paths=PackedStringArray("deliveries", "spawner", "day", "run")]
 script = ExtResource("11_score")
 deliveries = NodePath("../Deliveries")
 spawner = NodePath("../Characters/CustomerSpawner")
 day = NodePath("../Day")
 run = NodePath("../Run")
-
-[node name="PartTicket" type="CanvasLayer" parent="." unique_id=66392199]
-script = ExtResource("42_part_ticket")
 
 [node name="CopterStrip" type="CanvasLayer" parent="." unique_id=190338439]
 script = ExtResource("43_copter_strip")

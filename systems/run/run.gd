@@ -6,8 +6,8 @@ extends Node
 ## plan's end), then applies today's DayPlan before Day starts the day:
 ## the Day's countdown_time, day_length and min_served, the CustomerSpawner's wave_times, wave_sizes,
 ## recipe_counts, household_max, patience and seed (RunState.day_seed()), what they order (items and set_orders(), from
-## DayDemand), which bins are shut (ItemBin.shut_for_day()), the customer who offers
-## today's copter part (RunState.todays_offer(), roll_part()), the ThiefSpawner's
+## DayDemand), which bins are shut (ItemBin.shut_for_day()), how many boxes the crates by the
+## copter want (PartCrates.boxes; they look up today's part themselves), the ThiefSpawner's
 ## first_delay and interval (set_delays) and seed (today's seed + 1), and Deliveries' score,
 ## which starts at the run total before today so everything reading
 ## deliveries.score shows the run total. The spawners may already be ready,
@@ -23,9 +23,7 @@ extends Node
 ##
 ## When Day ends, the day is recorded in RunState (finish_day). A passed day's stars, one for
 ## each side job won, are kept there too, and each adds star_bonus to the run's money (not to
-## deliveries.score, which is what the deliveries made). If that day's part customer wasn't
-## served, the part is the run's all the same, as scrap (scrap_earned()), but for the last
-## day. It helps from the next morning. Passing the plan's last day ends
+## deliveries.score, which is what the deliveries made). Passing the plan's last day ends
 ## the run (is_week_done(), run_ended); after any other it goes on, with the evening's
 ## screens (Evening advances RunState).
 ##
@@ -35,7 +33,7 @@ extends Node
 ## run (RunState.is_debug_run()).
 ##
 ## A lost day, whichever it is, ends the run (is_lost(), run_lost): no stars, no
-## bonus, no scrap part, and RunState.running is off, so the next board starts a new run.
+## bonus, and RunState.running is off, so the next board starts a new run.
 ##
 ## start_over() (the pause menu's "Start over") drops the run at any time for a new
 ## one. It's in the group "runs", so the menu finds it.
@@ -51,7 +49,7 @@ signal started_over
 @export var plan: RunPlan
 ## The board's day: today's length; its end is recorded.
 @export var day: Day
-## The board's customers: today's waves, patience, part customer and seed.
+## The board's customers: today's waves, patience and seed.
 @export var spawner: CustomerSpawner
 ## The board's thieves: today's delays and seed.
 @export var thief_spawner: ThiefSpawner
@@ -85,10 +83,6 @@ var _lost := false
 var _recorded := false
 ## Worked out once, as the day starts.
 var _favourite: DeliveryItem
-## Today's part, asked for once, as the day starts.
-var _part: CopterPart
-## Whether today earned it as scrap.
-var _earned_scrap := false
 
 
 func _enter_tree() -> void:
@@ -159,11 +153,6 @@ func is_week_done() -> bool:
 ## Whether today was lost, and the run with it.
 func is_lost() -> bool:
 	return _lost
-
-
-## The part today earned as scrap, once the day is over, or null for none.
-func scrap_earned() -> CopterPart:
-	return _part if _earned_scrap else null
 
 
 ## Drops this run, whatever its state, for a new one on its first day, and reloads the
@@ -242,8 +231,6 @@ func _todays_plan() -> DayPlan:
 		for i in times.size():
 			times[i] *= share
 		today.wave_times = times
-		today.part_from *= share
-		today.part_to *= share
 		today.day_length = length
 	return today
 
@@ -252,8 +239,6 @@ func _apply_day() -> void:
 	var today := _todays_plan()
 	var today_seed := RunState.day_seed()
 	_favourite = DayDemand.favourite(RunState.day_index)
-	# On the last day the answer changes when the part is won.
-	_part = RunState.todays_offer(plan)
 	# Both ways: seal_fragile outlives the board.
 	Package.seal_fragile = RunState.has_card_on(CardDeck.FRAGILE, RunState.day_index)
 	if spawner and Package.seal_fragile:
@@ -273,7 +258,10 @@ func _apply_day() -> void:
 		# The spawner seeds its RNG in its own _ready, which may have run.
 		spawner.set_seed(today_seed)
 		_set_orders(today)
-		spawner.roll_part(_part, today.part_from, today.part_to)
+	if today:
+		for node in get_tree().get_nodes_in_group(PartCrates.GROUP):
+			if node is PartCrates:
+				(node as PartCrates).boxes = today.crate_boxes
 	if thief_spawner and today:
 		thief_spawner.set_delays(today.thief_first_delay, today.thief_interval)
 		var thief_seed := today_seed + 1
@@ -338,5 +326,3 @@ func _on_day_ended(passed: bool) -> void:
 		_week_done = true
 		_fly()
 		run_ended.emit()
-	else:
-		_earned_scrap = RunState.earn_scrap(_part)

@@ -1,6 +1,6 @@
 extends GameTest
 ## The bell that calls the next customers and ends the day (DayBell, ElfPack,
-## ElfReach.bell_in_reach, Day). With one waiting, or only the gold one still to come,
+## ElfReach.bell_in_reach, Day). With one waiting,
 ## a press only shakes it and pops up how many are left: "1 to go!". With a wave to come and
 ## room for it, holding Use for ring_time calls that wave and pays for it. Once everyone's
 ## served, or gone without their package, it ends the day, as passed. A hold for the one never
@@ -24,7 +24,7 @@ const LAMP := "res://data/items/lamp.tres"
 const JAR := "res://data/items/spore_jar.tres"
 const BEST_PATH := "user://day_bell_test_best.cfg"
 const SEED := 1357
-## When a wave or a gold customer that never comes would (s).
+## When a wave that never comes would (s).
 const NEVER := 500.0
 ## Where the elf stands, facing the bell (-Z).
 const ELF_AT := Vector3(0, 0, 1.0)
@@ -44,7 +44,7 @@ var results := 0
 func run() -> void:
 	RunState.reset()
 	await _customers_left()
-	await _gold_customer()
+	await _gone_unserved()
 	await _rings()
 	await _letting_go()
 	await _two_elves()
@@ -62,9 +62,8 @@ func run() -> void:
 	RunState.reset()
 
 
-## A day of waves at [param times], with a gold customer at [param gold_at] if it's not
-## negative, started, with its first customers out.
-func _build(times: Array, sizes: Array, gold_at := -1.0) -> void:
+## A day of waves at [param times], started, with its first customers out.
+func _build(times: Array, sizes: Array) -> void:
 	if is_instance_valid(world):
 		world.free()
 	ended.clear()
@@ -78,8 +77,6 @@ func _build(times: Array, sizes: Array, gold_at := -1.0) -> void:
 	spawner.auto_start = false
 	spawner.wave_times = PackedFloat32Array(times)
 	spawner.wave_sizes = PackedInt32Array(sizes)
-	if gold_at >= 0.0:
-		spawner.set_part(CopterBook.book().parts[0], null, gold_at)
 	world.add_child(spawner)
 	deliveries = Deliveries.new()
 	world.add_child(deliveries)
@@ -181,27 +178,14 @@ func _customers_left() -> void:
 	await _check_wont_ring("one waiting, and more in a wave to come than there are free homes", "5 to go!")
 
 
-func _gold_customer() -> void:
-	await _build([0.0], [1], NEVER)
-	_serve_all()
+## Gone without their package: nobody would ever serve them.
+func _gone_unserved() -> void:
+	await _build([0.0], [3])
+	_serve(spawner.waiting_customers()[0])
 	await wait_frames(2)
-	await _check_wont_ring("the gold one still to come", "1 to go!")
-	spawner._part_time = 0.0
-	await wait_frames(3)
-	var gold := spawner.part_customer()
-	check("setup: the gold one is out", gold != null)
-	await _check_wont_ring("the gold one waiting", "1 to go!")
-	_serve(gold)
+	check("setup: one gives up", spawner.lose_customer(customer_home(spawner.waiting_customers()[0])))
 	await wait_frames(2)
-	await _check_rings("the gold one served")
-
-	# Gone without their package: nobody would ever serve them.
-	await _build([0.0], [2], 0.0)
-	_serve(spawner.waiting_customers().filter(func(each: Character) -> bool:
-			return each != spawner.part_customer())[0])
-	check("setup: the gold one gives up", spawner.lose_customer(customer_home(spawner.part_customer())))
-	await wait_frames(2)
-	await _check_wont_ring("the gold one gone, one waiting", "1 to go!")
+	await _check_wont_ring("one served, one gone, one waiting", "1 to go!")
 	check("setup: another gives up", spawner.lose_customer(
 			customer_home(spawner.waiting_customers().filter(func(each: Character) -> bool:
 			return each.wants_package())[0])))
@@ -536,16 +520,13 @@ func _board() -> void:
 	elf = get_first_node_in_group(&"players") as Elf
 	day.start_now()
 	await wait_frames(2)
-	check("it knows the day's customers, the gold one too", bell.left == day.day_customers()
-			and spawner.part_offer() != null, "%d of %d" % [bell.left, day.day_customers()])
+	check("it knows the day's customers", bell.left == day.day_customers() and bell.left > 0, "%d of %d" % [bell.left, day.day_customers()])
 	# Everyone has been out and served.
 	for customer in spawner.waiting_customers():
 		customer.free()
-	spawner.spawned_count = day.day_customers() - 1
+	spawner.spawned_count = day.day_customers()
 	spawner._waves_out = spawner.wave_times.size()
 	spawner._held = 0
-	spawner._part_out = true
-	spawner._part_state = CustomerSpawner.PartState.WON
 	day.served = day.day_customers()
 	await wait_frames(2)
 	check("setup: nobody is left", bell.can_ring() and day.state == Day.State.RUNNING, "%d left" % bell.left)

@@ -44,7 +44,7 @@ func run() -> void:
 	_test_model_at()
 	_test_winning()
 	_test_forgetting()
-	_test_crate_offer()
+	_test_todays_offer()
 	RunState.reset()
 	world = make_world()
 	await _test_clear_of_others()
@@ -105,7 +105,7 @@ func _test_winning() -> void:
 	RunState.win_part(&"propeller", &"lob")
 	check("two parts keep a version each", RunState.has_version(&"light") and RunState.has_version(&"lob"),
 			str(RunState.versions))
-	check("a version makes no difference to the points", RunState.copter_points() == 4,
+	check("a version makes no difference to the points", RunState.copter_points() == 6,
 			"%d" % RunState.copter_points())
 	RunState.win_part(&"wheels")
 	check("a part won without a version has none", RunState.part_level(&"wheels") == RunState.PART_FINE
@@ -124,7 +124,7 @@ func _test_forgetting() -> void:
 	check("reset() forgets it", RunState.versions.is_empty(), str(RunState.versions))
 
 
-func _test_crate_offer() -> void:
+func _test_todays_offer() -> void:
 	var firsts := {}
 	var wrong: Array[String] = []
 	for i in 20:
@@ -137,10 +137,11 @@ func _test_crate_offer() -> void:
 	check("Monday and Tuesday offer the seed's order", wrong.is_empty(), str(wrong))
 	check("either part can come first", firsts.size() == 2, str(firsts.keys()))
 
-	# Parts without versions at the front, so leaving them in would show.
 	RunState.start_new_run(77)
-	RunState.part_order.assign([&"wheels", &"propeller", &"horn", &"engine"])
-	check("Monday offers the first with versions", _offer_on(0) == &"propeller", _offer_on(0))
+	check("parts without versions are left out", RunState.part_order.size() == VERSIONS.size()
+			and RunState.part_order.all(func(id: StringName) -> bool: return VERSIONS.has(id)), str(RunState.part_order))
+	RunState.part_order.assign([&"propeller", &"engine"])
+	check("Monday offers the first", _offer_on(0) == &"propeller", _offer_on(0))
 	check("Tuesday offers the second", _offer_on(1) == &"engine", _offer_on(1))
 	check("Wednesday offers the first missed", _offer_on(2) == &"propeller", _offer_on(2))
 	RunState.win_part(&"propeller", &"lob")
@@ -152,7 +153,7 @@ func _test_crate_offer() -> void:
 	RunState.win_part(&"engine", &"six")
 	check("with both won there's none", _offer_on(2) == &"none" and _offer_on(4) == &"none", _offer_on(4))
 	RunState.reset()
-	check("with no run going there's none", RunState.crate_offer() == null)
+	check("with no run going there's none", RunState.todays_offer() == null)
 
 
 ## In its place on the copter, however far a propeller has turned, against every model the
@@ -317,5 +318,5 @@ func _corners(lumps: Array[Lump], place: Transform3D) -> PackedVector3Array:
 ## The id of the part the crates offer on day [param index] (from 0), or "none".
 func _offer_on(index: int) -> StringName:
 	RunState.day_index = index
-	var part := RunState.crate_offer()
+	var part := RunState.todays_offer()
 	return part.id if part else &"none"

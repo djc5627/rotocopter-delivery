@@ -16,8 +16,7 @@ extends CanvasLayer
 ## all of it shakes. A recipe of two or more ingredients has them on a small paper tag on top,
 ## with a + between them. Tags side by side that wouldn't quite have room are a little
 ## smaller. Where that would be too small to read, every other one stands higher instead, on a
-## stem. The part customer (Character.offer) has a small gold bubble beside theirs with the
-## part's sticker: on the right, or on the left where that would be off the screen.
+## stem.
 ##
 ## Each tail points down at its own person: the tips stand head_gap straight up on screen from
 ## the heads, all at the height of the highest one (Character.head_top() through the current
@@ -103,21 +102,6 @@ extends CanvasLayer
 @export_range(0.1, 1.0, 0.01) var tag_smallest := 0.85
 ## Width of a higher tag's stem, in pixels.
 @export_range(0.0, 20.0, 0.5) var tag_stem_width := 5.0
-
-@export_group("Copter part")
-## The bubble with the part customer's part, and the width of the dark line round it, in
-## pixels.
-@export var offer_color := CopterBook.GOLD
-@export_range(0.0, 20.0, 0.5) var offer_line_width := 1.5
-## Diameter of the part's bubble, as a share of the big one's.
-@export_range(0.1, 1.5, 0.01) var offer_share := 0.9
-## How far the part's bubble reaches over the big one's edge, in pixels, and how much
-## higher its middle is.
-@export_range(0.0, 50.0, 0.5) var offer_overlap := 5.0
-@export_range(-50.0, 50.0, 0.5) var offer_rise := 6.0
-## Share of its diameter the part's sticker fills.
-@export_range(0.1, 1.5, 0.01) var offer_picture_share := 0.88
-@export_group("")
 
 ## Bubbles by their household's instance id, or their customer's for one without.
 var _bubbles := {}
@@ -268,13 +252,10 @@ func _make_bubble(id: int) -> Bubble:
 
 ## Shows the orders of [param customers] on [param bubble], each over their head.
 func _place(bubble: Bubble, customers: Array[Character], camera: Camera3D, delta: float) -> void:
-	bubble.offer = null
 	var turn := 0.0
 	var parts: Array[Part] = []
 	for customer in customers:
 		parts.append(_part_for(customer))
-		if customer.offer:
-			bubble.offer = ItemPicture.sticker_for(customer.offer.model)
 		var shake := customer.head_shake_turn()
 		if absf(shake) > absf(turn):
 			turn = shake
@@ -291,7 +272,6 @@ func _place(bubble: Bubble, customers: Array[Character], camera: Camera3D, delta
 	for i in parts.size():
 		parts[i].x = (camera.unproject_position(customers[i].head_top()).x - tip.x) / size
 	bubble.place(parts, tip, size, delta)
-	bubble.pick_side(get_viewport().get_visible_rect())
 	bubble.pulse = pulse_scale(_time, bubble.phase)
 	bubble.rotation = turn * shake_share
 	if bubble.has_bar and PatienceColors.is_cross(bubble.share):
@@ -343,10 +323,6 @@ class Bubble:
 	var fill: Color:
 		get:
 			return parts[0].fill if parts else Color.WHITE
-	## The sticker of the part this customer offers, or null for an ordinary bubble.
-	var offer: Texture2D
-	## Which side the part's bubble is on: 1 right, -1 left.
-	var offer_side := 1
 	## Whether it has the bar, and how much time is left, 1 to 0 (set each frame by the
 	## overlay).
 	var has_bar := false
@@ -417,8 +393,6 @@ class Bubble:
 			if time.size.x > 0.0:
 				_draw_rounded(time, bar_color(), minf(overlay.bar_corner_radius, time.size.x * 0.5))
 		_draw_tags()
-		if offer:
-			_draw_offer()
 		draw_set_transform(Vector2.ZERO)
 
 	func _draw_tags() -> void:
@@ -454,15 +428,6 @@ class Bubble:
 		style.set_corner_radius_all(ceili(corner))
 		draw_style_box(style, rect)
 
-	## The part's bubble, over the last one's edge.
-	func _draw_offer() -> void:
-		var middle := _offer_centre(offer_side)
-		var radius := _offer_radius()
-		draw_circle(middle, radius, overlay.border_color, true, -1.0, true)
-		draw_circle(middle, radius - overlay.offer_line_width, overlay.offer_color, true, -1.0, true)
-		var side := radius * 2.0 * overlay.offer_picture_share
-		draw_texture_rect(offer, Rect2(middle - Vector2.ONE * side * 0.5, Vector2.ONE * side), false)
-
 	## The colour of what's left of the bar.
 	func bar_color() -> Color:
 		return PatienceColors.color_for(share)
@@ -474,21 +439,6 @@ class Bubble:
 
 	func time_rect() -> Rect2:
 		return _on_screen(_bar_time()) if has_bar else Rect2()
-
-	## Puts the part's bubble on the right, or on the left if it only fits in
-	## [param screen] there. Worked out at the pulse's biggest, so it doesn't jump
-	## to and fro.
-	func pick_side(screen: Rect2) -> void:
-		var out := maxf(_offer_centre(1).x, -_offer_centre(-1).x) + _offer_radius()
-		out *= scale.x * (1.0 + overlay.pulse_amount)
-		offer_side = -1 if position.x + out > screen.end.x and position.x - out >= screen.position.x else 1
-
-	## The part's bubble with its dark line, in the overlay's space, upright. Empty with
-	## no part.
-	func offer_rect() -> Rect2:
-		if offer == null:
-			return Rect2()
-		return _on_screen(Rect2(_offer_centre(offer_side), Vector2.ZERO).grow(_offer_radius()))
 
 	## All the round parts with their borders, without the tails, bar and tags, in the
 	## overlay's space, upright.
@@ -533,15 +483,6 @@ class Bubble:
 		var inside := _bar().grow(-overlay.bar_border_width)
 		inside.size.x *= DrainCurve.shown(share)
 		return inside
-
-	## From the part's bubble's middle to the outside of its dark line, unscaled.
-	func _offer_radius() -> float:
-		return overlay.bubble_size * 0.5 * overlay.offer_share + overlay.offer_line_width
-
-	## The part's bubble's middle on side [param side], unscaled.
-	func _offer_centre(side: int) -> Vector2:
-		var beside := _centre(-1 if side > 0 else 0)
-		return beside + Vector2(side * (_radius() + _offer_radius() - overlay.offer_overlap), -overlay.offer_rise)
 
 	## The tag of person [param i], unscaled. Empty with none.
 	func _tag(i: int) -> Rect2:

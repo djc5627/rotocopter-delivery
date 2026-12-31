@@ -28,14 +28,15 @@ static var run_seed := 0
 static var records: Array[Dictionary] = []
 ## The stars each passed day earned, in order: one for each side job won (SideJobs).
 static var stars: Array[int] = []
-## The copter parts the run has: a CopterPart's id to PART_SCRAP (earn_scrap(), for passing
-## a day) or PART_FINE (win_part(), for serving the part customer). One
-## that isn't in it is PART_NONE (part_level()).
+## The copter parts the run has: a CopterPart's id to PART_SCRAP (all four, as it starts)
+## or PART_FINE (win_part(), for filling its crate). One that isn't in it is PART_NONE
+## (part_level()): with no run.
 static var parts: Dictionary[StringName, int] = {}
 ## Which version of each good part the run won: a CopterPart's id to a PartVersion's
 ## (win_part()). One won without a version isn't in it.
 static var versions: Dictionary[StringName, StringName] = {}
-## Every CopterPart's id, in the order this run's days offer them (todays_offer()).
+## The id of every CopterPart with versions, in the order this run's days offer them
+## (todays_offer()).
 static var part_order: Array[StringName] = []
 ## The week's cards the run has picked (WeekCard ids): one for each evening so far, in
 ## order (CardDeck).
@@ -65,7 +66,7 @@ static var forced_place: StringName = &""
 static var forced_jobs: Array[StringName] = []
 
 
-## Starts a new run on day 0 with $0, no records, stars, copter parts or cards, and
+## Starts a new run on day 0 with $0, no records, stars or cards and a copter all of scrap, and
 ## shuffles the order the parts are offered in. [param new_seed] 0 picks a random
 ## seed (never 0).
 static func start_new_run(new_seed := 0) -> void:
@@ -87,6 +88,8 @@ static func start_new_run(new_seed := 0) -> void:
 	run_seed = new_seed
 	while run_seed == 0:
 		run_seed = randi()
+	for part in CopterBook.book().parts:
+		parts[part.id] = PART_SCRAP
 	_shuffle_parts()
 
 
@@ -141,43 +144,17 @@ static func day_seed() -> int:
 	return result if result != 0 else 1
 
 
-## The part today's part customer offers in [param plan], or null for none. The last
-## day offers the first in part_order that isn't fine yet: one that's still scrap, as
-## passing a day earns at least that. Any other day offers its own in that order, whether
-## or not the earlier ones were won.
-##
-## [b]Ask once, at the start of the day, and keep the answer:[/b] once the last
-## day's part is won, this gives the next one that isn't fine.
-static func todays_offer(plan: RunPlan) -> CopterPart:
-	if day_plan(plan) == null:
-		return null
-	if is_last_day(plan):
-		for id in part_order:
-			if part_level(id) != PART_FINE:
-				return CopterBook.book().part(id)
-		return null
-	if day_index >= part_order.size():
-		return null
-	return CopterBook.book().part(part_order[day_index])
-
-
-## The part today's two crates offer, or null for none: the day's own in part_order, with
-## the parts that have no versions left out. Once that has run out, the first in it that
-## isn't fine yet. It takes over from todays_offer() when the crates do.
+## The part today's two crates offer, or null for none: the day's own in part_order. Once
+## that has run out, the first in it that isn't fine yet.
 ##
 ## [b]Ask once, at the start of the day, and keep the answer:[/b] once a later day's part
 ## is won, this gives the next one that isn't fine.
-static func crate_offer() -> CopterPart:
-	var order: Array[CopterPart] = []
+static func todays_offer() -> CopterPart:
+	if day_index < part_order.size():
+		return CopterBook.book().part(part_order[day_index])
 	for id in part_order:
-		var part := CopterBook.book().part(id)
-		if part and not part.versions.is_empty():
-			order.append(part)
-	if day_index < order.size():
-		return order[day_index]
-	for part in order:
-		if part_level(part.id) != PART_FINE:
-			return part
+		if part_level(id) != PART_FINE:
+			return CopterBook.book().part(id)
 	return null
 
 
@@ -194,16 +171,6 @@ static func win_part(id: StringName, version: StringName = &"") -> void:
 ## Whether the run has won the version [param version_id] of its part.
 static func has_version(version_id: StringName) -> bool:
 	return versions.values().has(version_id)
-
-
-## Gives the run [param part] (or null) as scrap, for passing the day that offered it
-## (not the last one). Returns whether it did: not if the run has it already, won from its
-## customer.
-static func earn_scrap(part: CopterPart) -> bool:
-	if part == null or part_level(part.id) != PART_NONE:
-		return false
-	parts[part.id] = PART_SCRAP
-	return true
 
 
 ## How good the run's part [param id] is: PART_NONE, PART_SCRAP or PART_FINE.
@@ -339,12 +306,13 @@ static func job_order() -> Array[StringName]:
 	return order
 
 
-## Puts every part in part_order, shuffled by the run's seed. It has a generator of
-## its own (Array.shuffle() uses the global one), so no other roll changes.
+## Puts every part with versions in part_order, shuffled by the run's seed. It has a
+## generator of its own (Array.shuffle() uses the global one), so no other roll changes.
 static func _shuffle_parts() -> void:
 	part_order.clear()
 	for part in CopterBook.book().parts:
-		part_order.append(part.id)
+		if not part.versions.is_empty():
+			part_order.append(part.id)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, "parts"])
 	for i in range(part_order.size() - 1, 0, -1):

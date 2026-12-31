@@ -76,7 +76,7 @@ func apply() -> void:
 
 ## Listens to everything new that says a part is won.
 func _find_offers() -> void:
-	for node in get_tree().get_nodes_in_group(&"part_crates"):
+	for node in get_tree().get_nodes_in_group(&"crate_droppers"):
 		_listen_to(node)
 
 

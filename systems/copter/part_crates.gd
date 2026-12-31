@@ -15,13 +15,13 @@ extends Node
 ## floats off at float_time. It goes on if the day ends meanwhile, and nothing waits for it.
 ## Before that, each box that goes in rattles the old part on the copter too. Once the day is over, filling a crate wins nothing.
 ##
-## In group "part_crates". Must never refer to Elf (see DayBell).
+## In group "crate_droppers". Must never refer to Elf (see DayBell).
 
 ## The part the team just won goes on: slam_time after its crate was filled. RunState has
 ## had it since then.
 signal part_won(part: CopterPart, version: PartVersion)
 
-const GROUP := &"part_crates"
+const GROUP := &"crate_droppers"
 ## The share of a box's hop after which its crate rattles (PartCrate.take()).
 const RATTLE_DELAY := 0.8
 

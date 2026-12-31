@@ -1,0 +1,108 @@
+extends RefCounted
+## Rough toy models of the eight part versions, and the open crate each is set out on.
+## Each stands about 1.2 m across, turned to face the camera (60 degrees down).
+const CREAM := Color(0.97, 0.9, 0.74)
+const RED := Color(0.93, 0.42, 0.35)
+const DARK := Color(0.28, 0.27, 0.33)
+const BRASS := Color(0.98, 0.74, 0.22)
+const TEAL := Color(0.2, 0.6, 0.7)
+const CARD := Color(0.86, 0.66, 0.43)
+const ICE := Color(0.62, 0.88, 1.0)
+const IDS := ["lob", "wind", "six", "light", "pack", "roll", "freeze", "ready"]
+
+static func tray(i: int) -> Node3D:
+	var c := Node3D.new(); var w := 1.25; var d := 0.95
+	c.add_child(ToyPart.box(Vector3(w - 0.1, 0.12, d - 0.1), Color(0.36, 0.25, 0.18), Vector3(0, 0.08, 0)))
+	for row in 2:
+		var y := 0.1 + row * 0.17
+		RoughWood.add_plank(c, i * 7 + row, Vector3(w, 0.14, 0.07), Vector3(0, y, d * 0.5), 0.1)
+		RoughWood.add_plank(c, i * 7 + row + 3, Vector3(w, 0.14, 0.07), Vector3(0, y, -d * 0.5), 0.1)
+		RoughWood.add_plank(c, i * 5 + row, Vector3(0.07, 0.14, d), Vector3(w * 0.5, y, 0), 0.1)
+		RoughWood.add_plank(c, i * 5 + row + 3, Vector3(0.07, 0.14, d), Vector3(-w * 0.5, y, 0), 0.1)
+	for sx: int in [-1, 1]:
+		for sz: int in [-1, 1]: c.add_child(ToyPart.box(Vector3(0.13, 0.42, 0.13), RoughWood.BARK, Vector3(sx * w * 0.5, 0.2, sz * d * 0.5)))
+	for k in 10:
+		var a := k * 2.4; var r := 0.12 + 0.03 * k
+		c.add_child(ToyPart.ball(0.18, Color(0.72, 0.56, 0.32).darkened(0.08 * (k % 3)), Vector3(cos(a) * r * 1.15, 0.22, sin(a) * r * 0.85), Vector3(1.2, 0.5, 1.0)))
+	return c
+
+static func little_box(at: Vector3, s: float, band: Color, turn := 0.0) -> Node3D:
+	var n := Node3D.new(); n.position = at; n.rotation_degrees.y = turn
+	n.add_child(ToyPart.box(Vector3(s, s * 0.75, s * 0.85), CREAM.darkened(0.04), Vector3.ZERO, Vector3.ZERO, 0.02))
+	n.add_child(ToyPart.box(Vector3(s * 1.03, s * 0.24, s * 0.88), band, Vector3.ZERO, Vector3.ZERO, 0.01))
+	n.add_child(ToyPart.box(Vector3(s * 0.2, s * 0.05, s * 0.87), band, Vector3(0, s * 0.38, 0), Vector3.ZERO, 0.01))
+	return n
+
+static func _horn(body: Color, rim: Color) -> Node3D:
+	var n := Node3D.new()
+	# The bell opens to the left and towards the camera, and the pipe curls away to the right.
+	var bell := ToyPart.lathe(PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.09, 0.0), Vector2(0.11, 0.25), Vector2(0.2, 0.45), Vector2(0.42, 0.6), Vector2(0.38, 0.62), Vector2(0.0, 0.42)]), body, Vector3(0.12, 0.3, 0.0), Vector3(20, 0, 68)); n.add_child(bell)
+	var ring := ToyPart.ring(0.4, 0.05, rim); var hold := Node3D.new(); hold.position = Vector3(0.12, 0.3, 0); hold.rotation_degrees = Vector3(20, 0, 68); ring.position = Vector3(0, 0.6, 0); hold.add_child(ring); n.add_child(hold)
+	ToyPart.add_curve(n, Vector3(0.1, 0.3, 0), Vector3(0.75, 0.25, -0.15), Vector3(0.5, 0.55, -0.1), 0.09, 0.08, body)
+	n.add_child(ToyPart.ball(0.14, RED, Vector3(0.52, 0.6, -0.08)))
+	return n
+
+static func good(id: String) -> Node3D:
+	var n := Node3D.new()
+	match id:
+		"lob":
+			# Two big spoons for blades, one with a box in it, ready to fling.
+			for s: int in [-1, 1]:
+				n.add_child(ToyPart.tube(Vector3.ZERO, Vector3(s * 0.5, 0.03, 0), 0.08, 0.07, RED))
+				n.add_child(ToyPart.lathe(PackedVector2Array([Vector2(0, 0), Vector2(0.2, 0.02), Vector2(0.31, 0.13), Vector2(0.27, 0.14), Vector2(0.17, 0.06), Vector2(0, 0.05)]), CREAM, Vector3(s * 0.62, -0.02, 0)))
+				n.add_child(ToyPart.ring(0.29, 0.04, RED, Vector3(s * 0.62, 0.12, 0)))
+			n.add_child(ToyPart.ball(0.16, RED, Vector3(0, 0.06, 0), Vector3(1, 0.8, 1)))
+			n.add_child(little_box(Vector3(-0.62, 0.22, 0), 0.34, TEAL, 20.0)); n.rotation_degrees = Vector3(28, 16, 0); n.position.y = 0.5
+		"wind":
+			for s: int in [-1, 1]:
+				n.add_child(ToyPart.box(Vector3(0.62, 0.06, 0.26), CREAM, Vector3(s * 0.44, 0, 0), Vector3(s * 8, 0, 0), 0.03)); n.add_child(ToyPart.box(Vector3(0.16, 0.07, 0.27), RED, Vector3(s * 0.7, 0, 0), Vector3(s * 8, 0, 0), 0.03))
+			n.add_child(ToyPart.ball(0.17, RED, Vector3(0, 0.05, 0)))
+			var key := Node3D.new(); key.rotation_degrees = Vector3(0, -10, 0); key.position = Vector3(0, 0.2, 0.05)
+			key.add_child(ToyPart.tube(Vector3(0, 0, 0.1), Vector3(0, 0.05, -0.3), 0.085, 0.085, BRASS))
+			for s: int in [-1, 1]: key.add_child(ToyPart.ring(0.18, 0.085, BRASS, Vector3(s * 0.22, 0.08, -0.42), Vector3(1.05, 1, 1.15)))
+			n.add_child(key); n.rotation_degrees = Vector3(28, -14, 0); n.position = Vector3(0, 0.5, 0.12)
+		"six", "light":
+			n.add_child(ToyPart.lathe(PackedVector2Array([Vector2(0, -0.34), Vector2(0.24, -0.34), Vector2(0.3, -0.2), Vector2(0.3, 0.2), Vector2(0.24, 0.34), Vector2(0, 0.34)]), TEAL, Vector3(0, 0.32, 0.1), Vector3(0, 0, 90)))
+			for s: int in [-1, 1]:
+				var hoop := Node3D.new(); hoop.position = Vector3(s * 0.17, 0.32, 0.1); hoop.rotation_degrees.z = 90; hoop.add_child(ToyPart.ring(0.3, 0.035, CREAM)); n.add_child(hoop)
+			if id == "six":
+				n.add_child(ToyPart.tube(Vector3(0.3, 0.3, 0.1), Vector3(0.62, 0.62, 0), 0.08, 0.1, DARK))
+				for k in 3: n.add_child(little_box(Vector3(-0.17 + (k % 2) * 0.32, 0.72 if k < 2 else 1.05, 0.02 if k < 2 else -0.02) + (Vector3(0.16, 0, 0) if k == 2 else Vector3.ZERO), 0.34, [TEAL, RED, Color(0.55, 0.8, 0.2)][k], -8.0 + 9.0 * k))
+				for s: int in [-1, 1]: ToyPart.add_curve(n, Vector3(s * 0.3, 0.42, 0.18), Vector3(s * 0.62, 0.55, 0.2), Vector3(s * 0.38, 0.75, 0.2), 0.07, 0.07, DARK)
+			else:
+				for s: int in [-1, 1]:
+					for f in 4: n.add_child(ToyPart.ball(0.2, Color(1, 1, 0.97).darkened(0.05 * f), Vector3(s * (0.42 + 0.1 * f), 0.72 - 0.13 * f, -0.02 + 0.05 * f), Vector3(1.75 - 0.2 * f, 0.42, 0.75)))
+				n.add_child(ToyPart.tube(Vector3(0, 0.55, 0.05), Vector3(0, 0.85, -0.05), 0.07, 0.1, DARK))
+		"pack", "roll":
+			var wheel := Node3D.new(); wheel.position = Vector3(0, 0.45, 0.05); wheel.rotation_degrees = Vector3(32, 0, 0)
+			if id == "pack":
+				# A cardboard box on wheels, open, with a roll of tape on it.
+				for s: int in [-1, 1]:
+					var h := Node3D.new(); h.position = Vector3(s * 0.4, 0.2, 0.34); h.rotation_degrees.x = 90; h.add_child(ToyPart.ring(0.17, 0.085, DARK)); h.add_child(ToyPart.ball(0.12, RED, Vector3.ZERO, Vector3(1, 0.7, 1))); n.add_child(h)
+				n.add_child(ToyPart.box(Vector3(0.95, 0.46, 0.56), CARD, Vector3(0, 0.45, 0), Vector3.ZERO, 0.03)); n.add_child(ToyPart.box(Vector3(0.82, 0.04, 0.44), CARD.darkened(0.5), Vector3(0, 0.68, 0), Vector3.ZERO, 0.02))
+				for s: int in [-1, 1]:
+					n.add_child(ToyPart.box(Vector3(0.95, 0.04, 0.26), CARD.lightened(0.12), Vector3(0, 0.72, s * 0.36), Vector3(s * 28, 0, 0), 0.02))
+				var tape := Node3D.new(); tape.position = Vector3(0.05, 0.9, 0.0); tape.rotation_degrees.x = 30; tape.add_child(ToyPart.ring(0.2, 0.1, BRASS, Vector3.ZERO, Vector3(1, 1.3, 1))); n.add_child(tape)
+			else:
+				# What you gathered, off home by itself on a plank with four fat wheels.
+				for sx: int in [-1, 1]:
+					for sz: int in [-1, 1]:
+						var h := Node3D.new(); h.position = Vector3(sx * 0.4, 0.17, 0.05 + sz * 0.32); h.rotation_degrees.x = 90; h.add_child(ToyPart.ring(0.15, 0.09, DARK)); h.add_child(ToyPart.ball(0.12, RED, Vector3(0, 0.03, 0), Vector3(1, 0.7, 1))); n.add_child(h)
+				n.add_child(ToyPart.box(Vector3(1.12, 0.1, 0.5), RoughWood.PALE, Vector3(0, 0.32, 0.05), Vector3.ZERO, 0.04))
+				for each: Array in [["fishbowl", Vector3(-0.27, 0.36, 0.05), 1.15], ["spore_jar", Vector3(0.3, 0.36, 0.05), 1.0]]:
+					var it := (load("res://data/items/%s.tres" % each[0]).model as PackedScene).instantiate() as Node3D; it.scale = Vector3.ONE * each[2]; it.position = each[1]; n.add_child(it)
+		"freeze":
+			n.add_child(_horn(ICE, Color.WHITE))
+			for k in 5: n.add_child(ToyPart.lathe(PackedVector2Array([Vector2(0.065, 0), Vector2(0.0, -0.3 + 0.05 * (k % 2))]), Color(0.85, 0.97, 1), Vector3(-0.2 + k * 0.17, 0.2, 0.18), Vector3(-20, 0, 0)))
+			for k in 4: n.add_child(ToyPart.ball(0.13, Color.WHITE, Vector3(-0.05 + k * 0.17, 0.46 + 0.04 * (k % 2), -0.02), Vector3(1.1, 0.7, 1)))
+			n.rotation_degrees = Vector3(18, 0, 0); n.position = Vector3(0.02, 0.32, 0.1)
+		"ready":
+			n.add_child(_horn(BRASS, BRASS.lightened(0.3)))
+			var fb := (load("res://data/items/fishbowl.tres").model as PackedScene).instantiate() as Node3D; fb.scale = Vector3.ONE * 0.75; fb.position = Vector3(-0.52, 0.22, 0.32); n.add_child(fb)
+			var lg := (load("res://data/items/log.tres").model as PackedScene).instantiate() as Node3D; lg.scale = Vector3.ONE * 0.75; lg.position = Vector3(-0.1, 0.12, 0.42); lg.rotation_degrees.y = 30; n.add_child(lg)
+			var sj := (load("res://data/items/spore_jar.tres").model as PackedScene).instantiate() as Node3D; sj.scale = Vector3.ONE * 0.75; sj.position = Vector3(-0.62, 0.5, 0.02); n.add_child(sj)
+			n.position = Vector3(0.05, 0.2, 0.02)
+	return n
+
+static func stand(id: String, i: int) -> Node3D:
+	var c := tray(i); var g := good(id); g.position += Vector3(0, 0.12, 0); g.name = "Good"; c.add_child(g); return c

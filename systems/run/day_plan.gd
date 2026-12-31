@@ -33,6 +33,8 @@ extends Resource
 ## waves.
 @export_range(0.0, 1800.0, 1.0) var part_from := 120.0
 @export_range(0.0, 1800.0, 1.0) var part_to := 145.0
+## How many boxes each of the two crates by the copter wants (PartCrates.boxes).
+@export_range(1, 10) var crate_boxes := 3
 ## Seconds after the day starts before the first thief is due (ThiefSpawner.first_delay).
 @export_range(0.0, 600.0, 0.1) var thief_first_delay := 20.0
 ## Seconds after a thief is gone before the next is due (ThiefSpawner.interval).

@@ -460,6 +460,16 @@ func start() -> void:
 			break
 
 
+## Whether the first wave is over: the second one is out, by itself or called, or the first
+## is and nobody from it is waiting for a package or held over. False before the first is out,
+## and with no waves. The part customer isn't one of them.
+func first_wave_over() -> bool:
+	if _waves_out != 1:
+		return _waves_out > 1
+	return _held == 0 and not waiting_customers().any(func(customer: Character) -> bool:
+		return customer.wants_package() and customer.offer == null)
+
+
 ## Whether call_wave() would bring the next wave out now: the first wave is out, one is
 ## still to come, and nobody is held over. Then either there's a free home for each of its
 ## households, whoever is still waiting at the others (the part customer's counts as taken),

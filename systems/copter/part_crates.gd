@@ -10,9 +10,10 @@ extends Node
 ##
 ## The first to be full wins its version for the run at once (RunState.win_part()), and the
 ## boxes in the other pop out again. Then comes the show, show_time long, on one clock
-## (show_elapsed()): the full crate bursts once its last box has hopped in, part_won is
-## emitted at slam_time, and the other crate floats off at float_time. It goes on if the day
-## ends meanwhile. Once the day is over, filling a crate wins nothing.
+## (show_elapsed()): the full crate bursts once its last box has hopped in, the part flies over
+## (PartShow), at slam_time it's on the copter and part_won is emitted, and the other crate
+## floats off at float_time. It goes on if the day ends meanwhile, and nothing waits for it.
+## Before that, each box that goes in rattles the old part on the copter too. Once the day is over, filling a crate wins nothing.
 ##
 ## In group "part_offers". Must never refer to Elf (see DayBell).
 
@@ -21,6 +22,8 @@ extends Node
 signal part_won(part: CopterPart, version: PartVersion)
 
 const GROUP := &"part_offers"
+## The share of a box's hop after which its crate rattles (PartCrate.take()).
+const RATTLE_DELAY := 0.8
 
 @export var crate_scene: PackedScene = preload("res://entities/copter/part_crate.tscn")
 ## Whose first wave they wait for. Empty: the one in group "customer_spawners".
@@ -56,6 +59,8 @@ var _won_part: CopterPart
 var _won_version: PartVersion
 var _full: PartCrate
 var _other: PartCrate
+## Everything to see that isn't the crates or the copter themselves. It frees itself.
+var _show: PartShow
 ## Seconds since a crate was filled, and which moments of the show have come.
 var _elapsed := 0.0
 var _has_burst := false
@@ -153,10 +158,17 @@ func _bring() -> void:
 func _set_out(index: int, offset: Vector3) -> PartCrate:
 	var crate := crate_scene.instantiate() as PartCrate
 	crate.setup(_offer.versions[index], _items[index], boxes)
+	crate.box_in.connect(_on_box_in)
 	crate.filled.connect(_on_filled)
 	copter.get_parent().add_child(crate)
 	crate.global_transform = Transform3D(Basis.IDENTITY, copter.global_position + offset)
 	return crate
+
+
+## Rattles the part it would replace, as the crate itself rattles.
+func _on_box_in(crate: PartCrate) -> void:
+	if is_instance_valid(copter):
+		copter.rattle(_offer.id, float(crate.count_in()) / crate.count, crate.box_hop_time * RATTLE_DELAY)
 
 
 func _on_filled(crate: PartCrate) -> void:
@@ -173,6 +185,11 @@ func _on_filled(crate: PartCrate) -> void:
 		_other = left
 		# Now, or it could be filled too on this same frame.
 		_other.spill()
+	if is_instance_valid(copter):
+		_show = PartShow.new()
+		_show.name = "PartShow"
+		_show.setup(copter, _won_part.id, _won_version, slam_time)
+		add_child(_show)
 
 
 ## Everything that happens after a crate is filled, each once, at its own time.
@@ -181,9 +198,15 @@ func _play_show(delta: float) -> void:
 	if not _has_burst and (not is_instance_valid(_full) or _elapsed >= _full.box_hop_time):
 		_has_burst = true
 		if is_instance_valid(_full):
+			if is_instance_valid(_show):
+				_show.take(_full.part_model(), _elapsed)
 			_full.burst()
+	if is_instance_valid(_show):
+		_show.play(_elapsed)
 	if not _has_slammed and _elapsed >= slam_time:
 		_has_slammed = true
+		if is_instance_valid(copter):
+			copter.slam_on(_won_part, _won_version)
 		part_won.emit(_won_part, _won_version)
 	if not _has_floated and _elapsed >= float_time:
 		_has_floated = true

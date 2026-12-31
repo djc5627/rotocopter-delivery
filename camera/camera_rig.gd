@@ -19,6 +19,10 @@ extends Node3D
 ## A long lens sits far away, so whatever is measured from the camera moves with
 ## it: the world's fog, the suns' shadow distance and the near plane. Group "camera_rigs".
 ##
+## nudge() shakes the picture for a moment. It only shifts the Camera3D's own h_offset and
+## v_offset, so it's no part of where the rig looks or how far away it is, and whatever reads
+## the camera after the rig has moved it (unproject_position()) moves with the picture.
+##
 ## Both sticks pressed in together (L3 + R3) is RunDebugSkip's chord, so it
 ## mustn't change either setting: a stick press (L3 or R3) while the other
 ## stick is already held on the same controller is ignored, and the first
@@ -68,6 +72,12 @@ const ELF_HEIGHT := 1.2
 ## How quickly it zooms (higher is quicker).
 @export_range(0.1, 40.0, 0.1) var zoom_sharpness := 4.0
 
+@export_group("Nudge")
+## Seconds a nudge() takes to fade away.
+@export_range(0.01, 3.0, 0.01) var nudge_time := 0.35
+## How fast it shakes sideways and up and down (radians a second).
+@export var nudge_speed := Vector2(70.0, 83.0)
+
 @export_group("Tilt-shift")
 ## How far either side of the look-at point stays sharp, in metres.
 @export_range(0.5, 50.0, 0.1) var tilt_shift_band := 6.0
@@ -103,6 +113,10 @@ var _distance := 0.0
 var _has_snapped := false
 ## Whether zoom to fit is zoomed out, or on its way.
 var _is_out := false
+## How far the last nudge() shifts the picture at first (base-window pixels), and the seconds
+## since. Below 0 when there's none.
+var _nudge_px := 0.0
+var _nudge_age := -1.0
 ## Sticks held per controller: device -> {button index: the action its press
 ## toggled (&"" once undone or if it toggled nothing)}.
 var _sticks_held := {}
@@ -219,6 +233,33 @@ func view_distance() -> float:
 	return _distance
 
 
+## Shakes the picture by up to [param px] pixels of the base window (at the look-at point),
+## fading over nudge_time. With one still going the stronger of the two goes on, never both.
+func nudge(px: float) -> void:
+	_nudge_px = maxf(px, _nudge_left())
+	_nudge_age = 0.0
+
+
+## How far the nudge can shift the picture now, in base-window pixels.
+func _nudge_left() -> float:
+	return _nudge_px * maxf(1.0 - _nudge_age / nudge_time, 0.0) if _nudge_age >= 0.0 else 0.0
+
+
+## Shifts the camera by what's left of the nudge, then moves that on by [param delta].
+func _update_nudge(delta: float) -> void:
+	var left := _nudge_left()
+	if left <= 0.0:
+		_nudge_age = -1.0
+		camera.h_offset = 0.0
+		camera.v_offset = 0.0
+		return
+	var way := Vector2(sin(_nudge_age * nudge_speed.x), cos(_nudge_age * nudge_speed.y)).limit_length()
+	var metres := 2.0 * tan(deg_to_rad(fov) * 0.5) * _distance / get_viewport().get_visible_rect().size.y
+	camera.h_offset = way.x * left * metres
+	camera.v_offset = way.y * left * metres
+	_nudge_age += delta
+
+
 func _update(delta: float) -> void:
 	camera.fov = fov
 	_look = Vector3(focus.x, 0.0, focus.y)
@@ -236,6 +277,7 @@ func _update(delta: float) -> void:
 
 	var view := _view_basis()
 	camera.transform = Transform3D(view, _look + view.z * _distance)
+	_update_nudge(delta)
 	_update_reach()
 	_update_blur()
 

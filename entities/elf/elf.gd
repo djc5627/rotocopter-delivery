@@ -278,6 +278,13 @@ signal boxes_put_in(crate: PartCrate)
 ## Seconds the button must be held to post it in a mailbox.
 @export_range(0.05, 10.0, 0.05) var mailbox_hold_time := 1.0
 
+@export_group("Cheering")
+## How long a cheer() lasts (s), how high its two hops are (m), and how gold it glows (0 to 1).
+@export_range(0.05, 5.0, 0.05) var cheer_time := 0.65
+@export_range(0.0, 3.0, 0.05) var cheer_hop := 0.55
+@export_range(0.0, 1.0, 0.05) var cheer_glow := 0.75
+@export var cheer_color := Color(1.0, 0.76, 0.18)
+
 @export_group("")
 
 ## The controller driving this elf, or -1 for none. Setting it ignores that
@@ -324,6 +331,9 @@ var _own_layers := {}
 var _sway_phase := 0.0
 var _sway := 0.0
 var _lean_tween: Tween
+var _cheer_tween: Tween
+## What it glows with during a cheer.
+var _cheer_look: StandardMaterial3D
 ## Seconds left before a press can whack or swing again (whack_cooldown).
 var _whack_cooldown_left := 0.0
 ## Seconds left of the current swing's hop, and its velocity (flat, m/s).
@@ -854,6 +864,7 @@ func go_down(direction: Vector3, drop_distance: float) -> void:
 	_whack.clear()
 	if _lean_tween:
 		_lean_tween.kill()
+	_end_cheer()
 	pose_visual(Quaternion.IDENTITY, 0.0)
 	for i in _hands.size():
 		_hands[i].position = _hands_rest[i]
@@ -877,6 +888,42 @@ func stand_up() -> void:
 func pose_visual(tip: Quaternion, lift: float) -> void:
 	_visual.quaternion = tip * _visual_rest
 	_visual.position = _visual_rest_at + Vector3.UP * lift
+
+
+## Hops on the spot twice, glowing gold. Only its Visual does: it goes on with whatever it
+## was doing, holding what it held. Nothing while it's knocked out.
+func cheer() -> void:
+	if _hearts.is_knocked_out():
+		return
+	_end_cheer()
+	_cheer_look = StandardMaterial3D.new()
+	_cheer_look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_cheer_look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_glow_with(_cheer_look)
+	_cheer_tween = create_tween()
+	_cheer_tween.tween_method(_pose_cheer, 0.0, 1.0, cheer_time)
+	_cheer_tween.tween_callback(_end_cheer)
+
+
+func _pose_cheer(share: float) -> void:
+	_visual.position = _visual_rest_at + Vector3.UP * cheer_hop * absf(sin(share * TAU)) * (1.0 - share * 0.5)
+	_cheer_look.albedo_color = Color(cheer_color, cheer_glow * (1.0 - share * share))
+
+
+func _end_cheer() -> void:
+	if _cheer_tween == null:
+		return
+	_cheer_tween.kill()
+	_cheer_tween = null
+	_visual.position = _visual_rest_at
+	_glow_with(null)
+
+
+## Draws [param look] over all of it but the ring on the ground, or nothing (null).
+func _glow_with(look: Material) -> void:
+	for node: MeshInstance3D in _visual.find_children("*", "MeshInstance3D", true, false):
+		if node.name != &"Ring":
+			node.material_overlay = look
 
 
 func _stop_moving() -> void:

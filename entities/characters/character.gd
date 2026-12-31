@@ -227,6 +227,11 @@ var offer: CopterPart
 		bystander_cap_colors = value
 		_update_cap()
 
+@export_group("Cheering")
+## How long a waiting customer's cheer() lasts (s), and how high its first hop is (m).
+@export_range(0.05, 5.0, 0.05) var cheer_time := 0.65
+@export_range(0.0, 3.0, 0.05) var cheer_hop := 0.8
+
 @export_group("Walking")
 @export var routine := Routine.PACE_ALONG
 ## Length of the beat, in metres.
@@ -333,6 +338,8 @@ var _come_out_elapsed := -1.0
 ## The door it's going home to (world space), and which way it faced before (see go_home).
 var _home_door := Vector3.ZERO
 var _home_from_yaw := 0.0
+## Seconds since it began to cheer: below 0 when it isn't (see cheer).
+var _cheer_elapsed := -1.0
 ## Makes a waiting customer jump and call out. Null for a bystander, and in the editor.
 var nag: CustomerNag
 
@@ -627,6 +634,7 @@ func _physics_process(delta: float) -> void:
 func _set_state(new_state: State) -> void:
 	_cancel_come_out()
 	_cancel_nag()
+	_cancel_cheer()
 	state = new_state
 	_state_time = 0.0
 
@@ -864,6 +872,7 @@ func _update_walking(delta: float) -> void:
 		_wave(delta)
 	_update_come_out(delta)
 	_update_nag(delta)
+	_update_cheer(delta)
 
 
 ## Hands down, turns the visual side to side on top of what _animate just set,
@@ -966,6 +975,33 @@ func _cancel_nag() -> void:
 	if nag == null or not nag.is_jumping():
 		return
 	nag.cancel()
+	_visual.transform = Transform3D.IDENTITY
+
+
+## Hops on the spot twice, if it's a customer out and waiting. Not a nag: it makes no sound,
+## and the next nag comes when it would have.
+func cheer() -> void:
+	if state == State.WALKING and wants_package() and _come_out_elapsed < 0.0:
+		_cheer_elapsed = 0.0
+
+
+## Adds the cheer's hop to the pose the rest just set.
+func _update_cheer(delta: float) -> void:
+	if _cheer_elapsed < 0.0:
+		return
+	_cheer_elapsed += delta
+	if _cheer_elapsed >= cheer_time or not wants_package():
+		_cheer_elapsed = -1.0
+		return
+	var share := _cheer_elapsed / cheer_time
+	_offset_visual(Vector3.UP * cheer_hop * absf(sin(share * TAU)) * (1.0 - share), Vector3.ONE)
+
+
+## Puts the visual straight back on the body if it was cheering.
+func _cancel_cheer() -> void:
+	if _cheer_elapsed < 0.0:
+		return
+	_cheer_elapsed = -1.0
 	_visual.transform = Transform3D.IDENTITY
 
 

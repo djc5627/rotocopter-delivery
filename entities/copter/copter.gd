@@ -15,10 +15,15 @@ extends Node3D
 ## up over the copter once. A scrap one stays in the place until the fine one lands on it.
 ## A part earned as scrap is only there from the next morning.
 ##
+## For the part won in a crate, whoever runs the show calls: rattle() for each box that goes
+## in, knock_off() to be rid of the junk one, and slam_on() when the new one lands.
+##
 ## Elves walk round it (its Body is a wall to them). In group "copters" when it follows
 ## the run.
 
 const GROUP := &"copters"
+## Draw order of the titles of a part that slams on: over the gold ring and glow (PartShow).
+const TITLE_PRIORITY := 10
 
 ## Whether it shows the run's parts and new ones fly in. Off for a picture of one, which
 ## shows what show_parts() is given.
@@ -47,6 +52,33 @@ const GROUP := &"copters"
 @export_range(8, 512, 1) var popup_font_size := 64
 @export_range(0.0, 6.0, 0.05) var popup_height := 2.2
 @export_range(0.0, 10.0, 0.1) var popup_hold := 1.6
+
+@export_group("A part slamming on")
+## How high a part hops (m) and how far it shakes (degrees) with its crate's first box, and
+## with the last one. For how long (s).
+@export var rattle_hop := Vector2(0.04, 0.12)
+@export var rattle_shake := Vector2(4.0, 13.0)
+@export_range(0.05, 2.0, 0.01) var rattle_time := 0.45
+## How much the whole copter squashes as the part slams on (share of its height), and how
+## long it takes to be still again (s).
+@export_range(0.0, 0.8, 0.01) var slam_squash := 0.18
+@export_range(0.05, 2.0, 0.01) var slam_time := 0.5
+## How high the copter hops then (m), when it leaves the ground and for how long (s).
+@export_range(0.0, 3.0, 0.05) var slam_hop := 0.6
+@export_range(0.0, 2.0, 0.01) var slam_hop_delay := 0.05
+@export_range(0.01, 2.0, 0.01) var slam_hop_time := 0.35
+## Whole turns a propeller spins on as it slows down, and for how long (s).
+@export_range(0, 10, 1) var slam_spins := 3
+@export_range(0.05, 5.0, 0.05) var slam_spin_time := 1.5
+## The dust it knocks up: how far round it (m), how big the puffs are (m), how long they stay
+## (s), and their colour.
+@export_range(0.0, 5.0, 0.05) var slam_dust_radius := 1.3
+@export_range(0.0, 2.0, 0.01) var slam_dust_size := 0.52
+@export_range(0.05, 3.0, 0.05) var slam_dust_time := 0.5
+@export var slam_dust_color := Color(0.93, 0.89, 0.76)
+## The title's font size, and how high over the ground it starts (m).
+@export_range(8, 512, 1) var title_font_size := 84
+@export_range(0.0, 10.0, 0.05) var title_height := 5.5
 @export_group("")
 
 ## The parts it shows, each part's id to the model in its place, to how good that one is and
@@ -54,6 +86,10 @@ const GROUP := &"copters"
 var _shown: Dictionary[StringName, Node3D] = {}
 var _levels: Dictionary[StringName, int] = {}
 var _versions: Dictionary[StringName, StringName] = {}
+## How each part's model sits in its place when it's still, and what's shaking it, if anything.
+var _rests: Dictionary[StringName, Transform3D] = {}
+var _rattles: Dictionary[StringName, Tween] = {}
+var _slamming: Tween
 
 
 func _ready() -> void:
@@ -100,6 +136,65 @@ func spot(id: StringName) -> Marker3D:
 ## The model in the place of the part [param id], or null while it's missing.
 func part_model(id: StringName) -> Node3D:
 	return _shown.get(id)
+
+
+## Where a good model of the part [param id] sits (world), its size and turn included. The
+## copter's own place if there's no place for it.
+func fit_at(id: StringName) -> Transform3D:
+	var place := spot(id)
+	if place == null:
+		return global_transform
+	return place.global_transform * Transform3D(Basis.from_euler((place.get_node("CutOut") as Node3D).rotation), Vector3.ZERO)
+
+
+## Rattles the part in the place of [param id] after [param delay] s, [param hard] being 0 to
+## 1. Nothing if it's missing.
+func rattle(id: StringName, hard: float, delay := 0.0) -> void:
+	if part_model(id) == null:
+		return
+	_calm(id)
+	var tween := create_tween()
+	_rattles[id] = tween
+	if delay > 0.0:
+		tween.tween_interval(delay)
+	tween.tween_method(_shake.bind(id, hard), 0.0, 1.0, rattle_time)
+
+
+## Takes the part [param id] out of its place and gives it to [param to], still where it was.
+## Returns it, or null if it was missing. The place stays empty, without its cut-out, until
+## the next one is on.
+func knock_off(id: StringName, to: Node) -> Node3D:
+	var model := part_model(id)
+	if model == null:
+		return null
+	_calm(id)
+	_forget(id)
+	model.reparent(to)
+	return model
+
+
+## [param version] of [param part] lands in its place, for good: dust, a squash, a hop of
+## everything but its Body, and the title popping up in gold.
+func slam_on(part: CopterPart, version: PartVersion) -> void:
+	_show_part(part, RunState.PART_FINE, version.id)
+	Sfx.play(&"copter_bounce")
+	for turn in 3:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, TAU * turn / 3.0)
+		HitPuff.spawn(get_parent(), global_position, way, slam_dust_radius * size, slam_dust_size,
+				slam_dust_time, slam_dust_color)
+	var title := FloatingText.spawn(self, version.title + "!", global_position + Vector3.UP * title_height, CopterBook.GOLD,
+			title_font_size, FloatingText.OUTLINE_COLOR, -1, popup_hold)
+	title.render_priority = TITLE_PRIORITY
+	title.outline_render_priority = TITLE_PRIORITY - 1
+	if _slamming:
+		_slamming.kill()
+	_slamming = create_tween().set_parallel()
+	_slamming.tween_method(_squash.bind(part.id), 0.0, 1.0, land_time)
+	_slamming.tween_method(_jolt, 0.0, 1.0, maxf(slam_time, slam_hop_delay + slam_hop_time))
+	if part.id == &"propeller":
+		_slamming.tween_method(_spin.bind(part.id), 0.0, 1.0, slam_spin_time)
+	_jolt(0.0)
+	_squash(0.0, part.id)
 
 
 ## The fine version of [param part], just won at [param from] (world position), flies to
@@ -159,6 +254,59 @@ func _squash(share: float, id: StringName) -> void:
 	model.scale = Vector3(wide, tall, wide)
 
 
+## Squashes the whole copter and hops it, all but its Body, [param share] of the way through
+## (0 to 1).
+func _jolt(share: float) -> void:
+	var time := share * maxf(slam_time, slam_hop_delay + slam_hop_time)
+	var squashed := minf(time / slam_time, 1.0)
+	var tall := 1.0 - slam_squash * cos(squashed * PI * 2.5) * (1.0 - squashed)
+	var wide := 1.0 / sqrt(tall)
+	var hop := clampf((time - slam_hop_delay) / slam_hop_time, 0.0, 1.0)
+	for node: Node3D in [$Frame, $Spots]:
+		node.scale = Vector3(wide, tall, wide) * size
+		node.position.y = 4.0 * slam_hop * hop * (1.0 - hop)
+
+
+## Spins a part that has just slammed on, slower and slower, back to how it sits.
+func _spin(share: float, id: StringName) -> void:
+	# It may have been changed for another since.
+	if shown_level(id) != RunState.PART_FINE:
+		return
+	var left := (1.0 - share) * (1.0 - share)
+	part_model(id).rotation = (spot(id).get_node("CutOut") as Node3D).rotation + Vector3.UP * TAU * slam_spins * left
+
+
+## Hops and shakes a part in its place, as PartCrate does itself.
+func _shake(share: float, id: StringName, hard: float) -> void:
+	var model := part_model(id)
+	if model == null:
+		return
+	var calm := 1.0 - share
+	var far := deg_to_rad(lerpf(rattle_shake.x, rattle_shake.y, hard)) * calm
+	var turn := Basis.from_euler(Vector3(far * 0.5 * sin(share * TAU * 2.0), 0.0, far * sin(share * TAU * 3.0)))
+	var up := lerpf(rattle_hop.x, rattle_hop.y, hard) * absf(sin(share * TAU)) * calm
+	var rest := _rests[id]
+	model.transform = Transform3D(turn * rest.basis, rest.origin + Vector3.UP * up)
+
+
+## Stops the part [param id] rattling, as it sits when it's still.
+func _calm(id: StringName) -> void:
+	if not _rattles.has(id):
+		return
+	_rattles[id].kill()
+	_rattles.erase(id)
+	if part_model(id):
+		part_model(id).transform = _rests[id]
+
+
+## The part [param id] isn't in its place any more.
+func _forget(id: StringName) -> void:
+	_shown.erase(id)
+	_rests.erase(id)
+	_levels[id] = RunState.PART_NONE
+	_versions[id] = &""
+
+
 ## "Wheels! You walk faster."
 func _popup(part: CopterPart) -> void:
 	FloatingText.spawn(self, "%s! %s" % [part.display_name, part.effect_text],
@@ -177,9 +325,10 @@ func _show_part(part: CopterPart, level: int, version: StringName = &"") -> void
 	if level == shown_level(part.id) and version == shown_version(part.id):
 		return
 	if _shown.has(part.id):
+		_calm(part.id)
 		place.remove_child(_shown[part.id])
 		_shown[part.id].queue_free()
-		_shown.erase(part.id)
+		_forget(part.id)
 	_levels[part.id] = level
 	_versions[part.id] = version
 	if level == RunState.PART_NONE:
@@ -190,4 +339,5 @@ func _show_part(part: CopterPart, level: int, version: StringName = &"") -> void
 		# The world's X, in the copter's own turn.
 		model.basis = Basis(Vector3.RIGHT.rotated(Vector3.UP, -rotation.y), deg_to_rad(umbrella_tip)) * model.basis
 	place.add_child(model)
+	_rests[part.id] = model.transform
 	_shown[part.id] = model

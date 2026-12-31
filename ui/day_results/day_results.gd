@@ -29,15 +29,16 @@ extends CanvasLayer
 ## from deliveries), Star bonus ("$20", if there is one) and Run money ("$290", RunState.run_total, which has the bonus too). Between
 ## days the copter's four parts show small under them, with the one the day earned as scrap
 ## (Run.scrap_earned()) popping and named: "Wheels! You walk faster." When the week is won the copter itself
-## stands beside them with its verdict (CopterCard), with three more rows: Stars, the
+## stands beside them (CopterCard), with three more rows: Stars, the
 ## whole week's ("6 / 9", of RunState.week_jobs()), Copter ("6 / 8" points, RunState.copter_points())
 ## and Best, the best copter on this device: the most points, then the most stars in the
 ## week, then the most money. It's kept under best_copter_key(), best_copter_stars_key() and
 ## best_copter_money_key() ("best_copter" / "best_copter_stars" / "best_copter_money", plus
 ## "_<id>" when a LayoutLoader has a layout on). The button
 ## reads "Next" between days: its press only hides the screen and emits next_pressed, and
-## the Evening goes on from there. When the week is won it reads "Play again", and calls
-## RunState.start_new_run() before the reload.
+## the Evening goes on from there. When the week is won it reads "Take off!": its press hides
+## the screen too and emits takeoff_pressed. The Takeoff plays then, and the flight after it,
+## whose map starts the new run.
 ##
 ## After a lost day (Day.passed() is false), any day of the week, the title is "So
 ## close!" (one customer short) or "Day lost", Served is against the minimum
@@ -52,6 +53,8 @@ extends CanvasLayer
 signal play_again
 ## Next was pressed (once), after a passed day that isn't the last.
 signal next_pressed
+## Take off! was pressed (once), after a won week.
+signal takeoff_pressed
 
 const BEST_SECTION := "board"
 ## The best day's money (no Run).
@@ -368,8 +371,8 @@ func _show() -> void:
 	_button.text = "Play again"
 	if run and _lost:
 		_button.text = "New run"
-	elif run and not _run_ending:
-		_button.text = "Next"
+	elif run:
+		_button.text = "Take off!" if _run_ending else "Next"
 	visible = true
 	_shown_for = 0.0
 	_pop_in()
@@ -385,7 +388,7 @@ func _show_copter() -> void:
 	_middle.vertical = not _run_ending
 	_middle.move_child(_copter, 0 if _run_ending else 1)
 	if _run_ending:
-		_copter.show_picture(RunState.parts, RunState.copter_points())
+		_copter.show_picture(RunState.parts)
 	else:
 		_copter.show_row(RunState.parts, run.scrap_earned())
 
@@ -398,9 +401,9 @@ func _play_again_now() -> void:
 	if _restarting or not visible or _shown_for < arm_delay:
 		return
 	_restarting = true
-	if run and not _run_ending and not _lost:
+	if run and not _lost:
 		visible = false
-		next_pressed.emit()
+		(takeoff_pressed if _run_ending else next_pressed).emit()
 		return
 	if run:
 		RunState.start_new_run(run.new_run_seed)

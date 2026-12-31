@@ -48,6 +48,7 @@ func _ready() -> void:
 	if not visible:
 		return
 	add_to_group(&"touch_blockers")
+	add_to_group(&"quality_menus")
 	_build()
 	_set_preset(GraphicsQuality.load_choice(save_path, default_preset))
 	get_viewport().size_changed.connect(_place)
@@ -73,6 +74,12 @@ func set_at_top(at_top: bool) -> void:
 	_at_top = at_top
 	if _corner:
 		_place()
+
+
+## Hides the button and closes the menu (the flight's), or brings the button back.
+func put_away(away: bool) -> void:
+	set_open(false)
+	visible = not away
 
 
 func is_open() -> bool:

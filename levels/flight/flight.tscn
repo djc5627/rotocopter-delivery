@@ -1,0 +1,70 @@
+[gd_scene format=3 uid="uid://j2wsy5drgd6p"]
+
+[ext_resource type="Script" uid="uid://m381li3ggldn" path="res://levels/flight/flight.gd" id="1_flight"]
+[ext_resource type="Script" uid="uid://wr6hnafs5aor" path="res://levels/flight/flight_sky.gd" id="2_sky"]
+[ext_resource type="Script" uid="uid://6j2p3gdb1c7q" path="res://levels/flight/passing_forest.gd" id="3_forest"]
+[ext_resource type="PackedScene" path="res://entities/copter/flying_copter.tscn" id="4_copter"]
+[ext_resource type="Script" uid="uid://cxxxdbqjlamty" path="res://levels/flight/flight_moments.gd" id="5_moments"]
+[ext_resource type="Script" uid="uid://15qncwvwkkan" path="res://ui/flight/flight_words.gd" id="6_words"]
+[ext_resource type="Script" uid="uid://dqxjxciixu2su" path="res://levels/flight/flight_landing.gd" id="7_landing"]
+[ext_resource type="Script" uid="uid://c2bx13mablrlu" path="res://levels/flight/flight_ending.gd" id="8_ending"]
+[ext_resource type="PackedScene" path="res://ui/world_map/world_map.tscn" id="9_map"]
+[ext_resource type="Script" uid="uid://bef473htleuds" path="res://systems/flight/flight_buttons.gd" id="10_buttons"]
+[ext_resource type="Script" uid="uid://cid4rqnf0m2r6" path="res://systems/run/run_debug_skip.gd" id="11_skip"]
+[ext_resource type="Script" uid="uid://eshdcox7ojtb" path="res://levels/flight/flight_sounds.gd" id="12_sounds"]
+
+[sub_resource type="Environment" id="Env_sunset"]
+background_mode = 1
+background_color = Color(0.561, 0.698, 0.902, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.6
+
+[node name="Flight" type="Node3D" unique_id=1215760459]
+script = ExtResource("1_flight")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2093808487]
+environment = SubResource("Env_sunset")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1483279708]
+transform = Transform3D(0.81915206, 0.38379756, -0.42625037, 0, 0.7431448, 0.6691306, 0.57357645, -0.5481197, 0.6087486, 0, 0, 0)
+light_color = Color(1, 0.88, 0.74, 1)
+
+[node name="Camera" type="Camera3D" parent="." unique_id=473378424]
+projection = 1
+current = true
+size = 8.64
+far = 200.0
+
+[node name="Sky" type="Node3D" parent="Camera" unique_id=1695287804]
+script = ExtResource("2_sky")
+
+[node name="Forest" type="Node3D" parent="." unique_id=2059983481]
+script = ExtResource("3_forest")
+
+[node name="Copter" parent="." unique_id=1362699006 instance=ExtResource("4_copter")]
+
+[node name="Moments" type="Node3D" parent="." unique_id=1600366642]
+script = ExtResource("5_moments")
+
+[node name="Landing" type="Node3D" parent="." unique_id=1139125390]
+script = ExtResource("7_landing")
+
+[node name="Words" type="CanvasLayer" parent="." unique_id=1355097974]
+script = ExtResource("6_words")
+
+[node name="Ending" type="CanvasLayer" parent="." unique_id=1822762683]
+layer = 3
+script = ExtResource("8_ending")
+
+[node name="Map" parent="Ending" unique_id=749514541 instance=ExtResource("9_map")]
+
+[node name="Buttons" type="Node" parent="." unique_id=657235619]
+script = ExtResource("10_buttons")
+
+[node name="Sounds" type="Node" parent="." unique_id=2011492866]
+script = ExtResource("12_sounds")
+
+[node name="RunDebugSkip" type="Node" parent="." unique_id=1483741357 node_paths=PackedStringArray("flight")]
+script = ExtResource("11_skip")
+flight = NodePath("..")

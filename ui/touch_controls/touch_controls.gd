@@ -94,6 +94,10 @@ const PAUSE := &"pause"
 const NEXT_MAP := &"next_map"
 const PREVIOUS_MAP := &"previous_map"
 
+## Whether a web page has been touched: how we know a device that doesn't say it's a phone.
+## Kept across scenes.
+static var _was_touched := false
+
 ## True on a touch device we're playing on: the controls and prompt apply.
 var _phone := false
 ## True after controller input, until the screen is touched again.
@@ -143,7 +147,7 @@ func _ready() -> void:
 	if forced:
 		# Let the mouse act as a finger, for testing on a computer.
 		Input.emulate_touch_from_mouse = true
-	_phone = forced or OS.has_feature("web_ios") or OS.has_feature("web_android")
+	_phone = forced or is_touch_device()
 	print("Touch controls: ", "on" if _phone else "off", " (forced=%s ios=%s android=%s web=%s)" % [
 			forced, OS.has_feature("web_ios"), OS.has_feature("web_android"), OS.has_feature("web")])
 	# Off the web nothing can change, unless forced on.
@@ -154,6 +158,11 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_set_paused(false)
+
+
+## Whether we're on a phone or tablet, or the page's address has ?touch.
+static func is_touch_device() -> bool:
+	return _was_touched or OS.has_feature("web_ios") or OS.has_feature("web_android") or _url_has_touch_flag()
 
 
 func is_using_gamepad() -> bool:
@@ -228,7 +237,7 @@ static func safe_insets(screen: Vector2) -> Vector3:
 	return Vector3(parts[0].to_float(), parts[1].to_float(), parts[2].to_float()) * scale
 
 
-func _url_has_touch_flag() -> bool:
+static func _url_has_touch_flag() -> bool:
 	if not OS.has_feature("web"):
 		return false
 	var js := "new URLSearchParams(window.location.search).has('touch') ? 'yes' : 'no'"
@@ -237,6 +246,7 @@ func _url_has_touch_flag() -> bool:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
+		_was_touched = _was_touched or OS.has_feature("web")
 		# A touch on a web page we didn't recognise as a phone (e.g. iPad), or
 		# the player putting the controller down.
 		if not _phone or _using_gamepad:

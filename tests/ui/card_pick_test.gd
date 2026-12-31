@@ -132,7 +132,8 @@ func _test_trouble() -> void:
 			and RunState.run_total == money + card.cash, "$%d, was $%d" % [RunState.run_total, money])
 
 
-## Day [param index] passed or lost: no cards come after its results.
+## Day [param index] passed or lost: no cards come after its results. A won Friday goes on to the
+## takeoff with the run as it is, and a lost day starts a new one.
 func _test_none(index: int, passed: bool) -> void:
 	RunState.start_new_run(SEED)
 	for i in index:
@@ -140,6 +141,8 @@ func _test_none(index: int, passed: bool) -> void:
 		RunState.advance()
 	await _load()
 	results.reload_on_play_again = false
+	var takeoff := level.get_node(^"Takeoff") as Takeoff
+	takeoff.change_scene = false
 	day.end_day(passed)
 	await until(results.is_showing, day.results_delay + 1.0)
 	await wait_seconds(results.arm_delay + 0.1)
@@ -147,7 +150,7 @@ func _test_none(index: int, passed: bool) -> void:
 	results._play_again_now()
 	await wait_frames(3)
 	check("day %d %s: no cards" % [index, "passed" if passed else "lost"], not evening.is_showing()
-			and next_days == 0 and RunState.day_index == 0, "day %d" % RunState.day_index)
+			and next_days == 0 and takeoff.is_playing() == passed and RunState.day_index == (index if passed else 0), "day %d" % RunState.day_index)
 
 
 ## Through the shop that follows the cards.

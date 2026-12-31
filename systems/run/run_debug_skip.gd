@@ -18,7 +18,14 @@ extends Node
 ##   own press, after its arm_delay);
 ## - on one of the evening's screens: on to the next, taking the card under the cursor
 ##   (Evening.skip());
+## - in the takeoff of a won week, and the flight: straight to the map, as Start does;
+## - on the map: its New run, once it can be pressed;
 ## - between the day's end and the results screen: nothing.
+##
+## A run it ended a day of saves no miles (RunState.debug_skipped). Only pressing through
+## the screens after a played day doesn't count.
+##
+## The board has one, and so has the flight's scene (flight).
 ##
 ## Group "run_debug_skips", so on-screen controls (TouchControls' hold
 ## button) can find it and call skip().
@@ -26,7 +33,8 @@ extends Node
 ## On web, `?day=N` in the page's address starts a new run on day N
 ## (1-based, clamped to the plan) when the board loads with no run going. Each evening it
 ## passes has its card picked (CardDeck.auto_pick()), and each day gives its part as scrap,
-## as a passed one does (RunState.earn_scrap()). `?place=firefly_glade`, with or
+## as a passed one does (RunState.earn_scrap()). A run started past day 1 saves no miles
+## either. `?place=firefly_glade`, with or
 ## without a day, picks the week's place, as debug_place does.
 
 ## A day was ended by the skip. (Not on the screens after it.)
@@ -38,6 +46,10 @@ signal skipped
 @export var results: DayResults
 ## The board's evening screens.
 @export var evening: Evening
+## The board's takeoff.
+@export var takeoff: Takeoff
+## The flight, when it's in the flight's scene. The rest are null there.
+@export var flight: Flight
 ## Whether the skip works at all, and the pause menu has its debug money row. On in every
 ## build while playtesting.
 @export var enabled := true
@@ -96,7 +108,18 @@ static func is_on(tree: SceneTree) -> bool:
 ## Skips ahead as the rules in the class doc say. Does nothing with
 ## enabled off or no run.
 func skip() -> void:
-	if not enabled or run == null:
+	if not enabled:
+		return
+	if flight:
+		if flight.is_on_map():
+			flight.press_new_run()
+		else:
+			flight.skip()
+		return
+	if run == null:
+		return
+	if takeoff and takeoff.is_playing():
+		takeoff.skip()
 		return
 	var day := run.day
 	if results and results.is_showing():
@@ -108,6 +131,8 @@ func skip() -> void:
 		return
 	if day == null or day.state == Day.State.OVER:
 		return
+	# First: Run saves a won week's miles as the day ends.
+	RunState.debug_skipped = true
 	day.end_day(true)
 	skipped.emit()
 
@@ -129,6 +154,7 @@ func apply_day_query(query: String) -> bool:
 		RunState.earn_scrap(RunState.todays_offer(run.plan))
 		CardDeck.auto_pick()
 		RunState.advance()
+	RunState.debug_skipped = index > 0
 	return true
 
 

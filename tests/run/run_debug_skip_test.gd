@@ -32,6 +32,7 @@ var evening: Evening
 var plan: RunPlan
 var skipped_count := 0
 var play_again_count := 0
+var takeoff_count := 0
 
 
 func run() -> void:
@@ -209,7 +210,7 @@ func _test_evening() -> void:
 
 
 ## F2 on the last day ends it with customers unserved ("Week won!"); F2 on the results
-## screen presses its button (a new run).
+## screen presses its button, and the run stays for the flight (takeoff_test goes on).
 func _test_last_day() -> void:
 	RunState.reset()
 	RunState.start_new_run(SEED)
@@ -230,9 +231,10 @@ func _test_last_day() -> void:
 	check("F2 on the last day: \"Week won!\"", results.title_text() == "Week won!", results.title_text())
 	await wait_seconds(results.arm_delay + 0.1)
 	await _press_key(KEY_F2)
-	check("F2 on the results screen: play_again", play_again_count == 1, "%d" % play_again_count)
-	check("F2 on the results screen: a new run on day 1", RunState.running and RunState.day_index == 0
-			and RunState.records.is_empty(), "day %d, %d records" % [RunState.day_index, RunState.records.size()])
+	check("F2 on the results screen: Take off!", takeoff_count == 1 and play_again_count == 0
+			and not results.is_showing(), "%d takeoffs, %d again" % [takeoff_count, play_again_count])
+	check("F2 on the results screen: the same run", RunState.running and RunState.day_index == 2
+			and RunState.records.size() == 1, "day %d, %d records" % [RunState.day_index, RunState.records.size()])
 
 
 ## [param first] held, then [param second] pressed: the skip fires and
@@ -363,6 +365,7 @@ func _build_world() -> void:
 		await wait_frames(2)
 	skipped_count = 0
 	play_again_count = 0
+	takeoff_count = 0
 	world = Node3D.new()
 	root.add_child(world)
 	var ground := StaticBody3D.new()
@@ -406,6 +409,7 @@ func _build_world() -> void:
 	results.best_path = BEST_PATH
 	results.reload_on_play_again = false
 	results.play_again.connect(func() -> void: play_again_count += 1)
+	results.takeoff_pressed.connect(func() -> void: takeoff_count += 1)
 	world.add_child(results)
 	camera = (load(CAMERA_SCENE) as PackedScene).instantiate()
 	world.add_child(camera)

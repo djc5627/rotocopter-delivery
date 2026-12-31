@@ -11,7 +11,10 @@ func run() -> void:
 	await wait_frames(1)
 	_clean_up()
 	var real_folder := Music.folder
-	var unknown := Music.TRACKS.keys().filter(func(id: StringName) -> bool: return not Music.choices().has(id))
+	var known := Music.choices()
+	for file in Music._files(Music.interlude_folder) + Music._files(Music.map_folder):
+		known.append(StringName(file.get_basename()))
+	var unknown := Music.TRACKS.keys().filter(func(id: StringName) -> bool: return not known.has(id))
 	check("every track in TRACKS has a file", unknown.is_empty(), str(unknown))
 	for id in Music.choices().slice(1):
 		check("%s has a credit" % id, Music.credit(id) != "")
@@ -26,6 +29,10 @@ func run() -> void:
 	check("the menu shows the track's credit", shown == Music.credit(Music.current()) and shown != "", shown)
 	credited.step_music(-1)
 	check("and none for Off", (credited.find_child("Credit", true, false) as Label).text == "")
+	var flight := credited.find_child("FlightCredit", true, false) as Label
+	check("the flight's tune is credited even then", flight != null and flight.text.contains("tcarisland")
+			and flight.text.contains("CC BY"))
+	check("but isn't a choice", not Music.choices().has(&"jumping_jamboree"))
 	credited.free()
 	_clean_up()
 	Music.folder = "res://common/audio/music_choice_test_none/"
@@ -140,7 +147,7 @@ func _volume(menu: PauseMenu, player: AudioStreamPlayer) -> void:
 	await _click(row.get_global_rect().get_center())
 	await _click(row.get_global_rect().get_center())
 	_check_volume(menu, player, &"low", "and round")
-	var bottom := (menu.find_child("Credit", true, false) as Control).get_global_rect().end.y
+	var bottom := (menu.find_child("FlightCredit", true, false) as Control).get_global_rect().end.y
 	check("the menu fits the screen", bottom <= root.get_visible_rect().end.y, "%.0f" % bottom)
 
 

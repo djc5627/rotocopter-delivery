@@ -2,9 +2,16 @@
 
 What playing the game has shown, and what to do about it. Add notes as they come up; move them to "Acted on" once they're dealt with (say how).
 
+## Next playtest: the copter flight
+
+The user played it once at their PC on 2026-12-30 and said only that it looks good. Still open, from the [spec](specs/copter_flight.md):
+- Is it worth watching every week, after three or four won weeks?
+- Does the music sit well with the effects on the TV, and does the map's tune repeat smoothly?
+- How does it look and sound on the web, a real phone and a controller?
+
 ## Next playtest: homes and wood
 
-Built on `feature/homes-and-wood` (not merged yet), with the beetle fixes on `bugfix/beetles-round-rocks`. Things to watch, from the [spec](specs/homes_and_wood.md):
+Released in v0.26.0 with the beetle fixes. After the changes from its first play, the user said it all looks good (2026-12-29). Still worth watching, from the [spec](specs/homes_and_wood.md):
 - Do you wait to bring a whole home's orders in one go, or drop them off one by one? Is 15 s back right?
 - Is it clear that a home has one timer, now a bar across its bubbles? And that two bubbles are two orders?
 - Do you miss the waiting customers' tickets?

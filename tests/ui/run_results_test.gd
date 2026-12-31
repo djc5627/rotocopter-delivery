@@ -4,7 +4,8 @@ extends GameTest
 ## Money today, Star bonus (if one was won) and Run money rows,
 ## no Strikes, Days or Best row, saves no best, and its "Next"
 ## button only hides it and says so (next_pressed), for the Evening to go on. The end of the
-## last day reads "Week won!", and "Play again" starts a new run. A clock that
+## last day reads "Week won!", and "Take off!" hides it and says so (takeoff_pressed), with the
+## run kept for the flight. A clock that
 ## runs out with customers unserved changes none of that when the day has no minimum.
 ##
 ## A lost day reads "So close!" (one short) or "Day lost", Served is against the minimum
@@ -14,8 +15,8 @@ extends GameTest
 ## and the best's money have it and Money today doesn't.
 ##
 ## Between days the copter's parts show in a row. At the end of the week the copter
-## is there with its verdict, and Best is the best copter, here against one saved before
-## its stars were: by points, then money (copter_parts_test has the stars and the verdicts). An
+## is there with no verdict, which is the flight's to tell, and Best is the best copter, here against one saved before
+## its stars were: by points, then money (copter_parts_test has the stars). An
 ## old best_days in the file isn't mixed up with it. The panel fits a phone held
 ## sideways.
 ## Builds its own worlds like tests/ui/day_results_test.gd (a floor, an Elf,
@@ -43,6 +44,7 @@ var elf: Elf
 var plan: RunPlan
 var play_again_count := 0
 var next_count := 0
+var takeoff_count := 0
 
 
 func run() -> void:
@@ -101,8 +103,7 @@ func _test_between_days() -> void:
 	check("mid-run: the parts in a row, one won and today's as scrap", results.copter_card().is_visible_in_tree()
 			and results.copter_card().row_parts() == ([&"wheels", &"engine"] as Array[StringName])
 			and results.copter_card().copter() == null, str(results.copter_card().row_parts()))
-	check("mid-run: no Copter row or verdict", results.stat_text("Copter") == ""
-			and results.copter_card().verdict_text() == "")
+	check("mid-run: no Copter row", results.stat_text("Copter") == "")
 	check("the button reads Next", results.button_text() == "Next",
 			"\"%s\"" % results.button_text())
 	await _press_after_arm()
@@ -138,8 +139,8 @@ func _test_week_done() -> void:
 	check("week done: the copter has the parts won", card.is_visible_in_tree() and card.copter() != null
 			and card.copter().has_part(&"wheels") and card.copter().has_part(&"horn")
 			and not card.copter().has_part(&"engine") and not card.copter().has_part(&"propeller"))
-	check("week done: the copter's verdict", card.verdict_text() == CopterCard.verdict(4),
-			"\"%s\"" % card.verdict_text())
+	check("week done: the copter with no words, which would give the flight away",
+			card.find_children("*", "Label", true, false).is_empty())
 	check("week done: the picture's copter isn't taken for the board's",
 			get_nodes_in_group(Copter.GROUP).is_empty())
 	check("week done: Copter row", results.stat_text("Copter") == "4 / 8",
@@ -148,12 +149,14 @@ func _test_week_done() -> void:
 			and _file_best("best_copter") == 4 and _file_best("best_copter_money") == 350,
 			"%d points, $%d" % [_file_best("best_copter"), _file_best("best_copter_money")])
 	_check_phone_fit()
-	check("week done: the button reads Play again", results.button_text() == "Play again",
+	check("week done: the button reads Take off!", results.button_text() == "Take off!",
 			"\"%s\"" % results.button_text())
 	await _press_after_arm()
-	check("Play again starts a new run", RunState.running and RunState.day_index == 0
-			and RunState.run_total == 0 and RunState.records.is_empty()
-			and RunState.run_seed == board_run.new_run_seed,
+	check("Take off! says so once, and hides it", takeoff_count == 1 and next_count == 0
+			and play_again_count == 0 and not results.is_showing(),
+			"%d takeoffs, %d next, %d again" % [takeoff_count, next_count, play_again_count])
+	check("the run is still there for the flight", RunState.running and RunState.day_index == 2
+			and RunState.run_total == 350 and RunState.parts.size() == 2 and RunState.run_seed == SEED,
 			"day %d, total %d, %d records, seed %d" % [RunState.day_index, RunState.run_total,
 			RunState.records.size(), RunState.run_seed])
 
@@ -182,7 +185,7 @@ func _test_unserved_last_day() -> void:
 	await _run_clock_out(2, 400)
 	check("last day unserved: Week won!", results.title_text() == "Week won!",
 			"\"%s\"" % results.title_text())
-	check("last day unserved: the button reads Play again", results.button_text() == "Play again",
+	check("last day unserved: the button reads Take off!", results.button_text() == "Take off!",
 			"\"%s\"" % results.button_text())
 	check("last day unserved: no parts, $400 is the first best", results.is_new_best()
 			and results.stat_text("Best") == "0 / 8" and _file_best("best_copter_money") == 400,
@@ -414,6 +417,7 @@ func _build_world() -> void:
 		await wait_frames(2)
 	play_again_count = 0
 	next_count = 0
+	takeoff_count = 0
 	world = Node3D.new()
 	root.add_child(world)
 	var ground := StaticBody3D.new()
@@ -454,6 +458,7 @@ func _build_world() -> void:
 	results.reload_on_play_again = false
 	results.play_again.connect(_on_play_again)
 	results.next_pressed.connect(func() -> void: next_count += 1)
+	results.takeoff_pressed.connect(func() -> void: takeoff_count += 1)
 	world.add_child(results)
 
 

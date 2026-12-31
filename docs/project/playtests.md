@@ -2,6 +2,13 @@
 
 What playing the game has shown, and what to do about it. Add notes as they come up; move them to "Acted on" once they're dealt with (say how).
 
+## Next playtest: the copter flight
+
+The user played it once at their PC on 2026-12-30 and said only that it looks good. Still open, from the [spec](specs/copter_flight.md):
+- Is it worth watching every week, after three or four won weeks?
+- Does the music sit well with the effects on the TV, and does the map's tune repeat smoothly?
+- How does it look and sound on the web, a real phone and a controller?
+
 ## Next playtest: homes and wood
 
 Released in v0.26.0 with the beetle fixes. After the changes from its first play, the user said it all looks good (2026-12-29). Still worth watching, from the [spec](specs/homes_and_wood.md):

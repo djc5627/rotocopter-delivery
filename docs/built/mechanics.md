@@ -383,7 +383,7 @@ The race is the [race spec](../project/specs/race.md), with [round 2](../project
 
 ## The copter's flight
 
-A won week's copter flies as a watched flight, not a played one: the four parts alone decide how far it gets. It's built but not yet played (see the [spec](../project/specs/copter_flight.md)).
+A won week's copter flies as a watched flight, not a played one: the four parts alone decide how far it gets. See the [spec](../project/specs/copter_flight.md).
 
 - **Order:** on a won Friday the results' button reads "Take off!". Then comes the takeoff on the board, the flight, the landing, the map, and "New run", which starts a new run on Monday. A lost week has no flight.
 - **Takeoff:** the camera drops to a low view beside the copter, about 10 degrees down. The week's crew jump on, the copter shakes and lifts off into white clouds, which open on the flight. It lasts 4 s (`Takeoff.takeoff_time`). The HUD, elves, beetles and raider are hidden for it.

@@ -213,7 +213,7 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 
 ### The copter flight
 
-[Spec](specs/copter_flight.md), built on `feature/copter-flight` and not yet played. A won week's copter flies as a watched flight, not a played one.
+[Spec](specs/copter_flight.md), built on `feature/copter-flight`. The user played it on 2026-12-30 and said it looks good. A won week's copter flies as a watched flight, not a played one.
 
 - [x] A won Friday takes off from the board, flies over the woods, lands, and shows the clock-face map, with the miles saved over won weeks (the marsh is 80 miles away)
 - [x] Each fine or scrap part has its own moment, the landing is soft, bouncy or a crash, and the flight and the map each have a tune

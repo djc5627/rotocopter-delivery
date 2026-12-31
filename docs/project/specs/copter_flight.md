@@ -1,5 +1,5 @@
 # Spec: the copter flight
-Status: built, not yet played. Branch: `feature/copter-flight`.
+Status: built, played once (2026-12-30). Branch: `feature/copter-flight`.
 
 ## Goal
 A won week ends with the copter flying, instead of a picture of it. The team watches how well the thing they built holds up: a short takeoff on their own board, a flight where each part has its moment, and a landing that is soft, bouncy or a crash. Then a clock-face map shows how far they got. Miles add up over won weeks towards a second place, the marsh.

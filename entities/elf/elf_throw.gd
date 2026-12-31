@@ -2,7 +2,7 @@ class_name ElfThrow
 extends Node
 ## What the elf's Use button does with a load in its arms.
 ##
-## press() is the button: it throws. Of a stack of packages, it's the one for
+## press() is the button, or with the Hold to lob part a quick press of it (ElfLob): it throws. Of a stack of packages, it's the one for
 ## the nearest waiting customer in front, within free_throw_distance +
 ## customer_extra_distance (the topmost one that's for them), or the top one with no such
 ## customer. It flies the same either way: straight ahead, not at them. Of a stack of items
@@ -15,7 +15,7 @@ extends Node
 ## up.
 ##
 ## lob_to(): what the Hold to lob part adds: high over homes and trees (Package.lobbed), down
-## onto a point anywhere on the board, in air_time however far that is. Despite the names,
+## onto a point anywhere on the board, in air_time however far that is. ElfLob aims it. Despite the names,
 ## lob() is the plain throw everybody has. It's a throw like the other in all else.
 ##
 ## A plain throw right up against a wall starts on the elf's side of it, so it bounces off.
@@ -59,18 +59,33 @@ func _bring_up_wanted() -> void:
 ## big box), with no carried velocity, where it lies loose.
 func lob() -> void:
 	var elf := _elf()
-	var distance := elf.free_throw_distance
-	if elf.is_carrying_big():
-		distance = elf.big_lob_distance
 	var origin := elf._carry_point.global_position
-	var forward := -elf.global_basis.z
-	forward = Vector3(forward.x, 0.0, forward.z).normalized()
-	var aim := elf.global_position + forward * distance
+	var aim := plain_landing()
+	var distance := elf.global_position.distance_to(aim)
+	var forward := elf.global_position.direction_to(aim)
 	var offset := origin - elf.global_position
 	var ahead := Vector3(offset.x, 0.0, offset.z).dot(forward)
 	var velocity := ThrowArc.launch_velocity(forward, distance - ahead, elf.throw_angle,
 			Vector3.ZERO, ThrowArc.default_gravity(), offset.y)
 	_send(elf._let_go(), _clear_of_walls(origin), velocity, aim)
+
+
+## Where lob() throws what the elf carries now: on flat ground, straight ahead.
+func plain_landing() -> Vector3:
+	var elf := _elf()
+	var forward := -elf.global_basis.z
+	forward = Vector3(forward.x, 0.0, forward.z).normalized()
+	return elf.global_position + forward * (elf.big_lob_distance if elf.is_carrying_big() else elf.free_throw_distance)
+
+
+## Where lob_to() starts from, and how it sets off for [param point].
+func lob_origin() -> Vector3:
+	# Out of a wall the arms poke into, too: it touches nothing on its way up.
+	return _elf()._carry_point.global_position
+
+
+func lob_velocity(point: Vector3) -> Vector3:
+	return ThrowArc.launch_velocity_in(lob_origin(), point, air_time, ThrowArc.default_gravity())
 
 
 ## Throws [param package], one of those the elf carries (the top one if left out), over
@@ -82,10 +97,7 @@ func lob_to(point: Vector3, package: Package = null) -> void:
 		package = elf.carried_package()
 	if package == null or not elf.carried_packages().has(package):
 		return
-	# Out of a wall the arms poke into, too: it touches nothing on its way up.
-	var origin := elf._carry_point.global_position
-	var velocity := ThrowArc.launch_velocity_in(origin, point, air_time, ThrowArc.default_gravity())
-	_send(elf._let_go(package), origin, velocity, point, true)
+	_send(elf._let_go(package), lob_origin(), lob_velocity(point), point, true)
 
 
 ## Off it goes, let go of already, and package_thrown says it's meant for [param aim].

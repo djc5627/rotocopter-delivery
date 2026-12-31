@@ -101,6 +101,11 @@ extends CharacterBody3D
 ## Anywhere else it throws it straight ahead,
 ## free_throw_distance, where it lands loose (ElfThrow, the "Throw" child).
 ## Of a stack of items it throws the top one. Of packages it throws the one for the nearest customer in front, else the top one.
+## With the copter's part "Hold to lob" (can_lob) that's a quick press, and it throws as the
+## button comes up. Held for longer it aims instead (ElfLob, the "Lob" child): the elf stands
+## still, what would walk it moves a marker anywhere on the board, and letting go throws there,
+## over everything. Grab, a hit and the like call it off. What a press is for is settled as it
+## goes down.
 ## Only a package is graded where it lands. No
 ## carried velocity is added. While carrying, the package sits frozen in its arms
 ## (CarryPoint), touching nothing, and the elf walks at carry_speed_scale of
@@ -143,7 +148,7 @@ extends CharacterBody3D
 ## for that frame's move only, so the push never builds up in its velocity.
 ##
 ## Hearts (ElfHearts, the "Hearts" child): a hit takes some, pushes the elf back
-## (push_back) and stops its gathering, chopping and packing (stop_work). With none left
+## (push_back) and stops its gathering, chopping, packing and aiming (stop_work). With none left
 ## it's knocked out: it drops its load and lies there touching nothing
 ## (go_down), then comes back at its spawn (stand_up). Until then only its
 ## buttons and its hearts update.
@@ -309,6 +314,9 @@ var joypad_id := -1:
 		joypad_id = value
 		_grab_swallowed = value >= 0
 		_use_swallowed = value >= 0
+		# Whoever was aiming doesn't have it any more.
+		if is_node_ready():
+			_lob.stop()
 ## What the copter's parts let the whole team do (RunBoosts sets them): go faster with one
 ## thing in the arms or none ("Travel light"), hold Use to aim a throw ("Hold to lob"), and
 ## be wound up by a hand-over ("Wind up").
@@ -390,6 +398,7 @@ var _load_reach := 0.0
 @onready var _hearts: ElfHearts = $Hearts
 @onready var _whack: ElfWhack = $Whack
 @onready var _wound: ElfWound = $Wound
+@onready var _lob: ElfLob = $Lob
 @onready var _stars: Node3D = $Stars
 
 
@@ -424,9 +433,14 @@ func _physics_process(delta: float) -> void:
 	if controls_off:
 		pass
 	elif _grab_pressed:
-		_grab.press()
+		# During an aim it only calls that off.
+		var was_aiming := _lob.is_aiming()
+		_lob.stop()
+		if not was_aiming:
+			_grab.press()
 	elif _use_pressed:
 		_handle_use()
+	_lob.update(delta)
 	_chop.update(delta)
 	_hand_over.update(delta)
 	_pack.update(delta)
@@ -435,7 +449,8 @@ func _physics_process(delta: float) -> void:
 		_reach.update_outline()
 	_move_hands(delta)
 	_sway_load(delta)
-	var dir := Vector3.ZERO if controls_off else move_direction()
+	# Aiming, that moves the marker instead.
+	var dir := Vector3.ZERO if controls_off or _lob.is_aiming() else move_direction()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	flat = flat.move_toward(dir * top_speed(), _acceleration_now() * delta)
 	velocity.x = flat.x
@@ -444,8 +459,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 	else:
 		velocity.y -= get_gravity().length() * delta
-	if dir.length_squared() > 0.0001:
-		rotation.y = rotate_toward(rotation.y, atan2(-dir.x, -dir.z), turn_speed * delta)
+	var facing := _lob.facing() if _lob.is_aiming() else dir
+	if facing.length_squared() > 0.0001:
+		rotation.y = rotate_toward(rotation.y, atan2(-facing.x, -facing.z), turn_speed * delta)
 	var extra := _push + _hop_step(delta) + _knockback_step(delta)
 	_push = Vector3.ZERO
 	if extra == Vector3.ZERO:
@@ -488,6 +504,11 @@ func whack() -> ElfWhack:
 ## Whether the elf is wound up, for how much longer, and its key.
 func wound() -> ElfWound:
 	return _wound
+
+
+## Whether the elf is aiming a lob, where, and at whom.
+func lob() -> ElfLob:
+	return _lob
 
 
 ## Its body, which a lean and a fall tip over and a hit makes blink.
@@ -709,12 +730,17 @@ func _update_buttons() -> void:
 ## or ringing the bell (ElfPack); else shake a pile that makes nothing; else swing at
 ## nothing. During whack_cooldown the whack, a first chop and the swing do nothing
 ## (catching, gathering and packing still work, unless there's a pest or thief in reach).
-## Carrying anything: box up a pile or ring a bell that can be rung in front, else throw it straight ahead (ElfThrow.press).
+## Carrying anything: box up a pile or ring a bell that can be rung in front, else throw it straight ahead (ElfThrow.press),
+## or with can_lob leave it to ElfLob, which throws as the button comes up.
 func _handle_use() -> void:
+	# The button came up and went down again between two frames: that was the end of this.
+	_lob.let_go()
 	if is_carrying():
 		var work := _reach.use_target()
 		if work:
 			_pack.start(work)
+		elif can_lob:
+			_lob.press()
 		else:
 			_throw.press()
 		return
@@ -890,8 +916,9 @@ func _knockback_step(delta: float) -> Vector3:
 	return _knockback_velocity * share
 
 
-## Stops gathering, chopping and packing: each needs a new press to go on.
+## Stops gathering, chopping, packing and aiming: each needs a new press to go on.
 func stop_work() -> void:
+	_lob.stop()
 	_chop.stop()
 	_gather.stop()
 	_pack.stop()

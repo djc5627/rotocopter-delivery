@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://entities/elf/elf_pack.gd" id="15_elf_pack"]
 [ext_resource type="Script" path="res://entities/elf/elf_chop.gd" id="16_elf_chop"]
 [ext_resource type="Script" path="res://entities/elf/elf_wound.gd" id="17_elf_wound"]
+[ext_resource type="Script" path="res://entities/elf/elf_lob.gd" id="18_elf_lob"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_elf"]
 radius = 0.32
@@ -226,6 +227,9 @@ script = ExtResource("14_elf_whack")
 
 [node name="Wound" type="Node" parent="."]
 script = ExtResource("17_elf_wound")
+
+[node name="Lob" type="Node" parent="."]
+script = ExtResource("18_elf_lob")
 
 [node name="Stars" type="Node3D" parent="."]
 visible = false

@@ -60,9 +60,54 @@ func run() -> void:
 	check("told to show none again: all cut-outs", book.all(
 			func(part: CopterPart) -> bool: return _is_missing(part.id)))
 
+	_check_versions()
+	await _check_size()
+
 	var query := PhysicsRayQueryParameters3D.create(Vector3(0, 0.4, 3), Vector3(0, 0.4, -3), 1)
 	var hit := copter.get_world_3d().direct_space_state.intersect_ray(query)
 	check("its body is a wall", not hit.is_empty() and copter.is_ancestor_of(hit.collider), str(hit))
+
+
+## A good part is shown in the version won, and swapped when only that changes.
+func _check_versions() -> void:
+	var fine: Dictionary[StringName, int] = {&"engine": RunState.PART_FINE, &"propeller": RunState.PART_FINE}
+	for ids: Array in [[&"six", &"lob"], [&"light", &"wind"]]:
+		var versions: Dictionary[StringName, StringName] = {&"engine": ids[0], &"propeller": ids[1]}
+		copter.show_parts(fine, versions)
+		for id in versions:
+			var wanted := CopterBook.book().part(id).version(versions[id]).model
+			check("%s: shown as %s, once" % [id, versions[id]], copter.shown_version(id) == versions[id]
+					and copter.part_model(id).scene_file_path == wanted.resource_path and _is_there(id),
+					copter.part_model(id).scene_file_path)
+	var junk: Dictionary[StringName, int] = {&"engine": RunState.PART_SCRAP}
+	copter.show_parts(junk, {&"engine": &"six"} as Dictionary[StringName, StringName])
+	check("junk has no version", copter.shown_version(&"engine") == &"" and _shows(&"engine", RunState.PART_SCRAP))
+	copter.show_parts({} as Dictionary[StringName, int])
+
+
+## A bigger one: its parts, frame and wall all grow, the node itself doesn't, and nor does the
+## wall of the next copter made.
+func _check_size() -> void:
+	var big := (load(COPTER) as PackedScene).instantiate() as Copter
+	big.size = 1.5
+	big.position = Vector3(0, 0, 20)
+	copter.get_parent().add_child(big)
+	await wait_frames(1)
+	for id: StringName in [&"wheels", &"propeller"]:
+		check("bigger: %s is further out" % id, (big.spot(id).global_position - big.global_position)
+				.is_equal_approx((copter.spot(id).global_position - copter.global_position) * 1.5))
+	var wall := _wall(big)
+	check("bigger: so is its wall", wall.size.is_equal_approx(_wall(copter).size * 1.5)
+			and is_equal_approx(wall.position.y, 0.0), str(wall))
+	check("bigger: but not the node", big.scale.is_equal_approx(Vector3.ONE))
+	big.free()
+
+
+## The box elves can't walk through, from the copter's origin.
+func _wall(of: Copter) -> AABB:
+	var shape := of.get_node("Body/Shape") as CollisionShape3D
+	var box := (shape.shape as BoxShape3D).size
+	return AABB(shape.position - box * 0.5, box)
 
 
 func _cut_out(id: StringName) -> Node3D:

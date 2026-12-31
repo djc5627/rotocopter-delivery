@@ -57,6 +57,8 @@ func _check_build() -> void:
 	await wait_frames(2)
 	var frame := _points(copter.piece(FlyingCopter.FRAME))
 	check("no trestles, in the joined mesh too", _low(frame) > LEGS_BELOW, "lowest %.2f" % _low(frame))
+	check("the propeller is where the copter's own is", copter.piece(&"propeller").global_position
+			.is_equal_approx(FlyingCopter.PROPELLER_AT), str(copter.piece(&"propeller").global_position))
 	check("the mast reaches up to the propeller", _high(frame) > FlyingCopter.PROPELLER_AT.y - 0.2,
 			"%.2f" % _high(frame))
 	check("fine wheels, a scrap horn", _shows(copter, &"wheels", RunState.PART_FINE)

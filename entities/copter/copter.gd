@@ -1,7 +1,8 @@
 class_name Copter
 extends Node3D
 ## The half-built copter: a rough wooden frame on trestles, with a place for each
-## CopterPart. A part the run has stands in its place, as its scrap or its fine model; a
+## CopterPart. A part the run has stands in its place, as its scrap model, its fine one or
+## that of the version won (PartVersion); a
 ## missing one is a flat, pale cut-out of its shape (show_parts()).
 ##
 ## Each place is a Marker3D under Spots with the part's id for a name ("Wheels" for
@@ -22,6 +23,12 @@ const GROUP := &"copters"
 ## Whether it shows the run's parts and new ones fly in. Off for a picture of one, which
 ## shows what show_parts() is given.
 @export var follows_run := true
+## How many times as big it is: its frame, the parts on it and its Body. Its own scale stays 1,
+## as a scaled body collides wrongly.
+@export_range(0.1, 5.0, 0.05) var size := 1.0
+## How far a junk umbrella is tipped towards the camera (+Z) on the board's, in degrees, so
+## more of it shows from above.
+@export_range(0.0, 45.0, 0.5) var umbrella_tip := 14.0
 
 @export_group("A part flying in")
 ## Seconds after its customer is served that a part sets off: about when their balloon
@@ -42,27 +49,31 @@ const GROUP := &"copters"
 @export_range(0.0, 10.0, 0.1) var popup_hold := 1.6
 @export_group("")
 
-## The parts it shows, each part's id to the model in its place, and to how good that one is.
+## The parts it shows, each part's id to the model in its place, to how good that one is and
+## to which version of the part it is, if any.
 var _shown: Dictionary[StringName, Node3D] = {}
 var _levels: Dictionary[StringName, int] = {}
+var _versions: Dictionary[StringName, StringName] = {}
 
 
 func _ready() -> void:
+	_grow()
 	if not follows_run:
 		return
 	add_to_group(GROUP)
-	show_parts(RunState.parts)
+	show_parts(RunState.parts, RunState.versions)
 	# The board's own nodes may come into the tree after its layout, and its Run may start
 	# a new run.
-	show_parts.call_deferred(RunState.parts)
+	show_parts.call_deferred(RunState.parts, RunState.versions)
 	_listen.call_deferred()
 
 
 ## Shows each part in [param levels] (RunState.parts: an id to how good it is) in its
-## place, and the cut-out of every other.
-func show_parts(levels: Dictionary[StringName, int]) -> void:
+## place, and the cut-out of every other. [param versions] (RunState.versions) says which
+## version a good one is.
+func show_parts(levels: Dictionary[StringName, int], versions: Dictionary[StringName, StringName] = {}) -> void:
 	for part in CopterBook.book().parts:
-		_show_part(part, levels.get(part.id, RunState.PART_NONE))
+		_show_part(part, levels.get(part.id, RunState.PART_NONE), versions.get(part.id, &""))
 
 
 ## Whether the part [param id] is in its place, scrap or fine, not its cut-out.
@@ -74,6 +85,11 @@ func has_part(id: StringName) -> bool:
 ## has just won is only here once it lands.
 func shown_level(id: StringName) -> int:
 	return _levels.get(id, RunState.PART_NONE)
+
+
+## Which version the part in the place of [param id] is (a PartVersion's id), or "".
+func shown_version(id: StringName) -> StringName:
+	return _versions.get(id, &"")
 
 
 ## Where the part [param id] goes, or null if there's no place for it.
@@ -113,6 +129,18 @@ func fly_in(part: CopterPart, from: Vector3) -> void:
 	tween.tween_method(_squash.bind(part.id), 0.0, 1.0, land_time)
 
 
+## Makes the frame, the parts' places and the Body as big as [member size] says.
+func _grow() -> void:
+	for node: Node3D in [$Frame, $Spots]:
+		node.scale = Vector3.ONE * size
+	var shape := get_node_or_null(^"Body/Shape") as CollisionShape3D
+	if shape and size != 1.0:
+		var box := shape.shape.duplicate() as BoxShape3D
+		box.size *= size
+		shape.shape = box
+		shape.position *= size
+
+
 func _listen() -> void:
 	for node in get_tree().get_nodes_in_group(&"part_offers"):
 		var offers := node as PartOffers
@@ -138,22 +166,28 @@ func _popup(part: CopterPart) -> void:
 			FloatingText.OUTLINE_COLOR, -1, popup_hold)
 
 
-func _show_part(part: CopterPart, level: int) -> void:
+func _show_part(part: CopterPart, level: int, version: StringName = &"") -> void:
 	var place := spot(part.id)
 	if place == null:
 		return
 	var cut_out := place.get_node("CutOut") as Node3D
 	cut_out.visible = level == RunState.PART_NONE
-	if level == shown_level(part.id):
+	if level != RunState.PART_FINE:
+		version = &""
+	if level == shown_level(part.id) and version == shown_version(part.id):
 		return
 	if _shown.has(part.id):
 		place.remove_child(_shown[part.id])
 		_shown[part.id].queue_free()
 		_shown.erase(part.id)
 	_levels[part.id] = level
+	_versions[part.id] = version
 	if level == RunState.PART_NONE:
 		return
-	var model := part.model_at(level).instantiate() as Node3D
+	var model := part.model_at(level, version).instantiate() as Node3D
 	model.rotation = cut_out.rotation
+	if follows_run and part.id == &"propeller" and level == RunState.PART_SCRAP:
+		# The world's X, in the copter's own turn.
+		model.basis = Basis(Vector3.RIGHT.rotated(Vector3.UP, -rotation.y), deg_to_rad(umbrella_tip)) * model.basis
 	place.add_child(model)
 	_shown[part.id] = model

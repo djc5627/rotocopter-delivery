@@ -38,8 +38,8 @@ const COPTER := preload("res://entities/copter/copter.tscn")
 @export_range(0.0, 90.0, 1.0) var pitch := 32.0
 @export_range(-180.0, 180.0, 1.0) var turn := -14.0
 ## How much of the world the picture is tall, in m, and the height its middle looks at.
-@export_range(0.5, 10.0, 0.05) var view_height := 2.6
-@export_range(0.0, 3.0, 0.05) var look_height := 0.72
+@export_range(0.5, 10.0, 0.05) var view_height := 3.8
+@export_range(0.0, 3.0, 0.05) var look_height := 1.34
 
 var _copter: Copter
 
@@ -57,7 +57,7 @@ func show_row(levels: Dictionary[StringName, int], earned: CopterPart = null) ->
 		var picture := TextureRect.new()
 		picture.name = String(part.id)
 		var level: int = levels.get(part.id, RunState.PART_NONE)
-		picture.texture = ItemPicture.sticker_for(part.model_at(level))
+		picture.texture = ItemPicture.sticker_for(part.model_at(level, RunState.versions.get(part.id, &"")))
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		picture.custom_minimum_size = Vector2.ONE * row_part_size
@@ -156,7 +156,7 @@ func _picture(levels: Dictionary[StringName, int]) -> SubViewport:
 	_copter = COPTER.instantiate() as Copter
 	_copter.follows_run = false
 	_copter.rotation_degrees.y = turn
-	_copter.show_parts(levels)
+	_copter.show_parts(levels, RunState.versions)
 	viewport.add_child(_copter)
 
 	var camera := Camera3D.new()

@@ -228,7 +228,7 @@ color = Color(0.64, 0.45, 0.29, 1)
 shade = 0.2
 
 [node name="Mast" type="MeshInstance3D" parent="Frame" unique_id=1745333091]
-transform = Transform3D(0.99886817, -0.04756515, 0, 0.04756515, 0.99886817, 0, 0, 0, 1, 0.04, 0.58, 0)
+transform = Transform3D(1.148698, -0.1022651, 0, 0.0546999, 2.147567, 0, 0, 0, 1.15, 0.04, 0.58, 0)
 script = ExtResource("3_occln")
 profile = PackedVector2Array(0.085, 0, 0.06, 0.84095186)
 path = PackedVector3Array(0, 0, 0, 0, 0.5, 0)
@@ -340,7 +340,7 @@ color = Color(0.9, 0.84, 0.72, 1)
 shade = 0.0
 
 [node name="Propeller" type="Marker3D" parent="Spots" unique_id=1291122292]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 2.5, 0)
 
 [node name="CutOut" type="Node3D" parent="Spots/Propeller" unique_id=1686044806]
 transform = Transform3D(0.9612617, 0, 0.27563736, 0, 1, 0, -0.27563736, 0, 0.9612617, 0, 0, 0)

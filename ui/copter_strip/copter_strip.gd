@@ -80,7 +80,7 @@ func strip_rect() -> Rect2:
 
 
 func _texture(part: CopterPart, level: int) -> Texture2D:
-	return ItemPicture.sticker_for(part.model_at(level))
+	return ItemPicture.sticker_for(part.model_at(level, RunState.versions.get(part.id, &"")))
 
 
 ## Deferred: the menu may be ready after this.

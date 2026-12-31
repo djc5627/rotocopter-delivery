@@ -1,7 +1,7 @@
 class_name FlyingCopter
 extends Node3D
-## The copter in the air: the board's own (copter.tscn) without its trestles, with a taller
-## mast so the crew fit under the propeller, the parts the run won, and the crew on board.
+## The copter in the air: the board's own (copter.tscn) without its trestles, with the parts
+## the run won, each good one in the version it has, and the crew on board.
 ## Nothing in it is solid.
 ##
 ## Call setup() first. Like the board's, its nose is at -X and its origin on the ground
@@ -18,8 +18,7 @@ const COPTER := preload("res://entities/copter/copter.tscn")
 ## The hats' colours, player 1's first.
 const HATS: Array[Color] = [Color(1.0, 0.55, 0.1), Color(0.2, 0.45, 1.0)]
 
-## How the mast is stretched, and where that puts the propeller.
-const MAST_STRETCH := Vector3(1.15, 2.15, 1.15)
+## Where copter.tscn's tall mast puts the propeller, clear of the crew's hats.
 const PROPELLER_AT := Vector3(-0.05, 2.5, 0.0)
 ## Where the crew sit, front seat first, how they're turned (degrees) and their size.
 const SEATS: Array[Vector3] = [Vector3(-0.42, 0.62, 0.0), Vector3(1.02, 0.72, 0.0)]
@@ -147,7 +146,7 @@ func _process(delta: float) -> void:
 
 
 ## Builds the copter with the parts in [param levels] (as RunState.parts; a missing one
-## counts as scrap) and [param crew] (each one's player_index, from 1, in any order, as
+## counts as scrap; which version each good one is comes from RunState.versions) and [param crew] (each one's player_index, from 1, in any order, as
 ## RunState.who_played()) on board: the lowest in the seat, the next on the tail.
 ## [param colors] are the hats', player 1's first. Calling it again starts over with a whole
 ## copter.
@@ -161,12 +160,9 @@ func setup(levels: Dictionary[StringName, int], crew: Array[int], colors: Array[
 	for part in frame.get_children():
 		if part.name.begins_with("Trestle") or part.name.begins_with("Leg"):
 			part.free()
-	var mast := frame.get_node("Mast") as Node3D
-	mast.basis = mast.basis.scaled_local(MAST_STRETCH)
-	_copter.spot(&"propeller").position = PROPELLER_AT
 	for part in CopterBook.book().parts:
 		_levels[part.id] = maxi(levels.get(part.id, RunState.PART_NONE), RunState.PART_SCRAP)
-	_copter.show_parts(_levels)
+	_copter.show_parts(_levels, RunState.versions)
 	_propeller_turn = _copter.part_model(&"propeller").rotation.y
 	_horn_rest = _copter.part_model(&"horn").transform
 	add_child(_copter)

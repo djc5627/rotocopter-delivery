@@ -32,6 +32,9 @@ static var stars: Array[int] = []
 ## a day) or PART_FINE (win_part(), for serving the part customer). One
 ## that isn't in it is PART_NONE (part_level()).
 static var parts: Dictionary[StringName, int] = {}
+## Which version of each good part the run won: a CopterPart's id to a PartVersion's
+## (win_part()). One won without a version isn't in it.
+static var versions: Dictionary[StringName, StringName] = {}
 ## Every CopterPart's id, in the order this run's days offer them (todays_offer()).
 static var part_order: Array[StringName] = []
 ## The week's cards the run has picked (WeekCard ids): one for each evening so far, in
@@ -72,6 +75,7 @@ static func start_new_run(new_seed := 0) -> void:
 	records.clear()
 	stars.clear()
 	parts.clear()
+	versions.clear()
 	cards.clear()
 	upgrades.clear()
 	passed_over.clear()
@@ -157,9 +161,39 @@ static func todays_offer(plan: RunPlan) -> CopterPart:
 	return CopterBook.book().part(part_order[day_index])
 
 
-## Gives the run the fine version of the part [param id], in place of a scrap one.
-static func win_part(id: StringName) -> void:
+## The part today's two crates offer, or null for none: the day's own in part_order, with
+## the parts that have no versions left out. Once that has run out, the first in it that
+## isn't fine yet. It takes over from todays_offer() when the crates do.
+##
+## [b]Ask once, at the start of the day, and keep the answer:[/b] once a later day's part
+## is won, this gives the next one that isn't fine.
+static func crate_offer() -> CopterPart:
+	var order: Array[CopterPart] = []
+	for id in part_order:
+		var part := CopterBook.book().part(id)
+		if part and not part.versions.is_empty():
+			order.append(part)
+	if day_index < order.size():
+		return order[day_index]
+	for part in order:
+		if part_level(part.id) != PART_FINE:
+			return part
+	return null
+
+
+## Gives the run the part [param id] as a fine one, in place of a scrap one, in its
+## [param version] (a PartVersion's id, or "" for none).
+static func win_part(id: StringName, version: StringName = &"") -> void:
 	parts[id] = PART_FINE
+	if version == &"":
+		versions.erase(id)
+	else:
+		versions[id] = version
+
+
+## Whether the run has won the version [param version_id] of its part.
+static func has_version(version_id: StringName) -> bool:
+	return versions.values().has(version_id)
 
 
 ## Gives the run [param part] (or null) as scrap, for passing the day that offered it
@@ -329,6 +363,7 @@ static func reset() -> void:
 	records.clear()
 	stars.clear()
 	parts.clear()
+	versions.clear()
 	part_order.clear()
 	cards.clear()
 	upgrades.clear()

@@ -3,6 +3,9 @@
 [ext_resource type="Script" path="res://systems/copter/copter_part.gd" id="1_part"]
 [ext_resource type="PackedScene" path="res://entities/copter/parts/propeller.tscn" id="2_model"]
 [ext_resource type="PackedScene" path="res://entities/copter/parts/propeller_scrap.tscn" id="3_scrap"]
+[ext_resource type="Script" path="res://systems/copter/part_version.gd" id="4_version"]
+[ext_resource type="Resource" path="res://data/copter/versions/lob.tres" id="5_lob"]
+[ext_resource type="Resource" path="res://data/copter/versions/wind.tres" id="6_wind"]
 
 [resource]
 script = ExtResource("1_part")
@@ -12,6 +15,7 @@ effect_text = "You throw further."
 color = Color(0.95, 0.87, 0.7, 1)
 model = ExtResource("2_model")
 scrap_model = ExtResource("3_scrap")
+versions = Array[ExtResource("4_version")]([ExtResource("5_lob"), ExtResource("6_wind")])
 boost = 2
 fine_amount = 2.0
 scrap_amount = 1.0

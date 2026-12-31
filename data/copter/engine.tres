@@ -3,6 +3,9 @@
 [ext_resource type="Script" path="res://systems/copter/copter_part.gd" id="1_part"]
 [ext_resource type="PackedScene" path="res://entities/copter/parts/engine.tscn" id="2_model"]
 [ext_resource type="PackedScene" path="res://entities/copter/parts/engine_scrap.tscn" id="3_scrap"]
+[ext_resource type="Script" path="res://systems/copter/part_version.gd" id="4_version"]
+[ext_resource type="Resource" path="res://data/copter/versions/six.tres" id="5_six"]
+[ext_resource type="Resource" path="res://data/copter/versions/light.tres" id="6_light"]
 
 [resource]
 script = ExtResource("1_part")
@@ -12,6 +15,7 @@ effect_text = "Boxes don't slow you down."
 color = Color(0.16, 0.6, 0.58, 1)
 model = ExtResource("2_model")
 scrap_model = ExtResource("3_scrap")
+versions = Array[ExtResource("4_version")]([ExtResource("5_six"), ExtResource("6_light")])
 boost = 1
 fine_amount = 1.0
 scrap_amount = 0.88

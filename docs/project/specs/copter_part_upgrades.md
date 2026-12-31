@@ -293,3 +293,4 @@ Check these rules against the playtest before building them.
 ## Log
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
+| 1 | implementer | 64k / 10 | None. The crates' offer rule is `RunState.crate_offer()` until step 13b swaps it into `todays_offer()` |

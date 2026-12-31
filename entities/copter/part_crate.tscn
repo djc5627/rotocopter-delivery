@@ -1,0 +1,461 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/copter/part_crate.gd" id="1_crate"]
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="2_model"]
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="3_part"]
+
+[sub_resource type="BoxShape3D" id="Shape_tray"]
+size = Vector3(1.65, 0.55, 1.25)
+
+[node name="PartCrate" type="Node3D"]
+script = ExtResource("1_crate")
+
+[node name="Body" type="StaticBody3D" parent="."]
+collision_layer = 0
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+shape = SubResource("Shape_tray")
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Shaker" type="Node3D" parent="Model"]
+
+[node name="Tray" type="Node3D" parent="Model/Shaker"]
+script = ExtResource("2_model")
+
+[node name="Floor" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.085, 0)
+script = ExtResource("3_part")
+shape = 1
+size = Vector3(1.53, 0.13, 1.13)
+radius = 0.03
+color = Color(0.36, 0.25, 0.18, 1)
+shade = 0.2
+
+[node name="Front0" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(0.9991, 0, 0.0413, 0, 1, 0, -0.0413, 0, 0.9991, -0.0401, 0.17, 0.585)
+script = ExtResource("3_part")
+shape = 1
+size = Vector3(1.5681, 0.19, 0.08)
+radius = 0.028
+color = Color(0.6724, 0.4995, 0.3539, 1)
+shade = 0.15
+
+[node name="NailFront0A" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, -0.6851, 0.265, 0.585)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.034
+segments = 10
+color = Color(0.34, 0.33, 0.37, 1)
+shade = 0
+
+[node name="NailFront0B" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, 0.6049, 0.265, 0.585)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.034
+segments = 10
+color = Color(0.34, 0.33, 0.37, 1)
+shade = 0
+
+[node name="Back0" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0.0056, 0, 1, 0, -0.0056, 0, 1, 0.0077, 0.17, -0.585)
+script = ExtResource("3_part")
+shape = 1
+size = Vector3(1.6737, 0.19, 0.08)
+radius = 0.028
+color = Color(0.576, 0.405, 0.261, 1)
+shade = 0.15
+
+[node name="NailBack0A" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, -0.6373, 0.265, -0.585)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.034
+segments = 10
+color = Color(0.34, 0.33, 0.37, 1)
+shade = 0
+
+[node name="NailBack0B" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, 0.6527, 0.265, -0.585)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.034
+segments = 10
+color = Color(0.34, 0.33, 0.37, 1)
+shade = 0
+
+[node name="Right0" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(0.9995, 0, 0.0325, 0, 1, 0, -0.0325, 0, 0.9995, 0.785, 0.17, -0.0419)
+script = ExtResource("3_part")
+shape = 1
+size = Vector3(0.08, 0.19, 1.1226)
+radius = 0.028
+color = Color(0.6724, 0.4995, 0.3539, 1)
+shade = 0.15
+
+[node name="NailRight0A" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, 0.785, 0.265, -0.4869)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.034
+segments = 10
+color = Color(0.34, 0.33, 0.37, 1)
+shade = 0
+
+[node name="NailRight0B" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, 0.785, 0.265, 0.4031)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.034
+segments = 10
+color = Color(0.34, 0.33, 0.37, 1)
+shade = 0
+
+[node name="Left0" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(0.9994, 0, 0.0348, 0, 1, 0, -0.0348, 0, 0.9994, -0.785, 0.17, -0.0281)
+script = ExtResource("3_part")
+shape = 1
+size = Vector3(0.08, 0.19, 1.2045)
+radius = 0.028
+color = Color(0.6724, 0.4995, 0.3539, 1)
+shade = 0.15
+
+[node name="NailLeft0A" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, -0.785, 0.265, -0.4731)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.034
+segments = 10
+color = Color(0.34, 0.33, 0.37, 1)
+shade = 0
+
+[node name="NailLeft0B" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, -0.785, 0.265, 0.4169)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.034
+segments = 10
+color = Color(0.34, 0.33, 0.37, 1)
+shade = 0
+
+[node name="Front1" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(0.9994, 0, 0.0348, 0, 1, 0, -0.0348, 0, 0.9994, -0.0281, 0.405, 0.585)
+script = ExtResource("3_part")
+shape = 1
+size = Vector3(1.6045, 0.19, 0.08)
+radius = 0.028
+color = Color(0.6724, 0.4995, 0.3539, 1)
+shade = 0.15
+
+[node name="NailFront1A" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, -0.6731, 0.5, 0.585)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.034
+segments = 10
+color = Color(0.34, 0.33, 0.37, 1)
+shade = 0
+
+[node name="NailFront1B" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, 0.6169, 0.5, 0.585)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.034
+segments = 10
+color = Color(0.34, 0.33, 0.37, 1)
+shade = 0
+
+[node name="Back1" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(0.9999, 0, -0.0119, 0, 1, 0, 0.0119, 0, 0.9999, 0.0252, 0.405, -0.585)
+script = ExtResource("3_part")
+shape = 1
+size = Vector3(1.6942, 0.19, 0.08)
+radius = 0.028
+color = Color(0.576, 0.405, 0.261, 1)
+shade = 0.15
+
+[node name="NailBack1A" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, -0.6198, 0.5, -0.585)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.034
+segments = 10
+color = Color(0.34, 0.33, 0.37, 1)
+shade = 0
+
+[node name="NailBack1B" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, 0.6702, 0.5, -0.585)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.034
+segments = 10
+color = Color(0.34, 0.33, 0.37, 1)
+shade = 0
+
+[node name="Right1" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(0.9992, 0, 0.0405, 0, 1, 0, -0.0405, 0, 0.9992, 0.785, 0.405, -0.0449)
+script = ExtResource("3_part")
+shape = 1
+size = Vector3(0.08, 0.19, 1.1391)
+radius = 0.028
+color = Color(0.6724, 0.4995, 0.3539, 1)
+shade = 0.15
+
+[node name="NailRight1A" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, 0.785, 0.5, -0.4899)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.034
+segments = 10
+color = Color(0.34, 0.33, 0.37, 1)
+shade = 0
+
+[node name="NailRight1B" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, 0.785, 0.5, 0.4001)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.034
+segments = 10
+color = Color(0.34, 0.33, 0.37, 1)
+shade = 0
+
+[node name="Left1" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(0.9998, 0, 0.0222, 0, 1, 0, -0.0222, 0, 0.9998, -0.785, 0.405, -0.0112)
+script = ExtResource("3_part")
+shape = 1
+size = Vector3(0.08, 0.19, 1.2419)
+radius = 0.028
+color = Color(0.64, 0.45, 0.29, 1)
+shade = 0.15
+
+[node name="NailLeft1A" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, -0.785, 0.5, -0.4562)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.034
+segments = 10
+color = Color(0.34, 0.33, 0.37, 1)
+shade = 0
+
+[node name="NailLeft1B" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, -0.785, 0.5, 0.4338)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.034
+segments = 10
+color = Color(0.34, 0.33, 0.37, 1)
+shade = 0
+
+[node name="PostLeftBack" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(0.9972, -0.0279, 0.0697, 0.0262, 0.9993, 0.0262, -0.0704, -0.0243, 0.9972, -0.775, 0.28, -0.575)
+script = ExtResource("3_part")
+shape = 1
+size = Vector3(0.17, 0.56, 0.17)
+radius = 0.045
+color = Color(0.4, 0.27, 0.18, 1)
+shade = 0.2
+
+[node name="PostLeftFront" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(0.9972, -0.0279, -0.0697, 0.0262, 0.9993, -0.0262, 0.0704, 0.0243, 0.9972, -0.775, 0.28, 0.575)
+script = ExtResource("3_part")
+shape = 1
+size = Vector3(0.17, 0.56, 0.17)
+radius = 0.045
+color = Color(0.4, 0.27, 0.18, 1)
+shade = 0.2
+
+[node name="PostRightBack" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(0.9972, 0.0279, -0.0697, -0.0262, 0.9993, 0.0262, 0.0704, -0.0243, 0.9972, 0.775, 0.28, -0.575)
+script = ExtResource("3_part")
+shape = 1
+size = Vector3(0.17, 0.56, 0.17)
+radius = 0.045
+color = Color(0.4, 0.27, 0.18, 1)
+shade = 0.2
+
+[node name="PostRightFront" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(0.9972, 0.0279, 0.0697, -0.0262, 0.9993, -0.0262, -0.0704, 0.0243, 0.9972, 0.775, 0.28, 0.575)
+script = ExtResource("3_part")
+shape = 1
+size = Vector3(0.17, 0.56, 0.17)
+radius = 0.045
+color = Color(0.4, 0.27, 0.18, 1)
+shade = 0.2
+
+[node name="Straw0" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1.15, 0, 0, 0, 0.45, 0, 0, 0, 0.95, 0.12, 0.225, 0)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.24
+segments = 16
+color = Color(0.72, 0.56, 0.32, 1)
+shade = 0.25
+
+[node name="Straw1" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1.15, 0, 0, 0, 0.45, 0, 0, 0, 0.95, -0.115, 0.237, 0.0717)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.24
+segments = 16
+color = Color(0.6624, 0.5152, 0.2944, 1)
+shade = 0.25
+
+[node name="Straw2" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1.15, 0, 0, 0, 0.45, 0, 0, 0, 0.95, 0.0168, 0.249, -0.1301)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.24
+segments = 16
+color = Color(0.6048, 0.4704, 0.2688, 1)
+shade = 0.25
+
+[node name="Straw3" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1.15, 0, 0, 0, 0.45, 0, 0, 0, 0.95, 0.1387, 0.225, 0.1231)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.24
+segments = 16
+color = Color(0.72, 0.56, 0.32, 1)
+shade = 0.25
+
+[node name="Straw4" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1.15, 0, 0, 0, 0.45, 0, 0, 0, 0.95, -0.26, 0.237, -0.0313)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.24
+segments = 16
+color = Color(0.6624, 0.5152, 0.2944, 1)
+shade = 0.25
+
+[node name="Straw5" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1.15, 0, 0, 0, 0.45, 0, 0, 0, 0.95, 0.2532, 0.249, -0.1095)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.24
+segments = 16
+color = Color(0.6048, 0.4704, 0.2688, 1)
+shade = 0.25
+
+[node name="Straw6" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1.15, 0, 0, 0, 0.45, 0, 0, 0, 0.95, -0.0873, 0.225, 0.2206)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.24
+segments = 16
+color = Color(0.72, 0.56, 0.32, 1)
+shade = 0.25
+
+[node name="Straw7" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1.15, 0, 0, 0, 0.45, 0, 0, 0, 0.95, -0.1714, 0.237, -0.2245)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.24
+segments = 16
+color = Color(0.6624, 0.5152, 0.2944, 1)
+shade = 0.25
+
+[node name="Straw8" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1.15, 0, 0, 0, 0.45, 0, 0, 0, 0.95, 0.3832, 0.249, 0.0952)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.24
+segments = 16
+color = Color(0.6048, 0.4704, 0.2688, 1)
+shade = 0.25
+
+[node name="Straw9" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1.15, 0, 0, 0, 0.45, 0, 0, 0, 0.95, -0.4105, 0.225, 0.1151)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.24
+segments = 16
+color = Color(0.72, 0.56, 0.32, 1)
+shade = 0.25
+
+[node name="Straw10" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1.15, 0, 0, 0, 0.45, 0, 0, 0, 0.95, 0.2036, 0.237, -0.2956)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.24
+segments = 16
+color = Color(0.6624, 0.5152, 0.2944, 1)
+shade = 0.25
+
+[node name="Straw11" type="MeshInstance3D" parent="Model/Shaker/Tray"]
+transform = Transform3D(1.15, 0, 0, 0, 0.45, 0, 0, 0, 0.95, 0.1542, 0.249, 0.3348)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.24
+segments = 16
+color = Color(0.6048, 0.4704, 0.2688, 1)
+shade = 0.25
+
+[node name="Balloon" type="Node3D" parent="Model" node_paths=PackedStringArray("keep")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+script = ExtResource("2_model")
+keep = [NodePath("Ropes")]
+
+[node name="Envelope" type="MeshInstance3D" parent="Model/Balloon"]
+transform = Transform3D(1, 0, 0, 0, 1.12, 0, 0, 0, 1, 0, 3.1, 0)
+script = ExtResource("3_part")
+shape = 2
+radius = 0.85
+color = Color(0.9, 0.27, 0.23, 1)
+
+[node name="Band" type="MeshInstance3D" parent="Model/Balloon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+script = ExtResource("3_part")
+shape = 3
+radius = 0.85
+tube_radius = 0.05
+segments = 32
+color = Color(0.98, 0.95, 0.87, 1)
+shade = 0.15
+
+[node name="Knot" type="MeshInstance3D" parent="Model/Balloon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+script = ExtResource("3_part")
+profile = PackedVector2Array(0, -0.12, 0.14, -0.12, 0.05, 0, 0.09, 0.1, 0, 0.1)
+segments = 16
+color = Color(0.792, 0.2376, 0.2024, 1)
+shade = 0.1
+
+[node name="Ropes" type="Node3D" parent="Model/Balloon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+script = ExtResource("2_model")
+
+[node name="RopeLeftBack" type="MeshInstance3D" parent="Model/Balloon/Ropes"]
+transform = Transform3D(-0.2286, -0.3472, -0.9095, 0.3472, -0.9019, 0.257, -0.9095, -0.257, 0.3267, 0, 0, 0)
+script = ExtResource("3_part")
+profile = PackedVector2Array(0.028, 0, 0.028, 2.2176)
+segments = 8
+color = Color(0.9, 0.79, 0.55, 1)
+shade = 0
+
+[node name="RopeLeftFront" type="MeshInstance3D" parent="Model/Balloon/Ropes"]
+transform = Transform3D(-0.2286, -0.3472, 0.9095, 0.3472, -0.9019, -0.257, 0.9095, 0.257, 0.3267, 0, 0, 0)
+script = ExtResource("3_part")
+profile = PackedVector2Array(0.028, 0, 0.028, 2.2176)
+segments = 8
+color = Color(0.9, 0.79, 0.55, 1)
+shade = 0
+
+[node name="RopeRightBack" type="MeshInstance3D" parent="Model/Balloon/Ropes"]
+transform = Transform3D(-0.2286, 0.3472, 0.9095, -0.3472, -0.9019, 0.257, 0.9095, -0.257, 0.3267, 0, 0, 0)
+script = ExtResource("3_part")
+profile = PackedVector2Array(0.028, 0, 0.028, 2.2176)
+segments = 8
+color = Color(0.9, 0.79, 0.55, 1)
+shade = 0
+
+[node name="RopeRightFront" type="MeshInstance3D" parent="Model/Balloon/Ropes"]
+transform = Transform3D(-0.2286, 0.3472, -0.9095, -0.3472, -0.9019, -0.257, -0.9095, 0.257, 0.3267, 0, 0, 0)
+script = ExtResource("3_part")
+profile = PackedVector2Array(0.028, 0, 0.028, 2.2176)
+segments = 8
+color = Color(0.9, 0.79, 0.55, 1)
+shade = 0

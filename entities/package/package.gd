@@ -925,8 +925,14 @@ func _passes(customer: Character, from: Vector3, to: Vector3) -> float:
 
 
 ## It hit [param collider] at [param point]: breaks if that breaks it, then reports the landing.
+## One that would break where a crate by the copter takes it (PartCrate.catch_thrown) goes in
+## that instead, and there's no landing to report.
 func _touch_down(point: Vector3, collider: Object) -> void:
 	if fragile and _thrown and not _is_for(Character.from_collider(collider)):
+		# Not by its class, which refers to this one.
+		for crate in get_tree().get_nodes_in_group(&"part_crates"):
+			if crate.has_method(&"catch_thrown") and crate.call(&"catch_thrown", self, point):
+				return
 		break_open(point)
 	landed.emit(point, collider)
 

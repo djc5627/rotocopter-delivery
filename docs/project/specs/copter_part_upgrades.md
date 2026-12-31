@@ -33,7 +33,7 @@ It's built in two halves with a playtest between them. The first half has the cr
 - **The orders:** each crate wants boxes of one single item, `DayPlan.crate_boxes = 3` of them (2 on Monday). The two crates want different items, picked from the day's open ones (`DayDemand.open_items()`). The pick has a generator of its own, seeded with `hash([day_seed, "crates"])`, so no other roll moves.
 - **Filling one:**
   - Grab, facing a crate within `hand_over_range`, puts in every box from your arms that it still needs, at once.
-  - Any loose sealed box it needs that comes to rest or lands within `take_range = 1.2` m of it hops in. That covers a throw, a lob and setting one down.
+  - Any loose sealed box it needs that comes to rest or lands within `take_range = 1.4` m of it hops in. That covers a throw, a lob and setting one down.
   - A box it doesn't need is ignored. Grab at a crate with only wrong boxes does nothing, and the crate's sign shakes.
   - Both crates can be part filled. Nothing is final until one is full.
 - **A box that's in is counted, not kept as a `Package`,** so no raider, beetle or Grab can reach it. The crate remembers whether each was fragile.
@@ -295,3 +295,4 @@ Check these rules against the playtest before building them.
 |---|---|---|---|
 | 1 | implementer | 64k / 10 | None. The crates' offer rule is `RunState.crate_offer()` until step 13b swaps it into `todays_offer()` |
 | 2 | implementer | 181k / 45 | None. The engines sit turned 65° on the copter, or the wings and arms would hit the mast and the rear elf. Blades clear the crew's hats by only 1 to 2 cm, so the propeller can't go lower. In the crates all four are 1.3 times their size on the copter |
+| 3 | implementer | 283k / 42 | `take_range` is 1.4, not 1.2: a box set down against the crate's side has its middle 1.25 m away and stayed out. A fragile throw at a crate that needs it goes in instead of breaking (`PartCrate.catch_thrown()`), without `Package.landed`. For step 8: wait `box_hop_time` after `filled` before `burst()`, and reparent the part first. For step 13a: `LostPackages.board_area` has to reach the new left edge |

@@ -16,8 +16,8 @@ extends Node
 ## is pulled in, and they come into the arms (FishingSpot.pull_in).
 ##
 ## Holding something, a package is first
-## handed to the customer it's for (ElfHandOver), else a wrong customer shakes
-## their head. Then the best of these (ElfReach.put_spot), the first four of them wherever they
+## handed to the customer it's for or put in the crate that needs it (ElfHandOver), else a wrong
+## customer shakes their head, or a crate that needs none of it refuses (PartCrate.refuse). Then the best of these (ElfReach.put_spot), the first four of them wherever they
 ## are in reach, and the others only in front (Elf.faces):
 ## - more packages, on the ground or one on a slot: on top of those in the arms, up to
 ##   Elf.stack_size;
@@ -160,9 +160,9 @@ func _take_loose(first: Package) -> void:
 		elf._pick_up(each)
 
 
-## Carrying a package: hands it to its customer if they're in front (or starts
-## the hold at their mailbox), or has a wrong one shake their head. False if
-## there's neither.
+## Carrying a package: hands it to its customer if they're in front (or fills the crate there,
+## or starts the hold at their mailbox), or has a wrong customer shake their head, or a wrong
+## crate refuse. False if there's none of them.
 func _start_hand_over() -> bool:
 	var elf := _elf()
 	var hand_over := elf.hand_over()
@@ -172,7 +172,11 @@ func _start_hand_over() -> bool:
 	var wrong := hand_over.wrong_customer_in_reach()
 	if wrong:
 		wrong.shake_head()
-	return wrong != null
+		return true
+	var crate := hand_over.wrong_crate_in_reach()
+	if crate:
+		crate.refuse()
+	return crate != null
 
 
 ## Sets all the elf holds down on the ground, the top one first (_set_one_down).

@@ -8,7 +8,7 @@ extends Node
 ## drawn as a mask of the thing (outline_mask.gdshader) and then, everywhere but
 ## there, the dark edge and the colour (outline.gdshader). It shows through
 ## whatever stands in front. Top-level parts (progress rings, health bars) aren't
-## outlined.
+## outlined, nor is a PartCrate's balloon, which is still floating off as the crate opens.
 ##
 ## With two elves at one thing, the higher player_index's outline goes round the
 ## other's.
@@ -19,6 +19,8 @@ const OUTLINE := preload("res://entities/elf/outline.gdshader")
 const MASK := preload("res://entities/elf/outline_mask.gdshader")
 ## Draw order: every mask before any outline, then from the outside in.
 const MASK_PRIORITY := 100
+## What's outlined of a PartCrate: the tray and the part in it.
+const CRATE_PART := ^"Model/Shaker"
 
 ## Thickness of the coloured part, in pixels of a 1080-high screen.
 @export_range(1.0, 30.0, 0.5) var width := 3.0
@@ -94,7 +96,7 @@ func _process(_delta: float) -> void:
 	var meshes: Array[MeshInstance3D] = []
 	for target in targets():
 		if target.is_visible_in_tree():
-			_collect(target, meshes)
+			_collect(target.get_node(CRATE_PART) if target is PartCrate else target, meshes)
 	for mesh in meshes:
 		var outline := OutlineMesh.of(mesh.mesh)
 		if outline == null:

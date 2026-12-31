@@ -257,14 +257,15 @@ func put_target() -> Node3D:
 ##   package, a free slot. target is the pile, or only what marks that one slot
 ##   (ItemSlots.slot_node), never the whole shelf. For a package not one it just took a package
 ##   off while there's another in front to stack.
-## For a package it's empty while there's a customer to hand it to (or a wrong
-## one to complain) in front.
+## For a package it's empty while there's a customer to hand it to or a crate to put it in (or
+## a wrong one to complain) in front.
 func put_spot() -> Dictionary:
 	var elf := _elf()
 	var carried := elf.carried_package()
 	if carried == null:
 		return {}
-	if carried.is_sealed() and (elf.hand_over().has_target() or elf.hand_over().wrong_customer_in_reach()):
+	if carried.is_sealed() and (elf.hand_over().has_target() or elf.hand_over().wrong_customer_in_reach() \
+			or elf.hand_over().wrong_crate_in_reach()):
 		return {}
 	var spots := {}
 	for package in loose_packages():
@@ -426,7 +427,7 @@ func _nearest_to_whack(nodes: Array[Node3D], reach: float) -> Node3D:
 
 
 ## Outlines what each button is for this frame (ElfOutline): Grab's target, or
-## the customers or mailbox it would hand packages to, and Use's. A pest or
+## the customers, crate or mailbox it would hand packages to, and Use's. A pest or
 ## thief Use would whack is never outlined, but shown_use_target() is still it.
 func update_outline() -> void:
 	var elf := _elf()
@@ -451,7 +452,8 @@ func clear_shown() -> void:
 
 
 ## What Grab was for on the last frame: what it would take (on top of what it holds
-## too), or put its load in or on. Null with nothing in reach.
+## too), or put its load in or on. Null with nothing in reach, and for a hand-over: that's
+## ElfHandOver.holds_at().
 func shown_grab_target() -> Node3D:
 	return _grab_shown if is_instance_valid(_grab_shown) else null
 

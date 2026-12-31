@@ -88,7 +88,9 @@ extends CharacterBody3D
 ## that item (Character.wanted_item) or anything; a plain unaddressed one on
 ## anyone's (see DeliveryRules.goes_to). Grab facing a waiting customer in reach at whose home
 ## nobody wants any of it (or another's mailbox) starts nothing: that customer shakes their
-## head (Character.shake_head). An item
+## head (Character.shake_head). With nobody in reach to hand to, a press facing a PartCrate
+## within hand_over_range puts in every box the crate needs (boxes_put_in), before any mailbox;
+## one that needs none of them only refuses (PartCrate.refuse), and nothing is set down. An item
 ## is never handed over or posted. Of a stack, a customer gets the
 ## topmost package that's for them (ElfHandOver).
 ##
@@ -174,6 +176,9 @@ signal package_handed_over(package: Package, customer: Character)
 ## A hold at a waiting customer's mailbox completed: [param package] was
 ## posted (and is gone).
 signal package_mailed(package: Package, customer: Character)
+## A press of Grab put one or more packages in [param crate]. Once for each press, when all
+## are in.
+signal boxes_put_in(crate: PartCrate)
 
 ## Which player this is (1 or 2): picks the keyboard actions.
 @export_range(1, 2) var player_index := 1
@@ -265,7 +270,8 @@ signal package_mailed(package: Package, customer: Character)
 @export_range(0.02, 2.0, 0.01) var knock_lean_time := 0.25
 
 @export_group("Handing over")
-## How close (flat, in m, elf to customer) a press of Grab hands the package over.
+## How close (flat, in m, elf to customer or to the middle of a crate) a press of Grab hands
+## the package over.
 @export_range(0.1, 5.0, 0.05) var hand_over_range := 2.0
 ## How close (flat, in m, elf to mailbox post) a hold posts the package.
 @export_range(0.1, 5.0, 0.05) var mailbox_range := 1.2

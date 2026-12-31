@@ -16,10 +16,14 @@ extends Node
 ## to the top (Elf.bring_up), as it's given or posted. A customer is a wrong one only if none
 ## of the stack is for anyone in their household. A post is for one customer (package_for).
 ##
+## With no such customer in reach, a press at a PartCrate that needs something in the arms puts
+## in every box it needs, the top ones first, and the others stay in order. A crate comes before
+## a mailbox. One that needs none of it is a wrong one (wrong_crate_in_reach).
+##
 ## A child of the Elf (node "HandOver"). The tuning (hand_over_range,
 ## mailbox_range, mailbox_hold_time) stays on the Elf and is read from it, and so
-## do the package_handed_over and package_mailed signals, which this emits through
-## the elf. Each physics frame the elf calls
+## do the package_handed_over, package_mailed and boxes_put_in signals, which this emits
+## through the elf. Each physics frame the elf calls
 ## find_target(), then (on a press) press(), then update().
 
 ## The waiting customer in hand-over range this frame whose household something in the arms is
@@ -27,6 +31,8 @@ extends Node
 var _customer: Character
 ## True when the hold in reach is at _customer's mailbox, not them.
 var _at_mailbox := false
+## The crate in reach that needs something in the arms, or null. Never one with a _customer.
+var _crate: PartCrate
 ## Seconds the current hold has lasted.
 var _held := 0.0
 ## True while a hold that started with a press at a mailbox goes on.
@@ -40,26 +46,33 @@ func _ready() -> void:
 	add_child(_ring)
 
 
-## True when Grab now would hand over or start a hold (a customer or mailbox that
-## something in the elf's arms is for is in reach).
+## True when Grab now would hand over, fill a crate or start a hold (a customer, crate or
+## mailbox that something in the elf's arms is for is in reach).
 func has_target() -> bool:
-	return _customer != null
+	return _customer != null or is_instance_valid(_crate)
 
 
 ## What Grab is for now: the customer faced whose household something in the elf's arms is
-## for, or a mailbox. Null with neither in reach. receivers() is who gets something.
+## for, a crate that needs something, or a mailbox. Null with none in reach. receivers() is who
+## gets something.
 func holds_at() -> Node3D:
+	if is_instance_valid(_crate):
+		return _crate
 	if _customer == null or not _at_mailbox:
 		return _customer
 	var home := Home.of_customer(_customer)
 	return home.get_mailbox() if home else null
 
 
-## Everyone a press of Grab would give something to now, or the mailbox it would start a hold
-## at: what's outlined.
+## Everyone a press of Grab would give something to now, or the crate it would fill, or the
+## mailbox it would start a hold at: what's outlined.
 func receivers() -> Array[Node3D]:
 	var found: Array[Node3D] = []
-	if is_at_mailbox():
+	if is_instance_valid(_crate):
+		# A press this frame may have filled it.
+		if box_for(_crate):
+			found.append(_crate)
+	elif is_at_mailbox():
 		found.append(holds_at())
 	elif _customer:
 		for gift in gifts(_customer):
@@ -68,8 +81,11 @@ func receivers() -> Array[Node3D]:
 
 
 ## Grab went down with a target in reach (see has_target): hands the household their
-## packages, or starts the hold at their mailbox.
+## packages, fills the crate, or starts the hold at their mailbox.
 func press() -> void:
+	if is_instance_valid(_crate):
+		_fill(_crate)
+		return
 	if not is_at_mailbox():
 		_hand_over_all(_customer)
 		return
@@ -108,16 +124,20 @@ func ring() -> ProgressRing:
 	return _ring
 
 
-## Picks what a press would be for: a waiting customer in reach, else a
-## waiting customer's mailbox in reach, else nothing.
+## Picks what a press would be for: a waiting customer in reach, else a crate that needs
+## something, else a waiting customer's mailbox in reach, else nothing.
 func find_target() -> void:
 	var elf := _elf()
 	_customer = null
+	_crate = null
 	_at_mailbox = false
 	if not elf.is_carrying() or not elf.carried_package().is_sealed():
 		return
 	_customer = customer_in_reach()
 	if _customer:
+		return
+	_crate = _crate_in_reach()
+	if _crate:
 		return
 	_customer = mailbox_customer_in_reach()
 	_at_mailbox = _customer != null
@@ -244,6 +264,58 @@ func wrong_customer_in_reach() -> Character:
 		return null
 	var wrong := customer_in_reach(true)
 	return wrong if wrong else mailbox_customer_in_reach(true)
+
+
+## The open crate in reach that needs none of the packages in the elf's arms, or null. Null too
+## with one there that needs some, and while carrying anything but sealed packages.
+func wrong_crate_in_reach() -> PartCrate:
+	var package := _elf().carried_package()
+	if package == null or not package.is_sealed() or _crate_in_reach():
+		return null
+	return _crate_in_reach(true)
+
+
+## The topmost package in the elf's arms that [param crate] needs, or null.
+func box_for(crate: PartCrate) -> Package:
+	var stack := _elf().carried_packages()
+	for i in range(stack.size() - 1, -1, -1):
+		if crate.needs(stack[i]):
+			return stack[i]
+	return null
+
+
+## The nearest open crate within hand_over_range (flat, from its middle), in front, that needs
+## something in the elf's arms, or null. With [param wrong], the nearest that needs none instead.
+func _crate_in_reach(wrong: bool = false) -> PartCrate:
+	var elf := _elf()
+	var best: PartCrate = null
+	var best_distance := elf.hand_over_range
+	for node in get_tree().get_nodes_in_group(PartCrate.GROUP):
+		var crate := node as PartCrate
+		if crate == null or not crate.is_open() or (box_for(crate) == null) != wrong:
+			continue
+		var distance := _flat(crate.global_position - elf.global_position).length()
+		if distance <= best_distance and elf.faces(crate.global_position):
+			best = crate
+			best_distance = distance
+	return best
+
+
+## Puts every package [param crate] needs in it, the top ones first.
+func _fill(crate: PartCrate) -> void:
+	var elf := _elf()
+	var any := false
+	# Whoever hears of one box could change what's in the arms, or the crate: look again each time.
+	while is_instance_valid(crate):
+		var package := box_for(crate)
+		if package == null:
+			break
+		elf.bring_up(package)
+		elf._let_go()
+		crate.take(package)
+		any = true
+	if any and is_instance_valid(crate):
+		elf.boxes_put_in.emit(crate)
 
 
 ## Posts [param customer]'s package (package_for) in their mailbox: it shrinks into

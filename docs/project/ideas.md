@@ -108,6 +108,7 @@ Claude's suggestions. The user liked the general shape, but hasn't agreed them o
 
 Smaller things set aside while building, to pick up any time:
 
+- **A tune for another screen:** ["Kidz Newz Cycle"](https://opengameart.org/content/kidz-newz-cycle) by Mega Pixel Music Lab (CC BY 4.0), kept from choosing the world map's tune on 2026-12-30. CC BY asks for its credit to be shown, where it plays.
 - **Combo HUD:** show the current combo on screen.
 - **Custom app icon** for the desktop and web builds.
 - **Reward for sneaking up behind a pest:** a longer stun, or more points, when an elf knocks over a pest it came up on from behind (see [mechanics](../built/mechanics.md#pests)). Pests see all round now (round 2 of combat), so this idea no longer has a way to get behind one; it would need a reason to reach one from the side.

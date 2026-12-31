@@ -479,6 +479,14 @@
 | Draining rings slow down towards the end: the last tenth takes about 22% of the time. Colours and shaking still go by the real time | User's playtest note, 2026-12-29, as in *PlateUp!*. Which rings, and the colours, are Claude's choice, told to the user, who agreed |
 | A fourth tree, beside the one in the woods, and dirt under the two lone trees | User's playtest note, 2026-12-29: they were hard to see. Partly replaces three trees |
 | Each person at a home has their own bubble, hanging from one bar that shows the home's time, and a recipe's ingredients have a + between them. The NEXT cards are split the same way | User's pick from mocks, 2026-12-29 (`/mock`), as two lamps in one bubble looked like a recipe. Replaces one shared bubble, and the ring round it |
+| A won Friday takes off from the board into a watched flight (each part's moment, then a soft, bouncy or crash landing), then the clock-face map, then New run. Skippable | User's call, 2026-12-30 (copter flight spec) |
+| The flight opens with 2.5 s of plain flying before the first moment, so it doesn't start with the treetops | User's call, 2026-12-30, after seeing the videos (copter flight spec) |
+| The flight's words are paper cut-outs and a torn storybook page. The map is a paper night with clockwork | User's pick from mocks, 2026-12-30 (copter flight spec) |
+| "Pesky birds" land on a scrap copter with the cowbell, peck at it and shake it. The horn and cowbell swing when sounded | User's call, 2026-12-30 (copter flight spec) |
+| Sound effects are only from the approved picks. Mashing the horn is limited by a 0.25 s gap | User's call, 2026-12-30 (copter flight spec, step 1) |
+| One flight tune for every copter: "Jumping Jamboree" by tcarisland (CC BY 4.0), cut dead at the landing. With music off, no tune plays | User's pick from eleven, 2026-12-30 |
+| The flight tune's credit always shows in the pause menu, and the pause menu's debug title is smaller to make room | Made while building, 2026-12-30 (not the user's call) |
+| The map has its own tune, "Recorder Jam" by Of Far Different Nature (CC0), from its first frame till the new board, in place of a silent map | User's pick from two rounds, 2026-12-30 |
 
 ## Open questions
 

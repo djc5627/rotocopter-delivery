@@ -170,14 +170,14 @@ Built on `feature/packing-recipes` (spec: [packing and recipes](specs/packing_an
 
 Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes before steps 5 to 8, since its playtest decides what they should be. It uses the five days there are now. Planned in [the race spec](specs/race.md), in two halves with a playtest after each.
 
-**Built: the first half (steps 1 to 10), played on 2026-12-24.** The copter doesn't fly yet. **[Round 2](specs/race_round_2.md) is built up to step 6 and played the same day** (the list below): the user likes it so far. **[Round 3](specs/race_round_3.md) is built (2026-12-24) and was played on 2026-12-28,** in place of the rest of round 2: a growing week, stars for side jobs, scrap parts, a bell and a shop. **[Round 4](specs/race_round_4.md) is built and was played the same day (2026-12-28), and the user likes the changes:** clearer and harder, with busier days and climbing shop prices.
+**Built: the first half (steps 1 to 10), played on 2026-12-24.** The copter's flight came after it (see [the copter flight](#the-copter-flight) below). **[Round 2](specs/race_round_2.md) is built up to step 6 and played the same day** (the list below): the user likes it so far. **[Round 3](specs/race_round_3.md) is built (2026-12-24) and was played on 2026-12-28,** in place of the rest of round 2: a growing week, stars for side jobs, scrap parts, a bell and a shop. **[Round 4](specs/race_round_4.md) is built and was played the same day (2026-12-28), and the user likes the changes:** clearer and harder, with busier days and climbing shop prices.
 
 **First half, the chase**
 - [x] A customer left unserved no longer ends the run on its own (round 2: a day short of its minimum does)
 - [x] Customers go back inside after a while, and what they offered goes with them (round 2 changed this: they wait until served)
 - [x] One customer a day offers a copter part, for a recipe
 - [x] Each part helps the whole team as soon as it's won, and fits onto a half-built copter on the map
-- [x] Friday shows the copter you built. The flight comes later
+- [x] Friday shows the copter you built, and a won week flies it (see [the copter flight](#the-copter-flight) below)
 
 **Round 2: the day** (built on `feature/race` and played, 2026-12-24)
 - [x] A daily minimum: a day short of it loses the run, and a new one starts from Monday
@@ -209,7 +209,17 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 
 **The playtest asks:** do you still hurry when nothing forces you to? Do you think "that one has the part, get them first"? After missing a part, do you want to carry on or start again?
 
-**If it works, a suggested order for the rest** (not agreed yet): the flight, then passing and stacks (step 5), building (step 6, with the shop already there), the deeper wild (step 7, as new addresses with better parts), then longer runs with saving, which replaces most of step 8. Three-ingredient recipes and the fancy box from step 4 become harder orders for better parts. If it doesn't work, the order below stands.
+**If it works, a suggested order for the rest** (not agreed yet): the flight (built, see below), then passing and stacks (step 5), building (step 6, with the shop already there), the deeper wild (step 7, as new addresses with better parts), then longer runs with saving, which replaces most of step 8. Three-ingredient recipes and the fancy box from step 4 become harder orders for better parts. If it doesn't work, the order below stands.
+
+### The copter flight
+
+[Spec](specs/copter_flight.md), built on `feature/copter-flight` and not yet played. A won week's copter flies as a watched flight, not a played one.
+
+- [x] A won Friday takes off from the board, flies over the woods, lands, and shows the clock-face map, with the miles saved over won weeks (the marsh is 80 miles away)
+- [x] Each fine or scrap part has its own moment, the landing is soft, bouncy or a crash, and the flight and the map each have a tune
+- [ ] Not tried yet: the web build (the flight, words, map, sounds and music), a real phone or controller, and a "turn your phone" prompt for the flight (it has none)
+
+**The playtest asks:** is it worth watching every week, after three or four won weeks?
 
 ### 5. Carrying a stack and passing
 

@@ -1,10 +1,8 @@
 class_name CopterCard
 extends VBoxContainer
-## How the run's copter is coming along, on the results screen (DayResults). Between
-## days it's a small row of the four parts, scrap or fine, the missing ones faded; the one
-## the day won pops, with what it does under the row (show_row()). At the
-## end of the week it's a big picture of the copter itself, with cut-outs for what's
-## missing (show_picture()). How it flies is the flight's to tell.
+## The run's copter on the results screen (DayResults): a big picture of it, with each part
+## as good as it is, and under that the part won today, if there was one: "Hold to lob!
+## Throw a box anywhere." How it flies is the flight's to tell.
 ##
 ## Built in code. The picture is the board's own copter scene in a SubViewport with a
 ## world to itself.
@@ -12,26 +10,16 @@ extends VBoxContainer
 const COPTER := preload("res://entities/copter/copter.tscn")
 
 ## Width and height of the picture, in pixels.
-@export var picture_size := Vector2i(560, 420)
-## Width and height of a part in the row, in pixels.
-@export_range(16, 256, 1) var row_part_size := 88
-## Pixels between the row's parts.
-@export_range(0, 100, 1) var row_gap := 20
+@export var picture_size := Vector2i(420, 390)
 @export var outline_color := Color(0.15, 0.12, 0.18)
 @export_range(0, 64, 1) var outline_size := 14
-## What a missing part in the row is drawn in.
-@export var missing_color := Color(0.5, 0.47, 0.6, 0.45)
 
-@export_group("A part just earned")
-## Its name's colour, and what it does's, in the line under the row.
-@export var name_color := CopterBook.GOLD
-@export var effect_color := Color(1.0, 0.97, 0.9)
-@export_range(8, 128, 1) var earned_font_size := 42
-## Seconds after the row appears that it pops, the scale it pops to, and how long that
-## takes (s).
-@export_range(0.0, 3.0, 0.05) var pop_delay := 0.45
-@export_range(1.0, 3.0, 0.05) var pop_scale := 1.4
-@export_range(0.05, 2.0, 0.05) var pop_time := 0.5
+@export_group("The part won today")
+## The colours of its title and of what it does, and their sizes.
+@export var title_color := CopterBook.GOLD
+@export var line_color := Color(1.0, 0.97, 0.9)
+@export_range(8, 128, 1) var title_font_size := 52
+@export_range(8, 128, 1) var line_font_size := 40
 
 @export_group("Picture")
 ## How far the camera looks down, and how far the copter is turned (degrees).
@@ -44,36 +32,9 @@ const COPTER := preload("res://entities/copter/copter.tscn")
 var _copter: Copter
 
 
-## Shows the four parts in a row: each as good as it is in [param levels]
-## (RunState.parts). [param earned] is the one the day just earned, or null for none.
-func show_row(levels: Dictionary[StringName, int], earned: CopterPart = null) -> void:
-	_clear()
-	var row := HBoxContainer.new()
-	row.name = "Row"
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", row_gap)
-	add_child(row)
-	for part in CopterBook.book().parts:
-		var picture := TextureRect.new()
-		picture.name = String(part.id)
-		var level: int = levels.get(part.id, RunState.PART_NONE)
-		picture.texture = ItemPicture.sticker_for(part.model_at(level, RunState.versions.get(part.id, &"")))
-		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		picture.custom_minimum_size = Vector2.ONE * row_part_size
-		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if level == RunState.PART_NONE:
-			picture.modulate = missing_color
-		row.add_child(picture)
-		if part == earned:
-			_pop(picture)
-	var version := earned.version(RunState.versions.get(earned.id, &"")) if earned else null
-	if version:
-		_add_earned(version)
-
-
-## Shows the copter with the parts in [param levels].
-func show_picture(levels: Dictionary[StringName, int]) -> void:
+## Shows the copter with the parts in [param levels] (RunState.parts), and names
+## [param won], the version won today (null for none).
+func show_copter(levels: Dictionary[StringName, int], won: PartVersion = null) -> void:
 	_clear()
 	var frame := SubViewportContainer.new()
 	frame.name = "Picture"
@@ -82,23 +43,17 @@ func show_picture(levels: Dictionary[StringName, int]) -> void:
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(_picture(levels))
 	add_child(frame)
+	if won:
+		add_child(_label("Title", won.title + "!", title_font_size, title_color))
+		add_child(_label("Line", won.line + ".", line_font_size, line_color))
 
 
-## What the line under the row says of a part just earned, or "" (for tests).
-func earned_text() -> String:
-	var line := get_node_or_null(^"Earned")
-	return "%s %s" % [(line.get_child(0) as Label).text, (line.get_child(1) as Label).text] if line else ""
-
-
-## The parts in the row that aren't missing (for tests).
-func row_parts() -> Array[StringName]:
-	var there: Array[StringName] = []
-	var row := get_node_or_null("Row")
-	if row:
-		for picture: TextureRect in row.get_children():
-			if picture.modulate != missing_color:
-				there.append(StringName(picture.name))
-	return there
+## What it says of the part won today, or "" for none (for tests).
+func won_text() -> String:
+	var words := PackedStringArray()
+	for label: Label in find_children("*", "Label", true, false):
+		words.append(label.text)
+	return " ".join(words)
 
 
 ## The copter in the picture, or null (for tests).
@@ -111,28 +66,6 @@ func _clear() -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
-
-
-## "Hold to lob! Throw a box anywhere."
-func _add_earned(version: PartVersion) -> void:
-	var line := HBoxContainer.new()
-	line.name = "Earned"
-	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	line.add_theme_constant_override("separation", 14)
-	line.add_child(_label("Name", version.title + "!", earned_font_size, name_color))
-	line.add_child(_label("Effect", version.line + ".", earned_font_size, effect_color))
-	add_child(line)
-
-
-## Grows [param picture] over its neighbours for a moment. Its row sets its scale back to 1
-## whenever it lays them out, so only the tween's is ever anything else.
-func _pop(picture: TextureRect) -> void:
-	picture.pivot_offset = picture.custom_minimum_size * 0.5
-	picture.z_index = 1
-	var tween := picture.create_tween()
-	tween.tween_interval(pop_delay)
-	tween.tween_property(picture, "scale", Vector2.ONE * pop_scale, pop_time * 0.3)
-	tween.tween_property(picture, "scale", Vector2.ONE, pop_time * 0.7).set_trans(Tween.TRANS_BACK)
 
 
 func _label(label_name: String, text: String, font_size: int, color: Color) -> Label:

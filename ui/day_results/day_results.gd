@@ -26,12 +26,13 @@ extends CanvasLayer
 ## With a Run (run) the screen follows the run instead: the title is "Monday done!", or
 ## "Week won!" once the last day is passed, with the day's side jobs under it
 ## (JobRow, SideJobs), in colour if they were won; the rows are Served, Money today ("$70",
-## from deliveries), Star bonus ("$20", if there is one) and Run money ("$290", RunState.run_total, which has the bonus too). Between
-## days the copter's four parts show small under them, with the one the day earned as scrap
-## (Run.scrap_earned()) popping and named: "Wheels! You walk faster." When the week is won the copter itself
-## stands beside them (CopterCard), with three more rows: Stars, the
-## whole week's ("6 / 9", of RunState.week_jobs()), Copter ("6 / 8" points, RunState.copter_points())
-## and Best, the best copter on this device: the most points, then the most stars in the
+## from deliveries), Star bonus ("$20", if there is one) and Run money ("$290", RunState.run_total, which has the bonus too).
+## The copter itself stands beside them every evening (CopterCard), with the part won
+## today, if there was one (PartCrates.won_version()), named under it. When the week is won
+## there are three more rows: Stars, the whole week's ("6 / 9", of RunState.week_jobs()),
+## Copter, its good parts ("2 / 4"),
+## and Best, the best copter on this device: the most points
+## (RunState.copter_points(), shown as good parts too), then the most stars in the
 ## week, then the most money. It's kept under best_copter_key(), best_copter_stars_key() and
 ## best_copter_money_key() ("best_copter" / "best_copter_stars" / "best_copter_money", plus
 ## "_<id>" when a LayoutLoader has a layout on). The button
@@ -42,8 +43,8 @@ extends CanvasLayer
 ##
 ## After a lost day (Day.passed() is false), any day of the week, the title is "So
 ## close!" (one customer short) or "Day lost", Served is against the minimum
-## ("4 / 5"), and no best is saved. With a Run that's the only row, over the parts the
-## copter got. The button reads "New run" and starts one on its first day; nothing is
+## ("4 / 5"), and no best is saved. With a Run that's the only row, beside the
+## copter as on any evening. The button reads "New run" and starts one on its first day; nothing is
 ## kept, boxes included.
 ##
 ## From when it appears until the board reloads, whatever screen is up, every elf stands
@@ -112,9 +113,8 @@ var _panel: PanelContainer
 var _title: Label
 var _jobs: JobRow
 var _stats: GridContainer
-## Holds the rows and the copter: under each other between days, side by side at the
-## end of the week.
-var _middle: BoxContainer
+## Holds the copter, and the rows beside it.
+var _middle: HBoxContainer
 var _copter: CopterCard
 var _new_best_label: Label
 var _button: Button
@@ -325,7 +325,7 @@ func _show() -> void:
 				and [points, stars, score] > [old_points, saved_best_copter_stars(), saved_best_copter_money()]
 		if _new_best:
 			_save_best({best_copter_key(): points, best_copter_stars_key(): stars, best_copter_money_key(): score})
-		best_text = _points_text(points if _new_best else old_points)
+		best_text = _good_parts_text(points if _new_best else old_points)
 	var title := "Day done!"
 	if _lost:
 		title = "So close!" if day.served == day.minimum() - 1 else "Day lost"
@@ -361,7 +361,7 @@ func _show() -> void:
 			rows.append(["Run money", "$%d" % score])
 	if _run_ending:
 		rows.append(["Stars", "%d / %d" % [RunState.star_count(), RunState.week_jobs(run.plan)]])
-		rows.append(["Copter", _points_text(RunState.copter_points())])
+		rows.append(["Copter", _good_parts_text(RunState.copter_points())])
 	if best_text != "":
 		rows.append(["Best", best_text])
 	for row: Array in rows:
@@ -379,22 +379,20 @@ func _show() -> void:
 	_button.grab_focus.call_deferred()
 
 
-## The run's copter: small under the rows between days, big beside them at the end of
-## the week. None with no run.
+## The run's copter, naming the part won today. None with no run.
 func _show_copter() -> void:
 	_copter.visible = run != null
 	if run == null:
 		return
-	_middle.vertical = not _run_ending
-	_middle.move_child(_copter, 0 if _run_ending else 1)
-	if _run_ending:
-		_copter.show_picture(RunState.parts)
-	else:
-		_copter.show_row(RunState.parts)
+	var crates := get_tree().get_first_node_in_group(PartCrates.GROUP) as PartCrates
+	_copter.show_copter(RunState.parts, crates.won_version() if crates else null)
 
 
-func _points_text(points: int) -> String:
-	return "%d / %d" % [points, CopterBook.book().parts.size() * RunState.PART_FINE]
+## "2 / 4": the good parts of a copter worth [param points] (RunState.copter_points()). It
+## starts as all scrap, 1 point a part, and each good part is 1 more.
+func _good_parts_text(points: int) -> String:
+	var count := CopterBook.book().parts.size()
+	return "%d / %d" % [clampi(points - count * RunState.PART_SCRAP, 0, count), count]
 
 
 func _play_again_now() -> void:
@@ -458,17 +456,16 @@ func _build() -> void:
 	_stats.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_stats.add_theme_constant_override("h_separation", column_gap)
 	_stats.add_theme_constant_override("v_separation", 4)
-	_middle = BoxContainer.new()
+	_middle = HBoxContainer.new()
 	_middle.name = "Middle"
-	_middle.vertical = true
 	_middle.alignment = BoxContainer.ALIGNMENT_CENTER
 	_middle.add_theme_constant_override("separation", copter_gap)
-	_middle.add_child(_stats)
 	_copter = CopterCard.new()
 	_copter.name = "CopterCard"
 	_copter.outline_color = outline_color
 	_copter.visible = false
 	_middle.add_child(_copter)
+	_middle.add_child(_stats)
 	box.add_child(_middle)
 	_new_best_label = _make_label("NewBest", new_best_font_size, new_best_color)
 	_new_best_label.text = "New best!"

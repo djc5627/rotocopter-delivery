@@ -15,7 +15,7 @@ extends CanvasLayer
 ## "Lots of lamps today!". With no run neither shows.
 ##
 ## A countdown longer than Day.COUNT_FROM (Monday's) opens with what the run is about
-## instead of a count and the favourite: "Build the copter by Friday!" (the run's last day)
+## instead of a count and the favourite: "Fix up the copter by Friday!" (the run's last day)
 ## over the copter's four parts. At COUNT_FROM the count and the favourite take over.
 
 @export var day: Day
@@ -37,7 +37,7 @@ extends CanvasLayer
 ## Size of "Lots of lamps today!", and width of the sticker beside it, in pixels.
 @export_range(8, 128, 1) var favourite_font_size := 44
 @export_range(16, 512, 1) var favourite_size := 132
-## Size of "Build the copter by Friday!", and width of the parts under it, in pixels.
+## Size of "Fix up the copter by Friday!", and width of the parts under it, in pixels.
 @export_range(8, 256, 1) var goal_font_size := 68
 @export_range(16, 256, 1) var goal_part_size := 124
 @export_range(0, 64, 1) var outline_size := 24
@@ -53,7 +53,7 @@ var _name_label: Label
 var _favourite_row: HBoxContainer
 var _favourite_picture: TextureRect
 var _favourite_label: Label
-## The copter's four parts, under "Build the copter by Friday!".
+## The copter's four parts, under "Fix up the copter by Friday!".
 var _goal_row: HBoxContainer
 var _tween: Tween
 ## Seconds "Go!" still shows (negative: not showing).
@@ -151,7 +151,7 @@ func _refresh() -> void:
 		if left > Day.COUNT_FROM and run and run.last_day_name() != "":
 			show_goal = true
 			text_size = goal_font_size
-			text = "Build the copter by %s!" % run.last_day_name()
+			text = "Fix up the copter by %s!" % run.last_day_name()
 		elif left > 0:
 			text = str(left)
 	elif day.state == Day.State.RUNNING and _go_left > 0.0:

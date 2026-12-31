@@ -14,14 +14,16 @@ extends GameTest
 ## day too: a copter that would be the best isn't saved. With the stars' bonus, Run money
 ## and the best's money have it and Money today doesn't.
 ##
-## Between days the copter's parts show in a row. At the end of the week the copter
-## is there with no verdict, which is the flight's to tell, and Best is the best copter, here against one saved before
+## The copter stands there every evening, lost ones too, with the part won today named under
+## it, if there was one, and nothing else: how it flies is the flight's to tell. The Copter
+## row and Best count its good parts. Best is the best copter, here against one saved before
 ## its stars were: by points, then money (copter_parts_test has the stars). An
 ## old best_days in the file isn't mixed up with it. The panel fits a phone held
 ## sideways.
 ## Builds its own worlds like tests/ui/day_results_test.gd (a floor, an Elf,
 ## a CustomerSpawner never started, Deliveries, Day) plus a
-## Run with a three-day plan made in code, added before the DayResults.
+## Run with a three-day plan made in code, and PartCrates that only say what was won
+## (won_today), added before the DayResults.
 ## best_path is a test-only file, deleted at the start and end.
 
 const ELF_SCENE := "res://entities/elf/elf.tscn"
@@ -31,6 +33,18 @@ const SEED := 1357
 const NEW_RUN_SEED := 9753
 ## Seconds from the day's end to the results here (short, to keep it quick).
 const RESULTS_DELAY := 0.2
+
+
+## Crates that never come, and say [member today] was won from them.
+class WonCrates extends PartCrates:
+	var today: PartVersion
+
+	func _physics_process(_delta: float) -> void:
+		pass
+
+	func won_version() -> PartVersion:
+		return today
+
 
 var items: Array[DeliveryItem] = [load("res://data/items/lamp.tres"), load("res://data/items/spore_jar.tres"),
 		load("res://data/items/fishbowl.tres")]
@@ -42,6 +56,8 @@ var side_jobs: SideJobs
 var results: DayResults
 var elf: Elf
 var plan: RunPlan
+## The version of the propeller the next world's crates gave, or null for none.
+var won_today: PartVersion
 var play_again_count := 0
 var next_count := 0
 var takeoff_count := 0
@@ -61,6 +77,7 @@ func run() -> void:
 	await _test_lost(1, 2, "So close!")
 	await _test_lost(1, 1, "Day lost")
 	await _test_lost(2, 2, "So close!")
+	await _test_lost(1, 1, "Day lost", true)
 	Input.action_release("p1_grab")
 	if is_instance_valid(world):
 		world.queue_free()
@@ -99,9 +116,9 @@ func _test_between_days() -> void:
 	check("no Best row mid-run", results.stat_text("Best") == "", "\"%s\"" % results.stat_text("Best"))
 	check("mid-run 270 isn't a new best", not results.is_new_best())
 	check("mid-run no best is saved", not FileAccess.file_exists(BEST_PATH))
-	check("mid-run: the four parts in a row", results.copter_card().is_visible_in_tree()
-			and results.copter_card().row_parts() == ([&"wheels", &"engine", &"propeller", &"horn"] as Array[StringName])
-			and results.copter_card().copter() == null, str(results.copter_card().row_parts()))
+	_check_copter("mid-run, the engine won before today", "")
+	check("mid-run: the engine in its version", results.copter_card().copter().shown_version(&"engine") == &"six"
+			and results.copter_card().copter().shown_level(&"horn") == RunState.PART_SCRAP)
 	check("mid-run: no Copter row", results.stat_text("Copter") == "")
 	check("the button reads Next", results.button_text() == "Next",
 			"\"%s\"" % results.button_text())
@@ -138,11 +155,10 @@ func _test_week_done() -> void:
 	check("week done: the copter has the parts won", card.is_visible_in_tree() and card.copter() != null
 			and card.copter().shown_level(&"wheels") == RunState.PART_FINE and card.copter().shown_level(&"horn") == RunState.PART_FINE
 			and card.copter().shown_level(&"engine") == RunState.PART_SCRAP and card.copter().shown_level(&"propeller") == RunState.PART_SCRAP)
-	check("week done: the copter with no words, which would give the flight away",
-			card.find_children("*", "Label", true, false).is_empty())
+	_check_copter("week done, none won today", "")
 	check("week done: the picture's copter isn't taken for the board's",
 			get_nodes_in_group(Copter.GROUP).is_empty())
-	check("week done: Copter row", results.stat_text("Copter") == "6 / 8",
+	check("week done: Copter row", results.stat_text("Copter") == "2 / 4",
 			"\"%s\"" % results.stat_text("Copter"))
 	check("week done: the first best is saved", results.is_new_best()
 			and _file_best("best_copter") == 6 and _file_best("best_copter_money") == 350,
@@ -187,7 +203,7 @@ func _test_unserved_last_day() -> void:
 	check("last day unserved: the button reads Take off!", results.button_text() == "Take off!",
 			"\"%s\"" % results.button_text())
 	check("last day unserved: all scrap, $400 is the first best", results.is_new_best()
-			and results.stat_text("Best") == "4 / 8" and _file_best("best_copter_money") == 400,
+			and results.stat_text("Best") == "0 / 4" and _file_best("best_copter_money") == 400,
 			"\"%s\", $%d" % [results.stat_text("Best"), _file_best("best_copter_money")])
 	check("last day unserved: the old best is untouched", _file_best("best_days") == 5
 			and _file_best("best_money") == 9999,
@@ -223,7 +239,7 @@ func _test_best_copter() -> void:
 		check("%s: the best kept" % case[0], _file_best("best_copter") == (6 if beaten else case[1])
 				and _file_best("best_copter_money") == (case[3] if beaten else case[2]),
 				"%d points, $%d" % [_file_best("best_copter"), _file_best("best_copter_money")])
-		check("%s: the Best row" % case[0], results.stat_text("Best") == "%d / 8" % maxi(case[1], 6),
+		check("%s: the Best row" % case[0], results.stat_text("Best") == "%d / 4" % (maxi(case[1], 6) - 4),
 				"\"%s\"" % results.stat_text("Best"))
 
 
@@ -234,6 +250,7 @@ func _test_bonus() -> void:
 	RunState.start_new_run(SEED)
 	RunState.run_total = 100
 	RunState.stars.assign([0, 2])
+	_win_propeller()
 	RunState.forced_jobs = [SideJob.GUARD, SideJob.RAIDER]
 	RunState.advance()
 	RunState.advance()
@@ -253,19 +270,25 @@ func _test_bonus() -> void:
 			and results.stat_text("Star bonus") == "$%d" % (2 * board_run.star_bonus),
 			"%d, %s" % [results.stars_shown(), results.stat_text("Star bonus")])
 	check("the week's stars, today's with them", results.stat_text("Stars") == "4 / 5", results.stat_text("Stars"))
+	# No verdict and no miles: only the part.
+	_check_copter("week won with a part won today", "Hold to lob! Throw a box anywhere.")
+	check("setup: that's the tallest it gets", results.is_new_best())
 	_check_phone_fit()
 	check("two stars: so has the best's money", _file_best("best_copter_money") == wanted,
 			"$%d" % _file_best("best_copter_money"))
 	RunState.forced_jobs = []
 
 
-## The first evening of 3 with [param stars] of two side jobs won.
+## The first evening of 3 with [param stars] of two side jobs won, and with one the
+## propeller too.
 func _test_evening(stars: int) -> void:
 	var label := "evening, %d won" % stars
 	RunState.forced_jobs = [SideJob.GUARD, SideJob.RAIDER]
 	_delete_best()
 	RunState.reset()
 	RunState.start_new_run(SEED)
+	if stars > 0:
+		_win_propeller()
 	await _build_world()
 	board_run.spawner.items = items
 	await wait_frames(3)
@@ -284,6 +307,9 @@ func _test_evening(stars: int) -> void:
 		check("%s: %s is %s" % [label, id, "in colour" if i < stars else "a dark shape"], cell != null
 				and ((cell.get_node(^"Picture") as TextureRect).material == null) == (i < stars)
 				and (cell.get_node(^"Star") as StarRow).won() == (1 if i < stars else 0))
+	_check_copter(label, "Hold to lob! Throw a box anywhere." if stars > 0 else "")
+	check("%s: the propeller as good as it is" % label, results.copter_card().copter().shown_version(&"propeller")
+			== (&"lob" if stars > 0 else &""))
 	check("%s: no Stars row for the week yet" % label, results.stat_text("Stars") == "")
 	_check_phone_fit()
 	RunState.forced_jobs = []
@@ -298,9 +324,9 @@ func _win(count: int) -> void:
 
 
 ## Day [param index] (from 0) of 3 lost with [param served] of 3, by a run with a copter
-## better than the best.
-func _test_lost(index: int, served: int, title: String) -> void:
-	var label := "day %d lost with %d" % [index + 1, served]
+## better than the best, and with [param has_won] the propeller won that day.
+func _test_lost(index: int, served: int, title: String, has_won := false) -> void:
+	var label := "day %d lost with %d%s" % [index + 1, served, " and a part won" if has_won else ""]
 	_delete_best()
 	_save_file_best({"best_copter": 1, "best_copter_money": 10})
 	RunState.reset()
@@ -308,6 +334,8 @@ func _test_lost(index: int, served: int, title: String) -> void:
 	RunState.run_total = 200
 	RunState.stars.assign([2])
 	RunState.win_part(&"wheels")
+	if has_won:
+		_win_propeller()
 	RunState.day_index = index
 	RunState.forced_jobs = [SideJob.RAIDER]
 	await _build_world()
@@ -326,8 +354,9 @@ func _test_lost(index: int, served: int, title: String) -> void:
 			and results.stat_text("Run money") == "" and results.stat_text("Star bonus") == ""
 			and results.stars_shown() == -1,
 			"%s, %d" % [results.stat_text("Run money"), results.stars_shown()])
-	check("%s: the parts it had" % label, results.copter_card().row_parts().size() == 4,
-			str(results.copter_card().row_parts()))
+	_check_copter(label, "Hold to lob! Throw a box anywhere." if has_won else "")
+	check("%s: the parts it had" % label, results.copter_card().copter().shown_level(&"wheels") == RunState.PART_FINE)
+	_check_phone_fit()
 	_check_no_best(label)
 	check("%s: the best is untouched" % label, _file_best("best_copter") == 1
 			and _file_best("best_copter_money") == 10,
@@ -340,6 +369,20 @@ func _test_lost(index: int, served: int, title: String) -> void:
 			and RunState.records.is_empty() and RunState.stars.is_empty() and RunState.copter_points() == 4,
 			"%d presses, day index %d, seed %d, $%d, %s, %s" % [play_again_count, RunState.day_index,
 			RunState.run_seed, RunState.run_total, RunState.stars, RunState.parts])
+
+
+## The run has the propeller, from the next world's crates.
+func _win_propeller() -> void:
+	won_today = CopterBook.book().part(&"propeller").version(&"lob")
+	RunState.win_part(&"propeller", &"lob")
+
+
+## The big copter is there, beside the rows, and says [param words] and nothing else.
+func _check_copter(label: String, words: String) -> void:
+	var card := results.copter_card()
+	check("%s: the big copter" % label, card.is_visible_in_tree() and card.copter() != null
+			and card.size.y >= card.picture_size.y)
+	check("%s: it says \"%s\"" % [label, words], card.won_text() == words, "\"%s\"" % card.won_text())
 
 
 ## The panel is scaled to fit whatever the screen; on a phone held sideways (the game's
@@ -445,6 +488,10 @@ func _build_world() -> void:
 	board_run.deliveries = deliveries
 	board_run.new_run_seed = NEW_RUN_SEED
 	world.add_child(board_run)
+	var crates := WonCrates.new()
+	crates.today = won_today
+	won_today = null
+	world.add_child(crates)
 	results = DayResults.new()
 	results.day = day
 	results.deliveries = deliveries

@@ -3,7 +3,7 @@ extends GameTest
 ## Once it's served, two come down beside the copter, for two boxes each on Monday. Player 1
 ## hands in one by hand and throws the other, the part goes on in the version its crate held,
 ## and both elves can do what it does there and then. On Tuesday's board it's all still there,
-## with the other part to win. The
+## with the other part to win, and the evening after names no part but one won that day. The
 ## copter stands clear of every path, both bridges, the elves' starting places and the
 ## raider's ways in, and an elf can walk all round it.
 
@@ -29,7 +29,6 @@ func run() -> void:
 	await _test_win()
 	_test_out_of_the_way()
 	level.free()
-	RunState.finish_day(RunState.make_record("Monday", 0, 0, 0, 0))
 	RunState.advance()
 	await _load_board()
 	await _test_tuesday()
@@ -92,6 +91,7 @@ func _test_win() -> void:
 	Input.action_release(&"p1_use")
 	await wait_frames(3)
 	check("letting go lobs it", not p1.is_carrying() and is_instance_valid(box) and box.is_flying() and box.lobbed)
+	await _check_evening("Hold to lob! Throw a box anywhere.")
 
 
 func _test_tuesday() -> void:
@@ -101,6 +101,19 @@ func _test_tuesday() -> void:
 	check("Tuesday: both can still lob", p1.can_lob and p2.can_lob)
 	check("Tuesday: the engine is offered, for three boxes each", crates.offer() == CopterBook.book().part(&"engine")
 			and crates.boxes == 3, "%d boxes" % crates.boxes)
+	(level.get_node(^"Day") as Day).start_now()
+	await wait_frames(2)
+	await _check_evening("")
+
+
+## Ends the day: the results name the part won today, and only that ([param words]).
+func _check_evening(words: String) -> void:
+	var results := level.get_node(^"DayResults") as DayResults
+	(level.get_node(^"Day") as Day).end_day(true)
+	check("the results come", await until(results.is_showing, 6.0))
+	var card := results.copter_card()
+	check("the results say \"%s\", under the copter with the propeller won" % words, card.won_text() == words
+			and card.copter() != null and card.copter().shown_version(&"propeller") == &"lob", "\"%s\"" % card.won_text())
 
 
 func _crates_there() -> int:

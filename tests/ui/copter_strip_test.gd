@@ -2,9 +2,10 @@ extends GameTest
 ## The copter's parts on screen. On the board the CopterStrip shows the run's four
 ## parts, all scrap to start with. One won changes only once it's on the copter, there the
 ## next time the game is paused. With no copter about it changes as it's won, and a new run
-## makes them all scrap again. It can't catch the mouse, and only shows while paused.
+## makes them all scrap again. A good one has its title under it, its version's if it has
+## one, and scrap has nothing. It can't catch the mouse, and only shows while paused.
 ##
-## Monday opens with what the run is about, "Build the copter by Friday!" over the four
+## Monday opens with what the run is about, "Fix up the copter by Friday!" over the four
 ## parts, silently, then counts 3, 2, 1 with the day's favourite. Tuesday only counts.
 
 var parts: Array[CopterPart] = []
@@ -37,10 +38,14 @@ func _test_board() -> void:
 	check("all four are lit", strip.lit_parts() == ids and not strip.visible, str(strip.lit_parts()))
 	check("each with its own picture, scrap or fine", strip.part_picture(parts[0].id) == ItemPicture.sticker_for(parts[0].model)
 			and strip.part_picture(parts[3].id) == ItemPicture.sticker_for(parts[3].scrap_model))
+	check("a good part with no version has its own name", strip.part_title(parts[0].id) == parts[0].display_name,
+			strip.part_title(parts[0].id))
+	check("scrap has nothing under it", ids.slice(1).all(
+			func(id: StringName) -> bool: return strip.part_title(id) == ""))
 	check("it can't catch the mouse", strip.find_children("*", "Control", true, false).all(
 			func(each: Control) -> bool: return each.mouse_filter == Control.MOUSE_FILTER_IGNORE))
 
-	check("Monday opens with what the run is about", banner.banner_text() == "Build the copter by Friday!"
+	check("Monday opens with what the run is about", banner.banner_text() == "Fix up the copter by Friday!"
 			and banner.is_goal_showing() and banner.day_name_text() == "Monday" and banner.favourite_text() == "",
 			"\"%s\"" % banner.banner_text())
 	check("setup: that's longer than the count", day.countdown_time > Day.COUNT_FROM + 1.0)
@@ -62,13 +67,15 @@ func _test_board() -> void:
 	await wait_frames(2)
 	menu.set_paused(true)
 	check("won, not on the copter yet: still scrap", strip.visible
-			and strip.part_picture(engine.id) == ItemPicture.sticker_for(engine.scrap_model))
+			and strip.part_picture(engine.id) == ItemPicture.sticker_for(engine.scrap_model)
+			and strip.part_title(engine.id) == "", strip.part_title(engine.id))
 	menu.set_paused(false)
 	copter.slam_on(engine, version)
 	await wait_frames(2)
 	menu.set_paused(true)
 	check("on the copter: its version's picture, when next paused", strip.visible
 			and strip.part_picture(engine.id) == ItemPicture.sticker_for(version.model))
+	check("and its title", strip.part_title(engine.id) == version.title, strip.part_title(engine.id))
 	menu.set_paused(false)
 	level.free()
 
@@ -95,7 +102,41 @@ func _test_no_copter() -> void:
 	RunState.win_part(horn.id)
 	await wait_frames(2)
 	check("no copter: good as it's won", strip.part_picture(horn.id) == ItemPicture.sticker_for(horn.model))
+	await _check_long_titles(strip)
 	RunState.start_new_run(6)
 	await wait_frames(2)
-	check("the next run starts with scrap", strip.part_picture(horn.id) == ItemPicture.sticker_for(horn.scrap_model))
+	check("the next run starts with scrap", strip.part_picture(horn.id) == ItemPicture.sticker_for(horn.scrap_model)
+			and strip.part_title(horn.id) == "")
 	strip.free()
+
+
+## All four good, with titles as long as any: they stay on the card, and the card on the
+## screen, clear of the menu's rows.
+func _check_long_titles(strip: CopterStrip) -> void:
+	var long := PartVersion.new()
+	long.id = &"long"
+	long.title = "Everything's ready"
+	var had: Array = parts.map(func(part: CopterPart) -> Array: return part.versions)
+	for part in parts:
+		part.versions = [long]
+	# The horn is already good: its title is read as it changes.
+	RunState.start_new_run(7)
+	await wait_frames(2)
+	for part in parts:
+		RunState.win_part(part.id, long.id)
+	strip.visible = true
+	await wait_frames(4)
+	var card := strip.strip_rect()
+	for label: Label in strip.find_children("Title", "Label", true, false):
+		var place := label.get_global_rect()
+		check("%s's long title is on the card" % label.get_parent().name, label.text == long.title and label.visible
+				and place.size.y > 0.0 and card.encloses(place), "%s in %s" % [place, card])
+	var screen := root.get_visible_rect().size
+	var rows := PauseMenu.new()
+	check("four long titles: the card is on the screen, clear of the menu's rows", card.position.x >= 0.0
+			and card.position.y >= 0.0 and card.end.x <= (screen.x - rows.row_size.x) * 0.5
+			and card.end.y <= screen.y * 0.5, "%s of %s" % [card, screen])
+	rows.free()
+	strip.visible = false
+	for i in parts.size():
+		parts[i].versions = had[i]

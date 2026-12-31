@@ -12,7 +12,7 @@ func run() -> void:
 	_clean_up()
 	var real_folder := Music.folder
 	var known := Music.choices()
-	for file in Music._files(Music.interlude_folder):
+	for file in Music._files(Music.interlude_folder) + Music._files(Music.map_folder):
 		known.append(StringName(file.get_basename()))
 	var unknown := Music.TRACKS.keys().filter(func(id: StringName) -> bool: return not known.has(id))
 	check("every track in TRACKS has a file", unknown.is_empty(), str(unknown))

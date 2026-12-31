@@ -5,13 +5,15 @@ extends GameTest
 ## the clouds or for a time that's only looked at. A skip ends the loop and the tune, from the
 ## takeoff too. Mashing the horn is limited. The marsh is heard once, when it's first reached.
 ## The tune takes the place of the forest's until the landing, and the next board brings the
-## forest's back; without a file for it nothing changes. A loop stands in for the tune.
+## forest's back; without a file for it nothing changes. A loop stands in for the tune. The map
+## has its own, after a landing, a skip or a skipped takeoff.
 
 const FLIGHT := "res://levels/flight/flight.tscn"
 const LOOPS := "res://common/audio/loops/"
 const NO_FOLDER := "res://common/audio/flight_sounds_test_none/"
 const MUSIC_SAVE := "user://flight_sounds_test_music.cfg"
 const SOUND_SAVE := "user://flight_sounds_test_sound.cfg"
+const MAP_TUNE := &"recorder_jam"
 const FRAME := 1.0 / FPS
 ## How far off what's seen a sound may be (s).
 const CLOSE := 2.5 * FRAME
@@ -325,9 +327,12 @@ func _check_skip() -> void:
 	check("a skip fades the loop", sounds.loop().playing and sounds.loop().volume_db < sounds.loop_db - 1.0,
 			"%.1f dB" % sounds.loop().volume_db)
 	await wait_seconds(sounds.tune_fade_time + 0.1)
-	check("then neither plays, on the map", flight.is_on_map() and not sounds.loop().playing and not player.playing)
+	check("then neither plays, on the map, but the map's own tune does", flight.is_on_map() and not sounds.loop().playing
+			and player.playing and Music.interlude() == MAP_TUNE
+			and is_equal_approx(player.volume_db, Music.volume_db(MAP_TUNE)))
 	await wait_seconds(1.0)
-	check("nor anything of the rest", Sfx._counts.is_empty() and not player.playing, str(Sfx._counts))
+	check("nor anything of the rest", Sfx._counts.is_empty(), str(Sfx._counts))
+	check("the map's tune plays on, looping", player.playing and player.stream.get(&"loop") == true)
 	check("the choice is still the forest's", Music.current() == &"forest")
 	_next_board()
 	await wait_frames(2)
@@ -338,12 +343,15 @@ func _check_skip() -> void:
 
 func _check_on_map() -> void:
 	flight.free()
+	Music.play(&"forest")
 	Sfx.reset()
 	_add_flight(true)
 	flight.set_process(true)
 	await wait_frames(20)
 	check("straight to the map: no loop, and no sounds", flight.is_on_map() and not sounds.loop().playing
 			and Sfx._counts.is_empty(), str(Sfx._counts))
+	check("but its tune", _player().playing and Music.interlude() == MAP_TUNE)
+	Music.play(&"forest")
 
 
 ## A takeoff by itself, on no board.

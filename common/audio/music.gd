@@ -5,7 +5,7 @@ extends RefCounted
 ## through pauses and board reloads. Static, not an autoload, like Sfx.
 ##
 ## An interlude is a tune that takes the chosen track's place for a while, as the copter's
-## flight does (play_interlude()). It's never a choice, and leaves the choice as it was.
+## flight and the map after it do (play_interlude()). It's never a choice, and leaves the choice as it was.
 
 ## The choice for no music.
 const OFF := &"off"
@@ -26,13 +26,15 @@ const BASE_SHARE := 0.8
 ## What's known about each track, by its file name. For each:
 ## - db: its volume, in dB: -30 less its loudness in LUFS;
 ## - credit: who made it, shown in the pause menu while it plays, or always for the
-##   interlude. A CC BY licence asks for this, so don't leave it out.
+##   flight's interlude. A CC BY licence asks for this, so don't leave it out.
 const TRACKS := {
 	&"forest": {"db": -1.0, "credit": "Music by syncopika (CC BY 3.0)"},
 	&"forest_whisper": {"db": 0.0, "credit": "Music by Cleyton Kauffman (CC0)"},
 	&"woods": {"db": -16.0, "credit": "Music by Axton Crolley, freevideogamemusic@gmail.com (CC BY 3.0)"},
 	# The flight's. Louder than -30: it's what the flight is seen to, over the engine.
 	&"jumping_jamboree": {"db": -2.0, "credit": "Music by tcarisland (CC BY 4.0)"},
+	# The map's.
+	&"recorder_jam": {"db": -10.5, "credit": "Music by Of Far Different Nature (CC0)"},
 }
 const SECTION := "music"
 const KEY := "track"
@@ -40,9 +42,10 @@ const LEVEL_KEY := "level"
 
 ## Where the tracks are. Tests point it at their own.
 static var folder := "res://common/audio/music/"
-## Where the interlude is: the first file in it. Without one there are no interludes. Tests
-## point it at their own.
+## Where the flight's interlude is, and the map's: the first file in each. Tests point them
+## at their own.
 static var interlude_folder := "res://common/audio/music/flight/"
+static var map_folder := "res://common/audio/music/map/"
 
 static var _player: AudioStreamPlayer
 static var _current := OFF
@@ -88,14 +91,15 @@ static func play(id: StringName) -> void:
 	_start(stream, id)
 
 
-## Plays the interlude instead of the chosen track, from its start, till end_interlude() or
-## play(). Does nothing without a file for it, or with the music off.
-static func play_interlude() -> void:
-	var files := _files(interlude_folder)
+## Plays the interlude in the folder [param from] instead of the chosen track or another
+## interlude, from its start, till end_interlude() or play(). Does nothing without a file for
+## it, or with the music off.
+static func play_interlude(from := interlude_folder) -> void:
+	var files := _files(from)
 	if _current == OFF or files.is_empty():
 		return
 	_interlude = StringName(files[0].get_basename())
-	_start(_load_track(interlude_folder, _interlude), _interlude)
+	_start(_load_track(from, _interlude), _interlude)
 
 
 ## Fades the interlude out over [param seconds], and leaves it quiet till the chosen track is
@@ -116,7 +120,7 @@ static func end_interlude() -> void:
 		play(_current)
 
 
-## Who made the interlude, or "" for none.
+## Who made the flight's interlude, or "" for none.
 static func interlude_credit() -> String:
 	var files := _files(interlude_folder)
 	return "" if files.is_empty() else credit(StringName(files[0].get_basename()))

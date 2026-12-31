@@ -366,6 +366,7 @@ func _show_flight(on: bool) -> void:
 
 func _on_map_shown() -> void:
 	_sounds.stop()
+	Music.play_interlude(Music.map_folder)
 	_buttons.takes_taps = false
 	_show_flight(false)
 	map_shown.emit()

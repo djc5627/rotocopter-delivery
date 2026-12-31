@@ -28,7 +28,7 @@ const WEEK_SIZES := [[2, 2, 2, 2], [2, 3, 3, 2, 2], [3, 3, 3, 3, 2], [3, 3, 3, 4
 ## How far beat points and edges keep from the safe zones (m).
 const MARGIN := 0.5
 ## The board's ground (x by z).
-const BOARD := Rect2(-14, -9.9, 28, 16.5)
+const BOARD := Rect2(-15, -9.9, 30, 16.5)
 ## Step of the grids sampled over zones and lawns (m).
 const STEP := 0.25
 ## Step of the grid of spots to harvest from (m).

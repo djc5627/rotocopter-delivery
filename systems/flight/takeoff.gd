@@ -7,7 +7,7 @@ extends Node3D
 ## It plays on DayResults.takeoff_pressed, and does nothing until then. As it starts, the
 ## board's copter gives way to a FlyingCopter with the run's parts, and everything that isn't
 ## part of the show goes: the elves and their boxes, beetles, the raider, whoever stands in
-## the view, and every layer of the screen. The board is done for by then: the next one is
+## the view, homes and crates near the copter, and every layer of the screen. The board is done for by then: the next one is
 ## loaded anew.
 ##
 ## Grab and Use work as in the flight, from when an elf is in its seat. Start, Escape or a
@@ -55,7 +55,7 @@ const PUFF_BALLS: Array[Vector4] = [Vector4(0.0, 0.3, 0.0, 0.62), Vector4(-0.62,
 const HONK_UP := 2.9
 const HONK_RIGHT := 250.0
 const HONK_TOP := 60.0
-## People and boxes this near the copter are in the way (m).
+## Homes, crates, people and boxes this near the copter are in the way (m).
 const CLEAR_ROUND := 7.0
 
 ## The results screen whose "Take off!" starts it.
@@ -96,6 +96,8 @@ var _crew: Array[int] = []
 var _is_fine := {}
 ## Where the copter stands.
 var _ground := Vector3.ZERO
+## How big the board has it (Copter.size). It eases to 1 as the camera comes down.
+var _board_size := 1.0
 var _copter: FlyingCopter
 var _camera: Camera3D
 var _words: FlightWords
@@ -191,12 +193,14 @@ func show_at(t: float) -> void:
 	_copter.spin = pow(revs, 1.5) \
 			* (FlightMoments.SPIN_FINE if _is_fine[&"propeller"] else FlightMoments.SPIN_SCRAP)
 	var at := _ground + Vector3(sin(t * 61.0) * shake, rise * RISES + absf(sin(t * 47.0)) * shake * 0.6, 0.0)
+	var down := smoothstep(0.0, 1.0, share / CAMERA_DOWN)
 	_copter.transform = Transform3D(Basis(Vector3.BACK, tilt)
-			* Basis(Vector3.UP, deg_to_rad(Flight.COPTER_TURN)), at)
+			* Basis(Vector3.UP, deg_to_rad(Flight.COPTER_TURN))
+			* Basis.from_scale(Vector3.ONE * lerpf(_board_size, 1.0, down)), at)
 	for i in _crew.size():
 		_place_crew(i, share, t)
 	_blow_dust(t, revs, rise)
-	_place_camera(smoothstep(0.0, 1.0, share / CAMERA_DOWN))
+	_place_camera(down)
 	_show_honk(t, rise * RISES)
 	_words.cover((share - CLOUDS_FROM) / (1.0 - CLOUDS_FROM))
 
@@ -324,12 +328,17 @@ func _clear_board() -> void:
 		(node as Node3D).hide()
 	for node in get_tree().get_nodes_in_group(Copter.GROUP):
 		_ground = (node as Node3D).global_position
+		_board_size = (node as Copter).size
 		(node as Node3D).hide()
-	for group: StringName in [&"characters", &"packages"]:
+	for group: StringName in [&"characters", &"packages", PartCrate.GROUP]:
 		for node in get_tree().get_nodes_in_group(group):
 			var thing := node as Node3D
 			if thing and thing.global_position.distance_to(_ground) < CLEAR_ROUND:
 				thing.hide()
+	# The low camera stands where the nearest one is.
+	for home: Node3D in board.find_children("*", "Home", true, false):
+		if home.global_position.distance_to(_ground) < CLEAR_ROUND:
+			home.hide()
 
 
 func _build() -> void:

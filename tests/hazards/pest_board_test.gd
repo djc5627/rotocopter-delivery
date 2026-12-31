@@ -11,7 +11,7 @@ const LEVEL := "res://levels/greybox_board/greybox_board.tscn"
 ## How far from a safe zone route points must stay (m).
 const POINT_MARGIN := 0.5
 ## The board's ground (x by z).
-const BOARD := Rect2(-14, -9.9, 28, 16.5)
+const BOARD := Rect2(-15, -9.9, 30, 16.5)
 ## How long a beat (a two-point route) may be (m).
 const BEAT_MIN := 4.0
 const BEAT_MAX := 7.0

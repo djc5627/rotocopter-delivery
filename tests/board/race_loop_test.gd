@@ -8,7 +8,7 @@ extends GameTest
 const PACKAGE_SCENE := "res://entities/package/package.tscn"
 const SEED := 2024
 ## An elf's radius and some room, in m.
-const ELF_ROOM := 0.45
+const ELF_ROOM := 0.4
 
 var level: Node
 var spawner: CustomerSpawner

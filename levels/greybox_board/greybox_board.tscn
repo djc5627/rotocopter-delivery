@@ -91,6 +91,7 @@ collision_mask = 0
 [node name="BoardGround" type="MeshInstance3D" parent="Ground" unique_id=889844965 node_paths=PackedStringArray("layout_root")]
 cast_shadow = 0
 script = ExtResource("35_ground")
+board_size = Vector2(30, 16.5)
 layout_root = NodePath("../../Layout")
 
 [node name="Shape" type="CollisionShape3D" parent="Ground" unique_id=1158559968]
@@ -106,7 +107,7 @@ layout_root = NodePath("../Layout")
 
 [node name="BoardEdge" parent="." unique_id=749341884 instance=ExtResource("2_edge")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.65)
-size = Vector2(28, 16.5)
+size = Vector2(30, 16.5)
 
 [node name="GroundScatter" type="Node3D" parent="." unique_id=928185129 node_paths=PackedStringArray("ground")]
 script = ExtResource("36_scatter")
@@ -125,6 +126,7 @@ customer_spawner = NodePath("../CustomerSpawner")
 
 [node name="LostPackages" type="Node" parent="." unique_id=495474838]
 script = ExtResource("22_lost")
+board_area = Rect2(-15, -9.9, 30, 16.5)
 
 [node name="Deliveries" type="Node" parent="." unique_id=1579513359]
 script = ExtResource("9_deliveries")
@@ -178,6 +180,8 @@ color = Color(0.2, 0.45, 1, 1)
 script = ExtResource("6_join")
 
 [node name="CameraRig" parent="." unique_id=228055826 instance=ExtResource("7_camera")]
+edge_out = 0.1
+edge_in = 0.14
 
 [node name="CustomerIcons" type="CanvasLayer" parent="." unique_id=443926886]
 script = ExtResource("31_icons")

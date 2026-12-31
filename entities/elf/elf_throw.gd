@@ -14,12 +14,16 @@ extends Node
 ## thrown item never ages away: it lies there until someone picks it
 ## up.
 ##
-## Thrown right up against a wall it starts on the elf's side of it, so it bounces off.
+## lob_to(): what the Hold to lob part adds: high over homes and trees (Package.lobbed), down
+## onto a point anywhere on the board, in air_time however far that is. Despite the names,
+## lob() is the plain throw everybody has. It's a throw like the other in all else.
+##
+## A plain throw right up against a wall starts on the elf's side of it, so it bounces off.
 ##
 ## A child of the Elf (node "Throw"). The tuning (throw_angle,
 ## big_lob_distance, free_throw_distance) stays on the Elf and is read from
 ## it, and so does the package_thrown signal, which this emits through the elf
-## for every throw. customer_extra_distance is its own.
+## for every throw. customer_extra_distance and air_time are its own.
 
 ## Physics layer 1 ("world"): walls, homes and the ground, which a throw bounces off.
 const WALLS_LAYER := 1
@@ -29,6 +33,8 @@ const MAILBOX_TARGETS_LAYER := 1 << 3
 ## How much further than free_throw_distance (flat, in m) a customer in front can be for
 ## their package to be the one thrown from a stack.
 @export_range(0.0, 10.0, 0.1) var customer_extra_distance := 2.0
+## Seconds a lob_to() is in the air, however far it goes.
+@export_range(0.5, 5.0, 0.05) var air_time := 1.6
 
 
 ## Does what Use does with what the elf carries (see the class docs).
@@ -48,7 +54,7 @@ func _bring_up_wanted() -> void:
 		elf.bring_up(hand_over.package_for(customer, Home.of_customer(customer)))
 
 
-## Throws what the elf carries (the top one of a stack) so it lands
+## The plain throw (not the part's: lob_to()): what the elf carries (the top one of a stack) lands
 ## free_throw_distance ahead of the elf on flat ground (big_lob_distance for a
 ## big box), with no carried velocity, where it lies loose.
 func lob() -> void:
@@ -64,13 +70,33 @@ func lob() -> void:
 	var ahead := Vector3(offset.x, 0.0, offset.z).dot(forward)
 	var velocity := ThrowArc.launch_velocity(forward, distance - ahead, elf.throw_angle,
 			Vector3.ZERO, ThrowArc.default_gravity(), offset.y)
-	var package := elf._let_go()
+	_send(elf._let_go(), _clear_of_walls(origin), velocity, aim)
+
+
+## Throws [param package], one of those the elf carries (the top one if left out), over
+## everything in the way, to land at [param point] (world, on the ground) air_time from now.
+## Nothing happens if the elf doesn't carry it.
+func lob_to(point: Vector3, package: Package = null) -> void:
+	var elf := _elf()
+	if package == null:
+		package = elf.carried_package()
+	if package == null or not elf.carried_packages().has(package):
+		return
+	# Out of a wall the arms poke into, too: it touches nothing on its way up.
+	var origin := elf._carry_point.global_position
+	var velocity := ThrowArc.launch_velocity_in(origin, point, air_time, ThrowArc.default_gravity())
+	_send(elf._let_go(package), origin, velocity, point, true)
+
+
+## Off it goes, let go of already, and package_thrown says it's meant for [param aim].
+func _send(package: Package, origin: Vector3, velocity: Vector3, aim: Vector3, lobbed := false) -> void:
 	if not package.is_sealed():
 		package.lifetime = 0.0
 	# Mailboxes don't catch it: posting is a hold at the mailbox.
 	package.landing_mask &= ~MAILBOX_TARGETS_LAYER
-	package.launch(_clear_of_walls(origin), velocity)
-	elf.package_thrown.emit(package, {aim = aim})
+	package.launch(origin, velocity)
+	package.lobbed = lobbed
+	_elf().package_thrown.emit(package, {aim = aim})
 
 
 ## [param origin], or just this side of a wall it's in: right up against one the arms poke

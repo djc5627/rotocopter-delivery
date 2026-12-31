@@ -28,6 +28,20 @@ static func launch_velocity(side: Vector3, distance: float, angle_degrees: float
 	return throw_velocity + carried_velocity
 
 
+## Launch velocity that takes a package from [param from] to [param to] in exactly
+## [param air_time] seconds, however far that is.
+static func launch_velocity_in(from: Vector3, to: Vector3, air_time: float, gravity: float) -> Vector3:
+	var time := maxf(air_time, 0.01)
+	return (to - from) / time + Vector3.UP * (0.5 * gravity * time)
+
+
+## Seconds after launch that the arc comes down (not up) through [param height]. For an arc
+## that never gets that high, when it's at its highest.
+static func time_down_to(origin: Vector3, velocity: Vector3, gravity: float, height: float) -> float:
+	var root := velocity.y * velocity.y + 2.0 * gravity * (origin.y - height)
+	return (velocity.y + sqrt(maxf(root, 0.0))) / gravity
+
+
 ## Where a package launched from [param origin] with [param velocity] is after
 ## [param time] seconds.
 static func position_at(origin: Vector3, velocity: Vector3, time: float, gravity: float) -> Vector3:

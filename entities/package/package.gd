@@ -22,6 +22,11 @@ extends RigidBody3D
 ## reaches for it: they catch it as it passes within catch_reach. Only a throw breaks it or is
 ## caught: set down, knocked loose or dropped, it's like any other.
 ##
+## A lobbed one (ElfThrow.lob_to) flies over homes, trees and everybody: it touches nothing
+## until it's coming down below lob_hits_below. From there it's any thrown package. If it's
+## inside a home or the like by then, it goes on until it's out; if it would come down in
+## there, it lands on the nearest open ground instead.
+##
 ## A package that lands loose can be picked back up with Grab; one a customer
 ## or mailbox has taken is spent and never can. Every package is in group "packages".
 ##
@@ -86,6 +91,9 @@ signal eaten
 @export_range(0.0, 5.0, 0.1) var flight_spin := 1.2
 ## Removed if it never hits anything for this long.
 @export_range(0.5, 20.0, 0.5) var max_flight_time := 6.0
+## How high over the ground (y = 0) a lobbed package is, coming down, when it starts to touch
+## things, in m.
+@export_range(0.1, 5.0, 0.05) var lob_hits_below := 1.2
 ## How many times larger a big item's box is than a small one.
 @export_range(1.0, 3.0, 0.05) var big_box_scale := 1.25
 ## How much larger an unpacked item's model shows than the model itself, so a
@@ -192,6 +200,15 @@ const THROWER_BACK := 0.5
 ## open ground, in m.
 const SPILL_BACK := 0.3
 const SPILL_STEP := 0.1
+## A lobbed package still inside something solid this low (m) would come down in there. Whether
+## it's inside is looked at this many times a frame.
+const LOB_GROUND := 0.05
+const LOB_LOOKS := 8
+## How the search for open ground there goes: rings this far apart (m), out to this far
+## (m), with this many spots on each.
+const BESIDE_STEP := 0.1
+const BESIDE_RADIUS := 4.0
+const BESIDE_SPOTS := 24
 
 ## True while an elf carries it (set by the Elf).
 var in_arms := false
@@ -204,6 +221,11 @@ var came_from := From.GROUND
 ## board thief it starts inside of (the one that knocked it loose). Cleared on
 ## that flight's first frame.
 var knocked_loose := false
+## Set after launch() for a lob over everything (see the class docs): true until it has landed,
+## been caught or been launched again.
+var lobbed := false
+## True while a lobbed one still touches nothing.
+var _over_all := true
 ## Whether this flight is a throw, not one that was knocked_loose. A throw also hits a hazard
 ## it's already inside (one knocked loose starts in the pest that did it), and only a throw is
 ## caught or breaks a fragile package.
@@ -223,7 +245,11 @@ var _origin := Vector3.ZERO
 var _velocity := Vector3.ZERO
 var _gravity := 9.8
 var _flight_time := 0.0
-var _flying := false
+var _flying := false:
+	set(value):
+		_flying = value
+		if not value:
+			lobbed = false
 var _age_after_landing := 0.0
 var _spin_axis := Vector3.RIGHT
 ## True while a customer is holding the package.
@@ -447,6 +473,8 @@ func launch(origin: Vector3, velocity: Vector3) -> void:
 	_gravity = ThrowArc.default_gravity()
 	_flight_time = 0.0
 	_flying = true
+	lobbed = false
+	_over_all = true
 	_age_after_landing = 0.0
 	_mesh.scale = Vector3.ONE
 	global_position = origin
@@ -808,6 +836,21 @@ func _fly(delta: float) -> void:
 	if _flight_time == 0.0:
 		_thrown = not knocked_loose
 		knocked_loose = false
+	var coming_down := lobbed and _over_all
+	if coming_down:
+		var time := _touching_from(_flight_time + delta)
+		if time < 0.0:
+			_flight_time += delta
+			_move_to(ThrowArc.position_at(_origin, _velocity, _flight_time, _gravity), delta)
+			return
+		_over_all = false
+		# Not from where it was a frame ago, which is higher up.
+		from = ThrowArc.position_at(_origin, _velocity, time, _gravity)
+		var solid := _solid_at(from)
+		if solid:
+			_flight_time = time
+			_land_beside(from, solid)
+			return
 	if _thrown:
 		# Every frame, not just the first: one walking at it can step over it
 		# between two frames, and the ray would then start inside it too.
@@ -817,7 +860,9 @@ func _fly(delta: float) -> void:
 			return
 	_flight_time += delta
 	var to := ThrowArc.position_at(_origin, _velocity, _flight_time, _gravity)
-	var hit := _first_hit(from, to)
+	var hit := _character_at(from) if coming_down else {}
+	if hit.is_empty():
+		hit = _first_hit(from, to)
 	if fragile and _thrown:
 		var catcher := _find_catcher(from, to, hit)
 		if catcher:
@@ -839,10 +884,88 @@ func _fly(delta: float) -> void:
 		else:
 			_land(hit.position, hit.collider)
 		return
+	_move_to(to, delta)
+
+
+## One frame of flying on to [param to], spinning, with nothing hit.
+func _move_to(to: Vector3, delta: float) -> void:
 	global_position = to
 	_mesh.rotate(_spin_axis, TAU * flight_spin * delta)
 	if _flight_time >= max_flight_time:
 		queue_free()
+
+
+## When, in seconds after launch, a lobbed one starts to touch things, or -1 if not by
+## [param until]: as it comes down through lob_hits_below, or if it's inside something solid
+## there, as it comes out or gets to the ground.
+func _touching_from(until: float) -> float:
+	var time := maxf(_flight_time, ThrowArc.time_down_to(_origin, _velocity, _gravity, lob_hits_below))
+	while time <= until:
+		var at := ThrowArc.position_at(_origin, _velocity, time, _gravity)
+		if at.y <= LOB_GROUND or _solid_at(at) == null:
+			return time
+		time += get_physics_process_delta_time() / LOB_LOOKS
+	return -1.0
+
+
+## The solid thing [param point] is inside of, or null.
+func _solid_at(point: Vector3) -> Object:
+	var query := PhysicsPointQueryParameters3D.new()
+	query.position = point
+	query.collision_mask = Gathered.SOLID_LAYERS & landing_mask
+	var hits := get_world_3d().direct_space_state.intersect_point(query, 1)
+	return hits[0].collider if not hits.is_empty() else null
+
+
+## The nearest character whose BonkZone [param point] is inside of, as a ray's result: a ray
+## from in there wouldn't hit it. Empty for nobody, or for one who catches it by catch_reach.
+func _character_at(point: Vector3) -> Dictionary:
+	var query := PhysicsPointQueryParameters3D.new()
+	query.position = point
+	query.collision_mask = landing_mask
+	query.collide_with_areas = true
+	var found := {}
+	var nearest := INF
+	for hit in get_world_3d().direct_space_state.intersect_point(query):
+		var character := Character.from_collider(hit.collider)
+		if character == null or (fragile and _thrown and _would_catch(character)):
+			continue
+		var away := character.global_position - point
+		var distance := Vector2(away.x, away.z).length()
+		if distance < nearest:
+			nearest = distance
+			found = {position = point, collider = hit.collider}
+	return found
+
+
+## It came down at [param point], inside [param solid]: lands on the nearest open ground
+## instead, on the thrower's side if two are as near, and doesn't tumble on into it.
+func _land_beside(point: Vector3, solid: Object) -> void:
+	var foot := Vector3(point.x, 0.0, point.z)
+	var back := Vector3(_origin.x, 0.0, _origin.z) - foot
+	back = back.normalized() if back.length() > 0.01 else Vector3.BACK
+	var slab := BoxShape3D.new()
+	# Room for it whichever way it's turned.
+	var size := body_size()
+	var across := Vector2(size.x, size.z).length()
+	slab.size = Vector3(across, Gathered.SOLID_CHECK_THICKNESS, across)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = slab
+	query.collision_mask = Gathered.SOLID_LAYERS
+	var space := get_world_3d().direct_space_state
+	var land := foot
+	for i in roundi(BESIDE_RADIUS / BESIDE_STEP) * BESIDE_SPOTS:
+		# 0, 1, -1, 2, -2, ...: from the thrower's side round to the far one.
+		var turn := ceili((i % BESIDE_SPOTS) * 0.5) * (1 if i % 2 else -1)
+		@warning_ignore("integer_division")
+		var ring := i / BESIDE_SPOTS
+		var spot := foot + back.rotated(Vector3.UP, TAU * turn / BESIDE_SPOTS) * ring * BESIDE_STEP
+		query.transform = Transform3D(Basis.IDENTITY, spot + Vector3.UP * Gathered.SOLID_CHECK_HEIGHT)
+		if space.intersect_shape(query, 1).is_empty():
+			land = spot
+			break
+	_velocity = Vector3(0.0, _velocity.y, 0.0)
+	_land(land, solid)
 
 
 ## What it hits first between [param from] and [param to] (a ray's result, empty for

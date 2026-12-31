@@ -487,6 +487,14 @@
 | One flight tune for every copter: "Jumping Jamboree" by tcarisland (CC BY 4.0), cut dead at the landing. With music off, no tune plays | User's pick from eleven, 2026-12-30 |
 | The flight tune's credit always shows in the pause menu, and the pause menu's debug title is smaller to make room | Made while building, 2026-12-30 (not the user's call) |
 | The map has its own tune, "Recorder Jam" by Of Far Different Nature (CC0), from its first frame till the new board, in place of a silent map | User's pick from two rounds, 2026-12-30 |
+| The copter becomes the customer: two crates a day beside it offer opposite versions of one part, and filling one sends the other away for good. It will replace the gold customer (planned, see the [spec](specs/copter_part_upgrades.md)) | User's call, 2026-12-31: every week starts out the same, the choices come late and are mild, and nothing in play shows that the copter is the goal |
+| A week starts with a whole copter of junk parts that do nothing, and passing a day no longer earns a part | User's call, 2026-12-31 (copter part upgrades spec): nobody could tell that passing a day earned a scrap part |
+| Each part's two versions change how you play, in opposite directions, and you can read what both do before choosing | User's call, 2026-12-31 (copter part upgrades spec): plain number boosts were boring, and a choice has to be clear, "not like Binding of Isaac" |
+| No choice before the week starts, and no crates until the first wave is over, on every day | User's call, 2026-12-31 (copter part upgrades spec): Monday stays simple, and nobody restarts to fish for a better pair |
+| Turned down as copter effects: a longer day, longer patience, enemies dropping supplies, anything about the raider, customers following you or giving things back, burrows, moving the stump | User's calls, 2026-12-31: too weak, or too much. The raider gets a rework of its own later |
+| A crate shows the part itself as a toy, with only its order floating over it. The copter moves to the back left, in line with the bins, and the trees go back 1 m on both sides | User's call from pictures, 2026-12-31 (copter part upgrades spec): a picture over each crate was clutter, and the umbrella hid what was on the copter |
+| Built in two halves with a playtest between: the crates, engine and propeller first, then the wheels and horn | User's call, 2026-12-31 (copter part upgrades spec) |
+| Good parts lose their old boosts too, quick throws go as the button comes up once the team has Hold to lob, and each day's minimum drops by one | Claude's defaults, approved with the copter part upgrades spec, 2026-12-31. To check in play |
 
 ## Open questions
 

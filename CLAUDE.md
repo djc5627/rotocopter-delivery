@@ -66,6 +66,7 @@ Anything players see follows `docs/design/visual-style.md`: a handmade toy diora
 - **Godot binary on this machine:** `E:/Godot/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe` (the `.exe` in the middle is a folder). Use the `_console` binary for headless runs.
 - **Editing files with scripts:** a Python or sed edit passed through a bash heredoc can drop backslashes. Write the script to a file with the Write tool and run that instead.
 - **Nodes placed by a `@tool` script** (e.g. anything a layout builder places in the editor) must be `@tool` too, or the editor errors calling them. Guard them like `Character`: in the editor, no groups, motion or animation.
+- **Picturing a changed layout** (mocks) without editing its file: load the layout, move its nodes, pack it into a new `PackedScene`, call `take_over_path()` with the layout's path and keep a reference to it, all before loading the board. Nodes moved after the board has loaded leave the ground drawn for the old layout.
 - **Random numbers in `_ready`:** tests use a fixed seed, so a new node that calls `randf()` shifts every later random roll in the level. If an unrelated test starts failing after adding one, check whether it only passed on a lucky roll before treating it as a real failure.
 
 ## Tests

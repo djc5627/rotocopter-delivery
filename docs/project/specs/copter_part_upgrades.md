@@ -294,3 +294,4 @@ Check these rules against the playtest before building them.
 | Step | Built by | Tokens / tool calls | Review fixes |
 |---|---|---|---|
 | 1 | implementer | 64k / 10 | None. The crates' offer rule is `RunState.crate_offer()` until step 13b swaps it into `todays_offer()` |
+| 2 | implementer | 181k / 45 | None. The engines sit turned 65° on the copter, or the wings and arms would hit the mast and the rear elf. Blades clear the crew's hats by only 1 to 2 cm, so the propeller can't go lower. In the crates all four are 1.3 times their size on the copter |

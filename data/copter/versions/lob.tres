@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="PartVersion" format=3]
 
 [ext_resource type="Script" path="res://systems/copter/part_version.gd" id="1_version"]
-[ext_resource type="PackedScene" path="res://entities/copter/parts/propeller.tscn" id="2_model"]
+[ext_resource type="PackedScene" path="res://entities/copter/parts/propeller_lob.tscn" id="2_model"]
 
 [resource]
 script = ExtResource("1_version")
@@ -9,3 +9,4 @@ id = &"lob"
 title = "Hold to lob"
 line = "Throw a box anywhere"
 model = ExtResource("2_model")
+crate_pose = Transform3D(1.2496, 0.1342, 0.3322, 0, 1.2053, -0.487, -0.3583, 0.4681, 1.1586, 0, 0.68, 0)

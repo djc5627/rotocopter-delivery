@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="PartVersion" format=3]
 
 [ext_resource type="Script" path="res://systems/copter/part_version.gd" id="1_version"]
-[ext_resource type="PackedScene" path="res://entities/copter/parts/propeller.tscn" id="2_model"]
+[ext_resource type="PackedScene" path="res://entities/copter/parts/propeller_wind.tscn" id="2_model"]
 
 [resource]
 script = ExtResource("1_version")
@@ -9,3 +9,4 @@ id = &"wind"
 title = "Wind up"
 line = "Hand over, go very fast"
 model = ExtResource("2_model")
+crate_pose = Transform3D(1.2614, -0.0972, -0.2991, 0, 1.2364, -0.4017, 0.3145, 0.3898, 1.1996, 0, 0.65, 0.1)

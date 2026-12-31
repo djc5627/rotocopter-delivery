@@ -1,0 +1,84 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="1_model"]
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="2_part"]
+
+[node name="PropellerWind" type="Node3D"]
+script = ExtResource("1_model")
+
+[node name="BladeLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9903, 0.1392, 0, -0.1392, 0.9903, -0.4, 0.03, 0)
+script = ExtResource("2_part")
+shape = 1
+size = Vector3(0.62, 0.07, 0.27)
+radius = 0.03
+color = Color(0.97, 0.9, 0.74, 1)
+shade = 0.05
+
+[node name="TipLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9903, 0.1392, 0, -0.1392, 0.9903, -0.72, 0.03, 0)
+script = ExtResource("2_part")
+shape = 1
+size = Vector3(0.18, 0.08, 0.29)
+radius = 0.035
+color = Color(0.93, 0.42, 0.35, 1)
+shade = 0.05
+
+[node name="BladeRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9903, -0.1392, 0, 0.1392, 0.9903, 0.4, 0.03, 0)
+script = ExtResource("2_part")
+shape = 1
+size = Vector3(0.62, 0.07, 0.27)
+radius = 0.03
+color = Color(0.97, 0.9, 0.74, 1)
+shade = 0.05
+
+[node name="TipRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9903, -0.1392, 0, 0.1392, 0.9903, 0.72, 0.03, 0)
+script = ExtResource("2_part")
+shape = 1
+size = Vector3(0.18, 0.08, 0.29)
+radius = 0.035
+color = Color(0.93, 0.42, 0.35, 1)
+shade = 0.05
+
+[node name="Socket" type="MeshInstance3D" parent="."]
+script = ExtResource("2_part")
+profile = PackedVector2Array(0, -0.27, 0.1, -0.27, 0.115, -0.24, 0.115, 0, 0, 0)
+color = Color(0.28, 0.27, 0.33, 1)
+
+[node name="Hub" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.8, 0, 0, 0, 1, 0, 0.05, 0)
+script = ExtResource("2_part")
+shape = 2
+radius = 0.17
+color = Color(0.93, 0.42, 0.35, 1)
+shade = 0.25
+
+[node name="KeyShaft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.4695, 0.8829, 0, -0.8829, 0.4695, 0, 0.1, 0)
+script = ExtResource("2_part")
+profile = PackedVector2Array(0.09, 0, 0.085, 0.36)
+segments = 12
+color = Color(0.98, 0.74, 0.22, 1)
+shade = 0.1
+
+[node name="KeyLoopLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.05, 0, 0, 0, 0.8829, -0.5399, 0, 0.4695, 1.0154, -0.2, 0.3207, -0.415)
+script = ExtResource("2_part")
+shape = 3
+radius = 0.18
+tube_radius = 0.085
+segments = 32
+color = Color(0.98, 0.74, 0.22, 1)
+shade = 0.15
+
+[node name="KeyLoopRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.05, 0, 0, 0, 0.8829, -0.5399, 0, 0.4695, 1.0154, 0.2, 0.3207, -0.415)
+script = ExtResource("2_part")
+shape = 3
+radius = 0.18
+tube_radius = 0.085
+segments = 32
+color = Color(0.98, 0.74, 0.22, 1)
+shade = 0.15

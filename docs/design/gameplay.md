@@ -102,7 +102,7 @@ Some orders are recipes: two ingredients packed into one box, for more pay. Plan
 Aiming is about **who and where**, not whether you can hit them.
 
 - **A throw goes straight ahead**, a short way, and is graded where it lands. You aim by facing.
-- **No aim help.** An aim assist was tried and removed: it took away control, and throwing straight felt better.
+- **No aim help** on that throw. An aim assist was tried and removed: it took away control, and throwing straight felt better. Hold to lob, a copter part, is the exception: you hold the button and steer a marker, which sticks to customers and crates.
 - **Bonking:** a throw that hits anyone else bonks them, with a funny ragdoll reaction. Bystanders are for mischief (none on the map for now); troublemakers get hurt or knocked over. A thrown item, package or empty box is always a way to hit an enemy; a box with something in it is tipped out instead.
 - **Passing** to a teammate (they catch it) is planned, not built.
 

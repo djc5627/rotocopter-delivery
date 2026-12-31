@@ -73,7 +73,7 @@ Its [spec](specs/urgency.md) turns the peaceful game into several short timers t
 
 - [x] Free boxes, then replaced: a new open box popped up on the packing table for no wood; piles and stacks removed open boxes (no box waits on the table now, and the wood bin still starts each day at 0)
 - [x] One press of Grab fills an open box from the loose items in front of it (replaced by piles and stacks: one press takes the loose items in front into the arms, and a pile on a slot is boxed up by one hold of Use)
-- [x] Customers have patience again (90 s on Monday down to 60 s on Friday, longer for a recipe or the copter part customer), and go home when it runs out. Their bubble and ticket drain
+- [x] Customers have patience again (90 s on Monday down to 60 s on Friday, longer for a recipe or the copter part customer), and go home when it runs out. Their bubble and ticket drain *(The copter part customer is gone; see copter part upgrades.)*
 - [x] A day that can't be passed ends at once, with "Too many went home!"
 - [x] The net replaces the rod: thrown in once, it fills with fish while someone holds Use at it (by itself once the patient net is bought), and the big fish can bite it
 - [x] The saw cuts a tree by itself once the busy saw is bought in Monday's shop. Trees take more whacks and hold more logs
@@ -94,7 +94,7 @@ Its [spec](specs/homes_and_wood.md) came from the fourth urgency playtest. Playe
 - [x] Three homes instead of four, each with one to three people who share a timer and a bubble, and one press that serves them all
 - [x] The tickets show only what's next
 - [x] Four trees, two in the woods and two far apart, that give three logs and grow back in 90 s, and a dial to time the axe by
-- [x] After its first play (2026-12-29): the bell calls the next customers whenever there's room for them, the gold customer comes near the middle of the day, timers slow down towards the end, and there's dirt under every tree
+- [x] After its first play (2026-12-29): the bell calls the next customers whenever there's room for them, the gold customer came near the middle of the day (replaced, see copter part upgrades), timers slow down towards the end, and there's dirt under every tree
 - [x] Everyone has their own bubble, hanging from one timer bar for the home, with a + between a recipe's ingredients, so two orders don't look like one recipe
 
 ## The plan ahead
@@ -175,15 +175,15 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 **First half, the chase**
 - [x] A customer left unserved no longer ends the run on its own (round 2: a day short of its minimum does)
 - [x] Customers go back inside after a while, and what they offered goes with them (round 2 changed this: they wait until served)
-- [x] One customer a day offers a copter part, for a recipe
-- [x] Each part helps the whole team as soon as it's won, and fits onto a half-built copter on the map
+- [x] One customer a day offers a copter part, for a recipe *(Replaced: two crates a day, see copter part upgrades.)*
+- [x] Each part helps the whole team as soon as it's won, and fits onto a half-built copter on the map *(Now as a version, see copter part upgrades.)*
 - [x] Friday shows the copter you built, and a won week flies it (see [the copter flight](#the-copter-flight) below)
 
 **Round 2: the day** (built on `feature/race` and played, 2026-12-24)
 - [x] A daily minimum: a day short of it loses the run, and a new one starts from Monday
 - [x] Stars for serving more (up to three a day), and each star past the first pays $20
-- [x] Customers, the part customer too, wait until they're served; the horn makes the day longer instead
-- [x] The gold customer comes out before the second wave, and nobody else wants its recipe before then
+- [x] Customers, the part customer too, wait until they're served; the horn makes the day longer instead *(Replaced: the horn's extra time and the part customer are gone, see copter part upgrades.)*
+- [x] The gold customer comes out before the second wave, and nobody else wants its recipe before then *(Replaced: the gold customer is gone, see copter part upgrades.)*
 - [x] One favourite item a day, with the day's recipe made from it; tomorrow's shows on the results
 - [x] Monday's countdown opens with the goal, and the copter strip shows the four parts all day
 - [x] Start over, from the pause menu
@@ -191,13 +191,13 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 **Round 3: the growing week** ([spec](specs/race_round_3.md), built 2026-12-24, played 2026-12-28)
 - [x] The map opens up over the week, with a pick between two cards in the evening
 - [x] Stars for side jobs, such as beating the guard, instead of for serving more
-- [x] Meeting the minimum earns the day's part as scrap, and the gold customer makes it the fine one
+- [x] Meeting the minimum earns the day's part as scrap, and the gold customer makes it the fine one *(Replaced: passing a day earns no part, see copter part upgrades.)*
 - [x] A shop between days that sells upgrades
 - [x] A bell at the post office ends the day once everyone's been served
 
 **Round 4: clearer and harder** ([spec](specs/race_round_4.md), built and played 2026-12-28)
 - [x] One strip at the top with a round clock, the money, the stars and the count; no day number
-- [x] The gold ticket and the copter's parts show in the pause menu only
+- [x] The gold ticket and the copter's parts show in the pause menu only *(Replaced: the gold ticket is gone; the parts still show in the pause menu.)*
 - [x] No recipe board
 - [x] Hold Use at a tree to keep chopping it
 - [x] The packing table always has a box ready, for one wood each (replaced: the table makes no box now, see piles and stacks)
@@ -220,6 +220,18 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 - [ ] Not tried yet: the web build (the flight, words, map, sounds and music), a real phone or controller, and a "turn your phone" prompt for the flight (it has none)
 
 **The playtest asks:** is it worth watching every week, after three or four won weeks?
+
+### Copter part upgrades
+
+[Spec](specs/copter_part_upgrades.md), built on `feature/copter-part-upgrades` in two halves with a playtest between. The copter becomes the customer: it replaces the gold customer, the gold ticket and earning scrap parts.
+
+- [x] First half, built 2026-12-31 and waiting for the user's playtest: a week starts with a junk copter, and passing a day earns no part. Two crates land beside the copter once the first wave is over, offering both versions of one part (only the engine and the propeller have versions yet). Filling one wins its version for the team, and the other leaves
+- [x] The engine's versions, Carry six and Travel light, and the propeller's, Hold to lob and Wind up
+- [x] The crates' signs, the moment a part goes on, the copter's new shape, and the banner, results and pause screens
+- [ ] Second half, not built: the wheels' and the horn's versions (Pack anywhere, Finds roll home and the honk), then the shop's prices, rechecked now that the copter's boxes earn nothing
+- Placeholder sounds, to pick with `/pick-sounds` (the first round of choices is ready): `copter_bounce` for a crate landing and a part's slam, `item_moved` for a box going in or spilling, `lid_clatter` for a crate rattling and the junk part knocked off, `copter_falls_apart` for a crate bursting, and `umbrella_flip` for an elf wound up. Refusing a box, a crate floating off and aiming a lob are silent.
+
+**The playtest asks:** do players leave the copter until everyone is served, and is that a problem? Is a day too hard without the old boosts and with two or three more boxes to make? Does a throw as the button comes up feel late? Is one version of a pair always the right pick?
 
 ### 5. Carrying a stack and passing
 

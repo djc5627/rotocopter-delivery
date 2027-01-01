@@ -106,6 +106,8 @@ extends CharacterBody3D
 ## still, what would walk it moves a marker anywhere on the board, and letting go throws there,
 ## over everything. Grab, a hit and the like call it off. What a press is for is settled as it
 ## goes down.
+## With "Pack anywhere" (packs_anywhere) and loose items in the arms, holding it that long
+## boxes them all up in its arms instead (ElfPack.start_load), while it stands still.
 ## Only a package is graded where it lands. No
 ## carried velocity is added. While carrying, the package sits frozen in its arms
 ## (CarryPoint), touching nothing, and the elf walks at carry_speed_scale of
@@ -314,15 +316,18 @@ var joypad_id := -1:
 		joypad_id = value
 		_grab_swallowed = value >= 0
 		_use_swallowed = value >= 0
-		# Whoever was aiming doesn't have it any more.
+		# Whoever was aiming, or boxing up its load, doesn't have it any more.
 		if is_node_ready():
 			_lob.stop()
+			_pack.stop_load()
 ## What the copter's parts let the whole team do (RunBoosts sets them): go faster with one
-## thing in the arms or none ("Travel light"), hold Use to aim a throw ("Hold to lob"), and
-## be wound up by a hand-over ("Wind up").
+## thing in the arms or none ("Travel light"), hold Use to aim a throw ("Hold to lob"),
+## be wound up by a hand-over ("Wind up"), and hold Use to box up the loose items in its arms
+## ("Pack anywhere").
 var runs_light := false
 var can_lob := false
 var winds_up := false
+var packs_anywhere := false
 ## How many times each button has gone down (tests count presses).
 var grab_presses := 0
 var use_presses := 0
@@ -433,10 +438,11 @@ func _physics_process(delta: float) -> void:
 	if controls_off:
 		pass
 	elif _grab_pressed:
-		# During an aim it only calls that off.
-		var was_aiming := _lob.is_aiming()
+		# While the elf aims or boxes up its load it only calls that off.
+		var was_busy := _is_busy_with_load()
 		_lob.stop()
-		if not was_aiming:
+		_pack.stop_load()
+		if not was_busy:
 			_grab.press()
 	elif _use_pressed:
 		_handle_use()
@@ -450,7 +456,7 @@ func _physics_process(delta: float) -> void:
 	_move_hands(delta)
 	_sway_load(delta)
 	# Aiming, that moves the marker instead.
-	var dir := Vector3.ZERO if controls_off or _lob.is_aiming() else move_direction()
+	var dir := Vector3.ZERO if controls_off or _is_busy_with_load() else move_direction()
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	flat = flat.move_toward(dir * top_speed(), _acceleration_now() * delta)
 	velocity.x = flat.x
@@ -476,12 +482,29 @@ func _physics_process(delta: float) -> void:
 	velocity.z = walk.y
 
 
+## Whether holding Use has it stand still, aiming or boxing up what's in its arms.
+func _is_busy_with_load() -> bool:
+	return _lob.is_aiming() or _pack.is_packing_load()
+
+
+## Whether holding Use boxes up what's in its arms: loose items only, with the part for it.
+func can_pack_load() -> bool:
+	return packs_anywhere and is_carrying() \
+			and carried_packages().all(func(each: Package) -> bool: return each.is_item())
+
+
+## Whether holding Use with what's in its arms does something else than a press, so a throw has
+## to wait for the button to come up.
+func can_hold_use() -> bool:
+	return can_lob or can_pack_load()
+
+
 ## The elf's gathering by holding (harvesting).
 func gather() -> ElfGather:
 	return _gather
 
 
-## The elf's work at piles and the bell by holding.
+## The elf's work at piles, the bell and its own load by holding.
 func pack() -> ElfPack:
 	return _pack
 
@@ -650,6 +673,21 @@ func take_new_item(item: DeliveryItem, from: Vector3) -> bool:
 	return true
 
 
+## Everything in its arms is gone for good, and it holds [param packages] instead, which aren't
+## in the tree yet, the first at the bottom (ElfPack boxed up its load).
+func swap_load(packages: Array[Package]) -> void:
+	for old in carried_packages():
+		_own_layers.erase(old.get_instance_id())
+		# Out of its group at once, so nothing else goes for it this frame.
+		if old.is_in_group(&"packages"):
+			old.remove_from_group(&"packages")
+		_carry_point.remove_child(old)
+		old.queue_free()
+	_arms.clear()
+	for package in packages:
+		_pick_up(package)
+
+
 ## The move input: the keyboard vector plus the controller's stick (if it has
 ## one) and touch_move, clamped to length 1. Up is negative y.
 func move_input() -> Vector2:
@@ -731,15 +769,17 @@ func _update_buttons() -> void:
 ## nothing. During whack_cooldown the whack, a first chop and the swing do nothing
 ## (catching, gathering and packing still work, unless there's a pest or thief in reach).
 ## Carrying anything: box up a pile or ring a bell that can be rung in front, else throw it straight ahead (ElfThrow.press),
-## or with can_lob leave it to ElfLob, which throws as the button comes up.
+## or if holding Use does something too (can_hold_use) leave it to ElfLob, which throws as the
+## button comes up.
 func _handle_use() -> void:
 	# The button came up and went down again between two frames: that was the end of this.
 	_lob.let_go()
+	_pack.stop_load()
 	if is_carrying():
 		var work := _reach.use_target()
 		if work:
 			_pack.start(work)
-		elif can_lob:
+		elif can_hold_use():
 			_lob.press()
 		else:
 			_throw.press()

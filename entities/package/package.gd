@@ -52,8 +52,8 @@ extends RigidBody3D
 ## Elves box up a pile by hand (ElfPack): each calls work_seal() every frame it works, and
 ## the ProgressRing over the pile fills. It keeps its progress until what's in it changes
 ## (lose_sealing()), and seal_job() then changes, so a hold only counts for what it
-## was started on. The package pops up where the pile was. shake() is for a pile
-## that makes nothing.
+## was started on. The package pops up where the pile was (show_sealed()). shake() is for
+## what makes nothing: a pile, or a loose item in an elf's arms.
 ##
 ## A Pest can eat a loose package: start_eating() settles one eater on it (only
 ## one at a time), eat() drains it over the eater's eat_time, and a health bar
@@ -362,12 +362,18 @@ func work_seal(delta: float, seconds: float) -> bool:
 		_show_sealing()
 		return false
 	seal()
+	show_sealed()
+	return true
+
+
+## Just sealed, in the tree: it pops up with a sound, and a recipe's name over it unless
+## [param with_name] is false.
+func show_sealed(with_name := true) -> void:
 	pop_up(pop_time)
 	Sfx.play(&"box_packed")
-	if not item.ingredients.is_empty():
+	if with_name and not item.ingredients.is_empty():
 		FloatingText.spawn(get_parent(), item.display_name + "!", global_position + Vector3.UP * recipe_name_rise,
 				item.color, recipe_name_size, recipe_name_outline)
-	return true
 
 
 ## How far its sealing has got, 0 to 1.
@@ -389,12 +395,13 @@ func lose_sealing() -> void:
 		_seal_ring.set_progress(0.0)
 
 
-## The pile rocks from side to side: it makes nothing as it is.
+## The pile, or the loose item, rocks from side to side: it makes nothing as it is.
 func shake() -> void:
 	if _shake_tween:
 		_shake_tween.kill()
+	var holder := _item_holder if is_item() else _pile_holder
 	var rock := func(share: float) -> void:
-		_pile_holder.rotation.z = deg_to_rad(shake_degrees) * sin(share * TAU * 2.0) * (1.0 - share)
+		holder.rotation.z = deg_to_rad(shake_degrees) * sin(share * TAU * 2.0) * (1.0 - share)
 	_shake_tween = create_tween()
 	_shake_tween.tween_method(rock, 0.0, 1.0, shake_time)
 

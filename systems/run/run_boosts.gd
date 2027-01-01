@@ -1,8 +1,8 @@
 class_name RunBoosts
 extends Node
 ## Gives the team what the run's copter parts do: every elf gets what the versions it won
-## do (RunState.versions; Elf.stack_size, runs_light, can_lob, winds_up). Scrap parts do
-## nothing. The upgrades it bought (Shop,
+## do (RunState.versions; Elf.stack_size, runs_light, can_lob, winds_up,
+## packs_anywhere). Scrap parts do nothing. The upgrades it bought (Shop,
 ## RunState.upgrades) change the elves' hearts and the things on the board (CHANGES), or turn
 ## one of them on (SWITCHES).
 ##
@@ -18,6 +18,7 @@ const ABILITIES: Dictionary[StringName, StringName] = {
 	&"light": &"runs_light",
 	&"lob": &"can_lob",
 	&"wind": &"winds_up",
+	&"pack": &"packs_anywhere",
 }
 ## The version that lets every elf carry six_stack_size.
 const CARRY_SIX := &"six"

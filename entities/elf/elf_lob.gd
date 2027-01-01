@@ -9,6 +9,9 @@ extends Node
 ## moves the marker. Letting go lobs the load there (ElfThrow.lob_to), over homes and trees.
 ## A tap that's up again by the frame it's seen throws at once.
 ##
+## The part "Pack anywhere" shares that wait: with loose items in the arms, holding for
+## aim_after boxes them up (ElfPack.start_load()) instead of aiming, with this part or without.
+##
 ## The marker starts where the plain throw would land. What moves is a free cursor() that goes
 ## anywhere on the board (inside BoardEdge). The marker itself, point(), is the open spot
 ## nearest it: not in a home nor on anything solid the box would end up on or hit on its way
@@ -208,7 +211,8 @@ func update(delta: float) -> void:
 	var elf := _elf()
 	var paused := _was_paused
 	_was_paused = false
-	if not elf.can_lob or not elf.is_carrying() or (paused and not elf.use_held()):
+	var has_part := elf.can_lob if is_aiming() else elf.can_hold_use()
+	if not has_part or not elf.is_carrying() or (paused and not elf.use_held()):
 		stop()
 		return
 	if not elf.use_held():
@@ -221,6 +225,10 @@ func update(delta: float) -> void:
 			_held += delta
 		_just_pressed = false
 		if _held < aim_after - SLACK:
+			return
+		if elf.can_pack_load():
+			stop()
+			elf.pack().start_load()
 			return
 		_start_aiming()
 	_find_point()
@@ -435,6 +443,8 @@ func _is_open(spot: Vector3) -> bool:
 
 func _on_day_ended(_passed: Variant = null) -> void:
 	stop()
+	# What the wait may have led to.
+	_elf().pack().stop_load()
 
 
 func _elf() -> Elf:

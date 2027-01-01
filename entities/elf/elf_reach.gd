@@ -10,7 +10,7 @@ extends Node
 ## these.
 ##
 ## Every frame it has ElfOutline outline exactly those, except a pest or thief, and nothing
-## while the elf aims (update_outline).
+## while the elf aims or boxes up its load (update_outline).
 ##
 ## A child of the Elf (node "Reach"). The tuning (pickup_range,
 ## facing_cone_degrees, whack_range, chop_range, whack_cone_degrees) stays on the
@@ -429,10 +429,11 @@ func _nearest_to_whack(nodes: Array[Node3D], reach: float) -> Node3D:
 ## Outlines what each button is for this frame (ElfOutline): Grab's target, or
 ## the customers, crate or mailbox it would hand packages to, and Use's. A pest or
 ## thief Use would whack is never outlined, but shown_use_target() is still it. While the elf
-## aims (ElfLob) neither button is for any of it, and nothing is.
+## aims (ElfLob) or boxes up what's in its arms (ElfPack) neither button is for any of it, and
+## nothing is.
 func update_outline() -> void:
 	var elf := _elf()
-	if elf.lob().is_aiming():
+	if elf.lob().is_aiming() or elf.pack().is_packing_load():
 		# Not clear_shown(): it still knows what it took.
 		_grab_shown = null
 		_use_shown = null

@@ -44,9 +44,9 @@ const SOUNDS := {
 	&"crate_burst": {"db": 0.0, "gap": 0.05, "vary": 0.0},
 	&"copter_part_slam": {"db": 0.0, "gap": 0.05, "vary": 0.0},
 	&"elf_wound_up": {"db": 0.0, "gap": 0.05, "vary": 0.0},
-	# The copter's two horns. Stand-ins, until they're picked.
-	&"horn_freeze": {"db": 0.0, "gap": 0.05, "vary": 0.0, "files": [&"flight_honk"]},
-	&"horn_ready": {"db": 0.0, "gap": 0.05, "vary": 0.0, "files": [&"flight_honk"]},
+	# The copter's two horns.
+	&"horn_freeze": {"db": 0.0, "gap": 0.05, "vary": 0.0},
+	&"horn_ready": {"db": 0.0, "gap": 0.05, "vary": 0.0},
 	# The copter's flight.
 	&"flight_start": {"db": 0.0, "gap": 0.05, "vary": 0.0},
 	&"kettle_cut": {"db": 0.0, "gap": 0.05, "vary": 0.04},

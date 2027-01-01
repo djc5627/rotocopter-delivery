@@ -498,6 +498,12 @@
 | The results show the big copter beside the rows every evening, with today's part named under it | Made while building, 2026-12-31 (copter part upgrades, step 15; not the user's call). Under the rows it didn't fit a phone |
 | The Copter and Best rows show good parts out of 4, worked out from the points. The points are still what's saved and compared, so an old best of 7 or 8 points can't be beaten until the second half | Made while building, 2026-12-31 (copter part upgrades, step 15; not the user's call) |
 | The pause menu's copter strip is two by two, with each good part's title under it | Made while building, 2026-12-31 (copter part upgrades, step 15; not the user's call). One row was too narrow to read the titles |
+| The user asked to build the second half before playing the first, so its rules follow the spec unchanged | User's call, 2027-01-01 (copter part upgrades spec), before the first half has been played |
+| Everything's ready: a standing tree drops its logs and is a stump; a stump grows back full at once | Claude's pick, 2027-01-01 (copter part upgrades spec, step 20b), to check in play |
+| While frozen: beetles and the raider can still be hit; nobody goes home; the 60 s recharge counts from the honk, the freeze included; each day starts with the horn ready | Claude's pick, 2027-01-01 (copter part upgrades spec, step 20a), to check in play |
+| Packing wins over aiming for loose items; boxes still aim | Spec's rule, approved 2026-12-31 (copter part upgrades spec, What Use does) |
+| Shop prices stay as they are ($80, $150, $220, $280). Without the gold customer's $20 to $32 a day, a team serving everyone with every star has about $36, $78, $82 and $120 left after one upgrade each evening. With no stars it is about $18 short on Wednesday unless it calls some customers early | Claude's pick, 2027-01-01. Worked out on paper, not played |
+| Nothing a rolling item passes takes it: beetles and the raider only go for sealed boxes | Claude's pick, 2027-01-01. The spec has beetles and the raider still taking a rolling item (Finds roll home), so this goes against the spec's wording |
 
 ## Open questions
 

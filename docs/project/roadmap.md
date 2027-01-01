@@ -228,10 +228,13 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 - [x] First half, built 2026-12-31 and waiting for the user's playtest: a week starts with a junk copter, and passing a day earns no part. Two crates land beside the copter once the first wave is over, offering both versions of one part (only the engine and the propeller have versions yet). Filling one wins its version for the team, and the other leaves
 - [x] The engine's versions, Carry six and Travel light, and the propeller's, Hold to lob and Wind up
 - [x] The crates' signs, the moment a part goes on, the copter's new shape, and the banner, results and pause screens
-- [ ] Second half, not built: the wheels' and the horn's versions (Pack anywhere, Finds roll home and the honk), then the shop's prices, rechecked now that the copter's boxes earn nothing
+- [x] Second half, built 2027-01-01 and waiting for the user's playtest: the wheels' versions, Pack anywhere and Finds roll home, and the horn's, Freeze the town and Everything's ready, with the honk. The shop's prices are kept ($80, $150, $220 and $280), worked out on paper against the copter's boxes earning nothing, not played
+- [ ] The honk sounds, `horn_freeze` and `horn_ready`, picked by the user: Claude's first guesses for now, with ten options each ready to pick from
 - [x] Sounds for a box going in, the burst, the slam and being wound up, picked by the user in three rounds (2027-01-01). A crate landing, boxes spilling and the junk part knocked off share sounds the game already had. Refusing a box, a crate floating off and aiming a lob are silent.
 
 **The playtest asks:** do players leave the copter until everyone is served, and is that a problem? Is a day too hard without the old boosts and with two or three more boxes to make? Does a throw as the button comes up feel late? Is one version of a pair always the right pick?
+
+**The second half's playtest asks:** does a horn freeze feel worth walking to the copter for? Are still fireflies clear enough? Does a honk that fells the full trees but grows a stump back confuse? Do rolling finds make gathering too easy? Does packing on release feel late? Is a day too hard with crates every day through Thursday? Still silent, not yet played: a horn that has recharged, and rolling items.
 
 ### 5. Carrying a stack and passing
 

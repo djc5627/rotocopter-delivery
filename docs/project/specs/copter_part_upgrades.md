@@ -1,5 +1,5 @@
 # Spec: copter part upgrades
-Status: approved (2026-12-31). Branch: `feature/copter-part-upgrades`.
+Status: approved (2026-12-31). Both halves built: the first on 2026-12-31, the second on 2027-01-01. Waiting for the user's playtest. Branch: `feature/copter-part-upgrades`.
 
 ## Goal
 Weeks play too much alike at the start, and it isn't clear that the copter is what you're working for. So the copter becomes a customer.

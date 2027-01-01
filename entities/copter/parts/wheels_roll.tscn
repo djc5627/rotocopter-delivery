@@ -1,0 +1,135 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://common/utils/toy_model.gd" id="1_model"]
+[ext_resource type="Script" path="res://common/utils/toy_part.gd" id="2_part"]
+
+[node name="WheelsRoll" type="Node3D"]
+script = ExtResource("1_model")
+
+[node name="Axle" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.02, -0.12, 0.28)
+script = ExtResource("2_part")
+profile = PackedVector2Array(0.06, 0, 0.06, 0.32)
+segments = 12
+color = Color(0.42, 0.28, 0.19, 1)
+shade = 0.1
+
+[node name="TyreBackLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.38, -0.19, 0.55)
+script = ExtResource("2_part")
+profile = PackedVector2Array(0, -0.04, 0.1178, -0.04, 0.1672, -0.03, 0.19, 0, 0.1672, 0.03, 0.1178, 0.04, 0, 0.04)
+segments = 28
+color = Color(0.28, 0.27, 0.33, 1)
+shade = 0.1
+
+[node name="TyreFrontLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.3, -0.19, 0.81)
+script = ExtResource("2_part")
+profile = PackedVector2Array(0, -0.055, 0.1178, -0.055, 0.1672, -0.0413, 0.19, 0, 0.1672, 0.0413, 0.1178, 0.055, 0, 0.055)
+segments = 28
+color = Color(0.28, 0.27, 0.33, 1)
+shade = 0.1
+
+[node name="HubFrontLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.3, -0.19, 0.81)
+script = ExtResource("2_part")
+profile = PackedVector2Array(0, 0, 0.095, 0, 0.095, 0.0605, 0.076, 0.0825, 0, 0.0825)
+color = Color(0.93, 0.42, 0.35, 1)
+shade = 0.1
+
+[node name="TyreBackRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.42, -0.19, 0.55)
+script = ExtResource("2_part")
+profile = PackedVector2Array(0, -0.04, 0.1178, -0.04, 0.1672, -0.03, 0.19, 0, 0.1672, 0.03, 0.1178, 0.04, 0, 0.04)
+segments = 28
+color = Color(0.28, 0.27, 0.33, 1)
+shade = 0.1
+
+[node name="TyreFrontRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.34, -0.19, 0.81)
+script = ExtResource("2_part")
+profile = PackedVector2Array(0, -0.055, 0.1178, -0.055, 0.1672, -0.0413, 0.19, 0, 0.1672, 0.0413, 0.1178, 0.055, 0, 0.055)
+segments = 28
+color = Color(0.28, 0.27, 0.33, 1)
+shade = 0.1
+
+[node name="HubFrontRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.34, -0.19, 0.81)
+script = ExtResource("2_part")
+profile = PackedVector2Array(0, 0, 0.095, 0, 0.095, 0.0605, 0.076, 0.0825, 0, 0.0825)
+color = Color(0.93, 0.42, 0.35, 1)
+shade = 0.1
+
+[node name="Plank" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02, 0, 0.645)
+script = ExtResource("2_part")
+shape = 1
+size = Vector3(1.06, 0.09, 0.31)
+radius = 0.035
+color = Color(0.84, 0.66, 0.44, 1)
+shade = 0.2
+
+[node name="Bowl" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, -0.23, 0.04, 0.635)
+script = ExtResource("2_part")
+profile = PackedVector2Array(0.14, 0, 0.22, 0.07, 0.25, 0.18, 0.22, 0.3, 0.17, 0.36, 0.15, 0.34, 0, 0.33)
+color = Color(0.25, 0.66, 0.74, 1)
+shade = 0.2
+
+[node name="BowlRim" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, -0.23, 0.382, 0.635)
+script = ExtResource("2_part")
+shape = 3
+radius = 0.17
+tube_radius = 0.025
+segments = 32
+color = Color(0.96, 0.91, 0.8, 1)
+shade = 0.15
+
+[node name="Fish" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.235, 0, 0, 0, 0.855, 0, 0, 0, 0.475, -0.23, 0.2015, 0.8488)
+script = ExtResource("2_part")
+shape = 2
+radius = 0.075
+segments = 16
+color = Color(0.95, 0.45, 0.15, 1)
+shade = 0.1
+
+[node name="FishTail" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.665, 0, 0, 0, 1.14, 0, 0, 0, 0.475, -0.3392, 0.2015, 0.825)
+script = ExtResource("2_part")
+shape = 2
+radius = 0.05
+segments = 12
+color = Color(0.95, 0.45, 0.15, 1)
+shade = 0.1
+
+[node name="FishEye" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, -0.1825, 0.2157, 0.882)
+script = ExtResource("2_part")
+shape = 2
+radius = 0.022
+segments = 12
+color = Color(0.2, 0.12, 0.08, 1)
+shade = 0.25
+
+[node name="Jar" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, 0.29, 0.04, 0.635)
+script = ExtResource("2_part")
+profile = PackedVector2Array(0.14, 0, 0.17, 0.05, 0.17, 0.22, 0.11, 0.3, 0.11, 0.33)
+color = Color(0.68, 0.84, 0.25, 1)
+shade = 0.3
+
+[node name="JarCork" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, 0.29, 0.04, 0.635)
+script = ExtResource("2_part")
+profile = PackedVector2Array(0.12, 0.31, 0.13, 0.33, 0.125, 0.4, 0, 0.41)
+color = Color(0.72, 0.52, 0.34, 1)
+shade = 0.3
+
+[node name="JarLabel" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, 0.29, 0.04, 0.635)
+script = ExtResource("2_part")
+profile = PackedVector2Array(0.176, 0.09, 0.176, 0.19)
+color = Color(0.96, 0.91, 0.8, 1)
+shade = 0

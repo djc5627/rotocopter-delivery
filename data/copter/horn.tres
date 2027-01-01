@@ -3,6 +3,9 @@
 [ext_resource type="Script" path="res://systems/copter/copter_part.gd" id="1_part"]
 [ext_resource type="PackedScene" path="res://entities/copter/parts/horn.tscn" id="2_model"]
 [ext_resource type="PackedScene" path="res://entities/copter/parts/horn_scrap.tscn" id="3_scrap"]
+[ext_resource type="Script" path="res://systems/copter/part_version.gd" id="4_version"]
+[ext_resource type="Resource" path="res://data/copter/versions/freeze.tres" id="5_freeze"]
+[ext_resource type="Resource" path="res://data/copter/versions/ready.tres" id="6_ready"]
 
 [resource]
 script = ExtResource("1_part")
@@ -11,3 +14,4 @@ display_name = "Horn"
 color = Color(0.93, 0.68, 0.24, 1)
 model = ExtResource("2_model")
 scrap_model = ExtResource("3_scrap")
+versions = Array[ExtResource("4_version")]([ExtResource("5_freeze"), ExtResource("6_ready")])

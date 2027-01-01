@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PartVersion" format=3]
+
+[ext_resource type="Script" path="res://systems/copter/part_version.gd" id="1_version"]
+[ext_resource type="PackedScene" path="res://entities/copter/parts/wheels_roll.tscn" id="2_model"]
+
+[resource]
+script = ExtResource("1_version")
+id = &"roll"
+title = "Finds roll home"
+line = "What you gather comes to you"
+model = ExtResource("2_model")
+crate_pose = Transform3D(1.25, 0, 0, 0, 1.25, 0, 0, 0, 1.25, -0.025, 0.69, -0.8)

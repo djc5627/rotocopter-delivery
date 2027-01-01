@@ -1,16 +1,27 @@
 extends GameTest
 ## The versions a good copter part comes in (data/copter/versions/): their ids, texts and
 ## models, which one RunState remembers winning, and the part the crates offer each day.
-## Each model stays clear of the copter's other parts, the blades of the crew's hats, and
-## crate_pose rests it in its crate.
+## Each model stays clear of the copter's other parts, its frame and its crew, the blades of
+## the crew's hats, and crate_pose rests it in its crate. The wheels reach the ground.
 
 ## Each part's versions, in order.
 const VERSIONS := {
 	&"engine": [&"six", &"light"],
 	&"propeller": [&"lob", &"wind"],
+	&"wheels": [&"pack", &"roll"],
+	&"horn": [&"freeze", &"ready"],
 }
 ## Where the propeller goes on the tall mast.
 const PROPELLER_AT := Vector3(-0.05, 2.5, 0.0)
+## What holds a part on may touch the frame: the wheels' Axle, and a horn on its NosePost.
+const AXLE := &"Axle"
+const NOSE_POST := "NosePost"
+## The wheels' lowest point is this near the ground at most (m).
+const OFF_GROUND := 0.06
+## How far a horn swings as it's sounded, out and then back (radians): FlyingCopter's spring
+## has lost about half of it by then. Out, its bulb goes into the elf in front, as every
+## horn's does.
+const HORN_SWING := Vector2(-0.6, 0.35)
 ## How many ways round a propeller is tried.
 const TURNS := 8
 ## The propeller's hub and socket are within this of its middle (m): blades start outside.
@@ -30,6 +41,7 @@ const LAYER := 1 << 10
 
 ## One ToyPart of a model: its solid shape, its corners and its place in the model.
 class Lump:
+	var title := ""
 	var shape: ConvexPolygonShape3D
 	var corners: PackedVector3Array
 	var place: Transform3D
@@ -48,6 +60,8 @@ func run() -> void:
 	RunState.reset()
 	world = make_world()
 	await _test_clear_of_others()
+	await _test_clear_of_copter()
+	_test_wheels_on_ground()
 	await _test_clear_of_hats()
 	await _test_fits_crate()
 	world.free()
@@ -127,31 +141,43 @@ func _test_forgetting() -> void:
 func _test_todays_offer() -> void:
 	var firsts := {}
 	var wrong: Array[String] = []
-	for i in 20:
+	for i in 40:
 		RunState.start_new_run(100 + i)
-		var order := RunState.part_order.filter(func(id: StringName) -> bool: return VERSIONS.has(id))
+		var order := RunState.part_order.duplicate()
 		firsts[order[0]] = true
-		var offered := [_offer_on(0), _offer_on(1)]
-		if offered != order:
+		var offered: Array[StringName] = []
+		for day in order.size():
+			offered.append(_offer_on(day))
+		if offered != order or order.size() != VERSIONS.size() or not VERSIONS.keys().all(order.has):
 			wrong.append("seed %d: %s, not %s" % [100 + i, offered, order])
-	check("Monday and Tuesday offer the seed's order", wrong.is_empty(), str(wrong))
-	check("either part can come first", firsts.size() == 2, str(firsts.keys()))
+	check("Monday to Thursday offer all four, in the seed's order", wrong.is_empty(), str(wrong))
+	check("any part can come first", firsts.size() == VERSIONS.size(), str(firsts.keys()))
+
+	# Every part has versions, so one is without them for a moment.
+	var horn := CopterBook.book().part(&"horn")
+	var had := horn.versions
+	horn.versions = []
+	RunState.start_new_run(77)
+	check("parts without versions are left out", RunState.part_order.size() == VERSIONS.size() - 1
+			and not RunState.part_order.has(&"horn"), str(RunState.part_order))
+	horn.versions = had
 
 	RunState.start_new_run(77)
-	check("parts without versions are left out", RunState.part_order.size() == VERSIONS.size()
-			and RunState.part_order.all(func(id: StringName) -> bool: return VERSIONS.has(id)), str(RunState.part_order))
-	RunState.part_order.assign([&"propeller", &"engine"])
-	check("Monday offers the first", _offer_on(0) == &"propeller", _offer_on(0))
-	check("Tuesday offers the second", _offer_on(1) == &"engine", _offer_on(1))
-	check("Wednesday offers the first missed", _offer_on(2) == &"propeller", _offer_on(2))
+	var week: Array[StringName] = [&"propeller", &"horn", &"engine", &"wheels"]
+	RunState.part_order.assign(week)
+	for day in week.size():
+		check("day %d offers its own" % (day + 1), _offer_on(day) == week[day], _offer_on(day))
+	check("Friday offers the first missed", _offer_on(4) == &"propeller", _offer_on(4))
 	RunState.win_part(&"propeller", &"lob")
-	check("Tuesday's stays its own with Monday's won", _offer_on(1) == &"engine", _offer_on(1))
-	for day in [2, 3, 4]:
-		check("day %d offers the one missed" % (day + 1), _offer_on(day) == &"engine", _offer_on(day))
+	check("Tuesday's stays its own with Monday's won", _offer_on(1) == &"horn", _offer_on(1))
+	check("Friday offers the next one missed", _offer_on(4) == &"horn", _offer_on(4))
+	RunState.win_part(&"horn", &"freeze")
+	RunState.win_part(&"wheels", &"roll")
+	check("Friday offers the only one missed", _offer_on(4) == &"engine", _offer_on(4))
 	RunState.parts[&"engine"] = RunState.PART_SCRAP
 	check("a junk part is still offered", _offer_on(4) == &"engine", _offer_on(4))
 	RunState.win_part(&"engine", &"six")
-	check("with both won there's none", _offer_on(2) == &"none" and _offer_on(4) == &"none", _offer_on(4))
+	check("with all four won there's none", _offer_on(4) == &"none", _offer_on(4))
 	RunState.reset()
 	check("with no run going there's none", RunState.todays_offer() == null)
 
@@ -181,17 +207,72 @@ func _test_clear_of_others() -> void:
 			for model in models:
 				others.append(_solid(_lumps(model), places[other.id], model.resource_path.get_file()))
 		await wait_frames(2)
-		var other_place := places[&"horn"]
+		var next_to: StringName = &"engine" if part.id == &"horn" else &"horn"
 		for version in part.versions:
 			var lumps := _lumps(version.model)
-			check("setup: %s in the horn's place would touch it" % version.id,
-					_touched(lumps, other_place).has("horn.tscn"), str(_touched(lumps, other_place)))
+			# With its own middle on the other's, as the wheels' is far from where they fit.
+			var onto := places[next_to].translated(places[next_to] * _middle(_lumps(CopterBook.book().part(next_to).model))
+					- places[next_to] * _middle(lumps))
+			check("setup: %s in the %s's place would touch it" % [version.id, next_to],
+					_touched(lumps, onto).has("%s.tscn" % next_to), str(_touched(lumps, onto)))
 			var touched: Array[String] = []
 			for i in TURNS if part.id == &"propeller" else 1:
 				touched.append_array(_touched(lumps, places[part.id].rotated_local(Vector3.UP, i * TAU / TURNS)))
 			check("%s is clear of the other parts" % version.id, touched.is_empty(), str(touched))
 		for body in others:
 			body.free()
+
+
+## The wheels and horns, in their places on a flying copter, don't go through its planks, mast
+## and seat, nor its crew, hands up or down. Nor does a horn swinging back.
+func _test_clear_of_copter() -> void:
+	var copter := (load("res://entities/copter/copter.tscn") as PackedScene).instantiate() as Copter
+	copter.follows_run = false
+	var bodies: Array[Node] = []
+	var frame := copter.get_node("Frame") as Node3D
+	for lump in _lumps_of(frame):
+		bodies.append(_solid([lump] as Array[Lump], Transform3D.IDENTITY, lump.title))
+	var crew := ElfFigure.new()
+	for seat in FlyingCopter.SEATS:
+		var place := Transform3D(Basis(Vector3.UP, deg_to_rad(FlyingCopter.SEAT_TURN))
+				.scaled(Vector3.ONE * FlyingCopter.CREW_SIZE), seat)
+		for pose: ElfFigure.Pose in [ElfFigure.Pose.SIT, ElfFigure.Pose.UP]:
+			crew.pose(pose)
+			bodies.append(_solid(_lumps_of(crew), place, "crew"))
+	crew.free()
+	world.add_child(copter)
+	await wait_frames(2)
+	var mast := _touched(_lumps(CopterBook.book().part(&"wheels").version(&"pack").model), Transform3D(Basis.IDENTITY, Vector3(-0.3, 0.9, -0.6)))
+	check("setup: a box among them would touch the mast and the crew", mast.has("Mast") and mast.has("crew"), str(mast))
+	for id: StringName in [&"wheels", &"horn"]:
+		var place := Transform3D((copter.spot(id).get_node("CutOut") as Node3D).basis, copter.spot(id).position)
+		for version in CopterBook.book().part(id).versions:
+			var lumps := _lumps(version.model).filter(func(lump: Lump) -> bool: return lump.title != AXLE)
+			for swung: float in [0.0, HORN_SWING.x, HORN_SWING.y] if id == &"horn" else [0.0]:
+				var swing := Transform3D(Basis(Vector3.BACK, swung), FlyingCopter.HORN_PIVOT).translated_local(-FlyingCopter.HORN_PIVOT)
+				var touched := _touched(lumps, place * swing)
+				if id == &"horn":
+					touched.erase(NOSE_POST)
+				if swung == HORN_SWING.x:
+					touched.erase("crew")
+				check("%s, swung %.2f, is clear of the %s" % [version.id, swung,
+						"frame" if swung == HORN_SWING.x else "frame and the crew"], touched.is_empty(), str(touched))
+	copter.free()
+	for body in bodies:
+		body.free()
+
+
+## So a copter on them stands as high as on the junk ones.
+func _test_wheels_on_ground() -> void:
+	var copter := (load("res://entities/copter/copter.tscn") as PackedScene).instantiate() as Copter
+	var up := copter.spot(&"wheels").position.y
+	copter.free()
+	var part := CopterBook.book().part(&"wheels")
+	for version in part.versions:
+		var low := INF
+		for point in _corners(_lumps(version.model), Transform3D.IDENTITY):
+			low = minf(low, up + point.y)
+		check("%s reaches the ground" % version.id, low >= 0.0 and low < OFF_GROUND, "%.3f m" % low)
 
 
 ## The highest a hat gets in a hop is under the lowest a blade is, however it's turned.
@@ -247,11 +328,21 @@ func _test_fits_crate() -> void:
 
 ## The ToyParts of [param scene], measured before they're joined into one mesh.
 func _lumps(scene: PackedScene) -> Array[Lump]:
-	var lumps: Array[Lump] = []
 	var model := scene.instantiate() as Node3D
+	var lumps := _lumps_of(model)
+	model.free()
+	return lumps
+
+
+## The same of [param model], which mustn't have been in the tree yet, without hidden ones.
+func _lumps_of(model: Node3D) -> Array[Lump]:
+	var lumps: Array[Lump] = []
 	for part: ToyPart in model.find_children("*", "ToyPart", true, false):
+		if not part.visible:
+			continue
 		part.ensure_built()
 		var lump := Lump.new()
+		lump.title = part.name
 		lump.shape = part.mesh.create_convex_shape(true, false)
 		lump.corners = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		var node: Node3D = part
@@ -259,7 +350,6 @@ func _lumps(scene: PackedScene) -> Array[Lump]:
 			lump.place = node.transform * lump.place
 			node = node.get_parent() as Node3D
 		lumps.append(lump)
-	model.free()
 	return lumps
 
 
@@ -313,6 +403,15 @@ func _corners(lumps: Array[Lump], place: Transform3D) -> PackedVector3Array:
 	for lump in lumps:
 		points.append_array(place * lump.place * lump.corners)
 	return points
+
+
+## The middle of the box round [param lumps].
+func _middle(lumps: Array[Lump]) -> Vector3:
+	var points := _corners(lumps, Transform3D.IDENTITY)
+	var box := AABB(points[0], Vector3.ZERO)
+	for point in points:
+		box = box.expand(point)
+	return box.get_center()
 
 
 ## The id of the part the crates offer on day [param index] (from 0), or "none".

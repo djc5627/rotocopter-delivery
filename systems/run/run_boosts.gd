@@ -2,7 +2,8 @@ class_name RunBoosts
 extends Node
 ## Gives the team what the run's copter parts do: every elf gets what the versions it won
 ## do (RunState.versions; Elf.stack_size, runs_light, can_lob, winds_up,
-## packs_anywhere). Scrap parts do nothing. The upgrades it bought (Shop,
+## packs_anywhere), and with ROLLS_HOME a RollHome of its own rolls what lies about to its bin.
+## Scrap parts do nothing. The upgrades it bought (Shop,
 ## RunState.upgrades) change the elves' hearts and the things on the board (CHANGES), or turn
 ## one of them on (SWITCHES).
 ##
@@ -22,6 +23,8 @@ const ABILITIES: Dictionary[StringName, StringName] = {
 }
 ## The version that lets every elf carry six_stack_size.
 const CARRY_SIX := &"six"
+## The version that has a RollHome at work.
+const ROLLS_HOME := &"roll"
 ## The upgrade that gives every elf Upgrade.amount more hearts.
 const EXTRA_HEART := &"extra_heart"
 ## What the other upgrades multiply by their Upgrade.amount: the group, and its nodes'
@@ -46,6 +49,8 @@ const SWITCHES: Dictionary[StringName, Array] = {
 
 ## The group "players" when it was last looked at, to notice who's new.
 var _in_play: Array[Node] = []
+## What rolls things home, while the run has the version for it.
+var _roll_home: RollHome
 
 
 func _ready() -> void:
@@ -72,7 +77,19 @@ func apply() -> void:
 	for node in _in_play:
 		if node is Elf:
 			_boost_elf(node as Elf)
+	_set_roll_home(RunState.has_version(ROLLS_HOME))
 	_apply_upgrades()
+
+
+## Has the one RollHome there, or none.
+func _set_roll_home(wanted: bool) -> void:
+	if wanted and _roll_home == null:
+		_roll_home = RollHome.new()
+		_roll_home.name = "RollHome"
+		add_child(_roll_home)
+	elif not wanted and _roll_home:
+		_roll_home.queue_free()
+		_roll_home = null
 
 
 ## Listens to everything new that says a part is won.

@@ -11,7 +11,8 @@ extends Node
 ##
 ## Watches group "packages" each physics frame. Only loose ones count:
 ## loose_time() >= 0 (not flying, held, claimed or spent) and not in an elf's
-## arms (an elf's package stays in the group, with its loose_time paused).
+## arms (an elf's package stays in the group, with its loose_time paused). Nor ones rolling
+## home (RollHome), which hop high and come back by themselves.
 ## Counter, table and board-thief packages are out of the
 ## group already.
 ## A package that comes back within reach (or gets picked up) starts over.
@@ -42,7 +43,7 @@ func _physics_process(delta: float) -> void:
 	for node in get_tree().get_nodes_in_group(&"packages"):
 		var package := node as Package
 		if package == null or package.is_queued_for_deletion() or package.loose_time() < 0.0 \
-				or package.in_arms or not is_out_of_reach(package.global_position):
+				or package.in_arms or package.is_rolling() or not is_out_of_reach(package.global_position):
 			continue
 		var time: float = _lost_for.get(package, 0.0) + delta
 		if time >= return_delay:

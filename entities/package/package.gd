@@ -65,6 +65,11 @@ extends RigidBody3D
 ## away with it), and it vanishes. A thrown package hitting a Pest's BonkZone
 ## hurts it (Pest.take_hit), knocking it over if that beats it, and bounces off
 ## either way, still loose.
+##
+## A loose item can be rolled along by script (start_rolling(), roll(), and what does it:
+## RollHome). It's frozen then, so nothing pushes it and no creek or pond takes it, and it
+## doesn't age away, but it still counts as lying loose: it can be picked up, eaten and
+## counted by the DepositZone. Whatever else happens to it ends the roll (stop_rolling()).
 
 ## See came_from.
 enum From { GROUND, BIN, SLOT }
@@ -196,6 +201,10 @@ const ITEM_SIZE := Vector3(0.6, 0.42, 0.48)
 const PILE_GAP := 0.02
 ## How far behind the launch point the thrower stands, roughly, in m.
 const THROWER_BACK := 0.5
+## How far over the ground an item lies, in m, and how far it rolls before its model is turned
+## the way it goes.
+const LYING_GAP := 0.02
+const ROLL_TURN := 0.5
 ## How far back from what it hit a broken package spills, and the steps back from there to
 ## open ground, in m.
 const SPILL_BACK := 0.3
@@ -211,7 +220,11 @@ const BESIDE_RADIUS := 4.0
 const BESIDE_SPOTS := 24
 
 ## True while an elf carries it (set by the Elf).
-var in_arms := false
+var in_arms := false:
+	set(value):
+		in_arms = value
+		if value:
+			stop_rolling()
 ## Where an elf last got a loose item: off the ground or out of the net (gathered), out of
 ## a bin, or off a shelf or table slot. In the post office only a gathered one goes to its bin
 ## out of an elf's arms (DepositZone).
@@ -276,6 +289,15 @@ var _seal_ring: ProgressRing
 var _shake_tween: Tween
 ## An unpacked item's held_bounds(), once asked for.
 var _item_bounds := AABB()
+## True while it's being rolled along, and whether it's hopping too high for
+## anybody to reach.
+var _rolling := false
+var _roll_out_of_reach := false
+## How its model was turned as the roll began and how it's turned once it goes straight, both
+## next to the way it goes, and how far it has rolled, in m.
+var _roll_from := Quaternion.IDENTITY
+var _roll_straight := Quaternion.IDENTITY
+var _rolled := 0.0
 
 @onready var _mesh: Node3D = $Mesh
 @onready var _shape: CollisionShape3D = $Shape
@@ -475,6 +497,7 @@ func held_bounds() -> AABB:
 
 ## Starts the flight. Call right after adding the package to the tree.
 func launch(origin: Vector3, velocity: Vector3) -> void:
+	stop_rolling()
 	_origin = origin
 	_velocity = velocity
 	_gravity = ThrowArc.default_gravity()
@@ -514,9 +537,10 @@ func knocked_someone_down() -> bool:
 	return _knocked_down
 
 
-## Seconds since the package landed loose, or -1 while it's flying or held.
+## Seconds since the package landed loose, or -1 while it's flying or held, or rolling along
+## where nobody can reach it (roll()).
 func loose_time() -> float:
-	if _flying or _held or _spent:
+	if _flying or _held or _spent or _roll_out_of_reach:
 		return -1.0
 	return _age_after_landing
 
@@ -536,6 +560,7 @@ func is_being_eaten() -> bool:
 func start_eating(by: Node) -> bool:
 	if is_being_eaten() and _eater != by:
 		return false
+	stop_rolling()
 	_eater = by
 	_show_health()
 	return true
@@ -555,8 +580,10 @@ func eat(delta: float, eat_time: float) -> bool:
 	return true
 
 
-## Its eater is off it: whole again, the bar hidden.
+## Its eater is off it: whole again, the bar hidden. An item's loose_time() starts over.
 func stop_eating() -> void:
+	if _eater != null and is_item():
+		_age_after_landing = 0.0
 	_eater = null
 	_eaten = 0.0
 	if _health_bar:
@@ -641,6 +668,7 @@ func _bar_material(color: Color, priority: int) -> StandardMaterial3D:
 ## Taken by a customer: becomes a free body (the customer joints it to
 ## themselves) that only collides with the world, and stops ageing.
 func hold() -> void:
+	stop_rolling()
 	_flying = false
 	_held = true
 	_spent = true
@@ -653,6 +681,7 @@ func hold() -> void:
 ## Carried by a customer on their feet: frozen and touching nothing (the
 ## customer moves it as part of their visual).
 func carry() -> void:
+	stop_rolling()
 	_flying = false
 	_held = true
 	_spent = true
@@ -667,6 +696,7 @@ func carry() -> void:
 ## at once, frozen and touching nothing, shrinks away over shrink_time and is
 ## freed. Whoever carries it should let go first.
 func vanish() -> void:
+	stop_rolling()
 	if is_in_group(&"packages"):
 		remove_from_group(&"packages")
 	_flying = false
@@ -814,6 +844,7 @@ func _big_shape() -> BoxShape3D:
 
 ## Let go by whoever held it: tumbles and ages away as if it had landed.
 func release() -> void:
+	stop_rolling()
 	_held = false
 	_age_after_landing = 0.0
 	freeze = false
@@ -834,8 +865,86 @@ func _physics_process(delta: float) -> void:
 		return
 	if _flying:
 		_fly(delta)
-	elif not _held:
+	elif not _held and not _rolling:
 		_age(delta)
+
+
+## True while it's being rolled along.
+func is_rolling() -> bool:
+	return _rolling
+
+
+## How high over the ground (y = 0) the underside of an item lying loose is, in m.
+func lying_height() -> float:
+	return maxf(global_position.y - ITEM_SIZE.y * 0.5 - LYING_GAP, 0.0)
+
+
+## A loose item starts to roll, from just as it lies: roll() moves it from now on. False, and
+## nothing happens, for anything else.
+func start_rolling() -> bool:
+	if _rolling or not is_item() or in_arms or loose_time() < 0.0 or is_being_eaten():
+		return false
+	_rolling = true
+	_rolled = 0.0
+	# A beetle's drop may have started shrinking away.
+	_mesh.scale = Vector3.ONE
+	freeze = true
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	_roll_from = Quaternion.IDENTITY
+	return true
+
+
+## Rolls it on to [param spot] (world, flat), its underside [param height] m over the ground,
+## [param step] m further along [param way] (flat, length 1). Its model turns as far as
+## something its size does over that much ground, and a long one (a log) lies across the way.
+## With [param out_of_reach] nobody can get at it there, and it doesn't count as lying loose.
+func roll(spot: Vector3, height: float, way: Vector3, step: float, out_of_reach := false) -> void:
+	if not _rolling:
+		return
+	_roll_out_of_reach = out_of_reach
+	var facing := Basis.looking_at(way)
+	if _rolled == 0.0:
+		_roll_from = (facing.inverse() * _mesh.global_basis.orthonormalized()).get_rotation_quaternion()
+		# A log is the same from both ends: the nearer way round.
+		var about := Quaternion(Vector3.UP, PI)
+		_roll_straight = about if _roll_from.angle_to(about) < _roll_from.angle_to(Quaternion.IDENTITY) \
+				else Quaternion.IDENTITY
+	_rolled += step
+	global_transform = Transform3D(facing, Vector3(spot.x, height + ITEM_SIZE.y * 0.5 + LYING_GAP, spot.z))
+	var bounds := held_bounds()
+	var half := bounds.size * 0.5
+	var turned := Quaternion(Vector3.LEFT, _rolled / maxf((half.y + half.z) * 0.5, 0.05)) \
+			* _roll_from.slerp(_roll_straight, smoothstep(0.0, ROLL_TURN, _rolled))
+	_mesh.basis = Basis(turned)
+	# Its middle is as high as an egg its size, turned like that, would have it.
+	var up := turned.inverse() * Vector3.UP
+	var rests := Vector3.UP * ((half * up).length() - ITEM_SIZE.y * 0.5 - LYING_GAP)
+	_mesh.position = rests - turned * bounds.get_center()
+
+
+## The roll is over: it's an ordinary loose item again, turned the way its model was, and
+## falls or settles from where it is. Its loose_time() starts over. Nothing happens to one that
+## isn't rolling.
+func stop_rolling() -> void:
+	if not _rolling:
+		return
+	_rolling = false
+	_roll_out_of_reach = false
+	_age_after_landing = 0.0
+	# The body takes over the turn, as when it lands.
+	var turn := _mesh.basis.orthonormalized()
+	var turned := global_basis * turn
+	var under := global_position.y - ITEM_SIZE.y * 0.5
+	var reach := Vector3(turned.x.y, turned.y.y, turned.z.y).abs() * ITEM_SIZE * 0.5
+	# Right where it shows, but not in the ground.
+	var at := _mesh.global_position
+	at.y = maxf(at.y, under + reach.x + reach.y + reach.z)
+	global_transform = Transform3D(turned, at)
+	_mesh.transform = Transform3D.IDENTITY
+	freeze = false
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
 
 
 func _fly(delta: float) -> void:

@@ -15,7 +15,7 @@ extends Node3D
 ## in, knock_off() to be rid of the junk one, and slam_on() when the new one lands.
 ##
 ## Elves walk round it (its Body is a wall to them). In group "copters" when it follows
-## the run.
+## the run. That one has a CopterHorn too, which elves can honk once a good horn is on.
 
 const GROUP := &"copters"
 ## Draw order of the titles of a part that slams on: over the gold ring and glow (PartShow).
@@ -73,6 +73,8 @@ var _versions: Dictionary[StringName, StringName] = {}
 var _rests: Dictionary[StringName, Transform3D] = {}
 var _rattles: Dictionary[StringName, Tween] = {}
 var _slamming: Tween
+## Works the horn on the board's copter. Null on any other.
+var _horn: CopterHorn
 
 
 func _ready() -> void:
@@ -80,6 +82,7 @@ func _ready() -> void:
 	if not follows_run:
 		return
 	add_to_group(GROUP)
+	_add_horn()
 	show_parts(RunState.parts, RunState.versions)
 	# The board's own nodes may come into the tree after its layout, and its Run may start
 	# a new run.
@@ -108,6 +111,11 @@ func shown_level(id: StringName) -> int:
 ## Which version the part in the place of [param id] is (a PartVersion's id), or "".
 func shown_version(id: StringName) -> StringName:
 	return _versions.get(id, &"")
+
+
+## What elves honk it with, or null if it isn't the board's.
+func horn() -> CopterHorn:
+	return _horn
 
 
 ## Where the part [param id] goes, or null if there's no place for it.
@@ -177,6 +185,19 @@ func slam_on(part: CopterPart, version: PartVersion) -> void:
 		_slamming.tween_method(_spin.bind(part.id), 0.0, 1.0, slam_spin_time)
 	_jolt(0.0)
 	_squash(0.0, part.id)
+	if part.id == &"horn" and _horn:
+		_horn.hold_still(land_time)
+
+
+func _add_horn() -> void:
+	var place := spot(&"horn")
+	if place == null:
+		return
+	_horn = CopterHorn.new()
+	_horn.name = "CopterHorn"
+	_horn.setup(get_node_or_null(^"Body/Shape") as CollisionShape3D)
+	add_child(_horn)
+	_horn.global_position = place.global_position
 
 
 ## Makes the frame, the parts' places and the Body as big as [member size] says.
@@ -253,6 +274,8 @@ func _forget(id: StringName) -> void:
 	_rests.erase(id)
 	_levels[id] = RunState.PART_NONE
 	_versions[id] = &""
+	if id == &"horn" and _horn:
+		_horn.show_horn(null, Transform3D.IDENTITY, &"")
 
 
 func _show_part(part: CopterPart, level: int, version: StringName = &"") -> void:
@@ -282,3 +305,5 @@ func _show_part(part: CopterPart, level: int, version: StringName = &"") -> void
 	place.add_child(model)
 	_rests[part.id] = model.transform
 	_shown[part.id] = model
+	if part.id == &"horn" and _horn:
+		_horn.show_horn(model, model.transform, version)

@@ -100,6 +100,10 @@ extends Hazard
 ## after down_time instead, with full health, and picks a target again or goes back to
 ## its route.
 ##
+## Frozen (Hazard.freeze_left) it stops in the middle of whatever it was doing, a lunge or a meal
+## too, and can't hurt anyone. A hit then counts as always: a beaten one falls and bursts. One
+## that's staggered is shoved, but only comes round from its daze after the freeze.
+##
 ## leave() sends it to its nearest edge at patrol_speed, where it's freed (gone).
 ## Leaving, it can't be knocked over, bonked or lunge. One about to burst just does.
 ##
@@ -375,6 +379,8 @@ var _flash_left := 0.0
 ## The way (flat, unit) it's lunging, or being shoved, and the m left to go.
 var _dash_dir := Vector3.ZERO
 var _dash_left := 0.0
+## Whether the hit that staggers it came while it was frozen, so it's shoved all the same.
+var _shoved_in_ice := false
 ## The axis (in its own frame) it tips over about while down.
 var _fall_axis := Vector3.RIGHT
 ## True from a knock-over that dropped its item: it won't get up again, it bursts.
@@ -582,6 +588,7 @@ func _stagger(direction: Vector3) -> void:
 	_pause_left = 0.0
 	_dash_dir = _flat(direction).normalized()
 	_dash_left = stagger_distance if _dash_dir != Vector3.ZERO else 0.0
+	_shoved_in_ice = is_frozen()
 	_state = State.STAGGERED
 	_state_time = 0.0
 	_update_cues()
@@ -639,6 +646,9 @@ func _physics_process(delta: float) -> void:
 	if not _started:
 		return
 	_moved = false
+	if is_frozen():
+		_update_frozen(delta)
+		return
 	match _state:
 		State.ENTERING, State.PATROLLING:
 			_update_patrolling(delta)
@@ -666,6 +676,23 @@ func _physics_process(delta: float) -> void:
 				return
 	# Never pushed into a safe zone (_is_blocked), except while leaving.
 	_apply_push(delta)
+	_update_visual(delta)
+
+
+## Its model may move by itself too: a moth's wings do.
+func _freeze_changed() -> void:
+	(_model as Node).set_process(not is_frozen())
+
+
+## A frame of being frozen: only what a hit does to it goes on.
+func _update_frozen(delta: float) -> void:
+	if _state == State.DOWN:
+		_update_down(delta)
+		if is_queued_for_deletion():
+			return
+	elif _state == State.STAGGERED and _shoved_in_ice and _dash_left > 0.0:
+		_update_staggered(delta)
+	_push = Vector3.ZERO
 	_update_visual(delta)
 
 
@@ -1162,8 +1189,11 @@ func _hop_duration() -> float:
 ## Rises out of the ground, hops, bobs as it walks, dips its head as it eats,
 ## rears up as it winds up, and tips over while down. A hit squashes it flat and wide
 ## on top of any of those for hit_hold_time, springing back over hit_squash_time, and
-## turns it white for hit_flash_time.
+## turns it white for hit_flash_time. Frozen it keeps the pose it had, but for what a hit does.
 func _update_visual(delta: float) -> void:
+	var still := is_frozen() and _state != State.DOWN and not (_state == State.STAGGERED and _shoved_in_ice)
+	# For all that isn't the hit's.
+	var own := 0.0 if still else delta
 	var tipped := 0.0
 	var tilt := Basis.IDENTITY
 	if _state == State.DOWN:
@@ -1173,7 +1203,9 @@ func _update_visual(delta: float) -> void:
 		var dip := 0.5 - 0.5 * cos(TAU * chew_rate * _state_time)
 		tilt = Basis(Vector3.RIGHT, -deg_to_rad(chew_dip_degrees) * dip)
 	_flash_left = maxf(_flash_left - delta, 0.0)
-	var shake := _update_rearing(delta)
+	var shake := _update_rearing(own)
+	if _state != State.DOWN:
+		shake += _thaw_offset()
 	var rear: Transform3D = _model.rear_pose(_reared)
 	_visual.basis = tilt * rear.basis
 	if _squash_left > 0.0:
@@ -1182,8 +1214,9 @@ func _update_visual(delta: float) -> void:
 		var squash := hit_squash * share * share
 		# In its own frame, so it goes with whatever tilt it has.
 		_visual.basis *= Basis.from_scale(Vector3(1.0 + squash * 0.5, 1.0 - squash, 1.0 + squash * 0.5))
-	var rise := _rise_and_hop(delta, pop_speed, hop_height)
-	_walked = _walked + delta if _moved else 0.0
+	var rise := _rise_and_hop(own, pop_speed, hop_height)
+	if not still:
+		_walked = _walked + delta if _moved else 0.0
 	var bob := walk_bob * absf(sin(TAU * walk_bob_rate * 0.5 * _walked))
 	_visual.position = tilt * rear.origin + Vector3(shake, rise + bob + down_lift * tipped, 0.0)
 	if _state == State.WINDING_UP:
@@ -1224,11 +1257,14 @@ func _update_rearing(delta: float) -> float:
 
 ## Lays [param color] over its whole body, [param strength] opaque (0 to 1). At 0
 ## there's nothing over it, so it costs nothing to draw. While it's white from a hit,
-## it's that instead.
+## it's that instead, and else while it's frozen it's ice blue.
 func _tint_body(color: Color, strength: float) -> void:
 	if _flash_left > 0.0:
 		color = hit_flash_color
 		strength = hit_flash_strength
+	elif is_frozen():
+		color = ice_color
+		strength = ice_strength
 	_tint.albedo_color = Color(color, strength)
 	var overlay: Material = _tint if strength > 0.0 else null
 	for mesh in _body_meshes:

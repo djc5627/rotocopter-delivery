@@ -13,7 +13,8 @@ extends CanvasLayer
 ## A household whose patience can run out (Character.has_patience) has one bar along the top
 ## that all its bubbles hang from: its time, which they share. It empties towards the left,
 ## slower towards the end (DrainCurve), in PatienceColors' colours, and in the last quarter
-## all of it shakes. A recipe of two or more ingredients has them on a small paper tag on top,
+## all of it shakes. While their time stands still (Household.is_frozen) the bar is ice blue and
+## nothing shakes. A recipe of two or more ingredients has them on a small paper tag on top,
 ## with a + between them. Tags side by side that wouldn't quite have room are a little
 ## smaller. Where that would be too small to read, every other one stands higher instead, on a
 ## stem.
@@ -262,6 +263,7 @@ func _place(bubble: Bubble, customers: Array[Character], camera: Camera3D, delta
 	# The same for all of them: the spawner gives each the household's.
 	bubble.has_bar = customers[0].has_patience
 	bubble.share = customers[0].patience_share
+	bubble.is_frozen = customers[0].household != null and customers[0].household.is_frozen
 	var middle := _middle_of(customers)
 	if camera == null or camera.is_position_behind(middle):
 		bubble.visible = false
@@ -274,7 +276,7 @@ func _place(bubble: Bubble, customers: Array[Character], camera: Camera3D, delta
 	bubble.place(parts, tip, size, delta)
 	bubble.pulse = pulse_scale(_time, bubble.phase)
 	bubble.rotation = turn * shake_share
-	if bubble.has_bar and PatienceColors.is_cross(bubble.share):
+	if bubble.has_bar and not bubble.is_frozen and PatienceColors.is_cross(bubble.share):
 		bubble.rotation += cross_shake(_time, bubble.phase)
 	# Picks up the pulse, and colours and sizes tuned in the inspector.
 	bubble.queue_redraw()
@@ -327,6 +329,8 @@ class Bubble:
 	## overlay).
 	var has_bar := false
 	var share := 1.0
+	## Whether that stands still.
+	var is_frozen := false
 	## Where in its pulse this bubble is (turns), so they don't pulse together.
 	var phase := 0.0
 	## The scale to draw at (set each frame by the overlay).
@@ -430,7 +434,7 @@ class Bubble:
 
 	## The colour of what's left of the bar.
 	func bar_color() -> Color:
-		return PatienceColors.color_for(share)
+		return PatienceColors.ICE if is_frozen else PatienceColors.color_for(share)
 
 	## The bar with its border, and the part of it that's left, in the overlay's space,
 	## upright. Empty with none.

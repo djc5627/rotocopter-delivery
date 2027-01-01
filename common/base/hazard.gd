@@ -13,6 +13,11 @@ extends Node3D
 ## _is_blocked() (points it never steps to; the pest's safe zones), _slide()
 ## (a way round a blocked step), _stepped() and _unblocked_step().
 ##
+## While freeze_left is above 0 (the Day counts it down) it's frozen: it does nothing by itself,
+## isn't pushed by a Creek, and goes on afterwards from just where it was. It can still be hit,
+## and what a hit does to it isn't held up. It's ice blue, and shakes for the last thaw_time.
+## Each subclass does this in its own _physics_process (is_frozen()).
+##
 ## Its tuning for the hop and the pop-out (hop_height, hop_time, hide_depth,
 ## pop_speed) stays on each subclass, whose defaults differ.
 ##
@@ -41,12 +46,30 @@ signal gone
 @export_range(0.0, 10.0, 0.1) var avoid_strength := 2.0
 ## How far ahead it looks for a fence to hop, in m.
 @export_range(0.0, 3.0, 0.05) var hop_look_ahead := 0.6
+
+@export_group("Frozen")
+## The colour laid over it while it's frozen, and how strongly (0 to 1).
+@export var ice_color := PatienceColors.ICE
+@export_range(0.0, 1.0, 0.01) var ice_strength := 0.75
+## For how many seconds before it can move again it shakes, how far to each side at the end (m),
+## and how many times a second.
+@export_range(0.0, 10.0, 0.1) var thaw_time := 2.0
+@export_range(0.0, 0.5, 0.005) var thaw_shake := 0.06
+@export_range(0.0, 30.0, 0.5) var thaw_shake_rate := 8.0
 @export_group("")
 
 ## Physics layer 8, named "fences".
 const FENCES_LAYER := 1 << 7
 ## Height the fence ray is cast at, in m: below a yard fence's top.
 const FENCE_RAY_HEIGHT := 0.25
+
+## Seconds it's still frozen for. 0: it isn't.
+var freeze_left := 0.0:
+	set(value):
+		var was := is_frozen()
+		freeze_left = maxf(value, 0.0)
+		if is_frozen() != was:
+			_freeze_changed()
 
 ## How far the Visual is still sunk into the ground, in m.
 var _sunk := 0.0
@@ -69,6 +92,22 @@ static func from_collider(collider: Object) -> Hazard:
 ## True while it can be knocked over. Overridden by each hazard.
 func is_active() -> bool:
 	return false
+
+
+func is_frozen() -> bool:
+	return freeze_left > 0.0
+
+
+## Called as it's frozen, and as it's let go again.
+func _freeze_changed() -> void:
+	pass
+
+
+## How far to the side (m) it is as it shakes before a freeze ends.
+func _thaw_offset() -> float:
+	if not is_frozen() or freeze_left >= thaw_time:
+		return 0.0
+	return thaw_shake * (1.0 - 0.6 * freeze_left / thaw_time) * sin(TAU * thaw_shake_rate * freeze_left)
 
 
 ## Knocks it over, tipping towards [param direction] (world; flattened).

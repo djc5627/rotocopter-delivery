@@ -31,6 +31,13 @@ extends Node
 ## For the clock's last frantic_time seconds the waiting customers are frantic
 ## (CustomerSpawner.frantic). A day made longer calms them again until then.
 ##
+## It hears the copter's horn as it hears the bells (_update_horns(), _on_honked()). The
+## version "Freeze the town" freezes everything but the elves and what they do for freeze_time
+## (freeze()): this clock, the customers' patience and waves (CustomerSpawner.frozen), every
+## hazard in groups "pests" and "thieves" (Hazard.freeze_left) and their spawners. Serving, and
+## ringing the bell for either of its jobs, still work. All of it is let go when the time is up
+## and, before anything else, when the day ends.
+##
 ## In group "days", which is how RunBoosts finds it.
 ##
 ## end_day() (once): OVER, the spawner stops (no more customers; those
@@ -80,6 +87,8 @@ const COUNT_FROM := 3
 @export_range(0.0, 600.0, 1.0) var frantic_time := 60.0
 ## Seconds after the day ends before the results screen is due.
 @export_range(0.0, 30.0, 0.1) var results_delay := 2.0
+## Seconds everything stands still after a honk of "Freeze the town".
+@export_range(0.0, 120.0, 0.5) var freeze_time := 10.0
 
 var state := State.COUNTDOWN
 ## Customers served during the day.
@@ -95,6 +104,8 @@ var _count_shown := 0
 var _elapsed := 0.0
 ## Seconds left before results_due (negative: not counting).
 var _results_wait := -1.0
+## Seconds left of a freeze (0: none).
+var _freeze_left := 0.0
 ## Whether the day was passed, once it's over.
 var _passed := false
 
@@ -124,6 +135,8 @@ func _physics_process(delta: float) -> void:
 			elif ceili(left) != _count_shown and ceili(left) <= COUNT_FROM:
 				_count_shown = ceili(left)
 				Sfx.play(&"count_tick")
+		State.RUNNING when is_frozen():
+			_set_freeze(_freeze_left - delta)
 		State.RUNNING:
 			_elapsed += delta
 			if _elapsed >= day_length:
@@ -138,6 +151,7 @@ func _physics_process(delta: float) -> void:
 					_results_wait = -1.0
 					results_due.emit()
 	_update_bells()
+	_update_horns()
 
 
 ## Seconds of countdown left (0 once the day has started).
@@ -167,6 +181,8 @@ func end_day(force_pass := false) -> void:
 	if state == State.OVER:
 		return
 	state = State.OVER
+	# Before the pests are sent off.
+	_set_freeze(0.0)
 	if spawner:
 		spawner.stop()
 	_passed = force_pass or served >= minimum()
@@ -177,11 +193,30 @@ func end_day(force_pass := false) -> void:
 		pest_spawner.enabled = false
 		pest_spawner.clear()
 	_update_bells()
+	_update_horns()
 	_results_wait = results_delay
 	day_ended.emit(_passed)
 	if results_delay <= 0.0:
 		_results_wait = -1.0
 		results_due.emit()
+
+
+## Has the clock, the customers' patience and waves, the pests and the raider stand still for
+## [param seconds] (see the class doc). Only while the day runs. During a freeze the longer one
+## counts.
+func freeze(seconds: float) -> void:
+	if state == State.RUNNING and seconds > _freeze_left:
+		_set_freeze(seconds)
+
+
+## Whether everything but the elves stands still now.
+func is_frozen() -> bool:
+	return _freeze_left > 0.0
+
+
+## Seconds left of that.
+func freeze_left() -> float:
+	return _freeze_left
 
 
 ## How many customers must be served to pass: min_served, but never more than the day
@@ -276,6 +311,43 @@ func _update_bells() -> void:
 			bell.rung.connect(_on_bell_rung.bind(bell))
 		bell.left = customers_left() if state != State.OVER and day_customers() > 0 else -1
 		bell.can_call = state == State.RUNNING and spawner != null and spawner.can_call_wave()
+
+
+## Everything has [param left] seconds to stand still, or is let go at 0. Every frame of a
+## freeze, so whatever comes out meanwhile stands still too.
+func _set_freeze(left: float) -> void:
+	_freeze_left = left if left > 0.0001 else 0.0
+	if spawner:
+		spawner.frozen = is_frozen()
+	if thief_spawner:
+		thief_spawner.frozen = is_frozen()
+	if pest_spawner:
+		pest_spawner.frozen = is_frozen()
+	for group: StringName in [&"pests", &"thieves"]:
+		for node in get_tree().get_nodes_in_group(group):
+			if node is Hazard:
+				(node as Hazard).freeze_left = _freeze_left
+
+
+## Tells every horn whether the day is running, and listens for it being honked. Looked up each
+## time, as the bells are.
+func _update_horns() -> void:
+	for node in get_tree().get_nodes_in_group(CopterHorn.GROUP):
+		var horn := node as CopterHorn
+		if horn == null:
+			continue
+		if not horn.honked.is_connected(_on_honked):
+			horn.honked.connect(_on_honked)
+		horn.day_on = state == State.RUNNING
+
+
+## The horn was honked, as [param version]. What each one does to the day goes here.
+func _on_honked(version: StringName) -> void:
+	if state != State.RUNNING:
+		return
+	match version:
+		&"freeze":
+			freeze(freeze_time)
 
 
 ## [param bell] has been rung: it ends the day with nobody left, or else calls the next wave,

@@ -81,6 +81,11 @@ extends Node
 ## waiting stay on their doorsteps (their time stands still, they can still be served,
 ## and lose_customer() no longer makes them give up); all_done then never fires.
 ##
+## While frozen (the Day sets it), time stands still for them: no household's patience drains,
+## none of them starts to go home, they don't nag, and neither the next wave nor a respawn gets
+## any nearer. Those already on their way home go on, and customers can be served and called, and
+## come out as homes free.
+##
 ## lose_customer() makes a waiting customer give up at once (a thief got away
 ## with an addressed package): missed goes up and customer_gave_up is
 ## emitted; after give_up_linger they shrink away over give_up_shrink_time
@@ -170,6 +175,12 @@ var frantic := false:
 			return
 		frantic = value
 		_update_frantic()
+## Time stands still for the customers and the waves (see the class doc).
+var frozen := false:
+	set(value):
+		frozen = value
+		for household: Household in _households.values():
+			household.is_frozen = value
 ## How many of the day's customers have gone without their package: those whose patience
 ## ran out, and those lose_customer() took.
 var missed := 0
@@ -491,14 +502,16 @@ func _physics_process(delta: float) -> void:
 	_update_giving_up(delta)
 	if not _stopped:
 		if _has_waves():
-			_elapsed += delta
+			if not frozen:
+				_elapsed += delta
 			# First, so that no one held over takes the home they need.
 			_update_waves()
 		else:
 			for i in _missing():
 				_pending.append(respawn_delay)
 			for i in range(_pending.size() - 1, -1, -1):
-				_pending[i] -= delta
+				if not frozen:
+					_pending[i] -= delta
 				if _pending[i] <= 0.0 and _spawn() != null:
 					_pending.remove_at(i)
 		_check_all_done()
@@ -547,12 +560,12 @@ func _update_patience(delta: float) -> void:
 		if patience <= 0.0:
 			# Turned off since they came out.
 			household.patience = INF
-		if household.is_landed():
+		if household.is_landed() and not frozen:
 			household.waited += delta
 		for customer in waiting:
 			customer.has_patience = household.patience < INF
 			customer.patience_share = household.share()
-		if not household.is_over():
+		if not household.is_over() or (frozen and not household.is_leaving):
 			continue
 		var going := waiting.filter(func(customer: Character) -> bool: return customer.can_go_home())
 		if going.is_empty():
@@ -760,6 +773,7 @@ func _put_out(home: Home, looks: Array[Character.Look], orders: Array[DeliveryIt
 	var household := Household.new()
 	household.home = home
 	household.patience = _patience_for(orders)
+	household.is_frozen = frozen
 	var already_waiting := _home_nags().size()
 	for i in orders.size():
 		var customer := character_scene.instantiate() as Character

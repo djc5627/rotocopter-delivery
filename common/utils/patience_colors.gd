@@ -7,6 +7,8 @@ extends RefCounted
 const GREEN := Color(0.42, 0.78, 0.38)
 const YELLOW := Color(1.0, 0.8, 0.3)
 const RED := Color(0.92, 0.3, 0.26)
+## While time stands still, whatever is left.
+const ICE := Color(0.55, 0.87, 1.0)
 ## Under these shares it's yellow, and red.
 const HALF := 0.5
 const QUARTER := 0.25

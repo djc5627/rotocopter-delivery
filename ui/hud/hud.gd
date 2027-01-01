@@ -3,7 +3,8 @@ extends CanvasLayer
 ## The top of the greybox board's screen: one dark strip, top centre, kept small so the
 ## board shows. In its middle is a round clock (DayDial) that empties as the day goes
 ## (day.day_progress()): full in the countdown, red for the last low_time, with the day's
-## name on it in three letters ("Wed", from the Run). Left of it is the team's money
+## name on it in three letters ("Wed", from the Run). During a freeze (Day.is_frozen()) it's
+## ice blue, with the seconds left of that on it. Left of it is the team's money
 ## ("$120", Deliveries.score). Right of it are the day's stars (StarRow), one for each of
 ## today's side jobs (SideJobs), lit and popping as they're won, and the count after a small
 ## customer's head: "3 / 5", customers served of the minimum, then "4 left" once that's
@@ -203,6 +204,11 @@ func day_text() -> String:
 	return _dial.text if _dial else ""
 
 
+## What's written on the clock now, for tests: the day, or the seconds left of a freeze.
+func dial_text() -> String:
+	return _dial.shown_text() if _dial else ""
+
+
 ## The clock's screen rect, for tests (empty with no day).
 func dial_rect() -> Rect2:
 	return _dial.get_global_rect() if _dial else Rect2()
@@ -392,6 +398,7 @@ func _update_day() -> void:
 		return
 	_dial.left = 1.0 - day.day_progress()
 	_dial.is_low = day.state == Day.State.RUNNING and day.time_left() <= low_time
+	_dial.freeze_seconds = ceili(day.freeze_left())
 	# Read every frame: the Run's _ready may come after this one's.
 	_dial.text = run.day_name().left(3) if run else ""
 	var side_jobs := SideJobs.find(get_tree())

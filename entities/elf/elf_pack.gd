@@ -1,20 +1,21 @@
 class_name ElfPack
 extends Node
 ## The work an elf does by holding Use at a pile or the bell: boxing up a pile that makes
-## something, on its slot (Package.work_seal), and ringing the bell that calls the next
-## customers or ends the day (DayBell.work).
+## something, on its slot (Package.work_seal), ringing the bell that calls the next
+## customers or ends the day (DayBell.work), and honking the copter's horn (CopterHorn.work).
 ##
 ## A child of the Elf (node "Pack"). Elf._handle_use calls start() with
 ## ElfReach.use_target() when that's one of those, and Elf._physics_process
 ## calls update() each frame after it, so the press frame already counts.
 ##
-## While Use stays held, the elf stays within pickup_range (flat), whatever is in its arms,
+## While Use stays held, the elf stays within pickup_range (flat; CopterHorn.horn_range of the
+## copter for the horn), whatever is in its arms,
 ## and there's still the same thing to do there (seal_job()), it adds its
 ## share each frame. Two elves at one thing take half as long. A wound-up elf's
-## share of a pile is bigger (ElfWound.work_scale()), but not of the bell. Once it's done,
+## share of a pile is bigger (ElfWound.work_scale()), but not of the bell or the horn. Once it's done,
 ## whoever finished it, holding on does nothing: a new press is needed for the next
 ## job. Letting go keeps the progress, which belongs to the pile. Only the
-## bell loses it.
+## bell and the horn lose it.
 ##
 ## With the copter's part "Pack anywhere" (Elf.packs_anywhere) it also boxes up the loose items
 ## in the elf's own arms, where it stands: start_load(), which ElfLob calls once Use has been
@@ -30,7 +31,7 @@ extends Node
 ## How high over the top of the load the ring floats, in m.
 @export_range(0.0, 3.0, 0.05) var load_ring_rise := 0.3
 
-## What this elf is working at (a Package or a DayBell), or null. It may have
+## What this elf is working at (a Package, a DayBell or a CopterHorn), or null. It may have
 ## been freed since.
 var _target: Node3D
 ## The job there that the hold was started on.
@@ -42,12 +43,16 @@ var _load_progress := 0.0
 var _load_ring: ProgressRing
 
 
-## Starts work at [param target], a pile or a DayBell. A bell that can't
-## be rung only says how many customers are left.
+## Starts work at [param target], a pile, a DayBell or a CopterHorn. A bell that can't
+## be rung only says how many customers are left, and a horn that's recharging for how long.
 func start(target: Node3D) -> void:
 	if target is DayBell and not (target as DayBell).can_ring():
 		stop()
 		(target as DayBell).say_left()
+		return
+	if target is CopterHorn and not (target as CopterHorn).can_honk():
+		stop()
+		(target as CopterHorn).say_left()
 		return
 	_target = target
 	_job = _job_at(target)
@@ -110,6 +115,8 @@ func update(delta: float) -> void:
 	var done := false
 	if at is DayBell:
 		done = (at as DayBell).work(delta)
+	elif at is CopterHorn:
+		done = (at as CopterHorn).work(delta)
 	else:
 		var pile := at as Package
 		done = pile.work_seal(delta * _elf().wound().work_scale(), _elf().reach().slots_of(pile).seal_time)
@@ -200,6 +207,9 @@ func _show_load_ring() -> void:
 
 func _can_go_on(at: Node3D) -> bool:
 	var elf := _elf()
+	if at is CopterHorn:
+		var horn := at as CopterHorn
+		return elf.use_held() and _job_at(at) == _job and horn.distance_to(elf.global_position) <= horn.horn_range
 	var offset := at.global_position - elf.global_position
 	return elf.use_held() and _job_at(at) == _job \
 			and Vector2(offset.x, offset.z).length() <= elf.pickup_range \
@@ -210,6 +220,8 @@ static func _job_at(at: Node3D) -> int:
 	if at is DayBell:
 		# Out of use, or no longer for what the hold was started on: another job.
 		return int((at as DayBell).job())
+	if at is CopterHorn:
+		return int((at as CopterHorn).can_honk())
 	return (at as Package).seal_job()
 
 

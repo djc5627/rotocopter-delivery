@@ -71,6 +71,8 @@ extends CharacterBody3D
 ## With none of those, in front or behind, the bell in front of it (DayBell, also ElfPack)
 ## is rung by a hold, which calls the next customers or ends the day; letting go loses the
 ## progress. While it can't be rung a press only shakes it and pops up how many are left.
+## Then, anywhere beside the copter, its horn once the team has a good one (CopterHorn, also
+## ElfPack): a hold honks it, and while it recharges a press pops up the seconds left.
 ## With none of those, a pile in reach that makes nothing shakes,
 ## and with none of those either Use swings at nothing.
 ##
@@ -96,7 +98,8 @@ extends CharacterBody3D
 ## is never handed over or posted. Of a stack, a customer gets the
 ## topmost package that's for them (ElfHandOver).
 ##
-## Carrying anything, Use boxes up a pile in front, or rings a bell there that can be rung
+## Carrying anything, Use boxes up a pile in front, rings a bell there that can be rung, or
+## honks the copter's horn there if it's ready
 ## (ElfReach.use_target), and goes on holding its load.
 ## Anywhere else it throws it straight ahead,
 ## free_throw_distance, where it lands loose (ElfThrow, the "Throw" child).
@@ -504,7 +507,7 @@ func gather() -> ElfGather:
 	return _gather
 
 
-## The elf's work at piles, the bell and its own load by holding.
+## The elf's work at piles, the bell, the copter's horn and its own load by holding.
 func pack() -> ElfPack:
 	return _pack
 
@@ -765,10 +768,10 @@ func _update_buttons() -> void:
 ## recharge isn't full (ElfWhack); else, while a dial is up over a tree, time a hit by it
 ## (ElfChop.press); else what ElfReach.use_target picks: chop a tree (ElfChop.start), catch a firefly, start a harvest
 ## hold, throw in or haul the net (ElfGather), or start boxing up a pile
-## or ringing the bell (ElfPack); else shake a pile that makes nothing; else swing at
+## or ringing the bell or honking the horn (ElfPack); else shake a pile that makes nothing; else swing at
 ## nothing. During whack_cooldown the whack, a first chop and the swing do nothing
 ## (catching, gathering and packing still work, unless there's a pest or thief in reach).
-## Carrying anything: box up a pile or ring a bell that can be rung in front, else throw it straight ahead (ElfThrow.press),
+## Carrying anything: box up a pile, ring a bell that can be rung or honk a ready horn in front, else throw it straight ahead (ElfThrow.press),
 ## or if holding Use does something too (can_hold_use) leave it to ElfLob, which throws as the
 ## button comes up.
 func _handle_use() -> void:
@@ -812,7 +815,7 @@ func _handle_use() -> void:
 		if (target as Firefly).catch_by(self):
 			_lean(_way_to(target))
 		return
-	if target is Package or target is DayBell:
+	if target is Package or target is DayBell or target is CopterHorn:
 		# Starts the work: the hold is counted in ElfPack.update.
 		_pack.start(target)
 		return

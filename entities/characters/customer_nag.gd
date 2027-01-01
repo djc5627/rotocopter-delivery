@@ -20,6 +20,8 @@ extends Node
 ## neighbours don't jump together. Of a Household only the first still waiting nags. The
 ## others stay quiet, and the next one's wait starts when it takes over.
 ##
+## While its Household is_frozen the wait stands still. A jump under way finishes.
+##
 ## Nothing here is random: it would shift the level's seeded rolls.
 
 ## A nag starts.
@@ -71,7 +73,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	waited += delta
+	if not _is_frozen():
+		waited += delta
 
 
 ## Starts over, for a customer who comes out with [param already_waiting] others there.
@@ -133,7 +136,7 @@ func advance(delta: float, held: bool) -> void:
 	if is_quiet():
 		_was_quiet = true
 		return
-	if held or _stopped:
+	if held or _stopped or _is_frozen():
 		return
 	var cross := is_cross()
 	if _was_quiet:
@@ -190,6 +193,11 @@ func arms_up() -> Vector3:
 func _has_patience() -> bool:
 	var customer := get_parent() as Character
 	return customer != null and customer.has_patience
+
+
+func _is_frozen() -> bool:
+	var customer := get_parent() as Character
+	return customer != null and customer.household != null and customer.household.is_frozen
 
 
 ## How far through the air it is, 0 to 1 (0 or 1 on the ground).

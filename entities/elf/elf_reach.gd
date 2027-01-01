@@ -3,7 +3,7 @@ extends Node
 ## What the elf can reach. For Use: the pest or thief it would whack, the tree
 ## it would chop, the firefly it would catch, what it would gather by holding (a
 ## harvest bin or a fishing spot), the pile it would box up and, with none of
-## those, the DayBell (use_target). For Grab: what it would take, off the ground, a slot
+## those, the DayBell, then the CopterHorn (use_target). For Grab: what it would take, off the ground, a slot
 ## (ItemSlots: the shelf's and the table's), an ItemBin or a net with fish in it
 ## (grab_target), and, holding something, what it's for (put_spot): more to stack on it, bins
 ## to put a pile back in, a pile to put an item on or a free slot. ElfGrab acts on exactly
@@ -189,6 +189,20 @@ func bell_in_reach() -> DayBell:
 	return best
 
 
+## The CopterHorn Use would honk, or null: the nearest in use, within its horn_range of the
+## copter, whichever side the elf is on and way it faces. A player won't know where on the
+## copter the horn is.
+func horn_in_reach() -> CopterHorn:
+	var at := _elf().global_position
+	var best: CopterHorn = null
+	for node in get_tree().get_nodes_in_group(CopterHorn.GROUP):
+		var horn := node as CopterHorn
+		if horn and horn.is_in_use() and horn.distance_to(at) <= horn.horn_range \
+				and (best == null or horn.distance_to(at) < best.distance_to(at)):
+			best = horn
+	return best
+
+
 ## Every pile on a slot, near or far.
 func _piles() -> Array[Package]:
 	var found: Array[Package] = []
@@ -329,7 +343,8 @@ func _all_slots() -> Array[ItemSlots]:
 ## (fight_spot) or a pest or thief to whack (whack_target) before anything else. Else
 ## the best (in front first, then nearest) of a tree to chop (chop_target), a firefly
 ## to catch (catch_target), something to gather from (gather_target) and a pile to box
-## up (seal_target). With none of those, in front or behind, the bell (bell_in_reach). While
+## up (seal_target). With none of those, in front or behind, the bell (bell_in_reach), and then
+## the copter's horn (horn_in_reach). While
 ## carrying only what full hands can do (_full_handed_target), or null: Use then throws.
 func use_target() -> Node3D:
 	var elf := _elf()
@@ -343,17 +358,24 @@ func use_target() -> Node3D:
 		return hazard
 	# Each was filtered by its own reach already.
 	var best := _best_in_reach([chop_target(), catch_target(), gather_target(), seal_target()], INF)
-	return best if best else bell_in_reach()
+	if best:
+		return best
+	var bell := bell_in_reach()
+	return bell if bell else horn_in_reach()
 
 
 ## What Use does in front of the elf with something in its arms, instead of throwing it: a pile
-## to box up, else the bell while it can be rung. Null for none.
+## to box up, else the bell while it can be rung, else the copter's horn while it's ready, with
+## the side of the copter nearest the elf in front of it. Null for none.
 func _full_handed_target() -> Node3D:
 	var pile := seal_target()
 	if pile and _elf().faces(pile.global_position):
 		return pile
 	var bell := bell_in_reach()
-	return bell if bell and bell.can_ring() else null
+	if bell and bell.can_ring():
+		return bell
+	var horn := horn_in_reach()
+	return horn if horn and horn.can_honk() and _elf().faces(horn.nearest_point(_elf().global_position)) else null
 
 
 ## The pest or thief an empty-handed Use would whack: the nearest active
@@ -445,6 +467,9 @@ func update_outline() -> void:
 	_grab_shown = grab
 	_use_shown = use_target()
 	var use := _use_shown if not _use_shown is Hazard else null
+	if use is CopterHorn:
+		# The horn itself is the copter's.
+		use = (use as CopterHorn).model()
 	var shown: Array[Node3D] = [grab, use]
 	shown.append_array(elf.hand_over().receivers())
 	elf.outline().show_on(shown)

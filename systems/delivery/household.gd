@@ -16,6 +16,8 @@ var patience := INF
 ## Whether they have begun to go home: nothing keeps those still out here any more, and one
 ## who was knocked down follows once they're up.
 var is_leaving := false
+## Whether their time stands still (CustomerSpawner.frozen).
+var is_frozen := false
 
 
 ## How much of their patience is left, from 1 (just landed, or waiting forever) to 0.

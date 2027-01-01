@@ -31,7 +31,7 @@ extends Node3D
 ## Pests are added as children of the spawner.
 ##
 ## With enabled off the countdown stays where it is (a customer heard while off
-## still starts it). clear() sends every pest off (Pest.leave()) and waits for
+## still starts it), and so it does while frozen (the Day sets it). clear() sends every pest off (Pest.leave()) and waits for
 ## the next start_day() or first customer again.
 
 ## Emitted when a pest (or the guard) comes out, after Pest.start().
@@ -69,6 +69,9 @@ var routes: Array[PackedVector3Array] = []
 var edges := PackedVector3Array()
 ## The guard's beat (world space), a loop of points. Empty: no guard comes.
 var guard_route := PackedVector3Array()
+
+## The countdown stands still.
+var frozen := false
 
 var _rng := RandomNumberGenerator.new()
 ## The day index (set_day).
@@ -180,7 +183,7 @@ func clear() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not enabled or not _heard:
+	if not enabled or not _heard or frozen:
 		return
 	var out := _out_per_route()
 	var total := 0

@@ -31,6 +31,10 @@ extends Hazard
 ## "thief_bonk", an elf's knock-over as "thief"). show_gold_sack() is for a day when
 ## knocking it over is a side job (SideJobs).
 ##
+## Frozen (Hazard.freeze_left) it stops in the middle of whatever it was doing. It can still be
+## knocked over and drops its package, but lies there until the freeze is over, and then for the
+## rest of down_time.
+##
 ## It moves in straight lines by setting global_position (no collisions, flat,
 ## at the edge's height), steering sideways round Characters and hopping over
 ## yard fences. Elves walk through it; packages hit its BonkZone. It wades
@@ -120,6 +124,9 @@ var _lurk_point := Vector3.ZERO
 var _lurk_counter: PackageCounter
 var _lurk_arrived := false
 var _lurked := 0.0
+
+## What's laid over it while it's frozen, made the first time.
+var _ice: StandardMaterial3D
 
 @onready var _visual: Node3D = $Visual
 @onready var _held: Node3D = $Visual/HeldPackage
@@ -257,6 +264,14 @@ func drop_carried() -> Package:
 
 
 func _physics_process(delta: float) -> void:
+	if is_frozen():
+		if _state == State.DOWN:
+			# It falls, and that's all.
+			_down_elapsed = minf(_down_elapsed + delta, maxf(_down_elapsed, fall_time))
+		if _is_out():
+			_update_visual(delta if _state == State.DOWN else 0.0)
+		_push = Vector3.ZERO
+		return
 	match _state:
 		State.ENTERING:
 			if _move_to(_gate, walk_speed, delta):
@@ -277,6 +292,18 @@ func _physics_process(delta: float) -> void:
 		_apply_push(delta)
 		_update_visual(delta)
 	_push = Vector3.ZERO
+
+
+## Ice blue all over, or not any more. Not what it's carrying.
+func _freeze_changed() -> void:
+	if _ice == null:
+		_ice = StandardMaterial3D.new()
+		_ice.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_ice.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ice.albedo_color = Color(ice_color, ice_strength)
+	for model in find_children("*", "RaiderModel", true, false):
+		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			mesh.material_overlay = _ice if is_frozen() else null
 
 
 ## Goes after the nearest package it can take, or lurks by the counter if
@@ -472,6 +499,7 @@ func _hop_duration() -> float:
 ## and shows the hands up only while there's a package in them.
 func _update_visual(delta: float) -> void:
 	_visual.position.y = _rise_and_hop(delta, pop_speed, hop_height)
+	_visual.position.x = _thaw_offset() if _state != State.DOWN else 0.0
 	if _state == State.DOWN:
 		var tipped := _tipped(_down_elapsed)
 		_visual.basis = Basis(_fall_axis, PI * 0.5 * tipped)

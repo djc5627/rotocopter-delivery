@@ -28,6 +28,8 @@ extends Node3D
 ## With enabled off, no thief is due and the countdown stays where it is; a
 ## warning already showing carries on and its thief is still sent, and a
 ## thief already out carries on.
+##
+## While frozen (the Day sets it) the countdown and a warning stand still too.
 
 ## Emitted when a thief comes in (after the warning), after start().
 signal thief_came(thief: Thief)
@@ -63,6 +65,9 @@ const WARNING_COLOR := Color(1.0, 0.42, 0.12)
 ])
 ## Where thieves may steal from (local; x by z).
 @export var steal_area := Rect2(-9, -5, 18, 11.2)
+
+## Everything it counts stands still.
+var frozen := false
 
 var _rng := RandomNumberGenerator.new()
 ## The thief out now (may have been freed: use current_thief()).
@@ -164,6 +169,8 @@ func pick_way() -> int:
 
 
 func _physics_process(delta: float) -> void:
+	if frozen:
+		return
 	if _warning_way >= 0:
 		_warning_time += delta
 		if _warning_time < warn_time:

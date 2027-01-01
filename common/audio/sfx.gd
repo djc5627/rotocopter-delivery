@@ -39,6 +39,11 @@ const SOUNDS := {
 	&"whack_miss": {"db": -8.0, "gap": 0.05, "vary": 0.06},
 	&"elf_hurt": {"db": 0.0, "gap": 0.05, "vary": 0.06},
 	&"knocked_out": {"db": 0.0, "gap": 0.05, "vary": 0.0},
+	# The crates by the copter, and what they win.
+	&"crate_box_in": {"db": 0.0, "gap": 0.05, "vary": 0.0},
+	&"crate_burst": {"db": 0.0, "gap": 0.05, "vary": 0.0},
+	&"copter_part_slam": {"db": 0.0, "gap": 0.05, "vary": 0.0},
+	&"elf_wound_up": {"db": 0.0, "gap": 0.05, "vary": 0.0},
 	# The copter's flight.
 	&"flight_start": {"db": 0.0, "gap": 0.05, "vary": 0.0},
 	&"kettle_cut": {"db": 0.0, "gap": 0.05, "vary": 0.04},

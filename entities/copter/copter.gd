@@ -159,7 +159,7 @@ func knock_off(id: StringName, to: Node) -> Node3D:
 ## everything but its Body, and the title popping up in gold.
 func slam_on(part: CopterPart, version: PartVersion) -> void:
 	_show_part(part, RunState.PART_FINE, version.id)
-	Sfx.play(&"copter_bounce")
+	Sfx.play(&"copter_part_slam")
 	for turn in 3:
 		var way := Vector3.FORWARD.rotated(Vector3.UP, TAU * turn / 3.0)
 		HitPuff.spawn(get_parent(), global_position, way, slam_dust_radius * size, slam_dust_size,

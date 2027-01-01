@@ -34,6 +34,7 @@ func run() -> void:
 	await wait_frames(1)
 	await _rattling()
 	await _the_show()
+	await _sounds()
 	await _ring()
 	await _nudges()
 	await _knocked_out()
@@ -122,6 +123,29 @@ func _the_show() -> void:
 	check("the junk part and the flown one are gone", not is_instance_valid(junk) and not is_instance_valid(model))
 	await wait_seconds(3.0)
 	check("the show takes itself away, and part_won came once", not part_crates.has_node("PartShow") and won.size() == 1)
+
+
+## One for each box as it lands, but the last one's is the burst; then the slam.
+func _sounds() -> void:
+	await _start()
+	var crate := part_crates.crates()[0]
+	Sfx.reset()
+	for i in crate.count - 1:
+		crate.take(_box(crate.item))
+		await wait_seconds(crate.box_hop_time * 0.5)
+		check("box %d: silent until it lands" % (i + 1), Sfx.play_count(&"crate_box_in") == i,
+				"%d plays" % Sfx.play_count(&"crate_box_in"))
+		await wait_seconds(crate.box_hop_time)
+		check("box %d: one sound as it does" % (i + 1), Sfx.play_count(&"crate_box_in") == i + 1,
+				"%d plays" % Sfx.play_count(&"crate_box_in"))
+	crate.take(_box(crate.item))
+	await _until_show(crate.box_hop_time)
+	check("the last box: the burst instead", crate.count > 1 and Sfx.play_count(&"crate_burst") == 1
+			and Sfx.play_count(&"crate_box_in") == crate.count - 1, "%d box sounds" % Sfx.play_count(&"crate_box_in"))
+	await _until_show(part_crates.slam_time - 0.05)
+	check("no slam before it's on", Sfx.play_count(&"copter_part_slam") == 0)
+	await _until_show(part_crates.slam_time)
+	check("the slam as it goes on", Sfx.play_count(&"copter_part_slam") == 1)
 
 
 func _ring() -> void:

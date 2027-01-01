@@ -229,7 +229,7 @@ Agreed on 2026-12-23 (see [the race](../design/vision.md#the-race)). It comes be
 - [x] The engine's versions, Carry six and Travel light, and the propeller's, Hold to lob and Wind up
 - [x] The crates' signs, the moment a part goes on, the copter's new shape, and the banner, results and pause screens
 - [ ] Second half, not built: the wheels' and the horn's versions (Pack anywhere, Finds roll home and the honk), then the shop's prices, rechecked now that the copter's boxes earn nothing
-- Placeholder sounds, to pick with `/pick-sounds` (the first round of choices is ready): `copter_bounce` for a crate landing and a part's slam, `item_moved` for a box going in or spilling, `lid_clatter` for a crate rattling and the junk part knocked off, `copter_falls_apart` for a crate bursting, and `umbrella_flip` for an elf wound up. Refusing a box, a crate floating off and aiming a lob are silent.
+- [x] Sounds for a box going in, the burst, the slam and being wound up, picked by the user in three rounds (2027-01-01). A crate landing, boxes spilling and the junk part knocked off share sounds the game already had. Refusing a box, a crate floating off and aiming a lob are silent.
 
 **The playtest asks:** do players leave the copter until everyone is served, and is that a problem? Is a day too hard without the old boosts and with two or three more boxes to make? Does a throw as the button comes up feel late? Is one version of a pair always the right pick?
 

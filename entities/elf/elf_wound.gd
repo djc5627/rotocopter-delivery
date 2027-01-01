@@ -82,7 +82,7 @@ func wind() -> void:
 	_wound_on = now
 	_pop_key()
 	# A stand-in, until one is picked.
-	Sfx.play(&"umbrella_flip")
+	Sfx.play(&"elf_wound_up")
 
 
 ## Not wound up any more.

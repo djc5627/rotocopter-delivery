@@ -350,7 +350,7 @@ The show plays on while the game goes on. Times are from the last box going in, 
 
 | At | What happens |
 |---|---|
-| 0 s | The full crate bursts into planks and straw. The part rises out of it, glowing gold |
+| 0.28 s | The last box has hopped in, and the full crate bursts into planks and straw. The part rises out of it, glowing gold |
 | 0.55 s | It hangs over the copter, turning |
 | 1.17 s | The junk part is knocked off and bounces away |
 | 1.35 s | The part slams on: dust, a squash, a hop of the copter, and a nudge of the camera (10 px, fading over 0.35 s). **The version works from here.** Its title pops up in gold |
@@ -1096,7 +1096,7 @@ On a phone, the board shows on-screen controls for player 1's elf only (player 2
 
 ## Sound
 
-The game's feedback sounds: 41 short sounds in play, one for each key event (the nag picks one of two clips, see the table), so someone across the room can tell what happened. Nothing plays for atmosphere, and the sounds aren't positional: everyone shares one TV, so each is as loud wherever it happens. A wrong item is silent on purpose, and so are a box a crate refuses, a crate floating off, aiming a lob, putting things down, footsteps and menus.
+The game's feedback sounds: 45 short sounds in play, one for each key event (the nag picks one of two clips, see the table), so someone across the room can tell what happened. Nothing plays for atmosphere, and the sounds aren't positional: everyone shares one TV, so each is as loud wherever it happens. A wrong item is silent on purpose, and so are a box a crate refuses, a crate floating off, aiming a lob, putting things down, footsteps and menus.
 
 | Event | Sound (`common/audio/sounds/`) |
 |---|---|
@@ -1119,11 +1119,11 @@ The game's feedback sounds: 41 short sounds in play, one for each key event (the
 | The day ends short of its minimum | `day_lost` |
 | The copter's flight: the propeller starts; the engine (a loop, in `common/audio/loops/`) or the kettle (a loop, cut out in its moment) runs; the wheels, umbrella, loop, horn and birds play their own moment's sound; the bounces, the crash, the soft touchdown and the fall to bits. The lid clatter sounds four times | `flight_start`, `engine_loop`, `kettle_loop`, `tree_skip` or `lid_clatter`, `umbrella_flip`, `loop_the_loop`, `birds_scatter`, `birds_land`, `copter_bounce` (with `_2` and `_3`), `copter_crash`, `soft_landing`, `copter_falls_apart` |
 | Use on the copter: the horn ("HONK!") or the cowbell ("CLONK"), at most one each 0.25 s | `flight_honk` or `flight_clonk` |
-| The crates: a box goes into a crate, or spills out of one | `item_moved` (a placeholder until `/pick-sounds`) |
-| A crate lands, or a part slams onto the copter | `copter_bounce` (a placeholder) |
-| A crate's boxes rattle it, or the junk part is knocked off the copter | `lid_clatter` (a placeholder) |
-| A full crate bursts into planks and straw | `copter_falls_apart` (a placeholder) |
-| An elf is wound up by a hand-over | `umbrella_flip` (a placeholder) |
+| A box lands in a crate (one for everything one press puts in). The last one has no sound of its own: the burst is | `crate_box_in` (cardboard and three quick rising notes) |
+| A full crate bursts into planks and straw | `crate_burst` (a hard smash, flying planks and rising toy notes) |
+| A part slams onto the copter, and the ring sets off | `copter_part_slam` (an anvil, a big drum and a blast of air) |
+| An elf is wound up by a hand-over | `elf_wound_up` (a fast ratchet, a pop, then a sparkle) |
+| A crate lands; its boxes spill out of it; the junk part is knocked off the copter | `copter_bounce`; `item_moved`; `lid_clatter` |
 | The map: a new place is reached | `place_reached` |
 
 `day_lost` plays when a day is lost. The pop, the missed swing and the two fishing sounds play quieter than the rest (8 dB down, the bite 6 and the nag 4), so they don't cut through. Each sound has its own shortest gap between plays (from 0.04 s to 1 s, so a crowd of plays doesn't pile up), and some have a small random pitch shift (up to 6%, and 8% for the nag). The table is `SOUNDS` in `common/audio/sfx.gd`, and game code only calls `Sfx.play(id)`. Where each recording comes from, and its licence, is in `common/audio/SOURCES.md`.

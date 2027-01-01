@@ -129,7 +129,8 @@ var _part: Node3D
 ## Whether being put out on each side of it leads anywhere, once worked out.
 var _leads_out: Dictionary[Vector3, bool] = {}
 var _shaking: Tween
-var _clatter: Tween
+## Plays a box's sound as it lands in it.
+var _landing: Tween
 var _balloon_going: Tween
 
 @onready var _body: StaticBody3D = $Body
@@ -198,6 +199,12 @@ func take(package: Package) -> void:
 	var full := count_in() >= count
 	_hop_in(package)
 	_rattle(float(count_in()) / count, box_hop_time * 0.8)
+	if not full:
+		# As it lands. The last one's sound is the burst.
+		if _landing:
+			_landing.kill()
+		_landing = create_tween()
+		_landing.tween_callback(Sfx.play.bind(&"crate_box_in")).set_delay(box_hop_time * 0.8)
 	box_in.emit(self)
 	if full:
 		filled.emit(self)
@@ -227,7 +234,7 @@ func burst() -> void:
 	_body.collision_layer = 0
 	_tray.visible = false
 	_balloon.visible = false
-	Sfx.play(&"copter_falls_apart")
+	Sfx.play(&"crate_burst")
 	_fly_apart()
 	create_tween().tween_callback(queue_free).set_delay(burst_time)
 
@@ -385,7 +392,6 @@ func _hop_in(package: Package) -> void:
 	var hop := func(share: float) -> void:
 		package.global_position = from.lerp(to, share) + Vector3.UP * box_hop_height * sin(share * PI)
 	package.create_tween().tween_method(hop, 0.0, 1.0, box_hop_time)
-	Sfx.play(&"item_moved")
 
 
 ## Hops and shakes after [param delay] s, [param hard] being 0 to 1.
@@ -397,10 +403,6 @@ func _rattle(hard: float, delay := 0.0) -> void:
 		_shaker.position.y = high * absf(sin(share * TAU)) * calm
 		_shaker.rotation.z = far * sin(share * TAU * 3.0) * calm
 		_shaker.rotation.x = far * 0.5 * sin(share * TAU * 2.0) * calm, rattle_time, delay)
-	if delay > 0.0:
-		# As the box lands in it.
-		_clatter = create_tween()
-		_clatter.tween_callback(Sfx.play.bind(&"lid_clatter")).set_delay(delay)
 
 
 ## Moves the Shaker by [param move] (0 to 1) over [param time] s, after [param delay] s, instead
@@ -416,7 +418,7 @@ func _shake_by(move: Callable, time: float, delay := 0.0) -> void:
 
 
 func _stop_moving() -> void:
-	for tween: Tween in [_shaking, _clatter, _balloon_going]:
+	for tween: Tween in [_shaking, _landing, _balloon_going]:
 		if tween:
 			tween.kill()
 

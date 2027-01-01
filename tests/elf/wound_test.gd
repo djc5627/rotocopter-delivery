@@ -75,7 +75,7 @@ func _who_handed_over() -> void:
 			and _is_just_wound(), "%.2f s" % elf.wound().time_left())
 	check("and nobody else", not other.wound().is_wound() and other.wound().share() == 0.0
 			and other.wound().speed_scale() == 1.0 and other.wound().work_scale() == 1.0)
-	check("with a sound", Sfx.play_count(&"umbrella_flip") == 1)
+	check("with a sound", Sfx.play_count(&"elf_wound_up") == 1)
 
 
 func _a_household_once() -> void:
@@ -89,7 +89,7 @@ func _a_household_once() -> void:
 	Sfx.reset()
 	await _press_grab()
 	check("setup: one press gives both of them theirs", not elf.is_carrying() and both.waiting().is_empty())
-	check("two boxes in one press wind it up once", _is_just_wound() and Sfx.play_count(&"umbrella_flip") == 1,
+	check("two boxes in one press wind it up once", _is_just_wound() and Sfx.play_count(&"elf_wound_up") == 1,
 			"%.2f s" % elf.wound().time_left())
 
 
@@ -169,7 +169,7 @@ func _without_the_part() -> void:
 	Sfx.reset()
 	await _press_grab()
 	check("without the part a hand-over does nothing", not elf.is_carrying() and not elf.wound().is_wound()
-			and elf.wound().time_left() == 0.0 and elf.wound().key() == null and Sfx.play_count(&"umbrella_flip") == 0
+			and elf.wound().time_left() == 0.0 and elf.wound().key() == null and Sfx.play_count(&"elf_wound_up") == 0
 			and is_equal_approx(elf.top_speed(), elf.walk_speed) and elf.wound().work_scale() == 1.0)
 	_win_wind()
 	await wait_frames(3)

@@ -21,9 +21,15 @@ extends Node3D
 ## up (press()): a press between two is "Too soon!", and none, or nobody left there, is "Got
 ## away!". No fish swim in meanwhile, and those in the net stay. Landed, it leaps onto the
 ## bank and turns into BigFish.catch_count items. Nothing here is random.
+##
+## The copter's horn can have it ready (make_ready(), from Day): the net is out and full.
 
 ## Where the net is: on the jetty, out in the water, out and full, or out with the big fish on.
 enum State { IDLE, OUT, FULL, BIG_BITE }
+
+## How wide the burst is as the horn makes it ready, in m, and its colour beside the gold: foam.
+const READY_RADIUS := 1.5
+const READY_COLOR := Color(0.95, 1.0, 1.0)
 
 ## What each fish in the net is (the fishbowl).
 @export var item: DeliveryItem
@@ -50,6 +56,9 @@ enum State { IDLE, OUT, FULL, BIG_BITE }
 @export_range(8, 512) var popup_font_size := 64
 ## Height of the tip of its bubble (StationBubbles) over the net, in m.
 @export_range(0.0, 5.0, 0.05) var bubble_height := 0.5
+## How high the net hops as the horn makes it ready, in m, and for how many seconds.
+@export_range(0.0, 2.0, 0.05) var ready_hop := 0.55
+@export_range(0.05, 2.0, 0.05) var ready_hop_time := 0.5
 ## Colour of "Too soon!" and "Got away!".
 @export var miss_color := Color(0.7, 0.7, 0.72)
 
@@ -62,6 +71,8 @@ var _progress := 0.0
 var _full_left := 0.0
 ## Seconds since the net was thrown in, for the bob.
 var _bob_time := 0.0
+## Seconds left of its hop.
+var _hop_left := 0.0
 ## The big fish's "!" is up, how many have been pressed, and seconds until it goes or the
 ## next comes.
 var _big_alert_up := false
@@ -87,6 +98,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _state != State.IDLE:
 		_bob_time += delta
+	_hop_left = maxf(_hop_left - delta, 0.0)
 	if (_state == State.OUT or _state == State.FULL) and _big_fish.can_bite(_net.global_position) and _has_hands():
 		_state = State.BIG_BITE
 		_big_presses_done = 0
@@ -258,6 +270,22 @@ func pull_in(elf: Elf) -> void:
 	_show_net()
 
 
+## The horn's "Everything's ready": the net is out and full, wherever it was, and keeps for
+## full_time from now. Nothing with the big fish on.
+func make_ready() -> void:
+	if _state == State.BIG_BITE or item == null:
+		return
+	if _state == State.IDLE:
+		_bob_time = 0.0
+	_state = State.FULL
+	_count = net_size
+	_progress = 0.0
+	_full_left = full_time
+	_hop_left = ready_hop_time
+	_show_net()
+	ReadyBurst.spawn(get_parent(), _net.global_position, READY_RADIUS, READY_COLOR, 14)
+
+
 ## [param share] of a fish more towards the next one, and maybe that one in.
 func _swim_in(share: float) -> void:
 	_progress += share
@@ -342,7 +370,8 @@ func _show_net() -> void:
 	if _big_alert_up:
 		_model.position.y = -dip_depth
 	elif out:
-		_model.position.y = sin(_bob_time * bob_speed) * bob_height
+		_model.position.y = sin(_bob_time * bob_speed) * bob_height \
+				+ ready_hop * sin(PI * _hop_left / ready_hop_time)
 	_model.show_fish(_count, is_thrashing())
 	_jetty.show_net(out, _model.tied_at())
 

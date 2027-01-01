@@ -7,6 +7,7 @@ extends Node3D
 ## nearest one, straight on at dart_speed for dart_time. It turns off that line only where
 ## the area's edge is in the way, and slides along an edge it meets. Then it rests for
 ## rest_time, still and brighter, and doesn't mind elves. It can be caught at any time.
+## The glade can have it rest for longer (rest_for()), which the copter's horn does.
 ##
 ## It never leaves the area start() gave it (in its parent's space, x by z). It touches
 ## nothing: packages fly through it, and it flies over whatever stands there. Its origin
@@ -20,7 +21,7 @@ enum State {
 	DRIFTING,
 	## Getting away from an elf.
 	DARTING,
-	## Still and bright, after a dart.
+	## Still and bright, after a dart or for rest_for().
 	RESTING,
 	## Caught, or not started yet: hidden.
 	AWAY,
@@ -139,6 +140,15 @@ func come_back(at: Vector3) -> void:
 	_state = State.DRIFTING
 	_pick_goal()
 	visible = true
+
+
+## Has it rest here for [param seconds] from now, whatever it was doing, and then drift on. A
+## longer rest it's having goes on. Nothing while it's away.
+func rest_for(seconds: float) -> void:
+	if not is_catchable():
+		return
+	_left = maxf(seconds, _left) if _state == State.RESTING else seconds
+	_state = State.RESTING
 
 
 ## [param elf] catches it: it's gone until come_back(). False if it already is.

@@ -38,7 +38,7 @@ extends Node3D
 ## elf holds its Use button at it instead (ElfGather): a
 ## ProgressRing over the bin (harvest_ring(), added in code the first time
 ## it's asked for) fills over harvest_time, then one item lands on the
-## ground (Gathered).
+## ground (Gathered). The copter's horn can have it ready (make_ready(), from Day): full.
 ##
 ## size_scale makes the whole bin bigger or smaller, in the running game only.
 ## Its body's shape is resized (a box or a cylinder), since a physics body
@@ -155,6 +155,12 @@ const RING_OVER_SIGN := 1.1
 ## The lid's planks across the holder, and how thick they are, in m.
 const LID_PLANKS := 4
 const LID_THICKNESS := 0.07
+## As the horn makes it ready: how wide the burst is (m, at size_scale 1), its colour beside
+## the gold (the spores'), and how small its stock starts as it pops up, and for how long (s).
+const READY_RADIUS := 1.5
+const READY_COLOR := Color(0.8, 1.0, 0.5)
+const POP_FROM := 0.45
+const POP_TIME := 0.6
 
 ## How many items have been taken (tests count them).
 var taken := 0
@@ -173,6 +179,8 @@ var _part_places: Dictionary[Node3D, Transform3D] = {}
 ## The body's shape at size_scale 1, which other bins share, and its middle.
 var _full_shape: Shape3D
 var _shape_at := Vector3.ZERO
+## Its stock popping up.
+var _pop: Tween
 
 @onready var _model_holder: Node3D = $Model
 @onready var _body_shape: CollisionShape3D = $Body/Shape
@@ -249,6 +257,23 @@ func reset_stock() -> void:
 		return
 	_reset_count()
 	stock_changed.emit(_stock)
+
+
+## The horn's "Everything's ready": a harvest bin that grows back is full, and its stock pops
+## up. Nothing on any other bin, or on one that's off.
+func make_ready() -> void:
+	if not active or not harvest or stored or max_stock < 0:
+		return
+	reset_stock()
+	var shown := get_node_or_null(^"Stock") as Node3D
+	if shown:
+		if _pop:
+			_pop.kill()
+		shown.scale = Vector3.ONE * size_scale * POP_FROM
+		_pop = create_tween()
+		_pop.tween_property(shown, ^"scale", Vector3.ONE * size_scale, POP_TIME) \
+				.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	ReadyBurst.spawn(get_parent(), global_position, READY_RADIUS * size_scale, READY_COLOR)
 
 
 ## Shuts a stored bin of an item the week doesn't have today (RunState.is_open()), and

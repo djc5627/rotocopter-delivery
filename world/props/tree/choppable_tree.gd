@@ -13,6 +13,10 @@ extends Node3D
 ## (which Day calls on group "choppable_trees" at day_started) makes it full
 ## again at once, and says so (refilled), which growing back doesn't.
 ##
+## The copter's horn can have it ready (make_ready(), from Day): a tree drops all the logs it
+## has left at once, all round it, and is a stump, and a stump is a full tree. Either way it
+## shakes hard, as it comes down or as it springs up.
+##
 ## Its body (world layer) is solid as a stump too, only lower: packages fly over
 ## it, but nobody can stand where the tree grows back. The crown starts
 ## 0.8 m up and is wider than the body, so an elf can stand partly under it.
@@ -26,12 +30,18 @@ extends Node3D
 ## reset() made it full again: "Go!", not growing back.
 signal refilled
 
+## What else the tree does while it shakes: nothing, shrink away into its stump, or spring up.
+enum Look { PLAIN, SHEDDING, SPROUTING }
+
 ## How high up the trunk a log comes out, in m.
 const LOG_HEIGHT := 0.5
 ## How many times a shake swings there and back.
 const SHAKE_SWINGS := 2.0
 ## How far short of a whole whack still counts as one: sawing adds up many small amounts.
 const ROUNDING := 0.001
+## How wide the burst is as the horn makes it ready, in m, and its colour beside the gold.
+const READY_RADIUS := 1.7
+const READY_COLOR := Color(0.56, 0.68, 0.27)
 
 ## What it drops (a log).
 @export var item: DeliveryItem
@@ -51,6 +61,9 @@ const ROUNDING := 0.001
 ## The same for a strong whack.
 @export_range(0.0, 2.0, 0.01) var strong_shake_time := 0.32
 @export_range(0.0, 45.0, 0.5) var strong_shake_degrees := 15.0
+## The same for make_ready(). The tree that drops its logs is still seen for that long.
+@export_range(0.05, 2.0, 0.01) var ready_shake_time := 0.45
+@export_range(0.0, 45.0, 0.5) var ready_shake_degrees := 20.0
 ## How high its top is, in m: where the ChopDials' dial stands.
 @export_range(0.0, 10.0, 0.05) var top_height := 2.55
 
@@ -66,6 +79,7 @@ var _shake_left := 0.0
 var _shake_length := 0.0
 var _shake_size := 0.0
 var _shake_axis := Vector3.RIGHT
+var _look := Look.PLAIN
 ## Takes over from this one, on its day. Else null.
 var _old_tree: OldTree
 
@@ -104,6 +118,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if _shake_left > 0.0:
 		_shake_left = maxf(_shake_left - delta, 0.0)
+		if _shake_left <= 0.0 and _look != Look.PLAIN:
+			_look = Look.PLAIN
+			_show_state()
 		_show_shake()
 	if not is_choppable():
 		_regrow_left -= delta
@@ -163,9 +180,8 @@ func chop(from: Vector3, elf: Elf = null, strength := 1.0) -> Package:
 		_old_tree.whack(away, roundi(strength))
 		return null
 	_shake_axis = (global_basis.inverse() * Vector3.UP.cross(away)).normalized()
-	_shake_length = strong_shake_time if strong else shake_time
-	_shake_size = strong_shake_degrees if strong else shake_degrees
-	_shake_left = _shake_length
+	_look = Look.PLAIN
+	_start_shake(strong_shake_time if strong else shake_time, strong_shake_degrees if strong else shake_degrees)
 	return work(strength, from, elf)
 
 
@@ -193,6 +209,36 @@ func work(amount: float, from: Vector3, elf: Elf = null) -> Package:
 	return Gathered.drop(get_parent(), item, out, land)
 
 
+## The horn's "Everything's ready". A tree drops the logs it has left, each in a free spot of
+## its own log_toss from the trunk, evenly round it, and is a stump that grows back in
+## regrow_time. What was chopped of the next log is gone with it. A stump is a full tree again
+## and drops nothing, and a saw stopped beside it stays stopped. Nothing on the old tree, nor
+## where that fell until this one is back.
+func make_ready() -> void:
+	if _old_tree:
+		return
+	var left := logs_per_tree - _logs
+	if left > 0:
+		_logs = logs_per_tree
+		_hits = 0.0
+		_regrow_left = regrow_time
+		_look = Look.SHEDDING
+	else:
+		_fill()
+		_look = Look.SPROUTING
+	_start_shake(ready_shake_time, ready_shake_degrees)
+	_show_state()
+	_show_shake()
+	var out := global_position + Vector3.UP * LOG_HEIGHT
+	for i in left:
+		# The first towards the camera.
+		var way := Vector3.BACK.rotated(Vector3.UP, TAU * i / left)
+		Gathered.drop(get_parent(), item, out, global_position + way * log_toss)
+	if left > 0:
+		WoodChips.spawn(get_parent(), out, Vector3.BACK)
+	ReadyBurst.spawn(get_parent(), global_position, READY_RADIUS, READY_COLOR)
+
+
 ## Where its top is (world), or the old tree's.
 func top() -> Vector3:
 	return global_position + Vector3.UP * (_old_tree.top_height if _old_tree else top_height)
@@ -218,24 +264,37 @@ func _fill() -> void:
 	_logs = 0
 	_regrow_left = 0.0
 	_shake_left = 0.0
+	_look = Look.PLAIN
 	if _old_tree:
 		_old_tree.reset()
 	_show_shake()
 	_show_state()
 
 
-## Shows the tree or the stump, with the trunk solid only for the tree (the
+func _start_shake(seconds: float, degrees: float) -> void:
+	_shake_length = seconds
+	_shake_size = degrees
+	_shake_left = seconds
+
+
+## Shows the tree or the stump (both while it's shedding), with the trunk solid only for the tree (the
 ## stump's low shape always is). None of them on the old tree, which has its own.
 func _show_state() -> void:
-	_full.visible = is_choppable() and not _old_tree
+	_full.visible = (is_choppable() or _look == Look.SHEDDING) and not _old_tree
 	_stump.visible = not is_choppable() and not _old_tree
 	_trunk_shape.set_deferred(&"disabled", not is_choppable() or _old_tree != null)
 	_stump_shape.set_deferred(&"disabled", _old_tree != null)
 
 
 ## Tips the tree for where the shake is: away from the whack first, swinging
-## and dying down to upright.
+## and dying down to upright. Shedding, it shrinks away at the end, and sprouting, it
+## springs up past its size and back.
 func _show_shake() -> void:
 	var left := _shake_left / _shake_length if _shake_length > 0.0 else 0.0
 	var angle := deg_to_rad(_shake_size) * left * sin((1.0 - left) * TAU * SHAKE_SWINGS)
-	_full.basis = Basis(_shake_axis, angle)
+	var size := 1.0
+	if _look == Look.SHEDDING:
+		size = maxf(smoothstep(0.0, 0.4, left), 0.05)
+	elif _look == Look.SPROUTING:
+		size = lerpf(0.3, 1.0, ease(1.0 - left, 0.3)) + 0.2 * sin(PI * left)
+	_full.basis = Basis(_shake_axis, angle).scaled(Vector3.ONE * size)

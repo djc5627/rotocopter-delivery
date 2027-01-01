@@ -37,6 +37,8 @@ extends Node
 ## hazard in groups "pests" and "thieves" (Hazard.freeze_left) and their spawners. Serving, and
 ## ringing the bell for either of its jobs, still work. All of it is let go when the time is up
 ## and, before anything else, when the day ends.
+## "Everything's ready" has every place things are gathered full at once (READY_PLACES,
+## make_ready()), and freezes nothing.
 ##
 ## In group "days", which is how RunBoosts finds it.
 ##
@@ -58,6 +60,11 @@ enum State { COUNTDOWN, RUNNING, OVER }
 
 ## Served results from Deliveries.
 const SERVED_RESULTS: Array[String] = ["handed_over", "doorstep", "mailbox", "lawn"]
+## The groups a honk of "Everything's ready" calls make_ready() on. Each place sees for itself
+## whether there's anything to do.
+const READY_PLACES: Array[StringName] = [
+	&"choppable_trees", &"fishing_spots", &"item_bins", &"firefly_glades",
+]
 ## The number the countdown is counted from out loud, a tick a second. Any time before
 ## that is silent.
 const COUNT_FROM := 3
@@ -348,6 +355,9 @@ func _on_honked(version: StringName) -> void:
 	match version:
 		&"freeze":
 			freeze(freeze_time)
+		&"ready":
+			for group in READY_PLACES:
+				get_tree().call_group(group, &"make_ready")
 
 
 ## [param bell] has been rung: it ends the day with nobody left, or else calls the next wave,
